@@ -60,7 +60,7 @@ updates:
       # The runtime stays on the supported Node.js 22 LTS line.
       - dependency-name: "node"
         versions:
-          - ">=24"
+          - ">=23"
     labels:
       - "dependencies"
     commit-message:

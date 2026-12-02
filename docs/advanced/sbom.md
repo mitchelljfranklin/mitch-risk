@@ -19,7 +19,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.6.2
 | [next](https://npmjs.com/package/next) | 16.4.6 | MIT | Full-stack React framework (App Router, Server Components, Server Actions) |
 | [react](https://npmjs.com/package/react) | 19.3.1 | MIT | UI library |
 | [react-dom](https://npmjs.com/package/react-dom) | 19.3.1 | MIT | React DOM renderer |
-| [next-intl](https://npmjs.com/package/next-intl) | 4.15.1 | MIT | Cookie-based locale resolution, message catalogs, and localized formatting |
+| [next-intl](https://npmjs.com/package/next-intl) | 4.16.2 | MIT | Cookie-based locale resolution, message catalogs, and localized formatting |
 
 ### Database & ORM
 
@@ -46,11 +46,11 @@ This document lists every direct software dependency used by Mitch‑Risk v1.6.2
 | [@radix-ui/react-alert-dialog](https://npmjs.com/package/@radix-ui/react-alert-dialog) | 1.2.1 | MIT | Confirmation dialog primitive |
 | [@radix-ui/react-slot](https://npmjs.com/package/@radix-ui/react-slot) | 1.5.0 | MIT | Component composition utility (asChild pattern) |
 | [tailwindcss](https://npmjs.com/package/tailwindcss) | 4.x | MIT | Utility-first CSS framework (dev dependency, compiled at build time) |
-| [tailwind-merge](https://npmjs.com/package/tailwind-merge) | 3.7.0 | MIT | Resolves Tailwind class conflicts |
+| [tailwind-merge](https://npmjs.com/package/tailwind-merge) | 3.7.1 | MIT | Resolves Tailwind class conflicts |
 | [class-variance-authority](https://npmjs.com/package/class-variance-authority) | 0.7.1 | Apache-2.0 | Component variant management (cva pattern) |
 | [clsx](https://npmjs.com/package/clsx) | 2.1.1 | MIT | Conditional class name builder |
 | [tw-animate-css](https://npmjs.com/package/tw-animate-css) | 1.4.0 | MIT | Animation utilities for Tailwind |
-| [lucide-react](https://npmjs.com/package/lucide-react) | 1.76.0 | ISC | Icon library |
+| [lucide-react](https://npmjs.com/package/lucide-react) | 1.81.0 | ISC | Icon library |
 | [sonner](https://npmjs.com/package/sonner) | 2.0.8 | MIT | Toast notification system |
 | [cmdk](https://npmjs.com/package/cmdk) | 1.1.1 | MIT | Command palette / combobox primitive |
 | [next-themes](https://npmjs.com/package/next-themes) | 0.4.6 | MIT | Light/dark theme switching |
@@ -59,7 +59,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.6.2
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [recharts](https://npmjs.com/package/recharts) | 3.11.0 | MIT | Radar charts and bar charts on the dashboard |
+| [recharts](https://npmjs.com/package/recharts) | 3.11.1 | MIT | Radar charts and bar charts on the dashboard |
 | [@tanstack/react-table](https://npmjs.com/package/@tanstack/react-table) | 9.3.1 | MIT | Sortable, filterable table primitives |
 
 ### Rich Text & Markdown
@@ -68,14 +68,14 @@ This document lists every direct software dependency used by Mitch‑Risk v1.6.2
 |---------|---------|---------|---------|
 | [react-markdown](https://npmjs.com/package/react-markdown) | 10.1.0 | MIT | Renders Markdown help text in the vendor portal |
 | [@uiw/react-md-editor](https://npmjs.com/package/@uiw/react-md-editor) | 4.2.4 | MIT | WYSIWYG Markdown editor for question help text (template builder) |
-| [marked](https://npmjs.com/package/marked) | 18.2.1 | MIT | Markdown parser used server-side |
+| [marked](https://npmjs.com/package/marked) | 18.3.0 | MIT | Markdown parser used server-side |
 | [@tailwindcss/typography](https://npmjs.com/package/@tailwindcss/typography) | 0.5.20 | MIT | Typography presets for rendered Markdown (dev dependency, compiled at build time) |
 
 ### Email
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [nodemailer](https://npmjs.com/package/nodemailer) | 10.6.0 | MIT-0 | SMTP email delivery (invites, reminders, escalations) |
+| [nodemailer](https://npmjs.com/package/nodemailer) | 10.6.1 | MIT-0 | SMTP email delivery (invites, reminders, escalations) |
 | [react-email](https://npmjs.com/package/react-email) | 6.11.16 | MIT | Email components and HTML rendering |
 | [sanitize-html](https://npmjs.com/package/sanitize-html) | 2.18.2 | MIT | Sanitizes rendered email HTML before injection |
 
@@ -83,14 +83,14 @@ This document lists every direct software dependency used by Mitch‑Risk v1.6.2
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [@aws-sdk/client-s3](https://npmjs.com/package/@aws-sdk/client-s3) | 3.1172.0 | Apache-2.0 | S3-compatible file storage (evidence, attachments) |
+| [@aws-sdk/client-s3](https://npmjs.com/package/@aws-sdk/client-s3) | 3.1178.0 | Apache-2.0 | S3-compatible file storage (evidence, attachments) |
 | [@azure/storage-blob](https://npmjs.com/package/@azure/storage-blob) | 12.34.0 | MIT | Azure Blob Storage alternative for file storage |
 
 ### Document Generation
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [@react-pdf/renderer](https://npmjs.com/package/@react-pdf/renderer) | 4.9.0 | MIT | Server-side PDF generation (assessment and framework compliance reports) |
+| [@react-pdf/renderer](https://npmjs.com/package/@react-pdf/renderer) | 4.9.2 | MIT | Server-side PDF generation (assessment and framework compliance reports) |
 
 ### Utilities
 
@@ -112,12 +112,12 @@ These packages are used during development and CI only — they are not included
 | [prettier-plugin-tailwindcss](https://npmjs.com/package/prettier-plugin-tailwindcss) | 0.8.1 | MIT | Tailwind class sorting |
 | [tailwindcss](https://npmjs.com/package/tailwindcss) | 4.3.5 | MIT | CSS framework (compiled at build) |
 | [@tailwindcss/postcss](https://npmjs.com/package/@tailwindcss/postcss) | 4.3.5 | MIT | PostCSS integration for Tailwind |
-| [vitest](https://npmjs.com/package/vitest) | 5.1.1 | MIT | Unit and integration test framework |
+| [vitest](https://npmjs.com/package/vitest) | 5.1.2 | MIT | Unit and integration test framework |
 | [@playwright/test](https://npmjs.com/package/@playwright/test) | 1.65.1 | Apache-2.0 | End-to-end browser testing |
 | [vitepress](https://npmjs.com/package/vitepress) | 2.0.0-alpha.21 | MIT | Documentation site generator |
 | [vite-tsconfig-paths](https://npmjs.com/package/vite-tsconfig-paths) | 6.1.1 | MIT | Path alias resolution for tests |
-| [@types/node](https://npmjs.com/package/@types/node) | 22.20.5 | MIT | Node.js type definitions |
-| [@types/react](https://npmjs.com/package/@types/react) | 19.x | MIT | React type definitions |
+| [@types/node](https://npmjs.com/package/@types/node) | 22.20.7 | MIT | Node.js type definitions |
+| [@types/react](https://npmjs.com/package/@types/react) | 19.3.3 | MIT | React type definitions |
 | [@types/react-dom](https://npmjs.com/package/@types/react-dom) | 19.x | MIT | React DOM type definitions |
 | [@types/nodemailer](https://npmjs.com/package/@types/nodemailer) | 8.x | MIT | Nodemailer type definitions |
 
@@ -143,8 +143,8 @@ All dependencies use permissive open-source licenses (MIT, Apache-2.0, BSD, ISC,
 ## Audit Notes
 
 - Runtime is pinned to Node.js **22.23.5** (the current patched 22.x release).
-- Full `npm audit` and `npm audit --omit=dev` report **0 vulnerabilities** as of 19 November 2026.
-- Build-time overrides pin `minimatch` to `11.0.4` and `postcss-selector-parser` to `6.1.5`.
+- Full `npm audit` and `npm audit --omit=dev` report **0 vulnerabilities** as of 2 December 2026.
+- Build-time overrides pin `effect` to `3.22.5`, `minimatch` to `11.0.10`, and `postcss-selector-parser` to `6.1.5`.
 - Documentation uses the VitePress 2 alpha line with Vite 8; it is development-only and excluded from the production image.
 - The Node.js release line is monitored for security patches; apply new 22.x patch releases promptly.
 
