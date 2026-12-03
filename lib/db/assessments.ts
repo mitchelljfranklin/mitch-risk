@@ -396,7 +396,12 @@ export function getAssessmentForToken(token: string) {
   const tokenHash = hashToken(token);
   return prisma.assessment.findFirst({
     where: { tokenHash },
-    select: { id: true, status: true, tokenExpiresAt: true },
+    select: {
+      id: true,
+      status: true,
+      tokenExpiresAt: true,
+      portalPasswordHash: true,
+    },
   });
 }
 

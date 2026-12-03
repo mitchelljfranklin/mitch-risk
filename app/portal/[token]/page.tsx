@@ -3,8 +3,7 @@ import { cookies, headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getAssessmentByToken, isTokenExpired } from "@/lib/db/assessments";
 import { getClientIp } from "@/lib/client-ip";
-import { hashWithSecret } from "@/lib/crypto";
-import { timingSafeEqualString } from "@/lib/timing-safe";
+import { PORTAL_AUTH_COOKIE, isPortalGateSatisfied } from "@/lib/portal-access";
 import { rateLimit } from "@/lib/rate-limit";
 import { isNoteVisibleToVendor } from "@/lib/portal";
 import {
@@ -177,6 +176,28 @@ export default async function PortalPage({ params }: PortalPageProps) {
     );
   }
 
+  if (assessment.portalPasswordHash) {
+    const cookieStore = await cookies();
+    const portalAuthCookie = cookieStore.get(PORTAL_AUTH_COOKIE);
+    if (
+      !isPortalGateSatisfied(
+        token,
+        assessment.portalPasswordHash,
+        portalAuthCookie?.value,
+      )
+    ) {
+      return (
+        <PortalShell
+          logoUrl={logoUrl}
+          noscriptText={translations("noscript")}
+          logoAlt={translations("logoAlt")}
+        >
+          <PasswordGate token={token} />
+        </PortalShell>
+      );
+    }
+  }
+
   if (
     assessment.status === "SUBMITTED" ||
     assessment.status === "UNDER_REVIEW" ||
@@ -293,29 +314,6 @@ export default async function PortalPage({ params }: PortalPageProps) {
         logoAlt={translations("logoAlt")}
       />
     );
-  }
-
-  if (assessment.portalPasswordHash) {
-    const cookieStore = await cookies();
-    const portalAuthCookie = cookieStore.get("portal-auth");
-    // Compare against the keyed HMAC of the token (what the gate action
-    // stores), in constant time. The raw token must NOT satisfy this check —
-    // it is public, so echoing it would let link-holders skip the password.
-    const expectedCookieValue = hashWithSecret(token);
-    if (
-      !portalAuthCookie ||
-      !timingSafeEqualString(portalAuthCookie.value, expectedCookieValue)
-    ) {
-      return (
-        <PortalShell
-          logoUrl={logoUrl}
-          noscriptText={translations("noscript")}
-          logoAlt={translations("logoAlt")}
-        >
-          <PasswordGate token={token} />
-        </PortalShell>
-      );
-    }
   }
 
   const questions = assessment.questions.map((question) => ({
