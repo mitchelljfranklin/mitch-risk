@@ -66,4 +66,7 @@ jobs:
           fi
           IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG}"
           docker pull "$IMAGE"
-          docker run --rm "$IMAGE" node -v
+          EXPECTED_NODE="v$(cat .nvmrc)"
+          NODE_VERSION="$(docker run --rm "$IMAGE" node -v)"
+          echo "Published runtime: $NODE_VERSION (expected $EXPECTED_NODE)"
+          test "$NODE_VERSION" = "$EXPECTED_NODE"

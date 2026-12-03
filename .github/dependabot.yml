@@ -22,9 +22,6 @@ updates:
       - dependency-name: "@prisma/client"
         update-types:
           - "version-update:semver-major"
-      - dependency-name: "@types/node"
-        update-types:
-          - "version-update:semver-major"
       - dependency-name: "typescript"
         update-types:
           - "version-update:semver-major"
@@ -56,11 +53,6 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Australia/Brisbane"
-    ignore:
-      # The runtime stays on the supported Node.js 22 LTS line.
-      - dependency-name: "node"
-        versions:
-          - ">=23"
     labels:
       - "dependencies"
     commit-message:

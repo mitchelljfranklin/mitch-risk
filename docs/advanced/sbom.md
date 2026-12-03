@@ -6,7 +6,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.6.3
 
 | Component | Minimum Version | Notes |
 |-----------|----------------|-------|
-| Node.js | 22.23.5 | JavaScript runtime (LTS) |
+| Node.js | 26.14.0 | JavaScript runtime (LTS) |
 | PostgreSQL | 17 | Relational database server |
 | Docker (optional) | 24+ | Container runtime for self-hosted deployment |
 
@@ -116,7 +116,7 @@ These packages are used during development and CI only — they are not included
 | [@playwright/test](https://npmjs.com/package/@playwright/test) | 1.65.1 | Apache-2.0 | End-to-end browser testing |
 | [vitepress](https://npmjs.com/package/vitepress) | 2.0.0-alpha.21 | MIT | Documentation site generator |
 | [vite-tsconfig-paths](https://npmjs.com/package/vite-tsconfig-paths) | 6.1.1 | MIT | Path alias resolution for tests |
-| [@types/node](https://npmjs.com/package/@types/node) | 22.20.7 | MIT | Node.js type definitions |
+| [@types/node](https://npmjs.com/package/@types/node) | 26.6.11 | MIT | Node.js type definitions |
 | [@types/react](https://npmjs.com/package/@types/react) | 19.3.3 | MIT | React type definitions |
 | [@types/react-dom](https://npmjs.com/package/@types/react-dom) | 19.x | MIT | React DOM type definitions |
 | [@types/nodemailer](https://npmjs.com/package/@types/nodemailer) | 8.x | MIT | Nodemailer type definitions |
@@ -137,16 +137,15 @@ All dependencies use permissive open-source licenses (MIT, Apache-2.0, BSD, ISC,
 ## Deliberate Upgrade Holds
 
 - **Prisma 8 is not planned for adoption while it remains a release candidate.** Stay on Prisma 7.10.x until Prisma 8 is generally available and a full schema/client migration has been validated against this application.
-- **`@types/node` 26 is not planned for adoption.** Type definitions must track the supported Node.js 22 runtime, so the project stays on the 22.x type line.
-- **TypeScript 7 is deferred until the toolchain supports it.** The native compiler is a major rewrite, and the current `typescript-eslint` line only accepts TypeScript `<6.1.0`. TypeScript 7 is revisited once ESLint, `typescript-eslint`, Next.js, and Prisma all declare support. Dependabot is configured to ignore major updates for Prisma, TypeScript, `@types/node`, and the Node Docker image; remove those ignore entries when a hold is lifted.
+- **TypeScript 7 is deferred until the toolchain supports it.** The native compiler is a major rewrite, and the current `typescript-eslint` line only accepts TypeScript `<6.1.0`. TypeScript 7 is revisited once ESLint, `typescript-eslint`, Next.js, and Prisma all declare support. Dependabot is configured to ignore major updates for Prisma and TypeScript; remove those ignore entries when a hold is lifted.
 
 ## Audit Notes
 
-- Runtime is pinned to Node.js **22.23.5** (the current patched 22.x release).
+- Runtime is pinned to Node.js **26.14.0** (the current patched 26.x release).
 - Full `npm audit` and `npm audit --omit=dev` report **0 vulnerabilities** as of 2 December 2026.
 - Build-time overrides pin `effect` to `3.22.5`, `minimatch` to `11.0.10`, and `postcss-selector-parser` to `6.1.5`.
 - Documentation uses the VitePress 2 alpha line with Vite 8; it is development-only and excluded from the production image.
-- The Node.js release line is monitored for security patches; apply new 22.x patch releases promptly.
+- The Node.js release line is monitored for security patches; apply new 26.x patch releases promptly.
 
 ## Regenerating
 
