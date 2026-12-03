@@ -147,17 +147,17 @@ test.describe("settings hardening regression", () => {
         .getByRole("button", { name: "Delete" });
 
     for (let sweep = 0; sweep < 5; sweep++) {
-      if ((await page.getByText("hooks.example.test/valid").count()) === 0) {
+      if ((await page.getByText("8.8.8.8/hook").count()) === 0) {
         break;
       }
-      await deleteTriggerFor("hooks.example.test/valid").click();
+      await deleteTriggerFor("8.8.8.8/hook").click();
       await page
         .getByRole("alertdialog")
         .getByRole("button", { name: "Delete" })
         .click();
       await page.waitForTimeout(1500);
     }
-    await expect(page.getByText("hooks.example.test/valid")).toHaveCount(0, {
+    await expect(page.getByText("8.8.8.8/hook")).toHaveCount(0, {
       timeout: 20000,
     });
 
@@ -184,7 +184,7 @@ test.describe("settings hardening regression", () => {
     await openForm();
     const validName = `E2E valid webhook ${uniqueSuffix()}`;
     await page.locator("#webhookName").fill(validName);
-    await page.locator("#webhookUrl").fill("https://hooks.example.test/valid");
+    await page.locator("#webhookUrl").fill("https://8.8.8.8/hook");
     await page.getByRole("button", { name: "Create" }).click();
     await expect(endpointCountHeading()).toHaveText(
       `Webhook endpoints (${countBefore + 1})`,
@@ -192,7 +192,7 @@ test.describe("settings hardening regression", () => {
     );
 
     // Clean up via the per-endpoint delete form (ConfirmDialog confirm).
-    await deleteTriggerFor("hooks.example.test/valid").click();
+    await deleteTriggerFor("8.8.8.8/hook").click();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Delete" })

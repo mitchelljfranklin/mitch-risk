@@ -44,6 +44,21 @@ describe("csvEscape", () => {
     const escaped = csvEscape(cell);
     expect(escaped).toBe('"He said ""no"""');
   });
+
+  it("neutralises spreadsheet formula prefixes in string cells", () => {
+    expect(csvEscape("=1+1")).toBe('"\'=1+1"');
+    expect(csvEscape("+1+1")).toBe('"\'+1+1"');
+    expect(csvEscape("-1+1")).toBe('"\'-1+1"');
+    expect(csvEscape("@SUM(1+1)")).toBe('"\'@SUM(1+1)"');
+    expect(csvEscape("\t=1+1")).toBe('"\'\t=1+1"');
+    expect(csvEscape("\r=1+1")).toBe('"\'\r=1+1"');
+  });
+
+  it("does not quote plain text or numeric values as formulas", () => {
+    expect(csvEscape("plain")).toBe('"plain"');
+    expect(csvEscape(-1)).toBe('"-1"');
+    expect(csvEscape(42)).toBe('"42"');
+  });
 });
 
 describe("formatResponseValue", () => {
