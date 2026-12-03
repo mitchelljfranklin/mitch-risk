@@ -1,10 +1,11 @@
 # Node.js 26 LTS Upgrade Plan
 
-Status: **Phase 2 complete — v1.7.0 release in progress**
-Current release: **v1.6.3**
+Status: **Completed — v1.7.0 released**
+Current release: **v1.7.0**
 Current runtime: **Node.js 26.14.0** (Active LTS, EOL 2029-04-30)
 Target runtime: **Node.js 26.14.0** (Active LTS, EOL 2029-04-30)
 Target release: **v1.7.0**
+Release: https://github.com/mitchelljfranklin/mitch-risk/releases/tag/v1.7.0
 Last updated: **2026-12-03**
 
 ---
@@ -233,24 +234,25 @@ Branch: `chore/node-26` (PR #55)
 - [x] Open the PR and let `quality`, `e2e`, `dependency-review`, and CodeQL pass.
 - [x] Review the lockfile diff for npm-version-only churn.
 
-### Phase 3 - Release 1.7.0 (in progress)
+### Phase 3 - Release 1.7.0 (completed)
 
 - [x] `npm run bump -- 1.7.0`.
 - [x] Write `RELEASE-NOTES-v1.7.0.md`.
 - [x] Update `SECURITY.md` supported versions to `1.7.x`.
-- [ ] Merge the release PR after the full gate.
-- [ ] Tag `v1.7.0` and publish the GitHub release.
-- [ ] Confirm the release workflow publishes `v1.7.0` and `latest`.
-- [ ] Verify the published image:
-      `node -v` = `v26.14.0`, app version = `1.7.0`, and the two tags share a digest.
-- [ ] Confirm `npm audit` and `npm audit --omit=dev` remain at 0 vulnerabilities.
+- [x] Merge the release PR after the full gate.
+- [x] Tag `v1.7.0` and publish the GitHub release.
+- [x] Confirm the release workflow publishes `v1.7.0` and `latest`.
+- [x] Verify the published image:
+      `node -v` = `v26.14.0`, app version = `1.7.0`, and the two tags share digest
+      `sha256:f209bd7c998e1e39fbd6750bd970d15d2db8e425fa0fea68c07f80948451cf81`.
+- [x] Confirm `npm audit` and `npm audit --omit=dev` remain at 0 vulnerabilities.
 
-### Phase 4 — Post-release cleanup
+### Phase 4 - Post-release cleanup
 
 - [ ] Confirm Dependabot only proposes 26.x patches for Node and `@types/node`.
-- [ ] Remove obsolete Node 22 references.
-- [ ] Keep the Prisma 8 and TypeScript 7 holds in place.
-- [ ] Record the runtime upgrade in the SBOM and architecture docs.
+- [x] Remove obsolete Node 22 references.
+- [x] Keep the Prisma 8 and TypeScript 7 holds in place.
+- [x] Record the runtime upgrade in the SBOM and architecture docs.
 
 ---
 
