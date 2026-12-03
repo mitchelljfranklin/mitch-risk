@@ -17,6 +17,8 @@ import {
   deleteSection,
   deleteTemplate,
   duplicateTemplate,
+  getQuestionForTemplate,
+  getSectionForTemplate,
   getTemplateStatus,
   importTemplateFromJson,
   moveQuestion,
@@ -138,6 +140,9 @@ export async function updateSectionAction(formData: FormData) {
   const templateId = getField(formData, "templateId");
   await assertEditable(templateId);
   const sectionId = getField(formData, "sectionId");
+  if (!(await getSectionForTemplate(templateId, sectionId))) {
+    return;
+  }
   const parsed = sectionSchema.safeParse({
     title: getField(formData, "title"),
   });
@@ -163,6 +168,9 @@ export async function deleteSectionAction(formData: FormData) {
   const templateId = getField(formData, "templateId");
   await assertEditable(templateId);
   const sectionId = getField(formData, "sectionId");
+  if (!(await getSectionForTemplate(templateId, sectionId))) {
+    return;
+  }
   await deleteSection(sectionId);
   logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
     change: "delete_section",
@@ -181,6 +189,14 @@ export async function saveQuestionAction(
   await assertEditable(templateId);
   const sectionId = getField(formData, "sectionId");
   const questionId = getField(formData, "questionId");
+
+  if (questionId) {
+    if (!(await getQuestionForTemplate(templateId, questionId))) {
+      return { error: translations("invalidInput") };
+    }
+  } else if (!(await getSectionForTemplate(templateId, sectionId))) {
+    return { error: translations("invalidInput") };
+  }
 
   const options = getField(formData, "options")
     .split("\n")
@@ -279,6 +295,9 @@ export async function deleteQuestionAction(formData: FormData) {
   const templateId = getField(formData, "templateId");
   await assertEditable(templateId);
   const questionId = getField(formData, "questionId");
+  if (!(await getQuestionForTemplate(templateId, questionId))) {
+    return;
+  }
   await deleteQuestion(questionId);
   logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
     change: "delete_question",
@@ -292,6 +311,9 @@ export async function moveSectionAction(formData: FormData) {
   const templateId = getField(formData, "templateId");
   await assertEditable(templateId);
   const sectionId = getField(formData, "sectionId");
+  if (!(await getSectionForTemplate(templateId, sectionId))) {
+    return;
+  }
   const direction = getField(formData, "direction") === "up" ? "up" : "down";
   await moveSection(sectionId, direction);
   logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
@@ -307,6 +329,9 @@ export async function moveQuestionAction(formData: FormData) {
   const templateId = getField(formData, "templateId");
   await assertEditable(templateId);
   const questionId = getField(formData, "questionId");
+  if (!(await getQuestionForTemplate(templateId, questionId))) {
+    return;
+  }
   const direction = getField(formData, "direction") === "up" ? "up" : "down";
   await moveQuestion(questionId, direction);
   logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {

@@ -243,6 +243,8 @@ export async function removeAttachmentAction(formData: FormData) {
   } else if (attachment.entityType === "VendorCertification") {
     const certification = await getCertification(attachment.entityId);
     if (!certification || certification.vendorId !== vendorId) return;
+  } else {
+    return;
   }
 
   try {

@@ -208,6 +208,14 @@ export function hasAllPermissions(
   );
 }
 
+export function arePermissionsSubset(
+  permissions: readonly string[],
+  allowedPermissions: readonly string[],
+): boolean {
+  const allowed = new Set(allowedPermissions);
+  return permissions.every((permission) => allowed.has(permission));
+}
+
 export function countValidPermissions(
   userPermissions: readonly string[],
 ): number {
