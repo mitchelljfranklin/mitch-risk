@@ -1,8 +1,8 @@
 # Node.js 26 LTS Upgrade Plan
 
-Status: **Ready for review / execution**
+Status: **Phase 2 complete — v1.7.0 release in progress**
 Current release: **v1.6.3**
-Current runtime: **Node.js 22.23.5** (maintenance LTS, EOL 2027-04-30)
+Current runtime: **Node.js 26.14.0** (Active LTS, EOL 2029-04-30)
 Target runtime: **Node.js 26.14.0** (Active LTS, EOL 2029-04-30)
 Target release: **v1.7.0**
 Last updated: **2026-12-03**
@@ -63,18 +63,18 @@ Run on the v1.6.3 codebase:
 | Node 26.14.0 production build | Passed |
 | Node 26.14.0 Playwright | **75 passed / 1 skipped** |
 
-The remaining unknown is the **Linux Docker build** under `node:26.14.0-slim`, specifically
-the `@parcel/watcher` native install script. That is the first gate in Phase 2.
+The Linux Docker build was validated in Phase 2 on `node:26.14.0-slim`: migrations, seed,
+server startup, login page, and `/api/health` passed against a disposable PostgreSQL
+instance.
 
 ### Current pins and holds
 
-- `.nvmrc`: `22.23.5`
-- `package.json` `engines.node`: `>=22.23.5`
-- Docker base: `node:22.23.5-slim`
-- CI/docs/security workflows: `22.23.5`
-- `@types/node`: `^22`
-- Dependabot ignores: Prisma major, `@prisma/client` major, `@types/node` major,
-  TypeScript major, Docker `node >=23`
+- `.nvmrc`: `26.14.0`
+- `package.json` `engines.node`: `>=26.14.0`
+- Docker base: `node:26.14.0-slim`
+- CI/docs/security workflows: `26.14.0`
+- `@types/node`: `^26.6.11`
+- Dependabot ignores: Prisma major, `@prisma/client` major, TypeScript major
 
 Prisma 8 and TypeScript 7 remain deliberate holds. The Node upgrade does **not** lift them.
 
@@ -216,28 +216,28 @@ Do not add build tools to the runner stage; they belong only in `deps` if requir
 - v1.6.3 security patch released.
 - Dependabot Node 23 PR closed and ignore widened.
 
-### Phase 2 — Runtime switch
+### Phase 2 - Runtime switch (completed)
 
-Branch: `chore/node-26`
+Branch: `chore/node-26` (PR #55)
 
-- [ ] Confirm the latest 26.x LTS patch and use it consistently.
-- [ ] Update `.nvmrc`, `engines`, Dockerfile, and all workflow Node versions.
-- [ ] Update `@types/node` to `^26.6.11`.
-- [ ] Remove the `@types/node` and Docker Node Dependabot ignores.
-- [ ] Add the `install-scripts` CI guard.
-- [ ] Update runtime documentation and the SBOM.
-- [ ] Run `npm ci`, `npm install-scripts ls`, `prisma generate`, and `prisma migrate deploy`
+- [x] Confirm the latest 26.x LTS patch and use it consistently.
+- [x] Update `.nvmrc`, `engines`, Dockerfile, and all workflow Node versions.
+- [x] Update `@types/node` to `^26.6.11`.
+- [x] Remove the `@types/node` and Docker Node Dependabot ignores.
+- [x] Add the `install-scripts` CI guard.
+- [x] Update runtime documentation and the SBOM.
+- [x] Run `npm ci`, `npm install-scripts ls`, `prisma generate`, and `prisma migrate deploy`
       against the test database.
-- [ ] Run `precheck`, 610 tests, production build, and the Playwright suite.
-- [ ] Build and run the Docker image on Linux; resolve native-module issues.
-- [ ] Open the PR and let `quality`, `e2e`, `dependency-review`, and CodeQL pass.
-- [ ] Review the lockfile diff for npm-version-only churn.
+- [x] Run `precheck`, 610 tests, production build, and the Playwright suite.
+- [x] Build and run the Docker image on Linux; resolve native-module issues.
+- [x] Open the PR and let `quality`, `e2e`, `dependency-review`, and CodeQL pass.
+- [x] Review the lockfile diff for npm-version-only churn.
 
-### Phase 3 — Release 1.7.0
+### Phase 3 - Release 1.7.0 (in progress)
 
-- [ ] `npm run bump -- 1.7.0`.
-- [ ] Write `RELEASE-NOTES-v1.7.0.md`.
-- [ ] Update `SECURITY.md` supported versions to `1.7.x`.
+- [x] `npm run bump -- 1.7.0`.
+- [x] Write `RELEASE-NOTES-v1.7.0.md`.
+- [x] Update `SECURITY.md` supported versions to `1.7.x`.
 - [ ] Merge the release PR after the full gate.
 - [ ] Tag `v1.7.0` and publish the GitHub release.
 - [ ] Confirm the release workflow publishes `v1.7.0` and `latest`.
