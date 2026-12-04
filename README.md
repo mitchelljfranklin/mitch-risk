@@ -5,7 +5,7 @@
 [![Security Audited](https://img.shields.io/badge/security-audited-2563eb)](APPSECURITY.md)
 [![GitHub stars](https://img.shields.io/github/stars/mitchelljfranklin/mitch-risk)](https://github.com/mitchelljfranklin/mitch-risk/stargazers)
 [![Release](https://img.shields.io/github/v/release/mitchelljfranklin/mitch-risk)](https://github.com/mitchelljfranklin/mitch-risk/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/mitchelljfranklin/mitch-risk/total)](https://github.com/mitchelljfranklin/mitch-risk/releases)
+
 
 > A white-label, lightweight, self-hosted third party vendor risk management solution. Free, open-source, deploy anywhere.
 
@@ -19,8 +19,9 @@ But that value comes at a cost — the subscription, the onboarding overhead, th
 
 Mitch‑Risk bridges that gap. It strips third party vendor risk management down to its essentials: build a questionnaire, send it, score the answers, track compliance over time. No AI risk scoring, no vendor universe crawling, no board reporting module. Just the core workflow, done well, running in Docker Compose.
 
-> **Security-hardened.** Mitch‑Risk has completed repeated source and authenticated live penetration tests, including the December 2026 Strix review. All Critical/High findings from the latest scans are remediated; remaining Medium/Low items and accepted risks are documented in the [security report](APPSECURITY.md).
+> **Security-hardened.**  Mitch-Risk undergoes continuous reviews and regular source and authenticated live penetration tests, the most recent of which took place in December 2026. All Critical and High findings from the latest scans have been remediated. Any unresolved Medium or Low items, or those accepted as risks, are documented in the [security report](APPSECURITY.md)
 
+ > **How is Mitch-Risk Hardened?** As a solo developer, I leverage OWASP development standards and perform ongoing deep code reviews to ensure compliance and prevent any oversights. I also utilise GitHub’s security scanning and code verification to provide gate confirmation while changes are in flight. Furthermore, I use OWASP tools such as ZAP to perform penetration tests and have recently added Strix to my toolkit to counter the new wave of attacks driven by AI agents and bots.
 ---
 
 ## Quick Start
@@ -170,6 +171,7 @@ docker compose up -d
 - Break-glass emergency access with 24-hour expiry and single-use consumption
 - Magic-byte file signature validation on uploads with drag-and-drop UX
 - Rate limiting on login, portal, API, file uploads, and password reset
+- Admin Health update notification from the public GitHub release feed (cached daily, opt-out)
 - `AUTH_SECRET` minimum 32 characters enforced at boot
 
 ---

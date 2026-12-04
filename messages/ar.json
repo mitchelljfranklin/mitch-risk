@@ -1977,7 +1977,25 @@
       "database": "قاعدة البيانات",
       "connection": "اتصال",
       "connected": "متصل",
-      "error": "خطأ"
+      "error": "خطأ",
+      "updatesTitle": "التحديثات",
+      "updatesDescription": "يتحقق من خلاصة إصدارات GitHub العامة مرة واحدة يوميًا. لا تُرسل أي بيانات من النسخة.",
+      "updatesStatus": "الحالة",
+      "updatesCurrentVersion": "الإصدار الحالي",
+      "updatesLatestVersion": "أحدث إصدار",
+      "updatesUpToDate": "أنت محدّث",
+      "updatesUpdateAvailable": "يتوفر تحديث",
+      "updatesUnableToCheck": "تعذّر التحقق",
+      "updatesLastChecked": "آخر تحقق",
+      "updatesNever": "أبدًا",
+      "updatesCheckNow": "تحقق الآن",
+      "updatesEnableAutomatic": "تمكين التحقق التلقائي",
+      "updatesDisableAutomatic": "تعطيل التحقق التلقائي",
+      "updatesAutomaticOn": "التحقق التلقائي ممكّن.",
+      "updatesAutomaticOff": "التحقق التلقائي معطّل.",
+      "updatesReleaseNotes": "عرض ملاحظات الإصدار",
+      "updatesCheckFailedHint": "تعذّر على آخر تحقق الوصول إلى GitHub. حاول لاحقًا.",
+      "updatesNotChecked": "لم يتم التحقق بعد"
     }
   },
   "NotFound": {
@@ -2311,7 +2329,8 @@
       "themeSystem": "نظام",
       "profile": "حساب تعريفي",
       "language": "لغة",
-      "signOut": "تسجيل الخروج"
+      "signOut": "تسجيل الخروج",
+      "updateAvailable": "يتوفر تحديث"
     },
     "sidebar": {
       "toggle": "تبديل الشريط الجانبي"

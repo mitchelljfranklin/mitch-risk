@@ -1977,7 +1977,25 @@
       "database": "データベース",
       "connection": "繋がり",
       "connected": "接続済み",
-      "error": "エラー"
+      "error": "エラー",
+      "updatesTitle": "アップデート",
+      "updatesDescription": "1日1回、公開 GitHub リリースフィードを確認します。インスタンスのデータは送信されません。",
+      "updatesStatus": "状態",
+      "updatesCurrentVersion": "現在のバージョン",
+      "updatesLatestVersion": "最新バージョン",
+      "updatesUpToDate": "最新です",
+      "updatesUpdateAvailable": "アップデートがあります",
+      "updatesUnableToCheck": "確認できません",
+      "updatesLastChecked": "最終確認",
+      "updatesNever": "なし",
+      "updatesCheckNow": "今すぐ確認",
+      "updatesEnableAutomatic": "自動確認を有効にする",
+      "updatesDisableAutomatic": "自動確認を無効にする",
+      "updatesAutomaticOn": "自動確認は有効です。",
+      "updatesAutomaticOff": "自動確認は無効です。",
+      "updatesReleaseNotes": "リリースノートを表示",
+      "updatesCheckFailedHint": "前回の確認では GitHub に接続できませんでした。後でもう一度お試しください。",
+      "updatesNotChecked": "まだ確認していません"
     }
   },
   "NotFound": {
@@ -2311,7 +2329,8 @@
       "themeSystem": "システム",
       "profile": "プロフィール",
       "language": "言語",
-      "signOut": "サインアウト"
+      "signOut": "サインアウト",
+      "updateAvailable": "アップデートがあります"
     },
     "sidebar": {
       "toggle": "サイドバーの切り替え"

@@ -420,4 +420,17 @@ test.describe("settings hardening regression", () => {
     const body = await response.text();
     expect(body).toContain("Acme Logistics");
   });
+
+  test("health exposes update status and controls", async ({ page }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin/health");
+
+    await expect(page.getByRole("heading", { name: "Health" })).toBeVisible();
+    await expect(page.getByText("Updates", { exact: true })).toBeVisible();
+    await expect(page.getByText("Current version")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Check now" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /automatic checks/i }),
+    ).toBeVisible();
+  });
 });

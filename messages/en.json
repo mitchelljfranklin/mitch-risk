@@ -1977,7 +1977,25 @@
       "database": "Database",
       "connection": "Connection",
       "connected": "Connected",
-      "error": "Error"
+      "error": "Error",
+      "updatesTitle": "Updates",
+      "updatesDescription": "Checks the public GitHub release feed once a day. No instance data is sent.",
+      "updatesStatus": "Status",
+      "updatesCurrentVersion": "Current version",
+      "updatesLatestVersion": "Latest version",
+      "updatesUpToDate": "You are up to date",
+      "updatesUpdateAvailable": "Update available",
+      "updatesUnableToCheck": "Unable to check",
+      "updatesLastChecked": "Last checked",
+      "updatesNever": "Never",
+      "updatesCheckNow": "Check now",
+      "updatesEnableAutomatic": "Enable automatic checks",
+      "updatesDisableAutomatic": "Disable automatic checks",
+      "updatesAutomaticOn": "Automatic checks are on.",
+      "updatesAutomaticOff": "Automatic checks are off.",
+      "updatesReleaseNotes": "View release notes",
+      "updatesCheckFailedHint": "The last check could not reach GitHub. Try again later.",
+      "updatesNotChecked": "Not checked yet"
     }
   },
   "NotFound": {
@@ -2311,7 +2329,8 @@
       "themeSystem": "System",
       "profile": "Profile",
       "language": "Language",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "updateAvailable": "Update available"
     },
     "sidebar": {
       "toggle": "Toggle sidebar"

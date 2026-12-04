@@ -53,6 +53,16 @@ When SSO-only mode is enabled (local login hidden), a **break-glass URL** provid
 - Expiry configurable (default 30 days), server-enforced
 - Optional bcrypt-hashed portal password for additional protection
 
+## Update checks
+
+Admin -> Health can check the public GitHub release feed for a newer stable release.
+
+- Fixed host: `https://api.github.com/repos/mitchelljfranklin/mitch-risk/releases/latest`
+- No instance identifier or telemetry is sent
+- Cached for 24 hours in `updates.*`; automatic checks can be disabled
+- 5-second timeout, redirects refused, stable releases only
+- The result links to release notes; it never downloads or installs an update
+
 ## Encryption at rest
 
 - **SMTP password**, **SSO client secrets**, **cloud storage credentials** encrypted with AES-256-GCM

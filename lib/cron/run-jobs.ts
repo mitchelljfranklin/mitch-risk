@@ -9,9 +9,11 @@ import {
   getEmailSettings,
   getAuditRetention,
   getEmailLogRetention,
+  getUpdateSettings,
 } from "@/lib/settings";
 import { storage } from "@/lib/storage";
 import { findOrphanFileKeys } from "@/lib/storage/orphan-sweep";
+import { runUpdateCheck, UPDATE_CHECK_INTERVAL_MS } from "@/lib/updates";
 import { dispatchWebhook } from "@/lib/webhooks";
 
 export type ScheduledJobsResult = {
@@ -23,6 +25,7 @@ export type ScheduledJobsResult = {
   prunedEmails?: number;
   prunedFiles?: number;
   prunedFileKeys?: string[];
+  updateChecked?: boolean;
 };
 
 type NotificationDedupeKey = {
@@ -538,6 +541,19 @@ export async function runScheduledJobs(
     console.log(
       `[cron] orphan sweep removed ${deletedFileKeys.length} file(s): ${deletedFileKeys.join(", ")}`,
     );
+  }
+
+  const updateSettings = await getUpdateSettings();
+  const lastUpdateCheck = updateSettings.checkedAt
+    ? Date.parse(updateSettings.checkedAt)
+    : 0;
+  if (
+    updateSettings.enabled &&
+    (!Number.isFinite(lastUpdateCheck) ||
+      now.getTime() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL_MS)
+  ) {
+    await runUpdateCheck();
+    result.updateChecked = true;
   }
 
   await prisma.appSetting.upsert({

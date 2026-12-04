@@ -1977,7 +1977,25 @@
       "database": "डेटाबेस",
       "connection": "संबंध",
       "connected": "जुड़े हुए",
-      "error": "गलती"
+      "error": "गलती",
+      "updatesTitle": "अपडेट",
+      "updatesDescription": "प्रतिदिन एक बार सार्वजनिक GitHub रिलीज़ फ़ीड की जाँच करता है। कोई इंस्टेंस डेटा नहीं भेजा जाता।",
+      "updatesStatus": "स्थिति",
+      "updatesCurrentVersion": "वर्तमान संस्करण",
+      "updatesLatestVersion": "नवीनतम संस्करण",
+      "updatesUpToDate": "आप अद्यतित हैं",
+      "updatesUpdateAvailable": "अपडेट उपलब्ध है",
+      "updatesUnableToCheck": "जाँच नहीं हो सकी",
+      "updatesLastChecked": "अंतिम जाँच",
+      "updatesNever": "कभी नहीं",
+      "updatesCheckNow": "अभी जाँचें",
+      "updatesEnableAutomatic": "स्वचालित जाँच सक्षम करें",
+      "updatesDisableAutomatic": "स्वचालित जाँच अक्षम करें",
+      "updatesAutomaticOn": "स्वचालित जाँच सक्षम हैं।",
+      "updatesAutomaticOff": "स्वचालित जाँच अक्षम हैं।",
+      "updatesReleaseNotes": "रिलीज़ नोट्स देखें",
+      "updatesCheckFailedHint": "अंतिम जाँच GitHub तक नहीं पहुँच सकी। बाद में पुनः प्रयास करें।",
+      "updatesNotChecked": "अभी जाँच नहीं हुई"
     }
   },
   "NotFound": {
@@ -2311,7 +2329,8 @@
       "themeSystem": "प्रणाली",
       "profile": "प्रोफ़ाइल",
       "language": "भाषा",
-      "signOut": "साइन आउट"
+      "signOut": "साइन आउट",
+      "updateAvailable": "अपडेट उपलब्ध है"
     },
     "sidebar": {
       "toggle": "साइडबार टॉगल करें"

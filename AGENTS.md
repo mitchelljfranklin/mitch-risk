@@ -260,6 +260,7 @@ UI hiding is cosmetic; the server guard is the real control — **both are alway
   SSO login may only provision a new domain-scoped user.
 - **First-run setup is atomic.** `createFirstAdmin` claims the initial user inside a serializable
   transaction; do not replace it with a separate count-then-create sequence.
+- **Update checks are fixed-host and opt-out.** Admin -> Health may call the public GitHub release API at most once per day. Do not make the URL configurable, do not send instance data, validate the response with zod, cache it in `updates.*`, and keep the automatic-check toggle. The check only links to release notes; it never downloads or installs an update.
 - **Runtime config lives in the DB, not files.** Operational settings (branding, email/SMTP,
   reminder cadence, escalation recipients, scoring weights/thresholds, file limits, users, roles,
   storage backend) are managed in-app via DB-backed Settings. Only deployment bootstrap belongs in

@@ -1977,7 +1977,25 @@
       "database": "Datenbank",
       "connection": "Verbindung",
       "connected": "Verbunden",
-      "error": "Fehler"
+      "error": "Fehler",
+      "updatesTitle": "Updates",
+      "updatesDescription": "Prüft einmal täglich den öffentlichen GitHub-Release-Feed. Es werden keine Instanzdaten gesendet.",
+      "updatesStatus": "Status",
+      "updatesCurrentVersion": "Aktuelle Version",
+      "updatesLatestVersion": "Neueste Version",
+      "updatesUpToDate": "Sie sind auf dem neuesten Stand",
+      "updatesUpdateAvailable": "Update verfügbar",
+      "updatesUnableToCheck": "Prüfung nicht möglich",
+      "updatesLastChecked": "Zuletzt geprüft",
+      "updatesNever": "Nie",
+      "updatesCheckNow": "Jetzt prüfen",
+      "updatesEnableAutomatic": "Automatische Prüfungen aktivieren",
+      "updatesDisableAutomatic": "Automatische Prüfungen deaktivieren",
+      "updatesAutomaticOn": "Automatische Prüfungen sind aktiviert.",
+      "updatesAutomaticOff": "Automatische Prüfungen sind deaktiviert.",
+      "updatesReleaseNotes": "Versionshinweise anzeigen",
+      "updatesCheckFailedHint": "Die letzte Prüfung konnte GitHub nicht erreichen. Versuchen Sie es später erneut.",
+      "updatesNotChecked": "Noch nicht geprüft"
     }
   },
   "NotFound": {
@@ -2311,7 +2329,8 @@
       "themeSystem": "System",
       "profile": "Profil",
       "language": "Sprache",
-      "signOut": "Abmelden"
+      "signOut": "Abmelden",
+      "updateAvailable": "Update verfügbar"
     },
     "sidebar": {
       "toggle": "Seitenleiste umschalten"

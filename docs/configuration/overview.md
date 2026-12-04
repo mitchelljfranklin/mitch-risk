@@ -210,4 +210,4 @@ Requires **Webhooks: manage** permission (Admin by default).
 
 ## Health
 
-System diagnostics for operators. Shows the current application status. The **Database** section shows whether the connection is healthy. Requires **Settings: manage** permission.
+System diagnostics for operators. Shows the current application status. The **Database** section shows whether the connection is healthy. The **Updates** section shows the current and latest stable release, whether an update is available, a release-notes link, and a **Check now** button. Automatic checks can be disabled; when enabled they use the public GitHub release feed at most once a day and send no instance data. Requires **Settings: manage** permission.

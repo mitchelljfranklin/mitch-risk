@@ -18,6 +18,7 @@ import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth";
 import { ADMIN_AREA_PERMISSIONS } from "@/lib/admin-nav";
 import { hasAnyPermission } from "@/lib/permissions";
+import { getUpdateState } from "@/lib/updates";
 import {
   getAppearanceSettings,
   getAssessmentSettings,
@@ -38,6 +39,7 @@ export default async function InternalLayout({
     user.permissions,
     ADMIN_AREA_PERMISSIONS,
   );
+  const updateState = canAccessAdmin ? await getUpdateState() : null;
 
   return (
     <>
@@ -56,7 +58,11 @@ export default async function InternalLayout({
             <SidebarTrigger label={translations("sidebar.toggle")} />
             <Separator orientation="vertical" className="mr-2 h-4" />
             <div className="flex-1" />
-            {canAccessAdmin ? <AdminNavButton /> : null}
+            {canAccessAdmin ? (
+              <AdminNavButton
+                updateAvailable={updateState?.updateAvailable ?? false}
+              />
+            ) : null}
             <ThemeToggle />
             <UserMenu
               name={user.name ?? user.email ?? "Account"}

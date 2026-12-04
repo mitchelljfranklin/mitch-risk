@@ -1977,7 +1977,25 @@
       "database": "데이터 베이스",
       "connection": "연결",
       "connected": "연결됨",
-      "error": "오류"
+      "error": "오류",
+      "updatesTitle": "업데이트",
+      "updatesDescription": "공개 GitHub 릴리스 피드를 하루에 한 번 확인합니다. 인스턴스 데이터는 전송되지 않습니다.",
+      "updatesStatus": "상태",
+      "updatesCurrentVersion": "현재 버전",
+      "updatesLatestVersion": "최신 버전",
+      "updatesUpToDate": "최신 상태입니다",
+      "updatesUpdateAvailable": "업데이트 가능",
+      "updatesUnableToCheck": "확인할 수 없음",
+      "updatesLastChecked": "마지막 확인",
+      "updatesNever": "없음",
+      "updatesCheckNow": "지금 확인",
+      "updatesEnableAutomatic": "자동 확인 사용",
+      "updatesDisableAutomatic": "자동 확인 사용 안 함",
+      "updatesAutomaticOn": "자동 확인이 켜져 있습니다.",
+      "updatesAutomaticOff": "자동 확인이 꺼져 있습니다.",
+      "updatesReleaseNotes": "릴리스 노트 보기",
+      "updatesCheckFailedHint": "마지막 확인에서 GitHub에 연결하지 못했습니다. 나중에 다시 시도하세요.",
+      "updatesNotChecked": "아직 확인하지 않음"
     }
   },
   "NotFound": {
@@ -2311,7 +2329,8 @@
       "themeSystem": "체계",
       "profile": "윤곽",
       "language": "언어",
-      "signOut": "로그아웃"
+      "signOut": "로그아웃",
+      "updateAvailable": "업데이트 가능"
     },
     "sidebar": {
       "toggle": "사이드바 전환"
