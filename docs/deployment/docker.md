@@ -14,6 +14,7 @@ curl -O https://raw.githubusercontent.com/mitchelljfranklin/mitch-risk/master/do
 Create a `.env` file with your secrets:
 
 ```env
+POSTGRES_PASSWORD=<a strong password>
 AUTH_SECRET=<your-secret>
 APP_ENCRYPTION_KEY=<your-key-min-32-chars>
 CRON_SECRET=<your-secret>
@@ -54,7 +55,7 @@ docker compose up -d
 
 ## Secrets to Change
 
-> **Change these before exposing to any network.** The defaults are for local development only.
+> **Required.** The Compose stack no longer ships default database or signing secrets. Set these before starting; the database port is bound to localhost only.
 
 | Secret | Location | Purpose |
 |--------|----------|---------|

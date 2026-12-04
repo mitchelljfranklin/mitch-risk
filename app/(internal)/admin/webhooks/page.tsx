@@ -6,8 +6,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
+import { canManageWebhookData } from "@/lib/webhooks";
 import { listWebhookEndpoints } from "@/lib/db/webhooks";
 import { WebhooksForm } from "../webhooks-form";
 
@@ -19,7 +21,10 @@ export async function generateMetadata() {
 }
 
 export default async function AdminWebhooksPage() {
-  await requirePermission(PERMISSIONS.WEBHOOKS_MANAGE);
+  const user = await requirePermission(PERMISSIONS.WEBHOOKS_MANAGE);
+  if (!canManageWebhookData(user.permissions)) {
+    redirect("/dashboard");
+  }
   const translations = await getTranslations("Admin.webhooks");
   const webhookEndpoints = await listWebhookEndpoints();
 

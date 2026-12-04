@@ -6,10 +6,10 @@ services:
       # Credentials parameterised so a .env can override them; defaults keep
       # backwards compatibility for existing deployments.
       POSTGRES_USER: "${POSTGRES_USER:-mitch}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-mitch}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env - generate with: openssl rand -hex 32}"
       POSTGRES_DB: "${POSTGRES_DB:-mitch_risk}"
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -36,9 +36,9 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-mitch}:${POSTGRES_PASSWORD:-mitch}@db:5432/${POSTGRES_DB:-mitch_risk}?schema=public"
-      AUTH_SECRET: "${AUTH_SECRET:-dev-only-auth-secret-change-me}"
-      APP_ENCRYPTION_KEY: "${APP_ENCRYPTION_KEY:-dev-only-encryption-key-change-me}"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-mitch}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-mitch_risk}?schema=public"
+      AUTH_SECRET: "${AUTH_SECRET:?Set AUTH_SECRET in .env - generate with: openssl rand -hex 32}"
+      APP_ENCRYPTION_KEY: "${APP_ENCRYPTION_KEY:?Set APP_ENCRYPTION_KEY in .env - at least 32 characters}"
       APP_URL: "${APP_URL:-http://localhost:3000}"
       # Required (compose refuses to start without it) because this stack
       # runs NODE_ENV=production, where the app itself also enforces a

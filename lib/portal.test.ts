@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   findMissingRequiredQuestions,
   hasAnswer,
+  isNoteVisibleToVendor,
   isQuestionVisible,
   parseConditionalLogic,
   remapConditionalLogic,
@@ -176,6 +177,14 @@ describe("findMissingRequiredQuestions", () => {
       q1: { value: "NO", isNotApplicable: false },
     };
     expect(findMissingRequiredQuestions(questions, answers)).toEqual([]);
+  });
+});
+
+describe("isNoteVisibleToVendor", () => {
+  it("publishes only clarification-requested notes", () => {
+    expect(isNoteVisibleToVendor("CLARIFICATION_REQUESTED")).toBe(true);
+    expect(isNoteVisibleToVendor("APPROVED")).toBe(false);
+    expect(isNoteVisibleToVendor("")).toBe(false);
   });
 });
 

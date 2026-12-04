@@ -67,14 +67,18 @@ export function markUnderReview(assessmentId: string) {
 export async function sendBackToVendor(
   assessmentId: string,
   tokenDays = 30,
-): Promise<void> {
-  await prisma.assessment.update({
-    where: { id: assessmentId },
+): Promise<boolean> {
+  const updated = await prisma.assessment.updateMany({
+    where: {
+      id: assessmentId,
+      status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+    },
     data: {
       status: "IN_PROGRESS",
       tokenExpiresAt: expiryFromNow(tokenDays),
     },
   });
+  return updated.count > 0;
 }
 
 export function reopenReview(assessmentId: string) {

@@ -61,6 +61,21 @@ describe("admin nav definition", () => {
     expect(accessible.map((section) => section.href)).toEqual(["/admin/users"]);
   });
 
+  it("hides webhooks from a role without vendor and assessment read access", () => {
+    expect(
+      listAccessibleAdminSections([PERMISSIONS.WEBHOOKS_MANAGE]).map(
+        (section) => section.href,
+      ),
+    ).toEqual([]);
+    expect(
+      listAccessibleAdminSections([
+        PERMISSIONS.WEBHOOKS_MANAGE,
+        PERMISSIONS.VENDORS_VIEW,
+        PERMISSIONS.ASSESSMENTS_VIEW,
+      ]).map((section) => section.href),
+    ).toContain("/admin/webhooks");
+  });
+
   it("denies the whole area with no admin permissions", () => {
     expect(
       listAccessibleAdminSections([PERMISSIONS.VENDORS_VIEW]),

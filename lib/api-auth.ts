@@ -62,8 +62,6 @@ export async function authenticateRequest(
 
   if (!rateLimit("apikey-ip", ip, defaultRate)) return null;
 
-  if (!rateLimit("apikey", keyPrefix, defaultRate)) return null;
-
   const candidates = await prisma.apiKey.findMany({
     where: { keyPrefix, disabled: false },
   });
@@ -76,10 +74,8 @@ export async function authenticateRequest(
     const ip = getClientIp(request.headers);
     if (!isIpAllowed(apiKey.allowedIps, ip)) continue;
 
-    if (apiKey.rateLimitPerMin) {
-      if (!rateLimit("apikey-perkey", apiKey.id, apiKey.rateLimitPerMin))
-        return null;
-    }
+    const keyLimit = apiKey.rateLimitPerMin ?? defaultRate;
+    if (!rateLimit("apikey", apiKey.id, keyLimit)) return null;
 
     await prisma.apiKey.update({
       where: { id: apiKey.id },

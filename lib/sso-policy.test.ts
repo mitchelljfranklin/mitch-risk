@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canLinkSsoIdentityByEmail,
   canProvisionUnknownSsoUser,
   countConfiguredSsoProviders,
   emailMatchesAllowedDomain,
@@ -82,26 +83,50 @@ describe("isLocalAuthDisabled", () => {
 describe("isVerifiedSsoEmail", () => {
   it("requires an explicit verified claim for Google and generic OIDC", () => {
     expect(
-      isVerifiedSsoEmail({ provider: "google", emailVerified: true }),
+      isVerifiedSsoEmail({
+        provider: "google",
+        emailVerified: true,
+        allowedDomain: "",
+      }),
     ).toBe(true);
     expect(
-      isVerifiedSsoEmail({ provider: "google", emailVerified: false }),
+      isVerifiedSsoEmail({
+        provider: "google",
+        emailVerified: false,
+        allowedDomain: "",
+      }),
     ).toBe(false);
     expect(
-      isVerifiedSsoEmail({ provider: "google", emailVerified: undefined }),
+      isVerifiedSsoEmail({
+        provider: "google",
+        emailVerified: undefined,
+        allowedDomain: "",
+      }),
     ).toBe(false);
     expect(
-      isVerifiedSsoEmail({ provider: "oidc", emailVerified: "true" }),
+      isVerifiedSsoEmail({
+        provider: "oidc",
+        emailVerified: "true",
+        allowedDomain: "",
+      }),
     ).toBe(false);
   });
 
-  it("accepts Entra ID, whose signed token asserts the tenant address", () => {
+  it("requires a configured domain for Entra ID, which has no verified claim", () => {
     expect(
       isVerifiedSsoEmail({
         provider: "microsoft-entra-id",
         emailVerified: undefined,
+        allowedDomain: "example.com",
       }),
     ).toBe(true);
+    expect(
+      isVerifiedSsoEmail({
+        provider: "microsoft-entra-id",
+        emailVerified: undefined,
+        allowedDomain: "",
+      }),
+    ).toBe(false);
   });
 });
 
@@ -112,6 +137,12 @@ describe("SSO provisioning policy", () => {
     expect(canProvisionUnknownSsoUser({ allowedDomain: "example.com" })).toBe(
       true,
     );
+  });
+
+  it("never links an Entra identity to an existing account by email", () => {
+    expect(canLinkSsoIdentityByEmail("microsoft-entra-id")).toBe(false);
+    expect(canLinkSsoIdentityByEmail("google")).toBe(true);
+    expect(canLinkSsoIdentityByEmail("oidc")).toBe(true);
   });
 
   it("matches domains case-insensitively and tolerates a leading @", () => {

@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { marked } from "marked";
 
 import { getClientIp } from "@/lib/client-ip";
+import { renderSafeMarkdown } from "@/lib/markdown";
 import { rateLimit } from "@/lib/rate-limit";
 import {
   getAppearanceSettings,
@@ -24,14 +24,8 @@ import { ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-// Escape HTML before markdown parsing: raw tags in admin-authored content
-// render as visible text, and the only generated markup is marked's own.
 function renderMarkdown(markdown: string): string {
-  const escaped = markdown
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  return marked.parse(escaped, { async: false }) as string;
+  return renderSafeMarkdown(markdown);
 }
 
 export default async function TrustCenterPublicPage() {

@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import {
   getAssessmentSettings,
   getBreakGlassHash,
@@ -26,7 +26,7 @@ export async function generateMetadata() {
 }
 
 export default async function AdminSignInPage() {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.signIn");
 
   const [sso, ssoSecrets, roles, assessment] = await Promise.all([
@@ -35,7 +35,9 @@ export default async function AdminSignInPage() {
     listRoles(),
     getAssessmentSettings(),
   ]);
-  const roleOptions = roles.map((role) => ({ id: role.id, name: role.name }));
+  const roleOptions = roles
+    .filter((role) => arePermissionsSubset(role.permissions, user.permissions))
+    .map((role) => ({ id: role.id, name: role.name }));
   const breakGlassConfigured = (await getBreakGlassHash()) !== null;
 
   return (

@@ -82,6 +82,8 @@ describe("attachment entity authorization", () => {
     authState.permissions = [PERMISSIONS.VENDORS_VIEW];
     const response = await requestAttachment(vendorAttachmentId);
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("vary")).toBe("Cookie");
   });
 
   it("denies a trust-center manager access to a vendor attachment", async () => {

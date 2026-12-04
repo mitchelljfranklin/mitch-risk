@@ -107,9 +107,11 @@ export default async function AssessmentDetailPage({
   const isReviewable =
     assessment.status === "SUBMITTED" || assessment.status === "UNDER_REVIEW";
   const isCompleted = assessment.status === "COMPLETED";
-  const portalUrl = assessment.accessToken
-    ? `${env.APP_URL}/portal/${assessment.accessToken}`
-    : null;
+  const hasPortalToken = Boolean(assessment.accessToken);
+  const portalUrl =
+    canEdit && assessment.accessToken
+      ? `${env.APP_URL}/portal/${assessment.accessToken}`
+      : null;
 
   // Review progress across answerable (non-N/A) responses.
   const answerable = assessment.responses.filter(
@@ -461,7 +463,7 @@ export default async function AssessmentDetailPage({
         </Card>
       ) : null}
 
-      {!isDraft && !portalUrl ? (
+      {!isDraft && !hasPortalToken ? (
         <Card>
           <CardHeader>
             <CardTitle>{translations("link.revokedTitle")}</CardTitle>

@@ -16,6 +16,7 @@ export type AdminSection = {
   label: string;
   href: string;
   permission: Permission;
+  additionalPermissions?: Permission[];
 };
 
 export type AdminSectionGroup = {
@@ -136,6 +137,10 @@ export const ADMIN_SECTION_GROUPS: readonly AdminSectionGroup[] = [
         label: "Webhooks",
         href: "/admin/webhooks",
         permission: PERMISSIONS.WEBHOOKS_MANAGE,
+        additionalPermissions: [
+          PERMISSIONS.VENDORS_VIEW,
+          PERMISSIONS.ASSESSMENTS_VIEW,
+        ],
       },
     ],
   },
@@ -176,7 +181,12 @@ export function canAccessAdminSection(
   permissions: readonly string[],
   section: AdminSection,
 ): boolean {
-  return hasPermission(permissions, section.permission);
+  if (!hasPermission(permissions, section.permission)) {
+    return false;
+  }
+  return (section.additionalPermissions ?? []).every((permission) =>
+    hasPermission(permissions, permission),
+  );
 }
 
 export function listAccessibleAdminSections(
@@ -200,7 +210,5 @@ export const ADMIN_AREA_PERMISSIONS: readonly Permission[] = [
 ];
 
 export function canAccessAdminArea(permissions: readonly string[]): boolean {
-  return ADMIN_AREA_PERMISSIONS.some((permission) =>
-    hasPermission(permissions, permission),
-  );
+  return listAccessibleAdminSections(permissions).length > 0;
 }

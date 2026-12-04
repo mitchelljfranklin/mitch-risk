@@ -55,13 +55,14 @@ export async function saveProgressAction(
   token: string,
   answers: unknown,
 ): Promise<{ ok: boolean }> {
-  if (!rateLimit("autosave", token, 30)) {
+  const assessment = await getEditablePortalAssessment(token);
+  if (!assessment) {
+    return { ok: false };
+  }
+  if (!rateLimit("autosave", assessment.id, 30)) {
     return { ok: false };
   }
   if (!rateLimit("autosave-ip", await clientIp(), 60)) {
-    return { ok: false };
-  }
-  if (!(await getEditablePortalAssessment(token))) {
     return { ok: false };
   }
 
@@ -171,10 +172,11 @@ export async function submitPortalAction(token: string): Promise<{
   missingQuestionIds: string[];
 }> {
   const { portalSubmitPerMin } = await getAssessmentSettings();
-  if (!rateLimit("submit", token, portalSubmitPerMin)) {
+  const assessment = await getEditablePortalAssessment(token);
+  if (!assessment) {
     return { ok: false, missing: -1, missingQuestionIds: [] };
   }
-  if (!(await getEditablePortalAssessment(token))) {
+  if (!rateLimit("submit", assessment.id, portalSubmitPerMin)) {
     return { ok: false, missing: -1, missingQuestionIds: [] };
   }
 
@@ -249,12 +251,16 @@ export async function vendorAddCommentAction(
   }
 
   const { portalCommentPerMin } = await getAssessmentSettings();
-  if (!rateLimit("vendor-comment", token, portalCommentPerMin)) {
+  const assessment = await getEditablePortalAssessment(token);
+  if (!assessment) {
+    return { ok: false };
+  }
+  if (!rateLimit("vendor-comment", assessment.id, portalCommentPerMin)) {
     return { ok: false };
   }
 
-  const assessment = await getEditablePortalAssessment(token);
-  if (!assessment) {
+  const question = await getAssessmentQuestion(assessmentQuestionId);
+  if (!question || question.assessmentId !== assessment.id) {
     return { ok: false };
   }
 

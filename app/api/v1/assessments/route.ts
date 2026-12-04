@@ -2,6 +2,7 @@ import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listAssessments } from "@/lib/db/assessments";
+import { csvEscape } from "@/lib/utils";
 
 export async function GET(request: Request) {
   return runApiHandler(async () => {
@@ -56,15 +57,11 @@ export async function GET(request: Request) {
         headers
           .map((header) => {
             const cellValue = entry[header as keyof typeof entry];
-            if (cellValue === null || cellValue === undefined) return "";
-            const cellString = String(cellValue);
-            return cellString.includes(",") || cellString.includes('"')
-              ? `"${cellString.replace(/"/g, '""')}"`
-              : cellString;
+            return csvEscape(cellValue ?? "");
           })
           .join(","),
       );
-      const csv = [headers.join(","), ...csvRows].join("\n");
+      const csv = [headers.map(csvEscape).join(","), ...csvRows].join("\n");
       return new Response(csv, {
         headers: {
           "Content-Type": "text/csv",

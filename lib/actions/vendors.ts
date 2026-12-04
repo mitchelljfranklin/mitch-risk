@@ -8,7 +8,7 @@ import { getTranslations } from "next-intl/server";
 import { Prisma } from "../../prisma/generated/prisma/client";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { createVendor, deleteVendor, updateVendor } from "@/lib/db/vendors";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField, isValidIsoDateString } from "@/lib/utils";
@@ -597,6 +597,12 @@ export async function attachEvidenceToCertificationAction(
     include: { assessment: { select: { vendorId: true } } },
   });
   if (!evidence) {
+    return {
+      ok: false,
+      message: certificationTranslations("errors.evidenceNotFound"),
+    };
+  }
+  if (!hasPermission(user.permissions, PERMISSIONS.ASSESSMENTS_VIEW)) {
     return {
       ok: false,
       message: certificationTranslations("errors.evidenceNotFound"),

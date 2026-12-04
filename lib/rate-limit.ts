@@ -32,6 +32,23 @@ function namespaceCount(namespace: string): number {
   return count;
 }
 
+function evictOldest(namespace?: string): void {
+  if (namespace) {
+    const prefix = `${namespace}:`;
+    for (const key of store.keys()) {
+      if (key.startsWith(prefix)) {
+        store.delete(key);
+        return;
+      }
+    }
+  }
+
+  const oldestKey = store.keys().next().value;
+  if (oldestKey) {
+    store.delete(oldestKey);
+  }
+}
+
 export function rateLimit(
   namespace: string,
   identifier: string,
@@ -44,8 +61,12 @@ export function rateLimit(
 
   const entry = store.get(key);
   if (!entry || now >= entry.resetAt) {
-    if (store.size >= MAX_TRACKED_KEYS) return false;
-    if (namespaceCount(namespace) >= MAX_PER_NAMESPACE) return false;
+    if (store.size >= MAX_TRACKED_KEYS) {
+      evictOldest();
+    }
+    if (namespaceCount(namespace) >= MAX_PER_NAMESPACE) {
+      evictOldest(namespace);
+    }
     store.set(key, { count: 1, resetAt: now + WINDOW_MS });
     return true;
   }

@@ -102,7 +102,7 @@ In Azure, you create an **App registration** (it also appears under *Enterprise 
    - Save.
 
 > **Tenant scope:** the built-in Entra integration uses Microsoft's multi-tenant `common`
-> endpoint. To restrict to your organisation, set **Restrict to domain** to your tenant's
+> endpoint. **Restrict to domain is required** for Entra sign-in; set it to your tenant's
 > email domain, or use the **Custom OIDC** integration (Section 6) with your tenant issuer
 > `https://login.microsoftonline.com/<tenant-id>/v2.0` for a hard single-tenant lock.
 

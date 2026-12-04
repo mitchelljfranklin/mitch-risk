@@ -9,7 +9,7 @@ import { cache } from "react";
 import "@/lib/env";
 import { getClientIp } from "@/lib/client-ip";
 import { logAudit } from "@/lib/db/audit";
-import { verifyUserCredentials } from "@/lib/db/users";
+import { markUserActive, verifyUserCredentials } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { credentialsSchema } from "@/lib/schemas/auth";
@@ -23,8 +23,9 @@ import {
   getSsoSecret,
   getSsoSettings,
 } from "@/lib/settings";
-import { computeSessionExpiry, isSessionActive } from "@/lib/session";
+import { isSessionActive, isSessionIdle } from "@/lib/session";
 import {
+  canLinkSsoIdentityByEmail,
   canProvisionUnknownSsoUser,
   emailMatchesAllowedDomain,
   isLocalAuthDisabled,
@@ -195,16 +196,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
         return isVerifiedSsoEmail({
           provider: account.provider,
           emailVerified: profileRecord.email_verified,
+          allowedDomain: ssoSettings.allowedDomain,
         });
       },
 
       jwt: async ({ token, user, account }) => {
-        const settings = await getAssessmentSettings();
-        const exp = computeSessionExpiry(settings.sessionTimeoutMinutes);
-        if (exp !== undefined) {
-          token.exp = exp;
-        }
-
         if (account && account.provider !== "credentials") {
           const localUser = await resolveSsoUser(
             account.provider,
@@ -217,6 +213,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
             token.id = localUser.id;
             token.roleId = localUser.roleId;
             token.sessionVersion = localUser.sessionVersion;
+            await markUserActive(localUser.id);
             await logAudit(localUser.id, "LOGIN");
           }
           return token;
@@ -226,6 +223,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
           token.id = user.id;
           token.roleId = user.roleId;
           token.sessionVersion = user.sessionVersion ?? 0;
+          await markUserActive(user.id);
           await logAudit(user.id, "LOGIN");
         }
 
@@ -233,6 +231,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
       },
 
       session: async ({ session, token }) => {
+        const clearSession = () => {
+          session.user.id = "";
+          session.user.roleId = "";
+          session.user.roleName = "";
+          session.user.permissions = [];
+          return session;
+        };
+
         if (typeof token.id === "string") {
           session.user.id = token.id;
 
@@ -242,6 +248,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
               disabled: true,
               roleId: true,
               sessionVersion: true,
+              lastActiveAt: true,
             },
           });
 
@@ -252,11 +259,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
               tokenSessionVersion: token.sessionVersion,
             })
           ) {
-            session.user.id = "";
-            session.user.roleId = "";
-            session.user.roleName = "";
-            session.user.permissions = [];
-            return session;
+            return clearSession();
+          }
+
+          const { sessionTimeoutMinutes } = await getAssessmentSettings();
+          if (
+            isSessionIdle({
+              lastActiveAt: dbUser.lastActiveAt,
+              timeoutMinutes: sessionTimeoutMinutes,
+            })
+          ) {
+            return clearSession();
+          }
+
+          if (
+            sessionTimeoutMinutes > 0 &&
+            Date.now() - dbUser.lastActiveAt.getTime() >= 60_000
+          ) {
+            await markUserActive(token.id);
           }
 
           token.roleId = dbUser.roleId;
@@ -306,6 +326,10 @@ async function resolveSsoUser(
   });
 
   if (localUser?.disabled) {
+    return null;
+  }
+
+  if (localUser && !canLinkSsoIdentityByEmail(provider)) {
     return null;
   }
 

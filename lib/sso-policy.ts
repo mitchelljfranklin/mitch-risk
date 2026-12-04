@@ -36,9 +36,10 @@ export function isLocalAuthDisabled(
 export function isVerifiedSsoEmail(params: {
   provider: string;
   emailVerified: unknown;
+  allowedDomain: string;
 }): boolean {
   if (params.provider === "microsoft-entra-id") {
-    return true;
+    return params.allowedDomain.trim().length > 0;
   }
   return params.emailVerified === true;
 }
@@ -47,6 +48,10 @@ export function canProvisionUnknownSsoUser(
   settings: Pick<SsoSettings, "allowedDomain">,
 ): boolean {
   return settings.allowedDomain.trim().length > 0;
+}
+
+export function canLinkSsoIdentityByEmail(provider: string): boolean {
+  return provider !== "microsoft-entra-id";
 }
 
 export function emailMatchesAllowedDomain(

@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AUDIT_ACTION_LABELS, type AuditLogResult } from "@/lib/db/audit-types";
+import { csvEscape } from "@/lib/utils";
 import type { Prisma } from "../../../prisma/generated/prisma/client";
 
 function entityLink(entityType: string, entityId: string): string | null {
@@ -264,7 +265,7 @@ export function AuditForm({
                       log.entityType ?? "",
                       log.entityId ?? "",
                     ]
-                      .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+                      .map((value) => csvEscape(value))
                       .join(","),
                   )
                   .join("\n");

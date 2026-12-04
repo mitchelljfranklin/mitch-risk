@@ -1686,7 +1686,8 @@
         "httpsRequired": "Webhook-URL's moeten HTTPS gebruiken.",
         "publicOnly": "Webhook-URL's moeten naar een openbaar adres verwijzen. Interne en loopback-hosts zijn niet toegestaan.",
         "unknownPlatform": "Onbekend platform.",
-        "eventRequired": "Er moet minimaal één gebeurtenis worden geselecteerd."
+        "eventRequired": "Er moet minimaal één gebeurtenis worden geselecteerd.",
+        "invalidInput": "Ongeldige invoer."
       }
     },
     "trustCenter": {
