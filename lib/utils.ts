@@ -67,7 +67,10 @@ export function formatResponseValue(value: unknown): string {
 }
 
 export function csvEscape(value: unknown): string {
-  return `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const text = String(value ?? "");
+  const guarded =
+    typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${guarded.replaceAll('"', '""')}"`;
 }
 
 /**
