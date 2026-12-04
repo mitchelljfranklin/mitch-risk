@@ -60,16 +60,21 @@ unless you request anonymity.
 ### Authentication
 
 **Internal staff** authenticate via Auth.js (NextAuth v5) using
-credentials bound to a database‑backed `User` record. Passwords are
+credentials bound to a database-backed `User` record. Passwords are
 hashed with bcryptjs (12 rounds). Sessions use encrypted JWTs stored in
-an HTTP‑only, Secure, SameSite=Lax cookie, with a configurable
-sliding‑window expiry.
+an HTTP-only, Secure, SameSite=Lax cookie. The server enforces a
+configurable idle timeout through `users.lastActiveAt`, and
+`users.sessionVersion` revokes every token issued before a password
+change, account disable, or deletion. Normal sign-out clears the cookie;
+a copied JWT remains usable until it is idle-expired, revoked, or
+naturally expires.
 
 **API access** uses Bearer tokens (`mrk_<prefix>.<secret>`):
 - The `mrk_` prefix is extracted for a database index lookup; the full
   key is verified with bcryptjs against the stored hash.
-- API keys are scoped to a permission subset and can be restricted by
-  IP allowlist (single IP or CIDR notation, IPv4 + IPv6).
+- API keys can only be granted permissions the creator already holds;
+  “full access” means the creator’s current permission set. Keys can be
+  restricted by IP allowlist (single IP or CIDR notation, IPv4 + IPv6).
 - Each key has an optional expiry date.
 - An in‑app toggle disables the entire API surface.
 - Request count per key is tracked and surfaced in Admin for
@@ -78,7 +83,8 @@ sliding‑window expiry.
 **Vendor portal** access uses opaque, cryptographically random tokens
 stored in the `Assessment` record. Tokens have a configurable expiry and
 can be revoked, regenerated, or extended by internal staff. No login
-or session is created — the token alone gates access.
+or session is created — the token alone gates access. The bearer link is
+only rendered to staff holding `assessments:edit`.
 
 ### Authorization (RBAC)
 

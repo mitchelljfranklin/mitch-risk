@@ -30,7 +30,7 @@ Internal users authenticate via email/password credentials or Single Sign-On (SS
 - **Password hashing:** bcryptjs with **12 salt rounds** (`PASSWORD_SALT_ROUNDS`). All password operations (create, verify, reset) use bcrypt constant-time comparison.
 - **Password policy:** Minimum 12 characters enforced at creation and reset. The login schema only validates non-empty (min 1 char) — the 12-char floor is a creation-time guarantee; short passwords are rejected by bcrypt hash mismatch at login regardless.
 - **Session strategy:** Stateless JWT (`strategy: "jwt"`). No database session table. JWTs are signed with `AUTH_SECRET` (required env var, validated at boot). Idle expiry is enforced server-side on every request by comparing `users.lastActiveAt` with `sessionTimeoutMinutes` (default 30 min, 0 = unlimited); activity refreshes `lastActiveAt` at most once per minute.
-- **First-run setup:** When `countUsers() === 0`, the login page redirects to `/setup`. The first admin is created with a 12+ character password. After setup, `/setup` returns 404. This ensures no default admin credentials exist.
+- **First-run setup:** When `countUsers() === 0`, the login page redirects to `/setup`. The first admin is created with a 12+ character password inside a serializable transaction (`createFirstAdmin`), so concurrent submissions cannot create a second admin. After setup, `/setup` returns 404. This ensures no default admin credentials exist.
 
 **SSO (Single Sign-On):**
 
@@ -822,6 +822,25 @@ Findings from a full-solution audit (security, backend, and UX) conducted August
 | AR-8 | ~~Vendor comment action had no rate limit or length cap (`lib/actions/portal.ts`)~~ | An automated vendor could flood the comment system with unlimited-size messages, degrading DB storage and review UX | **FIXED** — comments are capped at 2 000 characters and rate-limited via a configurable `portalCommentPerMin` setting (default 10/min) |
 | AR-9 | ~~`/api/docs` served the full OpenAPI spec unauthenticated (`app/api/docs/route.ts`)~~ | Exposed endpoint inventory, parameter shapes, and internal route structure to anonymous probes | **FIXED** — gated behind `authenticateRequest` + `api:manage` permission, matching the Swagger UI page |
 | AR-10 | ~~Health endpoint disclosed version/commit/build-time/uptime anonymously (`app/api/health/route.ts`)~~ | Operational detail useful for fingerprinting and vulnerability correlation exposed to unauthenticated probes | **FIXED** — trimmed to `{ status: "ok" }`; Docker healthchecks only need a 200 response |
+
+### December 2026 Strix Rerun Remediations
+
+A combined source and authenticated live Strix review was run against the v1.7.0 line after the initial hardening batches. The fixes below are in the current tree; the table records the controls that now enforce them.
+
+| Area | Control |
+|------|---------|
+| API keys | `resolveApiKeyPermissions()` only allows a subset of the creator's permissions; “full access” expands to that set; an empty stored scope grants nothing. Per-key throttling is charged only after bcrypt verification. |
+| Sessions | `users.sessionVersion` revokes tokens on password change, disable, and delete; `users.lastActiveAt` enforces the configured idle timeout. Sign-out clears the cookie but does not revoke a copied stateless JWT — this is documented as an accepted limitation. |
+| SSO | Google/OIDC require `email_verified: true`; Entra requires `allowedDomain` and never auto-links to an existing local account. Auto-provision roles must be a subset of the actor's permissions. SSO-only mode is enforced in the credentials callback with a one-time break-glass token. |
+| First-run setup | `createFirstAdmin()` claims the first administrator inside a serializable transaction, preventing a concurrent second admin. |
+| Delegation | API-key, role, user, template, attachment, and webhook operations are permission-contained. Webhook management additionally requires `vendors:view` + `assessments:view` because payloads carry that data. |
+| Portal | Every portal Server Action shares the password gate; submitted views are gated; the bearer link is rendered only to `assessments:edit`; comments are bound to the token's assessment; saves re-check the editable state and invalidate prior approvals. |
+| Exports | All CSV paths (assessment export, REST v1 assessment list, audit page, audit API) use the formula-safe `csvEscape`. |
+| Network | Client IP resolution trusts only configured proxy hops or a dedicated header; SSRF checks cover mapped IPv6, DNS resolution sets, and redirects; public trust image routes respect the global enabled switch. |
+| Deployment | Docker Compose requires `POSTGRES_PASSWORD`, `AUTH_SECRET`, and `APP_ENCRYPTION_KEY`, and binds PostgreSQL to localhost only. |
+
+**Accepted/documented residual risks:** DNS-rebinding TOCTOU between SSRF validation and the outbound connection; shared `unknown` client identity when no trusted proxy/header is configured (production logs a warning); `settings:manage` being effectively an administrative permission for SSO/SMTP configuration; vendor-defined N/A answers reducing review coverage; last-administrator race and metadata title lookups (Low); JWT replay after normal sign-out.
+
 ### Penetration Test False Positives (ZAP 2.17.0 — 8 July 2026)
 
 The following ZAP alerts are false positives introduced by Next.js App Router architecture. ZAP's attack engine targets traditional server-rendered form submissions and does not understand React Server Components (RSC) wire format or Next.js Server Action CSRF protection.
@@ -865,5 +884,5 @@ The platform provides mechanics (controls mapping, scoring, findings, audit trai
 
 This document is maintained as part of the Mitch‑Risk project. Security findings should be reported via the project's issue tracker.
 
-**Last reviewed:** November 2026
+**Last reviewed:** December 2026
 **App version:** 1.7.0

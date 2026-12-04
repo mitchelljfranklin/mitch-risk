@@ -14,7 +14,7 @@ Mitch‑Risk supports two authentication paths for internal staff:
 
 - **Microsoft Entra ID**, **Google Workspace**, **Custom OIDC** (Auth0, Keycloak, etc.)
 - Auto-provisioned users get no local password (prevents bypass)
-- Domain restriction optional
+- Google/OIDC require `email_verified: true`; Entra requires **Restrict to domain** and never auto-links to an existing local account by email
 - See [SSO Configuration](../configuration/sso) for setup
 
 ## Break-glass access
@@ -22,9 +22,9 @@ Mitch‑Risk supports two authentication paths for internal staff:
 When SSO-only mode is enabled (local login hidden), a **break-glass URL** provides emergency access:
 
 1. Generate under **Admin → Sign-in → Break-glass**
-2. URL format: `/login?break-glass=<token>`
+2. URL format: `/login?breakGlass=<token>`
 3. Token is bcrypt-hashed and stored as a JSON object with a consumed flag (not stored plaintext)
-4. Tokens expire 24 hours after generation and are single-use
+4. Tokens expire 24 hours after generation and are consumed by the first successful local sign-in
 5. Opens the local login form; rate-limited to 10/min per IP
 6. Regenerate to issue a new URL
 
@@ -35,7 +35,7 @@ When SSO-only mode is enabled (local login hidden), a **break-glass URL** provid
 | Session type | Stateless JWT (Auth.js v5) |
 | Cookie flags | `httpOnly`, `secure` (production), `sameSite: lax` |
 | Signing secret | `AUTH_SECRET` env var (validated at boot) |
-| Client-side idle timeout | Configurable (default 30 min). A 60s countdown warns before forced sign-out. The server also enforces session expiry via a sliding-window JWT `exp` claim, refreshed on every request — the session is invalidated regardless of client-side activity after the configured timeout |
+| Client-side idle timeout | Configurable (default 30 min). A 60s countdown warns before forced sign-out. The server enforces the same idle window through `users.lastActiveAt`, checked on every request; activity refreshes it at most once per minute. A copied JWT remains valid after normal sign-out until it is idle-expired, revoked by `sessionVersion`, or naturally expires |
 
 ## API security
 
@@ -43,7 +43,7 @@ When SSO-only mode is enabled (local login hidden), a **break-glass URL** provid
 - Keys are bcrypt-hashed in the database; prefix enables indexed lookup without full table scan
 - IP allowlisting via CIDR (empty = all IPs allowed)
 - Configurable expiry (30/90/180/365 days or permanent)
-- Per-key permission scoping — restrict keys to specific permission groups (e.g., read-only audit key) or grant full access
+- Per-key permission scoping - a key can only be granted permissions the creator already holds; “full access” means the creator’s current set
 - API key auth must be enabled globally under **Admin → API**
 
 ## Portal token security

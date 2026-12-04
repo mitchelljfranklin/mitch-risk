@@ -19,7 +19,7 @@ But that value comes at a cost — the subscription, the onboarding overhead, th
 
 Mitch‑Risk bridges that gap. It strips third party vendor risk management down to its essentials: build a questionnaire, send it, score the answers, track compliance over time. No AI risk scoring, no vendor universe crawling, no board reporting module. Just the core workflow, done well, running in Docker Compose.
 
-> **Security-hardened.** Mitch‑Risk has undergone a comprehensive security audit — 71 findings across 4 severity levels. 64 resolved (fixed or dismissed), 7 accepted or deferred, 0 open. [Read the full report](APPSECURITY.md).
+> **Security-hardened.** Mitch‑Risk has completed repeated source and authenticated live penetration tests, including the December 2026 Strix review. All Critical/High findings from the latest scans are remediated; remaining Medium/Low items and accepted risks are documented in the [security report](APPSECURITY.md).
 
 ---
 
@@ -48,18 +48,16 @@ docker compose -f docker-compose.pull.yml up -d
 git clone https://github.com/mitchelljfranklin/mitch-risk.git
 cd mitch-risk
 cp .env.example .env
-# Edit .env with your own AUTH_SECRET, APP_ENCRYPTION_KEY, and CRON_SECRET.
+# Edit .env with your own POSTGRES_PASSWORD, AUTH_SECRET and APP_ENCRYPTION_KEY.
 # CRON_SECRET is required - compose refuses to start without it.
 
 docker compose up -d
 # Open http://localhost:3000/setup to create your admin account
 ```
 
-> The Compose stack defaults to database credentials `mitch`/`mitch`. To use
-> your own, set `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` in
-> `.env` before starting (the container's `DATABASE_URL` is derived from them
-> automatically). The default local host connection for non-Docker runs is
-> unchanged.
+> The Compose stack requires `POSTGRES_PASSWORD`, `AUTH_SECRET`, and
+> `APP_ENCRYPTION_KEY` to be set in `.env`; it no longer ships default database
+> or signing secrets. The database port is bound to localhost only.
 
 ---
 
@@ -167,7 +165,7 @@ docker compose up -d
 - bcryptjs at 12 rounds for passwords, API keys, and break-glass tokens
 - AES-256-GCM encryption at rest for SMTP credentials, SSO/OIDC client secrets, and cloud-storage access keys
 - Nonce-based strict-dynamic Content Security Policy
-- Server-enforced JWT session expiry with sliding-window refresh and configurable timeout
+- Server-enforced idle timeout with `users.lastActiveAt` and configurable timeout
 - Non-root container (`USER node`) with resource limits (CPU/memory) in Docker Compose
 - Break-glass emergency access with 24-hour expiry and single-use consumption
 - Magic-byte file signature validation on uploads with drag-and-drop UX
@@ -308,10 +306,10 @@ Integration tests hit a real PostgreSQL database and delete/reset data. Run agai
 ```bash
 # Create and migrate the test database
 docker compose exec db createdb -U mitch mitch_risk_test
-DATABASE_URL="postgresql://mitch:mitch@localhost:5432/mitch_risk_test?schema=public" npx prisma migrate deploy
+DATABASE_URL="postgresql://mitch:<db-password>@localhost:5432/mitch_risk_test?schema=public" npx prisma migrate deploy
 
 # Run tests
-TEST_DATABASE_URL="postgresql://mitch:mitch@localhost:5432/mitch_risk_test?schema=public" npm run test
+TEST_DATABASE_URL="postgresql://mitch:<db-password>@localhost:5432/mitch_risk_test?schema=public" npm run test
 npm run test:e2e    # Playwright
 ```
 

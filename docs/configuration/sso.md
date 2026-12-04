@@ -50,6 +50,8 @@ All three providers can be enabled at once; each appears as its own button on th
 4. In Mitch‑Risk **Admin → Sign-in → Microsoft Entra ID**: tick Enabled, paste Client ID and Client secret, Save
 
 > The built-in Entra integration uses Microsoft's multi-tenant `common` endpoint. **Restrict to domain is required for Entra sign-in**; set it to your tenant's email domain, or use **Custom OIDC** with your tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`.
+>
+> For a hard tenant lock on the built-in provider, also set `AUTH_MICROSOFT_ENTRA_ID_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0` in the deployment environment. Entra never auto-links to an existing local account by email.
 
 ## Google Workspace
 

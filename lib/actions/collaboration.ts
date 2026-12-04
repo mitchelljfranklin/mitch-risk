@@ -167,7 +167,10 @@ export async function sendBackToVendorAction(formData: FormData) {
     return;
   }
 
-  await sendBackToVendor(assessmentId);
+  const sentBack = await sendBackToVendor(assessmentId);
+  if (!sentBack) {
+    return;
+  }
 
   const details = await getAssessmentRecipients(assessmentId);
   if (details) {

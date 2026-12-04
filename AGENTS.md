@@ -235,11 +235,31 @@ UI hiding is cosmetic; the server guard is the real control — **both are alway
 - **Compare secrets in constant time** via `lib/timing-safe.ts` (e.g. `CRON_SECRET`). API keys are
   `mrk_<prefix>.<secret>` with an indexed `keyPrefix` lookup + a single bcrypt compare.
 - **`lib/rate-limit.ts` is in-memory/per-process** — correct for the single-container Compose
-  deployment; a shared store (Redis) is required only if scaled horizontally.
+  deployment; a shared store (Redis) is required only if scaled horizontally. At the namespace
+  cap it evicts the oldest key instead of failing closed, so an anonymous flood cannot lock out
+  every client.
+- **Compose has no default secrets.** `docker-compose*.yml` require `POSTGRES_PASSWORD`,
+  `AUTH_SECRET`, and `APP_ENCRYPTION_KEY`; the database port is bound to `127.0.0.1` only. Do not
+  reintroduce `mitch`/`mitch` or repo-known signing keys.
 - **Deployment env musts:** `CRON_SECRET` is **required in production** (the app refuses to boot
   without it, except during `next build`); `TRUSTED_PROXY_COUNT` must match the real proxy hop
   count (default `0` ignores X-Forwarded-For) or client-IP rate-limiting and API-key IP
-  allowlists degrade.
+  allowlists degrade to one shared `unknown` bucket (the app warns at boot). `CLIENT_IP_HEADER`
+  is the alternative when the proxy sets a dedicated header.
+- **Session lifetime is DB-checked.** `users.sessionVersion` revokes tokens on password change,
+  disable, and delete; `users.lastActiveAt` enforces the configured idle timeout. Normal sign-out
+  only clears the cookie — a copied JWT remains valid until idle expiry/revocation. Do not add a
+  second expiry mechanism that only updates `token.exp`; Auth.js overwrites it with the cookie
+  max-age.
+- **Delegation is permission-contained.** API keys may only carry permissions the creator holds
+  (`resolveApiKeyPermissions`), SSO auto-provision roles must be a subset of the actor's
+  permissions, and webhook management requires vendor + assessment read permissions because the
+  payload contains that data. Portal bearer links are rendered only to `assessments:edit`.
+- **SSO email linking is conservative.** Google/OIDC require `email_verified: true`; Entra has no
+  such claim, requires `allowedDomain`, and never auto-links to an existing local account. First
+  SSO login may only provision a new domain-scoped user.
+- **First-run setup is atomic.** `createFirstAdmin` claims the initial user inside a serializable
+  transaction; do not replace it with a separate count-then-create sequence.
 - **Runtime config lives in the DB, not files.** Operational settings (branding, email/SMTP,
   reminder cadence, escalation recipients, scoring weights/thresholds, file limits, users, roles,
   storage backend) are managed in-app via DB-backed Settings. Only deployment bootstrap belongs in

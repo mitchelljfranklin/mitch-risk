@@ -487,7 +487,15 @@ export async function saveResponses(
             });
           });
 
-        await Promise.all(operations);
+        const savedResponses = await Promise.all(operations);
+
+        if (savedResponses.length > 0) {
+          await tx.answerReview.deleteMany({
+            where: {
+              responseId: { in: savedResponses.map((response) => response.id) },
+            },
+          });
+        }
 
         await tx.assessment.updateMany({
           where: { id: assessment.id, status: "SENT" },
