@@ -2,17 +2,10 @@ import { marked } from "marked";
 
 const SAFE_URL_PATTERN = /^(https?:|mailto:|\/|#|\.{1,2}\/)/i;
 
-function decodeAttributeValue(value: string): string {
-  return value
-    .replaceAll("&amp;", "&")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'");
-}
-
 export function isSafeMarkdownUrl(value: string): boolean {
-  const decoded = decodeAttributeValue(value).trim();
-  if (decoded.length === 0) return true;
-  return SAFE_URL_PATTERN.test(decoded);
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return true;
+  return SAFE_URL_PATTERN.test(trimmed);
 }
 
 export function sanitizeRenderedHtml(html: string): string {
