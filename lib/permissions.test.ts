@@ -6,6 +6,7 @@ import {
   PERMISSION_GROUPS,
   SYSTEM_ROLE_DEFINITIONS,
   SYSTEM_ROLE_NAMES,
+  arePermissionsSubset,
   countValidPermissions,
   hasAllPermissions,
   hasAnyPermission,
@@ -104,6 +105,21 @@ describe("permission helpers", () => {
         PERMISSIONS.VENDORS_VIEW,
         PERMISSIONS.VENDORS_DELETE,
       ]),
+    ).toBe(false);
+  });
+
+  it("arePermissionsSubset rejects any permission outside the allowed set", () => {
+    expect(
+      arePermissionsSubset(
+        [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW],
+        [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW],
+      ),
+    ).toBe(true);
+    expect(
+      arePermissionsSubset(
+        [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.USERS_MANAGE],
+        [PERMISSIONS.VENDORS_VIEW],
+      ),
     ).toBe(false);
   });
 

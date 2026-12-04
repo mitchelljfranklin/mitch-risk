@@ -1,5 +1,5 @@
-import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { requireAnyPermission } from "@/lib/auth";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 
@@ -11,18 +11,36 @@ const INLINE_SAFE_MIME_TYPES = [
   "image/webp",
 ];
 
+const VENDOR_ENTITY_TYPES = new Set([
+  "Vendor",
+  "VendorCertification",
+  "CustomerResponsibilityAction",
+]);
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ attachmentId: string }> },
 ) {
   const { attachmentId } = await params;
 
-  await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  const user = await requireAnyPermission([
+    PERMISSIONS.VENDORS_VIEW,
+    PERMISSIONS.TRUSTCENTER_MANAGE,
+  ]);
 
   const attachment = await prisma.attachment.findUnique({
     where: { id: attachmentId },
   });
   if (!attachment) {
+    return new Response("Attachment not found", { status: 404 });
+  }
+
+  const allowed =
+    attachment.entityType === "TrustCenterDocument"
+      ? hasPermission(user.permissions, PERMISSIONS.TRUSTCENTER_MANAGE)
+      : VENDOR_ENTITY_TYPES.has(attachment.entityType) &&
+        hasPermission(user.permissions, PERMISSIONS.VENDORS_VIEW);
+  if (!allowed) {
     return new Response("Attachment not found", { status: 404 });
   }
 
