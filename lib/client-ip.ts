@@ -59,9 +59,7 @@ export function resolveClientIp(
     }
   }
 
-  const realIp = headers.get("x-real-ip");
-  const normalizedRealIp = realIp ? normalizeIp(realIp) : "";
-  return normalizedRealIp || UNKNOWN_IP;
+  return UNKNOWN_IP;
 }
 
 export function getClientIp(headers: HeaderGetter): string {

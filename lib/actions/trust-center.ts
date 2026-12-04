@@ -46,7 +46,7 @@ import {
   isDangerousUploadMime,
   validateMagicBytes,
 } from "@/lib/upload-validation";
-import { validateWebhookTarget } from "@/lib/webhooks";
+import { validateWebhookTargetWithDns } from "@/lib/webhooks";
 import { storage } from "@/lib/storage";
 import { getField } from "@/lib/utils";
 
@@ -184,7 +184,7 @@ async function fetchAndStoreRemoteImage(
   prefix: string,
   messages: TrustCenterImageMessages,
 ): Promise<{ ok: true; imageKey: string } | { ok: false; message: string }> {
-  const target = validateWebhookTarget(rawUrl);
+  const target = await validateWebhookTargetWithDns(rawUrl);
   if (!target.ok) return { ok: false, message: messages.invalidUrl };
 
   const controller = new AbortController();
@@ -192,7 +192,7 @@ async function fetchAndStoreRemoteImage(
   try {
     const response = await fetch(rawUrl, {
       signal: controller.signal,
-      redirect: "follow",
+      redirect: "error",
     });
     if (!response.ok) {
       return { ok: false, message: messages.imageFetchFailed };
