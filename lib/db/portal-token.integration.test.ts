@@ -14,6 +14,10 @@ import {
   submitAssessment,
 } from "@/lib/db/assessments";
 import {
+  getPortalAccessFromCookie,
+  portalGateCookieValue,
+} from "@/lib/portal-access";
+import {
   addQuestion,
   addSection,
   createTemplate,
@@ -54,7 +58,7 @@ afterAll(async () => {
 });
 
 describe("portal token lifecycle (integration)", () => {
-  async function createTokenizedAssessment() {
+  async function createTokenizedAssessment(portalPassword?: string) {
     const template = await createTemplate({
       name: TEMPLATE_NAME,
       description: "",
@@ -80,7 +84,7 @@ describe("portal token lifecycle (integration)", () => {
       dueDate: "",
       reviewerId: "",
     });
-    await sendAssessment(assessment.id);
+    await sendAssessment(assessment.id, portalPassword);
 
     return assessment;
   }
@@ -185,5 +189,74 @@ describe("portal token lifecycle (integration)", () => {
     expect(isPortalEditable(submitted!.status, submitted!.tokenExpiresAt)).toBe(
       false,
     );
+  });
+
+  it("requires a password cookie for a password-protected link", async () => {
+    const assessment = await createTokenizedAssessment("portal-password");
+    const sent = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+      select: { accessToken: true },
+    });
+    const token = sent.accessToken;
+    if (!token) throw new Error("no token");
+
+    expect(await getPortalAccessFromCookie(token, undefined)).toEqual({
+      ok: false,
+      reason: "password",
+    });
+
+    const record = await getAssessmentForToken(token);
+    if (!record?.portalPasswordHash) {
+      throw new Error("password hash missing");
+    }
+    const currentCookie = portalGateCookieValue(
+      token,
+      record.portalPasswordHash,
+    );
+    expect(await getPortalAccessFromCookie(token, currentCookie)).toMatchObject(
+      { ok: true },
+    );
+
+    const staleCookie = portalGateCookieValue(
+      token,
+      "$2b$12$previously-set-password-hash",
+    );
+    expect(await getPortalAccessFromCookie(token, staleCookie)).toEqual({
+      ok: false,
+      reason: "password",
+    });
+  });
+
+  it("does not require a cookie when the link has no password", async () => {
+    const assessment = await createTokenizedAssessment();
+    const sent = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+      select: { accessToken: true },
+    });
+    const token = sent.accessToken;
+    if (!token) throw new Error("no token");
+
+    expect(await getPortalAccessFromCookie(token, undefined)).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("rejects an expired link before checking the password", async () => {
+    const assessment = await createTokenizedAssessment("portal-password");
+    await prisma.assessment.update({
+      where: { id: assessment.id },
+      data: { tokenExpiresAt: new Date(Date.now() - 60_000) },
+    });
+    const sent = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+      select: { accessToken: true },
+    });
+    const token = sent.accessToken;
+    if (!token) throw new Error("no token");
+
+    expect(await getPortalAccessFromCookie(token, "anything")).toEqual({
+      ok: false,
+      reason: "expired",
+    });
   });
 });
