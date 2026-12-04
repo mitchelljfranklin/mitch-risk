@@ -5,7 +5,7 @@ Get Mitch‑Risk running in minutes with Docker Compose.
 ## Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) and Docker Compose installed
-- [Node.js](https://nodejs.org/) >= 22 (for local development only)
+- [Node.js](https://nodejs.org/) >= 26.14 (for local development only)
 - [Git](https://git-scm.com/) (to clone the repository)
 
 ## Docker Compose Quickstart
@@ -48,7 +48,7 @@ cp .env.example .env
 Edit `.env` and set your own secrets:
 
 ```env
-DATABASE_URL=postgresql://mitch:mitch@db:5432/mitch_risk?schema=public
+POSTGRES_PASSWORD=<a strong password>
 AUTH_SECRET=<generate a strong random string>
 APP_ENCRYPTION_KEY=<at least 32 random characters>
 CRON_SECRET=<another strong random string>

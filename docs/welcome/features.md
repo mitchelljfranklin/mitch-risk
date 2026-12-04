@@ -167,7 +167,8 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **bcryptjs** at 12 rounds for passwords, API keys, break-glass tokens, and portal tokens
 - **AES-256-GCM** encryption for SMTP credentials, SSO secrets, and cloud storage keys at rest
 - **Nonce-based strict-dynamic Content Security Policy**
-- **Server-enforced JWT session expiry** with sliding-window refresh and configurable timeout
+- **Server-enforced idle timeout** through `users.lastActiveAt`, with a configurable window and server-side session generation revocation
+- **Permission-contained API keys** — keys can only carry permissions their creator holds
 - **Non-root container** (`USER node`) with resource limits in Docker Compose
 - **Break-glass emergency access** with 24-hour expiry and single-use consumption
 - **Magic-byte file signature validation** on all uploads

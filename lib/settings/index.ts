@@ -2,6 +2,7 @@ import { type Prisma } from "../../prisma/generated/prisma/client";
 import { cache } from "react";
 
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
+import { verifyBreakGlassToken } from "@/lib/break-glass";
 import { prisma } from "@/lib/prisma";
 
 import {
@@ -277,17 +278,31 @@ export async function getBreakGlassHash(): Promise<string | null> {
   return hash;
 }
 
-export async function consumeBreakGlassHash(): Promise<void> {
+export async function consumeBreakGlassToken(
+  rawToken: string,
+): Promise<boolean> {
+  if (!rawToken) return false;
   const row = await prisma.appSetting.findUnique({
     where: { key: BREAK_GLASS_KEY },
   });
-  if (!row || !row.value || typeof row.value !== "object") return;
+  if (!row || !row.value || typeof row.value !== "object") return false;
+
   const value = row.value as Record<string, unknown>;
-  if (!value.hash || value.consumed) return;
-  await prisma.appSetting.update({
-    where: { key: BREAK_GLASS_KEY },
+  const hash = value.hash as string | undefined;
+  const expiresAt = value.expiresAt as string | undefined;
+  const consumed = value.consumed as boolean | undefined;
+  if (!hash || consumed || !expiresAt) return false;
+  if (new Date(expiresAt) <= new Date()) return false;
+  if (!(await verifyBreakGlassToken(rawToken, hash))) return false;
+
+  const claimed = await prisma.appSetting.updateMany({
+    where: {
+      key: BREAK_GLASS_KEY,
+      value: { path: ["consumed"], equals: false },
+    },
     data: { value: { ...value, consumed: true } },
   });
+  return claimed.count > 0;
 }
 
 export async function getSsoSettings(): Promise<SsoSettings> {

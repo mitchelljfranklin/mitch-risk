@@ -7,7 +7,6 @@ import { getTranslations } from "next-intl/server";
 import {
   createEvidence,
   deleteEvidenceForQuestion,
-  getAssessmentForToken,
   getAssessmentQuestion,
   getEvidence,
   isPortalEditable,
@@ -16,6 +15,7 @@ import {
 } from "@/lib/db/assessments";
 import { addComment } from "@/lib/db/collaboration";
 import { COMMENT_MAX_LENGTH } from "@/lib/portal";
+import { authorizePortalAccess } from "@/lib/portal-access";
 import { getClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
@@ -35,11 +35,31 @@ async function clientIp(): Promise<string> {
   return getClientIp(requestHeaders);
 }
 
+async function getEditablePortalAssessment(token: string) {
+  const access = await authorizePortalAccess(token);
+  if (!access.ok) {
+    return null;
+  }
+  if (
+    !isPortalEditable(
+      access.assessment.status,
+      access.assessment.tokenExpiresAt,
+    )
+  ) {
+    return null;
+  }
+  return access.assessment;
+}
+
 export async function saveProgressAction(
   token: string,
   answers: unknown,
 ): Promise<{ ok: boolean }> {
-  if (!rateLimit("autosave", token, 30)) {
+  const assessment = await getEditablePortalAssessment(token);
+  if (!assessment) {
+    return { ok: false };
+  }
+  if (!rateLimit("autosave", assessment.id, 30)) {
     return { ok: false };
   }
   if (!rateLimit("autosave-ip", await clientIp(), 60)) {
@@ -79,11 +99,8 @@ export async function uploadEvidenceAction(
   );
   const file = formData.get("file");
 
-  const assessment = await getAssessmentForToken(token);
-  if (
-    !assessment ||
-    !isPortalEditable(assessment.status, assessment.tokenExpiresAt)
-  ) {
+  const assessment = await getEditablePortalAssessment(token);
+  if (!assessment) {
     return { ok: false, error: translations("linkInvalid") };
   }
   if (!(file instanceof File) || file.size === 0) {
@@ -155,7 +172,11 @@ export async function submitPortalAction(token: string): Promise<{
   missingQuestionIds: string[];
 }> {
   const { portalSubmitPerMin } = await getAssessmentSettings();
-  if (!rateLimit("submit", token, portalSubmitPerMin)) {
+  const assessment = await getEditablePortalAssessment(token);
+  if (!assessment) {
+    return { ok: false, missing: -1, missingQuestionIds: [] };
+  }
+  if (!rateLimit("submit", assessment.id, portalSubmitPerMin)) {
     return { ok: false, missing: -1, missingQuestionIds: [] };
   }
 
@@ -230,15 +251,16 @@ export async function vendorAddCommentAction(
   }
 
   const { portalCommentPerMin } = await getAssessmentSettings();
-  if (!rateLimit("vendor-comment", token, portalCommentPerMin)) {
+  const assessment = await getEditablePortalAssessment(token);
+  if (!assessment) {
+    return { ok: false };
+  }
+  if (!rateLimit("vendor-comment", assessment.id, portalCommentPerMin)) {
     return { ok: false };
   }
 
-  const assessment = await getAssessmentForToken(token);
-  if (
-    !assessment ||
-    !isPortalEditable(assessment.status, assessment.tokenExpiresAt)
-  ) {
+  const question = await getAssessmentQuestion(assessmentQuestionId);
+  if (!question || question.assessmentId !== assessment.id) {
     return { ok: false };
   }
 
@@ -258,12 +280,8 @@ export async function removePortalEvidenceAction(
   evidenceId: string,
   token: string,
 ): Promise<void> {
-  const assessment = await getAssessmentForToken(token);
-  if (
-    !assessment ||
-    !isPortalEditable(assessment.status, assessment.tokenExpiresAt)
-  )
-    return;
+  const assessment = await getEditablePortalAssessment(token);
+  if (!assessment) return;
 
   const evidence = await getEvidence(evidenceId);
   if (!evidence || evidence.assessmentId !== assessment.id) return;

@@ -205,4 +205,17 @@ describe("trust center public routes (integration)", () => {
     const response = await routeParams(badgeImage, "cmt-nonexistent");
     expect(response.status).toBe(404);
   });
+
+  it("badge image 404s when the trust center is disabled", async () => {
+    const badge = await prisma.trustCenterBadge.findFirstOrThrow({
+      where: { title: `${PREFIX} badge` },
+    });
+    const current = await getTrustCenterSettings();
+    await updateTrustCenterSettings({ ...current, enabled: false });
+
+    const response = await routeParams(badgeImage, badge.id);
+    expect(response.status).toBe(404);
+
+    await updateTrustCenterSettings({ ...current, enabled: true });
+  });
 });

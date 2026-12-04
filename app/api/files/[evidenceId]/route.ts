@@ -60,6 +60,8 @@ export async function GET(
         : `attachment; filename="${encodeURIComponent(evidence.fileName)}"`,
       "Content-Length": String(evidence.sizeBytes),
       "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store",
+      Vary: "Cookie",
     },
   });
 }

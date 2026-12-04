@@ -1,49 +1,101 @@
 import { describe, expect, it } from "vitest";
 
-import { computeSessionExpiry } from "@/lib/session";
+import { isSessionActive, isSessionIdle } from "@/lib/session";
 
-describe("session", () => {
-  describe("computeSessionExpiry", () => {
-    it("returns undefined when sessionTimeoutMinutes is 0", () => {
-      expect(computeSessionExpiry(0)).toBeUndefined();
-    });
+describe("isSessionIdle", () => {
+  const now = new Date("2026-01-01T12:00:00Z");
 
-    it("returns undefined when sessionTimeoutMinutes is negative", () => {
-      expect(computeSessionExpiry(-1)).toBeUndefined();
-    });
+  it("treats a zero or negative timeout as unlimited", () => {
+    expect(
+      isSessionIdle({
+        lastActiveAt: new Date("2026-01-01T10:00:00Z"),
+        timeoutMinutes: 0,
+        now,
+      }),
+    ).toBe(false);
+    expect(
+      isSessionIdle({
+        lastActiveAt: new Date("2026-01-01T10:00:00Z"),
+        timeoutMinutes: -1,
+        now,
+      }),
+    ).toBe(false);
+  });
 
-    it("returns a future timestamp when given a positive value", () => {
-      const before = Math.floor(Date.now() / 1000);
-      const expiry = computeSessionExpiry(30);
-      const after = Math.floor(Date.now() / 1000) + 1;
+  it("keeps a session active inside the window", () => {
+    expect(
+      isSessionIdle({
+        lastActiveAt: new Date("2026-01-01T11:31:00Z"),
+        timeoutMinutes: 30,
+        now,
+      }),
+    ).toBe(false);
+  });
 
-      expect(expiry).toBeDefined();
-      if (expiry !== undefined) {
-        expect(expiry).toBeGreaterThanOrEqual(before);
-        expect(expiry).toBeLessThanOrEqual(after + 30 * 60);
-      }
-    });
+  it("expires a session once the window is reached", () => {
+    expect(
+      isSessionIdle({
+        lastActiveAt: new Date("2026-01-01T11:30:00Z"),
+        timeoutMinutes: 30,
+        now,
+      }),
+    ).toBe(true);
+  });
 
-    it("returns a timestamp exactly 30 minutes from now", () => {
-      const nowSeconds = Math.floor(Date.now() / 1000);
-      const expiry = computeSessionExpiry(30);
-      expect(expiry).toBeDefined();
-      if (expiry !== undefined) {
-        const diffSeconds = expiry - nowSeconds;
-        expect(diffSeconds).toBeGreaterThanOrEqual(30 * 60 - 1);
-        expect(diffSeconds).toBeLessThanOrEqual(30 * 60 + 1);
-      }
-    });
+  it("expires a session left idle well beyond the window", () => {
+    expect(
+      isSessionIdle({
+        lastActiveAt: new Date("2026-01-01T10:00:00Z"),
+        timeoutMinutes: 30,
+        now,
+      }),
+    ).toBe(true);
+  });
+});
 
-    it("returns a timestamp exactly 1 minute from now", () => {
-      const nowSeconds = Math.floor(Date.now() / 1000);
-      const expiry = computeSessionExpiry(1);
-      expect(expiry).toBeDefined();
-      if (expiry !== undefined) {
-        const diffSeconds = expiry - nowSeconds;
-        expect(diffSeconds).toBeGreaterThanOrEqual(59);
-        expect(diffSeconds).toBeLessThanOrEqual(61);
-      }
-    });
+describe("isSessionActive", () => {
+  it("accepts a live account whose session generation still matches", () => {
+    expect(
+      isSessionActive({
+        dbUser: { disabled: false, sessionVersion: 3 },
+        tokenSessionVersion: 3,
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a deleted account", () => {
+    expect(
+      isSessionActive({
+        dbUser: null,
+        tokenSessionVersion: 3,
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects a disabled account even when the generation matches", () => {
+    expect(
+      isSessionActive({
+        dbUser: { disabled: true, sessionVersion: 3 },
+        tokenSessionVersion: 3,
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects a token issued before a password change or disable", () => {
+    expect(
+      isSessionActive({
+        dbUser: { disabled: false, sessionVersion: 4 },
+        tokenSessionVersion: 3,
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects legacy tokens that carry no generation", () => {
+    expect(
+      isSessionActive({
+        dbUser: { disabled: false, sessionVersion: 0 },
+        tokenSessionVersion: undefined,
+      }),
+    ).toBe(false);
   });
 });

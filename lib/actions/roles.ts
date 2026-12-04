@@ -5,12 +5,13 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Prisma } from "../../prisma/generated/prisma/client";
-import { requirePermission, getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { requirePermission } from "@/lib/auth";
+import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import {
   createRole,
   deleteRole,
   duplicateRole,
+  getRole,
   updateRole,
 } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
@@ -47,7 +48,7 @@ export async function createRoleAction(
   previousState: RoleActionState,
   formData: FormData,
 ): Promise<RoleActionState> {
-  await requirePermission(PERMISSIONS.ROLES_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.ROLES_MANAGE);
   const translations = await getTranslations("Admin.roles");
 
   const parsed = parseRoleForm(formData);
@@ -62,13 +63,13 @@ export async function createRoleAction(
     }
     return { ok: false, message: translations(messageKey) };
   }
+  if (!arePermissionsSubset(parsed.data.permissions, actor.permissions)) {
+    return { ok: false, message: translations("errors.invalidInput") };
+  }
 
   try {
     const role = await createRole(parsed.data);
-    const actor = await getCurrentUser();
-    if (actor) {
-      await logAudit(actor.id, AUDIT_ACTIONS.CREATE_ROLE, "Role", role.id);
-    }
+    await logAudit(actor.id, AUDIT_ACTIONS.CREATE_ROLE, "Role", role.id);
   } catch (error: unknown) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -89,7 +90,7 @@ export async function updateRoleAction(
   previousState: RoleActionState,
   formData: FormData,
 ): Promise<RoleActionState> {
-  await requirePermission(PERMISSIONS.ROLES_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.ROLES_MANAGE);
   const translations = await getTranslations("Admin.roles");
 
   const roleId = getField(formData, "roleId");
@@ -110,12 +111,21 @@ export async function updateRoleAction(
     return { ok: false, message: translations(messageKey) };
   }
 
+  const existing = await getRole(roleId);
+  if (!existing) {
+    return { ok: false, message: translations("errors.notFound") };
+  }
+  if (
+    roleId === actor.roleId ||
+    !arePermissionsSubset(existing.permissions, actor.permissions) ||
+    !arePermissionsSubset(parsed.data.permissions, actor.permissions)
+  ) {
+    return { ok: false, message: translations("errors.invalidInput") };
+  }
+
   try {
     await updateRole(roleId, parsed.data);
-    const actor = await getCurrentUser();
-    if (actor) {
-      await logAudit(actor.id, AUDIT_ACTIONS.UPDATE_ROLE, "Role", roleId);
-    }
+    await logAudit(actor.id, AUDIT_ACTIONS.UPDATE_ROLE, "Role", roleId);
   } catch (error: unknown) {
     const messageKey = roleErrorKey(error);
     return {
@@ -131,7 +141,7 @@ export async function updateRoleAction(
 }
 
 export async function duplicateRoleAction(formData: FormData): Promise<void> {
-  await requirePermission(PERMISSIONS.ROLES_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.ROLES_MANAGE);
   const translations = await getTranslations("Admin.roles");
 
   const roleId = getField(formData, "roleId");
@@ -139,14 +149,27 @@ export async function duplicateRoleAction(formData: FormData): Promise<void> {
     return;
   }
 
+  const sourceRole = await getRole(roleId);
+  if (!sourceRole) {
+    redirect(
+      `/admin/roles?roleError=${encodeURIComponent(
+        translations("errors.notFound"),
+      )}`,
+    );
+  }
+  if (!arePermissionsSubset(sourceRole.permissions, actor.permissions)) {
+    redirect(
+      `/admin/roles?roleError=${encodeURIComponent(
+        translations("errors.invalidInput"),
+      )}`,
+    );
+  }
+
   try {
     const role = await duplicateRole(roleId);
-    const actor = await getCurrentUser();
-    if (actor) {
-      await logAudit(actor.id, AUDIT_ACTIONS.DUPLICATE_ROLE, "Role", role.id, {
-        sourceRoleId: roleId,
-      });
-    }
+    await logAudit(actor.id, AUDIT_ACTIONS.DUPLICATE_ROLE, "Role", role.id, {
+      sourceRoleId: roleId,
+    });
     revalidatePath("/admin/roles");
   } catch (error: unknown) {
     console.error(
@@ -172,7 +195,7 @@ export async function duplicateRoleAction(formData: FormData): Promise<void> {
 }
 
 export async function deleteRoleAction(formData: FormData): Promise<void> {
-  await requirePermission(PERMISSIONS.ROLES_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.ROLES_MANAGE);
   const translations = await getTranslations("Admin.roles");
 
   const roleId = getField(formData, "roleId");
@@ -180,12 +203,28 @@ export async function deleteRoleAction(formData: FormData): Promise<void> {
     return;
   }
 
+  const role = await getRole(roleId);
+  if (!role) {
+    redirect(
+      `/admin/roles?roleError=${encodeURIComponent(
+        translations("errors.notFound"),
+      )}`,
+    );
+  }
+  if (
+    roleId === actor.roleId ||
+    !arePermissionsSubset(role.permissions, actor.permissions)
+  ) {
+    redirect(
+      `/admin/roles?roleError=${encodeURIComponent(
+        translations("errors.invalidInput"),
+      )}`,
+    );
+  }
+
   try {
     await deleteRole(roleId);
-    const actor = await getCurrentUser();
-    if (actor) {
-      await logAudit(actor.id, AUDIT_ACTIONS.DELETE_ROLE, "Role", roleId);
-    }
+    await logAudit(actor.id, AUDIT_ACTIONS.DELETE_ROLE, "Role", roleId);
     revalidatePath("/admin/roles");
   } catch (error: unknown) {
     console.error(

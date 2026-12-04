@@ -298,6 +298,22 @@ describe("collaboration finalize and reopen (integration)", () => {
     expect(sentBack.status).toBe("IN_PROGRESS");
     expect(sentBack.tokenExpiresAt).not.toBeNull();
 
+    // A vendor edit invalidates the reviewer approval for that answer.
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: responses[0].assessmentQuestionId,
+        value: "NO",
+        isNotApplicable: false,
+      },
+    ]);
+    const invalidatedReview = await prisma.answerReview.findUnique({
+      where: { responseId: responses[0].id },
+    });
+    expect(invalidatedReview).toBeNull();
+
+    // Sending back an assessment that is no longer submitted is a no-op.
+    expect(await sendBackToVendor(assessment.id)).toBe(false);
+
     await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 3" } });
     await prisma.template.deleteMany({
       where: { name: TEMPLATE_NAME + " 3" },

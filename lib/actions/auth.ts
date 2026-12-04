@@ -1,5 +1,7 @@
 "use server";
 
+import bcrypt from "bcryptjs";
+import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/lib/auth";
 import {
@@ -9,11 +11,13 @@ import {
   hasLocalPassword,
   resetUserPassword,
 } from "@/lib/db/users";
+import { getClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
 import { forgotPasswordSchema, resetPasswordSchema } from "@/lib/schemas/auth";
 import { getAssessmentSettings, getOrganizationSettings } from "@/lib/settings";
+import { generateAccessToken } from "@/lib/tokens";
 import { redirect } from "next/navigation";
 
 export async function signOutAction() {
@@ -39,8 +43,23 @@ export async function sendResetEmailAction(
 
   const { email } = parsed.data;
 
+  const requestHeaders = await headers();
+  const clientIp = getClientIp(requestHeaders);
+  if (!rateLimit("resetPasswordIp", clientIp, 10)) {
+    return {
+      ok: true,
+      message: translations("rateLimited"),
+    };
+  }
+
   const { passwordResetPerMin } = await getAssessmentSettings();
-  if (!rateLimit("resetPassword", email.toLowerCase(), passwordResetPerMin)) {
+  if (
+    !rateLimit(
+      "resetPassword",
+      `${email.toLowerCase()}:${clientIp}`,
+      passwordResetPerMin,
+    )
+  ) {
     return {
       ok: true,
       message: translations("rateLimited"),
@@ -49,6 +68,7 @@ export async function sendResetEmailAction(
 
   const user = await findUserByEmail(email);
   if (!user || !hasLocalPassword(user.passwordHash)) {
+    await bcrypt.hash(generateAccessToken(), 12);
     // Silent — don't leak account existence or whether it is SSO-managed.
     // SSO-only accounts have no local password to reset; that is the IdP's role.
     return {

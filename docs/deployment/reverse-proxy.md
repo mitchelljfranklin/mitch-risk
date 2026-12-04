@@ -8,13 +8,15 @@ This environment variable controls how the client IP is resolved from `X-Forward
 
 | Setup | Value | Explanation |
 |-------|:-----:|-------------|
-| Direct access (no proxy) | `0` | `X-Forwarded-For` is ignored |
+| Direct access (no proxy) | `0` | `X-Forwarded-For` is ignored. All clients share the `unknown` rate-limit bucket, so direct internet exposure is not supported |
 | Single reverse proxy | `1` | One proxy trustable — client IP is second from right |
 | CDN in front of proxy (2 hops) | `2` | Both the CDN and your proxy are trusted |
 | Azure Application Gateway | `1` | Single Azure hop |
 | Azure Front Door + Gateway | `2` | Two Azure hops |
 
 > **Incorrect `TRUSTED_PROXY_COUNT`** means the client IP can be spoofed by sending a forged `X-Forwarded-For` header. This affects rate limiting and API key IP allowlisting.
+>
+> If neither `TRUSTED_PROXY_COUNT` nor `CLIENT_IP_HEADER` is set, every request resolves to `unknown` and per-client limits become one global bucket. The app logs a startup warning in production; expose it only through a proxy that sets the client IP header.
 
 ## Required Headers
 

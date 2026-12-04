@@ -1,6 +1,7 @@
 import { type Prisma } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { normalisePage, normalisePageSize } from "@/lib/pagination";
 
 import {
   type AuditLogFilters,
@@ -76,8 +77,12 @@ export async function listAuditLogs(
     }
   }
 
-  const page = filters?.page ?? 1;
-  const pageSize = filters?.pageSize ?? DEFAULT_AUDIT_PAGE_SIZE;
+  const page = normalisePage(filters?.page);
+  const pageSize = normalisePageSize(
+    filters?.pageSize,
+    DEFAULT_AUDIT_PAGE_SIZE,
+    100000,
+  );
 
   const [rows, totalCount] = await Promise.all([
     prisma.auditLog.findMany({

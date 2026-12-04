@@ -87,4 +87,14 @@ describe("password reset tokens (integration)", () => {
     expect(await findValidResetToken("not-a-real-token")).toBeNull();
     expect(await consumeResetToken("not-a-real-token")).toBeNull();
   });
+
+  it("retires an older token when a new one is issued", async () => {
+    const firstToken = await createPasswordResetToken(testUserId);
+    const secondToken = await createPasswordResetToken(testUserId);
+
+    expect(await findValidResetToken(firstToken)).toBeNull();
+    expect(await consumeResetToken(firstToken)).toBeNull();
+    expect(await findValidResetToken(secondToken)).not.toBeNull();
+    expect(await consumeResetToken(secondToken)).toBe(testUserId);
+  });
 });

@@ -4,11 +4,10 @@ import { AuthError } from "next-auth";
 import { getTranslations } from "next-intl/server";
 
 import { signIn } from "@/lib/auth";
-import { countUsers, createUser } from "@/lib/db/users";
+import { countUsers, createFirstAdmin } from "@/lib/db/users";
 import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { SYSTEM_ROLE_NAMES } from "@/lib/permissions";
 import { setupAdminSchema } from "@/lib/schemas/auth";
-import { Prisma } from "../../../prisma/generated/prisma/client";
 
 export type SetupState = { error: string } | undefined;
 
@@ -36,16 +35,12 @@ export async function createInitialAdmin(
     return { error: translations("roleError") };
   }
 
-  try {
-    await createUser({ ...parsed.data, roleId: adminRole.id });
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      return { error: translations("alreadyDone") };
-    }
-    throw error;
+  const created = await createFirstAdmin({
+    ...parsed.data,
+    roleId: adminRole.id,
+  });
+  if (!created) {
+    return { error: translations("alreadyDone") };
   }
 
   try {

@@ -1686,7 +1686,8 @@
         "httpsRequired": "Webhook URL は HTTPS を使用する必要があります。",
         "publicOnly": "Webhook URL はパブリック アドレスを指す必要があります。内部ホストとループバック ホストは許可されません。",
         "unknownPlatform": "不明なプラットフォーム。",
-        "eventRequired": "少なくとも 1 つのイベントを選択する必要があります。"
+        "eventRequired": "少なくとも 1 つのイベントを選択する必要があります。",
+        "invalidInput": "入力が無効です。"
       }
     },
     "trustCenter": {

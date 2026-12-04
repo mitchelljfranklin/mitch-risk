@@ -2,6 +2,7 @@ import { cache } from "react";
 
 import { Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { normalisePage, normalisePageSize } from "@/lib/pagination";
 
 import {
   type EmailLogFilters,
@@ -103,8 +104,12 @@ export async function listEmailLogs(
     where.sentAt = sentAt;
   }
 
-  const page = filters?.page ?? 1;
-  const pageSize = filters?.pageSize ?? DEFAULT_EMAIL_LOG_PAGE_SIZE;
+  const page = normalisePage(filters?.page);
+  const pageSize = normalisePageSize(
+    filters?.pageSize,
+    DEFAULT_EMAIL_LOG_PAGE_SIZE,
+    1000,
+  );
 
   const [entries, totalCount] = await Promise.all([
     prisma.notificationLog

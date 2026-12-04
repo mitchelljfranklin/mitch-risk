@@ -96,6 +96,40 @@ describe("GET /v1/assessments", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toContain("text/csv");
   });
+
+  it("neutralises formula prefixes and newlines in CSV cells", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_VIEW]));
+    mockedList.mockResolvedValueOnce({
+      assessments: [
+        {
+          id: "a1",
+          title: '=HYPERLINK("https://attacker.test")',
+          vendorId: "v1",
+          vendor: { name: "+cmd|' /C calc'!A0" },
+          status: "COMPLETED",
+          score: 0.5,
+          dueDate: new Date(),
+          sentAt: new Date(),
+          submittedAt: new Date(),
+          template: { name: "Standard\nInjected", version: 1 },
+          reviewer: { name: "@SUM(1+1)" },
+        } as any,
+      ],
+      totalCount: 1,
+      page: 1,
+      pageSize: 25,
+    });
+    const response = await listAssessmentsHandler(
+      new Request("http://localhost/api/v1/assessments?format=csv"),
+    );
+    const text = await response.text();
+
+    expect(text).toContain("\"'=HYPERLINK");
+    expect(text).toContain("\"'+cmd");
+    expect(text).toContain("\"'@SUM");
+    expect(text).toContain("Injected");
+    expect(text).not.toContain('"=HYPERLINK');
+  });
 });
 
 describe("GET /v1/assessments/{assessmentId}", () => {

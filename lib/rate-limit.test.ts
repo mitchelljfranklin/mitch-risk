@@ -64,4 +64,12 @@ describe("rate limiter", () => {
     vi.setSystemTime(new Date("2026-01-01T00:01:30Z"));
     expect(rateLimit("window", "id", 3)).toBe(true);
   });
+
+  it("evicts the oldest key instead of failing closed at the namespace cap", () => {
+    for (let index = 0; index <= 5000; index++) {
+      expect(rateLimit("cap", `key-${index}`, 1)).toBe(true);
+    }
+    expect(getRateLimitStoreSize()).toBeLessThanOrEqual(5000);
+    expect(rateLimit("cap", "new-key", 1)).toBe(true);
+  });
 });

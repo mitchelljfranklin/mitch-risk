@@ -29,8 +29,8 @@ Internal users authenticate via email/password credentials or Single Sign-On (SS
 
 - **Password hashing:** bcryptjs with **12 salt rounds** (`PASSWORD_SALT_ROUNDS`). All password operations (create, verify, reset) use bcrypt constant-time comparison.
 - **Password policy:** Minimum 12 characters enforced at creation and reset. The login schema only validates non-empty (min 1 char) — the 12-char floor is a creation-time guarantee; short passwords are rejected by bcrypt hash mismatch at login regardless.
-- **Session strategy:** Stateless JWT (`strategy: "jwt"`). No database session table. JWTs are signed with `AUTH_SECRET` (required env var, validated at boot). JWTs carry a server-enforced `exp` claim with a configurable sliding window (default 30 min, 0 = unlimited), refreshed on every request via `computeSessionExpiry()`.
-- **First-run setup:** When `countUsers() === 0`, the login page redirects to `/setup`. The first admin is created with a 12+ character password. After setup, `/setup` returns 404. This ensures no default admin credentials exist.
+- **Session strategy:** Stateless JWT (`strategy: "jwt"`). No database session table. JWTs are signed with `AUTH_SECRET` (required env var, validated at boot). Idle expiry is enforced server-side on every request by comparing `users.lastActiveAt` with `sessionTimeoutMinutes` (default 30 min, 0 = unlimited); activity refreshes `lastActiveAt` at most once per minute.
+- **First-run setup:** When `countUsers() === 0`, the login page redirects to `/setup`. The first admin is created with a 12+ character password inside a serializable transaction (`createFirstAdmin`), so concurrent submissions cannot create a second admin. After setup, `/setup` returns 404. This ensures no default admin credentials exist.
 
 **SSO (Single Sign-On):**
 
@@ -38,9 +38,10 @@ The platform supports Microsoft Entra ID (OIDC), Google Workspace (OAuth), and a
 
 Key SSO security features:
 - **Conditional provider registration:** `buildSsoProviders()` only registers providers if they are enabled in Admin AND have a configured clientId. Disabled providers expose no OAuth/OIDC callback routes.
-- **Domain restriction:** Optional `allowedDomain` setting restricts SSO to a specific email domain (e.g., `@company.com`). Enforced in the `signIn` callback.
-- **Auto-provisioning:** First SSO login creates a local user with the configured `autoProvisionRoleId`. Auto-provisioned users get an **empty `passwordHash`**, preventing local-login bypass.
-- **SSO-only login + break-glass:** When `disableLocalAuth` is enabled and at least one SSO provider is configured, the local login form is hidden. A break-glass URL (`/login?breakGlass=<token>`) restores the local form for emergency access. Break-glass tokens use 24-byte random hex, bcrypt-hashed in DB, expire 24 hours after generation, are consumed on first successful verification, and are rate-limited.
+- **Verified email:** Google and generic OIDC sign-ins require `email_verified: true` before the email is used as an identity. Microsoft Entra ID does not emit that claim, so it is accepted only when `allowedDomain` is configured, and it never auto-links to an existing local account by email; only an existing SSO identity or a domain-provisioned new user can sign in.
+- **Domain restriction:** `allowedDomain` restricts SSO to a specific email domain (e.g., `@company.com`). It is enforced in the `signIn` callback and is **required before an unknown identity can be auto-provisioned**.
+- **Auto-provisioning:** First SSO login creates a local user only when both `autoProvisionRoleId` and `allowedDomain` are configured. There is no implicit fallback role. Auto-provisioned users get an **empty `passwordHash`**, preventing local-login bypass.
+- **SSO-only login + break-glass:** When `disableLocalAuth` is enabled and at least one complete SSO provider is configured, the local login form is hidden **and the credentials provider rejects password sign-in**. The break-glass URL (`/login?breakGlass=<token>`) restores the local form and supplies the one-time token to the credentials callback for that sign-in. Break-glass tokens use 24-byte random hex, bcrypt-hashed in DB, expire 24 hours after generation, are consumed on successful login, and are rate-limited.
 
 ### 2.2 Session Security
 
@@ -50,13 +51,16 @@ Key SSO security features:
 | Cookie flags | `httpOnly`, `secure` (in production), `sameSite: "lax"` | Set by Auth.js |
 | Trust host | `trustHost: true` | Required for correct cookie/redirect derivation behind a reverse proxy |
 | Callback URL | Derived from `APP_URL` or `AUTH_URL` env var | Override for proxied deployments |
-| Session timeout | Server-enforced via JWT `exp` claim | Sliding window — updated on every request; `computeSessionExpiry()` reads `sessionTimeoutMinutes` from settings (0 = unlimited). Client-side idle timer provides 60s countdown warning before forced sign-out |
+| Session timeout | Server-enforced via `users.lastActiveAt` | The session callback rejects a request once the account has been idle for `sessionTimeoutMinutes` (0 = unlimited). Activity refreshes `lastActiveAt` at most once per minute. The JWT cookie itself uses Auth.js's 30-day envelope, but the database check makes it unusable after the idle window. Client-side idle timer provides a 60s countdown warning before sign-out |
+| Session revocation | `users.sessionVersion` checked on every request | Deleting the user, disabling the account, or changing the password invalidates every JWT issued before the change. A missing or stale generation clears the session and `getCurrentUser()` returns `null` |
+| Sign-out | Session cookie cleared; JWT stays valid until `exp` | Stateless JWTs have no server-side session record, so a copied token remains usable until the configured timeout (default 30 minutes). Force immediate revocation with a password change, account disable, or deletion; keep the session timeout finite |
 
 ### 2.3 Password Reset Flow
 
 - Token format is `<id>.<secret>`: a 128-bit random row id plus a 256-bit random secret
 - Only the **secret is bcrypt-hashed (12 rounds)** before storage; lookup uses the indexed id, then a constant-time hash comparison
 - **1-hour expiry**, single-use (atomically consumed in a transaction)
+- Issuing a new token retires every earlier outstanding token, and completing a password change (self-service, admin reset, or reset link) retires every outstanding token and session
 - `sendResetEmailAction` returns the same generic message for known and unknown emails (no account enumeration)
 - SSO-only accounts (empty `passwordHash`) are skipped for reset issuance
 - Rate-limited to 1 request per minute per IP
@@ -66,8 +70,9 @@ Key SSO security features:
 **Strengths:**
 - bcryptjs 12 rounds for all password hashing
 - SSO auto-provisioned users cannot bypass to local auth (empty password hash)
-- Break-glass mechanism provides emergency access without permanent local-auth exposure
-- Password reset tokens: bcrypt-hashed (12 rounds), single-use, 1-hour TTL, atomic consumption
+- SSO-only mode is enforced server-side; break-glass provides one-time emergency access
+- Password changes, account disable, and account deletion revoke existing JWTs through `sessionVersion`
+- Password reset tokens: bcrypt-hashed (12 rounds), single-use, 1-hour TTL, atomic consumption, and retired on new issuance or password change
 - No SSO credentials in environment variables
 - MFA is enforced at the IdP level — organisations using SSO with an enterprise IdP (Microsoft Entra ID, Google Workspace, any OIDC provider) can configure conditional access / 2FA rules at the IdP; Mitch‑Risk inherits the IdP's full authentication posture
 
@@ -110,7 +115,7 @@ Permission definitions, default role mappings, and helpers live in `lib/permissi
 1. **Server-side guard:** Every page, Server Action, and API route calls `requirePermission("<key>")` before executing. Unauthorized access returns a redirect to `/dashboard` (pages) or 403 (API routes).
 2. **UI gating:** Controls that trigger gated actions are **hidden** (not greyed-out) via server-rendered conditionals. A Viewer sees a clean read-only screen — no write buttons, no redirect-on-click traps.
 3. **Navigation + sections:** Sidebar items the user lacks permission for are not rendered. Admin sections and their route/tab parameters are sanitized against the user's allowed permission set.
-4. **API key auth:** Programmatic access via API keys grants **scoped permissions** configurable at key creation. An empty scope defaults to full access (backward compatible). Keys are independent of the creator — deleting or disabling the creating user does not revoke the key.
+4. **API key auth:** Programmatic access via API keys grants **scoped permissions** configured at key creation. A key can only be created with permissions the creator already holds; “full access” means the creator’s current permission set, and an empty stored scope grants no permissions. Keys are independent of the creator - deleting or disabling the creating user does not revoke the key.
 
 ### 3.4 Strengths & Considerations
 
@@ -155,7 +160,7 @@ Key lifecycle events (create, revoke, enable, delete) are audited.
 
 1. **Session first:** Tries Auth.js session cookie. If valid, returns user identity + role permissions
 2. **API key fallback:** If `api.enabled` is true, per-IP rate limit → extracts Bearer token → per-prefix rate limit → prefix lookup → bcrypt verify → checks expiry → checks IP allowlist → updates `lastUsedAt`
-3. **Authorization:** API keys use their scoped `permissions[]` array — a subset of the full permission catalog configured at key creation. An empty scope (default) maps to `ALL_PERMISSIONS` for backward compatibility. Keys are independent of the creator — deleting or disabling the creating user does not revoke the key
+3. **Authorization:** API keys use their scoped `permissions[]` array - a subset of the creator’s permissions at creation time. “Full access” expands to exactly the creator’s permission set, and an empty stored array grants no permissions. Keys are independent of the creator afterwards - deleting or disabling the creating user does not revoke the key
 
 ### 4.4 IP Allowlisting
 
@@ -167,8 +172,7 @@ API keys support optional IP allowlisting via `allowedIps` (newline-separated en
 IP resolution uses a trusted-proxy-aware parser (`lib/client-ip.ts`):
 1. Checks `CLIENT_IP_HEADER` env var (dedicated header, e.g., Cloudflare's `CF-Connecting-IP`)
 2. Falls back to `X-Forwarded-For` with `TRUSTED_PROXY_COUNT`-aware rightmost-hop selection
-3. Falls back to `X-Real-IP`
-4. Returns `"unknown"` if nothing resolves
+3. Returns `"unknown"` if nothing resolves; client-supplied headers such as `X-Real-IP` are ignored unless explicitly configured as `CLIENT_IP_HEADER`
 
 ### 4.5 API Error Handling
 
@@ -751,7 +755,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | H-15 | ~~SSO auto-provisioning race (`lib/auth.ts:246-258`) — `findUnique` then `create` with no unique-constraint catch~~ | Two concurrent SSO sign-ins with same new email both pass the null check; second hits unhandled unique-constraint violation (500 error) | **FIXED** — replaced `findUnique` + `create` with `prisma.user.upsert` (atomic find-or-create) |
 | H-16 | ~~Setup page TOCTOU — `countUsers() > 0` check at render + submit (`app/(auth)/setup/actions.ts:17-19`)~~ | Two concurrent first-run requests both pass the check and attempt `createUser`; second throws unhandled unique-constraint violation | **FIXED** — `createUser` wrapped in try/catch handling `Prisma.PrismaClientKnownRequestError` with code `P2002`, returning clean "Setup has already been completed" message |
 | H-17 | ~~Stale role assignment in active sessions (`lib/auth.ts:202-219`) — session callback reads `roleId` from JWT set at login only~~ | Changing a user's role mid-session had zero effect until re-login; user retained old-role permissions | **FIXED** — session callback now re-queries `roleId` from DB on every request (alongside C-4 disabled check) |
-| H-18 | ~~No server-side session timeout enforcement — JWT has no `exp` claim tied to `sessionTimeoutMinutes`~~ | Sessions persist beyond the configured timeout; client-side idle-timer was cosmetic defense only | **FIXED** — JWT callback now reads `sessionTimeoutMinutes` from settings and sets `token.exp` with a sliding window (updated on every request); `computeSessionExpiry()` in `lib/session.ts`; Auth.js `jose` library validates `exp` on decode, rejecting expired JWTs automatically |
+| H-18 | ~~No server-side session timeout enforcement - JWT has no `exp` claim tied to `sessionTimeoutMinutes`~~ | Sessions persist beyond the configured timeout; client-side idle-timer was cosmetic defense only | **FIXED** - the session callback now compares `users.lastActiveAt` against `sessionTimeoutMinutes` on every request and clears the session once idle; activity refreshes `lastActiveAt` at most once per minute. This replaces the earlier `token.exp` approach, which Auth.js overwrote with the cookie max-age |
 | H-19 | ~~`bcrypt.compareSync` on every API request — synchronous CPU-intensive operation on hot path (`lib/api-keys.ts:35-37`, `lib/api-auth.ts:74`)~~ | Burst of API requests blocks event loop for 50-100ms each; creates DoS vector against all users on same process | **FIXED** — `verifyApiKey` and `hashApiKey` changed to async `bcrypt.compare` / `bcrypt.hash`; callers updated (api-auth.ts, settings/actions.ts, tests) |
 
 ### Medium Severity
@@ -818,6 +822,25 @@ Findings from a full-solution audit (security, backend, and UX) conducted August
 | AR-8 | ~~Vendor comment action had no rate limit or length cap (`lib/actions/portal.ts`)~~ | An automated vendor could flood the comment system with unlimited-size messages, degrading DB storage and review UX | **FIXED** — comments are capped at 2 000 characters and rate-limited via a configurable `portalCommentPerMin` setting (default 10/min) |
 | AR-9 | ~~`/api/docs` served the full OpenAPI spec unauthenticated (`app/api/docs/route.ts`)~~ | Exposed endpoint inventory, parameter shapes, and internal route structure to anonymous probes | **FIXED** — gated behind `authenticateRequest` + `api:manage` permission, matching the Swagger UI page |
 | AR-10 | ~~Health endpoint disclosed version/commit/build-time/uptime anonymously (`app/api/health/route.ts`)~~ | Operational detail useful for fingerprinting and vulnerability correlation exposed to unauthenticated probes | **FIXED** — trimmed to `{ status: "ok" }`; Docker healthchecks only need a 200 response |
+
+### December 2026 Strix Rerun Remediations
+
+A combined source and authenticated live Strix review was run against the v1.7.0 line after the initial hardening batches. The fixes below are in the current tree; the table records the controls that now enforce them.
+
+| Area | Control |
+|------|---------|
+| API keys | `resolveApiKeyPermissions()` only allows a subset of the creator's permissions; “full access” expands to that set; an empty stored scope grants nothing. Per-key throttling is charged only after bcrypt verification. |
+| Sessions | `users.sessionVersion` revokes tokens on password change, disable, and delete; `users.lastActiveAt` enforces the configured idle timeout. Sign-out clears the cookie but does not revoke a copied stateless JWT — this is documented as an accepted limitation. |
+| SSO | Google/OIDC require `email_verified: true`; Entra requires `allowedDomain` and never auto-links to an existing local account. Auto-provision roles must be a subset of the actor's permissions. SSO-only mode is enforced in the credentials callback with a one-time break-glass token. |
+| First-run setup | `createFirstAdmin()` claims the first administrator inside a serializable transaction, preventing a concurrent second admin. |
+| Delegation | API-key, role, user, template, attachment, and webhook operations are permission-contained. Webhook management additionally requires `vendors:view` + `assessments:view` because payloads carry that data. |
+| Portal | Every portal Server Action shares the password gate; submitted views are gated; the bearer link is rendered only to `assessments:edit`; comments are bound to the token's assessment; saves re-check the editable state and invalidate prior approvals. |
+| Exports | All CSV paths (assessment export, REST v1 assessment list, audit page, audit API) use the formula-safe `csvEscape`. |
+| Network | Client IP resolution trusts only configured proxy hops or a dedicated header; SSRF checks cover mapped IPv6, DNS resolution sets, and redirects; public trust image routes respect the global enabled switch. |
+| Deployment | Docker Compose requires `POSTGRES_PASSWORD`, `AUTH_SECRET`, and `APP_ENCRYPTION_KEY`, and binds PostgreSQL to localhost only. |
+
+**Accepted/documented residual risks:** DNS-rebinding TOCTOU between SSRF validation and the outbound connection; shared `unknown` client identity when no trusted proxy/header is configured (production logs a warning); `settings:manage` being effectively an administrative permission for SSO/SMTP configuration; vendor-defined N/A answers reducing review coverage; last-administrator race and metadata title lookups (Low); JWT replay after normal sign-out.
+
 ### Penetration Test False Positives (ZAP 2.17.0 — 8 July 2026)
 
 The following ZAP alerts are false positives introduced by Next.js App Router architecture. ZAP's attack engine targets traditional server-rendered form submissions and does not understand React Server Components (RSC) wire format or Next.js Server Action CSRF protection.
@@ -861,5 +884,5 @@ The platform provides mechanics (controls mapping, scoring, findings, audit trai
 
 This document is maintained as part of the Mitch‑Risk project. Security findings should be reported via the project's issue tracker.
 
-**Last reviewed:** November 2026
+**Last reviewed:** December 2026
 **App version:** 1.7.0

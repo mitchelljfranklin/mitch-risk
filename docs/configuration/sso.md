@@ -9,12 +9,12 @@ All three providers can be enabled at once; each appears as its own button on th
 ## How SSO works
 
 - **Standard OIDC / OAuth 2.0.** Mitch‑Risk is the relying party; your IdP is the authorization server. Uses the Authorization Code flow.
-- **Just-in-time provisioning.** First SSO login creates a local user linked to the IdP email, assigned the default role (falls back to Reviewer). Change a user's role later under **Admin → Users**.
-- **Email is the identity key.** Your IdP must return an `email` claim. It provisions/links the account and enforces optional domain restriction.
-- **Domain restriction.** Optional — rejects logins whose email domain doesn't match (e.g. `example.com`).
+- **Just-in-time provisioning.** First SSO login creates a local user linked to the IdP email, assigned the configured default role. Provisioning requires both a **Default role for new SSO users** and a **Restrict to domain** value; there is no implicit fallback role.
+- **Verified email is the identity key.** Google and generic OIDC must return `email_verified: true` and an `email` claim. Entra ID does not emit `email_verified`, so it is accepted only when **Restrict to domain** is configured and it never auto-links to an existing local account; new users are provisioned only within the allowed domain.
+- **Domain restriction.** Optional for accounts that are already linked. Required before an unknown identity can be provisioned (e.g. `example.com`).
 - **No local password.** SSO-provisioned users have no password. Their profile page hides the password section and shows read-only email. Password reset flow skips SSO-only accounts.
 - **Secrets encrypted at rest.** Client secrets stored with AES-256-GCM via `APP_ENCRYPTION_KEY`, never shown again after saving.
-- **SSO-only mode + break-glass.** You can disable email/password sign-in (must have at least one SSO provider enabled). Generate a break-glass URL first — it re-reveals the local login form for emergency access.
+- **SSO-only mode + break-glass.** You can disable email/password sign-in (must have at least one fully configured SSO provider). The credentials callback enforces the setting, not just the login screen. Generate a break-glass URL first — it re-reveals the local login form for one emergency sign-in.
 
 ## Prerequisites
 
@@ -28,14 +28,14 @@ All three providers can be enabled at once; each appears as its own button on th
 | Google Workspace | `https://YOUR_DOMAIN/api/auth/callback/google` |
 | Custom OIDC | `https://YOUR_DOMAIN/api/auth/callback/oidc` |
 
-4. **Required scopes:** `openid`, `profile`, `email`. The provider must return `sub` (stable ID), `email`, and `name`.
+4. **Required scopes:** `openid`, `profile`, `email`. The provider must return `sub` (stable ID), `email`, and `name`. Google and generic OIDC must also return `email_verified: true`; set the provider to verify addresses before enabling SSO.
 
 ## In-app setup (all providers)
 
 1. Sign in as Admin → **Admin → Sign-in**
 2. Fill in fields for your provider (see sections below)
-3. Set **Default role for new SSO users** (e.g. Reviewer)
-4. (Optional) Set **Restrict to domain**
+3. Set **Default role for new SSO users** (e.g. Reviewer). Leaving it blank disables just-in-time provisioning.
+4. Set **Restrict to domain** - required before new users can be provisioned.
 5. Click **Save SSO**
 6. Sign out and confirm the provider button appears, then test a login
 7. (Optional) enable **Disable email/password sign-in** — **generate a break-glass URL first**
@@ -49,7 +49,9 @@ All three providers can be enabled at once; each appears as its own button on th
 3. **Certificates & secrets → New client secret** — copy the Value
 4. In Mitch‑Risk **Admin → Sign-in → Microsoft Entra ID**: tick Enabled, paste Client ID and Client secret, Save
 
-> The built-in Entra integration uses Microsoft's multi-tenant `common` endpoint. To restrict to your organisation, set **Restrict to domain** to your tenant's email domain, or use **Custom OIDC** with your tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`.
+> The built-in Entra integration uses Microsoft's multi-tenant `common` endpoint. **Restrict to domain is required for Entra sign-in**; set it to your tenant's email domain, or use **Custom OIDC** with your tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`.
+>
+> For a hard tenant lock on the built-in provider, also set `AUTH_MICROSOFT_ENTRA_ID_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0` in the deployment environment. Entra never auto-links to an existing local account by email.
 
 ## Google Workspace
 
@@ -91,9 +93,9 @@ Use for any OpenID Connect provider (Auth0, Keycloak, Authentik, Authelia, VoidA
 
 Once at least one provider works:
 
-1. **Admin → Sign-in → Break-glass → Generate break-glass URL** — copy and store securely (shown once). The token expires in 24 hours and is consumed on first use.
+1. **Admin → Sign-in → Break-glass → Generate break-glass URL** — copy and store securely (shown once). The token expires in 24 hours and is consumed by the first successful local sign-in.
 2. Tick **Disable email/password sign-in** and Save
-3. Login page now shows only SSO buttons. Local login remains at the break-glass URL, and auto-keeps available if no SSO provider is enabled (anti-lock-out)
+3. Login page now shows only SSO buttons. The credentials callback also rejects password sign-in, so the restriction cannot be bypassed by posting directly to `/api/auth/callback/credentials`. Local login remains available at the break-glass URL, and auto-keeps available if no complete SSO provider is configured (anti-lock-out)
 
 ## Troubleshooting
 
@@ -103,7 +105,7 @@ Once at least one provider works:
 | Redirect shows `localhost:3000` | Auth.js deriving wrong host. Set `APP_URL` to your public HTTPS origin. Or set `AUTH_URL` explicitly |
 | Button doesn't appear | Provider not enabled, or required field blank (Custom OIDC needs both Issuer URL and Client ID) |
 | Discovery error (OIDC) | Issuer URL wrong. Verify `.well-known/openid-configuration` returns valid JSON |
-| Login succeeds at IdP but bounces back | Domain restriction mismatch, or IdP not returning `email` claim |
+| Login succeeds at IdP but bounces back | Domain restriction mismatch, unverified email (`email_verified` is false or missing for Google/OIDC), no `email` claim, or an unknown user when **Restrict to domain** or the default role is unset |
 | Cookies not set behind proxy | Reverse proxy must forward `X-Forwarded-Proto: https`. See Deployment → Reverse Proxy |
 | New SSO user has wrong permissions | Received the default role for new SSO users. Adjust it or change user's role under Admin → Users |
 | Locked out after SSO-only | Use break-glass URL to sign in locally, then fix SSO config |

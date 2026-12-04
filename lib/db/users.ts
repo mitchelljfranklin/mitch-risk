@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
-import { type User } from "../../prisma/generated/prisma/client";
+import { Prisma, type User } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { generateAccessToken } from "@/lib/tokens";
@@ -8,6 +8,8 @@ import { generateAccessToken } from "@/lib/tokens";
 const PASSWORD_SALT_ROUNDS = 12;
 const RESET_TOKEN_HOURS = 1;
 const RESET_TOKEN_SEPARATOR = ".";
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$iCgwRcvPFnboGlA1vldRYO0AxVLDhbc41CKmH3oXGjZBQJ/OhRpYK";
 
 export function countUsers(): Promise<number> {
   return prisma.user.count();
@@ -82,8 +84,21 @@ export async function listStaffAccounts(): Promise<StaffAccount[]> {
   }));
 }
 
-export function toggleUserDisabled(id: string, disabled: boolean) {
-  return prisma.user.update({ where: { id }, data: { disabled } });
+export async function toggleUserDisabled(id: string, disabled: boolean) {
+  if (!disabled) {
+    return prisma.user.update({ where: { id }, data: { disabled } });
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.passwordResetToken.updateMany({
+      where: { userId: id, used: false },
+      data: { used: true },
+    });
+    return tx.user.update({
+      where: { id },
+      data: { disabled, sessionVersion: { increment: 1 } },
+    });
+  });
 }
 
 export function changeUserRole(id: string, roleId: string) {
@@ -140,16 +155,42 @@ export function countAdminsExcluding(
   });
 }
 
+export function getUserRoleSummary(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      roleId: true,
+      role: { select: { name: true, permissions: true } },
+    },
+  });
+}
+
 export async function resetUserPassword(
   id: string,
   password: string,
 ): Promise<void> {
   const passwordHash = await bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
-  await prisma.user.update({ where: { id }, data: { passwordHash } });
+  await prisma.$transaction(async (tx) => {
+    await tx.passwordResetToken.updateMany({
+      where: { userId: id, used: false },
+      data: { used: true },
+    });
+    await tx.user.update({
+      where: { id },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+  });
 }
 
 export function findUserByEmail(email: string): Promise<User | null> {
   return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+}
+
+export function markUserActive(id: string) {
+  return prisma.user.update({
+    where: { id },
+    data: { lastActiveAt: new Date() },
+  });
 }
 
 export function hasLocalPassword(passwordHash: string): boolean {
@@ -193,17 +234,58 @@ export async function createUser(input: {
   });
 }
 
+export async function createFirstAdmin(input: {
+  name: string;
+  email: string;
+  password: string;
+  roleId: string;
+}): Promise<User | null> {
+  const passwordHash = await bcrypt.hash(input.password, PASSWORD_SALT_ROUNDS);
+
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        if ((await tx.user.count()) > 0) {
+          return null;
+        }
+        return tx.user.create({
+          data: {
+            name: input.name,
+            email: input.email.toLowerCase(),
+            passwordHash,
+            roleId: input.roleId,
+          },
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === "P2002" || error.code === "P2034")
+    ) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 export async function verifyUserCredentials(
   email: string,
   password: string,
 ): Promise<User | null> {
   const user = await findUserByEmail(email);
   if (!user) {
+    await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
     return null;
   }
 
-  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-  if (!isPasswordValid) {
+  const hasPassword = hasLocalPassword(user.passwordHash);
+  const isPasswordValid = await bcrypt.compare(
+    password,
+    hasPassword ? user.passwordHash : DUMMY_PASSWORD_HASH,
+  );
+  if (!isPasswordValid || !hasPassword) {
     return null;
   }
 
@@ -229,13 +311,15 @@ export async function createPasswordResetToken(
   const id = randomBytes(16).toString("base64url");
   const secret = generateAccessToken();
   const expiresAt = new Date(Date.now() + RESET_TOKEN_HOURS * 60 * 60 * 1000);
-  await prisma.passwordResetToken.create({
-    data: {
-      id,
-      userId,
-      tokenHash: await bcrypt.hash(secret, PASSWORD_SALT_ROUNDS),
-      expiresAt,
-    },
+  const tokenHash = await bcrypt.hash(secret, PASSWORD_SALT_ROUNDS);
+  await prisma.$transaction(async (tx) => {
+    await tx.passwordResetToken.updateMany({
+      where: { userId, used: false },
+      data: { used: true },
+    });
+    await tx.passwordResetToken.create({
+      data: { id, userId, tokenHash, expiresAt },
+    });
   });
   return `${id}${RESET_TOKEN_SEPARATOR}${secret}`;
 }
