@@ -53,6 +53,7 @@ Key SSO security features:
 | Callback URL | Derived from `APP_URL` or `AUTH_URL` env var | Override for proxied deployments |
 | Session timeout | Server-enforced via JWT `exp` claim | Sliding window — updated on every request; `computeSessionExpiry()` reads `sessionTimeoutMinutes` from settings (0 = unlimited). Client-side idle timer provides 60s countdown warning before forced sign-out |
 | Session revocation | `users.sessionVersion` checked on every request | Deleting the user, disabling the account, or changing the password invalidates every JWT issued before the change. A missing or stale generation clears the session and `getCurrentUser()` returns `null` |
+| Sign-out | Session cookie cleared; JWT stays valid until `exp` | Stateless JWTs have no server-side session record, so a copied token remains usable until the configured timeout (default 30 minutes). Force immediate revocation with a password change, account disable, or deletion; keep the session timeout finite |
 
 ### 2.3 Password Reset Flow
 
