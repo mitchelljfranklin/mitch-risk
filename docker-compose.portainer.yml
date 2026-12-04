@@ -19,7 +19,7 @@ services:
       POSTGRES_PASSWORD: CHANGE_ME_DB_PASSWORD
       POSTGRES_DB: mitch_risk
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
