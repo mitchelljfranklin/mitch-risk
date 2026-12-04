@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canLinkSsoIdentityByEmail,
   canProvisionUnknownSsoUser,
   countConfiguredSsoProviders,
   emailMatchesAllowedDomain,
@@ -136,6 +137,12 @@ describe("SSO provisioning policy", () => {
     expect(canProvisionUnknownSsoUser({ allowedDomain: "example.com" })).toBe(
       true,
     );
+  });
+
+  it("never links an Entra identity to an existing account by email", () => {
+    expect(canLinkSsoIdentityByEmail("microsoft-entra-id")).toBe(false);
+    expect(canLinkSsoIdentityByEmail("google")).toBe(true);
+    expect(canLinkSsoIdentityByEmail("oidc")).toBe(true);
   });
 
   it("matches domains case-insensitively and tolerates a leading @", () => {

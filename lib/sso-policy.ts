@@ -50,6 +50,10 @@ export function canProvisionUnknownSsoUser(
   return settings.allowedDomain.trim().length > 0;
 }
 
+export function canLinkSsoIdentityByEmail(provider: string): boolean {
+  return provider !== "microsoft-entra-id";
+}
+
 export function emailMatchesAllowedDomain(
   email: string,
   allowedDomain: string,

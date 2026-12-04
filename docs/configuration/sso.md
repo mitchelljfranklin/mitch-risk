@@ -10,7 +10,7 @@ All three providers can be enabled at once; each appears as its own button on th
 
 - **Standard OIDC / OAuth 2.0.** Mitch‑Risk is the relying party; your IdP is the authorization server. Uses the Authorization Code flow.
 - **Just-in-time provisioning.** First SSO login creates a local user linked to the IdP email, assigned the configured default role. Provisioning requires both a **Default role for new SSO users** and a **Restrict to domain** value; there is no implicit fallback role.
-- **Verified email is the identity key.** Google and generic OIDC must return `email_verified: true` and an `email` claim. Entra ID does not emit `email_verified`, so it is accepted only when **Restrict to domain** is configured. An existing local account is linked only to a verified address.
+- **Verified email is the identity key.** Google and generic OIDC must return `email_verified: true` and an `email` claim. Entra ID does not emit `email_verified`, so it is accepted only when **Restrict to domain** is configured and it never auto-links to an existing local account; new users are provisioned only within the allowed domain.
 - **Domain restriction.** Optional for accounts that are already linked. Required before an unknown identity can be provisioned (e.g. `example.com`).
 - **No local password.** SSO-provisioned users have no password. Their profile page hides the password section and shows read-only email. Password reset flow skips SSO-only accounts.
 - **Secrets encrypted at rest.** Client secrets stored with AES-256-GCM via `APP_ENCRYPTION_KEY`, never shown again after saving.

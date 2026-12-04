@@ -25,6 +25,7 @@ import {
 } from "@/lib/settings";
 import { isSessionActive, isSessionIdle } from "@/lib/session";
 import {
+  canLinkSsoIdentityByEmail,
   canProvisionUnknownSsoUser,
   emailMatchesAllowedDomain,
   isLocalAuthDisabled,
@@ -325,6 +326,10 @@ async function resolveSsoUser(
   });
 
   if (localUser?.disabled) {
+    return null;
+  }
+
+  if (localUser && !canLinkSsoIdentityByEmail(provider)) {
     return null;
   }
 
