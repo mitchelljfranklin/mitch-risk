@@ -1,7 +1,13 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-export function getField(formData: FormData, key: string): string {
+export function getField(
+  formData: FormData | null | undefined,
+  key: string,
+): string {
+  if (!formData || typeof formData.get !== "function") {
+    return "";
+  }
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
 }

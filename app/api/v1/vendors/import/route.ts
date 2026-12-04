@@ -2,6 +2,7 @@ import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { createVendor } from "@/lib/db/vendors";
+import { Prisma } from "../../../../../prisma/generated/prisma/client";
 import { vendorSchema } from "@/lib/schemas/vendor";
 
 export async function POST(request: Request) {
@@ -46,7 +47,17 @@ export async function POST(request: Request) {
       return apiError("Invalid vendor data.", 400);
     }
 
-    const vendor = await createVendor(parsed.data);
-    return Response.json(vendor, { status: 201 });
+    try {
+      const vendor = await createVendor(parsed.data);
+      return Response.json(vendor, { status: 201 });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        return apiError("A vendor with this external ID already exists.", 409);
+      }
+      throw error;
+    }
   });
 }
