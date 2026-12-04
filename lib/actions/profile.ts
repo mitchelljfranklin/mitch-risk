@@ -123,8 +123,8 @@ export async function updateProfileAction(
 
   await logAudit(user.id, AUDIT_ACTIONS.UPDATE_PROFILE);
 
-  // If email changed, sign out so the session picks up the new email.
-  if (updates.email) {
+  // If the email or password changed, sign out so the new identity takes effect.
+  if (updates.email || (newPassword && newPassword.length > 0)) {
     await signOut({ redirectTo: "/login?updated=1" });
   }
 

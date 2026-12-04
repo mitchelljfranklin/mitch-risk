@@ -21,7 +21,6 @@ import { rateLimit } from "@/lib/rate-limit";
 import {
   getAssessmentSettings,
   getBreakGlassHash,
-  consumeBreakGlassHash,
   getOrganizationSettings,
   getSsoSettings,
 } from "@/lib/settings";
@@ -53,16 +52,20 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     getOrganizationSettings(),
   ]);
   const ssoProviders: { id: string; label: string }[] = [];
-  if (ssoSettings.entraIdEnabled) {
+  if (ssoSettings.entraIdEnabled && ssoSettings.entraIdClientId) {
     ssoProviders.push({
       id: "microsoft-entra-id",
       label: "Microsoft Entra ID",
     });
   }
-  if (ssoSettings.googleEnabled) {
+  if (ssoSettings.googleEnabled && ssoSettings.googleClientId) {
     ssoProviders.push({ id: "google", label: "Google Workspace" });
   }
-  if (ssoSettings.oidcEnabled) {
+  if (
+    ssoSettings.oidcEnabled &&
+    ssoSettings.oidcClientId &&
+    ssoSettings.oidcIssuer
+  ) {
     ssoProviders.push({
       id: "oidc",
       label: ssoSettings.oidcName || "Single Sign‑On",
@@ -82,9 +85,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       breakGlassValid = hash
         ? await verifyBreakGlassToken(breakGlassToken, hash)
         : false;
-      if (breakGlassValid) {
-        await consumeBreakGlassHash();
-      }
     }
   }
 
@@ -103,7 +103,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <CardContent className="flex flex-col gap-4">
         {showLocalAuth ? (
           <>
-            <LoginForm />
+            <LoginForm
+              breakGlassToken={breakGlassValid ? breakGlassToken : ""}
+            />
             <Link
               href="/forgot-password"
               className="hover:text-primary text-muted-foreground text-center text-xs hover:underline"

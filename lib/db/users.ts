@@ -82,8 +82,21 @@ export async function listStaffAccounts(): Promise<StaffAccount[]> {
   }));
 }
 
-export function toggleUserDisabled(id: string, disabled: boolean) {
-  return prisma.user.update({ where: { id }, data: { disabled } });
+export async function toggleUserDisabled(id: string, disabled: boolean) {
+  if (!disabled) {
+    return prisma.user.update({ where: { id }, data: { disabled } });
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.passwordResetToken.updateMany({
+      where: { userId: id, used: false },
+      data: { used: true },
+    });
+    return tx.user.update({
+      where: { id },
+      data: { disabled, sessionVersion: { increment: 1 } },
+    });
+  });
 }
 
 export function changeUserRole(id: string, roleId: string) {
@@ -155,7 +168,16 @@ export async function resetUserPassword(
   password: string,
 ): Promise<void> {
   const passwordHash = await bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
-  await prisma.user.update({ where: { id }, data: { passwordHash } });
+  await prisma.$transaction(async (tx) => {
+    await tx.passwordResetToken.updateMany({
+      where: { userId: id, used: false },
+      data: { used: true },
+    });
+    await tx.user.update({
+      where: { id },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+  });
 }
 
 export function findUserByEmail(email: string): Promise<User | null> {
@@ -239,13 +261,15 @@ export async function createPasswordResetToken(
   const id = randomBytes(16).toString("base64url");
   const secret = generateAccessToken();
   const expiresAt = new Date(Date.now() + RESET_TOKEN_HOURS * 60 * 60 * 1000);
-  await prisma.passwordResetToken.create({
-    data: {
-      id,
-      userId,
-      tokenHash: await bcrypt.hash(secret, PASSWORD_SALT_ROUNDS),
-      expiresAt,
-    },
+  const tokenHash = await bcrypt.hash(secret, PASSWORD_SALT_ROUNDS);
+  await prisma.$transaction(async (tx) => {
+    await tx.passwordResetToken.updateMany({
+      where: { userId, used: false },
+      data: { used: true },
+    });
+    await tx.passwordResetToken.create({
+      data: { id, userId, tokenHash, expiresAt },
+    });
   });
   return `${id}${RESET_TOKEN_SEPARATOR}${secret}`;
 }

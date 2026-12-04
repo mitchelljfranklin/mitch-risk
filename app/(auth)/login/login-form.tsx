@@ -11,7 +11,11 @@ import { authenticate, type LoginState } from "./actions";
 
 const initialState: LoginState = undefined;
 
-export function LoginForm() {
+type LoginFormProps = {
+  breakGlassToken?: string;
+};
+
+export function LoginForm({ breakGlassToken }: LoginFormProps) {
   const translations = useTranslations("Auth.login");
   const [state, formAction, isPending] = useActionState(
     authenticate,
@@ -20,6 +24,9 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="grid gap-4">
+      {breakGlassToken ? (
+        <input type="hidden" name="breakGlassToken" value={breakGlassToken} />
+      ) : null}
       <div className="grid gap-2">
         <Label htmlFor="email">{translations("email")}</Label>
         <Input
