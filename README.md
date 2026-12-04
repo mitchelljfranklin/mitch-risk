@@ -210,6 +210,8 @@ See the full [internationalization guide](docs/advanced/internationalization.md)
 | NIST CSF | 2.0 | 129 subcategories across 6 functions |
 | Essential Eight | — | 55 controls across 8 strategies |
 
+> These libraries are starting points. Custom frameworks can be imported via CSV, and custom templates can be built, duplicated, or imported as JSON.
+
 ---
 
 ## Stack

@@ -4,6 +4,8 @@ Templates are reusable questionnaire blueprints. They define the structure (sect
 
 Four complete templates ship out of the box — **NIST CSF 2.0**, **ISO 27001**, **SOC 2**, and **Essential Eight** — each covering every control in its framework (one auto-scored question per control), alongside shorter "Starter" templates.
 
+> The four shipped templates are starting points. You can create a template from scratch, duplicate a seeded template and expand it, or import a complete template as JSON.
+
 ## Template Structure
 
 ```

@@ -12,6 +12,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Template versioning** — publish, unpublish, version, and duplicate templates
 - **JSON import/export** via step-by-step wizard for template portability
 - **Full out-of-the-box questionnaires** for NIST CSF 2.0, ISO 27001, SOC 2, and Essential Eight — one auto-scored question per control
+- **Built-in questionnaires are starting points** - customise, duplicate, or replace them with your own framework controls and questions
 - **Reorder** sections and questions with ↑/↓ buttons
 - **Template preview** — see the questionnaire as the vendor will see it
 

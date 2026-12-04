@@ -15,6 +15,8 @@ Four frameworks are seeded at installation, each with a complete out-of-the-box 
 
 Additional frameworks can be imported via CSV under **Frameworks → Import**. The CSV template includes fields for domain, control code, title, and guidance — mapping any compliance standard.
 
+> The four seeded frameworks are starting points, not a closed list. You can import additional frameworks via CSV, create custom templates, duplicate and extend the built-in questionnaires, and map your own controls and questions.
+
 ## How Control Mapping Works
 
 ```
