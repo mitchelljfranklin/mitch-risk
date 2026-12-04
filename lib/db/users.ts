@@ -140,6 +140,16 @@ export function countAdminsExcluding(
   });
 }
 
+export function getUserRoleSummary(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      roleId: true,
+      role: { select: { name: true, permissions: true } },
+    },
+  });
+}
+
 export async function resetUserPassword(
   id: string,
   password: string,
