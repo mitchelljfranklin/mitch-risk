@@ -184,6 +184,13 @@ export function findUserByEmail(email: string): Promise<User | null> {
   return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
 }
 
+export function markUserActive(id: string) {
+  return prisma.user.update({
+    where: { id },
+    data: { lastActiveAt: new Date() },
+  });
+}
+
 export function hasLocalPassword(passwordHash: string): boolean {
   return (passwordHash ?? "").trim().length > 0;
 }

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS, isValidPermission } from "@/lib/permissions";
+import { PERMISSIONS } from "@/lib/permissions";
+import { resolveApiKeyPermissions } from "@/lib/api-key-policy";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField } from "@/lib/utils";
 import type {
@@ -40,6 +41,7 @@ import { z } from "zod";
 import {
   WEBHOOK_EVENT_VALUES,
   WEBHOOK_PLATFORM_VALUES,
+  canManageWebhookData,
   validateWebhookTargetWithDns,
 } from "@/lib/webhooks";
 import { storage } from "@/lib/storage";
@@ -502,7 +504,7 @@ export async function createApiKeyAction(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<{ ok: boolean; message: string; key?: string }> {
-  await requirePermission(PERMISSIONS.API_MANAGE);
+  const user = await requirePermission(PERMISSIONS.API_MANAGE);
   const translations = await getTranslations("Admin.api");
 
   const name = (formData.get("name") as string)?.trim();
@@ -516,23 +518,25 @@ export async function createApiKeyAction(
 
   const rawPermissions = formData.getAll("permissions") as string[];
   const hasFullAccess = formData.get("fullAccess") !== null;
-  let permissions: string[] = [];
-  if (!hasFullAccess && rawPermissions.length > 0) {
-    permissions = rawPermissions.filter(isValidPermission);
-    if (permissions.length === 0) {
-      return {
-        ok: false,
-        message: translations("errors.permissionsRequired"),
-      };
-    }
+  const resolvedPermissions = resolveApiKeyPermissions({
+    requestedPermissions: rawPermissions,
+    fullAccess: hasFullAccess,
+    actorPermissions: user.permissions,
+  });
+  if (!resolvedPermissions.ok) {
+    return {
+      ok: false,
+      message: hasFullAccess
+        ? translations("errors.permissionsRequired")
+        : translations("errors.invalidInput"),
+    };
   }
+  const permissions = resolvedPermissions.permissions;
 
   const { generateApiKey, hashApiKey } = await import("@/lib/api-keys");
-  const { getCurrentUser } = await import("@/lib/auth");
   const { prisma: db } = await import("@/lib/prisma");
   const { logAudit } = await import("@/lib/db/audit");
 
-  const user = await getCurrentUser();
   const { fullKey, keyPrefix, displayPrefix } = generateApiKey();
 
   let expiresAt: Date | null = null;
@@ -550,7 +554,7 @@ export async function createApiKeyAction(
       keyHash: await hashApiKey(fullKey),
       keyPrefix,
       prefix: displayPrefix,
-      createdBy: user!.id,
+      createdBy: user.id,
       expiresAt,
       allowedIps,
       rateLimitPerMin: rateLimitStr ? parseInt(rateLimitStr, 10) || null : null,
@@ -558,14 +562,7 @@ export async function createApiKeyAction(
     },
   });
 
-  if (user) {
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.API_KEY_CREATED,
-      "ApiKey",
-      created.id,
-    );
-  }
+  await logAudit(user.id, AUDIT_ACTIONS.API_KEY_CREATED, "ApiKey", created.id);
 
   // Result (incl. the one-time key) is consumed by useActionState; the client
   // refreshes the list after (see useActionFeedback) instead of revalidating
@@ -1135,6 +1132,10 @@ export async function createWebhookAction(
   const user = await requirePermission(PERMISSIONS.WEBHOOKS_MANAGE);
   const translations = await getTranslations("Admin.webhooks");
 
+  if (!canManageWebhookData(user.permissions)) {
+    return { ok: false, message: translations("errors.invalidInput") };
+  }
+
   const url = getField(formData, "url");
   const name = getField(formData, "name")?.trim() || "";
   const platform = getField(formData, "platform") || "GENERIC";
@@ -1186,6 +1187,9 @@ export async function createWebhookAction(
 
 export async function deleteWebhookAction(formData: FormData) {
   const user = await requirePermission(PERMISSIONS.WEBHOOKS_MANAGE);
+  if (!canManageWebhookData(user.permissions)) {
+    return;
+  }
   const webhookId = getField(formData, "webhookId");
 
   if (!webhookId) return;
@@ -1201,6 +1205,9 @@ export async function deleteWebhookAction(formData: FormData) {
 
 export async function toggleWebhookAction(formData: FormData) {
   const user = await requirePermission(PERMISSIONS.WEBHOOKS_MANAGE);
+  if (!canManageWebhookData(user.permissions)) {
+    return;
+  }
   const webhookId = getField(formData, "webhookId");
   const enabled = getField(formData, "enabled") === "true";
 

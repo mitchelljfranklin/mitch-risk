@@ -1686,7 +1686,8 @@
         "httpsRequired": "Webhook URL 必须使用 HTTPS。",
         "publicOnly": "Webhook URL 必须指向公共地址 - 不允许使用内部主机和环回主机。",
         "unknownPlatform": "未知平台。",
-        "eventRequired": "必须至少选择一项活动。"
+        "eventRequired": "必须至少选择一项活动。",
+        "invalidInput": "输入无效。"
       }
     },
     "trustCenter": {

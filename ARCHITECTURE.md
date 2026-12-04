@@ -470,7 +470,7 @@ The platform is designed around three principles:
 ### 5.2 Session Auth (NextAuth v5)
 
 - **Strategy:** JWT (stateless), no database session store
-- **Session expiry:** Sliding-window JWT `exp` claim via `computeSessionExpiry()`. Configurable via `sessionTimeoutMinutes` in Admin (default 30 min). The `exp` claim is refreshed on each authenticated request. `sessionTimeoutMinutes = 0` disables server-side expiry
+- **Session expiry:** Server-side idle expiry via `users.lastActiveAt` and `isSessionIdle()` in `lib/session.ts`. Configurable via `sessionTimeoutMinutes` in Admin (default 30 min). Activity refreshes `lastActiveAt` at most once per minute; `sessionTimeoutMinutes = 0` disables idle expiry
 - **Providers:**
   - **Credentials** — email + bcryptjs password (12 rounds), rate-limited at login
   - **Microsoft Entra ID** — OIDC, configurable in the Admin area

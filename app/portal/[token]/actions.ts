@@ -15,18 +15,19 @@ export async function validatePortalPassword(
 ): Promise<{ ok: boolean; message?: string }> {
   const translations = await getTranslations("Portal.password");
   const { portalPasswordAttemptsPerMin } = await getAssessmentSettings();
-  const allowed = rateLimit(
-    "portal-password",
-    token,
-    portalPasswordAttemptsPerMin,
-  );
-  if (!allowed) {
-    return { ok: false, message: translations("tooMany") };
-  }
 
   const assessment = await getAssessmentByToken(token);
   if (!assessment || !assessment.portalPasswordHash) {
     return { ok: false, message: translations("notSet") };
+  }
+
+  const allowed = rateLimit(
+    "portal-password",
+    assessment.id,
+    portalPasswordAttemptsPerMin,
+  );
+  if (!allowed) {
+    return { ok: false, message: translations("tooMany") };
   }
 
   const valid = await bcrypt.compare(password, assessment.portalPasswordHash);

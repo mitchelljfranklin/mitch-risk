@@ -29,7 +29,7 @@ Internal users authenticate via email/password credentials or Single Sign-On (SS
 
 - **Password hashing:** bcryptjs with **12 salt rounds** (`PASSWORD_SALT_ROUNDS`). All password operations (create, verify, reset) use bcrypt constant-time comparison.
 - **Password policy:** Minimum 12 characters enforced at creation and reset. The login schema only validates non-empty (min 1 char) — the 12-char floor is a creation-time guarantee; short passwords are rejected by bcrypt hash mismatch at login regardless.
-- **Session strategy:** Stateless JWT (`strategy: "jwt"`). No database session table. JWTs are signed with `AUTH_SECRET` (required env var, validated at boot). JWTs carry a server-enforced `exp` claim with a configurable sliding window (default 30 min, 0 = unlimited), refreshed on every request via `computeSessionExpiry()`.
+- **Session strategy:** Stateless JWT (`strategy: "jwt"`). No database session table. JWTs are signed with `AUTH_SECRET` (required env var, validated at boot). Idle expiry is enforced server-side on every request by comparing `users.lastActiveAt` with `sessionTimeoutMinutes` (default 30 min, 0 = unlimited); activity refreshes `lastActiveAt` at most once per minute.
 - **First-run setup:** When `countUsers() === 0`, the login page redirects to `/setup`. The first admin is created with a 12+ character password. After setup, `/setup` returns 404. This ensures no default admin credentials exist.
 
 **SSO (Single Sign-On):**
@@ -51,7 +51,7 @@ Key SSO security features:
 | Cookie flags | `httpOnly`, `secure` (in production), `sameSite: "lax"` | Set by Auth.js |
 | Trust host | `trustHost: true` | Required for correct cookie/redirect derivation behind a reverse proxy |
 | Callback URL | Derived from `APP_URL` or `AUTH_URL` env var | Override for proxied deployments |
-| Session timeout | Server-enforced via JWT `exp` claim | Sliding window — updated on every request; `computeSessionExpiry()` reads `sessionTimeoutMinutes` from settings (0 = unlimited). Client-side idle timer provides 60s countdown warning before forced sign-out |
+| Session timeout | Server-enforced via `users.lastActiveAt` | The session callback rejects a request once the account has been idle for `sessionTimeoutMinutes` (0 = unlimited). Activity refreshes `lastActiveAt` at most once per minute. The JWT cookie itself uses Auth.js's 30-day envelope, but the database check makes it unusable after the idle window. Client-side idle timer provides a 60s countdown warning before sign-out |
 | Session revocation | `users.sessionVersion` checked on every request | Deleting the user, disabling the account, or changing the password invalidates every JWT issued before the change. A missing or stale generation clears the session and `getCurrentUser()` returns `null` |
 | Sign-out | Session cookie cleared; JWT stays valid until `exp` | Stateless JWTs have no server-side session record, so a copied token remains usable until the configured timeout (default 30 minutes). Force immediate revocation with a password change, account disable, or deletion; keep the session timeout finite |
 
@@ -115,7 +115,7 @@ Permission definitions, default role mappings, and helpers live in `lib/permissi
 1. **Server-side guard:** Every page, Server Action, and API route calls `requirePermission("<key>")` before executing. Unauthorized access returns a redirect to `/dashboard` (pages) or 403 (API routes).
 2. **UI gating:** Controls that trigger gated actions are **hidden** (not greyed-out) via server-rendered conditionals. A Viewer sees a clean read-only screen — no write buttons, no redirect-on-click traps.
 3. **Navigation + sections:** Sidebar items the user lacks permission for are not rendered. Admin sections and their route/tab parameters are sanitized against the user's allowed permission set.
-4. **API key auth:** Programmatic access via API keys grants **scoped permissions** configurable at key creation. An empty scope defaults to full access (backward compatible). Keys are independent of the creator — deleting or disabling the creating user does not revoke the key.
+4. **API key auth:** Programmatic access via API keys grants **scoped permissions** configured at key creation. A key can only be created with permissions the creator already holds; “full access” means the creator’s current permission set, and an empty stored scope grants no permissions. Keys are independent of the creator - deleting or disabling the creating user does not revoke the key.
 
 ### 3.4 Strengths & Considerations
 
@@ -160,7 +160,7 @@ Key lifecycle events (create, revoke, enable, delete) are audited.
 
 1. **Session first:** Tries Auth.js session cookie. If valid, returns user identity + role permissions
 2. **API key fallback:** If `api.enabled` is true, per-IP rate limit → extracts Bearer token → per-prefix rate limit → prefix lookup → bcrypt verify → checks expiry → checks IP allowlist → updates `lastUsedAt`
-3. **Authorization:** API keys use their scoped `permissions[]` array — a subset of the full permission catalog configured at key creation. An empty scope (default) maps to `ALL_PERMISSIONS` for backward compatibility. Keys are independent of the creator — deleting or disabling the creating user does not revoke the key
+3. **Authorization:** API keys use their scoped `permissions[]` array - a subset of the creator’s permissions at creation time. “Full access” expands to exactly the creator’s permission set, and an empty stored array grants no permissions. Keys are independent of the creator afterwards - deleting or disabling the creating user does not revoke the key
 
 ### 4.4 IP Allowlisting
 
@@ -755,7 +755,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | H-15 | ~~SSO auto-provisioning race (`lib/auth.ts:246-258`) — `findUnique` then `create` with no unique-constraint catch~~ | Two concurrent SSO sign-ins with same new email both pass the null check; second hits unhandled unique-constraint violation (500 error) | **FIXED** — replaced `findUnique` + `create` with `prisma.user.upsert` (atomic find-or-create) |
 | H-16 | ~~Setup page TOCTOU — `countUsers() > 0` check at render + submit (`app/(auth)/setup/actions.ts:17-19`)~~ | Two concurrent first-run requests both pass the check and attempt `createUser`; second throws unhandled unique-constraint violation | **FIXED** — `createUser` wrapped in try/catch handling `Prisma.PrismaClientKnownRequestError` with code `P2002`, returning clean "Setup has already been completed" message |
 | H-17 | ~~Stale role assignment in active sessions (`lib/auth.ts:202-219`) — session callback reads `roleId` from JWT set at login only~~ | Changing a user's role mid-session had zero effect until re-login; user retained old-role permissions | **FIXED** — session callback now re-queries `roleId` from DB on every request (alongside C-4 disabled check) |
-| H-18 | ~~No server-side session timeout enforcement — JWT has no `exp` claim tied to `sessionTimeoutMinutes`~~ | Sessions persist beyond the configured timeout; client-side idle-timer was cosmetic defense only | **FIXED** — JWT callback now reads `sessionTimeoutMinutes` from settings and sets `token.exp` with a sliding window (updated on every request); `computeSessionExpiry()` in `lib/session.ts`; Auth.js `jose` library validates `exp` on decode, rejecting expired JWTs automatically |
+| H-18 | ~~No server-side session timeout enforcement - JWT has no `exp` claim tied to `sessionTimeoutMinutes`~~ | Sessions persist beyond the configured timeout; client-side idle-timer was cosmetic defense only | **FIXED** - the session callback now compares `users.lastActiveAt` against `sessionTimeoutMinutes` on every request and clears the session once idle; activity refreshes `lastActiveAt` at most once per minute. This replaces the earlier `token.exp` approach, which Auth.js overwrote with the cookie max-age |
 | H-19 | ~~`bcrypt.compareSync` on every API request — synchronous CPU-intensive operation on hot path (`lib/api-keys.ts:35-37`, `lib/api-auth.ts:74`)~~ | Burst of API requests blocks event loop for 50-100ms each; creates DoS vector against all users on same process | **FIXED** — `verifyApiKey` and `hashApiKey` changed to async `bcrypt.compare` / `bcrypt.hash`; callers updated (api-auth.ts, settings/actions.ts, tests) |
 
 ### Medium Severity

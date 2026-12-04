@@ -1,5 +1,6 @@
 import { storage } from "@/lib/storage";
 import { getPublishedTrustCenterSubprocessorLogo } from "@/lib/db/trust-center";
+import { getTrustCenterSettings } from "@/lib/settings";
 
 // Raster-only MIME map: subprocessor logos are uploaded through the same
 // SVG-refusing validation as badges, and this route defensively refuses to
@@ -17,6 +18,11 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+
+  const settings = await getTrustCenterSettings();
+  if (!settings.enabled) {
+    return new Response("Not found", { status: 404 });
+  }
 
   const subprocessor = await getPublishedTrustCenterSubprocessorLogo(id);
   if (!subprocessor) {

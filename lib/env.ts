@@ -45,6 +45,13 @@ const environmentSchema = z
 
 export type Environment = z.infer<typeof environmentSchema>;
 
+export function isTrustedProxyConfigured(values: {
+  TRUSTED_PROXY_COUNT: number;
+  CLIENT_IP_HEADER?: string;
+}): boolean {
+  return values.TRUSTED_PROXY_COUNT > 0 || Boolean(values.CLIENT_IP_HEADER);
+}
+
 export function deriveAuthUrl(
   existingAuthUrl: string | undefined,
   appUrl: string,
@@ -72,6 +79,15 @@ function loadEnvironment(): Environment {
     process.env.AUTH_URL,
     parsed.data.APP_URL,
   );
+
+  if (
+    parsed.data.NODE_ENV === "production" &&
+    !isTrustedProxyConfigured(parsed.data)
+  ) {
+    console.warn(
+      "[security] TRUSTED_PROXY_COUNT is 0 and CLIENT_IP_HEADER is unset: all clients share one client identity for rate limiting. Set the trusted proxy hop count or a dedicated client-IP header, or expose the app only through a proxy that overwrites the client IP header.",
+    );
+  }
 
   return parsed.data;
 }

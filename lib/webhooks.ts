@@ -7,8 +7,16 @@ import {
   type WebhookPlatform,
 } from "../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 
 type WebhookPayload = Record<string, unknown>;
+
+export function canManageWebhookData(permissions: readonly string[]): boolean {
+  return (
+    hasPermission(permissions, PERMISSIONS.VENDORS_VIEW) &&
+    hasPermission(permissions, PERMISSIONS.ASSESSMENTS_VIEW)
+  );
+}
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -34,7 +42,6 @@ export const WEBHOOK_PLATFORM_VALUES = [
 // becomes an SSRF pivot into whatever network the container sits on.
 export type WebhookTargetErrorCode =
   "invalidUrl" | "httpsRequired" | "publicOnly";
-
 export type WebhookTargetValidation =
   { ok: true } | { ok: false; reason: string; code: WebhookTargetErrorCode };
 

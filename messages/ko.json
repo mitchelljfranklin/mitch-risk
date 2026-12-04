@@ -1686,7 +1686,8 @@
         "httpsRequired": "웹훅 URL은 HTTPS를 사용해야 합니다.",
         "publicOnly": "웹훅 URL은 공개 주소를 가리켜야 합니다. 내부 및 루프백 호스트는 허용되지 않습니다.",
         "unknownPlatform": "알 수 없는 플랫폼입니다.",
-        "eventRequired": "이벤트를 하나 이상 선택해야 합니다."
+        "eventRequired": "이벤트를 하나 이상 선택해야 합니다.",
+        "invalidInput": "입력이 올바르지 않습니다."
       }
     },
     "trustCenter": {

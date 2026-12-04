@@ -1686,7 +1686,8 @@
         "httpsRequired": "Webhook URLs must use HTTPS.",
         "publicOnly": "Webhook URLs must point to a public address — internal and loopback hosts are not allowed.",
         "unknownPlatform": "Unknown platform.",
-        "eventRequired": "At least one event must be selected."
+        "eventRequired": "At least one event must be selected.",
+        "invalidInput": "Invalid input."
       }
     },
     "trustCenter": {

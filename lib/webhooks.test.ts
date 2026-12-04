@@ -12,6 +12,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import {
+  canManageWebhookData,
   dispatchWebhook,
   validateWebhookTarget,
   WEBHOOK_EVENT_VALUES,
@@ -60,6 +61,16 @@ function enableEndpoints(
     })),
   );
 }
+
+describe("canManageWebhookData", () => {
+  it("requires both vendor and assessment read access", () => {
+    expect(canManageWebhookData(["vendors:view"])).toBe(false);
+    expect(canManageWebhookData(["assessments:view"])).toBe(false);
+    expect(canManageWebhookData(["vendors:view", "assessments:view"])).toBe(
+      true,
+    );
+  });
+});
 
 describe("validateWebhookTarget", () => {
   it("accepts public HTTPS URLs", () => {

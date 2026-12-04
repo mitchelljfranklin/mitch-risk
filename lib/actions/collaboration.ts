@@ -17,7 +17,7 @@ import { getAssessmentRecipients } from "@/lib/db/assessments";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
-import { COMMENT_MAX_LENGTH } from "@/lib/portal";
+import { COMMENT_MAX_LENGTH, isNoteVisibleToVendor } from "@/lib/portal";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 
@@ -112,7 +112,7 @@ export async function reviewAction(formData: FormData) {
     select: { note: true, decision: true },
   });
 
-  if (existing?.note) {
+  if (existing?.note && isNoteVisibleToVendor(existing.decision)) {
     const parentResponse = await prisma.response.findUnique({
       where: { id: responseId },
       select: { assessmentQuestionId: true },

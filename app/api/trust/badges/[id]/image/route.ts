@@ -1,5 +1,6 @@
 import { storage } from "@/lib/storage";
 import { getPublishedTrustCenterBadgeImage } from "@/lib/db/trust-center";
+import { getTrustCenterSettings } from "@/lib/settings";
 
 // Raster-only MIME map: badge images are uploaded through the same
 // SVG-refusing validation as the brand logo, and this route defensively
@@ -17,6 +18,11 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+
+  const settings = await getTrustCenterSettings();
+  if (!settings.enabled) {
+    return new Response("Not found", { status: 404 });
+  }
 
   const badge = await getPublishedTrustCenterBadgeImage(id);
   if (!badge) {
