@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 
-import { requirePermission, getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { requirePermission } from "@/lib/auth";
+import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import {
   changeUserRole,
   countAdminsExcluding,
@@ -12,6 +12,7 @@ import {
   createUser,
   deleteUser,
   getUserDeletionImpact,
+  getUserRoleSummary,
   resetUserPassword,
   toggleUserDisabled,
 } from "@/lib/db/users";
@@ -35,7 +36,7 @@ export async function addUserAction(
   previousState: UserActionState,
   formData: FormData,
 ): Promise<UserActionState> {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const translations = await getTranslations("Admin.users");
 
   const parsed = userCreateSchema.safeParse({
@@ -61,6 +62,9 @@ export async function addUserAction(
   if (!role) {
     return { ok: false, message: translations("errors.roleNotFound") };
   }
+  if (!arePermissionsSubset(role.permissions, actor.permissions)) {
+    return { ok: false, message: translations("errors.invalidInput") };
+  }
 
   try {
     await createUser(parsed.data);
@@ -75,16 +79,12 @@ export async function addUserAction(
     return { ok: false, message: translations("errors.createFailed") };
   }
 
-  const actor = await getCurrentUser();
-  if (actor) {
-    await logAudit(
-      actor.id,
-      AUDIT_ACTIONS.CREATE_USER,
-      "User",
-      parsed.data.email,
-    );
-  }
-
+  await logAudit(
+    actor.id,
+    AUDIT_ACTIONS.CREATE_USER,
+    "User",
+    parsed.data.email,
+  );
   // Result is consumed by useActionState in a modal; the client refreshes after
   // closing (see useActionFeedback) rather than revalidating the current route.
   return { ok: true, message: translations("success") };
@@ -109,32 +109,48 @@ async function wouldRemoveLastAdmin(userId: string): Promise<boolean> {
 }
 
 export async function toggleUserAction(formData: FormData) {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const userId = getField(formData, "userId");
   const disabled = getField(formData, "disabled") === "true";
+  const target = await getUserRoleSummary(userId);
+  if (
+    !target ||
+    !arePermissionsSubset(target.role.permissions, actor.permissions)
+  ) {
+    return;
+  }
   if (disabled && (await wouldRemoveLastAdmin(userId))) {
     return;
   }
   await toggleUserDisabled(userId, disabled);
-  const actor = await getCurrentUser();
-  if (actor) {
-    await logAudit(
-      actor.id,
-      disabled ? AUDIT_ACTIONS.DISABLE_USER : AUDIT_ACTIONS.ENABLE_USER,
-      "User",
-      userId,
-    );
-  }
+  await logAudit(
+    actor.id,
+    disabled ? AUDIT_ACTIONS.DISABLE_USER : AUDIT_ACTIONS.ENABLE_USER,
+    "User",
+    userId,
+  );
   revalidatePath("/admin/users");
 }
 
 export async function changeRoleAction(formData: FormData) {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const userId = getField(formData, "userId");
   const roleId = getField(formData, "roleId");
 
+  if (!userId || userId === actor.id) {
+    return;
+  }
+
   const role = await getRole(roleId);
-  if (!role) {
+  if (!role || !arePermissionsSubset(role.permissions, actor.permissions)) {
+    return;
+  }
+
+  const target = await getUserRoleSummary(userId);
+  if (
+    !target ||
+    !arePermissionsSubset(target.role.permissions, actor.permissions)
+  ) {
     return;
   }
 
@@ -146,25 +162,17 @@ export async function changeRoleAction(formData: FormData) {
   }
 
   await changeUserRole(userId, roleId);
-  const actor = await getCurrentUser();
-  if (actor) {
-    await logAudit(actor.id, AUDIT_ACTIONS.CHANGE_ROLE, "User", userId, {
-      newRoleId: roleId,
-      newRole: role.name,
-    });
-  }
+  await logAudit(actor.id, AUDIT_ACTIONS.CHANGE_ROLE, "User", userId, {
+    newRoleId: roleId,
+    newRole: role.name,
+  });
   revalidatePath("/admin/users");
 }
 
 export async function deleteUserAction(formData: FormData) {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const userId = getField(formData, "userId");
-  if (!userId) {
-    return;
-  }
-
-  const actor = await getCurrentUser();
-  if (actor?.id === userId) {
+  if (!userId || actor.id === userId) {
     return;
   }
 
@@ -172,7 +180,10 @@ export async function deleteUserAction(formData: FormData) {
     where: { id: userId },
     select: { email: true, role: { select: { permissions: true } } },
   });
-  if (!target) {
+  if (
+    !target ||
+    !arePermissionsSubset(target.role.permissions, actor.permissions)
+  ) {
     return;
   }
 
@@ -186,11 +197,9 @@ export async function deleteUserAction(formData: FormData) {
     }
   }
 
-  if (actor) {
-    await logAudit(actor.id, AUDIT_ACTIONS.DELETE_USER, "User", userId, {
-      email: target.email,
-    });
-  }
+  await logAudit(actor.id, AUDIT_ACTIONS.DELETE_USER, "User", userId, {
+    email: target.email,
+  });
   await deleteUser(userId);
   revalidatePath("/admin/users");
 }
@@ -203,16 +212,20 @@ export async function getUserDeletionImpactAction(formData: FormData) {
 }
 
 export async function resetPasswordAction(formData: FormData) {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const userId = getField(formData, "userId");
   const password = getField(formData, "password");
   if (!password || password.length < 12) {
     return;
   }
-  await resetUserPassword(userId, password);
-  const actor = await getCurrentUser();
-  if (actor) {
-    await logAudit(actor.id, AUDIT_ACTIONS.RESET_PASSWORD, "User", userId);
+  const target = await getUserRoleSummary(userId);
+  if (
+    !target ||
+    !arePermissionsSubset(target.role.permissions, actor.permissions)
+  ) {
+    return;
   }
+  await resetUserPassword(userId, password);
+  await logAudit(actor.id, AUDIT_ACTIONS.RESET_PASSWORD, "User", userId);
   revalidatePath("/admin/users");
 }

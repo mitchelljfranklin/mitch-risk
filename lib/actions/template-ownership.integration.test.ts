@@ -1,0 +1,177 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+const authState = vi.hoisted(() => ({
+  actor: {
+    id: "template-actor",
+    roleId: "template-role",
+    permissions: [] as string[],
+  },
+}));
+
+vi.mock("@/lib/auth", () => ({
+  requirePermission: vi.fn(async () => authState.actor),
+}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+}));
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: vi.fn(async () => (key: string) => key),
+}));
+
+import { prisma } from "@/lib/prisma";
+import { PERMISSIONS } from "@/lib/permissions";
+import { addQuestion, addSection, createTemplate } from "@/lib/db/templates";
+import {
+  deleteQuestionAction,
+  deleteSectionAction,
+  moveSectionAction,
+  saveQuestionAction,
+  updateSectionAction,
+} from "@/lib/actions/templates";
+
+const PREFIX = "Template-Ownership";
+
+let templateAId = "";
+let templateBId = "";
+let sectionAId = "";
+let sectionBId = "";
+let questionBId = "";
+
+function formDataWith(fields: Record<string, string>): FormData {
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    formData.set(key, value);
+  }
+  return formData;
+}
+
+beforeAll(async () => {
+  authState.actor.permissions = [PERMISSIONS.TEMPLATES_EDIT];
+
+  const templateA = await createTemplate({
+    name: `${PREFIX} A`,
+    description: "",
+  });
+  templateAId = templateA.id;
+  const sectionA = await addSection(templateA.id, "Section A");
+  sectionAId = sectionA.id;
+
+  const templateB = await createTemplate({
+    name: `${PREFIX} B`,
+    description: "",
+  });
+  templateBId = templateB.id;
+  const sectionB = await addSection(templateB.id, "Section B");
+  sectionBId = sectionB.id;
+  const questionB = await addQuestion(sectionB.id, {
+    text: "Question B",
+    helpText: "",
+    type: "FREE_TEXT",
+    riskWeight: "MEDIUM",
+    required: true,
+    options: [],
+    expectedAnswer: "",
+    conditionalLogic: { match: "all", rules: [] },
+    controlIds: [],
+  });
+  questionBId = questionB.id;
+});
+
+afterAll(async () => {
+  await prisma.template.deleteMany({
+    where: { name: { startsWith: PREFIX } },
+  });
+  await prisma.$disconnect();
+});
+
+describe("template child ownership", () => {
+  it("does not rename a section through another template", async () => {
+    await updateSectionAction(
+      formDataWith({
+        templateId: templateAId,
+        sectionId: sectionBId,
+        title: "Hijacked section",
+      }),
+    );
+    const section = await prisma.section.findUniqueOrThrow({
+      where: { id: sectionBId },
+      select: { title: true },
+    });
+    expect(section.title).toBe("Section B");
+  });
+
+  it("does not delete a section through another template", async () => {
+    await deleteSectionAction(
+      formDataWith({ templateId: templateAId, sectionId: sectionBId }),
+    );
+    const section = await prisma.section.findUnique({
+      where: { id: sectionBId },
+    });
+    expect(section).not.toBeNull();
+  });
+
+  it("does not move a section through another template", async () => {
+    await moveSectionAction(
+      formDataWith({
+        templateId: templateAId,
+        sectionId: sectionBId,
+        direction: "up",
+      }),
+    );
+    const section = await prisma.section.findUnique({
+      where: { id: sectionBId },
+    });
+    expect(section).not.toBeNull();
+  });
+
+  it("does not attach a question to another template's section", async () => {
+    const result = await saveQuestionAction(
+      undefined,
+      formDataWith({
+        templateId: templateAId,
+        sectionId: sectionBId,
+        text: "Injected question",
+        type: "FREE_TEXT",
+        riskWeight: "MEDIUM",
+      }),
+    );
+    expect(result?.error).toBeTruthy();
+    const questions = await prisma.question.findMany({
+      where: { sectionId: sectionBId },
+      select: { text: true },
+    });
+    expect(questions.map((question) => question.text)).toEqual(["Question B"]);
+  });
+
+  it("does not edit a question through another template", async () => {
+    const result = await saveQuestionAction(
+      undefined,
+      formDataWith({
+        templateId: templateAId,
+        sectionId: sectionAId,
+        questionId: questionBId,
+        text: "Hijacked question",
+        type: "FREE_TEXT",
+        riskWeight: "MEDIUM",
+      }),
+    );
+    expect(result?.error).toBeTruthy();
+    const question = await prisma.question.findUniqueOrThrow({
+      where: { id: questionBId },
+      select: { text: true },
+    });
+    expect(question.text).toBe("Question B");
+  });
+
+  it("does not delete a question through another template", async () => {
+    await deleteQuestionAction(
+      formDataWith({ templateId: templateAId, questionId: questionBId }),
+    );
+    const question = await prisma.question.findUnique({
+      where: { id: questionBId },
+    });
+    expect(question).not.toBeNull();
+  });
+});
