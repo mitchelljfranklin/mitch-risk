@@ -1977,7 +1977,25 @@
       "database": "数据库",
       "connection": "联系",
       "connected": "已连接",
-      "error": "错误"
+      "error": "错误",
+      "updatesTitle": "更新",
+      "updatesDescription": "每天检查一次公开的 GitHub 发布源。不会发送任何实例数据。",
+      "updatesStatus": "状态",
+      "updatesCurrentVersion": "当前版本",
+      "updatesLatestVersion": "最新版本",
+      "updatesUpToDate": "已是最新版本",
+      "updatesUpdateAvailable": "有可用更新",
+      "updatesUnableToCheck": "无法检查",
+      "updatesLastChecked": "上次检查",
+      "updatesNever": "从未",
+      "updatesCheckNow": "立即检查",
+      "updatesEnableAutomatic": "启用自动检查",
+      "updatesDisableAutomatic": "禁用自动检查",
+      "updatesAutomaticOn": "自动检查已启用。",
+      "updatesAutomaticOff": "自动检查已禁用。",
+      "updatesReleaseNotes": "查看发行说明",
+      "updatesCheckFailedHint": "上次检查无法连接 GitHub。请稍后再试。",
+      "updatesNotChecked": "尚未检查"
     }
   },
   "NotFound": {
@@ -2311,7 +2329,8 @@
       "themeSystem": "系统",
       "profile": "轮廓",
       "language": "语言",
-      "signOut": "登出"
+      "signOut": "登出",
+      "updateAvailable": "有可用更新"
     },
     "sidebar": {
       "toggle": "切换侧边栏"

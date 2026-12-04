@@ -42,6 +42,7 @@ function summariseRun(result: ScheduledJobsResult): string {
   if (result.prunedFiles !== undefined) {
     parts.push(`filesPruned=${result.prunedFiles}`);
   }
+  if (result.updateChecked) parts.push("updatesChecked=1");
   return parts.join(" ");
 }
 

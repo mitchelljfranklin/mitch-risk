@@ -1977,7 +1977,25 @@
       "database": "Database",
       "connection": "Verbinding",
       "connected": "Aangesloten",
-      "error": "Fout"
+      "error": "Fout",
+      "updatesTitle": "Updates",
+      "updatesDescription": "Controleert één keer per dag de openbare GitHub-releasefeed. Er worden geen instantiegegevens verzonden.",
+      "updatesStatus": "Status",
+      "updatesCurrentVersion": "Huidige versie",
+      "updatesLatestVersion": "Nieuwste versie",
+      "updatesUpToDate": "Je bent up-to-date",
+      "updatesUpdateAvailable": "Update beschikbaar",
+      "updatesUnableToCheck": "Kan niet controleren",
+      "updatesLastChecked": "Laatst gecontroleerd",
+      "updatesNever": "Nooit",
+      "updatesCheckNow": "Nu controleren",
+      "updatesEnableAutomatic": "Automatische controles inschakelen",
+      "updatesDisableAutomatic": "Automatische controles uitschakelen",
+      "updatesAutomaticOn": "Automatische controles staan aan.",
+      "updatesAutomaticOff": "Automatische controles staan uit.",
+      "updatesReleaseNotes": "Releaseopmerkingen bekijken",
+      "updatesCheckFailedHint": "De laatste controle kon GitHub niet bereiken. Probeer het later opnieuw.",
+      "updatesNotChecked": "Nog niet gecontroleerd"
     }
   },
   "NotFound": {
@@ -2311,7 +2329,8 @@
       "themeSystem": "Systeem",
       "profile": "Profiel",
       "language": "Taal",
-      "signOut": "Meld u af"
+      "signOut": "Meld u af",
+      "updateAvailable": "Update beschikbaar"
     },
     "sidebar": {
       "toggle": "Zijbalk schakelen"

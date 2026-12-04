@@ -32,6 +32,7 @@ Run scheduled jobs from exactly one instance. If you scale horizontally, leave t
 | 5 | **Audit log pruning** | Deletes audit entries older than retention period (configurable) |
 | 6 | **Email log pruning** | Deletes notification logs older than retention period (default: 14 days) |
 | 7 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence or attachment record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
+| 8 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
 
 ## Idempotency
 
@@ -58,6 +59,6 @@ All abuse-protection limits are configurable under **Admin → Rate limits**:
 | Password reset | 1/min | Per email, prevents spam |
 | Break-glass | 10/min | Per IP |
 | API key default | 30/min | Per IP, then per key prefix |
-| Session timeout | 30 min | Idle time before auto-logout (client-side countdown + server-enforced JWT `exp`) |
+| Session timeout | 30 min | Idle time before auto-logout (client-side countdown plus server-side `lastActiveAt` enforcement) |
 
 The rate limiter is **in-memory per process** — sufficient for single-container deployment. For horizontal scaling, a Redis-backed limiter would be needed (not currently implemented).

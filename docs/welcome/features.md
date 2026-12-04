@@ -173,6 +173,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Break-glass emergency access** with 24-hour expiry and single-use consumption
 - **Magic-byte file signature validation** on all uploads
 - **Rate limiting** on login, portal, API, file uploads, password reset, and break-glass
+- **Admin health update check** against the public GitHub release feed, cached daily and opt-out
 - **Proxy-aware client IP** resolution (trusted-hop `X-Forwarded-For`)
 
 ## Storage

@@ -10,7 +10,11 @@ import { Button } from "@/components/ui/button";
 // Header entry point into the admin area. Rendered only when the user holds
 // at least one admin permission (the server layout gates it); the icon
 // highlights while anywhere under /admin.
-export function AdminNavButton() {
+export function AdminNavButton({
+  updateAvailable = false,
+}: {
+  updateAvailable?: boolean;
+}) {
   const translations = useTranslations("Shell.header");
   const pathname = usePathname();
   const isActive = pathname === "/admin" || pathname.startsWith("/admin/");
@@ -25,9 +29,17 @@ export function AdminNavButton() {
     >
       <Link
         href="/admin"
-        className={isActive ? "border-primary text-primary" : undefined}
+        className={
+          isActive ? "border-primary text-primary relative" : "relative"
+        }
       >
         <Settings className="size-4" />
+        {updateAvailable ? (
+          <span
+            className="bg-destructive absolute -top-1 -right-1 size-2 rounded-full"
+            title={translations("updateAvailable")}
+          />
+        ) : null}
         <span className="sr-only">{translations("admin")}</span>
       </Link>
     </Button>

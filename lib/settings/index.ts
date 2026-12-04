@@ -17,6 +17,7 @@ import {
   type StorageSettings,
   type CronSettings,
   type TrustCenterSettings,
+  type UpdateSettings,
   assessmentSettingsSchema,
   emailSettingsSchema,
   emailTemplateSchema,
@@ -28,6 +29,7 @@ import {
   storageSettingsSchema,
   cronSettingsSchema,
   trustCenterSettingsSchema,
+  updateSettingsSchema,
 } from "./schema";
 
 function makeKey(category: string, field: string): string {
@@ -227,6 +229,21 @@ export async function updateScoringSettings(
 export async function getAssessmentSettings(): Promise<AssessmentSettings> {
   const record = await readCategoryRecord("assessments");
   return assessmentSettingsSchema.parse(record);
+}
+
+export async function getUpdateSettings(): Promise<UpdateSettings> {
+  const record = await readCategoryRecord("updates");
+  return updateSettingsSchema.parse(record);
+}
+
+export async function updateUpdateSettings(
+  input: UpdateSettings,
+): Promise<void> {
+  await persistCategory(
+    "updates",
+    input as unknown as Record<string, unknown>,
+    NO_SECRETS,
+  );
 }
 
 const EMAIL_TEMPLATE_CATEGORY = "email.template";

@@ -11,11 +11,13 @@ import {
   getOrganizationSettings,
   getSsoSecret,
   getTrustCenterSettings,
+  getUpdateSettings,
   updateAppearanceSettings,
   updateAssessmentSettings,
   updateEmailSettings,
   updateOrganizationSettings,
   updateTrustCenterSettings,
+  updateUpdateSettings,
 } from "@/lib/settings";
 
 // Categories this suite mutates. We snapshot them before and restore them
@@ -28,6 +30,7 @@ const MUTATED_CATEGORIES = [
   "sso",
   "assessments",
   "trustcenter",
+  "updates",
 ];
 
 let settingsSnapshot: {
@@ -259,6 +262,38 @@ describe("appearance settings persistence (integration)", () => {
     expect(appearance.primaryHex).toBe("");
     expect(appearance.secondaryHex).toBe("");
     expect(appearance.logoKey).toBe("");
+  });
+});
+
+describe("update settings persistence (integration)", () => {
+  it("persists and reads back update-check state", async () => {
+    await updateUpdateSettings({
+      enabled: false,
+      latestVersion: "1.8.0",
+      releaseUrl: "https://github.com/mitchelljfranklin/mitch-risk/releases",
+      checkedAt: "2026-12-04T00:00:00.000Z",
+      lastError: "Unable to check for updates.",
+    });
+
+    const saved = await getUpdateSettings();
+    expect(saved.enabled).toBe(false);
+    expect(saved.latestVersion).toBe("1.8.0");
+    expect(saved.releaseUrl).toBe(
+      "https://github.com/mitchelljfranklin/mitch-risk/releases",
+    );
+    expect(saved.checkedAt).toBe("2026-12-04T00:00:00.000Z");
+    expect(saved.lastError).toBe("Unable to check for updates.");
+  });
+
+  it("defaults automatic checks to enabled when unset", async () => {
+    await prisma.appSetting.deleteMany({
+      where: { key: { startsWith: "updates." } },
+    });
+
+    const defaults = await getUpdateSettings();
+    expect(defaults.enabled).toBe(true);
+    expect(defaults.latestVersion).toBe("");
+    expect(defaults.checkedAt).toBe("");
   });
 });
 

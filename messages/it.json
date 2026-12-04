@@ -1977,7 +1977,25 @@
       "database": "Banca dati",
       "connection": "Connessione",
       "connected": "Collegato",
-      "error": "Errore"
+      "error": "Errore",
+      "updatesTitle": "Aggiornamenti",
+      "updatesDescription": "Controlla il feed pubblico delle release GitHub una volta al giorno. Nessun dato dell'istanza viene inviato.",
+      "updatesStatus": "Stato",
+      "updatesCurrentVersion": "Versione corrente",
+      "updatesLatestVersion": "Ultima versione",
+      "updatesUpToDate": "Sei aggiornato",
+      "updatesUpdateAvailable": "Aggiornamento disponibile",
+      "updatesUnableToCheck": "Impossibile verificare",
+      "updatesLastChecked": "Ultima verifica",
+      "updatesNever": "Mai",
+      "updatesCheckNow": "Verifica ora",
+      "updatesEnableAutomatic": "Abilita controlli automatici",
+      "updatesDisableAutomatic": "Disabilita controlli automatici",
+      "updatesAutomaticOn": "I controlli automatici sono attivi.",
+      "updatesAutomaticOff": "I controlli automatici sono disattivati.",
+      "updatesReleaseNotes": "Visualizza note di rilascio",
+      "updatesCheckFailedHint": "L'ultima verifica non ha raggiunto GitHub. Riprova più tardi.",
+      "updatesNotChecked": "Non ancora verificato"
     }
   },
   "NotFound": {
@@ -2311,7 +2329,8 @@
       "themeSystem": "Sistema",
       "profile": "Profilo",
       "language": "Lingua",
-      "signOut": "disconnessione"
+      "signOut": "disconnessione",
+      "updateAvailable": "Aggiornamento disponibile"
     },
     "sidebar": {
       "toggle": "Attiva/disattiva la barra laterale"

@@ -365,6 +365,19 @@ Client IP resolution (`lib/client-ip.ts`) supports multi-proxy topologies:
 - Default `TRUSTED_PROXY_COUNT = 0` means `X-Forwarded-For` is ignored (direct access)
 - Auth.js `trustHost: true` + optional `AUTH_URL` override ensure correct origin/cookie derivation behind proxies
 
+### 7.6 Outbound Update Check
+
+Admin -> Health can check the public GitHub release feed for a newer stable release. The request is deliberately constrained:
+
+- Fixed URL: `https://api.github.com/repos/mitchelljfranklin/mitch-risk/releases/latest`
+- No configurable URL and no instance identifier, hostname, user count, or telemetry is sent
+- 5-second timeout, redirects refused, JSON validated with zod, prereleases ignored
+- Result cached in `app_settings` (`updates.*`) for 24 hours
+- Scheduled at most once per day when enabled; a manual "Check now" bypasses the cache
+- Automatic checks can be disabled in Admin -> Health
+
+The check only links to the public release notes. It never downloads or installs an update.
+
 ### 7.5 Strengths & Considerations
 
 **Strengths:**

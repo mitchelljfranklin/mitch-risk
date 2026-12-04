@@ -142,6 +142,16 @@ export const emailTemplateSchema = z.object({
 
 export type EmailTemplateSettings = z.infer<typeof emailTemplateSchema>;
 
+export const updateSettingsSchema = z.object({
+  enabled: z.boolean().default(true),
+  latestVersion: z.string().default(""),
+  releaseUrl: z.string().default(""),
+  checkedAt: z.string().default(""),
+  lastError: z.string().default(""),
+});
+
+export type UpdateSettings = z.infer<typeof updateSettingsSchema>;
+
 export const ssoSettingsSchema = z.object({
   entraIdEnabled: z.boolean().default(false),
   entraIdClientId: z.string().default(""),

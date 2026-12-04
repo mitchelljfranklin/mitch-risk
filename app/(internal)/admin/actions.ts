@@ -16,15 +16,18 @@ import type {
 import {
   getAppearanceSettings,
   getStorageSettings,
+  getUpdateSettings,
   updateEmailSettings,
   updateEmailTemplateFields,
   updateOrganizationSettings,
   updateScoringSettings,
   updateSsoSettings,
+  updateUpdateSettings,
   updateAppearanceSettings,
   updateStorageSettings,
 } from "@/lib/settings";
 import { persistSsoSecrets } from "@/lib/settings";
+import { runUpdateCheck } from "@/lib/updates";
 import {
   getEmailTemplateDefaults,
   getEmailTemplateDefinition,
@@ -357,6 +360,26 @@ export async function saveSsoSettings(
 
   await logAudit(user.id, AUDIT_ACTIONS.UPDATE_SETTINGS, "Setting", "sso");
   return { ok: true, message: translations("success") };
+}
+
+export async function checkForUpdateAction(): Promise<void> {
+  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  await runUpdateCheck({ force: true });
+  revalidatePath("/admin/health");
+}
+
+export async function saveUpdateSettingsAction(
+  formData: FormData,
+): Promise<void> {
+  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const enabled = getField(formData, "enabled") === "true";
+  const current = await getUpdateSettings();
+  await updateUpdateSettings({ ...current, enabled });
+  if (enabled) {
+    await runUpdateCheck({ force: true });
+  }
+  await logAudit(user.id, AUDIT_ACTIONS.UPDATE_SETTINGS, "Setting", "updates");
+  revalidatePath("/admin/health");
 }
 
 export async function generateBreakGlassUrlAction(
