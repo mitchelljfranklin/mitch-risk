@@ -92,6 +92,12 @@ describe("getField", () => {
     expect(getField(formData, "missing")).toBe("");
     expect(getField(formData, "file")).toBe("");
   });
+
+  it("tolerates malformed or missing form data", () => {
+    expect(getField(undefined, "name")).toBe("");
+    expect(getField(null, "name")).toBe("");
+    expect(getField({} as FormData, "name")).toBe("");
+  });
 });
 
 describe("isValidIsoDateString", () => {

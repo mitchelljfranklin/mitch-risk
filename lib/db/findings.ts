@@ -5,6 +5,7 @@ import {
 } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { normalisePage } from "@/lib/pagination";
 
 export function getFinding(id: string) {
   return prisma.finding.findUnique({ where: { id } });
@@ -73,7 +74,7 @@ export async function listFindings(filters: FindingFilters = {}): Promise<{
     where.assessment = { vendorId: filters.vendorId };
   }
 
-  const page = Math.max(1, filters.page ?? 1);
+  const page = normalisePage(filters.page);
   const [rows, totalCount] = await Promise.all([
     prisma.finding.findMany({
       where,

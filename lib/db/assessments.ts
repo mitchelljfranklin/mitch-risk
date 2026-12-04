@@ -12,6 +12,7 @@ import { findMissingRequiredQuestions, type PortalAnswers } from "@/lib/portal";
 import { scoreAssessment } from "@/lib/db/scoring";
 import { remapConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
+import { normalisePage, normalisePageSize } from "@/lib/pagination";
 import { storage } from "@/lib/storage";
 import { type AssessmentInput } from "@/lib/schemas/assessment";
 import { type SaveProgressInput } from "@/lib/schemas/portal";
@@ -113,8 +114,12 @@ export async function listAssessments(filters?: AssessmentFilters) {
     }
   }
 
-  const page = Math.max(1, filters?.page ?? 1);
-  const pageSize = filters?.pageSize ?? DEFAULT_ASSESSMENT_PAGE_SIZE;
+  const page = normalisePage(filters?.page);
+  const pageSize = normalisePageSize(
+    filters?.pageSize,
+    DEFAULT_ASSESSMENT_PAGE_SIZE,
+    1000,
+  );
 
   const [assessments, totalCount] = await Promise.all([
     prisma.assessment.findMany({

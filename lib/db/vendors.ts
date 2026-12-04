@@ -7,6 +7,7 @@ import {
 } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { normalisePage, normalisePageSize } from "@/lib/pagination";
 import { storage } from "@/lib/storage";
 import { type VendorInput } from "@/lib/schemas/vendor";
 
@@ -83,8 +84,12 @@ export async function listVendors(filters?: VendorListFilters) {
     where.externalId = filters.externalId;
   }
 
-  const page = Math.max(1, filters?.page ?? 1);
-  const pageSize = filters?.pageSize ?? DEFAULT_PAGE_SIZE;
+  const page = normalisePage(filters?.page);
+  const pageSize = normalisePageSize(
+    filters?.pageSize,
+    DEFAULT_PAGE_SIZE,
+    1000,
+  );
 
   const [vendors, totalCount] = await Promise.all([
     prisma.vendor.findMany({
