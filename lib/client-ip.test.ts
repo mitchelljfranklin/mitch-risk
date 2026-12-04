@@ -89,11 +89,15 @@ describe("resolveClientIp", () => {
     ).toBe("1.1.1.1");
   });
 
-  it("falls back to x-real-ip when X-Forwarded-For is absent", () => {
+  it("ignores x-real-ip unless it is the explicitly configured client IP header", () => {
     const headers = headersFrom({ "x-real-ip": "198.51.100.7" });
-    expect(resolveClientIp(headers, { trustedProxyCount: 1 })).toBe(
-      "198.51.100.7",
-    );
+    expect(resolveClientIp(headers, { trustedProxyCount: 1 })).toBe("unknown");
+    expect(
+      resolveClientIp(headers, {
+        trustedProxyCount: 1,
+        clientIpHeader: "x-real-ip",
+      }),
+    ).toBe("198.51.100.7");
   });
 
   it("returns 'unknown' when no usable header is present", () => {

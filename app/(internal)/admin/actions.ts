@@ -40,7 +40,7 @@ import { z } from "zod";
 import {
   WEBHOOK_EVENT_VALUES,
   WEBHOOK_PLATFORM_VALUES,
-  validateWebhookTarget,
+  validateWebhookTargetWithDns,
 } from "@/lib/webhooks";
 import { storage } from "@/lib/storage";
 import {
@@ -1151,7 +1151,7 @@ export async function createWebhookAction(
     return { ok: false, message: translations("errors.nameTooLong") };
   }
 
-  const targetValidation = validateWebhookTarget(url);
+  const targetValidation = await validateWebhookTargetWithDns(url);
   if (!targetValidation.ok) {
     return {
       ok: false,

@@ -30,6 +30,20 @@ export function getTemplateStatus(id: string) {
   });
 }
 
+export function getSectionForTemplate(templateId: string, sectionId: string) {
+  return prisma.section.findFirst({
+    where: { id: sectionId, templateId },
+    select: { id: true },
+  });
+}
+
+export function getQuestionForTemplate(templateId: string, questionId: string) {
+  return prisma.question.findFirst({
+    where: { id: questionId, section: { templateId } },
+    select: { id: true },
+  });
+}
+
 export function listPublishedTemplates() {
   return prisma.template.findMany({
     where: { status: "PUBLISHED" },

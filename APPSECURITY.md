@@ -172,8 +172,7 @@ API keys support optional IP allowlisting via `allowedIps` (newline-separated en
 IP resolution uses a trusted-proxy-aware parser (`lib/client-ip.ts`):
 1. Checks `CLIENT_IP_HEADER` env var (dedicated header, e.g., Cloudflare's `CF-Connecting-IP`)
 2. Falls back to `X-Forwarded-For` with `TRUSTED_PROXY_COUNT`-aware rightmost-hop selection
-3. Falls back to `X-Real-IP`
-4. Returns `"unknown"` if nothing resolves
+3. Returns `"unknown"` if nothing resolves; client-supplied headers such as `X-Real-IP` are ignored unless explicitly configured as `CLIENT_IP_HEADER`
 
 ### 4.5 API Error Handling
 
