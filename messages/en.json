@@ -1564,8 +1564,8 @@
           "help": "Guards a password-protected questionnaire against brute-force."
         },
         "passwordResetPerMin": {
-          "label": "Password reset requests / min (per email)",
-          "help": "Limits staff password-reset emails for a given address."
+          "label": "Password reset requests / min (per email and requester)",
+          "help": "Limits staff password-reset emails for a given address from one requester."
         },
         "breakGlassPerMin": {
           "label": "Break-glass attempts / min (per IP)",

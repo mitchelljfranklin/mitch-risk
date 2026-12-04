@@ -17,6 +17,8 @@ import { type AssessmentInput } from "@/lib/schemas/assessment";
 import { type SaveProgressInput } from "@/lib/schemas/portal";
 import { expiryFromNow, generateAccessToken, hashToken } from "@/lib/tokens";
 
+class PortalAssessmentLockedError extends Error {}
+
 export const ASSESSMENT_SORTS = [
   "created",
   "created-asc",
@@ -455,32 +457,55 @@ export async function saveResponses(
     validQuestions.map((question) => question.id),
   );
 
-  await prisma.$transaction(async (tx) => {
-    const operations = answers
-      .filter((answer) => validQuestionIds.has(answer.assessmentQuestionId))
-      .map((answer) => {
-        const value = answer.value === null ? Prisma.DbNull : answer.value;
-        return tx.response.upsert({
-          where: { assessmentQuestionId: answer.assessmentQuestionId },
-          update: { value, isNotApplicable: answer.isNotApplicable },
-          create: {
-            assessmentId: assessment.id,
-            assessmentQuestionId: answer.assessmentQuestionId,
-            value,
-            isNotApplicable: answer.isNotApplicable,
-          },
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const current = await tx.assessment.findUnique({
+          where: { id: assessment.id },
+          select: { status: true, tokenExpiresAt: true },
         });
-      });
+        if (
+          !current ||
+          !isPortalEditable(current.status, current.tokenExpiresAt)
+        ) {
+          throw new PortalAssessmentLockedError();
+        }
 
-    await Promise.all(operations);
+        const operations = answers
+          .filter((answer) => validQuestionIds.has(answer.assessmentQuestionId))
+          .map((answer) => {
+            const value = answer.value === null ? Prisma.DbNull : answer.value;
+            return tx.response.upsert({
+              where: { assessmentQuestionId: answer.assessmentQuestionId },
+              update: { value, isNotApplicable: answer.isNotApplicable },
+              create: {
+                assessmentId: assessment.id,
+                assessmentQuestionId: answer.assessmentQuestionId,
+                value,
+                isNotApplicable: answer.isNotApplicable,
+              },
+            });
+          });
 
-    if (assessment.status === "SENT") {
-      await tx.assessment.update({
-        where: { id: assessment.id },
-        data: { status: "IN_PROGRESS" },
-      });
+        await Promise.all(operations);
+
+        await tx.assessment.updateMany({
+          where: { id: assessment.id, status: "SENT" },
+          data: { status: "IN_PROGRESS" },
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  } catch (error: unknown) {
+    if (
+      error instanceof PortalAssessmentLockedError ||
+      (error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034")
+    ) {
+      return { ok: false };
     }
-  });
+    throw error;
+  }
 
   return { ok: true };
 }
@@ -540,10 +565,16 @@ export async function submitAssessment(token: string): Promise<{
 
   const previousStatus = assessment.status;
 
-  await prisma.assessment.update({
-    where: { id: assessment.id },
+  const claimed = await prisma.assessment.updateMany({
+    where: {
+      id: assessment.id,
+      status: { in: ["SENT", "IN_PROGRESS"] },
+    },
     data: { status: "SUBMITTED", submittedAt: new Date() },
   });
+  if (claimed.count === 0) {
+    return { ok: false, missing: -1, missingQuestionIds: [] };
+  }
 
   try {
     await scoreAssessment(assessment.id);

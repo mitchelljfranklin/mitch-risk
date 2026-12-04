@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import { resolveApiKeyPermissions } from "@/lib/api-key-policy";
+import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField } from "@/lib/utils";
 import type {
@@ -308,7 +309,7 @@ export async function saveSsoSettings(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.signIn");
 
   const parsed = ssoSettingsSchema.safeParse({
@@ -331,6 +332,19 @@ export async function saveSsoSettings(
     };
   }
 
+  if (parsed.data.autoProvisionRoleId) {
+    const provisionRole = await getRole(parsed.data.autoProvisionRoleId);
+    if (
+      !provisionRole ||
+      !arePermissionsSubset(provisionRole.permissions, user.permissions)
+    ) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+      };
+    }
+  }
+
   await updateSsoSettings(parsed.data);
 
   await persistSsoSecrets({
@@ -341,9 +355,7 @@ export async function saveSsoSettings(
     oidcClientSecret: (formData.get("oidcClientSecret") as string) || undefined,
   });
 
-  const user = await getCurrentUser();
-  if (user)
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_SETTINGS, "Setting", "sso");
+  await logAudit(user.id, AUDIT_ACTIONS.UPDATE_SETTINGS, "Setting", "sso");
   return { ok: true, message: translations("success") };
 }
 

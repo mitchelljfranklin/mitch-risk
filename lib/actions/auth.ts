@@ -53,7 +53,13 @@ export async function sendResetEmailAction(
   }
 
   const { passwordResetPerMin } = await getAssessmentSettings();
-  if (!rateLimit("resetPassword", email.toLowerCase(), passwordResetPerMin)) {
+  if (
+    !rateLimit(
+      "resetPassword",
+      `${email.toLowerCase()}:${clientIp}`,
+      passwordResetPerMin,
+    )
+  ) {
     return {
       ok: true,
       message: translations("rateLimited"),

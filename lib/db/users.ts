@@ -8,6 +8,8 @@ import { generateAccessToken } from "@/lib/tokens";
 const PASSWORD_SALT_ROUNDS = 12;
 const RESET_TOKEN_HOURS = 1;
 const RESET_TOKEN_SEPARATOR = ".";
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$iCgwRcvPFnboGlA1vldRYO0AxVLDhbc41CKmH3oXGjZBQJ/OhRpYK";
 
 export function countUsers(): Promise<number> {
   return prisma.user.count();
@@ -238,11 +240,16 @@ export async function verifyUserCredentials(
 ): Promise<User | null> {
   const user = await findUserByEmail(email);
   if (!user) {
+    await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
     return null;
   }
 
-  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-  if (!isPasswordValid) {
+  const hasPassword = hasLocalPassword(user.passwordHash);
+  const isPasswordValid = await bcrypt.compare(
+    password,
+    hasPassword ? user.passwordHash : DUMMY_PASSWORD_HASH,
+  );
+  if (!isPasswordValid || !hasPassword) {
     return null;
   }
 
