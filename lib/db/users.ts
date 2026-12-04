@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
-import { type User } from "../../prisma/generated/prisma/client";
+import { Prisma, type User } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { generateAccessToken } from "@/lib/tokens";
@@ -232,6 +232,42 @@ export async function createUser(input: {
       roleId: input.roleId,
     },
   });
+}
+
+export async function createFirstAdmin(input: {
+  name: string;
+  email: string;
+  password: string;
+  roleId: string;
+}): Promise<User | null> {
+  const passwordHash = await bcrypt.hash(input.password, PASSWORD_SALT_ROUNDS);
+
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        if ((await tx.user.count()) > 0) {
+          return null;
+        }
+        return tx.user.create({
+          data: {
+            name: input.name,
+            email: input.email.toLowerCase(),
+            passwordHash,
+            roleId: input.roleId,
+          },
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === "P2002" || error.code === "P2034")
+    ) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 export async function verifyUserCredentials(

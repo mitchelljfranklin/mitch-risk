@@ -10,7 +10,7 @@ All three providers can be enabled at once; each appears as its own button on th
 
 - **Standard OIDC / OAuth 2.0.** Mitch‑Risk is the relying party; your IdP is the authorization server. Uses the Authorization Code flow.
 - **Just-in-time provisioning.** First SSO login creates a local user linked to the IdP email, assigned the configured default role. Provisioning requires both a **Default role for new SSO users** and a **Restrict to domain** value; there is no implicit fallback role.
-- **Verified email is the identity key.** Google and generic OIDC must return `email_verified: true` and an `email` claim. Entra ID is accepted because its signed ID token asserts the tenant address. An existing local account is linked only to a verified address.
+- **Verified email is the identity key.** Google and generic OIDC must return `email_verified: true` and an `email` claim. Entra ID does not emit `email_verified`, so it is accepted only when **Restrict to domain** is configured. An existing local account is linked only to a verified address.
 - **Domain restriction.** Optional for accounts that are already linked. Required before an unknown identity can be provisioned (e.g. `example.com`).
 - **No local password.** SSO-provisioned users have no password. Their profile page hides the password section and shows read-only email. Password reset flow skips SSO-only accounts.
 - **Secrets encrypted at rest.** Client secrets stored with AES-256-GCM via `APP_ENCRYPTION_KEY`, never shown again after saving.
@@ -49,7 +49,7 @@ All three providers can be enabled at once; each appears as its own button on th
 3. **Certificates & secrets → New client secret** — copy the Value
 4. In Mitch‑Risk **Admin → Sign-in → Microsoft Entra ID**: tick Enabled, paste Client ID and Client secret, Save
 
-> The built-in Entra integration uses Microsoft's multi-tenant `common` endpoint. To restrict to your organisation, set **Restrict to domain** to your tenant's email domain, or use **Custom OIDC** with your tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`.
+> The built-in Entra integration uses Microsoft's multi-tenant `common` endpoint. **Restrict to domain is required for Entra sign-in**; set it to your tenant's email domain, or use **Custom OIDC** with your tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`.
 
 ## Google Workspace
 

@@ -195,6 +195,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
         return isVerifiedSsoEmail({
           provider: account.provider,
           emailVerified: profileRecord.email_verified,
+          allowedDomain: ssoSettings.allowedDomain,
         });
       },
 
