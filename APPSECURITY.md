@@ -38,9 +38,10 @@ The platform supports Microsoft Entra ID (OIDC), Google Workspace (OAuth), and a
 
 Key SSO security features:
 - **Conditional provider registration:** `buildSsoProviders()` only registers providers if they are enabled in Admin AND have a configured clientId. Disabled providers expose no OAuth/OIDC callback routes.
-- **Domain restriction:** Optional `allowedDomain` setting restricts SSO to a specific email domain (e.g., `@company.com`). Enforced in the `signIn` callback.
-- **Auto-provisioning:** First SSO login creates a local user with the configured `autoProvisionRoleId`. Auto-provisioned users get an **empty `passwordHash`**, preventing local-login bypass.
-- **SSO-only login + break-glass:** When `disableLocalAuth` is enabled and at least one SSO provider is configured, the local login form is hidden. A break-glass URL (`/login?breakGlass=<token>`) restores the local form for emergency access. Break-glass tokens use 24-byte random hex, bcrypt-hashed in DB, expire 24 hours after generation, are consumed on first successful verification, and are rate-limited.
+- **Verified email:** Google and generic OIDC sign-ins require `email_verified: true` before the email is used as an identity. Microsoft Entra ID is accepted because its signed ID token asserts the tenant address.
+- **Domain restriction:** `allowedDomain` restricts SSO to a specific email domain (e.g., `@company.com`). It is enforced in the `signIn` callback and is **required before an unknown identity can be auto-provisioned**.
+- **Auto-provisioning:** First SSO login creates a local user only when both `autoProvisionRoleId` and `allowedDomain` are configured. There is no implicit fallback role. Auto-provisioned users get an **empty `passwordHash`**, preventing local-login bypass.
+- **SSO-only login + break-glass:** When `disableLocalAuth` is enabled and at least one complete SSO provider is configured, the local login form is hidden **and the credentials provider rejects password sign-in**. The break-glass URL (`/login?breakGlass=<token>`) restores the local form and supplies the one-time token to the credentials callback for that sign-in. Break-glass tokens use 24-byte random hex, bcrypt-hashed in DB, expire 24 hours after generation, are consumed on successful login, and are rate-limited.
 
 ### 2.2 Session Security
 
@@ -51,12 +52,14 @@ Key SSO security features:
 | Trust host | `trustHost: true` | Required for correct cookie/redirect derivation behind a reverse proxy |
 | Callback URL | Derived from `APP_URL` or `AUTH_URL` env var | Override for proxied deployments |
 | Session timeout | Server-enforced via JWT `exp` claim | Sliding window — updated on every request; `computeSessionExpiry()` reads `sessionTimeoutMinutes` from settings (0 = unlimited). Client-side idle timer provides 60s countdown warning before forced sign-out |
+| Session revocation | `users.sessionVersion` checked on every request | Deleting the user, disabling the account, or changing the password invalidates every JWT issued before the change. A missing or stale generation clears the session and `getCurrentUser()` returns `null` |
 
 ### 2.3 Password Reset Flow
 
 - Token format is `<id>.<secret>`: a 128-bit random row id plus a 256-bit random secret
 - Only the **secret is bcrypt-hashed (12 rounds)** before storage; lookup uses the indexed id, then a constant-time hash comparison
 - **1-hour expiry**, single-use (atomically consumed in a transaction)
+- Issuing a new token retires every earlier outstanding token, and completing a password change (self-service, admin reset, or reset link) retires every outstanding token and session
 - `sendResetEmailAction` returns the same generic message for known and unknown emails (no account enumeration)
 - SSO-only accounts (empty `passwordHash`) are skipped for reset issuance
 - Rate-limited to 1 request per minute per IP
@@ -66,8 +69,9 @@ Key SSO security features:
 **Strengths:**
 - bcryptjs 12 rounds for all password hashing
 - SSO auto-provisioned users cannot bypass to local auth (empty password hash)
-- Break-glass mechanism provides emergency access without permanent local-auth exposure
-- Password reset tokens: bcrypt-hashed (12 rounds), single-use, 1-hour TTL, atomic consumption
+- SSO-only mode is enforced server-side; break-glass provides one-time emergency access
+- Password changes, account disable, and account deletion revoke existing JWTs through `sessionVersion`
+- Password reset tokens: bcrypt-hashed (12 rounds), single-use, 1-hour TTL, atomic consumption, and retired on new issuance or password change
 - No SSO credentials in environment variables
 - MFA is enforced at the IdP level — organisations using SSO with an enterprise IdP (Microsoft Entra ID, Google Workspace, any OIDC provider) can configure conditional access / 2FA rules at the IdP; Mitch‑Risk inherits the IdP's full authentication posture
 
