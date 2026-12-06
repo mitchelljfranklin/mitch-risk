@@ -1,5 +1,7 @@
-import { getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { authResultHasPermission } from "@/lib/api-auth";
+import { authenticateRequestSafe } from "@/lib/api-auth-safe";
+import { apiError } from "@/lib/api-response";
+import { PERMISSIONS } from "@/lib/permissions";
 import { getEvidence } from "@/lib/db/assessments";
 import { storage } from "@/lib/storage";
 
@@ -21,12 +23,10 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ evidenceId: string }> },
 ) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return new Response("Unauthorized", { status: 401 });
-  }
-  if (!hasPermission(user.permissions, PERMISSIONS.ASSESSMENTS_VIEW)) {
-    return new Response("Forbidden", { status: 403 });
+  const auth = await authenticateRequestSafe(request);
+  if (auth instanceof Response) return auth;
+  if (!authResultHasPermission(auth, PERMISSIONS.ASSESSMENTS_VIEW)) {
+    return apiError("Forbidden", 403);
   }
 
   const { evidenceId } = await params;

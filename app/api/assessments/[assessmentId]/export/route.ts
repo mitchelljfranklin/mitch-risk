@@ -1,4 +1,5 @@
-import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
+import { authResultHasPermission } from "@/lib/api-auth";
+import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { QUESTION_TYPE_LABELS } from "@/lib/schemas/template";
@@ -8,10 +9,8 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ assessmentId: string }> },
 ) {
-  const auth = await authenticateRequest(request);
-  if (!auth) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const auth = await authenticateRequestSafe(request);
+  if (auth instanceof Response) return auth;
   if (!authResultHasPermission(auth, PERMISSIONS.ASSESSMENTS_VIEW)) {
     return new Response("Forbidden", { status: 403 });
   }

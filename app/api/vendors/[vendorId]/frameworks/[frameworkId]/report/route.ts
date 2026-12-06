@@ -1,4 +1,5 @@
-import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
+import { authResultHasPermission } from "@/lib/api-auth";
+import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { PERMISSIONS } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { generateFrameworkReportPdf } from "@/lib/framework-report";
@@ -9,16 +10,13 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ vendorId: string; frameworkId: string }> },
 ) {
-  const auth = await authenticateRequest(request);
-  if (!auth) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const auth = await authenticateRequestSafe(request);
+  if (auth instanceof Response) return auth;
   if (!authResultHasPermission(auth, PERMISSIONS.VENDORS_VIEW)) {
     return new Response("Forbidden", { status: 403 });
   }
-  if (
-    !rateLimit("pdf-report", auth.userId ?? "anonymous", PDF_REPORTS_PER_MIN)
-  ) {
+  const rateLimitKey = auth.userId ?? auth.apiKeyId ?? "anonymous";
+  if (!rateLimit("pdf-report", rateLimitKey, PDF_REPORTS_PER_MIN)) {
     return new Response("Too many requests — try again shortly.", {
       status: 429,
     });

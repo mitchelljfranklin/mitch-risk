@@ -17,7 +17,7 @@ export {
 } from "./audit-types";
 
 export function logAudit(
-  userId: string,
+  userId: string | null,
   action: string,
   entityType?: string,
   entityId?: string,
@@ -29,7 +29,7 @@ export function logAudit(
 }
 
 export function logAuditSafe(
-  userId: string,
+  userId: string | null,
   action: string,
   entityType?: string,
   entityId?: string,

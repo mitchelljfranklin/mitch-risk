@@ -82,7 +82,9 @@ export type AssessmentFilters = {
   pageSize?: number;
 };
 
-export async function listAssessments(filters?: AssessmentFilters) {
+function buildAssessmentWhere(
+  filters?: AssessmentFilters,
+): Prisma.AssessmentWhereInput {
   const where: Prisma.AssessmentWhereInput = {};
 
   if (filters?.query) {
@@ -121,6 +123,17 @@ export async function listAssessments(filters?: AssessmentFilters) {
     }
   }
 
+  return where;
+}
+
+const ASSESSMENT_LIST_INCLUDE = {
+  vendor: { select: { name: true } },
+  template: { select: { name: true, version: true } },
+  reviewer: { select: { name: true } },
+} satisfies Prisma.AssessmentInclude;
+
+export async function listAssessments(filters?: AssessmentFilters) {
+  const where = buildAssessmentWhere(filters);
   const page = normalisePage(filters?.page);
   const pageSize = normalisePageSize(
     filters?.pageSize,
@@ -134,16 +147,21 @@ export async function listAssessments(filters?: AssessmentFilters) {
       orderBy: assessmentOrderBy(filters?.sort),
       take: pageSize,
       skip: (page - 1) * pageSize,
-      include: {
-        vendor: { select: { name: true } },
-        template: { select: { name: true, version: true } },
-        reviewer: { select: { name: true } },
-      },
+      include: ASSESSMENT_LIST_INCLUDE,
     }),
     prisma.assessment.count({ where }),
   ]);
 
   return { assessments, totalCount, page, pageSize };
+}
+
+export function listAssessmentsForExport(filters?: AssessmentFilters) {
+  return prisma.assessment.findMany({
+    where: buildAssessmentWhere(filters),
+    orderBy: assessmentOrderBy(filters?.sort),
+    take: 100_000,
+    include: ASSESSMENT_LIST_INCLUDE,
+  });
 }
 
 export function getAssessment(id: string) {

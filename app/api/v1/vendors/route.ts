@@ -14,16 +14,17 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const { vendors } = await listVendors({
+    const { vendors, totalCount, page, pageSize } = await listVendors({
       query: searchParams.get("query") ?? undefined,
       tier: searchParams.get("tier") ?? undefined,
       tag: searchParams.get("tag") ?? undefined,
       externalId: searchParams.get("externalId") ?? undefined,
-      pageSize: 1000,
+      page: parseInt(searchParams.get("page") ?? "1", 10) || 1,
+      pageSize: parseInt(searchParams.get("pageSize") ?? "25", 10) || 25,
     });
 
-    return Response.json(
-      vendors.map((vendor) => ({
+    return Response.json({
+      entries: vendors.map((vendor) => ({
         id: vendor.id,
         name: vendor.name,
         externalId: vendor.externalId,
@@ -36,6 +37,9 @@ export async function GET(request: Request) {
         lastAssessedAt: vendor.lastAssessedAt,
         assessmentCount: vendor._count.assessments,
       })),
-    );
+      page,
+      pageSize,
+      totalCount,
+    });
   });
 }

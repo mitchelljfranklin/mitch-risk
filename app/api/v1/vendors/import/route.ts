@@ -1,6 +1,8 @@
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
+import { logApiAudit } from "@/lib/api-audit";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { createVendor } from "@/lib/db/vendors";
 import { Prisma } from "../../../../../prisma/generated/prisma/client";
 import { vendorSchema } from "@/lib/schemas/vendor";
@@ -49,6 +51,15 @@ export async function POST(request: Request) {
 
     try {
       const vendor = await createVendor(parsed.data);
+      await logApiAudit(
+        auth,
+        AUDIT_ACTIONS.IMPORT_VENDOR,
+        "Vendor",
+        vendor.id,
+        {
+          externalId: vendor.externalId ?? null,
+        },
+      );
       return Response.json(vendor, { status: 201 });
     } catch (error) {
       if (

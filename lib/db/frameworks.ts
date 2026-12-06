@@ -105,8 +105,22 @@ export function getControl(
   });
 }
 
-export function deleteFramework(id: string) {
-  return prisma.framework.delete({ where: { id } });
+export async function deleteFrameworkIfUnmapped(id: string): Promise<boolean> {
+  const result = await prisma.framework.deleteMany({
+    where: {
+      id,
+      controls: { none: { questionControls: { some: {} } } },
+    },
+  });
+  return result.count > 0;
+}
+
+export function getMappedControlCountForFramework(
+  frameworkId: string,
+): Promise<number> {
+  return prisma.control.count({
+    where: { frameworkId, questionControls: { some: {} } },
+  });
 }
 
 export function listAllFrameworks() {

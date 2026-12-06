@@ -4,13 +4,21 @@ const authState = vi.hoisted(() => ({
   permissions: [] as string[],
 }));
 
-vi.mock("@/lib/auth", () => ({
-  requireAnyPermission: vi.fn(async () => ({
-    id: "attachment-actor",
-    roleId: "attachment-role",
-    permissions: authState.permissions,
-  })),
-}));
+vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
+
+vi.mock("@/lib/api-auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api-auth")>();
+  return {
+    ...actual,
+    authenticateRequest: vi.fn(async () => ({
+      userId: "attachment-actor",
+      roleId: "attachment-role",
+      permissions: authState.permissions,
+      method: "session",
+      apiKeyId: null,
+    })),
+  };
+});
 
 vi.mock("@/lib/storage", () => ({
   storage: {
@@ -21,6 +29,10 @@ vi.mock("@/lib/storage", () => ({
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/lib/permissions";
 import { GET } from "@/app/api/attachments/[attachmentId]/route";
+import { authenticateRequest } from "@/lib/api-auth";
+import { RateLimitedError } from "@/lib/api-errors";
+
+const mockedAuth = vi.mocked(authenticateRequest);
 
 const PREFIX = "attachment-auth-test";
 let trustDocumentId = "";
@@ -99,5 +111,13 @@ describe("attachment entity authorization", () => {
     ];
     const response = await requestAttachment(unknownAttachmentId);
     expect(response.status).toBe(404);
+  });
+
+  it("returns 429 when the request is rate limited", async () => {
+    authState.permissions = [PERMISSIONS.VENDORS_VIEW];
+    mockedAuth.mockRejectedValueOnce(new RateLimitedError());
+    const response = await requestAttachment(vendorAttachmentId);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("60");
   });
 });

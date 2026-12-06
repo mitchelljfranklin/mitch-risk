@@ -1,7 +1,9 @@
 import { render } from "react-email";
 import { marked } from "marked";
 
-import { requirePermission } from "@/lib/auth";
+import { authResultHasPermission } from "@/lib/api-auth";
+import { authenticateRequestSafe } from "@/lib/api-auth-safe";
+import { apiError } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   getEmailTemplateSettings,
@@ -28,7 +30,11 @@ const PREVIEW_HEADERS = {
 };
 
 export async function GET(request: Request) {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const auth = await authenticateRequestSafe(request);
+  if (auth instanceof Response) return auth;
+  if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
+    return apiError("Forbidden", 403);
+  }
   // Read-only preview renders must not invalidate the settings page cache.
 
   const url = new URL(request.url);
@@ -102,7 +108,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const auth = await authenticateRequestSafe(request);
+  if (auth instanceof Response) return auth;
+  if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
+    return apiError("Forbidden", 403);
+  }
 
   let body: { templateType?: string; tokens?: Record<string, string> };
   try {

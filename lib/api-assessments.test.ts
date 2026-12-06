@@ -11,6 +11,7 @@ vi.mock("@/lib/api-auth", async (importOriginal) => {
 
 vi.mock("@/lib/db/assessments", () => ({
   listAssessments: vi.fn(),
+  listAssessmentsForExport: vi.fn(),
   getAssessment: vi.fn(),
 }));
 
@@ -22,11 +23,16 @@ import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
 import { GET as listAssessmentsHandler } from "@/app/api/v1/assessments/route";
 import { GET as getAssessmentHandler } from "@/app/api/v1/assessments/[assessmentId]/route";
 import { GET as vendorAssessmentHandler } from "@/app/api/v1/vendors/[vendorId]/assessments/route";
-import { listAssessments, getAssessment } from "@/lib/db/assessments";
+import {
+  listAssessments,
+  listAssessmentsForExport,
+  getAssessment,
+} from "@/lib/db/assessments";
 import { getVendor } from "@/lib/db/vendors";
 
 const mockedAuth = vi.mocked(authenticateRequest);
 const mockedList = vi.mocked(listAssessments);
+const mockedListExport = vi.mocked(listAssessmentsForExport);
 const mockedGet = vi.mocked(getAssessment);
 const mockedGetVendor = vi.mocked(getVendor);
 
@@ -84,12 +90,7 @@ describe("GET /v1/assessments", () => {
 
   it("returns CSV when format=csv", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_VIEW]));
-    mockedList.mockResolvedValueOnce({
-      assessments: [],
-      totalCount: 0,
-      page: 1,
-      pageSize: 25,
-    });
+    mockedListExport.mockResolvedValueOnce([]);
     const response = await listAssessmentsHandler(
       new Request("http://localhost/api/v1/assessments?format=csv"),
     );
@@ -99,26 +100,21 @@ describe("GET /v1/assessments", () => {
 
   it("neutralises formula prefixes and newlines in CSV cells", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_VIEW]));
-    mockedList.mockResolvedValueOnce({
-      assessments: [
-        {
-          id: "a1",
-          title: '=HYPERLINK("https://attacker.test")',
-          vendorId: "v1",
-          vendor: { name: "+cmd|' /C calc'!A0" },
-          status: "COMPLETED",
-          score: 0.5,
-          dueDate: new Date(),
-          sentAt: new Date(),
-          submittedAt: new Date(),
-          template: { name: "Standard\nInjected", version: 1 },
-          reviewer: { name: "@SUM(1+1)" },
-        } as any,
-      ],
-      totalCount: 1,
-      page: 1,
-      pageSize: 25,
-    });
+    mockedListExport.mockResolvedValueOnce([
+      {
+        id: "a1",
+        title: '=HYPERLINK("https://attacker.test")',
+        vendorId: "v1",
+        vendor: { name: "+cmd|' /C calc'!A0" },
+        status: "COMPLETED",
+        score: 0.5,
+        dueDate: new Date(),
+        sentAt: new Date(),
+        submittedAt: new Date(),
+        template: { name: "Standard\nInjected", version: 1 },
+        reviewer: { name: "@SUM(1+1)" },
+      } as any,
+    ]);
     const response = await listAssessmentsHandler(
       new Request("http://localhost/api/v1/assessments?format=csv"),
     );

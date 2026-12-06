@@ -8,6 +8,10 @@ vi.mock("@/lib/api-auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api-auth")>();
   return { ...actual, authenticateRequest: vi.fn() };
 });
+vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
+vi.mock("@/lib/webhooks", () => ({
+  dispatchWebhook: vi.fn(async () => undefined),
+}));
 
 vi.mock("@/lib/db/findings", () => ({
   listFindings: vi.fn(),
@@ -23,11 +27,16 @@ import {
   getFinding,
   updateFindingStatus,
 } from "@/lib/db/findings";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logApiAudit } from "@/lib/api-audit";
+import { dispatchWebhook } from "@/lib/webhooks";
 
 const mockedAuth = vi.mocked(authenticateRequest);
 const mockedList = vi.mocked(listFindings);
 const mockedGet = vi.mocked(getFinding);
 const mockedUpdate = vi.mocked(updateFindingStatus);
+const mockedLogApiAudit = vi.mocked(logApiAudit);
+const mockedDispatchWebhook = vi.mocked(dispatchWebhook);
 
 function auth(permissions: string[]): AuthResult {
   return { userId: "user-1", roleId: "role-1", permissions, method: "session" };
@@ -159,5 +168,16 @@ describe("PATCH /v1/findings/{findingId}", () => {
     const body = await response.json();
     expect(body.status).toBe("REMEDIATED");
     expect(body.resolutionNote).toBe("Fixed");
+    expect(mockedLogApiAudit).toHaveBeenCalledWith(
+      expect.anything(),
+      AUDIT_ACTIONS.UPDATE_FINDING,
+      "Finding",
+      "f1",
+      { status: "REMEDIATED" },
+    );
+    expect(mockedDispatchWebhook).toHaveBeenCalledWith(
+      "FINDING_RESOLVED",
+      expect.objectContaining({ findingId: "f1", status: "REMEDIATED" }),
+    );
   });
 });

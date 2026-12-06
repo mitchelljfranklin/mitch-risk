@@ -8,6 +8,7 @@ const VENDOR_NAME = "Audit Resolver Test Vendor";
 const ASSESSMENT_TITLE = "Audit Resolver Test assessment";
 const TEST_USER_EMAIL = "[EMAIL]";
 const UNKNOWN_TYPE_ACTION = "SOMETHING_ELSE";
+const SYSTEM_ACTION = "SYSTEM_EVENT_TEST";
 
 let testUserId: string | null = null;
 
@@ -20,6 +21,7 @@ async function cleanup() {
       OR: [
         ...(testUserId ? [{ userId: testUserId }] : []),
         { action: UNKNOWN_TYPE_ACTION },
+        { action: SYSTEM_ACTION },
         { entityType: "Settings" },
       ],
     },
@@ -63,6 +65,20 @@ async function logForTest(
 }
 
 describe("audit entity name resolution (integration)", () => {
+  it("records a system event with no user row", async () => {
+    await logAudit(null, SYSTEM_ACTION, "Assessment", "system-entity");
+
+    const result = await listAuditLogs({
+      action: SYSTEM_ACTION,
+      pageSize: 10,
+    });
+    const entry = result.entries.find(
+      (candidate) => candidate.entityId === "system-entity",
+    );
+    expect(entry?.user.id).toBe("");
+    expect(entry?.user.name).toBe("Deleted user");
+  });
+
   it("resolves a vendor name", async () => {
     const vendor = await prisma.vendor.create({
       data: { name: VENDOR_NAME, contactEmail: "audit-test@example.test" },

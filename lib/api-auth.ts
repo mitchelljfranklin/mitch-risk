@@ -3,6 +3,7 @@ import { verifyApiKey, isIpAllowed, extractKeyPrefix } from "@/lib/api-keys";
 import { getClientIp } from "@/lib/client-ip";
 import { rateLimit } from "@/lib/rate-limit";
 import { auth as nextAuth } from "@/lib/auth";
+import { RateLimitedError } from "@/lib/api-errors";
 import { type Permission, hasPermission } from "@/lib/permissions";
 
 async function isApiEnabled(): Promise<boolean> {
@@ -17,6 +18,7 @@ export type AuthResult = {
   roleId: string | null;
   permissions: string[];
   method: "session" | "apikey";
+  apiKeyId?: string | null;
 };
 
 export function authResultHasPermission(
@@ -36,6 +38,7 @@ export async function authenticateRequest(
       roleId: session.user.roleId,
       permissions: session.user.permissions,
       method: "session",
+      apiKeyId: null,
     };
   }
 
@@ -60,7 +63,9 @@ export async function authenticateRequest(
 
   const ip = getClientIp(request.headers);
 
-  if (!rateLimit("apikey-ip", ip, defaultRate)) return null;
+  if (!rateLimit("apikey-ip", ip, defaultRate)) {
+    throw new RateLimitedError();
+  }
 
   const candidates = await prisma.apiKey.findMany({
     where: { keyPrefix, disabled: false },
@@ -75,7 +80,9 @@ export async function authenticateRequest(
     if (!isIpAllowed(apiKey.allowedIps, ip)) continue;
 
     const keyLimit = apiKey.rateLimitPerMin ?? defaultRate;
-    if (!rateLimit("apikey", apiKey.id, keyLimit)) return null;
+    if (!rateLimit("apikey", apiKey.id, keyLimit)) {
+      throw new RateLimitedError();
+    }
 
     await prisma.apiKey.update({
       where: { id: apiKey.id },
@@ -92,6 +99,7 @@ export async function authenticateRequest(
       roleId: null,
       permissions,
       method: "apikey",
+      apiKeyId: apiKey.id,
     };
   }
 

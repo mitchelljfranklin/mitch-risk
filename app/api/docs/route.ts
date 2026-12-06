@@ -1,4 +1,5 @@
-import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
+import { authResultHasPermission } from "@/lib/api-auth";
+import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { PERMISSIONS } from "@/lib/permissions";
 import spec from "@/lib/openapi.json";
 
@@ -17,10 +18,8 @@ const SPEC = {
 };
 
 export async function GET(request: Request) {
-  const auth = await authenticateRequest(request);
-  if (!auth) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const auth = await authenticateRequestSafe(request);
+  if (auth instanceof Response) return auth;
   if (!authResultHasPermission(auth, PERMISSIONS.API_MANAGE)) {
     return new Response("Forbidden", { status: 403 });
   }

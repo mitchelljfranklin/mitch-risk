@@ -188,14 +188,12 @@ function toVendorData(input: VendorInput): Prisma.VendorUncheckedCreateInput {
     contractRenewalDate: input.contractRenewalDate
       ? new Date(input.contractRenewalDate)
       : null,
-    contractValue:
-      !input.contractValue || input.contractValue === ""
-        ? null
-        : (input.contractValue as ContractValue),
-    geographicRisk:
-      !input.geographicRisk || input.geographicRisk === ""
-        ? null
-        : (input.geographicRisk as GeographicRisk),
+    contractValue: input.contractValue
+      ? (input.contractValue as ContractValue)
+      : null,
+    geographicRisk: input.geographicRisk
+      ? (input.geographicRisk as GeographicRisk)
+      : null,
     ownerId: input.ownerId || null,
     tags: input.tags ?? [],
   };

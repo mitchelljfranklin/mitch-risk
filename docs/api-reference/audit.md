@@ -17,7 +17,7 @@ Query the audit log with pagination, filtering, and CSV export.
 | `userId` | string | Filter by user ID |
 | `fromDate` | ISO 8601 | Entries on or after this date |
 | `toDate` | ISO 8601 | Entries on or before this date |
-| `format` | string | Set to `csv` for CSV export instead of JSON |
+| `format` | string | Set to `csv` for CSV export instead of JSON (exports every matching row up to 100,000; paging is ignored) |
 
 ### Supported Action Types
 

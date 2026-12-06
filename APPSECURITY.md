@@ -183,9 +183,9 @@ All REST v1 endpoints go through `runApiHandler()` (`lib/api-response.ts`):
 
 ### 4.6 API Auditing
 
-- All API action labels are defined in `lib/db/audit.ts` (56 distinct events)
+- All API action labels are defined in `lib/db/audit.ts` (`AUDIT_ACTIONS`)
 - API key operations (create, revoke, enable, delete) write audit entries
-- API endpoints that modify data write audit entries via the same server actions
+- REST v1 writes (vendor create/update/delete, imports, finding status, framework delete) write audit entries tagged `via: "api"` with the API key id in metadata
 
 ### 4.7 Strengths & Considerations
 
@@ -420,6 +420,8 @@ All configurable via DB-backed `AssessmentSettings` (Admin → Rate limits / Sig
 | `passwordResetPerMin` | 1/min | Password reset requests per IP |
 | `breakGlassPerMin` | 10/min | Break-glass login attempts per IP |
 | `apiDefaultRateLimitPerMin` | 30/min | API key requests (IP-based, then prefix-based) |
+
+API rate-limit responses return `429` with a `Retry-After` header (60 seconds), not `401`.
 
 ### 8.3 Strengths & Considerations
 

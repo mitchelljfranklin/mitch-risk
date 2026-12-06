@@ -1,17 +1,22 @@
-import { requirePermission } from "@/lib/auth";
+import { authResultHasPermission } from "@/lib/api-auth";
+import { authenticateRequestSafe } from "@/lib/api-auth-safe";
+import { apiError } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { generatePortfolioPdf } from "@/lib/portfolio-report";
 
 const PDF_REPORTS_PER_MIN = 10;
 
-export async function GET() {
-  const user = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
+export async function GET(request: Request) {
+  const auth = await authenticateRequestSafe(request);
+  if (auth instanceof Response) return auth;
+  if (!authResultHasPermission(auth, PERMISSIONS.VENDORS_VIEW)) {
+    return apiError("Forbidden", 403);
+  }
 
-  if (!rateLimit("pdf-report", user.id, PDF_REPORTS_PER_MIN)) {
-    return new Response("Too many requests — try again shortly.", {
-      status: 429,
-    });
+  const rateLimitKey = auth.userId ?? auth.apiKeyId ?? "api";
+  if (!rateLimit("pdf-report", rateLimitKey, PDF_REPORTS_PER_MIN)) {
+    return apiError("Too many requests", 429);
   }
 
   try {

@@ -244,6 +244,10 @@ export function AuditForm({
                 const params = new URLSearchParams(window.location.search);
                 params.set("format", "csv");
                 params.delete("tab");
+                params.delete("page");
+                params.delete("pageSize");
+                params.delete("auditPage");
+                params.delete("auditPageSize");
                 const url = `/api/v1/audit?${params.toString()}`;
                 const anchor = document.createElement("a");
                 anchor.href = url;

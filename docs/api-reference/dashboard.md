@@ -6,7 +6,7 @@ Retrieve aggregated portfolio metrics for the dashboard.
 
 | Method | Path | Permission | Purpose |
 |--------|------|------------|---------|
-| `GET` | `/api/v1/dashboard` | `assessments:view` | Portfolio metrics aggregation |
+| `GET` | `/api/v1/dashboard` | `vendors:view` | Portfolio metrics aggregation |
 
 ## Response
 
