@@ -21,7 +21,7 @@ users.
 | Role assignments | Authorization (RBAC) | Set by admin |
 | Permission grants | Access control | Set by admin via role |
 | Session tokens | Authentication state | Generated on login |
-| Audit log entries | Compliance, troubleshooting | Auto‑generated on actions |
+| Audit log entries | Compliance, troubleshooting | Auto‑generated on actions; changed field values exclude passwords, secrets and attachments, and role permission changes list permission names only |
 | Login IP address and browser user agent | Security auditing, session troubleshooting | Captured automatically at sign-in |
 | API key metadata (name, prefix hash, permissions, IP allowlist, expiry) | API access control | Set by admin |
 

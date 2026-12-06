@@ -7,7 +7,11 @@ import { getTranslations } from "next-intl/server";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { logAudit, logAuditSafe, AUDIT_ACTIONS } from "@/lib/db/audit";
-import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import {
   addQuestion,
@@ -85,14 +89,15 @@ export async function updateTemplateAction(formData: FormData) {
   if (parsed.success) {
     const before = await getTemplateMetadata(templateId);
     await updateTemplate(templateId, parsed.data);
+    const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+    const afterValues = parsed.data as unknown as Record<string, unknown>;
     const changes = before
-      ? changedAuditFields(
-          before as unknown as Record<string, unknown>,
-          parsed.data as unknown as Record<string, unknown>,
-          ["name", "description"],
-        )
+      ? changedAuditFields(beforeValues, afterValues, ["name", "description"])
       : ["name", "description"];
-    const meta = auditChangesMeta(changes);
+    const meta = auditChangesMeta(
+      changes,
+      auditChangeValues(beforeValues, afterValues, changes),
+    );
     const user = await getCurrentUser();
     if (user && meta) {
       await logAudit(

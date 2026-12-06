@@ -97,6 +97,9 @@ async function logSettingsChanges(
       changes.push(field);
     }
   }
+  if (changes.length === 0) {
+    return;
+  }
   await logAudit(
     userId,
     AUDIT_ACTIONS.UPDATE_SETTINGS,

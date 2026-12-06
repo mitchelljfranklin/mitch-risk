@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "अद्यतन विश्वास केंद्र",
         "DELETE_TRUST_CENTER": "ट्रस्ट सेंटर आइटम हटाया गया",
         "MOVE_TRUST_CENTER": "ट्रस्ट सेंटर आइटम का क्रम बदला गया"
+      },
+      "emptyValue": "—",
+      "yes": "हाँ",
+      "no": "नहीं",
+      "note": "नोट: {note}",
+      "resolutionNote": "समाधान नोट: {note}",
+      "attachmentLabel": "अनुलग्नक: {name}",
+      "commentLabel": "{visibility} टिप्पणी: \"{excerpt}\"",
+      "permissionsAdded": "{count} अनुमतियाँ जोड़ी गईं",
+      "permissionsRemoved": "{count} अनुमतियाँ हटाई गईं",
+      "loginProvider": "प्रदाता: {provider}",
+      "loginIp": "IP पता: {ip}",
+      "loginUserAgent": "ब्राउज़र: {userAgent}",
+      "newRole": "भूमिका: {role}",
+      "versionLabel": "संस्करण {version}",
+      "statusLabel": "स्थिति: {status}",
+      "decisions": {
+        "APPROVED": "स्वीकृत",
+        "CLARIFICATION_REQUESTED": "स्पष्टीकरण अनुरोधित"
+      },
+      "visibilities": {
+        "INTERNAL": "आंतरिक",
+        "VENDOR": "विक्रेता"
+      },
+      "changes": {
+        "break_glass_generated": "आपातकालीन पहुँच URL बनाया गया"
+      },
+      "fields": {
+        "permissions": "अनुमतियाँ",
+        "frameworkName": "फ़्रेमवर्क",
+        "assignedToId": "को सौंपा गया",
+        "visibility": "दृश्यता",
+        "excerpt": "टिप्पणी",
+        "resolutionNote": "समाधान नोट",
+        "enabled": "सक्षम",
+        "criticalWeight": "गंभीर भार",
+        "highWeight": "उच्च भार",
+        "mediumWeight": "मध्यम भार",
+        "lowWeight": "निम्न भार",
+        "attachment": "अनुलग्नक"
       }
     },
     "health": {

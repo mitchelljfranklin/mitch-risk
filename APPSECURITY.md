@@ -538,7 +538,7 @@ All state-changing operations are recorded in the `AuditLog` table:
 | `action` | One of 60 distinct action codes (e.g., `LOGIN`, `CREATE_VENDOR`, `REVIEW_DECISION`) |
 | `entityType` | The target entity type (e.g., `Assessment`, `Vendor`, `Template`) |
 | `entityId` | The target entity ID |
-| `meta` | JSON field for additional context (e.g., review decision, note, changed field names, login IP address and user agent) |
+| `meta` | JSON field for additional context (e.g., review decision, note, changed field names and safe before/after values, login IP address and user agent) |
 | `createdAt` | Timestamp of the event |
 
 ### 10.2 Audited Events
@@ -562,6 +562,7 @@ The audit covers 60 distinct actions across the following domains:
 
 - **User-preserving deletion:** `AuditLog.userId` is `ON DELETE SET NULL`. Deleting a user preserves their audit entries as "Deleted user"
 - **Fire-and-forget:** `logAuditSafe()` wraps `logAudit()` and catches errors — audit logging failures never block the operation being logged. Failures are logged to the server console
+- **Redaction:** entity edits store safe before/after values; passwords, secrets and attachments are recorded by field name only, while role permission changes record permission keys. Settings saves store changed keys only
 - **Retention:** Configurable via `audit.retentionDays` setting (default: 0 = never prune). The cron job prunes entries older than the configured retention period
 - **Querying:** Paginated, filterable by action, user, and date range. Available via the Admin → Audit log page (UI) and REST API
 - **Export:** CSV export available from the Audit tab

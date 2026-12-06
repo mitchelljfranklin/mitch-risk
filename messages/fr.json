@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "Centre de confiance mis à jour",
         "DELETE_TRUST_CENTER": "Élément du centre de confiance supprimé",
         "MOVE_TRUST_CENTER": "Élément du centre de confiance réordonné"
+      },
+      "emptyValue": "—",
+      "yes": "Oui",
+      "no": "Non",
+      "note": "Remarque : {note}",
+      "resolutionNote": "Note de résolution : {note}",
+      "attachmentLabel": "Pièce jointe : {name}",
+      "commentLabel": "Commentaire {visibility} : \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# autorisation ajoutée} other {# autorisations ajoutées}}",
+      "permissionsRemoved": "{count, plural, one {# autorisation supprimée} other {# autorisations supprimées}}",
+      "loginProvider": "Fournisseur : {provider}",
+      "loginIp": "Adresse IP : {ip}",
+      "loginUserAgent": "Navigateur : {userAgent}",
+      "newRole": "Rôle : {role}",
+      "versionLabel": "Version {version}",
+      "statusLabel": "Statut : {status}",
+      "decisions": {
+        "APPROVED": "Approuvé",
+        "CLARIFICATION_REQUESTED": "Éclaircissement demandé"
+      },
+      "visibilities": {
+        "INTERNAL": "Interne",
+        "VENDOR": "Fournisseur"
+      },
+      "changes": {
+        "break_glass_generated": "URL d'accès d'urgence générée"
+      },
+      "fields": {
+        "permissions": "Autorisations",
+        "frameworkName": "Référentiel",
+        "assignedToId": "Assigné à",
+        "visibility": "Visibilité",
+        "excerpt": "Commentaire",
+        "resolutionNote": "Note de résolution",
+        "enabled": "Activé",
+        "criticalWeight": "Poids critique",
+        "highWeight": "Poids élevé",
+        "mediumWeight": "Poids moyen",
+        "lowWeight": "Poids faible",
+        "attachment": "Pièce jointe"
       }
     },
     "health": {

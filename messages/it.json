@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "Centro fiducia aggiornato",
         "DELETE_TRUST_CENTER": "Elemento del centro di fiducia eliminato",
         "MOVE_TRUST_CENTER": "Elemento del centro di fiducia riordinato"
+      },
+      "emptyValue": "—",
+      "yes": "Sì",
+      "no": "No",
+      "note": "Nota: {note}",
+      "resolutionNote": "Nota di risoluzione: {note}",
+      "attachmentLabel": "Allegato: {name}",
+      "commentLabel": "Commento {visibility}: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# autorizzazione aggiunta} other {# autorizzazioni aggiunte}}",
+      "permissionsRemoved": "{count, plural, one {# autorizzazione rimossa} other {# autorizzazioni rimosse}}",
+      "loginProvider": "Provider: {provider}",
+      "loginIp": "Indirizzo IP: {ip}",
+      "loginUserAgent": "Browser: {userAgent}",
+      "newRole": "Ruolo: {role}",
+      "versionLabel": "Versione {version}",
+      "statusLabel": "Stato: {status}",
+      "decisions": {
+        "APPROVED": "Approvato",
+        "CLARIFICATION_REQUESTED": "Chiarimento richiesto"
+      },
+      "visibilities": {
+        "INTERNAL": "Interno",
+        "VENDOR": "Fornitore"
+      },
+      "changes": {
+        "break_glass_generated": "URL di accesso di emergenza generata"
+      },
+      "fields": {
+        "permissions": "Autorizzazioni",
+        "frameworkName": "Framework",
+        "assignedToId": "Assegnato a",
+        "visibility": "Visibilità",
+        "excerpt": "Commento",
+        "resolutionNote": "Nota di risoluzione",
+        "enabled": "Abilitato",
+        "criticalWeight": "Peso critico",
+        "highWeight": "Peso alto",
+        "mediumWeight": "Peso medio",
+        "lowWeight": "Peso basso",
+        "attachment": "Allegato"
       }
     },
     "health": {

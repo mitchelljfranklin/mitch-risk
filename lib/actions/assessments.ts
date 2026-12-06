@@ -10,7 +10,11 @@ import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { decryptAccessToken } from "@/lib/tokens";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
-import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import {
@@ -196,14 +200,15 @@ export async function updateAssessmentAction(
 
   const before = await getAssessmentAuditSnapshot(assessmentId);
   await updateAssessment(assessmentId, parsed.data);
+  const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+  const afterValues = parsed.data as unknown as Record<string, unknown>;
   const changes = before
-    ? changedAuditFields(
-        before as unknown as Record<string, unknown>,
-        parsed.data as unknown as Record<string, unknown>,
-        ["title", "dueDate"],
-      )
+    ? changedAuditFields(beforeValues, afterValues, ["title", "dueDate"])
     : ["title", "dueDate"];
-  const meta = auditChangesMeta(changes);
+  const meta = auditChangesMeta(
+    changes,
+    auditChangeValues(beforeValues, afterValues, changes),
+  );
   const user = await getCurrentUser();
   if (user && meta) {
     await logAudit(

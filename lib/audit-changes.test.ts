@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   auditChangesMeta,
+  auditChangeValues,
   auditFieldLabel,
+  auditFieldTranslationKeys,
   auditValuesEqual,
   changedAuditFields,
 } from "@/lib/audit-changes";
@@ -69,10 +71,59 @@ describe("changedAuditFields", () => {
   });
 });
 
+describe("auditChangeValues", () => {
+  it("records before and after values for safe fields", () => {
+    expect(
+      auditChangeValues(
+        { name: "Acme", contractRenewalDate: new Date("2026-01-02") },
+        { name: "Acme Ltd", contractRenewalDate: "2026-02-03" },
+        ["name", "contractRenewalDate"],
+      ),
+    ).toEqual({
+      name: { from: "Acme", to: "Acme Ltd" },
+      contractRenewalDate: { from: "2026-01-02", to: "2026-02-03" },
+    });
+  });
+
+  it("redacts sensitive or unbounded fields", () => {
+    expect(
+      auditChangeValues(
+        { password: "old", permissions: ["vendors:view"], attachment: "a" },
+        { password: "new", permissions: ["roles:view"], attachment: "b" },
+        ["password", "permissions", "attachment"],
+      ),
+    ).toBeUndefined();
+  });
+
+  it("normalizes empty values, arrays and long strings", () => {
+    const longValue = "x".repeat(250);
+    expect(
+      auditChangeValues(
+        { notes: "", tags: ["b", "a"], description: longValue },
+        { notes: "Added", tags: [], description: "Short" },
+        ["notes", "tags", "description"],
+      ),
+    ).toEqual({
+      notes: { from: null, to: "Added" },
+      tags: { from: "a, b", to: null },
+      description: { from: `${"x".repeat(200)}…`, to: "Short" },
+    });
+  });
+});
+
 describe("auditChangesMeta", () => {
   it("omits empty change lists", () => {
     expect(auditChangesMeta([])).toBeUndefined();
     expect(auditChangesMeta(["name"])).toEqual({ changes: ["name"] });
+  });
+
+  it("includes values when present", () => {
+    expect(
+      auditChangesMeta(["name"], { name: { from: "Acme", to: "Acme Ltd" } }),
+    ).toEqual({
+      changes: ["name"],
+      values: { name: { from: "Acme", to: "Acme Ltd" } },
+    });
   });
 });
 
@@ -87,5 +138,29 @@ describe("auditFieldLabel", () => {
 
   it("humanises unknown camelCase fields", () => {
     expect(auditFieldLabel("someCustomField")).toBe("Some custom field");
+  });
+});
+
+describe("auditFieldTranslationKeys", () => {
+  it("maps known entity and settings fields", () => {
+    expect(auditFieldTranslationKeys("contactName")).toEqual([
+      "Vendors.form.contactName",
+    ]);
+    expect(auditFieldTranslationKeys("reminderOffsetDays")).toEqual([
+      "Admin.scheduling.reminderLabel",
+    ]);
+  });
+
+  it("maps email template subject and body fields generically", () => {
+    expect(auditFieldTranslationKeys("inviteSubject")).toEqual([
+      "Admin.email.subject",
+    ]);
+    expect(auditFieldTranslationKeys("reminderBody")).toEqual([
+      "Admin.email.body",
+    ]);
+  });
+
+  it("returns no keys for unknown fields", () => {
+    expect(auditFieldTranslationKeys("someCustomField")).toEqual([]);
   });
 });

@@ -12,7 +12,7 @@ import {
   resetUserPassword,
 } from "@/lib/db/users";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
-import { auditChangesMeta } from "@/lib/audit-changes";
+import { auditChangesMeta, auditChangeValues } from "@/lib/audit-changes";
 import { prisma } from "@/lib/prisma";
 import { profileNameSchema, profileUpdateSchema } from "@/lib/schemas/auth";
 
@@ -64,7 +64,12 @@ export async function updateProfileAction(
         AUDIT_ACTIONS.UPDATE_PROFILE,
         "User",
         user.id,
-        { changes: ["name"] },
+        {
+          changes: ["name"],
+          values: {
+            name: { from: user.name ?? null, to: parsedName.data.name },
+          },
+        },
         parsedName.data.name || user.email || undefined,
       );
     }
@@ -133,7 +138,14 @@ export async function updateProfileAction(
   if (name !== user.name) changes.push("name");
   if (email.toLowerCase() !== user.email?.toLowerCase()) changes.push("email");
   if (newPassword && newPassword.length > 0) changes.push("password");
-  const meta = auditChangesMeta(changes);
+  const meta = auditChangesMeta(
+    changes,
+    auditChangeValues(
+      { name: user.name ?? null, email: user.email ?? null },
+      { name, email },
+      changes,
+    ),
+  );
   if (meta) {
     await logAudit(
       user.id,

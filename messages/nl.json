@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "Bijgewerkt vertrouwenscentrum",
         "DELETE_TRUST_CENTER": "Trustcentrum-item verwijderd",
         "MOVE_TRUST_CENTER": "Trustcentrum-item herschikt"
+      },
+      "emptyValue": "—",
+      "yes": "Ja",
+      "no": "Nee",
+      "note": "Opmerking: {note}",
+      "resolutionNote": "Oplossingsnotitie: {note}",
+      "attachmentLabel": "Bijlage: {name}",
+      "commentLabel": "{visibility} opmerking: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# machtiging toegevoegd} other {# machtigingen toegevoegd}}",
+      "permissionsRemoved": "{count, plural, one {# machtiging verwijderd} other {# machtigingen verwijderd}}",
+      "loginProvider": "Provider: {provider}",
+      "loginIp": "IP-adres: {ip}",
+      "loginUserAgent": "Browser: {userAgent}",
+      "newRole": "Rol: {role}",
+      "versionLabel": "Versie {version}",
+      "statusLabel": "Status: {status}",
+      "decisions": {
+        "APPROVED": "Goedgekeurd",
+        "CLARIFICATION_REQUESTED": "Verduidelijking gevraagd"
+      },
+      "visibilities": {
+        "INTERNAL": "Intern",
+        "VENDOR": "Leverancier"
+      },
+      "changes": {
+        "break_glass_generated": "Noodtoegangs-URL gegenereerd"
+      },
+      "fields": {
+        "permissions": "Machtigingen",
+        "frameworkName": "Framework",
+        "assignedToId": "Toegewezen aan",
+        "visibility": "Zichtbaarheid",
+        "excerpt": "Opmerking",
+        "resolutionNote": "Oplossingsnotitie",
+        "enabled": "Ingeschakeld",
+        "criticalWeight": "Kritiek gewicht",
+        "highWeight": "Hoog gewicht",
+        "mediumWeight": "Gemiddeld gewicht",
+        "lowWeight": "Laag gewicht",
+        "attachment": "Bijlage"
       }
     },
     "health": {

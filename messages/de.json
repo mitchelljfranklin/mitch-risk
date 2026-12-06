@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "Aktualisiertes Trustcenter",
         "DELETE_TRUST_CENTER": "Trust-Center-Element gelöscht",
         "MOVE_TRUST_CENTER": "Trust-Center-Element neu angeordnet"
+      },
+      "emptyValue": "—",
+      "yes": "Ja",
+      "no": "Nein",
+      "note": "Hinweis: {note}",
+      "resolutionNote": "Lösungshinweis: {note}",
+      "attachmentLabel": "Anhang: {name}",
+      "commentLabel": "{visibility}-Kommentar: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# Berechtigung hinzugefügt} other {# Berechtigungen hinzugefügt}}",
+      "permissionsRemoved": "{count, plural, one {# Berechtigung entfernt} other {# Berechtigungen entfernt}}",
+      "loginProvider": "Anbieter: {provider}",
+      "loginIp": "IP-Adresse: {ip}",
+      "loginUserAgent": "Browser: {userAgent}",
+      "newRole": "Rolle: {role}",
+      "versionLabel": "Version {version}",
+      "statusLabel": "Status: {status}",
+      "decisions": {
+        "APPROVED": "Genehmigt",
+        "CLARIFICATION_REQUESTED": "Klärung angefordert"
+      },
+      "visibilities": {
+        "INTERNAL": "Intern",
+        "VENDOR": "Anbieter"
+      },
+      "changes": {
+        "break_glass_generated": "Notfallzugriffs-URL erzeugt"
+      },
+      "fields": {
+        "permissions": "Berechtigungen",
+        "frameworkName": "Framework",
+        "assignedToId": "Zugewiesen an",
+        "visibility": "Sichtbarkeit",
+        "excerpt": "Kommentar",
+        "resolutionNote": "Lösungshinweis",
+        "enabled": "Aktiviert",
+        "criticalWeight": "Kritisches Gewicht",
+        "highWeight": "Hohes Gewicht",
+        "mediumWeight": "Mittleres Gewicht",
+        "lowWeight": "Niedriges Gewicht",
+        "attachment": "Anhang"
       }
     },
     "health": {

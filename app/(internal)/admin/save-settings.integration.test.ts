@@ -321,6 +321,7 @@ describe("settings save isolation (integration)", () => {
 
   it("records only the changed settings keys in the audit log", async () => {
     await seedDistinctiveBaselines();
+    await updateAssessmentSettings({ defaultDueInDays: 30 });
     const user = await prisma.user.findFirst({ select: { id: true } });
     if (!user) throw new Error("no user available for the audit log");
     vi.mocked(getCurrentUser).mockResolvedValue({ id: user.id } as never);
@@ -347,7 +348,6 @@ describe("settings save isolation (integration)", () => {
           "internalSchedulerEnabled",
           "reminderOffsetDays",
           "escalationAfterDays",
-          "defaultDueInDays",
         ],
       });
       if (entry) {

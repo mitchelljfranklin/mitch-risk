@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "更新的信任中心",
         "DELETE_TRUST_CENTER": "已删除信任中心项目",
         "MOVE_TRUST_CENTER": "已重新排序信任中心项目"
+      },
+      "emptyValue": "—",
+      "yes": "是",
+      "no": "否",
+      "note": "备注：{note}",
+      "resolutionNote": "解决备注：{note}",
+      "attachmentLabel": "附件：{name}",
+      "commentLabel": "{visibility}评论：\"{excerpt}\"",
+      "permissionsAdded": "已添加 {count} 项权限",
+      "permissionsRemoved": "已移除 {count} 项权限",
+      "loginProvider": "提供商：{provider}",
+      "loginIp": "IP 地址：{ip}",
+      "loginUserAgent": "浏览器：{userAgent}",
+      "newRole": "角色：{role}",
+      "versionLabel": "版本 {version}",
+      "statusLabel": "状态：{status}",
+      "decisions": {
+        "APPROVED": "已批准",
+        "CLARIFICATION_REQUESTED": "已请求说明"
+      },
+      "visibilities": {
+        "INTERNAL": "内部",
+        "VENDOR": "供应商"
+      },
+      "changes": {
+        "break_glass_generated": "已生成紧急访问 URL"
+      },
+      "fields": {
+        "permissions": "权限",
+        "frameworkName": "框架",
+        "assignedToId": "负责人",
+        "visibility": "可见性",
+        "excerpt": "评论",
+        "resolutionNote": "解决备注",
+        "enabled": "已启用",
+        "criticalWeight": "严重权重",
+        "highWeight": "高权重",
+        "mediumWeight": "中权重",
+        "lowWeight": "低权重",
+        "attachment": "附件"
       }
     },
     "health": {

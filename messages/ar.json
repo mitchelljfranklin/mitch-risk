@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "تحديث مركز الثقة",
         "DELETE_TRUST_CENTER": "تم حذف عنصر مركز الثقة",
         "MOVE_TRUST_CENTER": "تمت إعادة ترتيب عنصر مركز الثقة"
+      },
+      "emptyValue": "—",
+      "yes": "نعم",
+      "no": "لا",
+      "note": "ملاحظة: {note}",
+      "resolutionNote": "ملاحظة الحل: {note}",
+      "attachmentLabel": "المرفق: {name}",
+      "commentLabel": "تعليق {visibility}: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {تمت إضافة # إذن} other {تمت إضافة # أذونات}}",
+      "permissionsRemoved": "{count, plural, one {تمت إزالة # إذن} other {تمت إزالة # أذونات}}",
+      "loginProvider": "المزود: {provider}",
+      "loginIp": "عنوان IP: {ip}",
+      "loginUserAgent": "المتصفح: {userAgent}",
+      "newRole": "الدور: {role}",
+      "versionLabel": "الإصدار {version}",
+      "statusLabel": "الحالة: {status}",
+      "decisions": {
+        "APPROVED": "تمت الموافقة",
+        "CLARIFICATION_REQUESTED": "طُلب توضيح"
+      },
+      "visibilities": {
+        "INTERNAL": "داخلي",
+        "VENDOR": "مورد"
+      },
+      "changes": {
+        "break_glass_generated": "تم إنشاء رابط الوصول الطارئ"
+      },
+      "fields": {
+        "permissions": "الأذونات",
+        "frameworkName": "الإطار",
+        "assignedToId": "مسند إلى",
+        "visibility": "الظهور",
+        "excerpt": "تعليق",
+        "resolutionNote": "ملاحظة الحل",
+        "enabled": "ممكّن",
+        "criticalWeight": "الوزن الحرج",
+        "highWeight": "الوزن المرتفع",
+        "mediumWeight": "الوزن المتوسط",
+        "lowWeight": "الوزن المنخفض",
+        "attachment": "مرفق"
       }
     },
     "health": {

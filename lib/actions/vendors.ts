@@ -17,7 +17,11 @@ import {
   getVendorName,
   updateVendor,
 } from "@/lib/db/vendors";
-import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField, isValidIsoDateString } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
@@ -152,14 +156,15 @@ export async function updateVendorAction(
     }
     throw error;
   }
+  const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+  const afterValues = parsed.data as unknown as Record<string, unknown>;
   const changes = before
-    ? changedAuditFields(
-        before as unknown as Record<string, unknown>,
-        parsed.data as unknown as Record<string, unknown>,
-        VENDOR_AUDIT_FIELDS,
-      )
+    ? changedAuditFields(beforeValues, afterValues, VENDOR_AUDIT_FIELDS)
     : [...VENDOR_AUDIT_FIELDS];
-  const meta = auditChangesMeta(changes);
+  const meta = auditChangesMeta(
+    changes,
+    auditChangeValues(beforeValues, afterValues, changes),
+  );
   const user = await getCurrentUser();
   if (user && meta) {
     await logAudit(

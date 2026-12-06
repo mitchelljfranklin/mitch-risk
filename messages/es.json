@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "Trust Center actualizado",
         "DELETE_TRUST_CENTER": "Elemento del centro de confianza eliminado",
         "MOVE_TRUST_CENTER": "Elemento del centro de confianza reordenado"
+      },
+      "emptyValue": "—",
+      "yes": "Sí",
+      "no": "No",
+      "note": "Nota: {note}",
+      "resolutionNote": "Nota de resolución: {note}",
+      "attachmentLabel": "Adjunto: {name}",
+      "commentLabel": "Comentario {visibility}: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# permiso añadido} other {# permisos añadidos}}",
+      "permissionsRemoved": "{count, plural, one {# permiso eliminado} other {# permisos eliminados}}",
+      "loginProvider": "Proveedor: {provider}",
+      "loginIp": "Dirección IP: {ip}",
+      "loginUserAgent": "Navegador: {userAgent}",
+      "newRole": "Rol: {role}",
+      "versionLabel": "Versión {version}",
+      "statusLabel": "Estado: {status}",
+      "decisions": {
+        "APPROVED": "Aprobado",
+        "CLARIFICATION_REQUESTED": "Aclaración solicitada"
+      },
+      "visibilities": {
+        "INTERNAL": "Interno",
+        "VENDOR": "Proveedor"
+      },
+      "changes": {
+        "break_glass_generated": "URL de acceso de emergencia generada"
+      },
+      "fields": {
+        "permissions": "Permisos",
+        "frameworkName": "Marco",
+        "assignedToId": "Asignado a",
+        "visibility": "Visibilidad",
+        "excerpt": "Comentario",
+        "resolutionNote": "Nota de resolución",
+        "enabled": "Activado",
+        "criticalWeight": "Peso crítico",
+        "highWeight": "Peso alto",
+        "mediumWeight": "Peso medio",
+        "lowWeight": "Peso bajo",
+        "attachment": "Adjunto"
       }
     },
     "health": {
@@ -2592,7 +2632,7 @@
       "ragNone": "Sin evaluar"
     },
     "portfolio": {
-      "title": "Riesgo de proveedores\nInforme de cartera",
+      "title": "Título",
       "vendors": "Proveedores",
       "averageScore": "Puntuación media",
       "openFindings": "Hallazgos abiertos",
@@ -2613,7 +2653,6 @@
       "notAssessed": "Sin evaluar",
       "topDeficientControls": "Controles más deficientes ({count})",
       "control": "Control",
-      "title": "Título",
       "vendorsAffected": "Proveedores afectados"
     }
   },

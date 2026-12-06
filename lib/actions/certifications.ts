@@ -15,7 +15,11 @@ import {
   updateCertification,
 } from "@/lib/db/certifications";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
-import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { certificationSchema } from "@/lib/schemas/certification";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
@@ -76,19 +80,20 @@ export async function saveCertificationAction(
     await updateCertification(certificationId, parsed.data);
     savedId = certificationId;
     if (user) {
-      const changes = changedAuditFields(
-        existingCert as unknown as Record<string, unknown>,
-        parsed.data as unknown as Record<string, unknown>,
-        [
-          "name",
-          "issuer",
-          "issuedDate",
-          "expiresDate",
-          "notes",
-          "frameworkName",
-        ],
+      const beforeValues = existingCert as unknown as Record<string, unknown>;
+      const afterValues = parsed.data as unknown as Record<string, unknown>;
+      const changes = changedAuditFields(beforeValues, afterValues, [
+        "name",
+        "issuer",
+        "issuedDate",
+        "expiresDate",
+        "notes",
+        "frameworkName",
+      ]);
+      const meta = auditChangesMeta(
+        changes,
+        auditChangeValues(beforeValues, afterValues, changes),
       );
-      const meta = auditChangesMeta(changes);
       if (meta) {
         await logAudit(
           user.id,
@@ -118,6 +123,7 @@ export async function saveCertificationAction(
     getField(formData, "frameworkName"),
   );
 
+  const attachmentFile = formData.get("attachmentFile");
   const attachmentResult = await handleAttachmentUpload(
     formData,
     "VendorCertification",
@@ -132,6 +138,15 @@ export async function saveCertificationAction(
       fileUploaded: translations("errors.fileUploaded"),
     },
   );
+  if (user && attachmentResult?.ok && attachmentFile instanceof File) {
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_CERTIFICATION,
+      "VendorCertification",
+      savedId,
+      { changes: ["attachment"], fileName: attachmentFile.name },
+    );
+  }
   const attachmentNote =
     attachmentResult && !attachmentResult.ok
       ? translations("errors.attachmentFailed", {
@@ -280,6 +295,18 @@ export async function removeAttachmentAction(formData: FormData) {
   }
 
   await prisma.attachment.delete({ where: { id: attachmentId } });
+  const user = await getCurrentUser();
+  if (user) {
+    await logAudit(
+      user.id,
+      attachment.entityType === "VendorCertification"
+        ? AUDIT_ACTIONS.UPDATE_CERTIFICATION
+        : AUDIT_ACTIONS.UPDATE_VENDOR,
+      attachment.entityType,
+      attachment.entityId,
+      { changes: ["attachment"], fileName: attachment.fileName },
+    );
+  }
   const entityId =
     attachment.entityType === "VendorCertification"
       ? vendorId

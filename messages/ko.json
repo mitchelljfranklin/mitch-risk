@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "업데이트된 신뢰 센터",
         "DELETE_TRUST_CENTER": "신뢰 센터 항목 삭제됨",
         "MOVE_TRUST_CENTER": "신뢰 센터 항목 순서 변경됨"
+      },
+      "emptyValue": "—",
+      "yes": "예",
+      "no": "아니요",
+      "note": "메모: {note}",
+      "resolutionNote": "해결 메모: {note}",
+      "attachmentLabel": "첨부 파일: {name}",
+      "commentLabel": "{visibility} 댓글: \"{excerpt}\"",
+      "permissionsAdded": "{count}개 권한 추가됨",
+      "permissionsRemoved": "{count}개 권한 제거됨",
+      "loginProvider": "공급자: {provider}",
+      "loginIp": "IP 주소: {ip}",
+      "loginUserAgent": "브라우저: {userAgent}",
+      "newRole": "역할: {role}",
+      "versionLabel": "버전 {version}",
+      "statusLabel": "상태: {status}",
+      "decisions": {
+        "APPROVED": "승인됨",
+        "CLARIFICATION_REQUESTED": "설명 요청됨"
+      },
+      "visibilities": {
+        "INTERNAL": "내부",
+        "VENDOR": "공급업체"
+      },
+      "changes": {
+        "break_glass_generated": "비상 액세스 URL 생성됨"
+      },
+      "fields": {
+        "permissions": "권한",
+        "frameworkName": "프레임워크",
+        "assignedToId": "담당자",
+        "visibility": "공개 범위",
+        "excerpt": "댓글",
+        "resolutionNote": "해결 메모",
+        "enabled": "사용",
+        "criticalWeight": "심각 가중치",
+        "highWeight": "높음 가중치",
+        "mediumWeight": "보통 가중치",
+        "lowWeight": "낮음 가중치",
+        "attachment": "첨부 파일"
       }
     },
     "health": {

@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "Centro de confiança atualizado",
         "DELETE_TRUST_CENTER": "Item do centro de confiança excluído",
         "MOVE_TRUST_CENTER": "Item do centro de confiança reordenado"
+      },
+      "emptyValue": "—",
+      "yes": "Sim",
+      "no": "Não",
+      "note": "Nota: {note}",
+      "resolutionNote": "Nota de resolução: {note}",
+      "attachmentLabel": "Anexo: {name}",
+      "commentLabel": "Comentário {visibility}: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# permissão adicionada} other {# permissões adicionadas}}",
+      "permissionsRemoved": "{count, plural, one {# permissão removida} other {# permissões removidas}}",
+      "loginProvider": "Fornecedor: {provider}",
+      "loginIp": "Endereço IP: {ip}",
+      "loginUserAgent": "Navegador: {userAgent}",
+      "newRole": "Função: {role}",
+      "versionLabel": "Versão {version}",
+      "statusLabel": "Estado: {status}",
+      "decisions": {
+        "APPROVED": "Aprovado",
+        "CLARIFICATION_REQUESTED": "Esclarecimento solicitado"
+      },
+      "visibilities": {
+        "INTERNAL": "Interno",
+        "VENDOR": "Fornecedor"
+      },
+      "changes": {
+        "break_glass_generated": "URL de acesso de emergência gerada"
+      },
+      "fields": {
+        "permissions": "Permissões",
+        "frameworkName": "Framework",
+        "assignedToId": "Atribuído a",
+        "visibility": "Visibilidade",
+        "excerpt": "Comentário",
+        "resolutionNote": "Nota de resolução",
+        "enabled": "Ativado",
+        "criticalWeight": "Peso crítico",
+        "highWeight": "Peso alto",
+        "mediumWeight": "Peso médio",
+        "lowWeight": "Peso baixo",
+        "attachment": "Anexo"
       }
     },
     "health": {

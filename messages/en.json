@@ -1963,6 +1963,46 @@
         "UPDATE_TRUST_CENTER": "Updated trust center",
         "DELETE_TRUST_CENTER": "Deleted trust center item",
         "MOVE_TRUST_CENTER": "Reordered trust center item"
+      },
+      "emptyValue": "—",
+      "yes": "Yes",
+      "no": "No",
+      "note": "Note: {note}",
+      "resolutionNote": "Resolution note: {note}",
+      "attachmentLabel": "Attachment: {name}",
+      "commentLabel": "{visibility} comment: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# permission added} other {# permissions added}}",
+      "permissionsRemoved": "{count, plural, one {# permission removed} other {# permissions removed}}",
+      "loginProvider": "Provider: {provider}",
+      "loginIp": "IP address: {ip}",
+      "loginUserAgent": "Browser: {userAgent}",
+      "newRole": "Role: {role}",
+      "versionLabel": "Version {version}",
+      "statusLabel": "Status: {status}",
+      "decisions": {
+        "APPROVED": "Approved",
+        "CLARIFICATION_REQUESTED": "Clarification requested"
+      },
+      "visibilities": {
+        "INTERNAL": "Internal",
+        "VENDOR": "Vendor"
+      },
+      "changes": {
+        "break_glass_generated": "Break-glass URL generated"
+      },
+      "fields": {
+        "permissions": "Permissions",
+        "frameworkName": "Framework",
+        "assignedToId": "Assigned to",
+        "visibility": "Visibility",
+        "excerpt": "Comment",
+        "resolutionNote": "Resolution note",
+        "enabled": "Enabled",
+        "criticalWeight": "Critical weight",
+        "highWeight": "High weight",
+        "mediumWeight": "Medium weight",
+        "lowWeight": "Low weight",
+        "attachment": "Attachment"
       }
     },
     "health": {
@@ -2592,7 +2632,7 @@
       "ragNone": "Not assessed"
     },
     "portfolio": {
-      "title": "Vendor Risk\nPortfolio Report",
+      "title": "Title",
       "vendors": "Vendors",
       "averageScore": "Average score",
       "openFindings": "Open findings",
@@ -2613,7 +2653,6 @@
       "notAssessed": "Not assessed",
       "topDeficientControls": "Top deficient controls ({count})",
       "control": "Control",
-      "title": "Title",
       "vendorsAffected": "Vendors affected"
     }
   },

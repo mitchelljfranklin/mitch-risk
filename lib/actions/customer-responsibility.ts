@@ -11,7 +11,11 @@ import {
   getActionForAudit,
   updateAction,
 } from "@/lib/db/customer-responsibility";
-import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
@@ -70,11 +74,8 @@ export async function updateResponsibilityAction(
   if ("status" in data) after.status = data.status;
   if ("assignedToId" in data) after.assignedToId = data.assignedToId;
   if ("notes" in data) after.notes = data.notes;
-  const changes = changedAuditFields(
-    existing as unknown as Record<string, unknown>,
-    after,
-    Object.keys(after),
-  );
+  const beforeValues = existing as unknown as Record<string, unknown>;
+  const changes = changedAuditFields(beforeValues, after, Object.keys(after));
   const attachment = formData.get("attachmentFile");
   if (attachment instanceof File && attachment.size > 0) {
     changes.push("attachment");
@@ -102,7 +103,10 @@ export async function updateResponsibilityAction(
 
   const user = await getCurrentUser();
   if (user) {
-    const meta = auditChangesMeta(changes);
+    const meta = auditChangesMeta(
+      changes,
+      auditChangeValues(beforeValues, after, changes),
+    );
     if (meta) {
       await logAudit(
         user.id,

@@ -1,10 +1,28 @@
 import { z } from "zod";
 
+import { isValidIsoDateString } from "@/lib/utils";
+
+const optionalIsoDate = z
+  .string()
+  .optional()
+  .refine(
+    (value) =>
+      value === undefined || value === "" || isValidIsoDateString(value),
+    {
+      message: "Enter a valid date",
+    },
+  );
+
 export const certificationSchema = z.object({
   name: z.string().min(1, "Certification name is required"),
   issuer: z.string().optional(),
-  issuedDate: z.string().optional(),
-  expiresDate: z.string().min(1, "Expiry date is required"),
+  issuedDate: optionalIsoDate,
+  expiresDate: z
+    .string()
+    .min(1, "Expiry date is required")
+    .refine((value) => isValidIsoDateString(value), {
+      message: "Enter a valid date",
+    }),
   notes: z.string().optional(),
   frameworkName: z.string().optional(),
 });
