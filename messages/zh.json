@@ -2460,7 +2460,8 @@
       "tooLarge": "文件超出 {max} MB 限制。",
       "badType": "文件类型 .{ext} 是不允许的。",
       "dangerousType": "不允许使用此文件类型。",
-      "mismatch": "文件内容与 .{ext} 文件。"
+      "mismatch": "文件内容与 .{ext} 文件。",
+      "failed": "上传失败，请重试。"
     },
     "questionnaire": {
       "yes": "是的",

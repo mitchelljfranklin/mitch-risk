@@ -470,7 +470,7 @@ Evidence and attachment files are served **only** through an authenticated route
 
 Portal file uploads are restricted by:
 - **Extension allowlist:** Configurable via `FileSettings` (default: `pdf, png, jpg, jpeg, docx, xlsx`)
-- **Size limit:** Configurable `maxUploadMb` (default: 20 MB)
+- **Size limit:** Configurable `maxUploadMb` (default: 20 MB, hard maximum: 100 MB). Next buffers proxy and Server Action request bodies up to 105 MB; configure the reverse proxy's body limit to the same ceiling (or lower, matching your setting) and rate-limit large requests.
 - **Magic-byte validation:** File signatures are validated against expected magic bytes for the declared extension — a file renamed from `.exe` to `.pdf` is rejected
 - **MIME type validation:** Uploads are checked against a server-side MIME deny-list — script-renderable types (`text/html`, `image/svg+xml`, JavaScript MIME types) are rejected. The extension check is the primary filter; MIME validation is defense-in-depth
 - **Drag-and-drop upload:** Vendor attachments and certifications support drag-and-drop upload with inline validation feedback, backed by the same server-side pipeline (extension, size, magic-byte, MIME). The form-based file input fallback remains available
@@ -835,6 +835,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-37 | 2026-12 | 2026-12 | Strix live | `sendBackToVendorAction` lacked a state precondition | Clarification mail could be sent for a never-sent assessment | Fixed | Requires `SUBMITTED` or `UNDER_REVIEW` before reopening |
 | M-38 | 2026-12 | - | Strix source | Vendor `Not Applicable` answers remove questions from review and scoring | A vendor can bypass an unresolved clarification and inflate compliance | Accepted | Documented product decision; revisit if N/A must not close required questions |
 | M-39 | 2026-12 | - | Strix source | `settings:manage` can configure SSO/SMTP and take over accounts | The permission is effectively administrative | Accepted | Treat `settings:manage` as an admin-tier grant; a finer permission split is a future design change |
+| M-40 | 2026-12 | - | Internal review | Next buffers proxy request bodies up to 105 MB to support large uploads | Unauthenticated clients could force large memory allocations before route-level rate limits | Accepted | Cap request bodies and rate-limit at the reverse proxy; uploads remain token-gated; lower `maxUploadMb` where 100 MB is not needed |
 
 ### Low Severity
 

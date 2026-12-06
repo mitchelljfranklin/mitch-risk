@@ -126,11 +126,14 @@ test.describe("settings hardening regression", () => {
         .locator("#webhookName")
         .waitFor({ state: "visible", timeout: 10000 });
       // React resets uncontrolled fields after a form action, so re-select an
-      // event before each attempt instead of relying on defaultChecked.
+      // event before each attempt instead of relying on defaultChecked. Wait
+      // for hydration to provide the aria state before toggling.
       const firstEvent = page.locator("#event-ASSESSMENT_SUBMITTED");
+      await expect(firstEvent).toHaveAttribute("aria-checked", /true|false/);
       if ((await firstEvent.getAttribute("aria-checked")) !== "true") {
         await firstEvent.click();
       }
+      await expect(firstEvent).toHaveAttribute("aria-checked", "true");
     };
 
     const endpointCountHeading = () =>
@@ -179,6 +182,14 @@ test.describe("settings hardening regression", () => {
       await page.locator("#webhookName").fill(`E2E webhook ${uniqueSuffix()}`);
       await page.locator("#webhookUrl").fill(testCase.url);
       await page.getByRole("button", { name: "Create" }).click();
+      // Wait for the action response and its toast before the next attempt;
+      // the form reset happens after the action settles.
+      await expect(
+        page
+          .locator("[data-sonner-toast]")
+          .filter({ hasText: testCase.expected })
+          .last(),
+      ).toBeVisible({ timeout: 10000 });
       // Persisted outcome, not a toast race: the endpoint list must not grow.
       await expect(endpointCountHeading()).toHaveText(
         `Webhook endpoints (${countBefore})`,

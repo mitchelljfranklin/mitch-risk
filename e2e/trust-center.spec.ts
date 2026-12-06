@@ -129,6 +129,7 @@ test.describe.serial("trust center journeys", () => {
     // response streaming on Node >= 23 (Next 16 known issue), so this
     // journey stays JSON-only to avoid the environment bug.
     await page.getByRole("button", { name: "Add badge" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
     await page.locator("#badge-title").fill(BADGE_TITLE);
     await page.locator("#badge-issuer").fill("E2E Issuer");
     await page.getByRole("button", { name: "Save badge" }).click();
@@ -195,9 +196,9 @@ test.describe.serial("trust center journeys", () => {
     const downloadLink = page.getByRole("link", { name: "Download" });
     await expect(downloadLink).toBeVisible({ timeout: 15000 });
     const downloadHref = await downloadLink.getAttribute("href");
-    expect(downloadHref).toBeTruthy();
+    if (!downloadHref) throw new Error("download link missing");
     const download = await page.request.get(
-      `http://localhost:3000${downloadHref}`,
+      new URL(downloadHref, page.url()).toString(),
     );
     expect(download.status()).toBe(200);
     expect(download.headers()["content-type"]).toBe("application/pdf");

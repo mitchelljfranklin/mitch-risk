@@ -182,22 +182,13 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
           if (!open) setEditing(null);
         }}
       >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>
-              {editing === "new"
-                ? translations("addTitle")
-                : translations("editTitle")}
-            </SheetTitle>
-          </SheetHeader>
-          {editing !== null ? (
-            <BadgeEditor
-              key={editing === "new" ? "new" : editing.id}
-              badge={editing === "new" ? null : editing}
-              onDone={() => setEditing(null)}
-            />
-          ) : null}
-        </SheetContent>
+        {editing !== null ? (
+          <BadgeEditor
+            key={editing === "new" ? "new" : editing.id}
+            badge={editing === "new" ? null : editing}
+            onDone={() => setEditing(null)}
+          />
+        ) : null}
       </Sheet>
     </Card>
   );

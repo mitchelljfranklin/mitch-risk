@@ -194,6 +194,7 @@ function ActionRow({
 }) {
   const [expanded, setExpanded] = useState(false);
   const translations = useTranslations("Vendors.customerResponsibility");
+  const commonTranslations = useTranslations("Common");
   const [state, formAction, isPending] = useActionState(
     updateResponsibilityAction,
     undefined,
@@ -260,69 +261,7 @@ function ActionRow({
       </div>
 
       {expanded ? (
-        <form action={formAction} className="mt-3 flex flex-col gap-3">
-          <input type="hidden" name="actionId" value={action.id} />
-          <input type="hidden" name="vendorId" value={vendorId} />
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">{translations("status")}</Label>
-              <Select
-                key={action.status}
-                name="status"
-                defaultValue={action.status}
-              >
-                <SelectTrigger className="h-7 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {translations.has(`statuses.${option}`)
-                        ? translations(`statuses.${option}`)
-                        : option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">
-                {translations("assignedToLabel")}
-              </Label>
-              <Input
-                name="assignedToId"
-                placeholder={translations("assignedToPlaceholder")}
-                defaultValue={action.assignedToName ?? ""}
-                className="h-7 text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <Label className="flex items-center gap-1 text-xs">
-              <Paperclip className="size-3" />
-              {translations("attachment")}
-            </Label>
-            <input
-              name="attachmentFile"
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
-              className="text-muted-foreground file:border-input file:bg-background file:text-foreground w-full min-w-0 cursor-pointer text-xs file:mr-2 file:cursor-pointer file:rounded-md file:border file:px-2 file:py-0.5 file:text-xs"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs">{translations("notes")}</Label>
-            <Textarea
-              name="notes"
-              defaultValue={action.notes ?? ""}
-              rows={2}
-              className="text-xs"
-              placeholder={translations("notesPlaceholder")}
-            />
-          </div>
-
+        <div className="mt-3 flex flex-col gap-3">
           {existingAttachments.length > 0 ? (
             <div className="flex flex-col gap-1">
               <span className="text-muted-foreground text-xs">
@@ -353,6 +292,7 @@ function ActionRow({
                       variant="ghost"
                       size="sm"
                       className="h-6 w-6 p-0"
+                      aria-label={commonTranslations("delete")}
                     >
                       <Trash2 className="size-3" />
                     </Button>
@@ -362,20 +302,84 @@ function ActionRow({
             </div>
           ) : null}
 
-          <div className="flex items-center gap-2">
-            <Button type="submit" disabled={isPending} size="sm">
-              {isPending ? translations("saving") : translations("save")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setExpanded(false)}
-            >
-              {translations("cancel")}
-            </Button>
-          </div>
-        </form>
+          <form action={formAction} className="flex flex-col gap-3">
+            <input type="hidden" name="actionId" value={action.id} />
+            <input type="hidden" name="vendorId" value={vendorId} />
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1">
+                <Label className="text-xs">{translations("status")}</Label>
+                <Select
+                  key={action.status}
+                  name="status"
+                  defaultValue={action.status}
+                >
+                  <SelectTrigger className="h-7 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {translations.has(`statuses.${option}`)
+                          ? translations(`statuses.${option}`)
+                          : option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label className="text-xs">
+                  {translations("assignedToLabel")}
+                </Label>
+                <Input
+                  name="assignedToId"
+                  placeholder={translations("assignedToPlaceholder")}
+                  defaultValue={action.assignedToName ?? ""}
+                  className="h-7 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <Label className="flex items-center gap-1 text-xs">
+                <Paperclip className="size-3" />
+                {translations("attachment")}
+              </Label>
+              <input
+                name="attachmentFile"
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
+                className="text-muted-foreground file:border-input file:bg-background file:text-foreground w-full min-w-0 cursor-pointer text-xs file:mr-2 file:cursor-pointer file:rounded-md file:border file:px-2 file:py-0.5 file:text-xs"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <Label className="text-xs">{translations("notes")}</Label>
+              <Textarea
+                name="notes"
+                defaultValue={action.notes ?? ""}
+                rows={2}
+                className="text-xs"
+                placeholder={translations("notesPlaceholder")}
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button type="submit" disabled={isPending} size="sm">
+                {isPending ? translations("saving") : translations("save")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setExpanded(false)}
+              >
+                {translations("cancel")}
+              </Button>
+            </div>
+          </form>
+        </div>
       ) : null}
     </div>
   );

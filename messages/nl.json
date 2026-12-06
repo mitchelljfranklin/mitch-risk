@@ -2460,7 +2460,8 @@
       "tooLarge": "Bestand overschrijdt de {max} MB-limiet.",
       "badType": "Bestanden van het type .{ext} zijn niet toegestaan.",
       "dangerousType": "Dit bestandstype is niet toegestaan.",
-      "mismatch": "De bestandsinhoud komt niet overeen met een .{ext} bestand."
+      "mismatch": "De bestandsinhoud komt niet overeen met een .{ext} bestand.",
+      "failed": "Uploaden mislukt. Probeer het opnieuw."
     },
     "questionnaire": {
       "yes": "Ja",

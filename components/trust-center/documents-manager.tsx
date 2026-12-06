@@ -199,22 +199,13 @@ export function DocumentsManager({ documents }: DocumentsManagerProps) {
           if (!open) setEditing(null);
         }}
       >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>
-              {editing === "new"
-                ? translations("addTitle")
-                : translations("editTitle")}
-            </SheetTitle>
-          </SheetHeader>
-          {editing !== null ? (
-            <DocumentEditor
-              key={editing === "new" ? "new" : editing.id}
-              document={editing === "new" ? null : editing}
-              onDone={() => setEditing(null)}
-            />
-          ) : null}
-        </SheetContent>
+        {editing !== null ? (
+          <DocumentEditor
+            key={editing === "new" ? "new" : editing.id}
+            document={editing === "new" ? null : editing}
+            onDone={() => setEditing(null)}
+          />
+        ) : null}
       </Sheet>
     </Card>
   );

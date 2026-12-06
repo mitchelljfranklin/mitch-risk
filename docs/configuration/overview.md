@@ -113,7 +113,7 @@ Configure where evidence files and attachments are stored, and what vendors can 
 | **Provider** | Local disk (default), AWS S3, or Azure Blob Storage |
 | **S3 settings** | Bucket name, region, access key ID, and secret access key |
 | **Azure settings** | Connection string and container name |
-| **Max upload size** | Maximum allowed file upload size (default 20 MB) |
+| **Max upload size** | Maximum allowed file upload size (default 20 MB, maximum 100 MB) |
 | **Allowed extensions** | File extensions permitted for evidence upload (default pdf, png, jpg, jpeg, docx, xlsx) |
 
 See [Cloud Storage](../deployment/cloud-storage) for detailed setup instructions per provider.

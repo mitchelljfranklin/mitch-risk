@@ -2460,7 +2460,8 @@
       "tooLarge": "파일이 다음을 초과합니다. {max} MB 제한.",
       "badType": "유형의 파일.{ext} 허용되지 않습니다.",
       "dangerousType": "이 파일 형식은 허용되지 않습니다.",
-      "mismatch": "파일 내용이 .{ext} 파일."
+      "mismatch": "파일 내용이 .{ext} 파일.",
+      "failed": "업로드에 실패했습니다. 다시 시도해 주세요."
     },
     "questionnaire": {
       "yes": "예",

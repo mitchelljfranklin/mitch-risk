@@ -9,6 +9,7 @@ import { resolveApiKeyPermissions } from "@/lib/api-key-policy";
 import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField } from "@/lib/utils";
+import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 import type {
   WebhookEvent,
   WebhookPlatform,
@@ -895,7 +896,7 @@ export async function saveUploadSettings(
     (formData.get("maxUploadMb") as string) || "20",
     10,
   );
-  if (isNaN(maxUploadMb) || maxUploadMb < 1) {
+  if (isNaN(maxUploadMb) || maxUploadMb < 1 || maxUploadMb > MAX_UPLOAD_MB) {
     return { ok: false, message: translations("errors.maxUploadInvalid") };
   }
 

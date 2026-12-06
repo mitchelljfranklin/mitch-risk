@@ -40,6 +40,7 @@ import {
   saveSignInSecuritySettings,
   saveUploadSettings,
 } from "./actions";
+import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 
 // Snapshot the whole settings table once and restore it before every test.
 // This suite must be safe to point at ANY database (including a populated
@@ -266,6 +267,18 @@ describe("settings save isolation (integration)", () => {
     expect(assessment.portalPageLoadsPerMin).toBe(41);
     expect(await getAuditRetention()).toBe(45);
     expect(await getEmailLogRetention()).toBe(18);
+  });
+
+  it("rejects an upload limit above the hard ceiling", async () => {
+    await seedDistinctiveBaselines();
+
+    const formData = uploadsFormData();
+    formData.set("maxUploadMb", String(MAX_UPLOAD_MB + 1));
+    const result = await saveUploadSettings(undefined, formData);
+
+    expect(result?.ok).toBe(false);
+    const files = await getFileSettings();
+    expect(files.maxUploadMb).toBe(33);
   });
 
   it("saving audit retention touches only the audit retention", async () => {

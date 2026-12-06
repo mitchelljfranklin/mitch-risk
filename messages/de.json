@@ -2460,7 +2460,8 @@
       "tooLarge": "Datei überschreitet die {max} MB-Limit.",
       "badType": "Dateien vom Typ .{ext} sind nicht erlaubt.",
       "dangerousType": "Dieser Dateityp ist nicht zulässig.",
-      "mismatch": "Der Dateiinhalt stimmt nicht mit einer .{ext} Datei."
+      "mismatch": "Der Dateiinhalt stimmt nicht mit einer .{ext} Datei.",
+      "failed": "Hochladen fehlgeschlagen. Bitte versuchen Sie es erneut."
     },
     "questionnaire": {
       "yes": "Ja",

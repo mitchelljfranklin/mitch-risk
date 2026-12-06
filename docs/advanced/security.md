@@ -89,7 +89,7 @@ CSP violation reports are sent to `/api/csp-report` in production (logged to ser
 ## File upload security
 
 - Dangerous MIME types rejected via deny-list (HTML, JS, SVG, PHP, executables, shell scripts)
-- Configurable max upload size (default 20 MB)
+- Configurable max upload size (default 20 MB, maximum 100 MB)
 - Configurable allowed extensions (default: pdf, png, jpg, jpeg, docx, xlsx)
 - Magic-byte (file signature) validation detects renamed files
 - Content-Disposition headers URI-encoded to prevent header injection
