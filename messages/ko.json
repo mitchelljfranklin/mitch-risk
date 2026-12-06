@@ -275,7 +275,8 @@
     "export": {
       "button": "CSV 내보내기",
       "all": "모든 공급업체",
-      "currentPage": "현재 페이지"
+      "currentPage": "현재 페이지",
+      "failed": "내보내기에 실패했습니다. 다시 시도해 주세요."
     },
     "errors": {
       "invalidInput": "입력이 잘못되었습니다.",

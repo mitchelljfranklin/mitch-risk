@@ -275,7 +275,8 @@
     "export": {
       "button": "CSV exportieren",
       "all": "Alle Anbieter",
-      "currentPage": "Aktuelle Seite"
+      "currentPage": "Aktuelle Seite",
+      "failed": "Export fehlgeschlagen. Bitte versuchen Sie es erneut."
     },
     "errors": {
       "invalidInput": "Ungültige Eingabe.",

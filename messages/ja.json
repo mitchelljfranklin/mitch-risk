@@ -275,7 +275,8 @@
     "export": {
       "button": "CSVのエクスポート",
       "all": "すべてのベンダー",
-      "currentPage": "現在のページ"
+      "currentPage": "現在のページ",
+      "failed": "エクスポートに失敗しました。もう一度お試しください。"
     },
     "errors": {
       "invalidInput": "無効な入力です。",

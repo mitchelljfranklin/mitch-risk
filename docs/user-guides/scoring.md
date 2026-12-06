@@ -320,7 +320,8 @@ All scoring parameters are managed in-app under **Admin → Scoring** (requires 
 | **LOW weight** | 1 | Numeric (min 0) |
 | **Green threshold** | 0.85 | 0–1 |
 | **Amber threshold** | 0.60 | 0–1 |
-| **Exclude N/A** | Enabled | Toggle |
+
+"Not Applicable" answers are always excluded from scoring; there is no toggle.
 
 RAG visual colours are configured separately under Admin → Appearance.
 

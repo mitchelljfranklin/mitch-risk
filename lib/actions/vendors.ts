@@ -9,7 +9,12 @@ import { Prisma } from "../../prisma/generated/prisma/client";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { createVendor, deleteVendor, updateVendor } from "@/lib/db/vendors";
+import {
+  createVendor,
+  deleteVendor,
+  exportAllVendors,
+  updateVendor,
+} from "@/lib/db/vendors";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField, isValidIsoDateString } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
@@ -22,6 +27,7 @@ import {
 } from "@/lib/upload-validation";
 import { parseCsvWithHeaders } from "@/lib/csv-parser";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
+import { buildVendorCsv } from "@/lib/vendor-csv";
 import {
   vendorSchema,
   vendorCsvRowSchema,
@@ -141,6 +147,12 @@ export async function deleteVendorAction(formData: FormData) {
   }
   await deleteVendor(vendorId);
   redirect("/vendors");
+}
+
+export async function exportAllVendorsCsvAction(): Promise<string> {
+  await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  const vendors = await exportAllVendors();
+  return buildVendorCsv(vendors);
 }
 
 export type VendorsImportState =

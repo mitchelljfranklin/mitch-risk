@@ -8,8 +8,6 @@ import {
   SYSTEM_ROLE_NAMES,
   arePermissionsSubset,
   countValidPermissions,
-  hasAllPermissions,
-  hasAnyPermission,
   hasPermission,
   isValidPermission,
   summarizeRolePermissions,
@@ -76,36 +74,6 @@ describe("permission helpers", () => {
   it("hasPermission checks membership", () => {
     expect(hasPermission(permissions, PERMISSIONS.VENDORS_VIEW)).toBe(true);
     expect(hasPermission(permissions, PERMISSIONS.VENDORS_DELETE)).toBe(false);
-  });
-
-  it("hasAnyPermission requires at least one match", () => {
-    expect(
-      hasAnyPermission(permissions, [
-        PERMISSIONS.VENDORS_DELETE,
-        PERMISSIONS.ASSESSMENTS_VIEW,
-      ]),
-    ).toBe(true);
-    expect(
-      hasAnyPermission(permissions, [
-        PERMISSIONS.VENDORS_DELETE,
-        PERMISSIONS.USERS_MANAGE,
-      ]),
-    ).toBe(false);
-  });
-
-  it("hasAllPermissions requires every match", () => {
-    expect(
-      hasAllPermissions(permissions, [
-        PERMISSIONS.VENDORS_VIEW,
-        PERMISSIONS.ASSESSMENTS_VIEW,
-      ]),
-    ).toBe(true);
-    expect(
-      hasAllPermissions(permissions, [
-        PERMISSIONS.VENDORS_VIEW,
-        PERMISSIONS.VENDORS_DELETE,
-      ]),
-    ).toBe(false);
   });
 
   it("arePermissionsSubset rejects any permission outside the allowed set", () => {

@@ -275,7 +275,8 @@
     "export": {
       "button": "导出 CSV",
       "all": "所有供应商",
-      "currentPage": "当前页面"
+      "currentPage": "当前页面",
+      "failed": "导出失败，请重试。"
     },
     "errors": {
       "invalidInput": "输入无效。",

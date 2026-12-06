@@ -6,8 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
-import { listAllFrameworks, getAllMappedControlIds } from "@/lib/db/frameworks";
-import { prisma } from "@/lib/prisma";
+import {
+  listAllFrameworks,
+  getAllMappedControlIds,
+  listControlsForGapAnalysis,
+} from "@/lib/db/frameworks";
+import { computeFrameworkGaps } from "@/lib/framework-gaps";
 
 export const dynamic = "force-dynamic";
 
@@ -22,28 +26,11 @@ export default async function FrameworkGapsPage() {
 
   const frameworks = await listAllFrameworks();
   const mappedControlIds = await getAllMappedControlIds();
-
-  const frameworkGaps = await Promise.all(
-    frameworks.map(async (framework) => {
-      const controls = await prisma.control.findMany({
-        where: { frameworkId: framework.id },
-        select: { id: true, code: true, title: true, domain: true },
-        orderBy: [{ domain: "asc" }, { code: "asc" }],
-      });
-
-      const unmapped = controls.filter(
-        (control) => !mappedControlIds.has(control.id),
-      );
-
-      return {
-        frameworkId: framework.id,
-        frameworkName: framework.name,
-        frameworkVersion: framework.version,
-        total: controls.length,
-        mapped: controls.length - unmapped.length,
-        unmapped,
-      };
-    }),
+  const controls = await listControlsForGapAnalysis();
+  const frameworkGaps = computeFrameworkGaps(
+    frameworks,
+    controls,
+    mappedControlIds,
   );
 
   const hasAnyGaps = frameworkGaps.some((gap) => gap.unmapped.length > 0);

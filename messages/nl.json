@@ -275,7 +275,8 @@
     "export": {
       "button": "CSV exporteren",
       "all": "Alle leveranciers",
-      "currentPage": "Huidige pagina"
+      "currentPage": "Huidige pagina",
+      "failed": "Exporteren mislukt. Probeer het opnieuw."
     },
     "errors": {
       "invalidInput": "Ongeldige invoer.",

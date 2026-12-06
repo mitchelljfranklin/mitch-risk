@@ -275,7 +275,8 @@
     "export": {
       "button": "Export CSV",
       "all": "All vendors",
-      "currentPage": "Current page"
+      "currentPage": "Current page",
+      "failed": "Export failed. Please try again."
     },
     "errors": {
       "invalidInput": "Invalid input.",

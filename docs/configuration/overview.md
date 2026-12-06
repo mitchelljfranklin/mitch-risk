@@ -86,7 +86,8 @@ Configure how vendor responses are scored and how findings are generated.
 |---------|-------------|
 | **Risk weights** | Point values for CRITICAL, HIGH, MEDIUM, and LOW question weights |
 | **RAG thresholds** | Score boundaries for amber (below green threshold) and green (at or above) |
-| **Exclude N/A** | When enabled, "Not Applicable" answers are excluded from score calculations |
+
+"Not Applicable" answers are always excluded from scoring; there is no toggle.
 
 See [Scoring Configuration](./scoring) for examples and formula details.
 

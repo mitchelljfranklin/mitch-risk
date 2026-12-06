@@ -138,6 +138,19 @@ export async function getAllMappedControlIds(): Promise<Set<string>> {
   return new Set(mappings.map((mapping) => mapping.controlId));
 }
 
+export function listControlsForGapAnalysis() {
+  return prisma.control.findMany({
+    select: {
+      id: true,
+      frameworkId: true,
+      code: true,
+      title: true,
+      domain: true,
+    },
+    orderBy: [{ domain: "asc" }, { code: "asc" }],
+  });
+}
+
 export async function createFrameworkWithControls(input: {
   name: string;
   version: string;

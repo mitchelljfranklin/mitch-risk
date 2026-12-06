@@ -1,0 +1,25 @@
+import { readFile } from "node:fs/promises";
+
+import { expect, test } from "@playwright/test";
+
+import { signInAsAdmin } from "./helpers";
+
+test("exports all vendors from the lazy server action", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/vendors");
+
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "All vendors" }).click();
+
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("vendors-export.csv");
+
+  const path = await download.path();
+  if (!path) throw new Error("download path missing");
+  const csv = await readFile(path, "utf8");
+  expect(csv.split("\n")[0]).toBe(
+    "id,name,externalid,contactname,contactemail,tier,website,notes,servicedescription,datasensitivity,contractrenewaldate,contractvalue,geographicrisk,tags",
+  );
+  expect(csv).toContain("E2E Vendor");
+});
