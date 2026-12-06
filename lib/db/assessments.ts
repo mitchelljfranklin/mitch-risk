@@ -9,7 +9,7 @@ import bcrypt from "bcryptjs";
 import { getTemplateForBuilder } from "@/lib/db/templates";
 import { copyJson } from "@/lib/json";
 import { findMissingRequiredQuestions, type PortalAnswers } from "@/lib/portal";
-import { scoreAssessment } from "@/lib/db/scoring";
+import { refreshVendorScore, scoreAssessment } from "@/lib/db/scoring";
 import { remapConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
 import { normalisePage, normalisePageSize } from "@/lib/pagination";
@@ -232,12 +232,21 @@ async function deleteStoredFiles(storageKeys: string[]): Promise<void> {
 }
 
 export async function deleteAssessment(id: string): Promise<void> {
+  const assessment = await prisma.assessment.findUnique({
+    where: { id },
+    select: { vendorId: true },
+  });
   const evidence = await prisma.evidence.findMany({
     where: { assessmentId: id },
     select: { storageKey: true },
   });
+  await prisma.$transaction(async (tx) => {
+    await tx.assessment.delete({ where: { id } });
+    if (assessment?.vendorId) {
+      await refreshVendorScore(tx, assessment.vendorId);
+    }
+  });
   await deleteStoredFiles(evidence.map((item) => item.storageKey));
-  await prisma.assessment.delete({ where: { id } });
 }
 
 export async function deleteEvidenceForQuestion(
@@ -498,6 +507,15 @@ function toAnswerValue(
   return String(value);
 }
 
+function answerValuesMatch(
+  currentValue: Prisma.JsonValue | null,
+  nextValue: unknown,
+): boolean {
+  return (
+    JSON.stringify(currentValue ?? null) === JSON.stringify(nextValue ?? null)
+  );
+}
+
 export async function saveResponses(
   token: string,
   answers: SaveProgressInput["answers"],
@@ -532,29 +550,61 @@ export async function saveResponses(
           throw new PortalAssessmentLockedError();
         }
 
-        const operations = answers
-          .filter((answer) => validQuestionIds.has(answer.assessmentQuestionId))
-          .map((answer) => {
-            const value = answer.value === null ? Prisma.DbNull : answer.value;
-            return tx.response.upsert({
-              where: { assessmentQuestionId: answer.assessmentQuestionId },
-              update: { value, isNotApplicable: answer.isNotApplicable },
-              create: {
-                assessmentId: assessment.id,
-                assessmentQuestionId: answer.assessmentQuestionId,
-                value,
-                isNotApplicable: answer.isNotApplicable,
-              },
-            });
+        const answersToSave = answers.filter((answer) =>
+          validQuestionIds.has(answer.assessmentQuestionId),
+        );
+        const existingResponses = await tx.response.findMany({
+          where: { assessmentId: assessment.id },
+          select: {
+            assessmentQuestionId: true,
+            value: true,
+            isNotApplicable: true,
+          },
+        });
+        const existingResponseByQuestionId = new Map(
+          existingResponses.map((response) => [
+            response.assessmentQuestionId,
+            response,
+          ]),
+        );
+        const changedQuestionIds = new Set<string>();
+        for (const answer of answersToSave) {
+          const existing = existingResponseByQuestionId.get(
+            answer.assessmentQuestionId,
+          );
+          if (
+            !existing ||
+            existing.isNotApplicable !== answer.isNotApplicable ||
+            !answerValuesMatch(existing.value, answer.value)
+          ) {
+            changedQuestionIds.add(answer.assessmentQuestionId);
+          }
+        }
+
+        const operations = answersToSave.map((answer) => {
+          const value = answer.value === null ? Prisma.DbNull : answer.value;
+          return tx.response.upsert({
+            where: { assessmentQuestionId: answer.assessmentQuestionId },
+            update: { value, isNotApplicable: answer.isNotApplicable },
+            create: {
+              assessmentId: assessment.id,
+              assessmentQuestionId: answer.assessmentQuestionId,
+              value,
+              isNotApplicable: answer.isNotApplicable,
+            },
           });
+        });
 
         const savedResponses = await Promise.all(operations);
+        const changedResponseIds = savedResponses
+          .filter((response) =>
+            changedQuestionIds.has(response.assessmentQuestionId),
+          )
+          .map((response) => response.id);
 
-        if (savedResponses.length > 0) {
+        if (changedResponseIds.length > 0) {
           await tx.answerReview.deleteMany({
-            where: {
-              responseId: { in: savedResponses.map((response) => response.id) },
-            },
+            where: { responseId: { in: changedResponseIds } },
           });
         }
 

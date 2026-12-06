@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   createAssessment,
+  deleteAssessment,
   getAssessmentByToken,
   getAssessmentForToken,
   isTokenExpired,
@@ -23,6 +24,10 @@ import { type QuestionInput } from "@/lib/schemas/template";
 
 const VENDOR_NAME = "P3 Integration Vendor";
 const TEMPLATE_NAME = "P3 Integration Template";
+const REVIEW_VENDOR_NAME = "P3 Review Preservation Vendor";
+const REVIEW_TEMPLATE_NAME = "P3 Review Preservation Template";
+const SCORE_VENDOR_NAME = "P3 Score Recompute Vendor";
+const SCORE_TEMPLATE_NAME = "P3 Score Recompute Template";
 
 function buildQuestion(
   overrides: Partial<QuestionInput> & Pick<QuestionInput, "text" | "type">,
@@ -40,8 +45,20 @@ function buildQuestion(
 }
 
 async function cleanup() {
-  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME } });
-  await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME } });
+  await prisma.vendor.deleteMany({
+    where: {
+      name: {
+        in: [VENDOR_NAME, REVIEW_VENDOR_NAME, SCORE_VENDOR_NAME],
+      },
+    },
+  });
+  await prisma.template.deleteMany({
+    where: {
+      name: {
+        in: [TEMPLATE_NAME, REVIEW_TEMPLATE_NAME, SCORE_TEMPLATE_NAME],
+      },
+    },
+  });
 }
 
 beforeAll(cleanup);
@@ -162,6 +179,208 @@ describe("assessment lifecycle (integration)", () => {
 
     await revokeAssessmentToken(assessment.id);
     expect(await getAssessmentByToken(token)).toBeNull();
+  });
+
+  it("preserves reviews for answers the vendor did not change", async () => {
+    const template = await createTemplate({
+      name: REVIEW_TEMPLATE_NAME,
+      description: "",
+    });
+    const section = await addSection(template.id, "Access");
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "First control?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+      }),
+    );
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Second control?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+      }),
+    );
+    await publishTemplate(template.id);
+
+    const vendor = await createVendor({
+      name: REVIEW_VENDOR_NAME,
+      contactName: "",
+      contactEmail: "vendor@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await createAssessment(vendor.id, {
+      title: "Review preservation",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal assessment not found");
+    const firstQuestion = portal.questions.find(
+      (question) => question.text === "First control?",
+    );
+    const secondQuestion = portal.questions.find(
+      (question) => question.text === "Second control?",
+    );
+    if (!firstQuestion || !secondQuestion) {
+      throw new Error("snapshot questions missing");
+    }
+
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: firstQuestion.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: secondQuestion.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ]);
+
+    const responses = await prisma.response.findMany({
+      where: { assessmentId: assessment.id },
+      select: { id: true, assessmentQuestionId: true },
+    });
+    const firstResponse = responses.find(
+      (response) => response.assessmentQuestionId === firstQuestion.id,
+    );
+    const secondResponse = responses.find(
+      (response) => response.assessmentQuestionId === secondQuestion.id,
+    );
+    if (!firstResponse || !secondResponse) {
+      throw new Error("responses missing");
+    }
+
+    await prisma.answerReview.createMany({
+      data: [
+        {
+          responseId: firstResponse.id,
+          decision: "APPROVED",
+          note: "first review",
+        },
+        {
+          responseId: secondResponse.id,
+          decision: "APPROVED",
+          note: "second review",
+        },
+      ],
+    });
+
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: firstQuestion.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: secondQuestion.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ]);
+
+    const preservedReviews = await prisma.answerReview.findMany({
+      where: { responseId: { in: [firstResponse.id, secondResponse.id] } },
+      select: { responseId: true },
+    });
+    expect(preservedReviews).toHaveLength(2);
+
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: firstQuestion.id,
+        value: "NO",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: secondQuestion.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ]);
+
+    const remainingReviews = await prisma.answerReview.findMany({
+      where: { responseId: { in: [firstResponse.id, secondResponse.id] } },
+      select: { responseId: true },
+    });
+    expect(remainingReviews.map((review) => review.responseId)).toEqual([
+      secondResponse.id,
+    ]);
+
+    await deleteAssessment(assessment.id);
+  });
+
+  it("recomputes the vendor score when the scored assessment is deleted", async () => {
+    const template = await createTemplate({
+      name: SCORE_TEMPLATE_NAME,
+      description: "",
+    });
+    const section = await addSection(template.id, "Encryption");
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Encrypt data at rest?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+      }),
+    );
+    await publishTemplate(template.id);
+
+    const vendor = await createVendor({
+      name: SCORE_VENDOR_NAME,
+      contactName: "",
+      contactEmail: "vendor@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await createAssessment(vendor.id, {
+      title: "Score recompute",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+
+    const portal = await getAssessmentByToken(token);
+    const question = portal?.questions.find(
+      (snapshot) => snapshot.text === "Encrypt data at rest?",
+    );
+    if (!question) throw new Error("snapshot question missing");
+
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ]);
+    const submitted = await submitAssessment(token);
+    expect(submitted.ok).toBe(true);
+
+    const scoredVendor = await prisma.vendor.findUniqueOrThrow({
+      where: { id: vendor.id },
+      select: { overallScore: true, lastAssessedAt: true },
+    });
+    expect(scoredVendor.overallScore).toBe(1);
+    expect(scoredVendor.lastAssessedAt).not.toBeNull();
+
+    await deleteAssessment(assessment.id);
+
+    const refreshedVendor = await prisma.vendor.findUniqueOrThrow({
+      where: { id: vendor.id },
+      select: { overallScore: true, lastAssessedAt: true },
+    });
+    expect(refreshedVendor.overallScore).toBeNull();
+    expect(refreshedVendor.lastAssessedAt).toBeNull();
   });
 });
 

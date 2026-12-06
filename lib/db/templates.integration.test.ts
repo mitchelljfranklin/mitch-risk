@@ -270,6 +270,35 @@ describe("template new question types (integration)", () => {
       where: { name: TEST_TEMPLATE_NAME + " v2" },
     });
   });
+
+  it("stores a blank numeric expected answer as null instead of zero", async () => {
+    const template = await createTemplate({
+      name: `${TEST_TEMPLATE_NAME} Numeric`,
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    const blank = await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Blank numeric",
+        type: "NUMERIC",
+        expectedAnswer: "",
+      }),
+    );
+    const zero = await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Zero numeric",
+        type: "NUMERIC",
+        expectedAnswer: 0,
+      }),
+    );
+
+    expect(blank.expectedAnswer).toBeNull();
+    expect(zero.expectedAnswer).toBe(0);
+
+    await prisma.template.delete({ where: { id: template.id } });
+  });
 });
 
 describe("template version chain", () => {

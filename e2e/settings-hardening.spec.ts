@@ -125,6 +125,12 @@ test.describe("settings hardening regression", () => {
       await page
         .locator("#webhookName")
         .waitFor({ state: "visible", timeout: 10000 });
+      // React resets uncontrolled fields after a form action, so re-select an
+      // event before each attempt instead of relying on defaultChecked.
+      const firstEvent = page.locator("#event-ASSESSMENT_SUBMITTED");
+      if ((await firstEvent.getAttribute("aria-checked")) !== "true") {
+        await firstEvent.click();
+      }
     };
 
     const endpointCountHeading = () =>

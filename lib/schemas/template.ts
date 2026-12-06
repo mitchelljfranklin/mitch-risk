@@ -140,6 +140,9 @@ export function expectedAnswerErrorKey(
     return "choiceStringOrArray";
   }
   if (type === "NUMERIC" || type === "RATING") {
+    if (typeof value === "string" && value.trim() === "") {
+      return null;
+    }
     return typeof value === "number" ? null : "numeric";
   }
   if (type === "YES_NO" || type === "CHECKBOX") {

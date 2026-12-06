@@ -119,6 +119,30 @@ describe("API score data layer", () => {
     if (!profile) throw new Error("profile null");
     expect(profile.history.length).toBeGreaterThanOrEqual(1);
 
+    const secondAssessment = await createAssessment(vendor.id, {
+      title: "API test assessment 2",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: secondToken } = await sendAssessment(
+      secondAssessment.id,
+    );
+    const secondPortal = await getAssessmentByToken(secondToken);
+    if (!secondPortal) throw new Error("second portal not found");
+    await saveResponses(secondToken, [
+      {
+        assessmentQuestionId: secondPortal.questions[0].id,
+        value: "NO",
+        isNotApplicable: false,
+      },
+    ]);
+    await submitAssessment(secondToken);
+
+    const profileWithTrend = await getVendorProfile(vendor.id);
+    expect(profileWithTrend?.history.length).toBeGreaterThanOrEqual(2);
+    expect(profileWithTrend?.trend).toBe("down");
+
     await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 2" } });
   });
 });

@@ -134,7 +134,71 @@ describe("scoring engine", () => {
     expect(isCompliant("COMBOBOX", "AWS", "AWS")).toBe(true);
     expect(isCompliant("COMBOBOX", "GCP", "AWS")).toBe(false);
     expect(isCompliant("COMBOBOX", null, "AWS")).toBe(false);
-    expect(isCompliant("COMBOBOX", "AWS", null)).toBe(false);
+    expect(isCompliant("COMBOBOX", "AWS", null)).toBeNull();
+  });
+
+  it("treats a missing expected answer as manual review instead of non-compliant", () => {
+    expect(isCompliant("YES_NO", "YES", null)).toBeNull();
+    expect(isCompliant("YES_NO", "YES", "")).toBeNull();
+    expect(isCompliant("YES_NO", "YES", "   ")).toBeNull();
+    expect(isCompliant("MULTIPLE_CHOICE", "A", [])).toBeNull();
+    expect(isCompliant("MULTI_SELECT", ["A"], [])).toBeNull();
+    expect(isCompliant("NUMERIC", 0, null)).toBeNull();
+  });
+
+  it("matches YES_NO case-insensitively", () => {
+    expect(isCompliant("YES_NO", "yes", "YES")).toBe(true);
+    expect(isCompliant("YES_NO", "no", "NO")).toBe(true);
+    expect(isCompliant("YES_NO", "yes", " YES ")).toBe(true);
+    expect(isCompliant("YES_NO", "YES", "NO")).toBe(false);
+  });
+
+  it("keeps a numeric expected answer of zero scoreable", () => {
+    expect(isCompliant("NUMERIC", 0, 0)).toBe(true);
+    expect(isCompliant("NUMERIC", 1, 0)).toBe(false);
+    expect(isCompliant("RATING", 0, "0")).toBe(true);
+    expect(isCompliant("NUMERIC", "", 0)).toBe(false);
+    expect(isCompliant("RATING", "   ", 0)).toBe(false);
+  });
+
+  it("excludes questions without expected answers from the denominator", () => {
+    const questionsWithoutExpected = [
+      {
+        id: "scored",
+        type: "YES_NO",
+        riskWeight: "HIGH" as const,
+        expectedAnswer: "YES",
+      },
+      {
+        id: "manual",
+        type: "YES_NO",
+        riskWeight: "CRITICAL" as const,
+        expectedAnswer: null,
+      },
+    ];
+    const responses: ResponseData[] = [
+      {
+        id: "r1",
+        assessmentQuestionId: "scored",
+        value: "YES",
+        isNotApplicable: false,
+      },
+      {
+        id: "r2",
+        assessmentQuestionId: "manual",
+        value: "NO",
+        isNotApplicable: false,
+      },
+    ];
+
+    const scored = scoreResponses(
+      questionsWithoutExpected,
+      responses,
+      defaultWeights,
+    );
+    assertCompliance(scored, "r1", true);
+    assertCompliance(scored, "r2", null);
+    expect(computeTotalScore(scored)).toBe(1);
   });
 
   it("MULTI_SELECT matches by sorted set equality", () => {
@@ -142,7 +206,7 @@ describe("scoring engine", () => {
       true,
     );
     expect(isCompliant("MULTI_SELECT", ["AWS"], ["AWS", "GCP"])).toBe(false);
-    expect(isCompliant("MULTI_SELECT", ["AWS"], [])).toBe(false);
+    expect(isCompliant("MULTI_SELECT", ["AWS"], [])).toBeNull();
     expect(isCompliant("MULTI_SELECT", [], ["AWS"])).toBe(false);
     expect(isCompliant("MULTI_SELECT", null, ["AWS"])).toBe(false);
     expect(
@@ -158,7 +222,7 @@ describe("scoring engine", () => {
       isCompliant("MULTIPLE_CHOICE", "Not Done", ["Implemented", "Optimized"]),
     ).toBe(false);
     expect(isCompliant("MULTIPLE_CHOICE", "Optimized", "Optimized")).toBe(true);
-    expect(isCompliant("MULTIPLE_CHOICE", "Optimized", [])).toBe(false);
+    expect(isCompliant("MULTIPLE_CHOICE", "Optimized", [])).toBeNull();
     expect(isCompliant("COMBOBOX", "AWS", ["AWS", "GCP"])).toBe(true);
     expect(isCompliant("COMBOBOX", "Azure", ["AWS", "GCP"])).toBe(false);
     expect(isCompliant("COMBOBOX", "AWS", "AWS")).toBe(true);

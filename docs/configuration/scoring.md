@@ -33,6 +33,7 @@ Thresholds are configurable — e.g. if you want stricter scoring, raise the gre
 ```
 For each response:
   if N/A → excluded from score
+  if no expected answer → excluded (manual review)
   if answer matches expected → contributes full risk weight
   if answer does not match → contributes 0, generates a finding
   if unscorable (Free Text, File Upload, etc.) → excluded
@@ -41,9 +42,9 @@ Total Score = sum(weighted scores) / sum(max scores)
               (0.0 – 1.0 ratio)
 ```
 
-## Excluding N/A responses
+## N/A responses
 
-By default, questions answered "Not Applicable" are excluded from the score denominator. This behaviour is configurable — you can include N/A responses as non-compliant instead, which would lower the score.
+Questions answered "Not Applicable" are always excluded from the score denominator. They never count as non-compliant; reviewers can raise a manual finding if an N/A answer is not acceptable.
 
 ## RAG colours
 

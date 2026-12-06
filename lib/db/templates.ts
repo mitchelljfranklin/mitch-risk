@@ -206,6 +206,10 @@ function computeExpectedAnswer(
     return Prisma.DbNull;
   }
 
+  if (typeof raw === "string" && raw.trim() === "") {
+    return Prisma.DbNull;
+  }
+
   if (Array.isArray(raw)) {
     return raw.length > 0 ? raw : Prisma.DbNull;
   }

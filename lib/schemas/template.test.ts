@@ -18,6 +18,8 @@ describe("expectedAnswerErrorKey", () => {
       "choiceStringOrArray",
     );
     expect(expectedAnswerErrorKey("NUMERIC", "4")).toBe("numeric");
+    expect(expectedAnswerErrorKey("NUMERIC", "")).toBeNull();
+    expect(expectedAnswerErrorKey("RATING", "   ")).toBeNull();
     expect(expectedAnswerErrorKey("YES_NO", true)).toBe("yesNoCheckboxString");
     expect(expectedAnswerErrorKey("YES_NO", "YES")).toBeNull();
   });
@@ -114,6 +116,8 @@ describe("validateExpectedAnswer", () => {
   it("accepts a missing expected answer for any type", () => {
     expect(validateExpectedAnswer("YES_NO", null)).toBeNull();
     expect(validateExpectedAnswer("FREE_TEXT", undefined)).toBeNull();
+    expect(validateExpectedAnswer("NUMERIC", "")).toBeNull();
+    expect(validateExpectedAnswer("RATING", "   ")).toBeNull();
   });
 
   it("accepts a string for YES_NO and CHECKBOX", () => {

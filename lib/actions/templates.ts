@@ -224,7 +224,9 @@ export async function saveQuestionAction(
       expectedAnswer = selected[0];
     }
   } else if (type === "NUMERIC" || type === "RATING") {
-    expectedAnswer = Number(expectedAnswer);
+    const numericExpectedAnswer = String(expectedAnswer).trim();
+    expectedAnswer =
+      numericExpectedAnswer === "" ? "" : Number(numericExpectedAnswer);
   }
 
   let conditionalLogic: unknown = { match: "all", rules: [] };

@@ -3,7 +3,32 @@ import { prisma } from "@/lib/prisma";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
 import { getScoringSettings } from "@/lib/settings";
 import { dispatchWebhook } from "@/lib/webhooks";
-import { type RiskWeight } from "../../prisma/generated/prisma/client";
+import {
+  type Prisma,
+  type RiskWeight,
+} from "../../prisma/generated/prisma/client";
+
+export async function refreshVendorScore(
+  client: Prisma.TransactionClient,
+  vendorId: string,
+): Promise<void> {
+  const aggregate = await client.assessment.aggregate({
+    where: {
+      vendorId,
+      status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
+      score: { not: null },
+    },
+    _avg: { score: true },
+    _max: { submittedAt: true },
+  });
+  await client.vendor.update({
+    where: { id: vendorId },
+    data: {
+      overallScore: aggregate._avg.score ?? null,
+      lastAssessedAt: aggregate._max.submittedAt ?? null,
+    },
+  });
+}
 
 export async function scoreAssessment(assessmentId: string): Promise<void> {
   const assessment = await prisma.assessment.findUnique({
@@ -192,22 +217,7 @@ export async function scoreAssessment(assessmentId: string): Promise<void> {
     }
 
     if (assessment.vendorId) {
-      const aggregate = await tx.assessment.aggregate({
-        where: {
-          vendorId: assessment.vendorId,
-          status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
-          score: { not: null },
-        },
-        _avg: { score: true },
-        _max: { submittedAt: true },
-      });
-      await tx.vendor.update({
-        where: { id: assessment.vendorId },
-        data: {
-          overallScore: aggregate._avg.score ?? null,
-          lastAssessedAt: aggregate._max.submittedAt ?? null,
-        },
-      });
+      await refreshVendorScore(tx, assessment.vendorId);
     }
   });
 
