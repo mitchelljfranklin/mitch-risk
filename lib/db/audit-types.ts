@@ -23,6 +23,7 @@ export type AuditLogEntry = {
   entityType: string | null;
   entityId: string | null;
   entityName: string | null;
+  entityExists: boolean;
   meta: Prisma.JsonValue | null;
   createdAt: Date;
   user: { id: string; name: string };
@@ -86,4 +87,6 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   ENABLE_WEBHOOK: "Enabled webhook",
   DISABLE_WEBHOOK: "Disabled webhook",
   UPDATE_TRUST_CENTER: "Updated trust center",
+  DELETE_TRUST_CENTER: "Deleted trust center item",
+  MOVE_TRUST_CENTER: "Reordered trust center item",
 };

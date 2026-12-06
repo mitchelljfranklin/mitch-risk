@@ -1959,7 +1959,9 @@
         "DELETE_WEBHOOK": "삭제된 웹훅",
         "ENABLE_WEBHOOK": "활성화된 웹훅",
         "DISABLE_WEBHOOK": "비활성화된 웹훅",
-        "UPDATE_TRUST_CENTER": "업데이트된 신뢰 센터"
+        "UPDATE_TRUST_CENTER": "업데이트된 신뢰 센터",
+        "DELETE_TRUST_CENTER": "신뢰 센터 항목 삭제됨",
+        "MOVE_TRUST_CENTER": "신뢰 센터 항목 순서 변경됨"
       }
     },
     "health": {

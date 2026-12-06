@@ -12,6 +12,7 @@ import { getField } from "@/lib/utils";
 import {
   deleteFrameworkIfUnmapped,
   createFrameworkWithControls,
+  getFramework,
   getMappedControlCountForFramework,
   updateControlSharedResponsibility,
 } from "@/lib/db/frameworks";
@@ -216,6 +217,7 @@ export async function importFrameworkAction(
 export async function deleteFrameworkAction(formData: FormData) {
   const user = await requirePermission(PERMISSIONS.FRAMEWORKS_DELETE);
   const frameworkId = getField(formData, "frameworkId");
+  const framework = await getFramework(frameworkId);
 
   // Deleting a framework cascades its controls away and silently strips every
   // question→control mapping that references them, corrupting coverage and
@@ -248,6 +250,8 @@ export async function deleteFrameworkAction(formData: FormData) {
     AUDIT_ACTIONS.DELETE_FRAMEWORK,
     "Framework",
     frameworkId,
+    framework?.version ? { version: framework.version } : undefined,
+    framework?.name ?? frameworkId,
   );
   redirect("/frameworks");
 }

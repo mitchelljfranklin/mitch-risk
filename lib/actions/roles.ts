@@ -224,7 +224,14 @@ export async function deleteRoleAction(formData: FormData): Promise<void> {
 
   try {
     await deleteRole(roleId);
-    await logAudit(actor.id, AUDIT_ACTIONS.DELETE_ROLE, "Role", roleId);
+    await logAudit(
+      actor.id,
+      AUDIT_ACTIONS.DELETE_ROLE,
+      "Role",
+      roleId,
+      undefined,
+      role.name,
+    );
     revalidatePath("/admin/roles");
   } catch (error: unknown) {
     console.error(

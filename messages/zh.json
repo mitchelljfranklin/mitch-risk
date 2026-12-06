@@ -1959,7 +1959,9 @@
         "DELETE_WEBHOOK": "已删除网络钩子",
         "ENABLE_WEBHOOK": "启用网络钩子",
         "DISABLE_WEBHOOK": "禁用网络钩子",
-        "UPDATE_TRUST_CENTER": "更新的信任中心"
+        "UPDATE_TRUST_CENTER": "更新的信任中心",
+        "DELETE_TRUST_CENTER": "已删除信任中心项目",
+        "MOVE_TRUST_CENTER": "已重新排序信任中心项目"
       }
     },
     "health": {

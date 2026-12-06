@@ -1959,7 +1959,9 @@
         "DELETE_WEBHOOK": "वेबहुक हटा दिया गया",
         "ENABLE_WEBHOOK": "सक्षम वेबहुक",
         "DISABLE_WEBHOOK": "अक्षम वेबहुक",
-        "UPDATE_TRUST_CENTER": "अद्यतन विश्वास केंद्र"
+        "UPDATE_TRUST_CENTER": "अद्यतन विश्वास केंद्र",
+        "DELETE_TRUST_CENTER": "ट्रस्ट सेंटर आइटम हटाया गया",
+        "MOVE_TRUST_CENTER": "ट्रस्ट सेंटर आइटम का क्रम बदला गया"
       }
     },
     "health": {

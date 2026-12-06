@@ -36,19 +36,19 @@ model User {
 
   reviewedAssessments Assessment[] @relation("AssessmentReviewer")
 
-  ownedVendors        Vendor[]     @relation("VendorOwner")
+  ownedVendors Vendor[] @relation("VendorOwner")
 
-  reviews              AnswerReview[] @relation("UserReviews")
+  reviews AnswerReview[] @relation("UserReviews")
 
-  resolvedFindings     Finding[]      @relation("FindingResolvedBy")
+  resolvedFindings Finding[] @relation("FindingResolvedBy")
 
-  auditLogs            AuditLog[]
+  auditLogs AuditLog[]
 
-  ssoIdentities        SsoIdentity[]
+  ssoIdentities SsoIdentity[]
 
-  apiKeys              ApiKey[]
+  apiKeys ApiKey[]
 
-  passwordResetTokens  PasswordResetToken[]
+  passwordResetTokens PasswordResetToken[]
 
   sentNotificationLogs NotificationLog[] @relation("EmailSentBy")
 
@@ -84,17 +84,17 @@ model Framework {
 }
 
 model Control {
-  id                      String    @id @default(cuid())
-  frameworkId             String
-  framework               Framework @relation(fields: [frameworkId], references: [id], onDelete: Cascade)
-  domain                  String
-  code                    String
-  title                   String
-  guidance                String
-  order                   Int       @default(0)
-  isSharedResponsibility  Boolean   @default(false)
-  createdAt               DateTime  @default(now())
-  updatedAt               DateTime  @updatedAt
+  id                     String    @id @default(cuid())
+  frameworkId            String
+  framework              Framework @relation(fields: [frameworkId], references: [id], onDelete: Cascade)
+  domain                 String
+  code                   String
+  title                  String
+  guidance               String
+  order                  Int       @default(0)
+  isSharedResponsibility Boolean   @default(false)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
   questionControls QuestionControl[]
 
@@ -226,29 +226,29 @@ enum Recurrence {
 }
 
 model Vendor {
-  id                  String           @id @default(cuid())
-  name                String
-  externalId          String?          @unique
-  contactName         String?
-  contactEmail        String
-  tier                VendorTier?
-  website             String?
-  notes               String?
-  serviceDescription  String?
-  dataSensitivity     DataSensitivity?
-  contractValue       ContractValue?
-  geographicRisk      GeographicRisk?
-  tags                String[]       @default([])
-  contractRenewalDate DateTime?
-  ownerId             String?
-  owner               User?            @relation("VendorOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  overallScore        Float?
-  lastAssessedAt      DateTime?
-  assessments         Assessment[]
-  certifications      VendorCertification[]
+  id                    String                         @id @default(cuid())
+  name                  String
+  externalId            String?                        @unique
+  contactName           String?
+  contactEmail          String
+  tier                  VendorTier?
+  website               String?
+  notes                 String?
+  serviceDescription    String?
+  dataSensitivity       DataSensitivity?
+  contractValue         ContractValue?
+  geographicRisk        GeographicRisk?
+  tags                  String[]                       @default([])
+  contractRenewalDate   DateTime?
+  ownerId               String?
+  owner                 User?                          @relation("VendorOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  overallScore          Float?
+  lastAssessedAt        DateTime?
+  assessments           Assessment[]
+  certifications        VendorCertification[]
   responsibilityActions CustomerResponsibilityAction[]
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
+  createdAt             DateTime                       @default(now())
+  updatedAt             DateTime                       @updatedAt
 
   @@index([ownerId])
   @@map("vendors")
@@ -274,21 +274,21 @@ model VendorCertification {
 }
 
 model CustomerResponsibilityAction {
-  id                String                         @id @default(cuid())
-  vendorId          String
-  vendor            Vendor                         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  certificationId   String?
-  certification     VendorCertification?           @relation(fields: [certificationId], references: [id], onDelete: SetNull)
-  controlCode       String
-  frameworkName     String
-  controlTitle      String
-  status            CustomerResponsibilityStatus   @default(PENDING)
-  assignedToId      String?
-  assignedTo        User?                          @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
-  notes             String?
-  completedAt       DateTime?
-  createdAt         DateTime                       @default(now())
-  updatedAt         DateTime                       @updatedAt
+  id              String                       @id @default(cuid())
+  vendorId        String
+  vendor          Vendor                       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  certificationId String?
+  certification   VendorCertification?         @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+  controlCode     String
+  frameworkName   String
+  controlTitle    String
+  status          CustomerResponsibilityStatus @default(PENDING)
+  assignedToId    String?
+  assignedTo      User?                        @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  notes           String?
+  completedAt     DateTime?
+  createdAt       DateTime                     @default(now())
+  updatedAt       DateTime                     @updatedAt
 
   @@unique([vendorId, certificationId, controlCode])
   @@index([vendorId])
@@ -298,34 +298,34 @@ model CustomerResponsibilityAction {
 }
 
 model Assessment {
-  id             String               @id @default(cuid())
-  vendorId       String
-  vendor         Vendor               @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  templateId     String?
-  template       Template?            @relation(fields: [templateId], references: [id])
-  reviewerId     String?
-  reviewer       User?                @relation("AssessmentReviewer", fields: [reviewerId], references: [id])
-  title          String
-  status         AssessmentStatus     @default(DRAFT)
-  dueDate        DateTime?
-  accessToken    String?              @unique
-  tokenHash      String?              @unique
-  tokenExpiresAt DateTime?
+  id                 String               @id @default(cuid())
+  vendorId           String
+  vendor             Vendor               @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  templateId         String?
+  template           Template?            @relation(fields: [templateId], references: [id])
+  reviewerId         String?
+  reviewer           User?                @relation("AssessmentReviewer", fields: [reviewerId], references: [id])
+  title              String
+  status             AssessmentStatus     @default(DRAFT)
+  dueDate            DateTime?
+  accessToken        String?              @unique
+  tokenHash          String?              @unique
+  tokenExpiresAt     DateTime?
   portalPasswordHash String?
-  portalRecipients String[]
-  sentAt         DateTime?
-  submittedAt    DateTime?
-  recurrence     Recurrence           @default(NONE)
-  nextRunAt      DateTime?
-  score          Float?
-  questions      AssessmentQuestion[]
-  responses      Response[]
-  evidence       Evidence[]
-  findings       Finding[]
-  comments       Comment[]
-  notificationLogs NotificationLog[]
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
+  portalRecipients   String[]
+  sentAt             DateTime?
+  submittedAt        DateTime?
+  recurrence         Recurrence           @default(NONE)
+  nextRunAt          DateTime?
+  score              Float?
+  questions          AssessmentQuestion[]
+  responses          Response[]
+  evidence           Evidence[]
+  findings           Finding[]
+  comments           Comment[]
+  notificationLogs   NotificationLog[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
 
   @@index([vendorId])
   @@index([vendorId, status])
@@ -373,9 +373,9 @@ model Response {
   answeredAt           DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
-  findings             Finding[]
+  findings Finding[]
 
-  review               AnswerReview?
+  review AnswerReview?
 
   @@index([assessmentId])
   @@index([assessmentId, isCompliant])
@@ -436,19 +436,19 @@ model Finding {
 }
 
 model Comment {
-  id                   String               @id @default(cuid())
+  id                   String              @id @default(cuid())
   assessmentId         String
-  assessment           Assessment           @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  assessment           Assessment          @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
   assessmentQuestionId String?
-  assessmentQuestion   AssessmentQuestion?  @relation(fields: [assessmentQuestionId], references: [id], onDelete: SetNull)
+  assessmentQuestion   AssessmentQuestion? @relation(fields: [assessmentQuestionId], references: [id], onDelete: SetNull)
   parentId             String?
-  parent               Comment?             @relation("CommentReplies", fields: [parentId], references: [id])
-  replies              Comment[]            @relation("CommentReplies")
+  parent               Comment?            @relation("CommentReplies", fields: [parentId], references: [id])
+  replies              Comment[]           @relation("CommentReplies")
   authorType           String
   authorName           String
   body                 String
-  visibility           String               @default("INTERNAL")
-  createdAt            DateTime             @default(now())
+  visibility           String              @default("INTERNAL")
+  createdAt            DateTime            @default(now())
 
   @@index([assessmentId])
   @@index([assessmentId, assessmentQuestionId])
@@ -457,14 +457,14 @@ model Comment {
 }
 
 model AnswerReview {
-  id         String         @id @default(cuid())
-  responseId String         @unique
-  response   Response       @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  id         String   @id @default(cuid())
+  responseId String   @unique
+  response   Response @relation(fields: [responseId], references: [id], onDelete: Cascade)
   reviewerId String?
-  reviewer   User?          @relation("UserReviews", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewer   User?    @relation("UserReviews", fields: [reviewerId], references: [id], onDelete: SetNull)
   decision   String
   note       String?
-  createdAt  DateTime       @default(now())
+  createdAt  DateTime @default(now())
 
   @@map("answer_reviews")
 }
@@ -495,6 +495,7 @@ model AuditLog {
   action     String
   entityType String?
   entityId   String?
+  entityName String?
   meta       Json?
   createdAt  DateTime @default(now())
 
@@ -517,21 +518,21 @@ model SsoIdentity {
 }
 
 model ApiKey {
-  id             String    @id @default(cuid())
-  name           String
-  keyHash        String    @unique
-  keyPrefix      String    @default("")
-  prefix         String
-  createdBy      String?
-  creator        User?     @relation(fields: [createdBy], references: [id], onDelete: SetNull)
-  disabled       Boolean   @default(false)
-  expiresAt      DateTime?
-  lastUsedAt     DateTime?
-  requestCount   Int       @default(0)
-  allowedIps     String    @default("")
+  id              String    @id @default(cuid())
+  name            String
+  keyHash         String    @unique
+  keyPrefix       String    @default("")
+  prefix          String
+  createdBy       String?
+  creator         User?     @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  disabled        Boolean   @default(false)
+  expiresAt       DateTime?
+  lastUsedAt      DateTime?
+  requestCount    Int       @default(0)
+  allowedIps      String    @default("")
   rateLimitPerMin Int?
-  permissions    String[]  @default([])
-  createdAt      DateTime  @default(now())
+  permissions     String[]  @default([])
+  createdAt       DateTime  @default(now())
 
   @@index([keyPrefix])
   @@map("api_keys")
@@ -590,15 +591,15 @@ enum WebhookEvent {
 }
 
 model WebhookEndpoint {
-  id        String         @id @default(cuid())
-  name      String         @default("")
+  id        String          @id @default(cuid())
+  name      String          @default("")
   url       String
   secret    String
-  enabled   Boolean        @default(true)
+  enabled   Boolean         @default(true)
   events    WebhookEvent[]
   platform  WebhookPlatform @default(GENERIC)
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
   @@map("webhook_endpoints")
 }
@@ -667,13 +668,13 @@ model TrustCenterSubprocessor {
 }
 
 model TrustCenterSection {
-  id         String   @id @default(cuid())
-  title      String
-  body       String   @default("")
-  sortOrder  Int      @default(0)
-  published  Boolean  @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id        String   @id @default(cuid())
+  title     String
+  body      String   @default("")
+  sortOrder Int      @default(0)
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([published, sortOrder])
   @@map("trust_center_sections")

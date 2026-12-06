@@ -13,6 +13,7 @@ import {
   createVendor,
   deleteVendor,
   exportAllVendors,
+  getVendorName,
   updateVendor,
 } from "@/lib/db/vendors";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
@@ -141,9 +142,17 @@ export async function updateVendorAction(
 export async function deleteVendorAction(formData: FormData) {
   await requirePermission(PERMISSIONS.VENDORS_DELETE);
   const vendorId = getField(formData, "vendorId");
+  const vendor = await getVendorName(vendorId);
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.DELETE_VENDOR, "Vendor", vendorId);
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.DELETE_VENDOR,
+      "Vendor",
+      vendorId,
+      undefined,
+      vendor?.name ?? vendorId,
+    );
   }
   await deleteVendor(vendorId);
   redirect("/vendors");

@@ -98,6 +98,7 @@ export async function updateTemplateAction(formData: FormData) {
 export async function deleteTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_DELETE);
   const templateId = getField(formData, "templateId");
+  const template = await getTemplateStatus(templateId);
   await deleteTemplate(templateId);
   const user = await getCurrentUser();
   if (user) {
@@ -106,6 +107,8 @@ export async function deleteTemplateAction(formData: FormData) {
       AUDIT_ACTIONS.DELETE_TEMPLATE,
       "Template",
       templateId,
+      undefined,
+      template?.name ?? templateId,
     );
   }
   redirect("/templates");

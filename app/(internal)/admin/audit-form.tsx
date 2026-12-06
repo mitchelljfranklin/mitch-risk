@@ -40,8 +40,6 @@ function entityLink(entityType: string, entityId: string): string | null {
       return `/admin/users`;
     case "Role":
       return `/admin/roles`;
-    case "VendorCertification":
-      return `/vendors/${entityId}`;
     case "ApiKey":
       return `/admin/api`;
     case "Webhook":
@@ -90,10 +88,13 @@ function formatMeta(
   if (typeof record.newRole === "string") {
     parts.push(record.newRole);
   }
+  if (typeof record.version === "string" && record.version) {
+    parts.push(`v${record.version}`);
+  }
   if (typeof record.message === "string" && record.message) {
     parts.push(record.message);
   }
-  return parts.join(" · ") || JSON.stringify(record);
+  return parts.join(" · ");
 }
 
 type AuditFormProps = {
@@ -125,6 +126,8 @@ const ACTION_VARIANT: Record<
   ENABLE_WEBHOOK: "default",
   DISABLE_WEBHOOK: "outline",
   UPDATE_TRUST_CENTER: "secondary",
+  DELETE_TRUST_CENTER: "destructive",
+  MOVE_TRUST_CENTER: "outline",
   UPDATE_SETTINGS: "outline",
 };
 
@@ -306,10 +309,16 @@ export function AuditForm({
               <TableBody>
                 {entries.map((log) => {
                   const entityHref =
-                    log.entityId && log.entityType
+                    log.entityExists && log.entityId && log.entityType
                       ? entityLink(log.entityType, log.entityId)
                       : null;
                   const entityLabel = log.entityName ?? translations("deleted");
+                  const metaText = log.meta
+                    ? formatMeta(
+                        log.meta,
+                        translations("clarificationRequested"),
+                      )
+                    : "";
 
                   return (
                     <TableRow key={log.id}>
@@ -349,12 +358,9 @@ export function AuditForm({
                           ) : (
                             <span>{log.entityType ?? "—"}</span>
                           )}
-                          {log.meta ? (
+                          {metaText ? (
                             <span className="text-muted-foreground/60">
-                              {formatMeta(
-                                log.meta,
-                                translations("clarificationRequested"),
-                              )}
+                              {metaText}
                             </span>
                           ) : null}
                         </div>

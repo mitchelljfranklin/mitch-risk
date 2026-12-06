@@ -1959,7 +1959,9 @@
         "DELETE_WEBHOOK": "تم حذف الرد التلقائي على الويب",
         "ENABLE_WEBHOOK": "تم تفعيل الرد التلقائي على الويب",
         "DISABLE_WEBHOOK": "تم تعطيل الرد التلقائي على الويب",
-        "UPDATE_TRUST_CENTER": "تحديث مركز الثقة"
+        "UPDATE_TRUST_CENTER": "تحديث مركز الثقة",
+        "DELETE_TRUST_CENTER": "تم حذف عنصر مركز الثقة",
+        "MOVE_TRUST_CENTER": "تمت إعادة ترتيب عنصر مركز الثقة"
       }
     },
     "health": {

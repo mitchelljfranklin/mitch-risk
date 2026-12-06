@@ -1959,7 +1959,9 @@
         "DELETE_WEBHOOK": "削除された Webhook",
         "ENABLE_WEBHOOK": "有効な Webhook",
         "DISABLE_WEBHOOK": "無効化された Webhook",
-        "UPDATE_TRUST_CENTER": "トラストセンターを更新しました"
+        "UPDATE_TRUST_CENTER": "トラストセンターを更新しました",
+        "DELETE_TRUST_CENTER": "トラストセンター項目を削除しました",
+        "MOVE_TRUST_CENTER": "トラストセンター項目を並べ替えました"
       }
     },
     "health": {

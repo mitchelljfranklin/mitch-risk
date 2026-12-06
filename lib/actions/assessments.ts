@@ -17,6 +17,7 @@ import {
   deleteAssessment,
   extendAssessmentToken,
   getAssessmentForEmail,
+  getAssessmentTitle,
   regenerateAssessmentToken,
   revokeAssessmentToken,
   sendAssessment,
@@ -246,6 +247,7 @@ export async function regenerateAssessmentAction(formData: FormData) {
 export async function deleteAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_DELETE);
   const assessmentId = getField(formData, "assessmentId");
+  const assessment = await getAssessmentTitle(assessmentId);
   // Record the audit entry before the delete so a crash mid-operation can't
   // erase the assessment without leaving a trace of who removed it.
   const user = await getCurrentUser();
@@ -255,6 +257,8 @@ export async function deleteAssessmentAction(formData: FormData) {
       AUDIT_ACTIONS.DELETE_ASSESSMENT,
       "Assessment",
       assessmentId,
+      undefined,
+      assessment?.title ?? assessmentId,
     );
   }
   await deleteAssessment(assessmentId);

@@ -5,6 +5,7 @@ import { AUDIT_ACTION_LABELS } from "@/lib/db/audit-types";
 import { prisma } from "@/lib/prisma";
 
 const VENDOR_NAME = "Audit Resolver Test Vendor";
+const SNAPSHOT_VENDOR_NAME = "Audit Snapshot Test Vendor";
 const ASSESSMENT_TITLE = "Audit Resolver Test assessment";
 const TEST_USER_EMAIL = "[EMAIL]";
 const UNKNOWN_TYPE_ACTION = "SOMETHING_ELSE";
@@ -27,6 +28,7 @@ async function cleanup() {
     },
   });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME } });
+  await prisma.vendor.deleteMany({ where: { name: SNAPSHOT_VENDOR_NAME } });
   await prisma.user.deleteMany({
     where: { email: { equals: TEST_USER_EMAIL, mode: "insensitive" } },
   });
@@ -234,6 +236,7 @@ describe("audit entity name resolution (integration)", () => {
     // Handled type but no row: the name stays null and the audit table
     // renders "Deleted" as its fallback label.
     expect(deletedEntry?.entityName).toBeNull();
+    expect(deletedEntry?.entityExists).toBe(false);
 
     const unknownResult = await listAuditLogs({
       action: UNKNOWN_TYPE_ACTION,
@@ -243,6 +246,48 @@ describe("audit entity name resolution (integration)", () => {
       (candidate) => candidate.entityId === "kind-1",
     );
     expect(unknownEntry?.entityName).toBe("Brand New Kind");
+  });
+
+  it("keeps the entity name snapshot after the entity is deleted", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: SNAPSHOT_VENDOR_NAME,
+        contactEmail: "audit-snapshot@example.test",
+      },
+    });
+    await logForTest(AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendor.id);
+    await prisma.vendor.delete({ where: { id: vendor.id } });
+
+    const result = await listAuditLogs({
+      action: AUDIT_ACTIONS.UPDATE_VENDOR,
+      pageSize: 50,
+    });
+    const entry = result.entries.find(
+      (candidate) => candidate.entityId === vendor.id,
+    );
+    expect(entry?.entityName).toBe(SNAPSHOT_VENDOR_NAME);
+    expect(entry?.entityExists).toBe(false);
+  });
+
+  it("uses a legacy meta name when the entity row is already gone", async () => {
+    if (!testUserId) throw new Error("test user not created");
+    await logAudit(
+      testUserId,
+      AUDIT_ACTIONS.UPDATE_VENDOR,
+      "Vendor",
+      "legacy-deleted-vendor",
+      { name: "Legacy Vendor Name" },
+    );
+
+    const result = await listAuditLogs({
+      action: AUDIT_ACTIONS.UPDATE_VENDOR,
+      pageSize: 50,
+    });
+    const entry = result.entries.find(
+      (candidate) => candidate.entityId === "legacy-deleted-vendor",
+    );
+    expect(entry?.entityName).toBe("Legacy Vendor Name");
+    expect(entry?.entityExists).toBe(false);
   });
 });
 

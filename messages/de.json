@@ -1959,7 +1959,9 @@
         "DELETE_WEBHOOK": "Webhook gelöscht",
         "ENABLE_WEBHOOK": "Aktivierter Webhook",
         "DISABLE_WEBHOOK": "Webhook deaktiviert",
-        "UPDATE_TRUST_CENTER": "Aktualisiertes Trustcenter"
+        "UPDATE_TRUST_CENTER": "Aktualisiertes Trustcenter",
+        "DELETE_TRUST_CENTER": "Trust-Center-Element gelöscht",
+        "MOVE_TRUST_CENTER": "Trust-Center-Element neu angeordnet"
       }
     },
     "health": {

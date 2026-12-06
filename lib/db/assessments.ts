@@ -188,6 +188,13 @@ export function getAssessment(id: string) {
   });
 }
 
+export function getAssessmentTitle(id: string) {
+  return prisma.assessment.findUnique({
+    where: { id },
+    select: { title: true },
+  });
+}
+
 export function createAssessment(vendorId: string, input: AssessmentInput) {
   return prisma.assessment.create({
     data: {

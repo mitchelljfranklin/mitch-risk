@@ -154,6 +154,13 @@ export function getVendor(id: string) {
   });
 }
 
+export function getVendorName(id: string) {
+  return prisma.vendor.findUnique({
+    where: { id },
+    select: { name: true },
+  });
+}
+
 export function getVendorByExternalId(externalId: string) {
   return prisma.vendor.findUnique({
     where: { externalId },

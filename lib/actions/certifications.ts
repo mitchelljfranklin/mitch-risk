@@ -164,6 +164,8 @@ export async function deleteCertificationAction(formData: FormData) {
       AUDIT_ACTIONS.DELETE_CERTIFICATION,
       "VendorCertification",
       certificationId,
+      undefined,
+      existing.name,
     );
   }
   revalidatePath(`/vendors/${existing.vendorId}`);

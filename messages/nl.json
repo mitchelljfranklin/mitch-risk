@@ -1959,7 +1959,9 @@
         "DELETE_WEBHOOK": "Webhook verwijderd",
         "ENABLE_WEBHOOK": "Webhook ingeschakeld",
         "DISABLE_WEBHOOK": "Uitgeschakelde webhook",
-        "UPDATE_TRUST_CENTER": "Bijgewerkt vertrouwenscentrum"
+        "UPDATE_TRUST_CENTER": "Bijgewerkt vertrouwenscentrum",
+        "DELETE_TRUST_CENTER": "Trustcentrum-item verwijderd",
+        "MOVE_TRUST_CENTER": "Trustcentrum-item herschikt"
       }
     },
     "health": {

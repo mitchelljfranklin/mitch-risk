@@ -645,11 +645,18 @@ export async function deleteApiKeyAction(formData: FormData): Promise<void> {
   const { logAudit } = await import("@/lib/db/audit");
 
   const keyId = formData.get("keyId") as string;
-  await db.apiKey.delete({ where: { id: keyId } });
+  const deleted = await db.apiKey.delete({ where: { id: keyId } });
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.API_KEY_DELETED, "ApiKey", keyId);
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.API_KEY_DELETED,
+      "ApiKey",
+      keyId,
+      undefined,
+      deleted.name || keyId,
+    );
   }
 
   revalidatePath("/admin/api");
@@ -1211,7 +1218,7 @@ export async function createWebhookAction(
 
   const secret = randomBytes(32).toString("hex");
 
-  await createWebhookEndpoint({
+  const created = await createWebhookEndpoint({
     url,
     name,
     secret,
@@ -1220,7 +1227,14 @@ export async function createWebhookAction(
   });
 
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.CREATE_WEBHOOK, "Webhook", url);
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.CREATE_WEBHOOK,
+      "Webhook",
+      created.id,
+      undefined,
+      created.name || created.url,
+    );
   }
 
   return { ok: true, message: translations("success") };
@@ -1235,10 +1249,17 @@ export async function deleteWebhookAction(formData: FormData) {
 
   if (!webhookId) return;
 
-  await deleteWebhookEndpoint(webhookId);
+  const deleted = await deleteWebhookEndpoint(webhookId);
 
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.DELETE_WEBHOOK, "Webhook", webhookId);
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.DELETE_WEBHOOK,
+      "Webhook",
+      webhookId,
+      undefined,
+      deleted.name || deleted.url,
+    );
   }
 
   revalidatePath("/admin/webhooks");
