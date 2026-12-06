@@ -31,7 +31,7 @@ export async function authenticate(
       email: formData.get("email"),
       password: formData.get("password"),
       breakGlassToken: formData.get("breakGlassToken") ?? "",
-      redirectTo: "/dashboard",
+      redirectTo: "/",
     });
     return undefined;
   } catch (error) {

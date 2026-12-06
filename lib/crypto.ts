@@ -58,3 +58,9 @@ export function decryptSecret(payload: string): string {
 export function hashWithSecret(value: string): string {
   return createHmac("sha256", env.AUTH_SECRET).update(value).digest("hex");
 }
+
+export function isEncryptedPayload(value: string): boolean {
+  return /^[A-Za-z0-9+/]+={0,2}:[A-Za-z0-9+/]+={0,2}:[A-Za-z0-9+/]+={0,2}$/.test(
+    value,
+  );
+}

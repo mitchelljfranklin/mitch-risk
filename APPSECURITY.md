@@ -209,7 +209,7 @@ All REST v1 endpoints go through `runApiHandler()` (`lib/api-response.ts`):
 Vendors access questionnaires via opaque, expiring tokens — no login or account creation required.
 
 1. **Token generation:** `crypto.randomBytes(32)` → base64url — **256 bits of entropy**
-2. **Token storage:** Both `accessToken` (plaintext, for URL construction) and `tokenHash` (SHA-256, for DB lookups) are stored. Tokens are **not** bcrypt-hashed (deliberate design choice: SHA-256 is faster for indexed lookups on the hot path, and tokens are not user-chosen secrets)
+2. **Token storage:** `tokenHash` (SHA-256, for DB lookups) is the lookup key; `accessToken` is retained only so staff can re-copy the portal link and is **AES-256-GCM encrypted at rest** with `APP_ENCRYPTION_KEY`. Tokens are **not** bcrypt-hashed (deliberate design choice: SHA-256 is faster for indexed lookups on the hot path, and tokens are not user-chosen secrets)
 3. **Token expiry:** Default 30 days, configurable via `tokenValidityDays` setting
 4. **Token revocation:** Sets both `accessToken` and `tokenHash` to null. Immediately blocks access
 5. **Token regeneration:** Generates new token + hash, invalidates old. Extended expiry keeps the same token
@@ -249,13 +249,13 @@ SENT → IN_PROGRESS (first save) → SUBMITTED (vendor submits)
 **Strengths:**
 - 256-bit token entropy — brute-force infeasible
 - SHA-256 hashed in DB (not plaintext-only)
-- Immediate revocation (nullifies both plaintext and hash)
+- Immediate revocation (nullifies both the encrypted token and the hash)
 - Portal password gate with bcrypt + rate limiting
 - Read-only enforcement after submission
 - Cookie attributes: httpOnly, secure, sameSite=lax, path-scoped
 
 **Considerations:**
-- `accessToken` is stored in plaintext alongside `tokenHash` for URL construction and email templates. The plaintext column is a single-point exfiltration risk if the DB is compromised. Token lookups (`getAssessmentByToken`, `getAssessmentForToken`) use `tokenHash` only, reducing the attack surface compared to plaintext comparisons
+- `accessToken` is encrypted at rest (AES-256-GCM) and decrypted only server-side when building a portal URL or email. A DB copy yields ciphertext, not usable links; token lookups (`getAssessmentByToken`, `getAssessmentForToken`) use `tokenHash` only. Legacy plaintext values are encrypted on boot
 - The `portal-auth` cookie value is the token itself (used for comparison). While httpOnly protects from XSS, the token still appears in the cookie store
 
 ---
@@ -717,7 +717,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | API keys | `ApiKey.keyHash` (DB) | bcryptjs 12 rounds |
 | SMTP password | DB Settings | AES-256-GCM encrypted |
 | SSO client secrets | DB Settings | AES-256-GCM encrypted |
-| Portal tokens | `Assessment.tokenHash` (DB) | SHA-256 hashed |
+| Portal tokens | `Assessment.accessToken` (encrypted) + `tokenHash` (DB) | AES-256-GCM at rest; SHA-256 for lookup |
 | Password reset tokens | DB | bcrypt hashed (secret), random id indexed |
 | Break-glass tokens | DB Settings | bcryptjs 12 rounds |
 | Vendor data | DB | Unencrypted (standard DB access controls) |
@@ -810,7 +810,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-14 | 2026-07 | 2026-07 | Internal review | Notification counts ignored `userId` | API returned org-wide counts when a user was named | Fixed | Counts are explicitly org-wide |
 | M-15 | 2026-07 | 2026-07 | Internal review | `computeTotalScore` returned `0` for all-N/A assessments | Callers could not distinguish "nothing to score" from 0% | Fixed | Returns `null` when the denominator is zero |
 | M-16 | 2026-07 | 2026-07 | Internal review | Portal password used bcrypt at 10 rounds | Slightly weaker brute-force resistance | Fixed | Raised to 12 rounds; existing hashes still verify |
-| M-17 | 2026-07 | 2026-07 | Internal review | Plaintext `accessToken` stored beside `tokenHash` | DB compromise exposed usable portal tokens | Fixed | Token lookups use the hash only |
+| M-17 | 2026-07 | 2026-07 | Internal review | Plaintext `accessToken` stored beside `tokenHash` | DB compromise exposed usable portal tokens | Fixed | Lookups use `tokenHash`; `accessToken` is now AES-256-GCM encrypted at rest (legacy values encrypted on boot) |
 | M-18 | 2026-07 | 2026-07 | Internal review | `createRoleAction` re-threw non-P2002 Prisma errors | Internal schema details leaked to clients | Fixed | Generic error message |
 | M-19 | 2026-07 | 2026-07 | Internal review | Documentation described a sliding-window limiter that was actually fixed-window | Documentation mismatch | Fixed | Documentation updated to fixed-window |
 | M-20 | 2026-07 | 2026-07 | Internal review | `submitAssessment` still looked up the plaintext token | DB compromise exposed usable tokens | Fixed | Lookup uses `tokenHash` |

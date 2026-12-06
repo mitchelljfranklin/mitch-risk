@@ -2000,7 +2000,7 @@
   },
   "NotFound": {
     "description": "您要查找的页面不存在或已被移动。",
-    "backToDashboard": "返回仪表板"
+    "backToHome": "返回首页"
   },
   "BulkSend": {
     "metaTitle": "批量发送",
@@ -2275,6 +2275,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "无访问权限",
+      "description": "您的账户无权查看工作区页面。请联系管理员申请访问权限。"
+    },
     "workspace": {
       "dashboard": "仪表板",
       "vendors": "供应商",
@@ -2337,7 +2341,7 @@
     },
     "breadcrumbs": {
       "label": "面包屑",
-      "dashboard": "仪表板"
+      "home": "首页"
     },
     "commandPalette": {
       "label": "命令面板",

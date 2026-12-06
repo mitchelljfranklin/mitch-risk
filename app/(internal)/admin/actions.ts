@@ -49,6 +49,8 @@ import {
   validateWebhookTargetWithDns,
 } from "@/lib/webhooks";
 import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
+import { decryptAccessToken } from "@/lib/tokens";
 import {
   isDangerousUploadMime,
   validateMagicBytes,
@@ -493,7 +495,9 @@ export async function saveAppearanceSettings(
       };
     }
 
-    const fileName = `logo-${randomBytes(8).toString("hex")}.${ext}`;
+    const fileName = toManagedStorageKey(
+      `logo-${randomBytes(8).toString("hex")}.${ext}`,
+    );
     await storage.save(fileName, buffer);
     logoKey = fileName;
   }
@@ -1062,10 +1066,11 @@ export async function retryEmailSendAction(
     });
 
     if (assessment) {
+      const portalToken = decryptAccessToken(assessment.accessToken);
       tokens.vendorName = assessment.vendor.name;
       tokens.assessmentTitle = assessment.title;
-      tokens.portalUrl = assessment.accessToken
-        ? `${env.APP_URL}/portal/${assessment.accessToken}`
+      tokens.portalUrl = portalToken
+        ? `${env.APP_URL}/portal/${portalToken}`
         : env.APP_URL;
       tokens.dueDate = assessment.dueDate
         ? assessment.dueDate.toISOString().slice(0, 10)

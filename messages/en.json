@@ -2000,7 +2000,7 @@
   },
   "NotFound": {
     "description": "The page you are looking for does not exist or has been moved.",
-    "backToDashboard": "Back to dashboard"
+    "backToHome": "Back to home"
   },
   "BulkSend": {
     "metaTitle": "Bulk send",
@@ -2275,6 +2275,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "No access",
+      "description": "Your account does not have permission to view any workspace pages. Contact an administrator to request access."
+    },
     "workspace": {
       "dashboard": "Dashboard",
       "vendors": "Vendors",
@@ -2337,7 +2341,7 @@
     },
     "breadcrumbs": {
       "label": "Breadcrumb",
-      "dashboard": "Dashboard"
+      "home": "Home"
     },
     "commandPalette": {
       "label": "Command palette",

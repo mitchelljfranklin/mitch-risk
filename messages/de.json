@@ -2000,7 +2000,7 @@
   },
   "NotFound": {
     "description": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
-    "backToDashboard": "Zurück zum Dashboard"
+    "backToHome": "Zurück zur Startseite"
   },
   "BulkSend": {
     "metaTitle": "Massenversand",
@@ -2275,6 +2275,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "Kein Zugriff",
+      "description": "Ihr Konto hat keine Berechtigung, Arbeitsbereichsseiten anzuzeigen. Wenden Sie sich an einen Administrator, um Zugriff anzufordern."
+    },
     "workspace": {
       "dashboard": "Armaturenbrett",
       "vendors": "Anbieter",
@@ -2337,7 +2341,7 @@
     },
     "breadcrumbs": {
       "label": "Semmelbrösel",
-      "dashboard": "Armaturenbrett"
+      "home": "Startseite"
     },
     "commandPalette": {
       "label": "Befehlspalette",

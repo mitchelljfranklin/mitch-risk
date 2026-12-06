@@ -2000,7 +2000,7 @@
   },
   "NotFound": {
     "description": "De pagina die u zoekt bestaat niet of is verplaatst.",
-    "backToDashboard": "Terug naar dashboard"
+    "backToHome": "Terug naar home"
   },
   "BulkSend": {
     "metaTitle": "Bulkverzending",
@@ -2275,6 +2275,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "Geen toegang",
+      "description": "Je account heeft geen toestemming om werkruimtepagina's te bekijken. Neem contact op met een beheerder om toegang aan te vragen."
+    },
     "workspace": {
       "dashboard": "Dashboard",
       "vendors": "Leveranciers",
@@ -2337,7 +2341,7 @@
     },
     "breadcrumbs": {
       "label": "Broodkruimel",
-      "dashboard": "Dashboard"
+      "home": "Home"
     },
     "commandPalette": {
       "label": "Commandopalet",

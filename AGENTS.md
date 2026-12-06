@@ -272,9 +272,12 @@ UI hiding is cosmetic; the server guard is the real control — **both are alway
   deletes the old file. The cron orphan sweep is the backstop, not the primary cleanup. **Every
   storage writer must be registered in the sweep's referenced-key set** in
   `lib/cron/run-jobs.ts` (evidence, attachments, brand logo, trust-center badge image,
-  subprocessor logo) — a new key format not registered there is deleted within the hour. Deleting
-  a user preserves audit/review history via nullable `SetNull` relations (shown as "Deleted
-  user") — never cascade-delete audit trails.
+  subprocessor logo) **and must write under the managed `mitch-risk/` prefix via
+  `lib/storage/keys.ts`** — the sweep lists only that prefix, so an unrelated object in a
+  shared bucket/container is never listed or removed. Legacy unprefixed keys stay readable but
+  are outside routine sweeping; remove any orphaned legacy files manually after upgrading.
+  Deleting a user preserves audit/review history via nullable `SetNull` relations (shown as
+  "Deleted user") — never cascade-delete audit trails.
 - **Never expose evidence files via public URLs** — only through the authenticated route.
 - **Keep the OpenAPI spec current.** When an endpoint is added/changed/removed, update
   `lib/openapi.json` (canonical) **and** `docs/public/openapi.json` in the same change. The spec

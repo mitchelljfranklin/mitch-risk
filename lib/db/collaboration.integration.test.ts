@@ -113,14 +113,7 @@ describe("collaboration finalize and reopen (integration)", () => {
       dueDate: "",
       reviewerId: "",
     });
-    await sendAssessment(assessment.id);
-
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) throw new Error("no token");
+    const { accessToken: token } = await sendAssessment(assessment.id);
 
     const portal = await getAssessmentByToken(token);
     if (!portal) throw new Error("portal not found");
@@ -167,14 +160,7 @@ describe("collaboration finalize and reopen (integration)", () => {
       dueDate: "",
       reviewerId: "",
     });
-    await sendAssessment(assessment.id);
-
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) throw new Error("no token");
+    const { accessToken: token } = await sendAssessment(assessment.id);
 
     const portal = await getAssessmentByToken(token);
     if (!portal) throw new Error("portal not found");
@@ -242,14 +228,7 @@ describe("collaboration finalize and reopen (integration)", () => {
       dueDate: "",
       reviewerId: "",
     });
-    await sendAssessment(assessment.id);
-
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) throw new Error("no token");
+    const { accessToken: token } = await sendAssessment(assessment.id);
 
     const portal = await getAssessmentByToken(token);
     if (!portal) throw new Error("portal not found");

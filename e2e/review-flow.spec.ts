@@ -7,7 +7,6 @@ import {
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
-import { prisma } from "@/lib/prisma";
 import {
   addQuestion,
   addSection,
@@ -77,15 +76,10 @@ test.beforeAll(async () => {
     dueDate: "",
     reviewerId: reviewer.id,
   });
-  await sendAssessment(assessment.id);
-  const sent = await prisma.assessment.findUniqueOrThrow({
-    where: { id: assessment.id },
-    select: { accessToken: true },
-  });
+  const { accessToken: token } = await sendAssessment(assessment.id);
 
   // Complete the questionnaire server-side so the reviewer has something to
   // act on - the vendor-side flow is covered by the other specs.
-  const token = sent.accessToken ?? "";
   const portal = await getAssessmentByToken(token);
   if (!portal) throw new Error("portal lookup failed");
   const portalQuestions = portal.questions.map((question) => ({

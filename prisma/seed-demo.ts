@@ -411,14 +411,10 @@ async function main() {
       }
 
       // Full lifecycle: send → respond → submit → score
-      await sendAssessment(assessment.id);
-      const sent = await prisma.assessment.findUniqueOrThrow({
-        where: { id: assessment.id },
-        select: { id: true, accessToken: true },
-      });
+      const { accessToken } = await sendAssessment(assessment.id);
 
       const templateQuestions = await prisma.assessmentQuestion.findMany({
-        where: { assessmentId: sent.id },
+        where: { assessmentId: assessment.id },
       });
 
       const answers: {
@@ -481,25 +477,24 @@ async function main() {
         });
       }
 
-      if (!sent.accessToken) continue;
-      await saveResponses(sent.accessToken, answers);
-      const submittedCheck = await submitAssessment(sent.accessToken);
+      await saveResponses(accessToken, answers);
+      const submittedCheck = await submitAssessment(accessToken);
       if (submittedCheck.ok) {
         // Advance some beyond SUBMITTED.
         const statusRoll = Math.random();
         if (statusRoll < 0.4) {
           await prisma.assessment.update({
-            where: { id: sent.id },
+            where: { id: assessment.id },
             data: { status: "COMPLETED" },
           });
         } else if (statusRoll < 0.7) {
           await prisma.assessment.update({
-            where: { id: sent.id },
+            where: { id: assessment.id },
             data: { status: "UNDER_REVIEW" },
           });
         }
-        await scoreAssessment(sent.id);
-        submitted.push(sent.id);
+        await scoreAssessment(assessment.id);
+        submitted.push(assessment.id);
       }
 
       assessmentCount++;

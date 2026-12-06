@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { generateAccessToken, hashToken, expiryFromNow } from "@/lib/tokens";
+import {
+  decryptAccessToken,
+  encryptAccessToken,
+  expiryFromNow,
+  generateAccessToken,
+  hashToken,
+} from "@/lib/tokens";
 
 describe("tokens", () => {
   describe("generateAccessToken", () => {
@@ -89,6 +95,28 @@ describe("tokens", () => {
       expect(expiry.getTime()).toBeLessThanOrEqual(
         after.getTime() + 24 * 60 * 60 * 1000,
       );
+    });
+  });
+
+  describe("encrypted access tokens", () => {
+    it("round-trips a token through AES-256-GCM", () => {
+      const token = generateAccessToken();
+      const encrypted = encryptAccessToken(token);
+
+      expect(encrypted).not.toBe(token);
+      expect(encrypted).not.toContain(token);
+      expect(decryptAccessToken(encrypted)).toBe(token);
+    });
+
+    it("tolerates legacy plaintext values during upgrade", () => {
+      const token = generateAccessToken();
+      expect(decryptAccessToken(token)).toBe(token);
+    });
+
+    it("returns null for missing values", () => {
+      expect(decryptAccessToken(null)).toBeNull();
+      expect(decryptAccessToken(undefined)).toBeNull();
+      expect(decryptAccessToken("")).toBeNull();
     });
   });
 });

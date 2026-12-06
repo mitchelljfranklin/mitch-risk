@@ -84,8 +84,8 @@ Access control is enforced at every layer:
 
 | Layer | Mechanism | Behavior |
 |-------|-----------|----------|
-| **Page access** | `requirePermission(key)` | Redirects to dashboard if denied |
-| **Server actions** | `requirePermission(key)` at start of every action | Returns 403 if denied |
+| **Page access** | `requirePermission(key)` | Redirects to the first page the role can access |
+| **Server actions** | `requirePermission(key)` at start of every action | Aborts before any write when denied |
 | **API routes** | `authenticateRequest()` + permission check | Returns 403 JSON envelope if denied |
 | **UI controls** | `hasPermission(user.permissions, key)` in JSX | Controls are **hidden**, not greyed out |
 | **Sidebar nav** | Permission-filtered navigation items | User only sees sections they can access |

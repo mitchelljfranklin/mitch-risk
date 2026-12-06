@@ -48,6 +48,7 @@ import {
 } from "@/lib/upload-validation";
 import { validateWebhookTargetWithDns } from "@/lib/webhooks";
 import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
 import { getField } from "@/lib/utils";
 
 export type TrustCenterActionState =
@@ -168,7 +169,9 @@ async function saveBadgeImage(
   const validation = await validateImageBuffer(buffer, ext, messages);
   if (!validation.ok) return validation;
 
-  const imageKey = `${keyPrefix}-${randomBytes(12).toString("hex")}.${ext}`;
+  const imageKey = toManagedStorageKey(
+    `${keyPrefix}-${randomBytes(12).toString("hex")}.${ext}`,
+  );
   await storage.save(imageKey, buffer);
   return { ok: true, imageKey };
 }
@@ -225,7 +228,9 @@ async function fetchAndStoreRemoteImage(
     const validation = await validateImageBuffer(buffer, ext, messages);
     if (!validation.ok) return validation;
 
-    const imageKey = `${prefix}-${randomBytes(12).toString("hex")}.${ext}`;
+    const imageKey = toManagedStorageKey(
+      `${prefix}-${randomBytes(12).toString("hex")}.${ext}`,
+    );
     await storage.save(imageKey, buffer);
     return { ok: true, imageKey };
   } catch {
@@ -455,7 +460,9 @@ async function prepareTrustDocumentFile(
   return {
     fileName: file.name,
     buffer,
-    storageKey: `attachment-${randomBytes(12).toString("hex")}.${ext}`,
+    storageKey: toManagedStorageKey(
+      `attachment-${randomBytes(12).toString("hex")}.${ext}`,
+    ),
     mimeType: file.type || "application/octet-stream",
     sizeBytes: file.size,
   };

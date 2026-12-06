@@ -20,7 +20,11 @@ type ResolvedPaletteItem = PaletteItem & {
 };
 
 const ALL_ITEMS: PaletteItem[] = [
-  { id: "dashboard", href: "/dashboard" },
+  {
+    id: "dashboard",
+    href: "/dashboard",
+    permission: PERMISSIONS.VENDORS_VIEW,
+  },
   {
     id: "vendors",
     href: "/vendors",
@@ -41,7 +45,7 @@ const ALL_ITEMS: PaletteItem[] = [
     href: "/templates",
     permission: PERMISSIONS.TEMPLATES_VIEW,
   },
-  { id: "profile", href: "/profile" },
+  { id: "profile", href: "/profile", permission: PERMISSIONS.PROFILE_VIEW },
   {
     id: "adminGeneral",
     href: "/admin/general",
@@ -67,7 +71,7 @@ const ALL_ITEMS: PaletteItem[] = [
     href: "/admin/audit",
     permission: PERMISSIONS.AUDIT_VIEW,
   },
-  { id: "apiDocs", href: "/docs" },
+  { id: "apiDocs", href: "/docs", permission: PERMISSIONS.API_MANAGE },
 ];
 
 function fuzzyMatch(item: ResolvedPaletteItem, query: string): boolean {

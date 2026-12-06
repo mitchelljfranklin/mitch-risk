@@ -136,7 +136,7 @@ test.describe("internal shell", () => {
     });
     await expect(breadcrumbs).toBeVisible();
     await expect(
-      breadcrumbs.getByRole("link", { name: "Panel" }),
+      breadcrumbs.getByRole("link", { name: "Inicio" }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "E2E Admin" }).click();

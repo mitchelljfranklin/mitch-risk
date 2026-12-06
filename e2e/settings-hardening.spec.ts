@@ -249,7 +249,7 @@ test.describe("settings hardening regression", () => {
         .fill(`e2e-creator-login-${suffix}@example.test`);
       await creatorPage.getByLabel("Password").fill("creator-password-12345");
       await creatorPage.getByRole("button", { name: "Sign in" }).click();
-      await creatorPage.waitForURL("**/dashboard");
+      await creatorPage.waitForURL("**/profile");
 
       await creatorPage.goto("/vendors/import");
       await creatorPage.locator('input[type="file"]').setInputFiles({

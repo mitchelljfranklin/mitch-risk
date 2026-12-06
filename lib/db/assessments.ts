@@ -16,7 +16,14 @@ import { normalisePage, normalisePageSize } from "@/lib/pagination";
 import { storage } from "@/lib/storage";
 import { type AssessmentInput } from "@/lib/schemas/assessment";
 import { type SaveProgressInput } from "@/lib/schemas/portal";
-import { expiryFromNow, generateAccessToken, hashToken } from "@/lib/tokens";
+import { isEncryptedPayload } from "@/lib/crypto";
+import {
+  decryptAccessToken,
+  encryptAccessToken,
+  expiryFromNow,
+  generateAccessToken,
+  hashToken,
+} from "@/lib/tokens";
 
 class PortalAssessmentLockedError extends Error {}
 
@@ -236,7 +243,7 @@ export async function deleteEvidenceForQuestion(
 export async function sendAssessment(
   id: string,
   portalPassword?: string,
-): Promise<void> {
+): Promise<{ accessToken: string }> {
   const assessment = await prisma.assessment.findUnique({
     where: { id },
     select: { templateId: true, status: true },
@@ -319,13 +326,15 @@ export async function sendAssessment(
       data: {
         status: "SENT",
         sentAt: new Date(),
-        accessToken: token,
+        accessToken: encryptAccessToken(token),
         tokenHash: hashToken(token),
         tokenExpiresAt: expiryFromNow(),
         portalPasswordHash: passwordHash,
       },
     });
   });
+
+  return { accessToken: token };
 }
 
 export function revokeAssessmentToken(id: string) {
@@ -345,14 +354,14 @@ export function setAssessmentRecipients(id: string, emails: string[]) {
   });
 }
 
-export function getAssessmentRecipients(id: string): Promise<{
+export async function getAssessmentRecipients(id: string): Promise<{
   portalRecipients: string[];
   vendor: { name: string; contactEmail: string };
   title: string;
   accessToken: string | null;
   dueDate: Date | null;
 } | null> {
-  return prisma.assessment.findUnique({
+  const record = await prisma.assessment.findUnique({
     where: { id },
     select: {
       portalRecipients: true,
@@ -362,6 +371,13 @@ export function getAssessmentRecipients(id: string): Promise<{
       vendor: { select: { name: true, contactEmail: true } },
     },
   });
+  if (!record) {
+    return null;
+  }
+  return {
+    ...record,
+    accessToken: decryptAccessToken(record.accessToken),
+  };
 }
 
 export function extendAssessmentToken(id: string, days = 30) {
@@ -371,16 +387,38 @@ export function extendAssessmentToken(id: string, days = 30) {
   });
 }
 
-export function regenerateAssessmentToken(id: string) {
+export async function regenerateAssessmentToken(id: string) {
   const token = generateAccessToken();
-  return prisma.assessment.update({
+  const updated = await prisma.assessment.update({
     where: { id },
     data: {
-      accessToken: token,
+      accessToken: encryptAccessToken(token),
       tokenHash: hashToken(token),
       tokenExpiresAt: expiryFromNow(),
     },
   });
+  return { ...updated, accessToken: token };
+}
+
+export async function encryptLegacyAccessTokens(): Promise<number> {
+  const rows = await prisma.assessment.findMany({
+    where: { accessToken: { not: null } },
+    select: { id: true, accessToken: true },
+  });
+  let encrypted = 0;
+  for (const row of rows) {
+    if (!row.accessToken || isEncryptedPayload(row.accessToken)) {
+      continue;
+    }
+    const result = await prisma.assessment.updateMany({
+      where: { id: row.id, accessToken: row.accessToken },
+      data: { accessToken: encryptAccessToken(row.accessToken) },
+    });
+    if (result.count > 0) {
+      encrypted += 1;
+    }
+  }
+  return encrypted;
 }
 
 export function getAssessmentByToken(token: string) {
@@ -643,7 +681,7 @@ export function getAssessmentForEmail(id: string): Promise<{
       record
         ? {
             title: record.title,
-            accessToken: record.accessToken,
+            accessToken: decryptAccessToken(record.accessToken),
             dueDate: record.dueDate,
             vendorName: record.vendor.name,
             vendorContactEmail: record.vendor.contactEmail,

@@ -129,16 +129,10 @@ async function createCompletedAssessment(
     dueDate: "",
     reviewerId: "",
   });
-  await sendAssessment(assessment.id);
-
-  const sent = await prisma.assessment.findUniqueOrThrow({
-    where: { id: assessment.id },
-    select: { id: true, accessToken: true },
-  });
-  if (!sent.accessToken) throw new Error("no access token generated");
+  const { accessToken } = await sendAssessment(assessment.id);
 
   const questions = await prisma.assessmentQuestion.findMany({
-    where: { assessmentId: sent.id },
+    where: { assessmentId: assessment.id },
     orderBy: { order: "asc" },
   });
 
@@ -148,14 +142,14 @@ async function createCompletedAssessment(
     isNotApplicable: false,
   }));
 
-  await saveResponses(sent.accessToken, answers);
-  await submitAssessment(sent.accessToken);
+  await saveResponses(accessToken, answers);
+  await submitAssessment(accessToken);
 
   await prisma.assessment.update({
-    where: { id: sent.id },
+    where: { id: assessment.id },
     data: { status: "COMPLETED", submittedAt },
   });
-  await scoreAssessment(sent.id);
+  await scoreAssessment(assessment.id);
 }
 
 async function createDemoVendor(name: string, note: string): Promise<string> {

@@ -13,7 +13,7 @@ export default async function NotFound() {
         {translations("description")}
       </p>
       <Button asChild>
-        <Link href="/dashboard">{translations("backToDashboard")}</Link>
+        <Link href="/">{translations("backToHome")}</Link>
       </Button>
     </div>
   );

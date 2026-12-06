@@ -2,8 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   createAssessment,
+  encryptLegacyAccessTokens,
   extendAssessmentToken,
   getAssessmentByToken,
+  getAssessmentForEmail,
   getAssessmentForToken,
   isPortalEditable,
   isTokenExpired,
@@ -13,6 +15,8 @@ import {
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
+import { isEncryptedPayload } from "@/lib/crypto";
+import { hashToken } from "@/lib/tokens";
 import {
   getPortalAccessFromCookie,
   portalGateCookieValue,
@@ -84,19 +88,46 @@ describe("portal token lifecycle (integration)", () => {
       dueDate: "",
       reviewerId: "",
     });
-    await sendAssessment(assessment.id, portalPassword);
+    const { accessToken } = await sendAssessment(assessment.id, portalPassword);
 
-    return assessment;
+    return { assessment, token: accessToken };
   }
 
-  it("revoke invalidates the token immediately", async () => {
-    const assessment = await createTokenizedAssessment();
-    const sent = await prisma.assessment.findUniqueOrThrow({
+  it("stores the portal token encrypted at rest", async () => {
+    const { assessment, token } = await createTokenizedAssessment();
+    const stored = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+      select: { accessToken: true, tokenHash: true },
+    });
+
+    expect(stored.accessToken).not.toBe(token);
+    expect(isEncryptedPayload(stored.accessToken ?? "")).toBe(true);
+    expect(stored.tokenHash).toBe(hashToken(token));
+  });
+
+  it("encrypts legacy plaintext tokens on boot", async () => {
+    const { assessment, token } = await createTokenizedAssessment();
+    await prisma.assessment.update({
+      where: { id: assessment.id },
+      data: { accessToken: token },
+    });
+
+    const encryptedCount = await encryptLegacyAccessTokens();
+    expect(encryptedCount).toBeGreaterThan(0);
+
+    const stored = await prisma.assessment.findUniqueOrThrow({
       where: { id: assessment.id },
       select: { accessToken: true },
     });
-    const token = sent.accessToken;
-    if (!token) throw new Error("no token");
+    expect(stored.accessToken).not.toBe(token);
+    expect(isEncryptedPayload(stored.accessToken ?? "")).toBe(true);
+
+    const emailRecord = await getAssessmentForEmail(assessment.id);
+    expect(emailRecord?.accessToken).toBe(token);
+  });
+
+  it("revoke invalidates the token immediately", async () => {
+    const { assessment, token } = await createTokenizedAssessment();
 
     expect(await getAssessmentByToken(token)).not.toBeNull();
     await revokeAssessmentToken(assessment.id);
@@ -104,21 +135,11 @@ describe("portal token lifecycle (integration)", () => {
   });
 
   it("regenerate produces a new valid token and invalidates the old one", async () => {
-    const assessment = await createTokenizedAssessment();
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const oldToken = sent.accessToken;
-    if (!oldToken) throw new Error("no token");
+    const { assessment, token: oldToken } = await createTokenizedAssessment();
 
-    await regenerateAssessmentToken(assessment.id);
-    const updated = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const newToken = updated.accessToken;
-    if (!newToken) throw new Error("no new token");
+    const { accessToken: newToken } = await regenerateAssessmentToken(
+      assessment.id,
+    );
 
     expect(newToken).not.toBe(oldToken);
     expect(await getAssessmentByToken(oldToken)).toBeNull();
@@ -126,21 +147,20 @@ describe("portal token lifecycle (integration)", () => {
   });
 
   it("extend keeps the same token and extends expiry", async () => {
-    const assessment = await createTokenizedAssessment();
+    const { assessment, token } = await createTokenizedAssessment();
     const sent = await prisma.assessment.findUniqueOrThrow({
       where: { id: assessment.id },
-      select: { accessToken: true, tokenExpiresAt: true },
+      select: { tokenExpiresAt: true },
     });
-    const token = sent.accessToken;
-    if (!token || !sent.tokenExpiresAt) throw new Error("no token");
+    if (!sent.tokenExpiresAt) throw new Error("no expiry");
 
     await extendAssessmentToken(assessment.id, 60);
     const updated = await prisma.assessment.findUniqueOrThrow({
       where: { id: assessment.id },
-      select: { accessToken: true, tokenExpiresAt: true },
+      select: { tokenExpiresAt: true },
     });
 
-    expect(updated.accessToken).toBe(token);
+    expect(await getAssessmentByToken(token)).not.toBeNull();
     if (!updated.tokenExpiresAt) throw new Error("no expiry");
     const diffDays =
       (updated.tokenExpiresAt.getTime() - sent.tokenExpiresAt.getTime()) /
@@ -162,13 +182,7 @@ describe("portal token lifecycle (integration)", () => {
   });
 
   it("locks portal edits once submitted, even while the token is still valid", async () => {
-    const assessment = await createTokenizedAssessment();
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) throw new Error("no token");
+    const { assessment, token } = await createTokenizedAssessment();
 
     const question = await prisma.assessmentQuestion.findFirstOrThrow({
       where: { assessmentId: assessment.id },
@@ -192,13 +206,7 @@ describe("portal token lifecycle (integration)", () => {
   });
 
   it("requires a password cookie for a password-protected link", async () => {
-    const assessment = await createTokenizedAssessment("portal-password");
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) throw new Error("no token");
+    const { token } = await createTokenizedAssessment("portal-password");
 
     expect(await getPortalAccessFromCookie(token, undefined)).toEqual({
       ok: false,
@@ -228,13 +236,7 @@ describe("portal token lifecycle (integration)", () => {
   });
 
   it("does not require a cookie when the link has no password", async () => {
-    const assessment = await createTokenizedAssessment();
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) throw new Error("no token");
+    const { token } = await createTokenizedAssessment();
 
     expect(await getPortalAccessFromCookie(token, undefined)).toMatchObject({
       ok: true,
@@ -242,17 +244,12 @@ describe("portal token lifecycle (integration)", () => {
   });
 
   it("rejects an expired link before checking the password", async () => {
-    const assessment = await createTokenizedAssessment("portal-password");
+    const { assessment, token } =
+      await createTokenizedAssessment("portal-password");
     await prisma.assessment.update({
       where: { id: assessment.id },
       data: { tokenExpiresAt: new Date(Date.now() - 60_000) },
     });
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) throw new Error("no token");
 
     expect(await getPortalAccessFromCookie(token, "anything")).toEqual({
       ok: false,

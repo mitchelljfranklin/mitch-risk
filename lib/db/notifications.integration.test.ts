@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/prisma";
 import { getNotificationCounts } from "@/lib/db/notifications";
+import { hashToken } from "@/lib/tokens";
 
 const VENDOR_NAME = "P27 Notif Vendor";
 const TEMPLATE_NAME = "P27 Notif Template";
@@ -87,17 +88,10 @@ describe("notification counts (integration)", () => {
       dueDate: "",
       reviewerId: "",
     });
-    await sendAssessment(assessment.id);
-
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) throw new Error("no token");
+    const { accessToken: token } = await sendAssessment(assessment.id);
 
     const portal = await prisma.assessment.findUnique({
-      where: { accessToken: token },
+      where: { tokenHash: hashToken(token) },
       include: { questions: true },
     });
     if (!portal) throw new Error("portal not found");

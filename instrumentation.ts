@@ -16,6 +16,21 @@ export async function register() {
     );
   }
 
+  const { encryptLegacyAccessTokens } = await import("@/lib/db/assessments");
+  try {
+    const encryptedTokens = await encryptLegacyAccessTokens();
+    if (encryptedTokens > 0) {
+      console.log(
+        `[boot] Encrypted ${encryptedTokens} legacy portal access token(s).`,
+      );
+    }
+  } catch (error: unknown) {
+    console.error(
+      "[boot] Legacy portal token encryption failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+
   const { startScheduler } = await import("@/lib/scheduler");
   startScheduler();
 }

@@ -2000,7 +2000,7 @@
   },
   "NotFound": {
     "description": "お探しのページは存在しないか、移動されました。",
-    "backToDashboard": "ダッシュボードに戻る"
+    "backToHome": "ホームに戻る"
   },
   "BulkSend": {
     "metaTitle": "一括送信",
@@ -2275,6 +2275,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "アクセス権がありません",
+      "description": "このアカウントにはワークスペースのページを表示する権限がありません。アクセスを依頼するには管理者に連絡してください。"
+    },
     "workspace": {
       "dashboard": "ダッシュボード",
       "vendors": "ベンダー",
@@ -2337,7 +2341,7 @@
     },
     "breadcrumbs": {
       "label": "ブレッドクラム",
-      "dashboard": "ダッシュボード"
+      "home": "ホーム"
     },
     "commandPalette": {
       "label": "コマンドパレット",

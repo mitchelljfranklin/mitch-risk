@@ -11,6 +11,7 @@ import { updateAction } from "@/lib/db/customer-responsibility";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
@@ -99,7 +100,9 @@ async function handleAttachmentUpload(
   const buffer = Buffer.from(await file.arrayBuffer());
   if (!validateMagicBytes(ext, buffer)) return;
 
-  const storageKey = `responsibility-${randomBytes(12).toString("hex")}.${ext}`;
+  const storageKey = toManagedStorageKey(
+    `responsibility-${randomBytes(12).toString("hex")}.${ext}`,
+  );
 
   await storage.save(storageKey, buffer);
 

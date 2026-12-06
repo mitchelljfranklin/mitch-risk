@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { storage } from "@/lib/storage";
+import { MANAGED_STORAGE_PREFIX } from "@/lib/storage/keys";
 
 const testKey = "test/vitest-storage-roundtrip.txt";
 
@@ -37,5 +38,19 @@ describe("disk storage", () => {
     await storage.delete(listKey);
     const afterDelete = await storage.list();
     expect(afterDelete.some((file) => file.key === listKey)).toBe(false);
+  });
+
+  it("filters listed files by prefix", async () => {
+    const managedKey = `${MANAGED_STORAGE_PREFIX}test/vitest-prefix.txt`;
+    const otherKey = "other/vitest-prefix.txt";
+    await storage.save(managedKey, Buffer.from("managed", "utf8"));
+    await storage.save(otherKey, Buffer.from("other", "utf8"));
+
+    const managed = await storage.list(MANAGED_STORAGE_PREFIX);
+    expect(managed.some((file) => file.key === managedKey)).toBe(true);
+    expect(managed.some((file) => file.key === otherKey)).toBe(false);
+
+    await storage.delete(managedKey);
+    await storage.delete(otherKey);
   });
 });

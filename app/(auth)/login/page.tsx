@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { getCurrentUser } from "@/lib/auth";
+import { resolveLandingPath } from "@/lib/landing";
 import { shouldShowLocalAuth, verifyBreakGlassToken } from "@/lib/break-glass";
 import { getClientIp } from "@/lib/client-ip";
 import { countUsers } from "@/lib/db/users";
@@ -42,8 +43,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   if ((await countUsers()) === 0) {
     redirect("/setup");
   }
-  if (await getCurrentUser()) {
-    redirect("/dashboard");
+  const signedInUser = await getCurrentUser();
+  if (signedInUser) {
+    redirect(resolveLandingPath(signedInUser.permissions));
   }
 
   const translations = await getTranslations("Auth.login");

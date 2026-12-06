@@ -2000,7 +2000,7 @@
   },
   "NotFound": {
     "description": "A página que você procura não existe ou foi movida.",
-    "backToDashboard": "Voltar ao painel"
+    "backToHome": "Voltar ao início"
   },
   "BulkSend": {
     "metaTitle": "Envio em massa",
@@ -2275,6 +2275,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "Sem acesso",
+      "description": "Sua conta não tem permissão para visualizar páginas do espaço de trabalho. Entre em contato com um administrador para solicitar acesso."
+    },
     "workspace": {
       "dashboard": "Painel",
       "vendors": "Fornecedores",
@@ -2337,7 +2341,7 @@
     },
     "breadcrumbs": {
       "label": "Pão ralado",
-      "dashboard": "Painel"
+      "home": "Início"
     },
     "commandPalette": {
       "label": "Paleta de comandos",

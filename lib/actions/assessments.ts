@@ -8,6 +8,7 @@ import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
+import { decryptAccessToken } from "@/lib/tokens";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
@@ -473,5 +474,5 @@ async function getAssessmentForPortalToken(
     where: { id: assessmentId },
     select: { accessToken: true },
   });
-  return assessment?.accessToken ?? null;
+  return decryptAccessToken(assessment?.accessToken);
 }

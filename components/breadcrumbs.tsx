@@ -19,10 +19,10 @@ export async function Breadcrumbs({
       className="flex items-center gap-1.5 text-sm"
     >
       <Link
-        href="/dashboard"
+        href="/"
         className="text-muted-foreground hover:text-foreground transition-colors"
       >
-        {translations("dashboard")}
+        {translations("home")}
       </Link>
       {segments.map((segment) => (
         <span key={segment.label} className="flex min-w-0 items-center gap-1.5">

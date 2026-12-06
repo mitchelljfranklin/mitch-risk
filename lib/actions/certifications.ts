@@ -21,6 +21,7 @@ import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibili
 import { listFrameworksWithSharedControls } from "@/lib/db/frameworks";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
@@ -190,7 +191,9 @@ async function handleAttachmentUpload(
   if (!validateMagicBytes(ext, buffer)) {
     return { ok: false, message: messages.fileInvalid };
   }
-  const storageKey = `attachment-${randomBytes(12).toString("hex")}.${ext}`;
+  const storageKey = toManagedStorageKey(
+    `attachment-${randomBytes(12).toString("hex")}.${ext}`,
+  );
 
   await storage.save(storageKey, buffer);
 

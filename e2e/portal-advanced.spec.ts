@@ -8,7 +8,6 @@ import {
 } from "@/lib/db/templates";
 import { createAssessment, sendAssessment } from "@/lib/db/assessments";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
-import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
 
 // Self-contained fixture: builds a minimal one-section template, sends an
@@ -39,14 +38,9 @@ async function createPortalFixture(
     dueDate: "",
     reviewerId: "",
   });
-  await sendAssessment(assessment.id);
-
-  const sent = await prisma.assessment.findUniqueOrThrow({
-    where: { id: assessment.id },
-    select: { accessToken: true },
-  });
+  const { accessToken } = await sendAssessment(assessment.id);
   return {
-    token: sent.accessToken ?? "",
+    token: accessToken,
     vendorId: vendor.id,
     assessmentId: assessment.id,
   };
@@ -114,14 +108,10 @@ test("a conditionally-revealed question gates visibility and required validation
     dueDate: "",
     reviewerId: "",
   });
-  await sendAssessment(assessment.id);
-  const sent = await prisma.assessment.findUniqueOrThrow({
-    where: { id: assessment.id },
-    select: { accessToken: true },
-  });
+  const { accessToken } = await sendAssessment(assessment.id);
 
   try {
-    await page.goto(`/portal/${sent.accessToken}`);
+    await page.goto(`/portal/${accessToken}`);
     await expect(
       page.getByRole("heading", { name: "E2E Conditional Assessment" }),
     ).toBeVisible();

@@ -6,6 +6,7 @@ import {
   ADMIN_AREA_PERMISSIONS,
   firstAccessibleAdminHref,
 } from "@/lib/admin-nav";
+import { resolveLandingPath } from "@/lib/landing";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ export async function generateMetadata() {
 export default async function AdminIndexPage() {
   const user = await requireAnyPermission([...ADMIN_AREA_PERMISSIONS]);
 
-  const target = firstAccessibleAdminHref(user.permissions) ?? "/dashboard";
+  const target =
+    firstAccessibleAdminHref(user.permissions) ??
+    resolveLandingPath(user.permissions);
   redirect(target);
 }

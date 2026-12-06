@@ -2000,7 +2000,7 @@
   },
   "NotFound": {
     "description": "La pagina che stai cercando non esiste o è stata spostata.",
-    "backToDashboard": "Torna al cruscotto"
+    "backToHome": "Torna alla home"
   },
   "BulkSend": {
     "metaTitle": "Invio in blocco",
@@ -2275,6 +2275,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "Nessun accesso",
+      "description": "Il tuo account non dispone dell'autorizzazione per visualizzare le pagine dell'area di lavoro. Contatta un amministratore per richiedere l'accesso."
+    },
     "workspace": {
       "dashboard": "Pannello di controllo",
       "vendors": "Fornitori",
@@ -2337,7 +2341,7 @@
     },
     "breadcrumbs": {
       "label": "Pangrattato",
-      "dashboard": "Pannello di controllo"
+      "home": "Home"
     },
     "commandPalette": {
       "label": "Tavolozza dei comandi",

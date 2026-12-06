@@ -96,16 +96,7 @@ describe("assessment lifecycle (integration)", () => {
     });
     expect(assessment.status).toBe("DRAFT");
 
-    await sendAssessment(assessment.id);
-
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) {
-      throw new Error("access token was not generated");
-    }
+    const { accessToken: token } = await sendAssessment(assessment.id);
 
     const portal = await getAssessmentByToken(token);
     if (!portal) {

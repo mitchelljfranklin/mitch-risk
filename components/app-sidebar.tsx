@@ -188,26 +188,28 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
 
   return (
     <>
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={
-                  pathname === "/dashboard" ||
-                  pathname.startsWith("/dashboard/")
-                }
-              >
-                <Link href="/dashboard">
-                  <LayoutDashboard />
-                  <span>{translations("dashboard")}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+      {hasPermission(permissions, PERMISSIONS.VENDORS_VIEW) ? (
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={
+                    pathname === "/dashboard" ||
+                    pathname.startsWith("/dashboard/")
+                  }
+                >
+                  <Link href="/dashboard">
+                    <LayoutDashboard />
+                    <span>{translations("dashboard")}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ) : null}
 
       {riskItems.length > 0 ? (
         <SidebarGroup>
@@ -328,7 +330,7 @@ function AdminNav({ permissions }: { permissions: string[] }) {
                 asChild
                 tooltip={translations("backToWorkspace")}
               >
-                <Link href="/dashboard">
+                <Link href="/">
                   <ArrowLeft />
                   <span>{translations("backToWorkspace")}</span>
                 </Link>

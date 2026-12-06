@@ -14,6 +14,7 @@ import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField, isValidIsoDateString } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
@@ -397,7 +398,9 @@ export async function addVendorAttachmentAction(
   if (!validateMagicBytes(extension, buffer)) {
     return { ok: false, message: translations("fileTypeNotAccepted") };
   }
-  const storageKey = `attachment-${randomBytes(12).toString("hex")}.${extension}`;
+  const storageKey = toManagedStorageKey(
+    `attachment-${randomBytes(12).toString("hex")}.${extension}`,
+  );
 
   await storage.save(storageKey, buffer);
 
@@ -612,7 +615,9 @@ export async function attachEvidenceToCertificationAction(
   const vendorId = evidence.assessment.vendorId;
   const file = await storage.read(evidence.storageKey);
   const ext = evidence.fileName.split(".").pop() ?? "dat";
-  const newKey = `attachment-${randomBytes(12).toString("hex")}.${ext}`;
+  const newKey = toManagedStorageKey(
+    `attachment-${randomBytes(12).toString("hex")}.${ext}`,
+  );
 
   await storage.save(newKey, file);
 

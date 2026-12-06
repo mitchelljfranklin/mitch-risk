@@ -82,16 +82,7 @@ describe("scoring and findings (integration)", () => {
       dueDate: "",
       reviewerId: "",
     });
-    await sendAssessment(assessment.id);
-
-    const sent = await prisma.assessment.findUniqueOrThrow({
-      where: { id: assessment.id },
-      select: { accessToken: true },
-    });
-    const token = sent.accessToken;
-    if (!token) {
-      throw new Error("no token");
-    }
+    const { accessToken: token } = await sendAssessment(assessment.id);
 
     const portal = await getAssessmentByToken(token);
     const snapshotQuestion = portal?.questions[0];

@@ -2000,7 +2000,7 @@
   },
   "NotFound": {
     "description": "La page que vous recherchez n'existe pas ou a été déplacée.",
-    "backToDashboard": "Retour au tableau de bord"
+    "backToHome": "Retour à l'accueil"
   },
   "BulkSend": {
     "metaTitle": "Envoi groupé",
@@ -2275,6 +2275,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "Aucun accès",
+      "description": "Votre compte n'a pas l'autorisation de consulter les pages de l'espace de travail. Contactez un administrateur pour demander l'accès."
+    },
     "workspace": {
       "dashboard": "Tableau de bord",
       "vendors": "Fournisseurs",
@@ -2337,7 +2341,7 @@
     },
     "breadcrumbs": {
       "label": "Fil d'Ariane",
-      "dashboard": "Tableau de bord"
+      "home": "Accueil"
     },
     "commandPalette": {
       "label": "Palette de commandes",

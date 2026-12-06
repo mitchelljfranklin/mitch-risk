@@ -58,7 +58,7 @@ export async function createS3Storage(config: S3Config): Promise<FileStorage> {
       );
     },
 
-    async list() {
+    async list(prefix) {
       const files: StoredFile[] = [];
       let continuationToken: string | undefined;
 
@@ -66,6 +66,7 @@ export async function createS3Storage(config: S3Config): Promise<FileStorage> {
         const result = await client.send(
           new ListObjectsV2Command({
             Bucket: config.bucket,
+            Prefix: prefix,
             ContinuationToken: continuationToken,
           }),
         );

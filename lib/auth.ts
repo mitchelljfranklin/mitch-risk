@@ -9,6 +9,7 @@ import { cache } from "react";
 import "@/lib/env";
 import { getClientIp } from "@/lib/client-ip";
 import { logAudit } from "@/lib/db/audit";
+import { resolveLandingPath } from "@/lib/landing";
 import { markUserActive, verifyUserCredentials } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
@@ -390,7 +391,7 @@ export async function hasPermission(permission: Permission): Promise<boolean> {
 export async function requirePermission(permission: Permission) {
   const user = await requireUser();
   if (!permissionInList(user.permissions, permission)) {
-    redirect("/dashboard");
+    redirect(resolveLandingPath(user.permissions));
   }
   return user;
 }
@@ -401,7 +402,7 @@ export async function requireAnyPermission(permissions: Permission[]) {
     permissionInList(user.permissions, permission),
   );
   if (!allowed) {
-    redirect("/dashboard");
+    redirect(resolveLandingPath(user.permissions));
   }
   return user;
 }
