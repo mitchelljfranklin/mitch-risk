@@ -1905,6 +1905,7 @@
       "actions": {
         "LOGIN": "ログイン",
         "CREATE_ASSESSMENT": "作成された評価",
+        "UPDATE_ASSESSMENT": "評価を更新しました",
         "DELETE_ASSESSMENT": "削除された評価",
         "SEND_ASSESSMENT": "送信された評価",
         "REVOKE_ASSESSMENT": "取り消された評価リンク",

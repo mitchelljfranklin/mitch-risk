@@ -10,12 +10,14 @@ import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { decryptAccessToken } from "@/lib/tokens";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import {
   createAssessment,
   deleteAssessment,
   extendAssessmentToken,
+  getAssessmentAuditSnapshot,
   getAssessmentForEmail,
   getAssessmentTitle,
   regenerateAssessmentToken,
@@ -192,7 +194,26 @@ export async function updateAssessmentAction(
     };
   }
 
+  const before = await getAssessmentAuditSnapshot(assessmentId);
   await updateAssessment(assessmentId, parsed.data);
+  const changes = before
+    ? changedAuditFields(
+        before as unknown as Record<string, unknown>,
+        parsed.data as unknown as Record<string, unknown>,
+        ["title", "dueDate"],
+      )
+    : ["title", "dueDate"];
+  const meta = auditChangesMeta(changes);
+  const user = await getCurrentUser();
+  if (user && meta) {
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_ASSESSMENT,
+      "Assessment",
+      assessmentId,
+      meta,
+    );
+  }
   return { ok: true, message: translations("saved") };
 }
 

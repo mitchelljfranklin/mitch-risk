@@ -1905,6 +1905,7 @@
       "actions": {
         "LOGIN": "Se connecter",
         "CREATE_ASSESSMENT": "Évaluation créée",
+        "UPDATE_ASSESSMENT": "Évaluation mise à jour",
         "DELETE_ASSESSMENT": "Évaluation supprimée",
         "SEND_ASSESSMENT": "Évaluation envoyée",
         "REVOKE_ASSESSMENT": "Lien d'évaluation révoqué",

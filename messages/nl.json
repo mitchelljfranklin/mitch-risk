@@ -1905,6 +1905,7 @@
       "actions": {
         "LOGIN": "Login",
         "CREATE_ASSESSMENT": "Beoordeling gemaakt",
+        "UPDATE_ASSESSMENT": "Beoordeling bijgewerkt",
         "DELETE_ASSESSMENT": "Beoordeling verwijderd",
         "SEND_ASSESSMENT": "Beoordeling verzonden",
         "REVOKE_ASSESSMENT": "Beoordelingslink ingetrokken",

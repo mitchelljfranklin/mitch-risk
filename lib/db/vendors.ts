@@ -161,6 +161,28 @@ export function getVendorName(id: string) {
   });
 }
 
+export function getVendorAuditSnapshot(id: string) {
+  return prisma.vendor.findUnique({
+    where: { id },
+    select: {
+      name: true,
+      externalId: true,
+      contactName: true,
+      contactEmail: true,
+      tier: true,
+      website: true,
+      notes: true,
+      serviceDescription: true,
+      dataSensitivity: true,
+      contractRenewalDate: true,
+      contractValue: true,
+      geographicRisk: true,
+      ownerId: true,
+      tags: true,
+    },
+  });
+}
+
 export function getVendorByExternalId(externalId: string) {
   return prisma.vendor.findUnique({
     where: { externalId },

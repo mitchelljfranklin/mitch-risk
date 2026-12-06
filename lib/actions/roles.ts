@@ -15,6 +15,7 @@ import {
   updateRole,
 } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { roleSchema } from "@/lib/schemas/role";
 
@@ -125,7 +126,25 @@ export async function updateRoleAction(
 
   try {
     await updateRole(roleId, parsed.data);
-    await logAudit(actor.id, AUDIT_ACTIONS.UPDATE_ROLE, "Role", roleId);
+    const changes = changedAuditFields(
+      existing as unknown as Record<string, unknown>,
+      parsed.data as unknown as Record<string, unknown>,
+      ["name", "description", "permissions"],
+    );
+    const addedPermissions = parsed.data.permissions.filter(
+      (permission) => !existing.permissions.includes(permission),
+    );
+    const removedPermissions = existing.permissions.filter(
+      (permission) => !parsed.data.permissions.includes(permission),
+    );
+    const meta = auditChangesMeta(changes);
+    if (meta) {
+      await logAudit(actor.id, AUDIT_ACTIONS.UPDATE_ROLE, "Role", roleId, {
+        ...meta,
+        ...(addedPermissions.length > 0 ? { addedPermissions } : {}),
+        ...(removedPermissions.length > 0 ? { removedPermissions } : {}),
+      });
+    }
   } catch (error: unknown) {
     const messageKey = roleErrorKey(error);
     return {

@@ -32,9 +32,17 @@ export async function updateFindingStatusAction(formData: FormData) {
     resolvedById: user.id,
   });
 
-  await logAudit(user.id, AUDIT_ACTIONS.UPDATE_FINDING, "Finding", findingId, {
-    status,
-  });
+  const auditMeta: { status: string; resolutionNote?: string } = { status };
+  if (resolutionNote) {
+    auditMeta.resolutionNote = resolutionNote;
+  }
+  await logAudit(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_FINDING,
+    "Finding",
+    findingId,
+    auditMeta,
+  );
 
   if (status !== "OPEN") {
     const finding = await getFinding(findingId);
@@ -104,10 +112,18 @@ export async function bulkUpdateFindingStatusesAction(
     ),
   );
 
+  const auditMeta: { status: string; resolutionNote?: string } = { status };
+  if (resolutionNote) {
+    auditMeta.resolutionNote = resolutionNote;
+  }
   for (const id of existingIds) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_FINDING, "Finding", id, {
-      status,
-    });
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_FINDING,
+      "Finding",
+      id,
+      auditMeta,
+    );
   }
 
   if (status !== "OPEN") {

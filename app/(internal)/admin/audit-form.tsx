@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AUDIT_ACTION_LABELS, type AuditLogResult } from "@/lib/db/audit-types";
+import { auditFieldLabel } from "@/lib/audit-changes";
 import { csvEscape } from "@/lib/utils";
 import type { Prisma } from "../../../prisma/generated/prisma/client";
 
@@ -69,6 +70,12 @@ function formatMeta(
   }
   const record = meta as Record<string, unknown>;
   const parts: string[] = [];
+  const changes = Array.isArray(record.changes)
+    ? record.changes.map(String)
+    : [];
+  if (changes.length > 0) {
+    parts.push(`Changed: ${changes.map(auditFieldLabel).join(", ")}`);
+  }
   if (typeof record.decision === "string") {
     const label =
       record.decision === "CLARIFICATION_REQUESTED"
@@ -79,8 +86,32 @@ function formatMeta(
   if (typeof record.note === "string" && record.note) {
     parts.push(`"${record.note}"`);
   }
-  if (typeof record.status === "string") {
+  if (typeof record.resolutionNote === "string" && record.resolutionNote) {
+    parts.push(`"${record.resolutionNote}"`);
+  }
+  if (typeof record.fileName === "string" && record.fileName) {
+    parts.push(record.fileName);
+  }
+  if (
+    typeof record.visibility === "string" &&
+    typeof record.excerpt === "string"
+  ) {
+    parts.push(`${record.visibility} comment: "${record.excerpt}"`);
+  }
+  if (typeof record.status === "string" && !changes.includes("status")) {
     parts.push(record.status);
+  }
+  if (
+    Array.isArray(record.addedPermissions) &&
+    record.addedPermissions.length
+  ) {
+    parts.push(`+${record.addedPermissions.length} permissions`);
+  }
+  if (
+    Array.isArray(record.removedPermissions) &&
+    record.removedPermissions.length
+  ) {
+    parts.push(`-${record.removedPermissions.length} permissions`);
   }
   if (typeof record.change === "string") {
     parts.push(record.change.replace(/_/g, " "));
@@ -112,6 +143,7 @@ const ACTION_VARIANT: Record<
   LOGOUT: "default",
   SEND_ASSESSMENT: "secondary",
   REVIEW_DECISION: "outline",
+  UPDATE_ASSESSMENT: "outline",
   CREATE_USER: "secondary",
   DISABLE_USER: "destructive",
   ENABLE_USER: "default",

@@ -1905,6 +1905,7 @@
       "actions": {
         "LOGIN": "Login",
         "CREATE_ASSESSMENT": "Bewertung erstellt",
+        "UPDATE_ASSESSMENT": "Bewertung aktualisiert",
         "DELETE_ASSESSMENT": "Bewertung gelöscht",
         "SEND_ASSESSMENT": "Bewertung gesendet",
         "REVOKE_ASSESSMENT": "Bewertungslink widerrufen",

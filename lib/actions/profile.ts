@@ -12,6 +12,7 @@ import {
   resetUserPassword,
 } from "@/lib/db/users";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { auditChangesMeta } from "@/lib/audit-changes";
 import { prisma } from "@/lib/prisma";
 import { profileNameSchema, profileUpdateSchema } from "@/lib/schemas/auth";
 
@@ -58,7 +59,14 @@ export async function updateProfileAction(
         where: { id: user.id },
         data: { name: parsedName.data.name },
       });
-      await logAudit(user.id, AUDIT_ACTIONS.UPDATE_PROFILE);
+      await logAudit(
+        user.id,
+        AUDIT_ACTIONS.UPDATE_PROFILE,
+        "User",
+        user.id,
+        { changes: ["name"] },
+        parsedName.data.name || user.email || undefined,
+      );
     }
 
     // Result feeds useActionState; the client refreshes (useActionFeedback)
@@ -121,7 +129,21 @@ export async function updateProfileAction(
     await resetUserPassword(user.id, newPassword);
   }
 
-  await logAudit(user.id, AUDIT_ACTIONS.UPDATE_PROFILE);
+  const changes: string[] = [];
+  if (name !== user.name) changes.push("name");
+  if (email.toLowerCase() !== user.email?.toLowerCase()) changes.push("email");
+  if (newPassword && newPassword.length > 0) changes.push("password");
+  const meta = auditChangesMeta(changes);
+  if (meta) {
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_PROFILE,
+      "User",
+      user.id,
+      meta,
+      name || user.email || undefined,
+    );
+  }
 
   // If the email or password changed, sign out so the new identity takes effect.
   if (updates.email || (newPassword && newPassword.length > 0)) {

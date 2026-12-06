@@ -195,6 +195,13 @@ export function getAssessmentTitle(id: string) {
   });
 }
 
+export function getAssessmentAuditSnapshot(id: string) {
+  return prisma.assessment.findUnique({
+    where: { id },
+    select: { title: true, dueDate: true },
+  });
+}
+
 export function createAssessment(vendorId: string, input: AssessmentInput) {
   return prisma.assessment.create({
     data: {

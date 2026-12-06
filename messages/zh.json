@@ -1905,6 +1905,7 @@
       "actions": {
         "LOGIN": "登录",
         "CREATE_ASSESSMENT": "创建评估",
+        "UPDATE_ASSESSMENT": "已更新评估",
         "DELETE_ASSESSMENT": "已删除评估",
         "SEND_ASSESSMENT": "发送评估",
         "REVOKE_ASSESSMENT": "已撤销评估链接",

@@ -1905,6 +1905,7 @@
       "actions": {
         "LOGIN": "تسجيل الدخول",
         "CREATE_ASSESSMENT": "التقييم الذي تم إنشاؤه",
+        "UPDATE_ASSESSMENT": "تم تحديث التقييم",
         "DELETE_ASSESSMENT": "التقييم المحذوف",
         "SEND_ASSESSMENT": "أرسلت التقييم",
         "REVOKE_ASSESSMENT": "تم إبطال رابط التقييم",

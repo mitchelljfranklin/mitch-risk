@@ -1905,6 +1905,7 @@
       "actions": {
         "LOGIN": "로그인",
         "CREATE_ASSESSMENT": "평가가 생성됨",
+        "UPDATE_ASSESSMENT": "평가 업데이트됨",
         "DELETE_ASSESSMENT": "삭제된 평가",
         "SEND_ASSESSMENT": "보낸 평가",
         "REVOKE_ASSESSMENT": "취소된 평가 링크",

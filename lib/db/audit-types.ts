@@ -32,6 +32,7 @@ export type AuditLogEntry = {
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LOGIN: "Login",
   CREATE_ASSESSMENT: "Created assessment",
+  UPDATE_ASSESSMENT: "Updated assessment",
   DELETE_ASSESSMENT: "Deleted assessment",
   SEND_ASSESSMENT: "Sent assessment",
   REVOKE_ASSESSMENT: "Revoked assessment link",

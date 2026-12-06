@@ -206,6 +206,17 @@ export async function updateAction(
   });
 }
 
+export function getActionForAudit(id: string) {
+  return prisma.customerResponsibilityAction.findUnique({
+    where: { id },
+    select: {
+      status: true,
+      assignedToId: true,
+      notes: true,
+    },
+  });
+}
+
 export type CustomerResponsibilityCompliance = {
   total: number;
   completed: number;

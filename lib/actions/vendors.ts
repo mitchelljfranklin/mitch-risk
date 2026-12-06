@@ -13,9 +13,11 @@ import {
   createVendor,
   deleteVendor,
   exportAllVendors,
+  getVendorAuditSnapshot,
   getVendorName,
   updateVendor,
 } from "@/lib/db/vendors";
+import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField, isValidIsoDateString } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
@@ -37,6 +39,23 @@ import {
 
 export type VendorFormState =
   { error: string } | { ok: true; message: string } | undefined;
+
+const VENDOR_AUDIT_FIELDS = [
+  "name",
+  "externalId",
+  "contactName",
+  "contactEmail",
+  "tier",
+  "website",
+  "notes",
+  "serviceDescription",
+  "dataSensitivity",
+  "contractRenewalDate",
+  "contractValue",
+  "geographicRisk",
+  "ownerId",
+  "tags",
+] as const;
 
 function isDuplicateExternalId(error: unknown): boolean {
   return (
@@ -122,6 +141,7 @@ export async function updateVendorAction(
   if (!parsed.success) {
     return { error: translations("invalidInput") };
   }
+  const before = await getVendorAuditSnapshot(vendorId);
   try {
     await updateVendor(vendorId, parsed.data);
   } catch (error: unknown) {
@@ -132,9 +152,23 @@ export async function updateVendorAction(
     }
     throw error;
   }
+  const changes = before
+    ? changedAuditFields(
+        before as unknown as Record<string, unknown>,
+        parsed.data as unknown as Record<string, unknown>,
+        VENDOR_AUDIT_FIELDS,
+      )
+    : [...VENDOR_AUDIT_FIELDS];
+  const meta = auditChangesMeta(changes);
   const user = await getCurrentUser();
-  if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId);
+  if (user && meta) {
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_VENDOR,
+      "Vendor",
+      vendorId,
+      meta,
+    );
   }
   return { ok: true, message: translations("vendorUpdated") };
 }
@@ -437,7 +471,10 @@ export async function addVendorAttachmentAction(
   });
 
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId);
+    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
+      changes: ["attachment"],
+      fileName: file.name,
+    });
   }
 
   revalidatePath(`/vendors/${vendorId}`);
@@ -469,6 +506,13 @@ export async function removeVendorAttachmentAction(formData: FormData) {
   }
 
   await prisma.attachment.delete({ where: { id: attachmentId } });
+  const user = await getCurrentUser();
+  if (user) {
+    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
+      changes: ["attachment"],
+      fileName: attachment.fileName,
+    });
+  }
   revalidatePath(`/vendors/${vendorId}`);
 }
 async function handleGeneralAttachment(

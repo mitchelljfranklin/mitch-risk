@@ -1905,6 +1905,7 @@
       "actions": {
         "LOGIN": "लॉग इन करें",
         "CREATE_ASSESSMENT": "मूल्यांकन बनाया गया",
+        "UPDATE_ASSESSMENT": "मूल्यांकन अपडेट किया गया",
         "DELETE_ASSESSMENT": "मूल्यांकन हटा दिया गया",
         "SEND_ASSESSMENT": "आकलन भेजा",
         "REVOKE_ASSESSMENT": "मूल्यांकन लिंक रद्द कर दिया गया",

@@ -15,6 +15,7 @@ import {
   updateCertification,
 } from "@/lib/db/certifications";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { certificationSchema } from "@/lib/schemas/certification";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
@@ -75,12 +76,28 @@ export async function saveCertificationAction(
     await updateCertification(certificationId, parsed.data);
     savedId = certificationId;
     if (user) {
-      await logAudit(
-        user.id,
-        AUDIT_ACTIONS.UPDATE_CERTIFICATION,
-        "VendorCertification",
-        certificationId,
+      const changes = changedAuditFields(
+        existingCert as unknown as Record<string, unknown>,
+        parsed.data as unknown as Record<string, unknown>,
+        [
+          "name",
+          "issuer",
+          "issuedDate",
+          "expiresDate",
+          "notes",
+          "frameworkName",
+        ],
       );
+      const meta = auditChangesMeta(changes);
+      if (meta) {
+        await logAudit(
+          user.id,
+          AUDIT_ACTIONS.UPDATE_CERTIFICATION,
+          "VendorCertification",
+          certificationId,
+          meta,
+        );
+      }
     }
   } else {
     const created = await createCertification(vendorId, parsed.data);
