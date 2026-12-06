@@ -269,6 +269,26 @@ describe("audit entity name resolution (integration)", () => {
     expect(entry?.entityExists).toBe(false);
   });
 
+  it("stores login IP and user agent against the user", async () => {
+    if (!testUserId) throw new Error("test user not created");
+    const meta = {
+      provider: "credentials",
+      ip: "203.0.113.10",
+      userAgent: "Vitest Browser",
+    };
+    await logAudit(testUserId, AUDIT_ACTIONS.LOGIN, "User", testUserId, meta);
+
+    const result = await listAuditLogs({
+      action: AUDIT_ACTIONS.LOGIN,
+      pageSize: 10,
+    });
+    const entry = result.entries.find(
+      (candidate) => candidate.entityId === testUserId,
+    );
+    expect(entry?.entityName).toBe("Audit Test User");
+    expect(entry?.meta).toEqual(meta);
+  });
+
   it("uses a legacy meta name when the entity row is already gone", async () => {
     if (!testUserId) throw new Error("test user not created");
     await logAudit(

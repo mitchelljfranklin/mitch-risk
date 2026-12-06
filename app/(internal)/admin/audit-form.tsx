@@ -125,6 +125,15 @@ function formatMeta(
   if (typeof record.message === "string" && record.message) {
     parts.push(record.message);
   }
+  if (typeof record.provider === "string" && record.provider) {
+    parts.push(record.provider);
+  }
+  if (typeof record.ip === "string" && record.ip) {
+    parts.push(record.ip);
+  }
+  if (typeof record.userAgent === "string" && record.userAgent) {
+    parts.push(record.userAgent.slice(0, 120));
+  }
   return parts.join(" · ");
 }
 

@@ -278,6 +278,10 @@ UI hiding is cosmetic; the server guard is the real control — **both are alway
   are outside routine sweeping; remove any orphaned legacy files manually after upgrading.
   Deleting a user preserves audit/review history via nullable `SetNull` relations (shown as
   "Deleted user") — never cascade-delete audit trails.
+- **Audit metadata is deliberately minimal.** Entity edits store changed field names, never
+  values. Settings saves store changed keys only; secret fields record that they were replaced.
+  `LOGIN` rows store the client IP, user agent and identity provider. Do not log question
+  answers, evidence content, or setting values.
 - **Never expose evidence files via public URLs** — only through the authenticated route.
 - **Keep the OpenAPI spec current.** When an endpoint is added/changed/removed, update
   `lib/openapi.json` (canonical) **and** `docs/public/openapi.json` in the same change. The spec

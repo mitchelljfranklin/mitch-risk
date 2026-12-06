@@ -22,6 +22,7 @@ users.
 | Permission grants | Access control | Set by admin via role |
 | Session tokens | Authentication state | Generated on login |
 | Audit log entries | Compliance, troubleshooting | Auto‑generated on actions |
+| Login IP address and browser user agent | Security auditing, session troubleshooting | Captured automatically at sign-in |
 | API key metadata (name, prefix hash, permissions, IP allowlist, expiry) | API access control | Set by admin |
 
 ### Vendor data
@@ -77,7 +78,8 @@ users.
 - **API keys:** Deleting a key immediately revokes access. The key
   hash is removed from the database.
 - **Audit logs:** Retained indefinitely unless configured otherwise
-  via the cron pruning schedule.
+  via the cron pruning schedule. Login IP addresses and browser user
+  agents recorded at sign-in follow the same audit retention setting.
 - **Email logs:** Retained for the configured retention period;
   pruned by the cron job.
 

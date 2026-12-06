@@ -535,17 +535,17 @@ All state-changing operations are recorded in the `AuditLog` table:
 | Field | Description |
 |-------|-------------|
 | `userId` | The user who performed the action (nullable via SetNull — "Deleted user" on user deletion) |
-| `action` | One of 56 distinct action codes (e.g., `LOGIN`, `CREATE_VENDOR`, `REVIEW_DECISION`) |
+| `action` | One of 60 distinct action codes (e.g., `LOGIN`, `CREATE_VENDOR`, `REVIEW_DECISION`) |
 | `entityType` | The target entity type (e.g., `Assessment`, `Vendor`, `Template`) |
 | `entityId` | The target entity ID |
-| `meta` | JSON field for additional context (e.g., review decision, note, changed fields) |
+| `meta` | JSON field for additional context (e.g., review decision, note, changed field names, login IP address and user agent) |
 | `createdAt` | Timestamp of the event |
 
 ### 10.2 Audited Events
 
-The audit covers 56 distinct actions across the following domains:
+The audit covers 60 distinct actions across the following domains:
 
-- **Authentication:** LOGIN
+- **Authentication:** LOGIN (records the client IP address, browser user agent, and identity provider)
 - **Assessments:** create, delete, send, revoke, extend, regenerate, submit, reopen, finalize, review decision, send back to vendor
 - **Vendors:** create, update, delete, import
 - **Templates:** create, update, delete, publish, unpublish, version, duplicate, import
@@ -578,7 +578,7 @@ All email sends (invite, reminder, escalation, clarification, expiry notices, te
 ### 10.5 Strengths & Considerations
 
 **Strengths:**
-- Comprehensive event catalog (56 distinct actions)
+- Comprehensive event catalog (60 distinct actions)
 - User-preserving deletion (SetNull)
 - Fire-and-forget logging doesn't block operations
 - Configurable retention with cron pruning

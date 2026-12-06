@@ -8,6 +8,7 @@ import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import { resolveApiKeyPermissions } from "@/lib/api-key-policy";
 import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 import type {
@@ -16,7 +17,17 @@ import type {
 } from "../../../prisma/generated/prisma/client";
 import {
   getAppearanceSettings,
+  getAssessmentSettings,
+  getAuditRetention,
+  getCronSettings,
+  getEmailSettings,
+  getEmailTemplateSettings,
+  getFileSettings,
+  getOrganizationSettings,
+  getScoringSettings,
+  getSsoSettings,
   getStorageSettings,
+  getTrustCenterSettings,
   getUpdateSettings,
   updateEmailSettings,
   updateEmailTemplateFields,
@@ -68,6 +79,33 @@ export type SettingsActionState = { ok: boolean; message: string } | undefined;
 
 const testRecipientSchema = z.email("Enter a valid recipient email address.");
 
+async function logSettingsChanges(
+  userId: string,
+  settingKey: string,
+  before: object,
+  after: object,
+  fields: readonly string[],
+  extraChangedFields: readonly string[] = [],
+): Promise<void> {
+  const changes = changedAuditFields(
+    before as Record<string, unknown>,
+    after as Record<string, unknown>,
+    fields,
+  );
+  for (const field of extraChangedFields) {
+    if (!changes.includes(field)) {
+      changes.push(field);
+    }
+  }
+  await logAudit(
+    userId,
+    AUDIT_ACTIONS.UPDATE_SETTINGS,
+    "Setting",
+    settingKey,
+    auditChangesMeta(changes),
+  );
+}
+
 export async function saveOrganizationSettings(
   previousState: SettingsActionState,
   formData: FormData,
@@ -91,15 +129,16 @@ export async function saveOrganizationSettings(
     return { ok: false, message };
   }
 
+  const before = await getOrganizationSettings();
   await updateOrganizationSettings(parsed.data);
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
-      "organization",
-    );
+  if (user) {
+    await logSettingsChanges(user.id, "organization", before, parsed.data, [
+      "name",
+      "supportEmail",
+      "defaultLocale",
+    ]);
+  }
   return { ok: true, message: translations("success") };
 }
 
@@ -132,10 +171,33 @@ export async function saveEmailSettings(
     };
   }
 
+  const before = await getEmailSettings();
   await updateEmailSettings(parsed.data);
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_SETTINGS, "Setting", "email");
+  if (user) {
+    const beforeFields = {
+      smtpHost: before.smtpHost,
+      smtpPort: before.smtpPort,
+      smtpUser: before.smtpUser,
+      fromAddress: before.fromAddress,
+      fromName: before.fromName,
+    };
+    const afterFields = {
+      smtpHost: parsed.data.smtpHost,
+      smtpPort: parsed.data.smtpPort,
+      smtpUser: parsed.data.smtpUser,
+      fromAddress: parsed.data.fromAddress,
+      fromName: parsed.data.fromName,
+    };
+    await logSettingsChanges(
+      user.id,
+      "email",
+      beforeFields,
+      afterFields,
+      Object.keys(afterFields),
+      parsed.data.smtpPassword ? ["smtpPassword"] : [],
+    );
+  }
   return { ok: true, message: translations("success") };
 }
 
@@ -217,18 +279,19 @@ export async function saveEmailTemplateAction(
     return { ok: false, message };
   }
 
-  await updateEmailTemplateFields({
+  const before = await getEmailTemplateSettings();
+  const after = {
     [definition.subjectField]: parsed.data.subject,
     [definition.bodyField]: parsed.data.body,
-  });
+  };
+  await updateEmailTemplateFields(after);
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
-      `email.template.${type}`,
-    );
+  if (user) {
+    await logSettingsChanges(user.id, `email.template.${type}`, before, after, [
+      definition.subjectField,
+      definition.bodyField,
+    ]);
+  }
   const templateLabel = translations.has(`templateTypes.${type}.label`)
     ? translations(`templateTypes.${type}.label`)
     : definition.label;
@@ -252,18 +315,19 @@ export async function resetEmailTemplateAction(
   }
 
   const defaults = getEmailTemplateDefaults();
-  await updateEmailTemplateFields({
+  const before = await getEmailTemplateSettings();
+  const after = {
     [definition.subjectField]: defaults[definition.subjectField],
     [definition.bodyField]: defaults[definition.bodyField],
-  });
+  };
+  await updateEmailTemplateFields(after);
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
-      `email.template.${type}`,
-    );
+  if (user) {
+    await logSettingsChanges(user.id, `email.template.${type}`, before, after, [
+      definition.subjectField,
+      definition.bodyField,
+    ]);
+  }
   const templateLabel = translations.has(`templateTypes.${type}.label`)
     ? translations(`templateTypes.${type}.label`)
     : definition.label;
@@ -299,15 +363,34 @@ export async function saveScoringSettings(
     };
   }
 
+  const before = await getScoringSettings();
   await updateScoringSettings(parsed.data);
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
+  if (user) {
+    const beforeFields = {
+      criticalWeight: before.riskWeights.CRITICAL,
+      highWeight: before.riskWeights.HIGH,
+      mediumWeight: before.riskWeights.MEDIUM,
+      lowWeight: before.riskWeights.LOW,
+      ragAmber: before.ragThresholds.amber,
+      ragGreen: before.ragThresholds.green,
+    };
+    const afterFields = {
+      criticalWeight: parsed.data.riskWeights.CRITICAL,
+      highWeight: parsed.data.riskWeights.HIGH,
+      mediumWeight: parsed.data.riskWeights.MEDIUM,
+      lowWeight: parsed.data.riskWeights.LOW,
+      ragAmber: parsed.data.ragThresholds.amber,
+      ragGreen: parsed.data.ragThresholds.green,
+    };
+    await logSettingsChanges(
       user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
       "scoring",
+      beforeFields,
+      afterFields,
+      Object.keys(afterFields),
     );
+  }
   return { ok: true, message: translations("success") };
 }
 
@@ -351,17 +434,34 @@ export async function saveSsoSettings(
     }
   }
 
+  const entraIdClientSecret =
+    (formData.get("entraIdClientSecret") as string) || "";
+  const googleClientSecret =
+    (formData.get("googleClientSecret") as string) || "";
+  const oidcClientSecret = (formData.get("oidcClientSecret") as string) || "";
+  const before = await getSsoSettings();
+
   await updateSsoSettings(parsed.data);
 
   await persistSsoSecrets({
-    entraIdClientSecret:
-      (formData.get("entraIdClientSecret") as string) || undefined,
-    googleClientSecret:
-      (formData.get("googleClientSecret") as string) || undefined,
-    oidcClientSecret: (formData.get("oidcClientSecret") as string) || undefined,
+    entraIdClientSecret: entraIdClientSecret || undefined,
+    googleClientSecret: googleClientSecret || undefined,
+    oidcClientSecret: oidcClientSecret || undefined,
   });
 
-  await logAudit(user.id, AUDIT_ACTIONS.UPDATE_SETTINGS, "Setting", "sso");
+  const extraChangedFields: string[] = [];
+  if (entraIdClientSecret) extraChangedFields.push("entraIdClientSecret");
+  if (googleClientSecret) extraChangedFields.push("googleClientSecret");
+  if (oidcClientSecret) extraChangedFields.push("oidcClientSecret");
+
+  await logSettingsChanges(
+    user.id,
+    "sso",
+    before,
+    parsed.data,
+    Object.keys(parsed.data),
+    extraChangedFields,
+  );
   return { ok: true, message: translations("success") };
 }
 
@@ -377,11 +477,12 @@ export async function saveUpdateSettingsAction(
   const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const enabled = getField(formData, "enabled") === "true";
   const current = await getUpdateSettings();
-  await updateUpdateSettings({ ...current, enabled });
+  const updated = { ...current, enabled };
+  await updateUpdateSettings(updated);
   if (enabled) {
     await runUpdateCheck({ force: true });
   }
-  await logAudit(user.id, AUDIT_ACTIONS.UPDATE_SETTINGS, "Setting", "updates");
+  await logSettingsChanges(user.id, "updates", current, updated, ["enabled"]);
   revalidatePath("/admin/health");
 }
 
@@ -408,6 +509,7 @@ export async function generateBreakGlassUrlAction(
       AUDIT_ACTIONS.UPDATE_SETTINGS,
       "Setting",
       "sso.breakGlass",
+      { change: "break_glass_generated" },
     );
   return {
     ok: true,
@@ -460,7 +562,8 @@ export async function saveAppearanceSettings(
     return { ok: false, message: translations("errors.ragUnscored") };
   }
 
-  const previousLogoKey = (await getAppearanceSettings()).logoKey;
+  const before = await getAppearanceSettings();
+  const previousLogoKey = before.logoKey;
   let logoKey = previousLogoKey;
   const logoFile = formData.get("logoFile") as File | null;
   const removeLogo = formData.get("removeLogo") === "true";
@@ -503,7 +606,9 @@ export async function saveAppearanceSettings(
     logoKey = fileName;
   }
 
-  await updateAppearanceSettings({
+  const normalizedPageWidth: "constrained" | "full" =
+    pageWidth === "full" ? "full" : "constrained";
+  const updated = {
     primaryHex: primaryHex || "",
     secondaryHex: secondaryHex || "",
     logoKey,
@@ -515,11 +620,9 @@ export async function saveAppearanceSettings(
       isNaN(borderRadius) || borderRadius < 0 || borderRadius > 16
         ? 10
         : borderRadius,
-    pageWidth:
-      pageWidth === "constrained" || pageWidth === "full"
-        ? pageWidth
-        : "constrained",
-  });
+    pageWidth: normalizedPageWidth,
+  };
+  await updateAppearanceSettings(updated);
 
   if (previousLogoKey && previousLogoKey !== logoKey) {
     try {
@@ -530,13 +633,48 @@ export async function saveAppearanceSettings(
   }
 
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
+  if (user) {
+    const appearanceFields = [
+      "primaryHex",
+      "secondaryHex",
+      "logo",
+      "ragGreenHex",
+      "ragAmberHex",
+      "ragRedHex",
+      "ragUnscoredHex",
+      "borderRadius",
+      "pageWidth",
+    ];
+    const beforeFields = {
+      primaryHex: before.primaryHex,
+      secondaryHex: before.secondaryHex,
+      logo: before.logoKey,
+      ragGreenHex: before.ragGreenHex,
+      ragAmberHex: before.ragAmberHex,
+      ragRedHex: before.ragRedHex,
+      ragUnscoredHex: before.ragUnscoredHex,
+      borderRadius: before.borderRadius,
+      pageWidth: before.pageWidth,
+    };
+    const afterFields = {
+      primaryHex: updated.primaryHex,
+      secondaryHex: updated.secondaryHex,
+      logo: updated.logoKey,
+      ragGreenHex: updated.ragGreenHex,
+      ragAmberHex: updated.ragAmberHex,
+      ragRedHex: updated.ragRedHex,
+      ragUnscoredHex: updated.ragUnscoredHex,
+      borderRadius: updated.borderRadius,
+      pageWidth: updated.pageWidth,
+    };
+    await logSettingsChanges(
       user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
       "appearance",
+      beforeFields,
+      afterFields,
+      appearanceFields,
     );
+  }
   return { ok: true, message: translations("success") };
 }
 
@@ -671,12 +809,27 @@ export async function saveApiSettingsAction(
   const { prisma: db } = await import("@/lib/prisma");
 
   const enabled = formData.get("enabled") === "on";
+  const current = await db.appSetting.findUnique({
+    where: { key: "api.enabled" },
+    select: { value: true },
+  });
 
   await db.appSetting.upsert({
     where: { key: "api.enabled" },
     update: { value: enabled },
     create: { key: "api.enabled", category: "api", value: enabled },
   });
+
+  const user = await getCurrentUser();
+  if (user) {
+    await logSettingsChanges(
+      user.id,
+      "api",
+      { enabled: current?.value === true },
+      { enabled },
+      ["enabled"],
+    );
+  }
 
   // No revalidatePath: this result is consumed by useActionState. Revalidating
   // the current route races with the returned state in production builds and can
@@ -708,15 +861,17 @@ export async function saveTrustCenterSettings(
   }
 
   const { updateTrustCenterSettings } = await import("@/lib/settings");
+  const before = await getTrustCenterSettings();
   await updateTrustCenterSettings(parsed.data);
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logSettingsChanges(
       user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
       "trustcenter",
+      before,
+      parsed.data,
+      Object.keys(parsed.data),
     );
   }
 
@@ -758,26 +913,44 @@ export async function saveSchedulingSettings(
   // Persist only what this tab's form submits. Absent form fields must never
   // fall back to defaults here — each settings tab owns its own save action,
   // so defaults for other tabs' fields would silently reset their values.
+  const [currentCron, currentAssessment] = await Promise.all([
+    getCronSettings(),
+    getAssessmentSettings(),
+  ]);
+  const internalSchedulerEnabled =
+    formData.get("internalSchedulerEnabled") === "on";
+  const normalizedReminders = reminders.length > 0 ? reminders : [7, 1];
   await Promise.all([
-    updateCronSettings({
-      internalSchedulerEnabled:
-        formData.get("internalSchedulerEnabled") === "on",
-    }),
+    updateCronSettings({ internalSchedulerEnabled }),
     updateAssessmentSettings({
-      reminderOffsetDays: reminders.length > 0 ? reminders : [7, 1],
+      reminderOffsetDays: normalizedReminders,
       escalationAfterDays: escalationDays,
       defaultDueInDays: defaultDueDays,
     }),
   ]);
 
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
+  if (user) {
+    const before = {
+      internalSchedulerEnabled: currentCron.internalSchedulerEnabled,
+      reminderOffsetDays: currentAssessment.reminderOffsetDays,
+      escalationAfterDays: currentAssessment.escalationAfterDays,
+      defaultDueInDays: currentAssessment.defaultDueInDays,
+    };
+    const after = {
+      internalSchedulerEnabled,
+      reminderOffsetDays: normalizedReminders,
+      escalationAfterDays: escalationDays,
+      defaultDueInDays: defaultDueDays,
+    };
+    await logSettingsChanges(
       user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
       "scheduling",
+      before,
+      after,
+      Object.keys(after),
     );
+  }
 
   return { ok: true, message: translations("success") };
 }
@@ -816,19 +989,26 @@ export async function saveSignInSecuritySettings(
   }
 
   const { updateAssessmentSettings } = await import("@/lib/settings");
+  const before = await getAssessmentSettings();
   await updateAssessmentSettings({
     loginRateLimitPerMin: loginRateLimit,
     sessionTimeoutMinutes,
   });
 
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
+  if (user) {
+    const after = {
+      loginRateLimitPerMin: loginRateLimit,
+      sessionTimeoutMinutes,
+    };
+    await logSettingsChanges(
       user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
       "sign-in",
+      before,
+      after,
+      Object.keys(after),
     );
+  }
 
   return { ok: true, message: translations("securitySuccess") };
 }
@@ -870,6 +1050,7 @@ export async function saveRateLimitSettings(
   }
 
   const { updateAssessmentSettings } = await import("@/lib/settings");
+  const before = await getAssessmentSettings();
   await updateAssessmentSettings({
     portalPageLoadsPerMin: rateLimits.portalPageLoadsPerMin,
     portalUploadsPerMin: rateLimits.portalUploadsPerMin,
@@ -881,13 +1062,15 @@ export async function saveRateLimitSettings(
   });
 
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
+  if (user) {
+    await logSettingsChanges(
       user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
       "rate-limits",
+      before,
+      rateLimits,
+      Object.keys(rateLimits),
     );
+  }
 
   return { ok: true, message: translations("success") };
 }
@@ -910,20 +1093,28 @@ export async function saveUploadSettings(
   const allowedExtensions = formData.getAll("allowedExtensions").map(String);
 
   const { updateFileSettings } = await import("@/lib/settings");
+  const before = await getFileSettings();
+  const updatedExtensions =
+    allowedExtensions.length > 0 ? allowedExtensions : ["pdf"];
   await updateFileSettings({
     maxUploadMb,
-    allowedExtensions:
-      allowedExtensions.length > 0 ? allowedExtensions : ["pdf"],
+    allowedExtensions: updatedExtensions,
   });
 
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
+  if (user) {
+    const after = {
+      maxUploadMb,
+      allowedExtensions: updatedExtensions,
+    };
+    await logSettingsChanges(
       user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
       "storage",
+      before,
+      after,
+      Object.keys(after),
     );
+  }
 
   return { ok: true, message: translations("uploadsSuccess") };
 }
@@ -944,11 +1135,19 @@ export async function saveAuditRetentionSettings(
   }
 
   const { updateAuditRetention } = await import("@/lib/settings");
+  const before = await getAuditRetention();
   await updateAuditRetention(auditRetention);
 
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_SETTINGS, "Setting", "audit");
+  if (user) {
+    await logSettingsChanges(
+      user.id,
+      "audit",
+      { auditRetention: before },
+      { auditRetention },
+      ["auditRetention"],
+    );
+  }
 
   return { ok: true, message: translations("success") };
 }
@@ -972,16 +1171,19 @@ export async function saveEmailLogRetentionSettings(
   }
 
   const { updateAssessmentSettings } = await import("@/lib/settings");
+  const before = await getAssessmentSettings();
   await updateAssessmentSettings({ emailLogRetentionDays: emailLogRetention });
 
   const user = await getCurrentUser();
-  if (user)
-    await logAudit(
+  if (user) {
+    await logSettingsChanges(
       user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
       "email-tracking",
+      before,
+      { emailLogRetentionDays: emailLogRetention },
+      ["emailLogRetentionDays"],
     );
+  }
 
   return { ok: true, message: translations("errors.retentionSaved") };
 }
@@ -1120,24 +1322,25 @@ export async function saveStorageSettings(
   const translations = await getTranslations("Admin.storage");
 
   const existing = await getStorageSettings();
+  const providedS3Secret = String(formData.get("s3SecretAccessKey") ?? "");
+  const providedAzureConnectionString = String(
+    formData.get("azureConnectionString") ?? "",
+  );
   const raw: Record<string, string> = {
     provider: String(formData.get("provider") ?? "local"),
     s3Bucket: String(formData.get("s3Bucket") ?? ""),
     s3Region: String(formData.get("s3Region") ?? ""),
     s3AccessKeyId: String(formData.get("s3AccessKeyId") ?? ""),
-    s3SecretAccessKey: String(formData.get("s3SecretAccessKey") ?? ""),
-    azureConnectionString: String(formData.get("azureConnectionString") ?? ""),
+    s3SecretAccessKey: providedS3Secret,
+    azureConnectionString: providedAzureConnectionString,
     azureContainerName: String(formData.get("azureContainerName") ?? ""),
   };
 
-  if (raw.s3SecretAccessKey === "" && existing) {
-    raw.s3SecretAccessKey =
-      (existing as unknown as Record<string, string>).s3SecretAccessKey ?? "";
+  if (raw.s3SecretAccessKey === "") {
+    raw.s3SecretAccessKey = existing.s3SecretAccessKey;
   }
-  if (raw.azureConnectionString === "" && existing) {
-    raw.azureConnectionString =
-      (existing as unknown as Record<string, string>).azureConnectionString ??
-      "";
+  if (raw.azureConnectionString === "") {
+    raw.azureConnectionString = existing.azureConnectionString;
   }
 
   const parsed = storageSettingsSchema.safeParse(raw);
@@ -1152,11 +1355,32 @@ export async function saveStorageSettings(
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    const before = {
+      provider: existing.provider,
+      s3Bucket: existing.s3Bucket,
+      s3Region: existing.s3Region,
+      s3AccessKeyId: existing.s3AccessKeyId,
+      azureContainerName: existing.azureContainerName,
+    };
+    const after = {
+      provider: parsed.data.provider,
+      s3Bucket: parsed.data.s3Bucket,
+      s3Region: parsed.data.s3Region,
+      s3AccessKeyId: parsed.data.s3AccessKeyId,
+      azureContainerName: parsed.data.azureContainerName,
+    };
+    const extraChangedFields: string[] = [];
+    if (providedS3Secret) extraChangedFields.push("s3SecretAccessKey");
+    if (providedAzureConnectionString) {
+      extraChangedFields.push("azureConnectionString");
+    }
+    await logSettingsChanges(
       user.id,
-      AUDIT_ACTIONS.UPDATE_SETTINGS,
-      "Setting",
       "storage",
+      before,
+      after,
+      Object.keys(after),
+      extraChangedFields,
     );
   }
 

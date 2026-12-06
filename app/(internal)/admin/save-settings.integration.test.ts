@@ -20,6 +20,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
 
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   getAssessmentSettings,
@@ -316,5 +317,44 @@ describe("settings save isolation (integration)", () => {
     expect(assessment.sessionTimeoutMinutes).toBe(55);
     expect(assessment.portalPageLoadsPerMin).toBe(41);
     expect(await getAuditRetention()).toBe(45);
+  });
+
+  it("records only the changed settings keys in the audit log", async () => {
+    await seedDistinctiveBaselines();
+    const user = await prisma.user.findFirst({ select: { id: true } });
+    if (!user) throw new Error("no user available for the audit log");
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: user.id } as never);
+
+    try {
+      const result = await saveSchedulingSettings(
+        undefined,
+        schedulingFormData(),
+      );
+      expect(result?.ok).toBe(true);
+
+      const entry = await prisma.auditLog.findFirst({
+        where: {
+          userId: user.id,
+          action: "UPDATE_SETTINGS",
+          entityType: "Setting",
+          entityId: "scheduling",
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(entry?.entityName).toBe("Scheduling");
+      expect(entry?.meta).toEqual({
+        changes: [
+          "internalSchedulerEnabled",
+          "reminderOffsetDays",
+          "escalationAfterDays",
+          "defaultDueInDays",
+        ],
+      });
+      if (entry) {
+        await prisma.auditLog.delete({ where: { id: entry.id } });
+      }
+    } finally {
+      vi.mocked(getCurrentUser).mockResolvedValue(null);
+    }
   });
 });

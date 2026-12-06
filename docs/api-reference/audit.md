@@ -23,7 +23,7 @@ Query the audit log with pagination, filtering, and CSV export.
 
 Common action filters include: `LOGIN`, `CREATE_VENDOR`, `UPDATE_VENDOR`, `DELETE_VENDOR`, `CREATE_ASSESSMENT`, `DELETE_ASSESSMENT`, `SEND_ASSESSMENT`, `REVIEW_DECISION`, `FINALIZE_ASSESSMENT`, `CREATE_TEMPLATE`, `UPDATE_TEMPLATE`, `DELETE_TEMPLATE`, `CREATE_USER`, `DISABLE_USER`, `ENABLE_USER`, `CHANGE_ROLE`, `RESET_PASSWORD`, `DELETE_USER`, `UPDATE_SETTINGS`, `CREATE_API_KEY`, `REVOKE_API_KEY`, `DELETE_API_KEY`, `CREATE_ROLE`, `UPDATE_ROLE`, `DELETE_ROLE`, `IMPORT_FRAMEWORK`, `ADD_COMMENT`, `UPDATE_FINDING`, and more.
 
-Each audit entry includes the user, action, entity type, entity ID, timestamp, and optional metadata JSON.
+Each audit entry includes the user, action, entity type, entity ID, timestamp, and optional metadata JSON. Metadata records non-sensitive context: changed field names for entity and settings edits, and the client IP address, browser user agent, and identity provider for `LOGIN`.
 
 ## Examples
 
