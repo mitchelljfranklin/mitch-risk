@@ -6,12 +6,26 @@ import { useTranslations } from "next-intl";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  ADMIN_SECTION_GROUPS,
+  type AdminSection,
+  canAccessAdminSection,
+} from "@/lib/admin-nav";
 import { PERMISSIONS, hasPermission, type Permission } from "@/lib/permissions";
 
 type PaletteItem = {
   id: string;
   href: string;
-  permission?: string;
+  permission?: Permission;
+  labelKey?: string;
+  subtitleKey?: string;
+  section?: AdminSection;
+  groupKey?: string;
+};
+
+type AdminPaletteItem = PaletteItem & {
+  section: AdminSection;
+  groupKey: string;
 };
 
 type ResolvedPaletteItem = PaletteItem & {
@@ -19,7 +33,7 @@ type ResolvedPaletteItem = PaletteItem & {
   subtitle: string;
 };
 
-const ALL_ITEMS: PaletteItem[] = [
+const WORKSPACE_ITEMS: PaletteItem[] = [
   {
     id: "dashboard",
     href: "/dashboard",
@@ -36,6 +50,20 @@ const ALL_ITEMS: PaletteItem[] = [
     permission: PERMISSIONS.ASSESSMENTS_VIEW,
   },
   {
+    id: "riskRegister",
+    href: "/risk-register",
+    permission: PERMISSIONS.ASSESSMENTS_VIEW,
+    labelKey: "workspace.riskRegister",
+    subtitleKey: "workspace.groups.risk",
+  },
+  {
+    id: "selfAssessment",
+    href: "/self-assessment",
+    permission: PERMISSIONS.ASSESSMENTS_CREATE,
+    labelKey: "workspace.selfAssessment",
+    subtitleKey: "workspace.groups.risk",
+  },
+  {
     id: "frameworks",
     href: "/frameworks",
     permission: PERMISSIONS.FRAMEWORKS_VIEW,
@@ -45,34 +73,25 @@ const ALL_ITEMS: PaletteItem[] = [
     href: "/templates",
     permission: PERMISSIONS.TEMPLATES_VIEW,
   },
+  {
+    id: "trustCenter",
+    href: "/trust-center",
+    permission: PERMISSIONS.TRUSTCENTER_MANAGE,
+    labelKey: "workspace.trustCenter",
+    subtitleKey: "workspace.groups.manage",
+  },
   { id: "profile", href: "/profile", permission: PERMISSIONS.PROFILE_VIEW },
-  {
-    id: "adminGeneral",
-    href: "/admin/general",
-    permission: PERMISSIONS.SETTINGS_MANAGE,
-  },
-  {
-    id: "adminUsers",
-    href: "/admin/users",
-    permission: PERMISSIONS.USERS_MANAGE,
-  },
-  {
-    id: "adminRoles",
-    href: "/admin/roles",
-    permission: PERMISSIONS.ROLES_MANAGE,
-  },
-  {
-    id: "adminApi",
-    href: "/admin/api",
-    permission: PERMISSIONS.API_MANAGE,
-  },
-  {
-    id: "adminAudit",
-    href: "/admin/audit",
-    permission: PERMISSIONS.AUDIT_VIEW,
-  },
   { id: "apiDocs", href: "/docs", permission: PERMISSIONS.API_MANAGE },
 ];
+
+const ADMIN_ITEMS: AdminPaletteItem[] = ADMIN_SECTION_GROUPS.flatMap((group) =>
+  group.sections.map((section) => ({
+    id: `admin-${section.key}`,
+    href: section.href,
+    section,
+    groupKey: group.key,
+  })),
+);
 
 function fuzzyMatch(item: ResolvedPaletteItem, query: string): boolean {
   const lower = query.toLowerCase();
@@ -88,6 +107,8 @@ type CommandPaletteProps = {
 
 export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
   const translations = useTranslations("Shell.commandPalette");
+  const shellTranslations = useTranslations("Shell");
+  const adminTranslations = useTranslations("Shell.admin");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -95,20 +116,34 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
   const router = useRouter();
 
   const resolvedItems = useMemo(
-    () =>
-      ALL_ITEMS.map((item) => ({
+    () => [
+      ...WORKSPACE_ITEMS.map((item) => ({
         ...item,
-        label: translations(`items.${item.id}.label`),
-        subtitle: translations(`items.${item.id}.subtitle`),
+        label: item.labelKey
+          ? shellTranslations(item.labelKey)
+          : translations(`items.${item.id}.label`),
+        subtitle: item.subtitleKey
+          ? shellTranslations(item.subtitleKey)
+          : translations(`items.${item.id}.subtitle`),
       })),
-    [translations],
+      ...ADMIN_ITEMS.map((item) => ({
+        ...item,
+        label: adminTranslations(`sections.${item.section.key}`),
+        subtitle: adminTranslations(`groups.${item.groupKey}`),
+      })),
+    ],
+    [adminTranslations, shellTranslations, translations],
   );
 
   const filteredItems = useMemo(() => {
     return resolvedItems.filter((item) => {
-      if (
+      if (item.section) {
+        if (!canAccessAdminSection(permissions, item.section)) {
+          return false;
+        }
+      } else if (
         item.permission &&
-        !hasPermission(permissions, item.permission as Permission)
+        !hasPermission(permissions, item.permission)
       ) {
         return false;
       }

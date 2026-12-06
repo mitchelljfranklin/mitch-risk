@@ -76,6 +76,10 @@ export default async function DashboardPage() {
     user.permissions,
     PERMISSIONS.VENDORS_CREATE,
   );
+  const canViewAssessments = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
 
   const [dashboardData, findingSummary, upcoming, notificationCounts] =
     await Promise.all([
@@ -136,9 +140,11 @@ export default async function DashboardPage() {
               <Link href="/vendors/new">{translations("newVendor")}</Link>
             </Button>
           ) : null}
-          <Button asChild size="sm">
-            <Link href="/assessments">{translations("assessments")}</Link>
-          </Button>
+          {canViewAssessments ? (
+            <Button asChild size="sm">
+              <Link href="/assessments">{translations("assessments")}</Link>
+            </Button>
+          ) : null}
           <Button asChild variant="outline" size="sm">
             <a href="/api/dashboard/report" download>
               {translations("portfolioReport")}

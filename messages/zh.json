@@ -1718,7 +1718,7 @@
     },
     "permissions": {
       "fullAccess": "完全访问权限",
-      "fullAccessHint": "选择后，该密钥将授予所有权限。取消选中可将密钥限制为一组特定的权限。",
+      "fullAccessHint": "选中后，密钥将授予您拥有的所有权限。取消选中可将密钥限制为特定权限集。",
       "selectAll": "选择所有权限",
       "permissionCount": "{granted} / {total} 权限",
       "groups": {
@@ -2375,26 +2375,6 @@
         "profile": {
           "label": "个人资料",
           "subtitle": "您的帐户"
-        },
-        "adminGeneral": {
-          "label": "管理员 · 常规",
-          "subtitle": "组织"
-        },
-        "adminUsers": {
-          "label": "管理员 · 用户",
-          "subtitle": "员工账户"
-        },
-        "adminRoles": {
-          "label": "管理员 · 角色",
-          "subtitle": "权限"
-        },
-        "adminApi": {
-          "label": "管理员 · API",
-          "subtitle": "API访问"
-        },
-        "adminAudit": {
-          "label": "管理员 · 审计日志",
-          "subtitle": "活动记录"
         },
         "apiDocs": {
           "label": "API文档",

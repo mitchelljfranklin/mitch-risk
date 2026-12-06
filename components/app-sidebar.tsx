@@ -43,16 +43,12 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import {
-  type Permission,
-  PERMISSIONS,
-  hasAnyPermission,
-  hasPermission,
-} from "@/lib/permissions";
-import {
   ADMIN_SECTION_GROUPS,
   type AdminSection,
+  canAccessAdminArea,
   canAccessAdminSection,
 } from "@/lib/admin-nav";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 
 type AppSidebarProps = {
   orgName: string;
@@ -60,15 +56,6 @@ type AppSidebarProps = {
   hasLogo: boolean;
   logoKey: string;
 };
-
-const MANAGE_PERMISSIONS: Permission[] = [
-  PERMISSIONS.AUDIT_VIEW,
-  PERMISSIONS.USERS_MANAGE,
-  PERMISSIONS.ROLES_MANAGE,
-  PERMISSIONS.SETTINGS_MANAGE,
-  PERMISSIONS.API_MANAGE,
-  PERMISSIONS.TRUSTCENTER_MANAGE,
-];
 
 const SECTION_ICONS: Record<string, ComponentType> = {
   "/admin/general": Building2,
@@ -180,7 +167,7 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
     },
   ].filter((item) => hasPermission(permissions, item.permission));
 
-  const canManage = hasAnyPermission(permissions, MANAGE_PERMISSIONS);
+  const canManage = canAccessAdminArea(permissions);
   const canManageTrustCenter = hasPermission(
     permissions,
     PERMISSIONS.TRUSTCENTER_MANAGE,

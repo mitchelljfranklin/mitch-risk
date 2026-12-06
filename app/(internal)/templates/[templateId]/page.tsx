@@ -128,27 +128,21 @@ export default async function TemplateBuilderPage({
                 <Button type="submit">{translations("actions.publish")}</Button>
               </form>
             ) : null}
-            {canEditTemplate && !isDraft ? (
-              <>
-                <form action={createNewVersionAction}>
-                  <input type="hidden" name="templateId" value={template.id} />
-                  <Button type="submit" variant="outline">
-                    {translations("actions.newVersion")}
-                  </Button>
-                </form>
-                {template.status === "PUBLISHED" ? (
-                  <form action={unpublishTemplateAction}>
-                    <input
-                      type="hidden"
-                      name="templateId"
-                      value={template.id}
-                    />
-                    <Button type="submit" variant="ghost">
-                      {translations("actions.unpublish")}
-                    </Button>
-                  </form>
-                ) : null}
-              </>
+            {canCreateTemplate && !isDraft ? (
+              <form action={createNewVersionAction}>
+                <input type="hidden" name="templateId" value={template.id} />
+                <Button type="submit" variant="outline">
+                  {translations("actions.newVersion")}
+                </Button>
+              </form>
+            ) : null}
+            {canEditTemplate && !isDraft && template.status === "PUBLISHED" ? (
+              <form action={unpublishTemplateAction}>
+                <input type="hidden" name="templateId" value={template.id} />
+                <Button type="submit" variant="ghost">
+                  {translations("actions.unpublish")}
+                </Button>
+              </form>
             ) : null}
             {canDeleteTemplate ? (
               <form

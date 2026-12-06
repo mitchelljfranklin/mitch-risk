@@ -22,6 +22,7 @@ import {
   ALL_PERMISSIONS,
   PERMISSION_GROUPS,
   SYSTEM_ROLE_NAMES,
+  arePermissionsSubset,
   permissionLabelKey,
   summarizeRolePermissions,
 } from "@/lib/permissions";
@@ -93,30 +94,40 @@ function checkboxState(
 
 function PermissionMatrix({
   selected,
+  allowedPermissions,
   onToggle,
   onToggleGroup,
   onToggleAll,
 }: {
   selected: Set<string>;
+  allowedPermissions: readonly string[];
   onToggle: (key: string) => void;
   onToggleGroup: (keys: string[], next: boolean) => void;
   onToggleAll: (next: boolean) => void;
 }) {
   const translations = useTranslations("Admin.permissions");
-  const allChecked = ALL_PERMISSIONS.every((key) => selected.has(key));
-  const someChecked = ALL_PERMISSIONS.some((key) => selected.has(key));
+  const groups = PERMISSION_GROUPS.map((group) => ({
+    ...group,
+    permissions: group.permissions.filter((permission) =>
+      allowedPermissions.includes(permission.key),
+    ),
+  })).filter((group) => group.permissions.length > 0);
+  const allChecked = allowedPermissions.every((key) => selected.has(key));
+  const someChecked = allowedPermissions.some((key) => selected.has(key));
 
   return (
     <div className="grid gap-4">
-      <label className="flex items-center gap-2 text-sm font-medium">
-        <Checkbox
-          checked={checkboxState(allChecked, someChecked)}
-          onCheckedChange={(value) => onToggleAll(value === true)}
-        />
-        {translations("selectAll")}
-      </label>
+      {allowedPermissions.length > 0 ? (
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <Checkbox
+            checked={checkboxState(allChecked, someChecked)}
+            onCheckedChange={(value) => onToggleAll(value === true)}
+          />
+          {translations("selectAll")}
+        </label>
+      ) : null}
       <div className="grid gap-3">
-        {PERMISSION_GROUPS.map((group) => {
+        {groups.map((group) => {
           const keys = group.permissions.map((permission) => permission.key);
           const groupChecked = keys.every((key) => selected.has(key));
           const groupSome = keys.some((key) => selected.has(key));
@@ -162,9 +173,11 @@ type EditorTarget = RoleView | "new";
 
 function RoleEditorSheet({
   target,
+  allowedPermissions,
   onClose,
 }: {
   target: EditorTarget;
+  allowedPermissions: readonly string[];
   onClose: () => void;
 }) {
   const isNew = target === "new";
@@ -213,7 +226,7 @@ function RoleEditorSheet({
   }
 
   function toggleAll(on: boolean) {
-    setSelected(on ? new Set(ALL_PERMISSIONS) : new Set());
+    setSelected(on ? new Set(allowedPermissions) : new Set());
   }
 
   return (
@@ -267,6 +280,7 @@ function RoleEditorSheet({
 
           <PermissionMatrix
             selected={selected}
+            allowedPermissions={allowedPermissions}
             onToggle={toggle}
             onToggleGroup={toggleGroup}
             onToggleAll={toggleAll}
@@ -286,10 +300,25 @@ function RoleEditorSheet({
   );
 }
 
-export function RolesManager({ roles }: { roles: RoleView[] }) {
+export function RolesManager({
+  roles,
+  actorPermissions,
+  actorRoleId,
+}: {
+  roles: RoleView[];
+  actorPermissions: string[];
+  actorRoleId: string;
+}) {
   const translations = useTranslations("Admin.roles");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<EditorTarget | null>(null);
+
+  const canEditRole = (role: RoleView) =>
+    role.name !== SYSTEM_ROLE_NAMES.ADMIN &&
+    role.id !== actorRoleId &&
+    arePermissionsSubset(role.permissions, actorPermissions);
+  const canDuplicateRole = (role: RoleView) =>
+    arePermissionsSubset(role.permissions, actorPermissions);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -317,16 +346,11 @@ export function RolesManager({ roles }: { roles: RoleView[] }) {
         </p>
       ) : (
         <div className="flex flex-col divide-y rounded-lg border">
-          {filtered.map((role) => (
-            <div
-              key={role.id}
-              className="flex items-center justify-between gap-3 p-3"
-            >
-              <button
-                type="button"
-                onClick={() => setEditing(role)}
-                className="hover:text-primary flex flex-1 flex-col items-start gap-1 text-left"
-              >
+          {filtered.map((role) => {
+            const editable = canEditRole(role);
+            const duplicable = canDuplicateRole(role);
+            const summary = (
+              <>
                 <span className="flex items-center gap-2 text-sm font-medium">
                   {role.name}
                   {role.isSystem ? (
@@ -339,43 +363,71 @@ export function RolesManager({ roles }: { roles: RoleView[] }) {
                   </span>
                 </span>
                 <PermissionSummary permissions={role.permissions} />
-              </button>
+              </>
+            );
 
-              <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setEditing(role)}
-                >
-                  {translations("edit")}
-                </Button>
-                <form action={duplicateRoleAction}>
-                  <input type="hidden" name="roleId" value={role.id} />
-                  <Button type="submit" size="sm" variant="ghost">
-                    {translations("duplicate")}
-                  </Button>
-                </form>
-                {!role.isSystem ? (
-                  <form id={`delete-role-${role.id}`} action={deleteRoleAction}>
-                    <input type="hidden" name="roleId" value={role.id} />
-                    <ConfirmDialog
-                      title={translations("deleteTitle")}
-                      description={translations("deleteDescription", {
-                        name: role.name,
-                      })}
-                      confirmLabel={translations("delete")}
-                      formId={`delete-role-${role.id}`}
+            return (
+              <div
+                key={role.id}
+                className="flex items-center justify-between gap-3 p-3"
+              >
+                {editable ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditing(role)}
+                    className="hover:text-primary flex flex-1 flex-col items-start gap-1 text-left"
+                  >
+                    {summary}
+                  </button>
+                ) : (
+                  <div className="flex flex-1 flex-col items-start gap-1 text-left">
+                    {summary}
+                  </div>
+                )}
+
+                <div className="flex shrink-0 items-center gap-1">
+                  {editable ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setEditing(role)}
                     >
-                      <Button type="button" size="sm" variant="ghost">
-                        {translations("delete")}
+                      {translations("edit")}
+                    </Button>
+                  ) : null}
+                  {duplicable ? (
+                    <form action={duplicateRoleAction}>
+                      <input type="hidden" name="roleId" value={role.id} />
+                      <Button type="submit" size="sm" variant="ghost">
+                        {translations("duplicate")}
                       </Button>
-                    </ConfirmDialog>
-                  </form>
-                ) : null}
+                    </form>
+                  ) : null}
+                  {editable && !role.isSystem ? (
+                    <form
+                      id={`delete-role-${role.id}`}
+                      action={deleteRoleAction}
+                    >
+                      <input type="hidden" name="roleId" value={role.id} />
+                      <ConfirmDialog
+                        title={translations("deleteTitle")}
+                        description={translations("deleteDescription", {
+                          name: role.name,
+                        })}
+                        confirmLabel={translations("delete")}
+                        formId={`delete-role-${role.id}`}
+                      >
+                        <Button type="button" size="sm" variant="ghost">
+                          {translations("delete")}
+                        </Button>
+                      </ConfirmDialog>
+                    </form>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -389,6 +441,7 @@ export function RolesManager({ roles }: { roles: RoleView[] }) {
           <RoleEditorSheet
             key={editing === "new" ? "new" : editing.id}
             target={editing}
+            allowedPermissions={actorPermissions}
             onClose={() => setEditing(null)}
           />
         ) : null}

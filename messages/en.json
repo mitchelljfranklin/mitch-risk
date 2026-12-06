@@ -1718,7 +1718,7 @@
     },
     "permissions": {
       "fullAccess": "Full access",
-      "fullAccessHint": "When selected, the key grants all permissions. Uncheck to restrict the key to a specific set of permissions.",
+      "fullAccessHint": "When selected, the key grants every permission you hold. Uncheck to restrict the key to a specific set.",
       "selectAll": "Select all permissions",
       "permissionCount": "{granted} / {total} permissions",
       "groups": {
@@ -2375,26 +2375,6 @@
         "profile": {
           "label": "Profile",
           "subtitle": "Your account"
-        },
-        "adminGeneral": {
-          "label": "Admin · General",
-          "subtitle": "Organization"
-        },
-        "adminUsers": {
-          "label": "Admin · Users",
-          "subtitle": "Staff accounts"
-        },
-        "adminRoles": {
-          "label": "Admin · Roles",
-          "subtitle": "Permissions"
-        },
-        "adminApi": {
-          "label": "Admin · API",
-          "subtitle": "API access"
-        },
-        "adminAudit": {
-          "label": "Admin · Audit log",
-          "subtitle": "Activity trail"
         },
         "apiDocs": {
           "label": "API Docs",

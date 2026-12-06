@@ -383,11 +383,6 @@ export async function requireUser() {
   return user;
 }
 
-export async function hasPermission(permission: Permission): Promise<boolean> {
-  const user = await getCurrentUser();
-  return user ? permissionInList(user.permissions, permission) : false;
-}
-
 export async function requirePermission(permission: Permission) {
   const user = await requireUser();
   if (!permissionInList(user.permissions, permission)) {

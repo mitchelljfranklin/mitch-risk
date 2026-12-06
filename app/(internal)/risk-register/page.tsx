@@ -42,6 +42,10 @@ export default async function RiskRegisterPage({
     user.permissions,
     PERMISSIONS.ASSESSMENTS_REVIEW,
   );
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
   const translations = await getTranslations("RiskRegister");
   const commonTranslations = await getTranslations("Common");
   const responsibilityTranslations = await getTranslations(
@@ -67,7 +71,8 @@ export default async function RiskRegisterPage({
       listVendorOptions(),
     ]);
 
-  const showResponsibility = searchParameters.responsibility === "1";
+  const showResponsibility =
+    searchParameters.responsibility === "1" && canViewVendors;
   const responsibilityActions = showResponsibility
     ? await listAllResponsibilityActions(
         searchParameters.vendorId || undefined,
@@ -200,29 +205,31 @@ export default async function RiskRegisterPage({
             options={sortOptions}
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <label
-            className="text-muted-foreground text-xs"
-            htmlFor="responsibility"
-          >
-            {translations("filters.show")}
-          </label>
-          <AutoSubmitSelect
-            name="responsibility"
-            defaultValue={searchParameters.responsibility ?? ""}
-            key={`responsibility-${searchParameters.responsibility ?? ""}`}
-            emptyOptionLabel={translations("filters.findingsOnly")}
-            id="responsibility"
-            className="w-48"
-            ariaLabel={translations("filters.responsibilityAriaLabel")}
-            options={[
-              {
-                value: "1",
-                label: translations("filters.customerResponsibility"),
-              },
-            ]}
-          />
-        </div>
+        {canViewVendors ? (
+          <div className="flex flex-col gap-1">
+            <label
+              className="text-muted-foreground text-xs"
+              htmlFor="responsibility"
+            >
+              {translations("filters.show")}
+            </label>
+            <AutoSubmitSelect
+              name="responsibility"
+              defaultValue={searchParameters.responsibility ?? ""}
+              key={`responsibility-${searchParameters.responsibility ?? ""}`}
+              emptyOptionLabel={translations("filters.findingsOnly")}
+              id="responsibility"
+              className="w-48"
+              ariaLabel={translations("filters.responsibilityAriaLabel")}
+              options={[
+                {
+                  value: "1",
+                  label: translations("filters.customerResponsibility"),
+                },
+              ]}
+            />
+          </div>
+        ) : null}
         <Button type="submit" variant="secondary" size="sm" className="mb-px">
           {translations("filters.apply")}
         </Button>

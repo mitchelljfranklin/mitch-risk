@@ -205,9 +205,16 @@ export async function deleteUserAction(formData: FormData) {
 }
 
 export async function getUserDeletionImpactAction(formData: FormData) {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const userId = getField(formData, "userId");
   if (!userId) return null;
+  const target = await getUserRoleSummary(userId);
+  if (
+    !target ||
+    !arePermissionsSubset(target.role.permissions, actor.permissions)
+  ) {
+    return null;
+  }
   return getUserDeletionImpact(userId);
 }
 

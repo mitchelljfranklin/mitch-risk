@@ -86,12 +86,14 @@ Access control is enforced at every layer:
 |-------|-----------|----------|
 | **Page access** | `requirePermission(key)` | Redirects to the first page the role can access |
 | **Server actions** | `requirePermission(key)` at start of every action | Aborts before any write when denied |
-| **API routes** | `authenticateRequest()` + permission check | Returns 403 JSON envelope if denied |
+| **API routes** | `authenticateRequest()` + permission check | Returns 401/403/429 JSON envelopes |
 | **UI controls** | `hasPermission(user.permissions, key)` in JSX | Controls are **hidden**, not greyed out |
 | **Sidebar nav** | Permission-filtered navigation items | User only sees sections they can access |
 | **Admin sections** | Route and tab params sanitized against permissions | Hidden sections cannot be forced via URL |
 
 > **Hide, don't disable.** A role without a permission simply does not see the control. A Viewer gets a clean read-only screen — no write buttons, no redirect-on-click traps.
+
+> **Delegation is contained.** A user manager only sees roles whose permissions are within their own set, and a role manager only sees checkboxes for permissions they hold. Out-of-scope users and roles are read-only.
 
 ## Practical Examples
 

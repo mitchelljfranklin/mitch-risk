@@ -8,14 +8,22 @@ import { Label } from "@/components/ui/label";
 import { PERMISSION_GROUPS, permissionLabelKey } from "@/lib/permissions";
 
 type PermissionSelectorProps = {
+  allowedPermissions: readonly string[];
   defaultFullAccess?: boolean;
 };
 
 export function PermissionSelector({
+  allowedPermissions,
   defaultFullAccess = true,
 }: PermissionSelectorProps) {
   const translations = useTranslations("Admin.permissions");
   const [fullAccess, setFullAccess] = useState(defaultFullAccess);
+  const groups = PERMISSION_GROUPS.map((group) => ({
+    ...group,
+    permissions: group.permissions.filter((permission) =>
+      allowedPermissions.includes(permission.key),
+    ),
+  })).filter((group) => group.permissions.length > 0);
 
   return (
     <div className="flex flex-col gap-4 rounded-md border p-4">
@@ -36,7 +44,7 @@ export function PermissionSelector({
 
       {!fullAccess && (
         <div className="flex flex-col gap-4 border-t pt-4">
-          {PERMISSION_GROUPS.map((group) => (
+          {groups.map((group) => (
             <fieldset key={group.resource} className="flex flex-col gap-2">
               <legend className="text-xs font-semibold">
                 {translations(`groups.${group.resource}`)}

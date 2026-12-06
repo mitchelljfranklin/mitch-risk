@@ -1718,7 +1718,7 @@
     },
     "permissions": {
       "fullAccess": "Voller Zugriff",
-      "fullAccessHint": "Bei Auswahl gewährt der Schlüssel alle Berechtigungen. Deaktivieren Sie das Kontrollkästchen, um den Schlüssel auf einen bestimmten Satz von Berechtigungen zu beschränken.",
+      "fullAccessHint": "Wenn ausgewählt, erteilt der Schlüssel alle Berechtigungen, die Sie besitzen. Deaktivieren Sie die Option, um den Schlüssel auf bestimmte Berechtigungen zu beschränken.",
       "selectAll": "Wählen Sie alle Berechtigungen aus",
       "permissionCount": "{granted} / {total} Berechtigungen",
       "groups": {
@@ -2375,26 +2375,6 @@
         "profile": {
           "label": "Profil",
           "subtitle": "Ihr Konto"
-        },
-        "adminGeneral": {
-          "label": "Administrator · Allgemein",
-          "subtitle": "Organisation"
-        },
-        "adminUsers": {
-          "label": "Administrator · Benutzer",
-          "subtitle": "Personalkonten"
-        },
-        "adminRoles": {
-          "label": "Administrator · Rollen",
-          "subtitle": "Berechtigungen"
-        },
-        "adminApi": {
-          "label": "Administrator · API",
-          "subtitle": "API-Zugriff"
-        },
-        "adminAudit": {
-          "label": "Administrator · Audit-Protokoll",
-          "subtitle": "Aktivpfad"
         },
         "apiDocs": {
           "label": "API-Dokumente",

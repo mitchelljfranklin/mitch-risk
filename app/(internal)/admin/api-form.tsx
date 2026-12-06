@@ -43,9 +43,10 @@ type ApiKeyRow = {
 type ApiFormProps = {
   enabled: boolean;
   keys: ApiKeyRow[];
+  allowedPermissions: string[];
 };
 
-export function ApiForm({ enabled, keys }: ApiFormProps) {
+export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
   const router = useRouter();
   const translations = useTranslations("Admin.api");
   const dateFormatter = useFormatter();
@@ -213,7 +214,7 @@ export function ApiForm({ enabled, keys }: ApiFormProps) {
               />
             </div>
           </div>
-          <PermissionSelector />
+          <PermissionSelector allowedPermissions={allowedPermissions} />
           <div className="flex items-center gap-3">
             <Button type="submit" size="sm" disabled={createPending}>
               {createPending

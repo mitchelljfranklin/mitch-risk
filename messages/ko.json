@@ -1718,7 +1718,7 @@
     },
     "permissions": {
       "fullAccess": "전체 액세스",
-      "fullAccessHint": "선택하면 키가 모든 권한을 부여합니다. 특정 권한 집합으로 키를 제한하려면 선택을 취소하세요.",
+      "fullAccessHint": "선택하면 키에 귀하가 보유한 모든 권한이 부여됩니다. 선택을 해제하면 키를 특정 권한 집합으로 제한할 수 있습니다.",
       "selectAll": "모든 권한 선택",
       "permissionCount": "{granted} / {total} 권한",
       "groups": {
@@ -2375,26 +2375,6 @@
         "profile": {
           "label": "프로필",
           "subtitle": "귀하의 계정"
-        },
-        "adminGeneral": {
-          "label": "관리자 · 일반",
-          "subtitle": "조직"
-        },
-        "adminUsers": {
-          "label": "관리자 · 사용자",
-          "subtitle": "직원 계정"
-        },
-        "adminRoles": {
-          "label": "관리자 · 역할",
-          "subtitle": "권한"
-        },
-        "adminApi": {
-          "label": "관리자 · API",
-          "subtitle": "API 액세스"
-        },
-        "adminAudit": {
-          "label": "관리자 · 감사 로그",
-          "subtitle": "활동 기록"
         },
         "apiDocs": {
           "label": "API 문서",

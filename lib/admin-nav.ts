@@ -203,12 +203,9 @@ export function firstAccessibleAdminHref(
   return listAccessibleAdminSections(permissions)[0]?.href ?? null;
 }
 
-// Permissions that grant any visibility of the admin area — gates the header
-// gear icon and the /admin route guard.
-export const ADMIN_AREA_PERMISSIONS: readonly Permission[] = [
-  ...new Set(ALL_ADMIN_SECTIONS.map((section) => section.permission)),
-];
-
+// Permissions that grant any visibility of the admin area are derived from the
+// sections themselves; `canAccessAdminArea` is the single gate used by the
+// header gear, the sidebar, and the /admin route guard.
 export function canAccessAdminArea(permissions: readonly string[]): boolean {
   return listAccessibleAdminSections(permissions).length > 0;
 }

@@ -39,6 +39,7 @@ import {
   addUserAction,
   changeRoleAction,
   deleteUserAction,
+  getUserDeletionImpactAction,
   resetPasswordAction,
   toggleUserAction,
 } from "@/lib/actions/users";
@@ -229,6 +230,20 @@ describe("delegated administration containment", () => {
     await deleteUserAction(formDataWith({ userId: adminUserId }));
     expect(
       await prisma.user.findUnique({ where: { id: adminUserId } }),
+    ).not.toBeNull();
+  });
+
+  it("does not expose deletion impact for a more privileged account", async () => {
+    expect(
+      await getUserDeletionImpactAction(formDataWith({ userId: adminUserId })),
+    ).toBeNull();
+  });
+
+  it("returns deletion impact for an account within the actor's scope", async () => {
+    expect(
+      await getUserDeletionImpactAction(
+        formDataWith({ userId: limitedUserId }),
+      ),
     ).not.toBeNull();
   });
 

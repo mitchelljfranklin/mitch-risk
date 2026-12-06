@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   ADMIN_SECTION_GROUPS,
   ALL_ADMIN_SECTIONS,
-  ADMIN_AREA_PERMISSIONS,
   canAccessAdminArea,
   firstAccessibleAdminHref,
   findAdminSectionByHref,
@@ -67,6 +66,7 @@ describe("admin nav definition", () => {
         (section) => section.href,
       ),
     ).toEqual([]);
+    expect(canAccessAdminArea([PERMISSIONS.WEBHOOKS_MANAGE])).toBe(false);
     expect(
       listAccessibleAdminSections([
         PERMISSIONS.WEBHOOKS_MANAGE,
@@ -85,11 +85,8 @@ describe("admin nav definition", () => {
   });
 
   it("derives the area gate from the sections themselves", () => {
-    const expected = [
-      ...new Set(ALL_ADMIN_SECTIONS.map((section) => section.permission)),
-    ];
-    expect(ADMIN_AREA_PERMISSIONS).toEqual(expected);
-    expect(canAccessAdminArea([expected[0]])).toBe(true);
+    const firstSectionPermission = ALL_ADMIN_SECTIONS[0].permission;
+    expect(canAccessAdminArea([firstSectionPermission])).toBe(true);
   });
 
   it("keeps group labels unique", () => {

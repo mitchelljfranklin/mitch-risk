@@ -1718,7 +1718,7 @@
     },
     "permissions": {
       "fullAccess": "Acesso total",
-      "fullAccessHint": "Quando selecionada, a chave concede todas as permissões. Desmarque para restringir a chave a um conjunto específico de permissões.",
+      "fullAccessHint": "Quando selecionado, a chave concede todas as permissões que você possui. Desmarque para restringir a chave a um conjunto específico.",
       "selectAll": "Selecione todas as permissões",
       "permissionCount": "{granted} / {total} permissões",
       "groups": {
@@ -2375,26 +2375,6 @@
         "profile": {
           "label": "Perfil",
           "subtitle": "Sua conta"
-        },
-        "adminGeneral": {
-          "label": "Administrador · Geral",
-          "subtitle": "Organização"
-        },
-        "adminUsers": {
-          "label": "Administrador · Usuários",
-          "subtitle": "Contas de pessoal"
-        },
-        "adminRoles": {
-          "label": "Administrador · Funções",
-          "subtitle": "Permissões"
-        },
-        "adminApi": {
-          "label": "Administrador · API",
-          "subtitle": "Acesso à API"
-        },
-        "adminAudit": {
-          "label": "Administrador · Registro de auditoria",
-          "subtitle": "Trilha de atividades"
         },
         "apiDocs": {
           "label": "Documentos da API",
