@@ -53,7 +53,7 @@ Customise the platform's visual identity to match your brand.
 | **RAG red** | Colour for red (non-compliant) scores and indicators |
 | **RAG unscored** | Colour for unscored assessments |
 | **Border radius** | Controls the roundness of cards, buttons, and inputs (0–16px) |
-| **Page width** | `Constrained` (centred, max-width) or `Full` (stretches to browser width) |
+| **Page width** | `Constrained` (72rem), `Wide` (96rem), or `Full` (stretches to browser width) |
 
 See [Appearance](./appearance) for full details.
 

@@ -249,6 +249,7 @@ export function AppearanceForm({
               <SelectItem value="constrained">
                 {translations("constrained")}
               </SelectItem>
+              <SelectItem value="wide">{translations("wide")}</SelectItem>
               <SelectItem value="full">{translations("full")}</SelectItem>
             </SelectContent>
           </Select>

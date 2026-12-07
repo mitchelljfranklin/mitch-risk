@@ -54,7 +54,7 @@ export default async function EditVendorPage({ params }: EditVendorPageProps) {
   const translations = await getTranslations("Vendors");
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <Breadcrumbs
         segments={[
           { label: translations("title"), href: "/vendors" },

@@ -1217,7 +1217,8 @@
         "logoFormat": "로고는 PNG, JPG, GIF 또는 WEBP 이미지여야 합니다.",
         "logoContent": "로고 파일 내용이 확장자와 일치하지 않습니다.",
         "invalidInput": "입력이 잘못되었습니다."
-      }
+      },
+      "wide": "넓게"
     },
     "error": {
       "title": "문제가 발생했습니다.",

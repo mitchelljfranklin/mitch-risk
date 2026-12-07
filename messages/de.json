@@ -1217,7 +1217,8 @@
         "logoFormat": "Das Logo muss ein PNG-, JPG-, GIF- oder WEBP-Bild sein.",
         "logoContent": "Der Inhalt der Logodatei stimmt nicht mit der Erweiterung überein.",
         "invalidInput": "Ungültige Eingabe."
-      }
+      },
+      "wide": "Breit"
     },
     "error": {
       "title": "Etwas ist schief gelaufen",

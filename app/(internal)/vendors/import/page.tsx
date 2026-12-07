@@ -17,7 +17,7 @@ export default async function ImportVendorsPage() {
   const shellTranslations = await getTranslations("Shell.workspace");
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <Breadcrumbs
         segments={[
           { label: shellTranslations("vendors"), href: "/vendors" },

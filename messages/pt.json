@@ -1217,7 +1217,8 @@
         "logoFormat": "O logotipo deve ser uma imagem PNG, JPG, GIF ou WEBP.",
         "logoContent": "O conteúdo do arquivo de logotipo não corresponde à sua extensão.",
         "invalidInput": "Entrada inválida."
-      }
+      },
+      "wide": "Largo"
     },
     "error": {
       "title": "Algo deu errado",

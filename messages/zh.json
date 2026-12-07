@@ -1217,7 +1217,8 @@
         "logoFormat": "徽标必须是 PNG、JPG、GIF 或 WEBP 图像。",
         "logoContent": "徽标文件内容与其扩展名不匹配。",
         "invalidInput": "输入无效。"
-      }
+      },
+      "wide": "宽屏"
     },
     "error": {
       "title": "出了点问题",

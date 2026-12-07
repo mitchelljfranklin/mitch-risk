@@ -1,8 +1,36 @@
 import { expect, test } from "@playwright/test";
 
+import {
+  getAppearanceSettings,
+  updateAppearanceSettings,
+} from "@/lib/settings";
+
 import { signInAsAdmin } from "./helpers";
 
 test.describe("visual regression guards", () => {
+  test("the wide page-width setting uses the 96rem content cap", async ({
+    page,
+  }) => {
+    const original = await getAppearanceSettings();
+    try {
+      await signInAsAdmin(page);
+      await page.goto("/admin/appearance");
+      await page.getByLabel("Page width").click();
+      await page.getByRole("option", { name: "Wide" }).click();
+      await page.getByRole("button", { name: "Save appearance" }).click();
+      await expect(page.getByText("Appearance settings saved.")).toBeVisible({
+        timeout: 30000,
+      });
+
+      await page.goto("/profile");
+      await expect(page.locator("#main-content")).toHaveClass(
+        /max-w-\[96rem\]/,
+      );
+    } finally {
+      await updateAppearanceSettings(original);
+    }
+  });
+
   test("mobile viewports keep wide tables scrollable instead of clipped", async ({
     page,
   }) => {

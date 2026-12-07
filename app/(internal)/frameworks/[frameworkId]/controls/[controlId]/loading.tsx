@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ControlDetailLoading() {
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-6 w-32" />
       <Skeleton className="h-6 w-full" />

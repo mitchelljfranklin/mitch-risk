@@ -609,8 +609,8 @@ export async function saveAppearanceSettings(
     logoKey = fileName;
   }
 
-  const normalizedPageWidth: "constrained" | "full" =
-    pageWidth === "full" ? "full" : "constrained";
+  const normalizedPageWidth: "constrained" | "wide" | "full" =
+    pageWidth === "full" || pageWidth === "wide" ? pageWidth : "constrained";
   const updated = {
     primaryHex: primaryHex || "",
     secondaryHex: secondaryHex || "",

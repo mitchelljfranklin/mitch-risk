@@ -68,8 +68,9 @@ Affects: cards, buttons, inputs, dropdowns, modals, badges, and tabs.
 
 | Option | Behaviour |
 |--------|-----------|
-| **Constrained** (default) | Content is centred with a maximum width. Provides a focused, readable experience. The sidebar and dashboard are full-width. |
-| **Full** | All page content stretches to the full browser width. Useful for wide displays or data-dense screens. |
+| **Constrained** (default) | Content is centred with a 72rem maximum width. Provides a focused, readable experience. Data-dense routes such as the audit log, risk register, and vendor/assessment lists still use Wide, and the dashboard is always full-width. |
+| **Wide** | Content is centred with a 96rem maximum width. A middle ground for large displays that still benefits from a readable line length. |
+| **Full** | All page content stretches to the full browser width. Useful for very wide displays or when you want maximum table space. |
 
 ---
 

@@ -1217,7 +1217,8 @@
         "logoFormat": "Het logo moet een PNG-, JPG-, GIF- of WEBP-afbeelding zijn.",
         "logoContent": "De inhoud van het logobestand komt niet overeen met de extensie.",
         "invalidInput": "Ongeldige invoer."
-      }
+      },
+      "wide": "Breed"
     },
     "error": {
       "title": "Er is iets misgegaan",

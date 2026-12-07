@@ -1217,7 +1217,8 @@
         "logoFormat": "Le logo doit être une image PNG, JPG, GIF ou WEBP.",
         "logoContent": "Le contenu du fichier de logo ne correspond pas à son extension.",
         "invalidInput": "Entrée invalide."
-      }
+      },
+      "wide": "Large"
     },
     "error": {
       "title": "Quelque chose s'est mal passé",

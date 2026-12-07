@@ -40,7 +40,7 @@ export default async function NewAssessmentPage({
   ]);
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <Breadcrumbs
         segments={[
           { label: shellTranslations("vendors"), href: "/vendors" },

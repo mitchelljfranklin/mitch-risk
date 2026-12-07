@@ -1217,7 +1217,8 @@
         "logoFormat": "ロゴは PNG、JPG、GIF、または WEBP 画像である必要があります。",
         "logoContent": "ロゴ ファイルの内容が拡張子と一致しません。",
         "invalidInput": "無効な入力です。"
-      }
+      },
+      "wide": "ワイド"
     },
     "error": {
       "title": "何か問題が発生しました",
