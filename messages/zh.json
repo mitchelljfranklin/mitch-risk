@@ -1199,7 +1199,7 @@
       "borderRadius": "边框半径（像素）",
       "borderRadiusHint": "控制应用程序中的圆角程度。",
       "pageWidth": "页宽",
-      "pageWidthHint": "将内容限制在可读宽度或使用全屏。",
+      "pageWidthHint": "为页面内容选择易读、宽屏或全宽布局。",
       "constrained": "受约束",
       "full": "全宽",
       "saving": "保存...",

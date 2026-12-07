@@ -1199,7 +1199,7 @@
       "borderRadius": "境界線の半径 (ピクセル)",
       "borderRadiusHint": "アプリ全体の角の丸みを制御します。",
       "pageWidth": "ページ幅",
-      "pageWidthHint": "コンテンツを読み取り可能な幅に制限するか、全画面を使用します。",
+      "pageWidthHint": "ページ内容のレイアウトを読みやすい幅、ワイド、全幅から選択します。",
       "constrained": "制約された",
       "full": "全幅",
       "saving": "保存中...",

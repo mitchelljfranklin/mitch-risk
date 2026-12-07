@@ -1199,7 +1199,7 @@
       "borderRadius": "Radio de borde (px)",
       "borderRadiusHint": "Controla el redondeo de las esquinas en toda la app.",
       "pageWidth": "Ancho de página",
-      "pageWidthHint": "Limita el contenido a un ancho legible o usa toda la pantalla.",
+      "pageWidthHint": "Elige un diseño legible, ancho o de ancho completo para el contenido de la página.",
       "constrained": "Limitado",
       "full": "Ancho completo",
       "saving": "Guardando...",

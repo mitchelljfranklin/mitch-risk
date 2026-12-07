@@ -1199,7 +1199,7 @@
       "borderRadius": "Border radius (px)",
       "borderRadiusHint": "Controls how rounded corners are across the app.",
       "pageWidth": "Page width",
-      "pageWidthHint": "Constrain content to a readable width or use the full screen.",
+      "pageWidthHint": "Choose a readable, wide, or full-width layout for page content.",
       "constrained": "Constrained",
       "full": "Full width",
       "saving": "Saving...",

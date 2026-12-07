@@ -1199,7 +1199,7 @@
       "borderRadius": "Raio da borda (px)",
       "borderRadiusHint": "Controla como os cantos arredondados ficam no aplicativo.",
       "pageWidth": "Largura da página",
-      "pageWidthHint": "Restrinja o conteúdo a uma largura legível ou use a tela inteira.",
+      "pageWidthHint": "Escolha um layout legível, largo ou de largura total para o conteúdo da página.",
       "constrained": "Restrito",
       "full": "Largura total",
       "saving": "Salvando...",

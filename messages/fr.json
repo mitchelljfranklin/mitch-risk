@@ -1199,7 +1199,7 @@
       "borderRadius": "Rayon de bordure (px)",
       "borderRadiusHint": "Contrôle l'arrondi des coins dans l'application.",
       "pageWidth": "Largeur de page",
-      "pageWidthHint": "Limitez le contenu à une largeur lisible ou utilisez le plein écran.",
+      "pageWidthHint": "Choisissez une mise en page lisible, large ou pleine largeur pour le contenu des pages.",
       "constrained": "Contraint",
       "full": "Pleine largeur",
       "saving": "Économie...",

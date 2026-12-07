@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { PageWidth } from "@/lib/page-width";
 import { saveAppearanceSettings } from "./actions";
 
 type AppearanceFormProps = {
@@ -27,7 +28,7 @@ type AppearanceFormProps = {
   ragRedHex: string;
   ragUnscoredHex: string;
   borderRadius: number;
-  pageWidth: string;
+  pageWidth: PageWidth;
 };
 
 function ColorField({

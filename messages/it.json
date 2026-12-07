@@ -1199,7 +1199,7 @@
       "borderRadius": "Raggio del bordo (px)",
       "borderRadiusHint": "Controlla la modalità di arrotondamento degli angoli nell'app.",
       "pageWidth": "Larghezza della pagina",
-      "pageWidthHint": "Limita il contenuto a una larghezza leggibile o utilizza lo schermo intero.",
+      "pageWidthHint": "Scegli un layout leggibile, largo o a larghezza intera per il contenuto della pagina.",
       "constrained": "Costretto",
       "full": "Tutta la larghezza",
       "saving": "Risparmio...",

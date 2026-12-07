@@ -1199,7 +1199,7 @@
       "borderRadius": "Randradius (px)",
       "borderRadiusHint": "Bepaalt hoe afgeronde hoeken in de app zijn.",
       "pageWidth": "Paginabreedte",
-      "pageWidthHint": "Beperk de inhoud tot een leesbare breedte of gebruik het volledige scherm.",
+      "pageWidthHint": "Kies een leesbare, brede of volledige paginabreedte voor de inhoud.",
       "constrained": "Beperkt",
       "full": "Volledige breedte",
       "saving": "Besparing...",

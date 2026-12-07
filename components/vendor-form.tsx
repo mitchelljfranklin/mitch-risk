@@ -88,21 +88,28 @@ export function VendorForm({
         {vendorId ? (
           <input type="hidden" name="vendorId" value={vendorId} />
         ) : null}
-        <div className="grid gap-2">
-          <Label htmlFor="name">{translations("vendorName")}</Label>
-          <Input id="name" name="name" defaultValue={defaults?.name} required />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="externalId">{translations("externalId")}</Label>
-          <Input
-            id="externalId"
-            name="externalId"
-            placeholder={translations("externalIdPlaceholder")}
-            defaultValue={defaults?.externalId}
-          />
-          <span className="text-muted-foreground text-[11px]">
-            {translations("externalIdHint")}
-          </span>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2">
+            <Label htmlFor="name">{translations("vendorName")}</Label>
+            <Input
+              id="name"
+              name="name"
+              defaultValue={defaults?.name}
+              required
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="externalId">{translations("externalId")}</Label>
+            <Input
+              id="externalId"
+              name="externalId"
+              placeholder={translations("externalIdPlaceholder")}
+              defaultValue={defaults?.externalId}
+            />
+            <span className="text-muted-foreground text-[11px]">
+              {translations("externalIdHint")}
+            </span>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">

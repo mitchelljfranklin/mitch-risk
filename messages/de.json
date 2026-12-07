@@ -1199,7 +1199,7 @@
       "borderRadius": "Randradius (px)",
       "borderRadiusHint": "Steuert, wie abgerundete Ecken in der App sind.",
       "pageWidth": "Seitenbreite",
-      "pageWidthHint": "Beschränken Sie den Inhalt auf eine lesbare Breite oder nutzen Sie den Vollbildmodus.",
+      "pageWidthHint": "Wählen Sie ein lesbares, breites oder vollbreites Layout für Seiteninhalte.",
       "constrained": "Eingeschränkt",
       "full": "Volle Breite",
       "saving": "Sparen...",
