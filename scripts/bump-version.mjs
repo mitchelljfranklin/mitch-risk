@@ -8,7 +8,12 @@ const repoRoot = path.resolve(
   "..",
 );
 
-const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
+const VERSION_PATTERN =
+  /^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/;
+
+export function isValidVersion(target) {
+  return VERSION_PATTERN.test(target);
+}
 
 // Pure content-in/content-out transforms, exported for the unit tests. Each
 // asserts the expected old version is present — a file that doesn't contain
@@ -120,9 +125,9 @@ function writeUtf8NoBom(filePath, content) {
 
 function main() {
   const target = process.argv[2];
-  if (!target || !VERSION_PATTERN.test(target)) {
+  if (!target || !isValidVersion(target)) {
     console.error(
-      `Usage: npm run bump -- X.Y.Z   (got: ${target ?? "<none>"})`,
+      `Usage: npm run bump -- X.Y.Z[-rc.N]   (got: ${target ?? "<none>"})`,
     );
     process.exit(1);
   }

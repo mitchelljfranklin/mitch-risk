@@ -57,9 +57,11 @@ function pickWeighted<T extends string>(weights: Record<T, number>): T {
 }
 
 function randomDate(startMonthsBack: number, endMonthsBack: number): Date {
+  const startMinutes = Math.round(startMonthsBack * 30.44 * 24 * 60);
+  const endMinutes = Math.round(endMonthsBack * 30.44 * 24 * 60);
   const minutesBack = randomInt(
-    Math.round(startMonthsBack * 30.44 * 24 * 60),
-    Math.round(endMonthsBack * 30.44 * 24 * 60),
+    Math.min(startMinutes, endMinutes),
+    Math.max(startMinutes, endMinutes),
   );
   return new Date(Date.now() - minutesBack * 60_000);
 }
@@ -387,7 +389,7 @@ async function main() {
       assessmentIndex < assessmentCountForVendor;
       assessmentIndex++
     ) {
-      const date = assessmentIndex === 0 ? randomDate(6, 0) : randomDate(6, 3); // Second assessment is older
+      const date = assessmentIndex === 0 ? randomDate(0, 6) : randomDate(3, 6); // Second assessment is older
       const assessment = await createAssessment(vendorId, {
         title: `${TEMPLATE_TITLE_MAP[templateId] ?? "ISO 27001"} assessment`,
         templateId,
