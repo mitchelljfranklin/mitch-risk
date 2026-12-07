@@ -19,7 +19,7 @@ export default async function NewTemplatePage() {
   const builderTranslations = await getTranslations("Templates.builder");
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <Breadcrumbs
         segments={[
           {

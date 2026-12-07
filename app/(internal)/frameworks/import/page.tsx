@@ -17,7 +17,7 @@ export default async function ImportFrameworkPage() {
   const listTranslations = await getTranslations("Frameworks.list");
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <Breadcrumbs
         segments={[
           { label: listTranslations("title"), href: "/frameworks" },

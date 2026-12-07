@@ -19,6 +19,7 @@ const WIDE_ROUTES = [
   "/assessments",
   "/frameworks",
   "/risk-register",
+  "/self-assessment",
   "/templates",
   "/vendors",
 ];

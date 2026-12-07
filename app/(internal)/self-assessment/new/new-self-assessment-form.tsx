@@ -42,9 +42,9 @@ export function NewSelfAssessmentForm({
   useFormToast(state);
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} className="grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="vendorId" value={vendorId} />
-      <div className="grid gap-2">
+      <div className="grid gap-2 sm:col-span-2">
         <Label htmlFor="title">{translations("title")}</Label>
         <Input
           id="title"
@@ -68,16 +68,16 @@ export function NewSelfAssessmentForm({
         <Input id="dueDate" name="dueDate" type="date" />
       </div>
       {templates.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm sm:col-span-2">
           {translations("publishFirst")}
         </p>
       ) : null}
       {state?.error ? (
-        <p className="text-destructive text-sm" role="alert">
+        <p className="text-destructive text-sm sm:col-span-2" role="alert">
           {state.error}
         </p>
       ) : null}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={isPending || templates.length === 0}>
           {isPending ? translations("starting") : translations("start")}
         </Button>

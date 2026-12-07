@@ -20,7 +20,7 @@ export function NewTemplateForm() {
   );
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} className="grid gap-4 sm:grid-cols-2">
       <div className="grid gap-2">
         <Label htmlFor="name">{translations("name")}</Label>
         <Input id="name" name="name" required />
@@ -30,11 +30,11 @@ export function NewTemplateForm() {
         <Input id="description" name="description" />
       </div>
       {state?.error ? (
-        <p className="text-destructive text-sm" role="alert">
+        <p className="text-destructive text-sm sm:col-span-2" role="alert">
           {state.error}
         </p>
       ) : null}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={isPending}>
           {isPending ? translations("creating") : translations("create")}
         </Button>
