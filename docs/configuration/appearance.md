@@ -72,6 +72,8 @@ Affects: cards, buttons, inputs, dropdowns, modals, badges, and tabs.
 | **Wide** | Content is centred with a 96rem maximum width. A middle ground for large displays that still benefits from a readable line length. |
 | **Full** | All page content stretches to the full browser width. Useful for very wide displays or when you want maximum table space. |
 
+Detail and edit routes for vendors, assessments, templates, frameworks and self-assessment share the same content frame, so moving between them does not change the layout width.
+
 ---
 
 ## How It Works

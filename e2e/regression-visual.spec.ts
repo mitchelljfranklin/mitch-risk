@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { prisma } from "@/lib/prisma";
 import {
   getAppearanceSettings,
   updateAppearanceSettings,
@@ -7,7 +8,35 @@ import {
 
 import { signInAsAdmin } from "./helpers";
 
+test.afterAll(async () => {
+  await prisma.$disconnect();
+});
+
 test.describe("visual regression guards", () => {
+  test("vendor detail and edit share the same content frame", async ({
+    page,
+  }) => {
+    const vendor = await prisma.vendor.findFirstOrThrow({
+      where: { name: "E2E Vendor" },
+      select: { id: true },
+    });
+
+    await signInAsAdmin(page);
+    await page.goto(`/vendors/${vendor.id}`);
+    const detailWidth = await page
+      .locator("#main-content > div")
+      .first()
+      .evaluate((element) => element.getBoundingClientRect().width);
+
+    await page.goto(`/vendors/${vendor.id}/edit`);
+    const editWidth = await page
+      .locator("#main-content > div")
+      .first()
+      .evaluate((element) => element.getBoundingClientRect().width);
+
+    expect(Math.abs(detailWidth - editWidth)).toBeLessThanOrEqual(1);
+  });
+
   test("the wide page-width setting uses the 96rem content cap", async ({
     page,
   }) => {

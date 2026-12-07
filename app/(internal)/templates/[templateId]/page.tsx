@@ -103,7 +103,7 @@ export default async function TemplateBuilderPage({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <Breadcrumbs
         segments={[
           { label: translations("breadcrumbs.templates"), href: "/templates" },

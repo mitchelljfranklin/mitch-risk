@@ -69,7 +69,7 @@ export default async function VendorHeatmapPage({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <Breadcrumbs
         segments={[
           {
