@@ -1078,7 +1078,8 @@
         "priority": "Priority",
         "newest": "Newest",
         "severity": "Severity"
-      }
+      },
+      "allResponsibility": "All responsibility statuses"
     },
     "emptyFiltered": "No findings match the selected filters.",
     "emptyTitle": "No findings yet",

@@ -1078,7 +1078,8 @@
         "priority": "우선 사항",
         "newest": "최신",
         "severity": "심각성"
-      }
+      },
+      "allResponsibility": "모든 책임 상태"
     },
     "emptyFiltered": "선택한 필터와 일치하는 발견 항목이 없습니다.",
     "emptyTitle": "아직 발견된 항목이 없습니다.",

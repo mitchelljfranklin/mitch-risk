@@ -1078,7 +1078,8 @@
         "priority": "优先事项",
         "newest": "最新",
         "severity": "严重性"
-      }
+      },
+      "allResponsibility": "所有责任状态"
     },
     "emptyFiltered": "没有发现与所选过滤器匹配的结果。",
     "emptyTitle": "尚未发现任何结果",

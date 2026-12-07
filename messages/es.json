@@ -1078,7 +1078,8 @@
         "priority": "Prioridad",
         "newest": "Más recientes",
         "severity": "Gravedad"
-      }
+      },
+      "allResponsibility": "Todos los estados de responsabilidad"
     },
     "emptyFiltered": "Ningún hallazgo coincide con los filtros seleccionados.",
     "emptyTitle": "Todavía no hay hallazgos",

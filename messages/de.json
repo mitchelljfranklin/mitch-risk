@@ -1078,7 +1078,8 @@
         "priority": "Priorität",
         "newest": "Neueste",
         "severity": "Schwere"
-      }
+      },
+      "allResponsibility": "Alle Verantwortungsstatus"
     },
     "emptyFiltered": "Keine Ergebnisse entsprechen den ausgewählten Filtern.",
     "emptyTitle": "Noch keine Erkenntnisse",

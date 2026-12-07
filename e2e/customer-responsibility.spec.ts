@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { prisma } from "@/lib/prisma";
+import { createAssessment } from "@/lib/db/assessments";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
@@ -17,6 +18,62 @@ test.afterAll(async () => {
     await deleteVendor(vendor.id);
   }
   await prisma.$disconnect();
+});
+
+test("risk register responsibility view hides findings and filters by responsibility status", async ({
+  page,
+}) => {
+  const vendor = await createVendor({
+    name: `${VENDOR_PREFIX} Register ${Date.now()}`,
+    contactName: "",
+    contactEmail: "responsibility-register@example.test",
+    tier: "",
+    website: "",
+    notes: "",
+  });
+  const action = await prisma.customerResponsibilityAction.create({
+    data: {
+      vendorId: vendor.id,
+      controlCode: "E2E-REGISTER-1",
+      frameworkName: "E2E Framework",
+      controlTitle: "E2E responsibility-only control",
+      status: "PENDING",
+    },
+  });
+  const template = await prisma.template.findFirstOrThrow({
+    where: { name: "E2E Template" },
+    select: { id: true },
+  });
+  const assessment = await createAssessment(vendor.id, {
+    title: `E2E responsibility register ${Date.now()}`,
+    templateId: template.id,
+    dueDate: "",
+    reviewerId: "",
+  });
+  const finding = await prisma.finding.create({
+    data: {
+      assessmentId: assessment.id,
+      severity: "HIGH",
+      status: "OPEN",
+      title: `E2E findings-only row ${Date.now()}`,
+      description: "Visible only in the findings view.",
+      controlCodes: [],
+    },
+  });
+
+  try {
+    await signInAsAdmin(page);
+    await page.goto(`/risk-register?responsibility=1&vendorId=${vendor.id}`);
+
+    await expect(page.getByText(action.controlTitle)).toBeVisible();
+    await expect(page.getByText(finding.title)).toHaveCount(0);
+
+    await page.getByRole("combobox", { name: "Status" }).click();
+    await expect(page.getByRole("option", { name: "Pending" })).toBeVisible();
+  } finally {
+    await prisma.finding.delete({ where: { id: finding.id } });
+    await deleteVendor(vendor.id);
+  }
 });
 
 test("removing a responsibility attachment does not submit the update form", async ({

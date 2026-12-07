@@ -18,7 +18,7 @@ When a vendor is SOC 2 or ISO 27001 certified, the certification's shared respon
 
 - **Vendor detail → Overview tab** — Customer Responsibility cards appear below the Certifications card when shared-responsibility controls exist
 - **Vendor detail → Compliance tab** — Two stat cards show "Vendor compliance" and "Your compliance" side by side
-- **Risk register** — Filter to "Customer responsibility" to see all PENDING and IN_PROGRESS actions across every vendor
+- **Risk register** — Switch the "Show" filter to "Customer responsibility" to see actions across every vendor instead of findings, then narrow by vendor or responsibility status
 - **Frameworks → Controls** — An admin with Frameworks: edit permission sees a "Shared" checkbox on every control row and the control detail page
 
 ## Statuses

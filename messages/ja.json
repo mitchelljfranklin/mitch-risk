@@ -1078,7 +1078,8 @@
         "priority": "優先度",
         "newest": "最新",
         "severity": "重大度"
-      }
+      },
+      "allResponsibility": "すべての責任ステータス"
     },
     "emptyFiltered": "選択したフィルターに一致する結果はありません。",
     "emptyTitle": "まだ発見はありません",

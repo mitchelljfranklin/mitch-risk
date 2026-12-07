@@ -1078,7 +1078,8 @@
         "priority": "Prioriteit",
         "newest": "Nieuwste",
         "severity": "Ernst"
-      }
+      },
+      "allResponsibility": "Alle verantwoordelijkheidsstatussen"
     },
     "emptyFiltered": "Er zijn geen bevindingen die overeenkomen met de geselecteerde filters.",
     "emptyTitle": "Nog geen bevindingen",
