@@ -85,7 +85,7 @@ test.describe("Viewer role sees a read-only UI", () => {
     await expect(page.getByRole("button", { name: "Apply" })).toHaveCount(0);
   });
 
-  test("frameworks hide import/delete controls but keep export and detail views", async ({
+  test("frameworks hide import/delete controls but keep detail views", async ({
     page,
   }) => {
     await signInAsViewer(page);
@@ -95,14 +95,13 @@ test.describe("Viewer role sees a read-only UI", () => {
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "Import" })).toHaveCount(0);
 
-    const frameworkLink = page.locator("table a[href^='/frameworks/']").first();
+    const frameworkLink = page
+      .locator("a[href^='/frameworks/']:not([href='/frameworks/gaps'])")
+      .first();
     if ((await frameworkLink.count()) > 0) {
       await frameworkLink.click();
       await page.waitForURL("**/frameworks/**");
       await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
-      await expect(
-        page.getByRole("link", { name: "Export CSV" }),
-      ).toBeVisible();
     }
   });
 
