@@ -114,7 +114,7 @@ invent changes just to produce a diff.
 
 ## 7. Assessments
 
-- [ ] **AS1 Assessments list** — header export/new, global cards, All/Mine/Overdue scope, filters, sort, table, progress/score/status/due cells, pagination, empty/filtered-empty.
+- [x] **AS1 Assessments list** — header export/new, global cards, All/Mine/Overdue scope, filters, sort, table, progress/score/status/due cells, pagination, empty/filtered-empty.
 - [ ] **AS2 New assessment** — vendor selector, header, form, default reviewer, validation, cancel.
 - [ ] **AS3 Assessment detail** — header/status/actions, portal link, draft editor, responses/review, findings, evidence, comments, finalise/reopen, empty states.
 
@@ -122,7 +122,7 @@ invent changes just to produce a diff.
 
 ## 8. Templates
 
-- [ ] **T1 Templates list** — header/actions, filters, rows, status/version, empty state, pagination.
+- [x] **T1 Templates list** — header/actions, filters, rows, status/version, empty state, pagination.
 - [ ] **T2 New template** — header, form, validation, cancel.
 - [ ] **T3 Import template** — file/import input, instructions, errors, success.
 - [ ] **T4 Template builder** — header/actions, sections, questions, add/reorder/delete, publish/unpublish, preview, empty states.
@@ -196,14 +196,16 @@ invent changes just to produce a diff.
 | RAG palette | `e2b7c32`, `e650073` | Fixed four-colour semantics; removed RAG pickers; aligned status, tier, severity, charts, cards. |
 | C1 Dashboard | `29d5e53` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge in the highest-risk list with the shared `VendorTierBadge`. Targeted Playwright (dashboard stats/header/dark) and build passed. |
 | V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
+| AS1 Assessments list | no code change | Peer-reviewed: header/export/new RBAC, global cards and tones, scope/filters/sort, status/progress/score/due cells, responsive table, range pagination, empty/filtered-empty. Assessments-overview, i18n list, and mobile-table tests passed. |
+| T1 Templates list | `c0233ed` | Peer-reviewed: header action order/RBAC, empty state, list cards. Replaced the bare `CardHeader` shell with `SectionCard`, moved Published to the soft success status colour, kept version as an outline badge, and checked dark/RTL. i18n templates test passed. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list.
+- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list; AS1 Assessments list; T1 Templates list.
 - In progress: none.
-- Next: AS1 Assessments list → T1 Templates list → F1 Frameworks list → admin sections → public/auth pages.
+- Next: F1 Frameworks list → admin sections → public/auth pages.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
