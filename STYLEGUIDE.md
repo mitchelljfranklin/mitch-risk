@@ -1,0 +1,329 @@
+# Mitch-Risk style guide
+
+**Status:** living developer reference
+**Live showcase:** `/style-guide`
+**Operational contract:** `AGENTS.md`
+**Historical revamp plan:** `UIRevamp.md`
+
+This guide is the visual and component reference for the Mitch-Risk application. It documents
+the patterns that are already implemented so that new screens, reviews, and QA checks use the
+same language. `AGENTS.md` remains the binding rulebook; this guide explains how the rules look
+and feel in practice.
+
+When a UI change adds a new token, component, or pattern, update this guide and the live
+showcase in the same batch.
+
+---
+
+## 1. Principles
+
+1. **Tokens, not literals.** Use semantic CSS variables and Tailwind token classes. No raw hex,
+   arbitrary spacing, or one-off radii.
+2. **Compose, don't rebuild.** Use `PageHeader`, `SectionCard`, `SettingsSection`, `FilterBar`,
+   `DataTableShell`, `StatCard`, `EmptyState`, and the shadcn primitives.
+3. **Simple and easy to manage.** Prefer fewer, connected screens over extra configuration.
+4. **Permissions are part of the design.** Hide gated controls; never leave a disabled control
+   that implies the user has access.
+5. **Status is semantic.** Status is communicated by label and shape, not colour alone. RAG is
+   reserved for score, compliance, and risk indicators.
+6. **Design for translation.** No hardcoded UI strings. Use logical properties, ICU plurals, and
+   formatted dates.
+7. **Preserve function while restyling.** Sorting, filters, pagination, empty states, row links,
+   and server-action feedback must survive a visual change.
+
+---
+
+## 2. Foundations
+
+### Typography
+
+| Role | Family | Classes |
+| --- | --- | --- |
+| UI text | Poppins | default `font-sans` |
+| Subtext, labels, metadata, numbers | Geist | `font-subtext` |
+| Code and identifiers | Geist Mono | `font-mono` |
+
+- Keep the existing size scale. Do not shrink body text to fit a design.
+- Page titles use `text-2xl font-semibold tracking-tight`.
+- Section titles use `text-base font-semibold`.
+- Uppercase labels use `font-subtext text-xs font-bold tracking-label uppercase`.
+- Numbers that align in tables or stat cards use `tabular-nums`.
+- Status labels use sentence case: “Awaiting vendor”, “In progress”, “Under review”.
+
+### Colour
+
+Use CSS-variable tokens. The main roles are:
+
+- `background`, `foreground`
+- `card`, `card-foreground`
+- `popover`, `popover-foreground`
+- `primary`, `primary-foreground`
+- `secondary`, `secondary-foreground`
+- `muted`, `muted-foreground`
+- `accent`, `accent-foreground`
+- `destructive`
+- `border`, `input`, `ring`
+- `success`, `warning`
+- `sidebar` tokens
+- `--rag-green`, `--rag-amber`, `--rag-red`, `--rag-unscored`
+
+Rules:
+
+- UI chrome uses semantic tokens. Do not use RAG for buttons, navigation, or generic status.
+- RAG is allowed for score, compliance, severity, and risk indicators.
+- Match text to the surface. Use `text-foreground` on tinted backgrounds; do not assume a
+  coloured accent provides enough contrast.
+- The admin-chosen primary replaces primary buttons, focus rings, the active sidebar icon, and
+  the active sidebar ring. Test white-on-primary contrast against the saved accent. The default
+  indigo passes; some custom accents do not.
+- Scores and progress must show a readable number or label next to the colour.
+
+### RAG palette — current and recommended
+
+Current state:
+
+- The four RAG colours are configurable in **Admin → Appearance**.
+- The green/amber score thresholds are configurable in **Admin → Scoring**.
+
+Recommendation:
+
+- Keep the thresholds configurable.
+- Fix the RAG hues and remove the arbitrary colour pickers. RAG is a semantic risk signal, not a
+  brand choice; free hex inputs make the palette inconsistent and can break contrast and
+  colour-blind readability.
+- If alternatives are needed, offer a small curated, contrast-checked palette rather than
+  arbitrary inputs.
+- If the pickers are removed, stop injecting the RAG values in `ThemeTokens` and update the
+  settings schema, audit labels, tests, and this guide in the same batch. Existing stored values
+  should be ignored or migrated deliberately.
+
+### Spacing, radius, and page width
+
+- Card body padding is **24px**.
+- Card headers use 24px horizontal padding and a tinted band where appropriate.
+- Page sections use 16px internal gaps and 24px between major regions.
+- Default radius is **10px** (`--radius: 0.625rem`). Admins may raise it to **12px** in Appearance.
+- The page-header radius is fixed at **18px** (`rounded-header`).
+- Page widths are the shared Constrained (72rem), Wide (96rem), and Full frames. Do not add
+  per-page `max-w-*` wrappers.
+- Use logical spacing (`ms-*`, `me-*`, `ps-*`, `pe-*`) so RTL mirrors cleanly.
+
+---
+
+## 3. Layout composites
+
+| Composite | File | Use |
+| --- | --- | --- |
+| `PageHeader` | `components/page-header.tsx` | The page’s only `h1`, icon tile, description, actions |
+| `SectionCard` | `components/section-card.tsx` | Grouped content with an optional header and actions |
+| `SettingsSection` | `components/settings-section.tsx` | Admin sections with the tinted head band and icon |
+| `FilterBar` / `FilterField` | `components/filter-bar.tsx`, `filter-field.tsx` | List filters, Apply/Clear, scope controls |
+| `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
+| `StatCard` / `ScoreStatCard` | `components/stat-card.tsx` | Summary value, label, note, optional trend |
+| `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states |
+| `Pagination` | `components/pagination.tsx` | Page navigation; use `showRange` for “Showing X–Y of Z” |
+| `ConfirmDialog` | `components/confirm-dialog.tsx` | Destructive confirmation tied to a form id |
+
+### Page recipes
+
+**List page**
+
+`PageHeader` with actions → optional stat grid → `FilterBar` → `DataTableShell`.
+
+Reference: `app/(internal)/assessments/page.tsx`, `app/(internal)/vendors/page.tsx`.
+
+**Settings page**
+
+`PageHeader` → `SettingsSection` per group, with labels, inputs, and a save action.
+
+Reference: `app/(internal)/admin/general`, `app/(internal)/admin/appearance`.
+
+**Create/edit page**
+
+`Breadcrumbs` → `PageHeader` → `SettingsSection` with the form.
+
+Reference: `app/(internal)/assessments/new/page.tsx`,
+`app/(internal)/vendors/[vendorId]/assessments/new/page.tsx`.
+
+**Slide-over editor**
+
+Use a `Sheet` with `SheetContent className="w-full overflow-y-auto sm:max-w-md"` (or `sm:max-w-2xl`
+for the permission matrix). `SheetHeader` must include `SheetTitle` and `SheetDescription`. The
+form uses `className="flex flex-1 flex-col gap-4 px-4"` and `SheetFooter className="px-4"` or
+`px-0`. Use `form="the-form-id"` on footer actions, and close the sheet when `state.ok` becomes
+true.
+
+Reference: `app/(internal)/admin/users-manager.tsx`,
+`app/(internal)/admin/roles-manager.tsx`, `components/certifications-manager.tsx`.
+
+---
+
+## 4. Tables and list interactions
+
+- Use `DataTableShell` and the shadcn `Table` primitives.
+- Table headers are uppercase and use `tracking-label`.
+- Sortable headers use `DataTableColumnHeader`; keep the URL `sort` parameter and the sort select
+  in sync. Do not remove existing sorting when restyling a table.
+- Keep the filter/pagination state in the URL. Preserve active filters in detail-page back links.
+- Hide lower-priority columns on small screens; keep the table in an `overflow-x-auto` wrapper.
+- Rows may be clickable for convenience, but the title link or pencil button must also work.
+- Action menus use the ellipsis pattern: pencil for edit, then a dropdown for edit/duplicate/disable/
+  delete as appropriate.
+- Stop propagation on the menu trigger, menu content, and dialog content. For portal dialogs,
+  guard the row click with `event.currentTarget.contains(event.target)` so clicking an overlay
+  does not open the editor behind the dialog.
+- Destructive actions use `ConfirmDialog` with a matching `formId`. Hidden inputs stay inside the
+  form; do not put the form inside the dialog if the dialog unmounts on close.
+- Progress cells pair `ProgressBar` with the percentage. Score cells use `ScoreBadge`. Status cells
+  use `AssessmentStatusBadge` (or the equivalent semantic badge) and can wrap on narrow columns.
+- Pagination copy: use the `showRange` prop on list pages to show “Showing X–Y of Z”.
+- Do not use RAG for row chrome; use semantic status colours.
+
+---
+
+## 5. Forms and feedback
+
+- Every input has a visible `Label`; placeholders are hints, not labels.
+- Use `aria-describedby` for helper/error text and `aria-invalid` for invalid fields.
+- Server Actions that feed `useActionState` must not call `revalidatePath`; let
+  `useActionFeedback` or `useFormToast` refresh and show feedback.
+- Server Actions called outside `useActionState` may revalidate.
+- Destructive forms need a confirmation tied to the form id.
+- Loading buttons stay disabled while pending; do not show a second spinner pattern per page.
+- Use Sonner for success/error toasts.
+- Keep field layouts in 2-column grids on `sm+` and stack on mobile.
+
+---
+
+## 6. RBAC
+
+- Use `requirePermission()` on every Server Action, route handler, and page.
+- Reads may use `:view`; writes use the specific write/manage key.
+- Hide controls the user cannot use. Do not render a disabled control that implies access.
+- Capture the user from the guard and pass only booleans/strings to child client components.
+- Sanitize tabs, routes, and scope params against allowed values.
+- When hiding a control empties a container, hide the container and update the empty-state copy.
+- Test allowed and denied paths, including default-role coverage.
+
+---
+
+## 7. Status vocabulary
+
+| Stored value | Display label | Meaning |
+| --- | --- | --- |
+| `DRAFT` | Draft | Created but not sent |
+| `SENT` | Awaiting vendor | Sent; the vendor has not started |
+| `IN_PROGRESS` | In progress | The vendor is completing the questionnaire |
+| `SUBMITTED` | Submitted | The vendor submitted; internal review has not finalised |
+| `UNDER_REVIEW` | Under review | Review and finalisation are in progress |
+| `COMPLETED` | Completed | Finalised |
+
+Assessment overview cards are global:
+
+- In progress — `IN_PROGRESS`; note the distinct vendor count.
+- Awaiting vendor — `SENT`; note the oldest sent age.
+- Under review — `SUBMITTED` + `UNDER_REVIEW`; note clarification follow-ups.
+- Completed — `COMPLETED` within the last 12 months.
+
+`DRAFT` appears in the table but has no card. The Mine scope filters on `reviewerId` and is
+resolved from the current user on the server. The cards remain global.
+
+Progress is questionnaire completion: answered visible questions ÷ total visible questions,
+using the same conditional-visibility and answered rules as the portal. N/A counts as answered;
+empty values do not.
+
+---
+
+## 8. Accessibility and internationalisation
+
+- Every icon-only button needs an `aria-label`; decorative icons use `aria-hidden="true"`.
+- Focus is always visible through the ring token. Test keyboard traversal on dialogs, sheets,
+  menus, selects, and tables.
+- Do not rely on colour alone for status, progress, or scores.
+- Use foreground text on tinted surfaces; check contrast against the saved primary.
+- Use `text-end`, `ms-*`, `me-*`, `ps-*`, `pe-*`. Use `dir="auto"` for user-authored names and
+  descriptions that may be in another language.
+- Locale is cookie-based (`NEXT_LOCALE`); there are no `/[locale]/` routes. Server components use
+  `getTranslations`; client components use `useTranslations`. Name the translator `translations`.
+- Every catalog key must exist in all 12 locale files. ICU plurals and formatted dates are
+  required; do not concatenate translated sentences.
+- Arabic sets `dir="rtl"` at the root, in PDFs, and in outbound HTML email. Test at least one RTL
+  screen when changing a shared layout.
+
+---
+
+## 9. Responsive rules
+
+- Verify at 390px, 768px, 1024px, 1280px, and 1440px.
+- The page must not overflow horizontally. Wide tables scroll inside their own wrapper.
+- Hide lower-priority table columns on small screens rather than squeezing them.
+- Page-header actions wrap below the heading on narrow screens.
+- Stat cards stack in one column on mobile, two columns at `sm`, and four at `xl` where used.
+- Long status labels wrap inside their cell; do not let them collide with adjacent columns.
+- Use `min-w-0` and `truncate` deliberately for user-authored text.
+
+---
+
+## 10. RAG decision
+
+**Recommendation:** remove the four RAG colour pickers and fix the palette; keep the score
+thresholds configurable.
+
+Why:
+
+- RAG communicates risk, not brand. Free colour inputs can produce inconsistent or inaccessible
+  signals.
+- A fixed palette can be contrast-tested once in light and dark modes.
+- It removes settings, schema, audit, and theme-injection complexity.
+
+If the instance needs a different palette, offer a small set of curated, accessible palettes
+instead of arbitrary hex values. Do not make the change silently: update Appearance, Scoring,
+`ThemeTokens`, the settings schema, audit labels, tests, and this guide together.
+
+---
+
+## 11. Review checklist
+
+Before handing back a UI change:
+
+- [ ] Uses tokens; no raw hex or arbitrary spacing/radius.
+- [ ] Uses the shared composites; no rebuilt page header/card/table.
+- [ ] Card padding is 24px; radius follows the current setting; page width is unchanged.
+- [ ] Typography matches the scale; Poppins/Geist roles are correct.
+- [ ] Light and dark modes both read correctly.
+- [ ] 390/768/1440 checked; no page-level horizontal overflow.
+- [ ] Table sorting, filters, pagination, row links, and empty states still work.
+- [ ] RBAC gates are enforced server-side and the controls are hidden in the UI.
+- [ ] All new strings exist in all 12 catalogs; ICU plural/date formatting is used.
+- [ ] RTL and logical properties checked for shared layouts.
+- [ ] Focus, labels, dialog behaviour, and contrast checked.
+- [ ] `npm run typecheck`, `npm run lint`, relevant tests, and `npm run build` pass.
+- [ ] `STYLEGUIDE.md` and `/style-guide` updated if a token/component/pattern changed.
+
+---
+
+## 12. Canonical examples
+
+| Pattern | Reference |
+| --- | --- |
+| List page with stats, scope, filters, table | `app/(internal)/assessments/page.tsx` |
+| Sortable table with progress/status/score | `app/(internal)/assessments/assessments-table.tsx` |
+| Staff table with avatars and action menu | `app/(internal)/admin/users-manager.tsx` |
+| Roles table with locked/system/custom states | `app/(internal)/admin/roles-manager.tsx` |
+| Slide-over editor | `app/(internal)/admin/roles-manager.tsx`, `components/certifications-manager.tsx` |
+| Destructive confirmation | `components/confirm-dialog.tsx` |
+| CSV export | `components/assessment-export-button.tsx`, `components/vendor-export-button.tsx` |
+| New assessment with vendor selector | `app/(internal)/assessments/new/page.tsx` |
+| Brand/appearance tokens | `app/globals.css`, `lib/theme-tokens.tsx` |
+| Admin settings sections | `app/(internal)/admin/general`, `app/(internal)/admin/appearance` |
+
+---
+
+## 13. Governance
+
+- The live page is `/style-guide`; the review reference is this file.
+- Mockups in `mockups/` are visual reference only. Do not import or copy their source into the app.
+- Do not generate screenshots for this guide. The user manages site images separately.
+- `UIRevamp.md` is the historical plan for the initial visual pass, not the current reference.
+- When a decision in this guide changes, update the live page, this file, and the relevant tests in
+  the same batch.

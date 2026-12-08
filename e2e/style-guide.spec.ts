@@ -7,11 +7,27 @@ test.describe("shared composites", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Style guide" }),
     ).toBeVisible();
+
+    for (const heading of [
+      "Foundations",
+      "Components",
+      "Patterns",
+      "Accessibility & RTL",
+      "Content & status",
+    ]) {
+      await expect(
+        page.getByRole("heading", { level: 2, name: heading }),
+      ).toBeVisible();
+    }
+
     await expect(
       page.getByRole("heading", { level: 2, name: "Section card" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 2, name: "Settings section" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Data table" }),
     ).toBeVisible();
 
     const statLabel = page.getByText("Vendors tracked").first();
@@ -24,7 +40,17 @@ test.describe("shared composites", () => {
       )
       .toBe("uppercase");
 
-    await expect(page.locator("table")).toBeVisible();
+    await expect(page.getByText("Status vocabulary")).toBeVisible();
+    await expect(
+      page.getByText("Awaiting vendor", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Open editor sheet" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Delete item" }),
+    ).toBeVisible();
+    await expect(page.locator("table").first()).toBeVisible();
     await expect(page.getByText("No vendors yet")).toBeVisible();
   });
 

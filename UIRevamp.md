@@ -1,10 +1,15 @@
 # UI Revamp - TREK-inspired visual system
 
-Status: ready for execution after the decisions in section 12 are confirmed
+Status: historical execution plan for the initial visual pass
+Current visual reference: `STYLEGUIDE.md` and the live `/style-guide` page
 Scope: presentation layer only
 Estimated effort: 15-20 developer days (one developer, excluding review wait time), split into three sign-off milestones
 Reference: `mockups/` root pages and `mockups/pages/` source fragments
 First pilot pages: dashboard, vendors, risk register, vendor detail, admin general, admin users, admin appearance
+
+> This document records the initial revamp plan and its batches. Some non-goals have since been
+> implemented (for example, the assessment cards and scope filters). Use `STYLEGUIDE.md` for the
+> current visual, component, and review reference.
 
 The mockups are visual reference only. Do not import them, copy their HTML into the app, or ship
 them. The app implementation is React + Tailwind + shadcn primitives.

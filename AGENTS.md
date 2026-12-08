@@ -10,6 +10,9 @@ responses, map answers to ISO 27001 / SOC 2 / NIST CSF / Essential Eight control
 as findings, and track each vendor's risk over time. REST API is documented via Swagger/OpenAPI
 at `/docs`.
 
+**Visual reference:** `STYLEGUIDE.md` and the live `/style-guide` page. `UIRevamp.md` is the
+historical execution plan for the initial visual pass, not the current reference.
+
 Design principle: **simple and easy to manage.** Prefer fewer, well-connected screens over
 sprawling configuration. Do not add features that are not in the plan without asking.
 
