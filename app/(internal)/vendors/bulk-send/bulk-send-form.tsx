@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/stepper";
 import { useFormToast } from "@/hooks/use-form-toast";
 import { sendBulkAssessmentsAction } from "@/lib/actions/assessments";
+import { VendorTierBadge } from "@/components/vendor-tier-badge";
 
 type VendorOption = {
   id: string;
@@ -253,11 +254,14 @@ export function BulkSendForm({
                     </span>
                   </div>
                   {vendor.tier ? (
-                    <Badge variant="outline" className="text-xs">
-                      {tierTranslations.has(vendor.tier)
-                        ? tierTranslations(vendor.tier)
-                        : vendor.tier}
-                    </Badge>
+                    <VendorTierBadge
+                      tier={vendor.tier}
+                      label={
+                        tierTranslations.has(vendor.tier)
+                          ? tierTranslations(vendor.tier)
+                          : vendor.tier
+                      }
+                    />
                   ) : null}
                 </div>
               </label>
