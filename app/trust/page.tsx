@@ -114,7 +114,14 @@ export default async function TrustCenterPublicPage() {
                           {badge.title}
                         </span>
                         {badgeStatus ? (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge
+                            variant="secondary"
+                            className={
+                              badge.expired
+                                ? "bg-destructive/10 text-destructive"
+                                : "bg-warning/10 text-warning"
+                            }
+                          >
                             {badgeStatus}
                           </Badge>
                         ) : null}
