@@ -75,10 +75,10 @@ invent changes just to produce a diff.
 
 ## 4. Authentication
 
-- [ ] **A1 Login** — brand panel, credential form, SSO buttons, errors, password reset link, language, idle/session messaging.
-- [ ] **A2 First-run setup** — organisation/admin form, validation, success, post-setup redirect.
-- [ ] **A3 Forgot password** — email form, confirmation state, error state, language.
-- [ ] **A4 Reset password** — password form, invalid/expired token, success, sign-in return.
+- [x] **A1 Login** — brand panel, credential form, SSO buttons, errors, password reset link, language, idle/session messaging.
+- [x] **A2 First-run setup** — organisation/admin form, validation, success, post-setup redirect.
+- [x] **A3 Forgot password** — email form, confirmation state, error state, language.
+- [x] **A4 Reset password** — password form, invalid/expired token, success, sign-in return.
 
 ---
 
@@ -246,14 +246,18 @@ invent changes just to produce a diff.
 | AD13 Webhooks | `a32c730` | Peer-reviewed: endpoint list, create/edit, event chips, deliveries, delete, empty state. Active endpoints now use the soft success tint. i18n admin and webhook hardening tests passed. |
 | AD14 Audit | no code change | Peer-reviewed: filters, log table, actor/entity links, metadata, pagination, retention, empty state. i18n admin test passed. |
 | AD15 Health | `c8b777f` | Peer-reviewed: application, update and database sections, update check/toggle, status badges. Replaced card shells with `SectionCard` and used semantic success/destructive status tints; health test passed. |
+| A1 Login | `76a4814` | Peer-reviewed: brand/org header, locale switch, credential form, SSO divider/buttons, break-glass, reset link, errors. Moved to `SectionCard` and replaced the duplicate organisation title with “Sign in”. Auth locale tests passed. |
+| A2 First-run setup | `76a4814` | Peer-reviewed: redirect guard, organisation/admin form, validation, success redirect. Moved to `SectionCard`. Build and auth tests passed. |
+| A3 Forgot password | `76a4814` | Peer-reviewed: redirect guard, email form, sent/error states, language switch, back link. Moved to `SectionCard`. Auth locale tests passed. |
+| A4 Reset password | `76a4814` | Peer-reviewed: missing/expired token states, new-password form, user context, success/sign-in return. Moved all three states to `SectionCard`. Auth locale tests passed. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin.
+- Completed: global style guide and RAG/card palette; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin.
 - In progress: none.
-- Next: auth/setup/password pages → vendor portal → docs/style guide → global shell review.
+- Next: vendor portal → docs/style guide → global shell review.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
