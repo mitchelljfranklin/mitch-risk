@@ -76,10 +76,10 @@ export default async function FrameworkDetailPage({
       <PageHeader
         icon={Library}
         title={
-          <>
-            {framework.name}{" "}
-            <span className="text-muted-foreground">{framework.version}</span>
-          </>
+          <span className="flex flex-wrap items-center gap-3">
+            {framework.name}
+            <Badge variant="secondary">v{framework.version}</Badge>
+          </span>
         }
         actions={
           canDelete ? (
