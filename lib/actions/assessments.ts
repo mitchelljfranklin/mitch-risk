@@ -23,7 +23,9 @@ import {
   extendAssessmentToken,
   getAssessmentAuditSnapshot,
   getAssessmentForEmail,
+  getAssessmentProgressByIds,
   getAssessmentTitle,
+  listAssessmentsForExport,
   regenerateAssessmentToken,
   revokeAssessmentToken,
   sendAssessment,
@@ -35,6 +37,14 @@ import {
   assessmentValidationErrorKey,
   updateAssessmentSchema,
 } from "@/lib/schemas/assessment";
+import {
+  buildAssessmentFilters,
+  type AssessmentFilterInput,
+} from "@/lib/assessment-filters";
+import {
+  buildAssessmentCsv,
+  type AssessmentCsvRow,
+} from "@/lib/assessment-csv";
 
 export type AssessmentFormState =
   { ok?: boolean; error?: string; message?: string } | undefined;
@@ -45,8 +55,8 @@ export async function createAssessmentAction(
 ): Promise<AssessmentFormState> {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
   const translations = await getTranslations("Assessments.errors");
-  const vendorId = getField(formData, "vendorId");
   const parsed = assessmentSchema.safeParse({
+    vendorId: getField(formData, "vendorId"),
     title: getField(formData, "title"),
     templateId: getField(formData, "templateId"),
     dueDate: getField(formData, "dueDate"),
@@ -57,7 +67,8 @@ export async function createAssessmentAction(
       error: translations(assessmentValidationErrorKey(parsed.error)),
     };
   }
-  const assessment = await createAssessment(vendorId, parsed.data);
+  const { vendorId, ...input } = parsed.data;
+  const assessment = await createAssessment(vendorId, input);
   const user = await getCurrentUser();
   if (user) {
     await logAudit(
@@ -68,6 +79,32 @@ export async function createAssessmentAction(
     );
   }
   redirect(`/assessments/${assessment.id}`);
+}
+
+export async function exportAssessmentsCsvAction(
+  input: AssessmentFilterInput,
+): Promise<string> {
+  const actor = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
+  const filters = buildAssessmentFilters(input, actor.id);
+  const assessments = await listAssessmentsForExport(filters);
+  const progressByAssessment = await getAssessmentProgressByIds(
+    assessments.map((assessment) => assessment.id),
+  );
+  const rows: AssessmentCsvRow[] = assessments.map((assessment) => ({
+    title: assessment.title,
+    vendorName: assessment.vendor.name,
+    vendorTier: assessment.vendor.tier,
+    status: assessment.status,
+    progressPercent: progressByAssessment.get(assessment.id)?.percent ?? 0,
+    score: assessment.score,
+    dueDate: assessment.dueDate
+      ? assessment.dueDate.toISOString().slice(0, 10)
+      : null,
+    templateName: assessment.template?.name ?? null,
+    templateVersion: assessment.template?.version ?? null,
+    reviewerName: assessment.reviewer?.name ?? null,
+  }));
+  return buildAssessmentCsv(rows);
 }
 
 export async function sendAssessmentAction(formData: FormData) {
@@ -455,8 +492,8 @@ export async function createAndStartSelfAssessmentAction(
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
   const translations = await getTranslations("Assessments.errors");
 
-  const vendorId = getField(formData, "vendorId");
   const parsed = assessmentSchema.safeParse({
+    vendorId: getField(formData, "vendorId"),
     title: getField(formData, "title"),
     templateId: getField(formData, "templateId"),
     dueDate: getField(formData, "dueDate"),
@@ -468,7 +505,8 @@ export async function createAndStartSelfAssessmentAction(
     };
   }
 
-  const assessment = await createAssessment(vendorId, parsed.data);
+  const { vendorId, ...input } = parsed.data;
+  const assessment = await createAssessment(vendorId, input);
   await sendAssessment(assessment.id);
 
   const user = await getCurrentUser();

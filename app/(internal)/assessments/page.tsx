@@ -1,26 +1,43 @@
 import Link from "next/link";
-import { ClipboardCheck } from "lucide-react";
+import {
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Hourglass,
+  MessageSquare,
+  Plus,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { AssessmentExportButton } from "@/components/assessment-export-button";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { AssessmentsTable } from "./assessments-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { FilterField } from "@/components/filter-field";
 import { PageHeader } from "@/components/page-header";
+import { StatCard } from "@/components/stat-card";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
+  getAssessmentProgressByIds,
+  getAssessmentSummary,
   listAssessments,
   ASSESSMENT_SORTS,
-  type AssessmentSort,
 } from "@/lib/db/assessments";
+import {
+  type AssessmentFilterInput,
+  type AssessmentScope,
+  buildAssessmentFilters,
+  resolveAssessmentScope,
+  resolveAssessmentSort,
+} from "@/lib/assessment-filters";
 import { ASSESSMENT_STATUS_LABELS } from "@/lib/schemas/assessment";
 import { getVendor } from "@/lib/db/vendors";
 import { buildBackParam } from "@/lib/nav";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -36,35 +53,43 @@ type AssessmentsPageProps = {
 export default async function AssessmentsPage({
   searchParams,
 }: AssessmentsPageProps) {
-  await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
+  const user = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const translations = await getTranslations("Assessments.list");
+  const newAssessmentTranslations = await getTranslations("Assessments.new");
   const commonTranslations = await getTranslations("Common");
   const searchParameters = await searchParams;
-  const overdue =
-    searchParameters.overdue === "1" || searchParameters.overdue === "on";
-  const sort = (searchParameters.sort as AssessmentSort) || "created";
+  const scope = resolveAssessmentScope(
+    searchParameters.scope,
+    searchParameters.overdue,
+  );
+  const sort = resolveAssessmentSort(searchParameters.sort);
   const pageNumber = searchParameters.page
     ? parseInt(searchParameters.page, 10) || 1
     : 1;
+  const filters = buildAssessmentFilters(
+    { ...searchParameters, scope, sort },
+    user.id,
+  );
 
-  const { assessments, totalCount, pageSize } = await listAssessments({
-    query: searchParameters.query,
-    status: searchParameters.status,
-    vendorId: searchParameters.vendorId,
-    fromDate: searchParameters.from,
-    toDate: searchParameters.to,
-    overdue,
-    sort,
-    page: pageNumber,
-  });
+  const [{ assessments, totalCount, pageSize }, summary] = await Promise.all([
+    listAssessments({ ...filters, page: pageNumber }),
+    getAssessmentSummary(),
+  ]);
+  const progressByAssessment = await getAssessmentProgressByIds(
+    assessments.map((assessment) => assessment.id),
+  );
 
+  const canCreateAssessment = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_CREATE,
+  );
   const hasFilters =
     Boolean(searchParameters.query) ||
     Boolean(searchParameters.status) ||
     Boolean(searchParameters.vendorId) ||
     Boolean(searchParameters.from) ||
     Boolean(searchParameters.to) ||
-    overdue;
+    scope !== "all";
 
   const filteredVendorName = searchParameters.vendorId
     ? ((await getVendor(searchParameters.vendorId))?.name ?? null)
@@ -76,6 +101,7 @@ export default async function AssessmentsPage({
     "vendorId",
     "from",
     "to",
+    "scope",
     "overdue",
     "sort",
     "page",
@@ -93,6 +119,37 @@ export default async function AssessmentsPage({
     label: translations(`sorts.${value}`),
   }));
 
+  const exportFilters: AssessmentFilterInput = {
+    query: searchParameters.query,
+    status: searchParameters.status,
+    vendorId: searchParameters.vendorId,
+    from: searchParameters.from,
+    to: searchParameters.to,
+    scope,
+    sort,
+  };
+
+  const scopeOptions: { value: AssessmentScope; label: string }[] = [
+    { value: "all", label: translations("scope.all") },
+    { value: "mine", label: translations("scope.mine") },
+    { value: "overdue", label: translations("scope.overdue") },
+  ];
+
+  function scopeHref(targetScope: AssessmentScope): string {
+    const params = new URLSearchParams();
+    for (const key of ["query", "status", "vendorId", "from", "to", "sort"]) {
+      const value = searchParameters[key];
+      if (value) {
+        params.set(key, value);
+      }
+    }
+    if (targetScope !== "all") {
+      params.set("scope", targetScope);
+    }
+    const query = params.toString();
+    return query ? `/assessments?${query}` : "/assessments";
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -105,7 +162,64 @@ export default async function AssessmentsPage({
               })
             : translations("subtitle")
         }
+        actions={
+          <>
+            <AssessmentExportButton
+              filters={exportFilters}
+              disabled={totalCount === 0}
+            />
+            {canCreateAssessment ? (
+              <Button asChild>
+                <Link href="/assessments/new">
+                  <Plus aria-hidden="true" className="size-4" />
+                  {newAssessmentTranslations("breadcrumb")}
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
       />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label={translations("cards.inProgress")}
+          value={summary.inProgress.count}
+          note={translations("cards.inProgressNote", {
+            count: summary.inProgress.vendorCount,
+          })}
+          icon={<Clock aria-hidden="true" className="size-4" />}
+          tone="accent"
+        />
+        <StatCard
+          label={translations("cards.awaitingVendor")}
+          value={summary.awaitingVendor.count}
+          note={
+            summary.awaitingVendor.oldestSentDays === null
+              ? undefined
+              : translations("cards.awaitingVendorNote", {
+                  count: summary.awaitingVendor.oldestSentDays,
+                })
+          }
+          icon={<Hourglass aria-hidden="true" className="size-4" />}
+          tone="warning"
+        />
+        <StatCard
+          label={translations("cards.underReview")}
+          value={summary.underReview.count}
+          note={translations("cards.underReviewNote", {
+            count: summary.underReview.flaggedCount,
+          })}
+          icon={<MessageSquare aria-hidden="true" className="size-4" />}
+          tone="accent"
+        />
+        <StatCard
+          label={translations("cards.completed")}
+          value={summary.completed.count}
+          note={translations("cards.completedNote")}
+          icon={<CheckCircle2 aria-hidden="true" className="size-4" />}
+          tone="success"
+        />
+      </div>
 
       <FilterBar
         trailing={
@@ -118,9 +232,33 @@ export default async function AssessmentsPage({
                 <Link href="/assessments">{translations("filters.clear")}</Link>
               </Button>
             ) : null}
+            <div
+              role="group"
+              aria-label={translations("scope.label")}
+              className="border-border/60 inline-flex items-center rounded-lg border p-0.5"
+            >
+              {scopeOptions.map((option) => (
+                <Link
+                  key={option.value}
+                  href={scopeHref(option.value)}
+                  aria-current={scope === option.value ? "page" : undefined}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-sm font-medium",
+                    scope === option.value
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {option.label}
+                </Link>
+              ))}
+            </div>
           </>
         }
       >
+        {scope !== "all" ? (
+          <input type="hidden" name="scope" value={scope} />
+        ) : null}
         <FilterField label={translations("filters.search")} htmlFor="query">
           <Input
             id="query"
@@ -171,10 +309,6 @@ export default async function AssessmentsPage({
             options={sortOptions}
           />
         </FilterField>
-        <label className="mb-1.5 flex items-center gap-2 text-sm">
-          <Checkbox name="overdue" value="1" defaultChecked={overdue} />
-          {translations("filters.overdueOnly")}
-        </label>
       </FilterBar>
 
       {assessments.length === 0 ? (
@@ -195,11 +329,15 @@ export default async function AssessmentsPage({
             id: assessment.id,
             title: assessment.title,
             status: assessment.status,
+            progress: progressByAssessment.get(assessment.id)?.percent ?? 0,
             score: assessment.score,
             dueDate: assessment.dueDate?.toISOString() ?? null,
+            vendorId: assessment.vendorId,
             vendorName: assessment.vendor.name,
+            vendorTier: assessment.vendor.tier,
             templateName: assessment.template?.name ?? null,
             templateVersion: assessment.template?.version ?? null,
+            questionCount: assessment._count.questions,
           }))}
           backParam={backParam}
           initialSort={sort}

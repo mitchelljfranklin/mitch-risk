@@ -359,10 +359,17 @@ test.describe("settings hardening regression", () => {
     await signInAsAdmin(page);
     await page.goto("/admin/roles");
 
-    // Each role renders its own delete form keyed by role id.
-    const deleteForm = page.locator(`form#delete-role-${role.id}`);
-    await deleteForm.getByRole("button", { name: "Delete" }).click();
-    await page.getByRole("button", { name: "Delete" }).last().click();
+    const roleRow = page
+      .locator("tbody tr")
+      .filter({ hasText: role.name })
+      .first();
+    await expect(roleRow).toBeVisible();
+    await roleRow.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
 
     await expect(
       page.getByText(/Could not delete the role/i).first(),

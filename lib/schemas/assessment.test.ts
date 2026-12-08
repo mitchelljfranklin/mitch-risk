@@ -14,7 +14,11 @@ function validationKeyFor(input: {
   templateId: string;
   dueDate: string;
 }): string {
-  const result = assessmentSchema.safeParse({ ...input, reviewerId: "" });
+  const result = assessmentSchema.safeParse({
+    vendorId: "vendor-1",
+    ...input,
+    reviewerId: "",
+  });
   if (result.success) {
     throw new Error("Expected assessment input to fail validation.");
   }
@@ -43,6 +47,20 @@ describe("assessmentValidationErrorKey", () => {
         dueDate: "not-a-date",
       }),
     ).toBe("invalidDueDate");
+  });
+
+  it("requires a vendor", () => {
+    const result = assessmentSchema.safeParse({
+      vendorId: "",
+      title: "Review",
+      templateId: "template-1",
+      dueDate: "",
+      reviewerId: "",
+    });
+    if (result.success) {
+      throw new Error("Expected missing vendor to fail validation.");
+    }
+    expect(assessmentValidationErrorKey(result.error)).toBe("vendorRequired");
   });
 });
 

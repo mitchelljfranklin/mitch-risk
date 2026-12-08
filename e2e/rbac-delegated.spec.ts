@@ -122,7 +122,12 @@ test("a users-only manager sees an out-of-scope account as read-only", async ({
   const page = await context.newPage();
   try {
     await signIn(page, actor.email, "**/admin/users");
-    await page.getByRole("button", { name: /E2E Admin/ }).click();
+    const adminRow = page
+      .locator("tbody tr")
+      .filter({ hasText: "e2e-admin@example.test" })
+      .first();
+    await expect(adminRow).toBeVisible();
+    await adminRow.click();
 
     const dialog = page.getByRole("dialog");
     await expect(

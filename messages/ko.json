@@ -18,7 +18,8 @@
     "pagination": {
       "pageOf": "{totalPages}페이지 중 {page}페이지 · {totalCount} {itemLabel}",
       "previous": "이전의",
-      "next": "다음"
+      "next": "다음",
+      "showingRange": "{totalCount} {itemLabel} 중 {start}–{end} 표시"
     },
     "viewToggle": {
       "rows": "행 보기",
@@ -26,7 +27,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "초안",
-      "SENT": "전송된",
+      "SENT": "공급업체 대기 중",
       "IN_PROGRESS": "진행 중",
       "SUBMITTED": "제출된",
       "UNDER_REVIEW": "검토중",
@@ -488,6 +489,7 @@
         "score-asc": "점수(낮음 → 높음)",
         "score-desc": "점수(높음 → 낮음)",
         "vendor": "공급업체(A~Z)",
+        "vendor-desc": "공급업체 (Z–A)",
         "status": "상태(A~Z)",
         "status-desc": "상태(Z–A)"
       },
@@ -499,10 +501,36 @@
         "assessmentVendor": "평가 · 공급업체",
         "score": "점수",
         "status": "상태",
-        "due": "로 인한"
+        "due": "로 인한",
+        "assessment": "평가",
+        "vendor": "공급업체",
+        "progress": "진행률"
       },
       "overdue": "연체",
-      "due": " · 로 인한 {date}"
+      "due": " · 로 인한 {date}",
+      "actions": {
+        "export": "내보내기",
+        "exporting": "내보내는 중...",
+        "exportFailed": "평가를 내보낼 수 없습니다."
+      },
+      "cards": {
+        "inProgress": "진행 중",
+        "inProgressNote": "{count, plural, =0 {진행 중인 공급업체 없음} other {#개 공급업체에서 진행 중}}",
+        "awaitingVendor": "공급업체 대기 중",
+        "awaitingVendorNote": "{count, plural, =0 {가장 오래된 항목은 오늘} other {가장 오래된 항목은 #일 전}}",
+        "underReview": "검토 중",
+        "underReviewNote": "{count, plural, =0 {후속 조치 표시 없음} other {#개 후속 조치 표시됨}}",
+        "completed": "완료",
+        "completedNote": "최근 12개월"
+      },
+      "scope": {
+        "all": "전체",
+        "mine": "내 담당",
+        "overdue": "기한 초과",
+        "label": "범위별 평가 필터"
+      },
+      "questionCount": "{count, plural, other {#개 질문}}",
+      "noTemplate": "템플릿 없음"
     },
     "new": {
       "title": "다음에 대한 새로운 평가 {vendorName}",
@@ -520,8 +548,12 @@
         "publishFirst": "평가를 생성하려면 먼저 템플릿을 게시하세요.",
         "creating": "만드는 중...",
         "create": "평가 만들기",
-        "cancel": "취소"
-      }
+        "cancel": "취소",
+        "vendor": "공급업체",
+        "vendorPlaceholder": "공급업체 선택",
+        "noVendors": "공급업체를 찾을 수 없습니다. 먼저 공급업체를 만드세요."
+      },
+      "titleGeneric": "새 평가"
     },
     "detail": {
       "notFound": "평가를 찾을 수 없습니다.",
@@ -677,7 +709,8 @@
       "saved": "저장되었습니다.",
       "started": "평가가 시작되었습니다.",
       "portalLinkFailed": "평가가 생성되었지만 포털 링크를 생성할 수 없습니다.",
-      "missingReviews": "{count,plural,one{# 응답을 아직 검토해야 합니다.} other{# 응답을 아직 검토해야 합니다.}}"
+      "missingReviews": "{count,plural,one{# 응답을 아직 검토해야 합니다.} other{# 응답을 아직 검토해야 합니다.}}",
+      "vendorRequired": "공급업체를 선택하세요."
     }
   },
   "Templates": {

@@ -12,6 +12,7 @@ type PaginationProps = {
   totalCount: number;
   pageParam?: string;
   itemLabel?: string;
+  showRange?: boolean;
 };
 
 export function Pagination({
@@ -20,11 +21,14 @@ export function Pagination({
   totalCount,
   pageParam = "page",
   itemLabel = "items",
+  showRange = false,
 }: PaginationProps) {
   const translations = useTranslations("Common.pagination");
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const start = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
+  const end = Math.min(page * pageSize, totalCount);
 
   function hrefForPage(targetPage: number): string {
     const params = new URLSearchParams(searchParams.toString());
@@ -37,12 +41,19 @@ export function Pagination({
   return (
     <div className="flex items-center justify-between gap-3">
       <p className="text-muted-foreground text-xs" aria-live="polite">
-        {translations("pageOf", {
-          page,
-          totalPages,
-          totalCount,
-          itemLabel,
-        })}
+        {showRange
+          ? translations("showingRange", {
+              start,
+              end,
+              totalCount,
+              itemLabel,
+            })
+          : translations("pageOf", {
+              page,
+              totalPages,
+              totalCount,
+              itemLabel,
+            })}
       </p>
       <div className="flex items-center gap-2">
         {page > 1 ? (

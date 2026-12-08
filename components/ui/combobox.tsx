@@ -29,6 +29,7 @@ type ComboboxProps = {
   value?: string;
   required?: boolean;
   className?: string;
+  id?: string;
 };
 
 export function Combobox({
@@ -39,6 +40,7 @@ export function Combobox({
   value: defaultValue,
   required,
   className,
+  id,
 }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(defaultValue ?? "");
@@ -51,6 +53,7 @@ export function Combobox({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            id={id}
             variant="outline"
             role="combobox"
             aria-expanded={open}

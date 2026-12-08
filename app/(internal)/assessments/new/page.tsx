@@ -1,0 +1,61 @@
+import { ClipboardCheck } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
+import { NewAssessmentForm } from "@/components/new-assessment-form";
+import { requirePermission } from "@/lib/auth";
+import { PERMISSIONS } from "@/lib/permissions";
+import { listPublishedTemplates } from "@/lib/db/templates";
+import { listUsers } from "@/lib/db/users";
+import { listVendorOptions } from "@/lib/db/vendors";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const translations = await getTranslations("Assessments.new");
+  return { title: translations("breadcrumb") };
+}
+
+export default async function NewAssessmentPage() {
+  const user = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  const translations = await getTranslations("Assessments.new");
+  const shellTranslations = await getTranslations("Shell.workspace");
+
+  const [vendors, templates, users] = await Promise.all([
+    listVendorOptions(),
+    listPublishedTemplates(),
+    listUsers(),
+  ]);
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <Breadcrumbs
+        segments={[
+          {
+            label: shellTranslations("assessments"),
+            href: "/assessments",
+          },
+          { label: translations("breadcrumb") },
+        ]}
+      />
+      <PageHeader icon={ClipboardCheck} title={translations("titleGeneric")} />
+      <SettingsSection icon={ClipboardCheck} title={translations("cardTitle")}>
+        <NewAssessmentForm
+          vendors={vendors.map((vendor) => ({
+            id: vendor.id,
+            label: vendor.name,
+          }))}
+          templates={templates.map((template) => ({
+            id: template.id,
+            label: `${template.name} v${template.version}`,
+          }))}
+          reviewers={users.map((user) => ({ id: user.id, label: user.name }))}
+          defaultReviewerId={user.id}
+          cancelHref="/assessments"
+        />
+      </SettingsSection>
+    </div>
+  );
+}

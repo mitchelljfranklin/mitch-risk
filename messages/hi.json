@@ -18,7 +18,8 @@
     "pagination": {
       "pageOf": "पृष्ठ {page} / {totalPages} · {totalCount} {itemLabel}",
       "previous": "पहले का",
-      "next": "अगला"
+      "next": "अगला",
+      "showingRange": "{totalCount} {itemLabel} में से {start}–{end} दिखाए जा रहे हैं"
     },
     "viewToggle": {
       "rows": "पंक्ति दृश्य",
@@ -26,7 +27,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "मसौदा",
-      "SENT": "भेजा",
+      "SENT": "आपूर्तिकर्ता की प्रतीक्षा में",
       "IN_PROGRESS": "प्रगति पर है",
       "SUBMITTED": "प्रस्तुत किया गया",
       "UNDER_REVIEW": "समीक्षा के अंतर्गत",
@@ -488,6 +489,7 @@
         "score-asc": "स्कोर (कम → उच्च)",
         "score-desc": "स्कोर (उच्च → निम्न)",
         "vendor": "विक्रेता (ए-जेड)",
+        "vendor-desc": "आपूर्तिकर्ता (Z–A)",
         "status": "स्थिति (ए-जेड)",
         "status-desc": "स्थिति (जेड-ए)"
       },
@@ -499,10 +501,36 @@
         "assessmentVendor": "मूल्यांकन · विक्रेता",
         "score": "अंक",
         "status": "स्थिति",
-        "due": "देय"
+        "due": "देय",
+        "assessment": "मूल्यांकन",
+        "vendor": "आपूर्तिकर्ता",
+        "progress": "प्रगति"
       },
       "overdue": "अतिदेय",
-      "due": " · देय {date}"
+      "due": " · देय {date}",
+      "actions": {
+        "export": "निर्यात करें",
+        "exporting": "निर्यात हो रहा है...",
+        "exportFailed": "मूल्यांकन निर्यात नहीं किए जा सके।"
+      },
+      "cards": {
+        "inProgress": "प्रगति पर",
+        "inProgressNote": "{count, plural, =0 {कोई आपूर्तिकर्ता प्रगति पर नहीं} other {# आपूर्तिकर्ताओं में}}",
+        "awaitingVendor": "आपूर्तिकर्ता की प्रतीक्षा में",
+        "awaitingVendorNote": "{count, plural, =0 {सबसे पुराना आज} other {सबसे पुराना # दिन पहले}}",
+        "underReview": "समीक्षा में",
+        "underReviewNote": "{count, plural, =0 {कोई फ़ॉलो-अप चिह्नित नहीं} other {# फ़ॉलो-अप के लिए चिह्नित}}",
+        "completed": "पूर्ण",
+        "completedNote": "पिछले 12 महीने"
+      },
+      "scope": {
+        "all": "सभी",
+        "mine": "मेरे",
+        "overdue": "अतिदेय",
+        "label": "दायरे के अनुसार मूल्यांकन फ़िल्टर करें"
+      },
+      "questionCount": "{count, plural, other {# प्रश्न}}",
+      "noTemplate": "कोई टेम्पलेट नहीं"
     },
     "new": {
       "title": "के लिए नया मूल्यांकन {vendorName}",
@@ -520,8 +548,12 @@
         "publishFirst": "मूल्यांकन बनाने के लिए पहले एक टेम्पलेट प्रकाशित करें।",
         "creating": "बनाया जा रहा है...",
         "create": "मूल्यांकन बनाएं",
-        "cancel": "रद्द करना"
-      }
+        "cancel": "रद्द करना",
+        "vendor": "आपूर्तिकर्ता",
+        "vendorPlaceholder": "आपूर्तिकर्ता चुनें",
+        "noVendors": "कोई आपूर्तिकर्ता नहीं मिला। पहले आपूर्तिकर्ता बनाएँ।"
+      },
+      "titleGeneric": "नया मूल्यांकन"
     },
     "detail": {
       "notFound": "मूल्यांकन नहीं मिला",
@@ -677,7 +709,8 @@
       "saved": "सहेजा गया.",
       "started": "मूल्यांकन शुरू हुआ.",
       "portalLinkFailed": "मूल्यांकन बनाया गया लेकिन पोर्टल लिंक उत्पन्न नहीं किया जा सका।",
-      "missingReviews": "{count,plural,one{# प्रतिक्रिया की अभी भी समीक्षा करने की आवश्यकता है।} other{# प्रतिक्रियाओं की अभी भी समीक्षा करने की आवश्यकता है।}}"
+      "missingReviews": "{count,plural,one{# प्रतिक्रिया की अभी भी समीक्षा करने की आवश्यकता है।} other{# प्रतिक्रियाओं की अभी भी समीक्षा करने की आवश्यकता है।}}",
+      "vendorRequired": "आपूर्तिकर्ता चुनें।"
     }
   },
   "Templates": {

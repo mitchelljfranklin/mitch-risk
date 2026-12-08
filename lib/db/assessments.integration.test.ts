@@ -752,6 +752,7 @@ describe("assessment tracking queries (integration)", () => {
     expect(mine.awaitingVendor.oldestSentAt?.toISOString()).toBe(
       sixDaysAgo.toISOString(),
     );
+    expect(mine.awaitingVendor.oldestSentDays).toBe(6);
     expect(mine.underReview.count).toBe(2);
     expect(mine.underReview.flaggedCount).toBe(1);
     expect(mine.completed.count).toBe(1);

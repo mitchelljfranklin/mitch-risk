@@ -5,13 +5,12 @@ import { getTranslations } from "next-intl/server";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
+import { NewAssessmentForm } from "@/components/new-assessment-form";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listPublishedTemplates } from "@/lib/db/templates";
 import { listUsers } from "@/lib/db/users";
 import { getVendor } from "@/lib/db/vendors";
-
-import { NewAssessmentForm } from "./new-assessment-form";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +61,7 @@ export default async function NewAssessmentPage({
             label: `${template.name} v${template.version}`,
           }))}
           reviewers={users.map((user) => ({ id: user.id, label: user.name }))}
+          cancelHref={`/vendors/${vendor.id}`}
         />
       </SettingsSection>
     </div>

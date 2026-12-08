@@ -40,6 +40,7 @@ export const ASSESSMENT_SORTS = [
   "score-asc",
   "score-desc",
   "vendor",
+  "vendor-desc",
   "status",
   "status-desc",
 ] as const;
@@ -49,6 +50,7 @@ export type AssessmentSort = (typeof ASSESSMENT_SORTS)[number];
 const OVERDUE_STATUSES: AssessmentStatus[] = ["SENT", "IN_PROGRESS"];
 
 const DEFAULT_ASSESSMENT_PAGE_SIZE = 25;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function assessmentOrderBy(
   sort: AssessmentSort | undefined,
@@ -66,6 +68,8 @@ function assessmentOrderBy(
       return { score: { sort: "desc", nulls: "last" } };
     case "vendor":
       return { vendor: { name: "asc" } };
+    case "vendor-desc":
+      return { vendor: { name: "desc" } };
     case "status":
       return { status: "asc" };
     case "status-desc":
@@ -144,9 +148,10 @@ function buildAssessmentWhere(
 }
 
 const ASSESSMENT_LIST_INCLUDE = {
-  vendor: { select: { name: true } },
+  vendor: { select: { name: true, tier: true } },
   template: { select: { name: true, version: true } },
   reviewer: { select: { name: true } },
+  _count: { select: { questions: true } },
 } satisfies Prisma.AssessmentInclude;
 
 export async function listAssessments(filters?: AssessmentFilters) {
@@ -183,7 +188,11 @@ export function listAssessmentsForExport(filters?: AssessmentFilters) {
 
 export type AssessmentSummary = {
   inProgress: { count: number; vendorCount: number };
-  awaitingVendor: { count: number; oldestSentAt: Date | null };
+  awaitingVendor: {
+    count: number;
+    oldestSentAt: Date | null;
+    oldestSentDays: number | null;
+  };
   underReview: { count: number; flaggedCount: number };
   completed: { count: number };
 };
@@ -246,6 +255,16 @@ export async function getAssessmentSummary(options?: {
     }),
   ]);
 
+  const oldestSentAt =
+    oldestAwaiting?.sentAt ?? oldestAwaiting?.createdAt ?? null;
+  const oldestSentDays =
+    oldestSentAt === null
+      ? null
+      : Math.max(
+          0,
+          Math.floor((now.getTime() - oldestSentAt.getTime()) / DAY_MS),
+        );
+
   return {
     inProgress: {
       count: inProgressCount,
@@ -253,7 +272,8 @@ export async function getAssessmentSummary(options?: {
     },
     awaitingVendor: {
       count: awaitingVendorCount,
-      oldestSentAt: oldestAwaiting?.sentAt ?? oldestAwaiting?.createdAt ?? null,
+      oldestSentAt,
+      oldestSentDays,
     },
     underReview: {
       count: underReviewCount,

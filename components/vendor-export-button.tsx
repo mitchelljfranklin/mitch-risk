@@ -13,17 +13,8 @@ import {
 import { useTranslations } from "next-intl";
 import { exportAllVendorsCsvAction } from "@/lib/actions/vendors";
 import { buildVendorCsv, type VendorCsvRow } from "@/lib/vendor-csv";
+import { downloadCsv } from "@/lib/csv-download";
 import { Download } from "lucide-react";
-
-function downloadCsv(csv: string, filename: string) {
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
 
 export function VendorExportButton({
   currentVendors,

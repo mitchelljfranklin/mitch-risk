@@ -19,16 +19,21 @@ export const assessmentDueDateSchema = z
   });
 
 export const assessmentSchema = z.object({
+  vendorId: z.string().trim().min(1, "Select a vendor"),
   title: assessmentTitleSchema,
   templateId: z.string().min(1, "Select a template"),
   dueDate: assessmentDueDateSchema.optional().default(""),
   reviewerId: z.string().optional().default(""),
 });
 
-export type AssessmentInput = z.infer<typeof assessmentSchema>;
+export type AssessmentInput = Omit<
+  z.infer<typeof assessmentSchema>,
+  "vendorId"
+>;
 
 export type AssessmentValidationErrorKey =
   | "invalidInput"
+  | "vendorRequired"
   | "titleRequired"
   | "titleTooLong"
   | "templateRequired"
@@ -42,6 +47,9 @@ export function assessmentValidationErrorKey(
     return "invalidInput";
   }
   const field = firstIssue.path[0];
+  if (field === "vendorId") {
+    return "vendorRequired";
+  }
   if (field === "title") {
     return firstIssue.code === "too_big" ? "titleTooLong" : "titleRequired";
   }
@@ -61,7 +69,7 @@ export const updateAssessmentSchema = z.object({
 
 export const ASSESSMENT_STATUS_LABELS: Record<string, string> = {
   DRAFT: "Draft",
-  SENT: "Sent",
+  SENT: "Awaiting vendor",
   IN_PROGRESS: "In progress",
   SUBMITTED: "Submitted",
   UNDER_REVIEW: "Under review",
@@ -103,12 +111,12 @@ export const SEVERITY_ACCENT: Record<string, string> = {
 
 // Semantic Tailwind classes per status (chrome only — never the RAG palette).
 export const ASSESSMENT_STATUS_STYLES: Record<string, string> = {
-  DRAFT: "bg-muted text-muted-foreground",
-  SENT: "bg-secondary text-secondary-foreground",
-  IN_PROGRESS: "bg-secondary text-secondary-foreground",
-  SUBMITTED: "bg-primary text-primary-foreground",
-  UNDER_REVIEW: "bg-primary/80 text-primary-foreground",
-  COMPLETED: "bg-success text-success-foreground",
+  DRAFT: "bg-muted text-foreground",
+  SENT: "bg-warning/10 text-foreground",
+  IN_PROGRESS: "bg-primary/10 text-foreground",
+  SUBMITTED: "bg-primary/10 text-foreground",
+  UNDER_REVIEW: "bg-muted text-foreground",
+  COMPLETED: "bg-success/10 text-foreground",
 };
 
 export function isAssessmentOverdue(

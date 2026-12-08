@@ -18,7 +18,8 @@
     "pagination": {
       "pageOf": "Pagina {page} van {totalPages} · {totalCount} {itemLabel}",
       "previous": "Vorig",
-      "next": "Volgende"
+      "next": "Volgende",
+      "showingRange": "Toont {start}–{end} van {totalCount} {itemLabel}"
     },
     "viewToggle": {
       "rows": "Rijweergave",
@@ -26,7 +27,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "Voorlopige versie",
-      "SENT": "Verstuurd",
+      "SENT": "Wacht op leverancier",
       "IN_PROGRESS": "In uitvoering",
       "SUBMITTED": "Ingediend",
       "UNDER_REVIEW": "Wordt beoordeeld",
@@ -488,6 +489,7 @@
         "score-asc": "Score (laag → hoog)",
         "score-desc": "Score (hoog → laag)",
         "vendor": "Leverancier (A-Z)",
+        "vendor-desc": "Leverancier (Z–A)",
         "status": "Status (A-Z)",
         "status-desc": "Status (Z-A)"
       },
@@ -499,10 +501,36 @@
         "assessmentVendor": "Beoordeling · Leverancier",
         "score": "Scoren",
         "status": "Status",
-        "due": "Vanwege"
+        "due": "Vanwege",
+        "assessment": "Beoordeling",
+        "vendor": "Leverancier",
+        "progress": "Voortgang"
       },
       "overdue": "Verlopen",
-      "due": " · vanwege {date}"
+      "due": " · vanwege {date}",
+      "actions": {
+        "export": "Exporteren",
+        "exporting": "Exporteren...",
+        "exportFailed": "Kan beoordelingen niet exporteren."
+      },
+      "cards": {
+        "inProgress": "In behandeling",
+        "inProgressNote": "{count, plural, =0 {Geen leveranciers in behandeling} one {Bij # leverancier} other {Bij # leveranciers}}",
+        "awaitingVendor": "Wacht op leverancier",
+        "awaitingVendorNote": "{count, plural, =0 {Oudste vandaag} one {Oudste sinds # dag} other {Oudste sinds # dagen}}",
+        "underReview": "In beoordeling",
+        "underReviewNote": "{count, plural, =0 {Geen follow-ups gemarkeerd} one {# gemarkeerd voor follow-up} other {# gemarkeerd voor follow-up}}",
+        "completed": "Afgerond",
+        "completedNote": "Laatste 12 maanden"
+      },
+      "scope": {
+        "all": "Alle",
+        "mine": "Mijn",
+        "overdue": "Achterstallig",
+        "label": "Beoordelingen filteren op bereik"
+      },
+      "questionCount": "{count, plural, one {# vraag} other {# vragen}}",
+      "noTemplate": "Geen sjabloon"
     },
     "new": {
       "title": "Nieuwe beoordeling voor {vendorName}",
@@ -520,8 +548,12 @@
         "publishFirst": "Publiceer eerst een sjabloon om een ​​beoordeling te maken.",
         "creating": "Creëren...",
         "create": "Beoordeling maken",
-        "cancel": "Annuleren"
-      }
+        "cancel": "Annuleren",
+        "vendor": "Leverancier",
+        "vendorPlaceholder": "Selecteer een leverancier",
+        "noVendors": "Geen leveranciers gevonden. Maak eerst een leverancier aan."
+      },
+      "titleGeneric": "Nieuwe beoordeling"
     },
     "detail": {
       "notFound": "Beoordeling niet gevonden",
@@ -677,7 +709,8 @@
       "saved": "Opgeslagen.",
       "started": "Beoordeling gestart.",
       "portalLinkFailed": "Beoordeling gemaakt, maar portallink kan niet worden gegenereerd.",
-      "missingReviews": "{count,plural,one{# reactie moet nog worden beoordeeld.} other{# De reacties moeten nog worden beoordeeld.}}"
+      "missingReviews": "{count,plural,one{# reactie moet nog worden beoordeeld.} other{# De reacties moeten nog worden beoordeeld.}}",
+      "vendorRequired": "Selecteer een leverancier."
     }
   },
   "Templates": {

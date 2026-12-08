@@ -18,7 +18,8 @@
     "pagination": {
       "pageOf": "Pagina {page} di {totalPages} · {totalCount} {itemLabel}",
       "previous": "Precedente",
-      "next": "Prossimo"
+      "next": "Prossimo",
+      "showingRange": "Visualizzazione da {start} a {end} di {totalCount} {itemLabel}"
     },
     "viewToggle": {
       "rows": "Visualizzazione riga",
@@ -26,7 +27,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "Bozza",
-      "SENT": "Inviato",
+      "SENT": "In attesa del fornitore",
       "IN_PROGRESS": "In corso",
       "SUBMITTED": "Inviato",
       "UNDER_REVIEW": "In corso di revisione",
@@ -488,6 +489,7 @@
         "score-asc": "Punteggio (basso → alto)",
         "score-desc": "Punteggio (alto → basso)",
         "vendor": "Fornitore (A–Z)",
+        "vendor-desc": "Fornitore (Z–A)",
         "status": "Stato (A–Z)",
         "status-desc": "Stato (Z–A)"
       },
@@ -499,10 +501,36 @@
         "assessmentVendor": "Valutazione · Fornitore",
         "score": "Punto",
         "status": "Stato",
-        "due": "Dovuto"
+        "due": "Dovuto",
+        "assessment": "Valutazione",
+        "vendor": "Fornitore",
+        "progress": "Avanzamento"
       },
       "overdue": "In ritardo",
-      "due": " · dovuto {date}"
+      "due": " · dovuto {date}",
+      "actions": {
+        "export": "Esporta",
+        "exporting": "Esportazione...",
+        "exportFailed": "Impossibile esportare le valutazioni."
+      },
+      "cards": {
+        "inProgress": "In corso",
+        "inProgressNote": "{count, plural, =0 {Nessun fornitore in corso} one {Per # fornitore} other {Per # fornitori}}",
+        "awaitingVendor": "In attesa del fornitore",
+        "awaitingVendorNote": "{count, plural, =0 {La più vecchia oggi} one {La più vecchia da # giorno} other {La più vecchia da # giorni}}",
+        "underReview": "In revisione",
+        "underReviewNote": "{count, plural, =0 {Nessun follow-up segnalato} one {# segnalata per follow-up} other {# segnalate per follow-up}}",
+        "completed": "Completate",
+        "completedNote": "Ultimi 12 mesi"
+      },
+      "scope": {
+        "all": "Tutte",
+        "mine": "Mie",
+        "overdue": "Scadute",
+        "label": "Filtra le valutazioni per ambito"
+      },
+      "questionCount": "{count, plural, one {# domanda} other {# domande}}",
+      "noTemplate": "Nessun modello"
     },
     "new": {
       "title": "Nuova valutazione per {vendorName}",
@@ -520,8 +548,12 @@
         "publishFirst": "Pubblica prima un modello per creare una valutazione.",
         "creating": "Creazione...",
         "create": "Creare una valutazione",
-        "cancel": "Cancellare"
-      }
+        "cancel": "Cancellare",
+        "vendor": "Fornitore",
+        "vendorPlaceholder": "Seleziona un fornitore",
+        "noVendors": "Nessun fornitore trovato. Crea prima un fornitore."
+      },
+      "titleGeneric": "Nuova valutazione"
     },
     "detail": {
       "notFound": "Valutazione non trovata",
@@ -677,7 +709,8 @@
       "saved": "Salvato.",
       "started": "Iniziata la valutazione.",
       "portalLinkFailed": "Valutazione creata ma non è stato possibile generare il collegamento al portale.",
-      "missingReviews": "{count,plural,one{# la risposta deve ancora essere rivista.} other{# le risposte devono ancora essere riviste.}}"
+      "missingReviews": "{count,plural,one{# la risposta deve ancora essere rivista.} other{# le risposte devono ancora essere riviste.}}",
+      "vendorRequired": "Seleziona un fornitore."
     }
   },
   "Templates": {

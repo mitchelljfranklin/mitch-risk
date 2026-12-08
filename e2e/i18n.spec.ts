@@ -299,7 +299,17 @@ test.describe("internal shell", () => {
     await expect(
       page.getByRole("button", { name: "Filtrar", exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Solo vencidas")).toBeVisible();
+    const scopeGroup = page.getByRole("group", {
+      name: "Filtrar evaluaciones por ámbito",
+    });
+    await expect(scopeGroup.getByRole("link", { name: "Todas" })).toBeVisible();
+    await expect(scopeGroup.getByRole("link", { name: "Mías" })).toBeVisible();
+    await expect(
+      scopeGroup.getByRole("link", { name: "Vencidas" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Esperando al proveedor", { exact: true }).first(),
+    ).toBeVisible();
   });
 
   test("translates the new assessment page", async ({ page }) => {
@@ -340,7 +350,7 @@ test.describe("internal shell", () => {
     }
     const statusLabels: Record<string, string> = {
       DRAFT: "Borrador",
-      SENT: "Enviado",
+      SENT: "Esperando al proveedor",
       IN_PROGRESS: "En curso",
       SUBMITTED: "Enviado a revisión",
       UNDER_REVIEW: "En revisión",

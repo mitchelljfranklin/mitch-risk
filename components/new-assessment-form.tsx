@@ -23,18 +23,26 @@ import { useFormToast } from "@/hooks/use-form-toast";
 
 type Option = { id: string; label: string };
 
-type NewAssessmentFormProps = {
-  vendorId: string;
+type VendorSelection =
+  | { vendorId: string; vendors?: never }
+  | { vendorId?: never; vendors: Option[] };
+
+type NewAssessmentFormProps = VendorSelection & {
   templates: Option[];
   reviewers: Option[];
+  defaultReviewerId?: string;
+  cancelHref: string;
 };
 
 const initialState: AssessmentFormState = undefined;
 
 export function NewAssessmentForm({
   vendorId,
+  vendors,
   templates,
   reviewers,
+  defaultReviewerId,
+  cancelHref,
 }: NewAssessmentFormProps) {
   const translations = useTranslations("Assessments.new.form");
   const [state, formAction, isPending] = useActionState(
@@ -43,9 +51,26 @@ export function NewAssessmentForm({
   );
   useFormToast(state);
 
+  const hasNoVendors = vendors !== undefined && vendors.length === 0;
+  const submitDisabled = isPending || templates.length === 0 || hasNoVendors;
+
   return (
     <form action={formAction} className="grid gap-4 sm:grid-cols-2">
-      <input type="hidden" name="vendorId" value={vendorId} />
+      {vendorId ? (
+        <input type="hidden" name="vendorId" value={vendorId} />
+      ) : (
+        <div className="grid gap-2 sm:col-span-2">
+          <Label htmlFor="vendorId">{translations("vendor")}</Label>
+          <Combobox
+            id="vendorId"
+            name="vendorId"
+            options={vendors ?? []}
+            placeholder={translations("vendorPlaceholder")}
+            emptyText={translations("noVendors")}
+            required
+          />
+        </div>
+      )}
       <div className="grid gap-2">
         <Label htmlFor="title">{translations("title")}</Label>
         <Input
@@ -58,6 +83,7 @@ export function NewAssessmentForm({
       <div className="grid gap-2">
         <Label htmlFor="templateId">{translations("template")}</Label>
         <Combobox
+          id="templateId"
           name="templateId"
           options={templates}
           placeholder={translations("templatePlaceholder")}
@@ -71,7 +97,7 @@ export function NewAssessmentForm({
       </div>
       <div className="grid gap-2">
         <Label htmlFor="reviewerId">{translations("reviewer")}</Label>
-        <Select name="reviewerId" defaultValue="">
+        <Select name="reviewerId" defaultValue={defaultReviewerId ?? ""}>
           <SelectTrigger id="reviewerId">
             <SelectValue placeholder={translations("unassigned")} />
           </SelectTrigger>
@@ -84,9 +110,11 @@ export function NewAssessmentForm({
           </SelectContent>
         </Select>
       </div>
-      {templates.length === 0 ? (
+      {templates.length === 0 || hasNoVendors ? (
         <p className="text-muted-foreground text-sm sm:col-span-2">
-          {translations("publishFirst")}
+          {hasNoVendors
+            ? translations("noVendors")
+            : translations("publishFirst")}
         </p>
       ) : null}
       {state?.error ? (
@@ -95,11 +123,11 @@ export function NewAssessmentForm({
         </p>
       ) : null}
       <div className="flex items-center gap-3 sm:col-span-2">
-        <Button type="submit" disabled={isPending || templates.length === 0}>
+        <Button type="submit" disabled={submitDisabled}>
           {isPending ? translations("creating") : translations("create")}
         </Button>
         <Button asChild variant="outline">
-          <Link href={`/vendors/${vendorId}`}>{translations("cancel")}</Link>
+          <Link href={cancelHref}>{translations("cancel")}</Link>
         </Button>
       </div>
     </form>
