@@ -4,17 +4,11 @@ import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FlashToast } from "@/components/flash-toast";
 import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listFrameworks } from "@/lib/db/frameworks";
@@ -81,17 +75,30 @@ export default async function FrameworksPage({
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {frameworks.map((framework) => (
-            <Card key={framework.id} className="flex flex-col">
-              <CardHeader>
-                <Link href={`/frameworks/${framework.id}`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle>{framework.name}</CardTitle>
-                    <Badge variant="secondary">{framework.version}</Badge>
-                  </div>
-                  <CardDescription>{framework.description}</CardDescription>
+            <SectionCard
+              key={framework.id}
+              className="flex flex-col"
+              title={
+                <Link
+                  href={`/frameworks/${framework.id}`}
+                  className="hover:text-primary block truncate"
+                >
+                  {framework.name}
                 </Link>
-              </CardHeader>
-              <CardContent className="flex items-center justify-between">
+              }
+              description={
+                framework.description ? (
+                  <Link
+                    href={`/frameworks/${framework.id}`}
+                    className="hover:text-primary line-clamp-2"
+                  >
+                    {framework.description}
+                  </Link>
+                ) : undefined
+              }
+              actions={<Badge variant="secondary">v{framework.version}</Badge>}
+            >
+              <div className="flex items-center justify-between gap-3">
                 <p className="text-muted-foreground text-sm">
                   {translations("controls", {
                     count: framework._count.controls,
@@ -118,14 +125,19 @@ export default async function FrameworksPage({
                       confirmLabel={translations("delete")}
                       formId={`delete-framework-${framework.id}`}
                     >
-                      <Button type="button" variant="ghost" size="sm">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                      >
                         {translations("delete")}
                       </Button>
                     </ConfirmDialog>
                   </form>
                 ) : null}
-              </CardContent>
-            </Card>
+              </div>
+            </SectionCard>
           ))}
         </div>
       )}
