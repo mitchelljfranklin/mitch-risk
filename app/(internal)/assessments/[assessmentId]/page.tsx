@@ -7,19 +7,14 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { CopyLink } from "@/components/copy-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
+import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ActionGroup } from "@/components/action-group";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { ProgressBar } from "@/components/progress-bar";
 import { PendingLink } from "@/components/pending-link";
+import { SectionCard } from "@/components/section-card";
 import { prisma } from "@/lib/prisma";
 import {
   deleteAssessmentAction,
@@ -269,11 +264,7 @@ export default async function AssessmentDetailPage({
         title={
           <span className="flex flex-wrap items-center gap-2">
             {assessment.title}
-            <Badge variant="secondary">
-              {commonTranslations.has(`assessmentStatuses.${assessment.status}`)
-                ? commonTranslations(`assessmentStatuses.${assessment.status}`)
-                : assessment.status}
-            </Badge>
+            <AssessmentStatusBadge status={assessment.status} />
           </span>
         }
         description={
@@ -372,17 +363,12 @@ export default async function AssessmentDetailPage({
       />
 
       {isDraft && canCreate ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("draft.createLinkTitle")}</CardTitle>
-            <CardDescription>
-              {translations("draft.createLinkDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <SendForms assessmentId={assessment.id} />
-          </CardContent>
-        </Card>
+        <SectionCard
+          title={translations("draft.createLinkTitle")}
+          description={translations("draft.createLinkDescription")}
+        >
+          <SendForms assessmentId={assessment.id} />
+        </SectionCard>
       ) : null}
 
       {isDraft && canEdit ? (
@@ -398,11 +384,8 @@ export default async function AssessmentDetailPage({
       ) : null}
 
       {portalUrl ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("link.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <SectionCard title={translations("link.title")}>
+          <div className="flex flex-col gap-3">
             <CopyLink value={portalUrl} />
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-muted-foreground text-xs">
@@ -467,16 +450,13 @@ export default async function AssessmentDetailPage({
                 </form>
               </div>
             ) : null}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ) : null}
 
       {!isDraft && !hasPortalToken ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("link.revokedTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <SectionCard title={translations("link.revokedTitle")}>
+          <div className="flex flex-col gap-3">
             <p className="text-muted-foreground text-sm">
               {translations("link.revokedDescription")}
             </p>
@@ -492,16 +472,13 @@ export default async function AssessmentDetailPage({
                 </Button>
               </form>
             ) : null}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ) : null}
 
       {assessment.score !== null ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("score.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
+        <SectionCard title={translations("score.title")}>
+          <div className="flex flex-col gap-2">
             <div className="flex items-baseline gap-3">
               <ScoreBadge score={assessment.score} size="lg" />
               <span className="text-muted-foreground text-sm">
@@ -514,21 +491,18 @@ export default async function AssessmentDetailPage({
                 className={scoreBarClass(assessment.score)}
               />
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ) : null}
 
       {assessment.findings.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {translations("findings.summary", {
-                count: assessment.findings.length,
-                open: openFindings,
-              })}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
+        <SectionCard
+          title={translations("findings.summary", {
+            count: assessment.findings.length,
+            open: openFindings,
+          })}
+        >
+          <div className="flex flex-col gap-2">
             {assessment.findings.map((finding) => {
               return (
                 <div
@@ -609,27 +583,22 @@ export default async function AssessmentDetailPage({
                 </div>
               );
             })}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ) : assessment.score !== null ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("findings.noneTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground text-sm">
-              {translations("findings.allCompliant")}
-            </p>
-          </CardContent>
-        </Card>
+        <SectionCard title={translations("findings.noneTitle")}>
+          <p className="text-muted-foreground text-sm">
+            {translations("findings.allCompliant")}
+          </p>
+        </SectionCard>
       ) : null}
 
       {assessment.questions.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("responses.title")}</CardTitle>
-            {reviewCounts.total > 0 ? (
-              <CardDescription>
+        <SectionCard
+          title={translations("responses.title")}
+          description={
+            reviewCounts.total > 0 ? (
+              <>
                 {translations("responses.summary", {
                   approved: reviewCounts.approved,
                   total: reviewCounts.total,
@@ -640,10 +609,11 @@ export default async function AssessmentDetailPage({
                       count: reviewCounts.clarification,
                     })
                   : ""}
-              </CardDescription>
-            ) : null}
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+              </>
+            ) : undefined
+          }
+        >
+          <div className="flex flex-col gap-3">
             {reviewCounts.total > 0 ? (
               <>
                 <ProgressBar
@@ -795,8 +765,8 @@ export default async function AssessmentDetailPage({
                 </div>
               );
             })}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ) : null}
     </div>
   );
