@@ -152,9 +152,9 @@ invent changes just to produce a diff.
 
 ## 11. Trust Center
 
-- [ ] **TC1 Trust Center manager** — header, publish toggle, sections, badges, documents, subprocessors, preview, upload/delete states.
-- [ ] **TC2 Admin trust center settings** — page or redirect, settings form, save/error states.
-- [ ] **TC3 Public trust page** — hero, badges, sections, documents, subprocessors, language switch, 404/unpublished state.
+- [x] **TC1 Trust Center manager** — header, publish toggle, sections, badges, documents, subprocessors, preview, upload/delete states.
+- [x] **TC2 Admin trust center settings** — page or redirect, settings form, save/error states.
+- [x] **TC3 Public trust page** — hero, badges, sections, documents, subprocessors, language switch, 404/unpublished state.
 
 ---
 
@@ -228,14 +228,17 @@ invent changes just to produce a diff.
 | R1 Risk register | `4d5dcc3` | Peer-reviewed: header, stat tones, filters, finding/ responsibility views, pagination, empty states, RBAC. Moved risk-accepted to neutral, added range pagination, wrapped responsibility rows in `SectionCard`, and moved finding cards to the shared shell. i18n and viewer RBAC tests passed. |
 | S1 Self-assessment list | `94fe28a` | Peer-reviewed: header/start action, rows, template/date, score, empty state. Switched the status chip to `AssessmentStatusBadge`. i18n self-assessment test passed. |
 | S2 New self-assessment | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form, template list, not-found guard. i18n self-assessment test passed. |
+| TC1 Trust Center manager | `e007cf1` | Peer-reviewed: header/public link, disabled banner, badges/documents/subprocessors/sections managers, empty states, sheet editors, delete confirmations. Replaced all four card shells with `SectionCard` and moved add actions into the header. Trust-center suite passed. |
+| TC2 Admin trust center settings | no code change | Peer-reviewed: header, `SettingsSection`, enable toggle, intro, contact email, invite flag, rate limits, save state. Covered by the trust-center suite. |
+| TC3 Public trust page | `392d0a3` | Peer-reviewed: locale/theme controls, hero/logo, badges, documents, subprocessors table, markdown sections, contact footer, disabled 404, rate limiting. Gave expired/expiring badges semantic destructive/warning tints. Trust-center suite passed. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment.
+- Completed: global style guide and RAG/card palette; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center.
 - In progress: none.
-- Next: trust center (TC1–TC3) → admin sections (AD1–…) → auth/setup/password pages → vendor portal → docs/style guide → global shell review.
+- Next: admin sections (AD1–…) → auth/setup/password pages → vendor portal → docs/style guide → global shell review.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
