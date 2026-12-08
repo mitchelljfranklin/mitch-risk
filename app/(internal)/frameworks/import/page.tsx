@@ -1,6 +1,7 @@
 import { Upload } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { FrameworkImportForm } from "./import-form";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -31,7 +32,9 @@ export default async function ImportFrameworkPage() {
         title={translations("title")}
         description={translations("subtitle")}
       />
-      <FrameworkImportForm />
+      <SettingsSection icon={Upload} title={translations("cardTitle")}>
+        <FrameworkImportForm />
+      </SettingsSection>
     </div>
   );
 }
