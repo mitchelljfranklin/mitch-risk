@@ -271,8 +271,16 @@ invent changes just to produce a diff.
 ## 15. Current status
 
 - Completed: G1–G11 shared work; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin; P1–P5 Public and documentation.
-- In progress: full verification (precheck, unit/integration suite, full Playwright run).
-- Next: record the verification result and hand back for the user’s peer review.
+- In progress: none.
+- Next: user peer review.
+
+### Final verification
+
+- `npm run precheck` — typecheck clean, lint 0 errors (12 pre-existing warnings), Prettier clean.
+- `npm run test` — 108 files, 797 tests passed.
+- `npm run build` — production build and standalone asset copy passed.
+- `npx playwright test` — 96 passed, 1 skipped (2.4m).
+- Working tree clean apart from the pre-existing untracked `mockups/roles-redesign.*` files.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
