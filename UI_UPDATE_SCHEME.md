@@ -160,21 +160,21 @@ invent changes just to produce a diff.
 
 ## 12. Admin
 
-- [ ] **AD1 General** — organisation name, support email, default language, save/error.
-- [ ] **AD2 Appearance** — logo, primary/secondary colours, radius, page width, reset, save/error.
-- [ ] **AD3 Email** — SMTP fields, test email, template tabs/list, editor, preview, save/error.
-- [ ] **AD4 Email tracking** — retention setting, log table, filters, pagination, empty state.
-- [ ] **AD5 Scoring** — risk weights, RAG thresholds, save/error.
-- [ ] **AD6 Scheduling** — scheduler toggle, reminders, escalations, recurrence, default due date, save/error.
-- [ ] **AD7 Storage** — provider selection, local/S3/Azure fields, test connection, save/error.
-- [ ] **AD8 Users** — header/new user, search, staff table, avatars, status, edit sheet, action menu, disable/delete confirmations, empty state.
-- [ ] **AD9 Roles** — header/new role, search, roles table, locked/system/custom, permissions summary, edit/duplicate/delete, empty state.
-- [ ] **AD10 Sign-in** — SSO provider forms, local auth, break-glass, save/error.
-- [ ] **AD11 Rate limits** — page loads, downloads, login, password reset, break-glass, save/error.
-- [ ] **AD12 API** — key list, create key, permissions, copy, revoke/delete, empty state.
-- [ ] **AD13 Webhooks** — endpoint list, create/edit, events, deliveries, delete, empty state.
-- [ ] **AD14 Audit** — filters, log table, actors/entities, pagination, retention, export, empty state.
-- [ ] **AD15 Health** — service/status cards, update check, scheduler/storage/database status.
+- [x] **AD1 General** — organisation name, support email, default language, save/error.
+- [x] **AD2 Appearance** — logo, primary/secondary colours, radius, page width, reset, save/error.
+- [x] **AD3 Email** — SMTP fields, test email, template tabs/list, editor, preview, save/error.
+- [x] **AD4 Email tracking** — retention setting, log table, filters, pagination, empty state.
+- [x] **AD5 Scoring** — risk weights, RAG thresholds, save/error.
+- [x] **AD6 Scheduling** — scheduler toggle, reminders, escalations, recurrence, default due date, save/error.
+- [x] **AD7 Storage** — provider selection, local/S3/Azure fields, test connection, save/error.
+- [x] **AD8 Users** — header/new user, search, staff table, avatars, status, edit sheet, action menu, disable/delete confirmations, empty state.
+- [x] **AD9 Roles** — header/new role, search, roles table, locked/system/custom, permissions summary, edit/duplicate/delete, empty state.
+- [x] **AD10 Sign-in** — SSO provider forms, local auth, break-glass, save/error.
+- [x] **AD11 Rate limits** — page loads, downloads, login, password reset, break-glass, save/error.
+- [x] **AD12 API** — key list, create key, permissions, copy, revoke/delete, empty state.
+- [x] **AD13 Webhooks** — endpoint list, create/edit, events, deliveries, delete, empty state.
+- [x] **AD14 Audit** — filters, log table, actors/entities, pagination, retention, export, empty state.
+- [x] **AD15 Health** — service/status cards, update check, scheduler/storage/database status.
 
 ---
 
@@ -231,14 +231,29 @@ invent changes just to produce a diff.
 | TC1 Trust Center manager | `e007cf1` | Peer-reviewed: header/public link, disabled banner, badges/documents/subprocessors/sections managers, empty states, sheet editors, delete confirmations. Replaced all four card shells with `SectionCard` and moved add actions into the header. Trust-center suite passed. |
 | TC2 Admin trust center settings | no code change | Peer-reviewed: header, `SettingsSection`, enable toggle, intro, contact email, invite flag, rate limits, save state. Covered by the trust-center suite. |
 | TC3 Public trust page | `392d0a3` | Peer-reviewed: locale/theme controls, hero/logo, badges, documents, subprocessors table, markdown sections, contact footer, disabled 404, rate limiting. Gave expired/expiring badges semantic destructive/warning tints. Trust-center suite passed. |
+| AD1 General | no code change | Peer-reviewed: header, `SettingsSection`, organisation/support/locale fields, save/error. i18n admin test passed. |
+| AD2 Appearance | no code change | Peer-reviewed: header, logo upload/reset, primary/secondary colours, radius, page width, save/error; RAG pickers removed earlier. i18n admin test passed. |
+| AD3 Email | no code change | Peer-reviewed: SMTP fields, test send, template list/editor/preview, save/error. i18n admin test passed. |
+| AD4 Email tracking | `a32c730` | Peer-reviewed: retention form, log table, filters, pagination, retry, empty state. SENT/FAILED now use soft success/destructive tints. i18n admin test passed. |
+| AD5 Scoring | no code change | Peer-reviewed: risk weights, RAG thresholds, no exclude-N/A control, save/error. settings-hardening scoring test passed. |
+| AD6 Scheduling | no code change | Peer-reviewed: scheduler toggle, reminder/escalation cadence, recurrence, default due date, save/error. i18n admin test passed. |
+| AD7 Storage | no code change | Peer-reviewed: provider selection, local/S3/Azure fields, test connection, save/error, secrets never sent to the browser. settings-hardening storage test passed. |
+| AD8 Users | no code change | Peer-reviewed: header/new user, search, staff table, avatars, status, edit sheet, action menu, disable/delete confirmations, empty state. Covered by admin i18n and role/staff specs. |
+| AD9 Roles | no code change | Peer-reviewed: redesigned header/new role, search, system/locked/custom rows, permission summary, edit/duplicate/delete, empty state. Covered by the admin role specs. |
+| AD10 Sign-in | no code change | Peer-reviewed: SSO provider forms, local auth, break-glass, save/error. i18n admin test passed. |
+| AD11 Rate limits | no code change | Peer-reviewed: page/download/login/reset/break-glass limits, save/error. i18n admin and retention persistence tests passed. |
+| AD12 API | no code change | Peer-reviewed: key list, create key, permission scoping, copy, revoke/delete, empty state. i18n admin test passed. |
+| AD13 Webhooks | `a32c730` | Peer-reviewed: endpoint list, create/edit, event chips, deliveries, delete, empty state. Active endpoints now use the soft success tint. i18n admin and webhook hardening tests passed. |
+| AD14 Audit | no code change | Peer-reviewed: filters, log table, actor/entity links, metadata, pagination, retention, empty state. i18n admin test passed. |
+| AD15 Health | `c8b777f` | Peer-reviewed: application, update and database sections, update check/toggle, status badges. Replaced card shells with `SectionCard` and used semantic success/destructive status tints; health test passed. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center.
+- Completed: global style guide and RAG/card palette; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin.
 - In progress: none.
-- Next: admin sections (AD1–…) → auth/setup/password pages → vendor portal → docs/style guide → global shell review.
+- Next: auth/setup/password pages → vendor portal → docs/style guide → global shell review.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
