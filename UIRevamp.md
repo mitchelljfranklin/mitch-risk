@@ -124,7 +124,7 @@ These are encoded in Playwright or documentation:
 - Theme toggle keeps the accessible name "Toggle theme".
 - Vendor detail keeps its URL tabs (`?tab=overview|compliance|findings|assessments`).
 - `regression-visual.spec.ts` restores border radius by filling the input with `10`; keep that value, because the default radius is unchanged.
-- `e2e/screenshots.spec.ts` regenerates `docs/screenshots/*.png`; run it locally after the final batch.
+- Docs screenshots are maintained separately; do not regenerate or commit `docs/screenshots/*.png` as part of this revamp.
 - RBAC behavior is unchanged: controls are hidden, never disabled.
 
 ---
@@ -796,9 +796,6 @@ Checklist:
 - `npm run test`
 - `npm run build`
 - `npm run test:e2e` (production build, test database, `CRON_SECRET`, port 3000 free)
-- Regenerate docs screenshots locally:
-  `npx playwright test e2e/screenshots.spec.ts`
-  Then review and commit `docs/screenshots/*.png`.
 - Remove any temporary scripts or notes.
 - Update `AGENTS.md` only if a new permanent convention was introduced.
 
@@ -883,7 +880,6 @@ Before final sign-off:
 
 ```bash
 npm run test:e2e
-npx playwright test e2e/screenshots.spec.ts
 ```
 
 E2E prerequisites (from `AGENTS.md`):
@@ -899,7 +895,6 @@ Specs expected to be sensitive:
 | Spec | What to check |
 | --- | --- |
 | `e2e/regression-visual.spec.ts` | Width parity, wide page width, mobile table scroll, dashboard mobile header, radius restore, dark background |
-| `e2e/screenshots.spec.ts` | Regenerate docs images after the final batch |
 | `e2e/rbac-viewer.spec.ts` | Gated controls still hidden for Viewer |
 | `e2e/settings-user-create.spec.ts` | Users page still creates users |
 | `e2e/settings-toggle-persist.spec.ts` | Settings toggles still persist |
@@ -922,7 +917,7 @@ On Windows, `npm run precheck` can fail because the working copy uses CRLF while
 | Reducing type size hurts readability | Keep the current 12px pills and 14px table/label text; check contrast |
 | Sidebar collapsed mode misaligns | Test `group-data-[collapsible=icon]` explicitly |
 | Table header uppercase hurts scanability | Keep labels short; do not change column names |
-| E2E screenshot drift | Regenerate docs screenshots intentionally; do not commit accidental diffs |
+| Wide table overflow | Check 390px, 768px, 1024px; keep `overflow-x-auto` wrappers |
 | Scope creep into new stats/matrices/sheets | Enforce section 2 |
 
 Rollback:
@@ -951,7 +946,6 @@ Rollback:
 - [ ] `npm run test` passes.
 - [ ] `npm run build` passes.
 - [ ] `npm run test:e2e` passes.
-- [ ] `docs/screenshots/*.png` regenerated and reviewed.
 - [ ] No placeholders, TODOs, or dead code.
 - [ ] No new translation keys unless added to all 12 catalogs.
 - [ ] No schema, action, API, or permission changes.
@@ -1012,7 +1006,4 @@ npm run build
 
 # E2E (production build, test DB, free port 3000)
 npm run test:e2e
-
-# Docs screenshots (local only)
-npx playwright test e2e/screenshots.spec.ts
 ```
