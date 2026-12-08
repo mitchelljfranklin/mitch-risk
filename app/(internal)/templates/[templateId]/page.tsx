@@ -11,7 +11,8 @@ import { ActionGroup } from "@/components/action-group";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { DuplicateTemplateMenuItem } from "@/components/duplicate-template-menu-item";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
+import { TemplateStatusBadge } from "@/components/template-status-badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,7 +76,6 @@ export default async function TemplateBuilderPage({
 }: BuilderPageProps) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const translations = await getTranslations("Templates.builder");
-  const statusTranslations = await getTranslations("Templates.statuses");
   const commonTranslations = await getTranslations("Common");
   const conditionTranslations = await getTranslations("Templates.conditions");
   const dateFormatter = await getFormatter();
@@ -122,11 +122,7 @@ export default async function TemplateBuilderPage({
           <span className="flex flex-wrap items-center gap-2">
             {template.name}
             <Badge variant="outline">v{template.version}</Badge>
-            <Badge variant={isDraft ? "secondary" : "default"}>
-              {statusTranslations.has(template.status)
-                ? statusTranslations(template.status)
-                : template.status.toLowerCase()}
-            </Badge>
+            <TemplateStatusBadge status={template.status} />
           </span>
         }
         actions={
@@ -210,88 +206,61 @@ export default async function TemplateBuilderPage({
       />
 
       {versionChain.length > 1 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("versionHistory")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-center gap-2">
-              {versionChain.map((version, versionIndex) => (
-                <span key={version.id} className="flex items-center gap-2">
-                  {versionIndex > 0 ? (
-                    <span className="text-muted-foreground text-xs">→</span>
-                  ) : null}
-                  <Link
-                    href={`/templates/${version.id}`}
-                    className={`hover:bg-accent flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors ${
-                      version.id === templateId
-                        ? "border-primary bg-accent"
-                        : ""
-                    }`}
-                  >
-                    <span className="font-medium">v{version.version}</span>
-                    <Badge
-                      variant={
-                        version.status === "DRAFT"
-                          ? "secondary"
-                          : version.status === "PUBLISHED"
-                            ? "default"
-                            : "outline"
-                      }
-                      className="text-xs"
-                    >
-                      {statusTranslations.has(version.status)
-                        ? statusTranslations(version.status)
-                        : version.status.toLowerCase()}
-                    </Badge>
-                    <span className="text-muted-foreground text-xs">
-                      {dateFormatter.dateTime(version.updatedAt, {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </span>
-                  </Link>
-                </span>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <SectionCard title={translations("versionHistory")}>
+          <div className="flex flex-wrap items-center gap-2">
+            {versionChain.map((version, versionIndex) => (
+              <span key={version.id} className="flex items-center gap-2">
+                {versionIndex > 0 ? (
+                  <span className="text-muted-foreground text-xs">→</span>
+                ) : null}
+                <Link
+                  href={`/templates/${version.id}`}
+                  className={`hover:bg-accent flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors ${
+                    version.id === templateId ? "border-primary bg-accent" : ""
+                  }`}
+                >
+                  <span className="font-medium">v{version.version}</span>
+                  <TemplateStatusBadge status={version.status} />
+                  <span className="text-muted-foreground text-xs">
+                    {dateFormatter.dateTime(version.updatedAt, {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </span>
+                </Link>
+              </span>
+            ))}
+          </div>
+        </SectionCard>
       ) : null}
 
       {canEditDraft ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("details")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form action={updateTemplateAction} className="grid gap-4">
-              <input type="hidden" name="templateId" value={template.id} />
-              <div className="grid gap-2">
-                <Label htmlFor="name">{translations("name")}</Label>
-                <Input
-                  id="name"
-                  name="name"
-                  defaultValue={template.name}
-                  required
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="description">
-                  {translations("description")}
-                </Label>
-                <Input
-                  id="description"
-                  name="description"
-                  defaultValue={template.description ?? ""}
-                />
-              </div>
-              <Button type="submit" variant="secondary" className="w-fit">
-                {translations("saveDetails")}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+        <SectionCard title={translations("details")}>
+          <form action={updateTemplateAction} className="grid gap-4">
+            <input type="hidden" name="templateId" value={template.id} />
+            <div className="grid gap-2">
+              <Label htmlFor="name">{translations("name")}</Label>
+              <Input
+                id="name"
+                name="name"
+                defaultValue={template.name}
+                required
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="description">{translations("description")}</Label>
+              <Input
+                id="description"
+                name="description"
+                defaultValue={template.description ?? ""}
+              />
+            </div>
+            <Button type="submit" variant="secondary" className="w-fit">
+              {translations("saveDetails")}
+            </Button>
+          </form>
+        </SectionCard>
       ) : !isDraft ? (
         <p className="text-muted-foreground text-sm">
           {translations("readOnly")}
@@ -319,8 +288,10 @@ export default async function TemplateBuilderPage({
       ) : null}
 
       {template.sections.map((section, sectionIndex) => (
-        <Card key={section.id} id={`section-${section.id}`}>
-          <CardHeader>
+        <SectionCard
+          key={section.id}
+          id={`section-${section.id}`}
+          header={
             <div className="flex items-center justify-between gap-3">
               {canEditDraft ? (
                 <form
@@ -340,7 +311,7 @@ export default async function TemplateBuilderPage({
                   </Button>
                 </form>
               ) : (
-                <CardTitle>{section.title}</CardTitle>
+                <h2 className="text-base font-semibold">{section.title}</h2>
               )}
               {canEditDraft ? (
                 <div className="flex items-center gap-1">
@@ -403,8 +374,9 @@ export default async function TemplateBuilderPage({
                 </form>
               ) : null}
             </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+          }
+        >
+          <div className="flex flex-col gap-3">
             {section.questions.length === 0 ? (
               <EmptyState
                 compact
@@ -595,30 +567,25 @@ export default async function TemplateBuilderPage({
                 </Link>
               </Button>
             ) : null}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ))}
 
       {canEditDraft ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("addSection.title")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form action={addSectionAction} className="flex items-center gap-2">
-              <input type="hidden" name="templateId" value={template.id} />
-              <Input
-                name="title"
-                placeholder={translations("addSection.placeholder")}
-                required
-                className="max-w-sm"
-              />
-              <Button type="submit" variant="secondary">
-                {translations("addSection.button")}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+        <SectionCard title={translations("addSection.title")}>
+          <form action={addSectionAction} className="flex items-center gap-2">
+            <input type="hidden" name="templateId" value={template.id} />
+            <Input
+              name="title"
+              placeholder={translations("addSection.placeholder")}
+              required
+              className="max-w-sm"
+            />
+            <Button type="submit" variant="secondary">
+              {translations("addSection.button")}
+            </Button>
+          </form>
+        </SectionCard>
       ) : null}
     </div>
   );
