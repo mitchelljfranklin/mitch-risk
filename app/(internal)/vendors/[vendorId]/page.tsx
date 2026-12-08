@@ -11,6 +11,7 @@ import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
 import { VendorTimeline } from "@/components/vendor-timeline";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
+import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ActionGroup } from "@/components/action-group";
@@ -529,10 +530,11 @@ export default async function VendorDetailPage({
                       <ScoreBadge score={profile.overallScore} size="sm" />
                       {profile.trend !== "stable" ? (
                         <Badge
-                          variant={
-                            profile.trend === "up" ? "default" : "destructive"
+                          className={
+                            profile.trend === "up"
+                              ? "bg-success/10 text-success"
+                              : "bg-destructive/10 text-destructive"
                           }
-                          className="text-[11px]"
                         >
                           {profile.trend === "up"
                             ? translations("riskProfile.trendingUp")
@@ -864,15 +866,7 @@ export default async function VendorDetailPage({
                             : ""}
                         </span>
                       </div>
-                      <Badge variant="secondary">
-                        {commonTranslations.has(
-                          `assessmentStatuses.${assessment.status}`,
-                        )
-                          ? commonTranslations(
-                              `assessmentStatuses.${assessment.status}`,
-                            )
-                          : assessment.status}
-                      </Badge>
+                      <AssessmentStatusBadge status={assessment.status} />
                     </Link>
                   ))}
                 {vendor.assessments.length > MAX_VENDOR_ASSESSMENTS ? (
