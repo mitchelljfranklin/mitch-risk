@@ -1,0 +1,609 @@
+<div class="page-head">
+  <span class="page-head-icon"
+    ><svg class="icon"><use href="#i-building-2" /></svg
+  ></span>
+  <div class="page-head-copy">
+    <h1>Vendors</h1>
+    <p>Vendors you assess for security risk.</p>
+  </div>
+  <div class="page-head-actions">
+    <button class="btn btn-secondary" type="button">
+      <svg class="icon"><use href="#i-columns-2" /></svg>
+      Compare
+    </button>
+    <button class="btn btn-secondary" type="button">
+      <svg class="icon"><use href="#i-download" /></svg>
+      Export
+    </button>
+    <button class="btn btn-secondary" type="button">
+      <svg class="icon"><use href="#i-upload" /></svg>
+      Import
+    </button>
+    <button class="btn btn-secondary" type="button">
+      <svg class="icon"><use href="#i-send" /></svg>
+      Bulk send
+    </button>
+    <button
+      class="btn btn-primary"
+      type="button"
+      data-open-sheet="vendor-sheet"
+    >
+      <svg class="icon"><use href="#i-plus" /></svg>
+      New vendor
+    </button>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <span class="stat-icon accent"
+      ><svg class="icon"><use href="#i-building-2" /></svg
+    ></span>
+    <div class="stat-copy">
+      <div class="stat-value">24</div>
+      <div class="stat-label">Total vendors</div>
+      <div class="stat-note">
+        <span class="stat-delta up"
+          ><svg class="icon"><use href="#i-arrow-up-right" /></svg> 2</span
+        >
+        this quarter
+      </div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon success"
+      ><svg class="icon"><use href="#i-circle-check" /></svg
+    ></span>
+    <div class="stat-copy">
+      <div class="stat-value">21</div>
+      <div class="stat-label">Assessed</div>
+      <div class="stat-note">3 never assessed</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon warning"
+      ><svg class="icon"><use href="#i-gauge" /></svg
+    ></span>
+    <div class="stat-copy">
+      <div class="stat-value">78%</div>
+      <div class="stat-label">Average score</div>
+      <div class="stat-note">
+        <span class="stat-delta up"
+          ><svg class="icon"><use href="#i-arrow-up-right" /></svg> 4 pts</span
+        >
+        vs. last quarter
+      </div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon danger"
+      ><svg class="icon"><use href="#i-alert-triangle" /></svg
+    ></span>
+    <div class="stat-copy">
+      <div class="stat-value">11</div>
+      <div class="stat-label">Open findings</div>
+      <div class="stat-note">2 critical, 5 high</div>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar card">
+  <div class="field w-search">
+    <label for="query">Search</label>
+    <div class="input-wrap">
+      <svg class="icon"><use href="#i-search" /></svg>
+      <input
+        class="input"
+        id="query"
+        type="search"
+        placeholder="Search vendors…"
+      />
+    </div>
+  </div>
+  <div class="field w-tier">
+    <label for="tier">Tier</label>
+    <div class="select-wrap">
+      <select class="select" id="tier">
+        <option>Any tier</option>
+        <option>Critical</option>
+        <option>High</option>
+        <option>Medium</option>
+        <option>Low</option>
+      </select>
+      <svg class="icon"><use href="#i-chevron-down" /></svg>
+    </div>
+  </div>
+  <div class="field w-sort">
+    <label for="sort">Sort</label>
+    <div class="select-wrap">
+      <select class="select" id="sort">
+        <option>Name (A–Z)</option>
+        <option>Score (high–low)</option>
+        <option>Score (low–high)</option>
+        <option>Tier</option>
+      </select>
+      <svg class="icon"><use href="#i-chevron-down" /></svg>
+    </div>
+  </div>
+  <button class="btn btn-secondary btn-sm" type="button">
+    <svg class="icon"><use href="#i-list-filter" /></svg>
+    Filter
+  </button>
+  <div class="toolbar-spacer"></div>
+  <div class="segmented" role="group" aria-label="View">
+    <button
+      class="js-view active"
+      type="button"
+      data-view="cards"
+      aria-label="Card view"
+    >
+      <svg class="icon"><use href="#i-layout-grid" /></svg>
+    </button>
+    <button
+      class="js-view"
+      type="button"
+      data-view="rows"
+      aria-label="Row view"
+    >
+      <svg class="icon"><use href="#i-rows-3" /></svg>
+    </button>
+  </div>
+</div>
+
+<div class="vendor-grid" id="vendorCards">
+  <a class="vendor-card" href="vendor-detail.html">
+    <div class="vendor-top">
+      <div class="vendor-id">
+        <h3 class="vendor-name">Salesforce</h3>
+        <p class="vendor-mail">trust@salesforce.com</p>
+      </div>
+      <span class="pill pill-high">High</span>
+    </div>
+    <div class="vendor-tags">
+      <span class="tag">CRM</span><span class="tag">Customer data</span>
+    </div>
+    <div class="vendor-foot">
+      <div class="vendor-meta">
+        <span>Assessed 12 Nov 2026</span>
+        <span>3 assessments</span>
+        <span class="finding"
+          ><svg class="icon"><use href="#i-alert-triangle" /></svg>2 open
+          findings</span
+        >
+      </div>
+      <div class="score">
+        <div class="donut score-amber" style="--score: 74">
+          <span>74%</span>
+        </div>
+        <div class="severity-dots"><i></i><i class="amber"></i></div>
+      </div>
+    </div>
+  </a>
+
+  <a class="vendor-card" href="vendor-detail.html">
+    <div class="vendor-top">
+      <div class="vendor-id">
+        <h3 class="vendor-name">Amazon Web Services</h3>
+        <p class="vendor-mail">security@aws.amazon.com</p>
+      </div>
+      <span class="pill pill-critical">Critical</span>
+    </div>
+    <div class="vendor-tags"><span class="tag">Infrastructure</span></div>
+    <div class="vendor-foot">
+      <div class="vendor-meta">
+        <span>Assessed 3 Dec 2026</span>
+        <span>5 assessments</span>
+      </div>
+      <div class="score">
+        <div class="donut score-green" style="--score: 91">
+          <span>91%</span>
+        </div>
+      </div>
+    </div>
+  </a>
+
+  <a class="vendor-card" href="vendor-detail.html">
+    <div class="vendor-top">
+      <div class="vendor-id">
+        <h3 class="vendor-name">Okta</h3>
+        <p class="vendor-mail">trust@okta.com</p>
+      </div>
+      <span class="pill pill-critical">Critical</span>
+    </div>
+    <div class="vendor-tags"><span class="tag">Identity</span></div>
+    <div class="vendor-foot">
+      <div class="vendor-meta">
+        <span>Assessed 28 Oct 2026</span>
+        <span>4 assessments</span>
+        <span class="finding"
+          ><svg class="icon"><use href="#i-alert-triangle" /></svg>1 open
+          finding</span
+        >
+      </div>
+      <div class="score">
+        <div class="donut score-green" style="--score: 88">
+          <span>88%</span>
+        </div>
+        <div class="severity-dots"><i class="amber"></i></div>
+      </div>
+    </div>
+  </a>
+
+  <a class="vendor-card" href="vendor-detail.html">
+    <div class="vendor-top">
+      <div class="vendor-id">
+        <h3 class="vendor-name">DocuSign</h3>
+        <p class="vendor-mail">security@docusign.com</p>
+      </div>
+      <span class="pill pill-medium">Medium</span>
+    </div>
+    <div class="vendor-tags"><span class="tag">eSignature</span></div>
+    <div class="vendor-foot">
+      <div class="vendor-meta">
+        <span>Assessed 15 Sep 2026</span>
+        <span>2 assessments</span>
+      </div>
+      <div class="score">
+        <div class="donut score-amber" style="--score: 82">
+          <span>82%</span>
+        </div>
+      </div>
+    </div>
+  </a>
+
+  <a class="vendor-card" href="vendor-detail.html">
+    <div class="vendor-top">
+      <div class="vendor-id">
+        <h3 class="vendor-name">Zendesk</h3>
+        <p class="vendor-mail">trust@zendesk.com</p>
+      </div>
+      <span class="pill pill-medium">Medium</span>
+    </div>
+    <div class="vendor-tags">
+      <span class="tag">Support</span><span class="tag">PII</span>
+    </div>
+    <div class="vendor-foot">
+      <div class="vendor-meta">
+        <span>Assessed 2 Aug 2026</span>
+        <span>3 assessments</span>
+        <span class="finding"
+          ><svg class="icon"><use href="#i-alert-triangle" /></svg>4 open
+          findings</span
+        >
+      </div>
+      <div class="score">
+        <div class="donut score-red" style="--score: 58"><span>58%</span></div>
+        <div class="severity-dots"><i></i><i></i><i class="amber"></i></div>
+      </div>
+    </div>
+  </a>
+
+  <a class="vendor-card" href="vendor-detail.html">
+    <div class="vendor-top">
+      <div class="vendor-id">
+        <h3 class="vendor-name">Datadog</h3>
+        <p class="vendor-mail">security@datadoghq.com</p>
+      </div>
+      <span class="pill pill-high">High</span>
+    </div>
+    <div class="vendor-tags"><span class="tag">Observability</span></div>
+    <div class="vendor-foot">
+      <div class="vendor-meta">
+        <span>Assessed 19 Nov 2026</span>
+        <span>2 assessments</span>
+        <span class="finding"
+          ><svg class="icon"><use href="#i-alert-triangle" /></svg>1 open
+          finding</span
+        >
+      </div>
+      <div class="score">
+        <div class="donut score-amber" style="--score: 79">
+          <span>79%</span>
+        </div>
+        <div class="severity-dots"><i class="amber"></i></div>
+      </div>
+    </div>
+  </a>
+
+  <a class="vendor-card" href="vendor-detail.html">
+    <div class="vendor-top">
+      <div class="vendor-id">
+        <h3 class="vendor-name">Workday</h3>
+        <p class="vendor-mail">security@workday.com</p>
+      </div>
+      <span class="pill pill-critical">Critical</span>
+    </div>
+    <div class="vendor-tags">
+      <span class="tag">HR</span><span class="tag">Payroll</span>
+    </div>
+    <div class="vendor-foot">
+      <div class="vendor-meta">
+        <span>Not assessed</span>
+        <span>0 assessments</span>
+      </div>
+      <div class="score">
+        <div class="donut unscored"><span>—</span></div>
+      </div>
+    </div>
+  </a>
+
+  <a class="vendor-card" href="vendor-detail.html">
+    <div class="vendor-top">
+      <div class="vendor-id">
+        <h3 class="vendor-name">Notion</h3>
+        <p class="vendor-mail">security@makenotion.com</p>
+      </div>
+      <span class="pill pill-low">Low</span>
+    </div>
+    <div class="vendor-tags"><span class="tag">Docs</span></div>
+    <div class="vendor-foot">
+      <div class="vendor-meta">
+        <span>Assessed 7 Jul 2026</span>
+        <span>1 assessment</span>
+      </div>
+      <div class="score">
+        <div class="donut score-amber" style="--score: 84">
+          <span>84%</span>
+        </div>
+      </div>
+    </div>
+  </a>
+
+  <a class="vendor-card" href="vendor-detail.html">
+    <div class="vendor-top">
+      <div class="vendor-id">
+        <h3 class="vendor-name">Stripe</h3>
+        <p class="vendor-mail">security@stripe.com</p>
+      </div>
+      <span class="pill pill-high">High</span>
+    </div>
+    <div class="vendor-tags"><span class="tag">Payments</span></div>
+    <div class="vendor-foot">
+      <div class="vendor-meta">
+        <span>Assessed 30 Nov 2026</span>
+        <span>4 assessments</span>
+      </div>
+      <div class="score">
+        <div class="donut score-green" style="--score: 93">
+          <span>93%</span>
+        </div>
+      </div>
+    </div>
+  </a>
+</div>
+
+<div class="table-card card" id="vendorRows" hidden>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Vendor</th>
+          <th>Tier</th>
+          <th>Score</th>
+          <th>Last assessed</th>
+          <th class="col-actions"><span class="sr-only">Open</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <a class="cell-name" href="vendor-detail.html"
+              ><strong>Salesforce</strong><span>trust@salesforce.com</span></a
+            >
+          </td>
+          <td><span class="pill pill-high">High</span></td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-amber)">74%</span>
+          </td>
+          <td>12 Nov 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button class="icon-btn" type="button" aria-label="Open vendor">
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="vendor-detail.html"
+              ><strong>Amazon Web Services</strong
+              ><span>security@aws.amazon.com</span></a
+            >
+          </td>
+          <td><span class="pill pill-critical">Critical</span></td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-green)">91%</span>
+          </td>
+          <td>3 Dec 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button class="icon-btn" type="button" aria-label="Open vendor">
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="vendor-detail.html"
+              ><strong>Okta</strong><span>trust@okta.com</span></a
+            >
+          </td>
+          <td><span class="pill pill-critical">Critical</span></td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-green)">88%</span>
+          </td>
+          <td>28 Oct 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button class="icon-btn" type="button" aria-label="Open vendor">
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="vendor-detail.html"
+              ><strong>DocuSign</strong><span>security@docusign.com</span></a
+            >
+          </td>
+          <td><span class="pill pill-medium">Medium</span></td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-amber)">82%</span>
+          </td>
+          <td>15 Sep 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button class="icon-btn" type="button" aria-label="Open vendor">
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="vendor-detail.html"
+              ><strong>Zendesk</strong><span>trust@zendesk.com</span></a
+            >
+          </td>
+          <td><span class="pill pill-medium">Medium</span></td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-red)">58%</span>
+          </td>
+          <td>2 Aug 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button class="icon-btn" type="button" aria-label="Open vendor">
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="vendor-detail.html"
+              ><strong>Workday</strong><span>security@workday.com</span></a
+            >
+          </td>
+          <td><span class="pill pill-critical">Critical</span></td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-unscored)">—</span>
+          </td>
+          <td>Not assessed</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button class="icon-btn" type="button" aria-label="Open vendor">
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="pagination">
+  <span>Showing 1–9 of 24 vendors</span>
+  <div class="pager">
+    <button class="page-btn" type="button" disabled aria-label="Previous page">
+      <svg class="icon"><use href="#i-chevron-left" /></svg>
+    </button>
+    <button class="page-btn" type="button" aria-label="Next page">
+      <svg class="icon"><use href="#i-chevron-right" /></svg>
+    </button>
+  </div>
+</div>
+
+<div class="sheet-root" id="vendor-sheet" hidden>
+  <div class="sheet-overlay" data-close-sheet></div>
+  <aside
+    class="sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="vendor-sheet-title"
+  >
+    <div class="sheet-head">
+      <div class="sheet-title-row">
+        <h2 id="vendor-sheet-title">New vendor</h2>
+        <button
+          class="icon-btn"
+          type="button"
+          data-close-sheet
+          aria-label="Close"
+        >
+          <svg class="icon"><use href="#i-x" /></svg>
+        </button>
+      </div>
+      <p>Add a vendor to start assessing their security posture.</p>
+    </div>
+    <form
+      class="sheet-form"
+      data-toast-form="Vendor created — you can send the first assessment now."
+    >
+      <div class="sheet-body">
+        <div class="form-field">
+          <label for="vendor-name">Vendor name</label>
+          <input
+            class="input"
+            id="vendor-name"
+            type="text"
+            placeholder="e.g. Salesforce"
+          />
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="vendor-website">Website</label>
+            <input
+              class="input"
+              id="vendor-website"
+              type="url"
+              placeholder="https://"
+            />
+          </div>
+          <div class="form-field">
+            <label for="vendor-tier">Tier</label>
+            <div class="select-wrap">
+              <select class="select" id="vendor-tier">
+                <option>Low</option>
+                <option>Medium</option>
+                <option selected>High</option>
+                <option>Critical</option>
+              </select>
+              <svg class="icon"><use href="#i-chevron-down" /></svg>
+            </div>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="vendor-email">Contact email</label>
+          <input
+            class="input"
+            id="vendor-email"
+            type="email"
+            placeholder="security@vendor.com"
+          />
+        </div>
+        <div class="form-field">
+          <label for="vendor-service">Service description</label>
+          <textarea
+            class="input"
+            id="vendor-service"
+            placeholder="What does this vendor do for you?"
+          ></textarea>
+        </div>
+        <div class="form-field">
+          <label for="vendor-tags">Tags</label>
+          <input
+            class="input"
+            id="vendor-tags"
+            type="text"
+            placeholder="CRM, customer data"
+          />
+          <p class="hint" style="margin-top: 5px">Separate tags with commas.</p>
+        </div>
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-secondary" type="button" data-close-sheet>
+          Cancel
+        </button>
+        <button class="btn btn-primary" type="submit">Create vendor</button>
+      </div>
+    </form>
+  </aside>
+</div>

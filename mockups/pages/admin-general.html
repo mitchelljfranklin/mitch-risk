@@ -1,0 +1,206 @@
+<div class="page-head">
+  <span class="page-head-icon"
+    ><svg class="icon"><use href="#i-building-2" /></svg
+  ></span>
+  <div class="page-head-copy">
+    <h1>General</h1>
+    <p>Organization identity shown across the app.</p>
+  </div>
+  <div class="page-head-actions">
+    <button class="btn btn-secondary" type="button">
+      <svg class="icon"><use href="#i-scroll-text" /></svg>
+      Audit log
+    </button>
+  </div>
+</div>
+
+<div class="settings-layout">
+  <div class="settings-stack">
+    <div class="settings-card">
+      <div class="settings-head">
+        <span class="tile"
+          ><svg class="icon"><use href="#i-building-2" /></svg
+        ></span>
+        <div class="settings-head-copy">
+          <h2>Organization</h2>
+          <p>The name and support email shown in emails and the interface.</p>
+        </div>
+      </div>
+      <div class="settings-body">
+        <div class="form-field">
+          <label for="org-name">Organization name</label>
+          <input class="input" id="org-name" type="text" value="Acme Pty Ltd" />
+        </div>
+        <div class="form-field">
+          <label for="org-email">Support email</label>
+          <input
+            class="input"
+            id="org-email"
+            type="email"
+            value="security@acme.com.au"
+          />
+          <p class="hint" style="margin-top: 5px">
+            Replies from vendors and portal notifications are sent here.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-head">
+        <span class="tile"
+          ><svg class="icon"><use href="#i-globe" /></svg
+        ></span>
+        <div class="settings-head-copy">
+          <h2>Default language</h2>
+          <p>Used when a visitor has not chosen a language.</p>
+        </div>
+      </div>
+      <div class="settings-body">
+        <div class="form-field">
+          <label for="org-locale">Language</label>
+          <div class="select-wrap">
+            <select class="select" id="org-locale">
+              <option>English</option>
+              <option>Spanish</option>
+              <option>French</option>
+              <option>German</option>
+              <option>Portuguese (Brazil)</option>
+              <option>Italian</option>
+              <option>Dutch</option>
+              <option>Japanese</option>
+              <option>Korean</option>
+              <option>Simplified Chinese</option>
+              <option>Arabic</option>
+              <option>Hindi</option>
+            </select>
+            <svg class="icon"><use href="#i-chevron-down" /></svg>
+          </div>
+          <p class="hint" style="margin-top: 6px">
+            Individual choices override it. Emails and PDF reports follow this
+            language when no request language is set.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-head">
+        <span class="tile"
+          ><svg class="icon"><use href="#i-clock" /></svg
+        ></span>
+        <div class="settings-head-copy">
+          <h2>Session</h2>
+          <p>
+            How long staff stay signed in before they are asked to sign in
+            again.
+          </p>
+        </div>
+      </div>
+      <div class="settings-body">
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="org-timeout">Idle timeout (minutes)</label>
+            <input class="input" id="org-timeout" type="number" value="30" />
+          </div>
+          <div class="form-field">
+            <label for="org-retention">Audit retention (days)</label>
+            <div class="select-wrap">
+              <select class="select" id="org-retention">
+                <option>90 days</option>
+                <option selected>365 days</option>
+                <option>730 days</option>
+              </select>
+              <svg class="icon"><use href="#i-chevron-down" /></svg>
+            </div>
+          </div>
+        </div>
+        <p class="hint">
+          Changing the idle timeout signs out staff at the next check. Audit
+          history is pruned by the scheduler, never on save.
+        </p>
+      </div>
+    </div>
+
+    <div class="save-bar">
+      <span class="save-note">
+        <svg class="icon"><use href="#i-circle-check" /></svg>
+        Last saved 2 minutes ago by Sam Carter
+      </span>
+      <div class="save-actions">
+        <button class="btn btn-ghost btn-sm" type="button">Discard</button>
+        <button
+          class="btn btn-primary btn-sm"
+          type="button"
+          data-toast="Organization settings saved."
+        >
+          <svg class="icon"><use href="#i-save" /></svg>
+          Save changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="stack">
+    <div class="aside-card">
+      <h3>Where this appears</h3>
+      <ul>
+        <li>
+          <svg class="icon"><use href="#i-circle-check" /></svg>
+          <span>Vendor invitation and reminder emails</span>
+        </li>
+        <li>
+          <svg class="icon"><use href="#i-circle-check" /></svg>
+          <span>The vendor portal header and footer</span>
+        </li>
+        <li>
+          <svg class="icon"><use href="#i-circle-check" /></svg>
+          <span>Assessment PDF reports</span>
+        </li>
+        <li>
+          <svg class="icon"><use href="#i-circle-check" /></svg>
+          <span>The public Trust Center page</span>
+        </li>
+      </ul>
+      <div class="aside-links">
+        <a class="aside-link" href="#">
+          <svg class="icon"><use href="#i-palette" /></svg>
+          <span>Appearance</span>
+          <svg class="icon"><use href="#i-chevron-right" /></svg>
+        </a>
+        <a class="aside-link" href="#">
+          <svg class="icon"><use href="#i-key-round" /></svg>
+          <span>Sign-in &amp; sessions</span>
+          <svg class="icon"><use href="#i-chevron-right" /></svg>
+        </a>
+        <a class="aside-link" href="#">
+          <svg class="icon"><use href="#i-users" /></svg>
+          <span>Users</span>
+          <svg class="icon"><use href="#i-chevron-right" /></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="aside-card">
+      <h3>Current instance</h3>
+      <dl class="kv-list">
+        <div class="kv">
+          <dt>Version</dt>
+          <dd>5.2.2</dd>
+        </div>
+        <div class="kv">
+          <dt>Locale</dt>
+          <dd>English (en)</dd>
+        </div>
+        <div class="kv">
+          <dt>Users</dt>
+          <dd>4 active</dd>
+        </div>
+        <div class="kv">
+          <dt>Last backup</dt>
+          <dd>06 Dec 2026</dd>
+        </div>
+      </dl>
+    </div>
+  </aside>
+</div>

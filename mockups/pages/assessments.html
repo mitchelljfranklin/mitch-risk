@@ -1,0 +1,406 @@
+<div class="page-head">
+  <span class="page-head-icon"
+    ><svg class="icon"><use href="#i-clipboard-check" /></svg
+  ></span>
+  <div class="page-head-copy">
+    <h1>Assessments</h1>
+    <p>Assessments sent to vendors.</p>
+  </div>
+  <div class="page-head-actions">
+    <button class="btn btn-secondary" type="button">
+      <svg class="icon"><use href="#i-download" /></svg>
+      Export
+    </button>
+    <button
+      class="btn btn-primary"
+      type="button"
+      data-toast="Assessment draft created."
+    >
+      <svg class="icon"><use href="#i-plus" /></svg>
+      New assessment
+    </button>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <span class="stat-icon accent"
+      ><svg class="icon"><use href="#i-activity" /></svg
+    ></span>
+    <div class="stat-copy">
+      <div class="stat-value">7</div>
+      <div class="stat-label">In progress</div>
+      <div class="stat-note">Across 6 vendors</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon warning"
+      ><svg class="icon"><use href="#i-clock" /></svg
+    ></span>
+    <div class="stat-copy">
+      <div class="stat-value">4</div>
+      <div class="stat-label">Awaiting vendor</div>
+      <div class="stat-note">Oldest 6 days</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon"
+      ><svg class="icon"><use href="#i-message-square" /></svg
+    ></span>
+    <div class="stat-copy">
+      <div class="stat-value">3</div>
+      <div class="stat-label">Under review</div>
+      <div class="stat-note">1 flagged for follow-up</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon success"
+      ><svg class="icon"><use href="#i-circle-check" /></svg
+    ></span>
+    <div class="stat-copy">
+      <div class="stat-value">28</div>
+      <div class="stat-label">Completed</div>
+      <div class="stat-note">Last 12 months</div>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar card">
+  <div class="field w-search">
+    <label for="assessment-query">Search</label>
+    <div class="input-wrap">
+      <svg class="icon"><use href="#i-search" /></svg>
+      <input
+        class="input"
+        id="assessment-query"
+        type="search"
+        placeholder="Vendor or template…"
+      />
+    </div>
+  </div>
+  <div class="field w-tier">
+    <label for="assessment-status">Status</label>
+    <div class="select-wrap">
+      <select class="select" id="assessment-status">
+        <option>Any status</option>
+        <option>Draft</option>
+        <option>Awaiting vendor</option>
+        <option>In progress</option>
+        <option>Under review</option>
+        <option>Completed</option>
+      </select>
+      <svg class="icon"><use href="#i-chevron-down" /></svg>
+    </div>
+  </div>
+  <div class="field w-sort">
+    <label for="assessment-template">Template</label>
+    <div class="select-wrap">
+      <select class="select" id="assessment-template">
+        <option>Any template</option>
+        <option>ISO 27001</option>
+        <option>SOC 2</option>
+        <option>NIST CSF</option>
+        <option>Essential Eight</option>
+      </select>
+      <svg class="icon"><use href="#i-chevron-down" /></svg>
+    </div>
+  </div>
+  <button class="btn btn-secondary btn-sm" type="button">
+    <svg class="icon"><use href="#i-list-filter" /></svg>
+    Filter
+  </button>
+  <div class="toolbar-spacer"></div>
+  <div class="tabs">
+    <button class="tab active" type="button">All</button>
+    <button class="tab" type="button">Mine</button>
+    <button class="tab" type="button">Overdue</button>
+  </div>
+</div>
+
+<div class="table-card card">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Assessment</th>
+          <th>Vendor</th>
+          <th>Status</th>
+          <th>Progress</th>
+          <th>Score</th>
+          <th>Due</th>
+          <th class="col-actions"><span class="sr-only">Open</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <a class="cell-name" href="vendor-detail.html"
+              ><strong>ISO 27001 assessment</strong
+              ><span>Annual · 42 questions</span></a
+            >
+          </td>
+          <td>
+            <a class="cell-name" href="vendor-detail.html"
+              ><strong>Salesforce</strong><span>High tier</span></a
+            >
+          </td>
+          <td><span class="pill pill-medium">In progress</span></td>
+          <td class="cell-progress">
+            <span>64%</span>
+            <div class="progress"><span style="width: 64%"></span></div>
+          </td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-amber)">74%</span>
+          </td>
+          <td>18 Dec 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button
+                class="icon-btn"
+                type="button"
+                aria-label="Open assessment"
+              >
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>SOC 2 assessment</strong
+              ><span>Security criteria · 38 questions</span></a
+            >
+          </td>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>Okta</strong><span>Critical tier</span></a
+            >
+          </td>
+          <td><span class="pill pill-high">Awaiting vendor</span></td>
+          <td class="cell-progress">
+            <span>25%</span>
+            <div class="progress amber"><span style="width: 25%"></span></div>
+          </td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-unscored)">—</span>
+          </td>
+          <td>22 Dec 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button
+                class="icon-btn"
+                type="button"
+                aria-label="Open assessment"
+              >
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>NIST CSF assessment</strong
+              ><span>Full framework · 56 questions</span></a
+            >
+          </td>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>Stripe</strong><span>High tier</span></a
+            >
+          </td>
+          <td><span class="pill pill-green">Completed</span></td>
+          <td class="cell-progress">
+            <span>100%</span>
+            <div class="progress green"><span style="width: 100%"></span></div>
+          </td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-green)">93%</span>
+          </td>
+          <td>30 Nov 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button
+                class="icon-btn"
+                type="button"
+                aria-label="Open assessment"
+              >
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>Essential Eight assessment</strong
+              ><span>Maturity · 24 questions</span></a
+            >
+          </td>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>Zendesk</strong><span>Medium tier</span></a
+            >
+          </td>
+          <td><span class="pill pill-neutral">Under review</span></td>
+          <td class="cell-progress">
+            <span>85%</span>
+            <div class="progress amber"><span style="width: 85%"></span></div>
+          </td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-red)">58%</span>
+          </td>
+          <td>12 Dec 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button
+                class="icon-btn"
+                type="button"
+                aria-label="Open assessment"
+              >
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>ISO 27001 assessment</strong
+              ><span>Annual · 42 questions</span></a
+            >
+          </td>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>Amazon Web Services</strong><span>Critical tier</span></a
+            >
+          </td>
+          <td><span class="pill pill-green">Completed</span></td>
+          <td class="cell-progress">
+            <span>100%</span>
+            <div class="progress green"><span style="width: 100%"></span></div>
+          </td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-green)">91%</span>
+          </td>
+          <td>3 Dec 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button
+                class="icon-btn"
+                type="button"
+                aria-label="Open assessment"
+              >
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>SOC 2 assessment</strong
+              ><span>Security criteria · 38 questions</span></a
+            >
+          </td>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>Datadog</strong><span>High tier</span></a
+            >
+          </td>
+          <td><span class="pill pill-medium">In progress</span></td>
+          <td class="cell-progress">
+            <span>40%</span>
+            <div class="progress"><span style="width: 40%"></span></div>
+          </td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-unscored)">—</span>
+          </td>
+          <td>8 Jan 2027</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button
+                class="icon-btn"
+                type="button"
+                aria-label="Open assessment"
+              >
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>Vendor security review</strong
+              ><span>Lightweight · 18 questions</span></a
+            >
+          </td>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>Notion</strong><span>Low tier</span></a
+            >
+          </td>
+          <td><span class="pill pill-green">Completed</span></td>
+          <td class="cell-progress">
+            <span>100%</span>
+            <div class="progress green"><span style="width: 100%"></span></div>
+          </td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-amber)">84%</span>
+          </td>
+          <td>7 Jul 2026</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button
+                class="icon-btn"
+                type="button"
+                aria-label="Open assessment"
+              >
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>ISO 27001 assessment</strong
+              ><span>Annual · 42 questions</span></a
+            >
+          </td>
+          <td>
+            <a class="cell-name" href="#"
+              ><strong>Workday</strong><span>Critical tier</span></a
+            >
+          </td>
+          <td><span class="pill pill-low">Draft</span></td>
+          <td class="cell-progress">
+            <span>0%</span>
+            <div class="progress"><span style="width: 0%"></span></div>
+          </td>
+          <td>
+            <span class="score-pill" style="color: var(--rag-unscored)">—</span>
+          </td>
+          <td>5 Jan 2027</td>
+          <td class="col-actions">
+            <span class="row-actions"
+              ><button
+                class="icon-btn"
+                type="button"
+                aria-label="Open assessment"
+              >
+                <svg class="icon"><use href="#i-chevron-right" /></svg></button
+            ></span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="pagination">
+  <span>Showing 1–8 of 42 assessments</span>
+  <div class="pager">
+    <button class="page-btn" type="button" disabled aria-label="Previous page">
+      <svg class="icon"><use href="#i-chevron-left" /></svg>
+    </button>
+    <button class="page-btn" type="button" aria-label="Next page">
+      <svg class="icon"><use href="#i-chevron-right" /></svg>
+    </button>
+  </div>
+</div>
