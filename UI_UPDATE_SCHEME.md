@@ -137,8 +137,8 @@ invent changes just to produce a diff.
 - [x] **F1 Frameworks list** — header/actions, cards/table, control counts, import/gaps links, delete confirmation, empty state.
 - [x] **F2 Import framework** — file/import input, instructions, errors, success.
 - [x] **F3 Framework gaps** — header, filters, gaps table, vendor/control cells, empty state.
-- [ ] **F4 Framework detail** — header/actions, controls list, coverage/status, empty state.
-- [ ] **F5 Control detail** — header, mappings, vendor coverage, empty state.
+- [x] **F4 Framework detail** — header/actions, controls list, coverage/status, empty state.
+- [x] **F5 Control detail** — header, mappings, vendor coverage, empty state.
 
 ---
 
@@ -201,14 +201,16 @@ invent changes just to produce a diff.
 | F1 Frameworks list | `c755018` | Peer-reviewed: header action gating, empty/error states, cards, delete confirmation. Replaced the bare card shell with `SectionCard`, made title/description links, moved the version to the header action, and styled delete as a destructive trigger. i18n frameworks/gaps/import test passed. |
 | F2 Import framework | `14bd006` | Peer-reviewed: breadcrumbs, header, RBAC, stepper, file input, parsed-preview table, error state. Wrapped the form in `SettingsSection` and reused the shared CSV download helper. i18n frameworks/gaps/import test passed. |
 | F3 Framework gaps | `a62416b` | Peer-reviewed: empty state, per-framework cards, coverage badge, unmapped links. Replaced bare card headers with `SectionCard` and removed a physical margin. i18n frameworks/gaps/import test passed. |
+| F4 Framework detail | `79dcd4e` | Peer-reviewed: breadcrumbs, header/RBAC, sticky search, domain groups, control links, shared-responsibility toggle, empty state. Moved the version into the shared secondary badge. i18n frameworks test and the viewer RBAC spec passed. |
+| F5 Control detail | `07bf37e` | Peer-reviewed: header/code badge, guidance, mapped templates/questions, empty state. Replaced bare card shells with `SectionCard` and switched mapped-template status to the shared `TemplateStatusBadge`. i18n frameworks test passed. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list; AS1 Assessments list; T1 Templates list; F1 Frameworks list; F2 Framework import; F3 Framework gaps.
+- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list; AS1 Assessments list; T1 Templates list; F1 Frameworks list; F2 Framework import; F3 Framework gaps; F4 Framework detail; F5 Control detail.
 - In progress: none.
-- Next: F4 Framework detail → F5 Control detail → vendor/admin detail/create/import pages → public/auth pages.
+- Next: vendor detail/create/edit/import and compare → assessment detail/create/review → template detail/builder/preview/import → admin sections → auth/public pages.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
