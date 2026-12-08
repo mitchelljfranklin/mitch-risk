@@ -306,6 +306,9 @@ UI hiding is cosmetic; the server guard is the real control — **both are alway
   handle.
 - **Styling = tokens only.** No hardcoded hex/spacing/radius/font sizes. Extend shadcn primitives
   via `cva` + `cn`; don't fork them.
+- **Internal pages share the layout composites.** Use `PageHeader` for the page's only `h1`,
+  `SectionCard` for grouped content, `SettingsSection` for admin sections, and
+  `FilterBar`/`FilterField` for list filters. Do not recreate bare `h1` + `CardHeader` shells.
 - **Status colours are semantic.** UI chrome uses `--success`/`--destructive`; never reuse the
   user-configurable `--rag-*` palette (score/compliance indicators only).
 - **No copy-paste.** If markup or logic appears twice, extract a component/function; a reused

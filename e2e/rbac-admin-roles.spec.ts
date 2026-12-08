@@ -53,13 +53,13 @@ test("dashboard stat cards render real (non-zero) counts", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/dashboard");
 
-  const card = page
-    .locator("div")
-    .filter({ hasText: /^Vendors tracked/ })
-    .last();
-  await expect(card).toBeVisible();
-  // The count-up must settle on the real value, not stay at 0.
-  await expect(card).not.toHaveText(/Vendors tracked\s*0$/);
+  const label = page.getByText("Vendors tracked", { exact: true });
+  await expect(label).toBeVisible();
+
+  // The value renders above the label and must settle on the real count, not
+  // stay at the count-up starting value of 0.
+  const value = label.locator("xpath=preceding-sibling::p[1]");
+  await expect(value).not.toHaveText(/^0$/);
 });
 
 test("command palette lists admin sections", async ({ page }) => {
