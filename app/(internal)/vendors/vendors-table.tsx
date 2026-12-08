@@ -13,7 +13,6 @@ import {
   useTable,
 } from "@tanstack/react-table";
 
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -26,6 +25,7 @@ import { DataTableColumnHeader } from "@/components/data-table-column-header";
 import { DataTableShell } from "@/components/data-table-shell";
 import { Pagination } from "@/components/pagination";
 import { ScoreBadge } from "@/components/score-badge";
+import { VendorTierBadge } from "@/components/vendor-tier-badge";
 import { type VendorSort } from "@/lib/db/vendors";
 
 type VendorRow = {
@@ -128,11 +128,14 @@ export function VendorsTable({
       cell: ({ row }) => {
         const tier = row.original.tier;
         return tier ? (
-          <Badge variant="outline">
-            {commonTranslations.has(`tiers.${tier}`)
-              ? commonTranslations(`tiers.${tier}`)
-              : tier}
-          </Badge>
+          <VendorTierBadge
+            tier={tier}
+            label={
+              commonTranslations.has(`tiers.${tier}`)
+                ? commonTranslations(`tiers.${tier}`)
+                : tier
+            }
+          />
         ) : null;
       },
     },
@@ -171,6 +174,7 @@ export function VendorsTable({
           pageSize={pageSize}
           totalCount={totalCount}
           itemLabel={translations("items")}
+          showRange
         />
       }
     >
@@ -179,7 +183,14 @@ export function VendorsTable({
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => (
-                <TableHead key={header.id}>
+                <TableHead
+                  key={header.id}
+                  className={
+                    header.column.id === "name"
+                      ? undefined
+                      : "hidden md:table-cell"
+                  }
+                >
                   {header.isPlaceholder
                     ? null
                     : flexRender(

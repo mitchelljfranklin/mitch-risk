@@ -29,6 +29,13 @@ import { buildBackParam } from "@/lib/nav";
 
 export const dynamic = "force-dynamic";
 
+const SEVERITY_DOT_CLASSES: Record<string, string> = {
+  CRITICAL: "bg-[var(--rag-red)]",
+  HIGH: "bg-[var(--rag-amber)]",
+  MEDIUM: "bg-[var(--rag-blue)]",
+  LOW: "bg-[var(--rag-green)]",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const translations = await getTranslations("Vendors");
   return { title: translations("metaTitle") };
@@ -288,10 +295,8 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
                                     <span
                                       key={`${severity}-${index}`}
                                       className={`size-1.5 rounded-full ${
-                                        severity === "CRITICAL" ||
-                                        severity === "HIGH"
-                                          ? "bg-[var(--rag-red)]"
-                                          : "bg-[var(--rag-amber)]"
+                                        SEVERITY_DOT_CLASSES[severity] ??
+                                        "bg-muted-foreground"
                                       }`}
                                     />
                                   ),
@@ -328,6 +333,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
               pageSize={pageSize}
               totalCount={totalCount}
               itemLabel={translations("list.items")}
+              showRange
             />
           ) : null}
         </>
