@@ -87,6 +87,7 @@ export default async function AdminAuditPage({
 
       <SettingsSection
         icon={ScrollText}
+        title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
         <AuditForm

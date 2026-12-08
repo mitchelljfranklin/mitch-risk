@@ -29,6 +29,7 @@ export default async function AdminTrustCenterPage() {
 
       <SettingsSection
         icon={ShieldEllipsis}
+        title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
         <TrustCenterSettingsForm

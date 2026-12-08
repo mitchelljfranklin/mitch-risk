@@ -29,6 +29,7 @@ export default async function AdminAppearancePage() {
 
       <SettingsSection
         icon={Palette}
+        title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
         <AppearanceForm

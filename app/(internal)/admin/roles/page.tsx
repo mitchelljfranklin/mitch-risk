@@ -46,6 +46,7 @@ export default async function AdminRolesPage({
       ) : null}
       <SettingsSection
         icon={ShieldCheck}
+        title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
         <RolesManager

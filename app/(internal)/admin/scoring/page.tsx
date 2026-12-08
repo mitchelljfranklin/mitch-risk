@@ -29,6 +29,7 @@ export default async function AdminScoringPage() {
 
       <SettingsSection
         icon={Target}
+        title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
         <ScoringForm

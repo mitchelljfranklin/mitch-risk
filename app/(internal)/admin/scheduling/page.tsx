@@ -39,6 +39,7 @@ export default async function AdminSchedulingPage() {
 
       <SettingsSection
         icon={CalendarClock}
+        title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
         <SchedulingForm

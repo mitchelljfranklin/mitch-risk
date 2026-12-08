@@ -87,6 +87,7 @@ export default async function AdminEmailTrackingPage({
 
       <SettingsSection
         icon={Mail}
+        title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
         <EmailTrackingForm

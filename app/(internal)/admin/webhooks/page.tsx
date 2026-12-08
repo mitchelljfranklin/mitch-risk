@@ -35,6 +35,7 @@ export default async function AdminWebhooksPage() {
 
       <SettingsSection
         icon={Webhook}
+        title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
         <WebhooksForm endpoints={webhookEndpoints} />
