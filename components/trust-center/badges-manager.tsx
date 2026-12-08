@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,18 +47,15 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
   const [editing, setEditing] = useState<"new" | TrustBadgeView | null>(null);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base">
-            {translations("cardTitle")}
-          </CardTitle>
-          <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
-            {translations("add")}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2">
+    <SectionCard
+      title={translations("cardTitle")}
+      actions={
+        <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
+          {translations("add")}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-2">
         {badges.length === 0 ? (
           <p className="text-muted-foreground text-sm">
             {translations("empty")}
@@ -174,7 +171,7 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
             })}
           </div>
         )}
-      </CardContent>
+      </div>
 
       <Sheet
         open={editing !== null}
@@ -190,7 +187,7 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
           />
         ) : null}
       </Sheet>
-    </Card>
+    </SectionCard>
   );
 }
 
