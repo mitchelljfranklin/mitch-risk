@@ -84,28 +84,30 @@ export default async function AssessmentsPage({
     PERMISSIONS.ASSESSMENTS_CREATE,
   );
   const hasFilters =
-    Boolean(searchParameters.query) ||
-    Boolean(searchParameters.status) ||
-    Boolean(searchParameters.vendorId) ||
-    Boolean(searchParameters.from) ||
-    Boolean(searchParameters.to) ||
+    Boolean(filters.query) ||
+    Boolean(filters.status) ||
+    Boolean(filters.vendorId) ||
+    Boolean(filters.fromDate) ||
+    Boolean(filters.toDate) ||
     scope !== "all";
 
-  const filteredVendorName = searchParameters.vendorId
-    ? ((await getVendor(searchParameters.vendorId))?.name ?? null)
+  const filteredVendorName = filters.vendorId
+    ? ((await getVendor(filters.vendorId))?.name ?? null)
     : null;
 
-  const backParam = buildBackParam("/assessments", searchParameters, [
-    "query",
-    "status",
-    "vendorId",
-    "from",
-    "to",
-    "scope",
-    "overdue",
-    "sort",
-    "page",
-  ]);
+  const backParam = buildBackParam(
+    "/assessments",
+    {
+      query: filters.query,
+      status: filters.status,
+      vendorId: filters.vendorId,
+      from: filters.fromDate,
+      to: filters.toDate,
+      scope: scope === "all" ? undefined : scope,
+      sort,
+    },
+    ["query", "status", "vendorId", "from", "to", "scope", "sort", "page"],
+  );
 
   const statusOptions = Object.keys(ASSESSMENT_STATUS_LABELS).map((status) => ({
     value: status,
@@ -120,11 +122,11 @@ export default async function AssessmentsPage({
   }));
 
   const exportFilters: AssessmentFilterInput = {
-    query: searchParameters.query,
-    status: searchParameters.status,
-    vendorId: searchParameters.vendorId,
-    from: searchParameters.from,
-    to: searchParameters.to,
+    query: filters.query,
+    status: filters.status,
+    vendorId: filters.vendorId,
+    from: filters.fromDate,
+    to: filters.toDate,
     scope,
     sort,
   };
@@ -137,8 +139,15 @@ export default async function AssessmentsPage({
 
   function scopeHref(targetScope: AssessmentScope): string {
     const params = new URLSearchParams();
-    for (const key of ["query", "status", "vendorId", "from", "to", "sort"]) {
-      const value = searchParameters[key];
+    const activeFilters = {
+      query: filters.query,
+      status: filters.status,
+      vendorId: filters.vendorId,
+      from: filters.fromDate,
+      to: filters.toDate,
+      sort,
+    };
+    for (const [key, value] of Object.entries(activeFilters)) {
       if (value) {
         params.set(key, value);
       }
@@ -264,15 +273,15 @@ export default async function AssessmentsPage({
             id="query"
             name="query"
             placeholder={translations("filters.searchPlaceholder")}
-            defaultValue={searchParameters.query ?? ""}
+            defaultValue={filters.query ?? ""}
             className="w-48"
           />
         </FilterField>
         <FilterField label={translations("filters.status")} htmlFor="status">
           <AutoSubmitSelect
             name="status"
-            defaultValue={searchParameters.status ?? ""}
-            key={`status-${searchParameters.status ?? ""}`}
+            defaultValue={filters.status ?? ""}
+            key={`status-${filters.status ?? ""}`}
             emptyOptionLabel={translations("filters.allStatuses")}
             id="status"
             className="w-40"
@@ -285,7 +294,7 @@ export default async function AssessmentsPage({
             id="from"
             name="from"
             type="date"
-            defaultValue={searchParameters.from ?? ""}
+            defaultValue={filters.fromDate ?? ""}
             className="w-36"
           />
         </FilterField>
@@ -294,7 +303,7 @@ export default async function AssessmentsPage({
             id="to"
             name="to"
             type="date"
-            defaultValue={searchParameters.to ?? ""}
+            defaultValue={filters.toDate ?? ""}
             className="w-36"
           />
         </FilterField>

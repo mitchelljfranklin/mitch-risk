@@ -83,6 +83,7 @@ test("creates an assessment, filters to mine and exports all matches", async ({
     throw new Error("export download path missing");
   }
   const csv = readFileSync(downloadPath, "utf8");
+  expect(csv).toContain('"id"');
   expect(csv).toContain('"title"');
   expect(csv).toContain('"progressPercent"');
   expect(csv).toContain(ASSESSMENT_TITLE);

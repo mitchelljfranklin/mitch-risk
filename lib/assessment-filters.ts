@@ -3,6 +3,8 @@ import {
   type AssessmentFilters,
   type AssessmentSort,
 } from "@/lib/db/assessments";
+import { ASSESSMENT_STATUS_LABELS } from "@/lib/schemas/assessment";
+import { isValidIsoDateString } from "@/lib/utils";
 
 export const ASSESSMENT_SCOPES = ["all", "mine", "overdue"] as const;
 
@@ -40,6 +42,22 @@ export function resolveAssessmentSort(
   return "created";
 }
 
+function resolveAssessmentStatus(
+  value: string | undefined,
+): string | undefined {
+  if (value && value in ASSESSMENT_STATUS_LABELS) {
+    return value;
+  }
+  return undefined;
+}
+
+function resolveDate(value: string | undefined): string | undefined {
+  if (value && isValidIsoDateString(value)) {
+    return value;
+  }
+  return undefined;
+}
+
 export function buildAssessmentFilters(
   input: AssessmentFilterInput,
   userId: string,
@@ -47,10 +65,10 @@ export function buildAssessmentFilters(
   const scope = resolveAssessmentScope(input.scope);
   return {
     query: input.query || undefined,
-    status: input.status || undefined,
+    status: resolveAssessmentStatus(input.status),
     vendorId: input.vendorId || undefined,
-    fromDate: input.from || undefined,
-    toDate: input.to || undefined,
+    fromDate: resolveDate(input.from),
+    toDate: resolveDate(input.to),
     overdue: scope === "overdue",
     reviewerId: scope === "mine" ? userId : undefined,
     sort: resolveAssessmentSort(input.sort),

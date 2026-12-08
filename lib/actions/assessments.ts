@@ -91,6 +91,7 @@ export async function exportAssessmentsCsvAction(
     assessments.map((assessment) => assessment.id),
   );
   const rows: AssessmentCsvRow[] = assessments.map((assessment) => ({
+    id: assessment.id,
     title: assessment.title,
     vendorName: assessment.vendor.name,
     vendorTier: assessment.vendor.tier,

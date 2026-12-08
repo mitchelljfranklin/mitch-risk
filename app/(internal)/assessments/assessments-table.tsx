@@ -225,11 +225,9 @@ export function AssessmentsTable({
           assessment.status,
         );
         return (
-          <span>
+          <span className="inline-flex flex-wrap items-center gap-1">
             {overdue ? (
-              <Badge variant="destructive" className="me-1">
-                {translations("overdue")}
-              </Badge>
+              <Badge variant="destructive">{translations("overdue")}</Badge>
             ) : null}
             <AssessmentStatusBadge status={assessment.status} />
           </span>
@@ -249,7 +247,7 @@ export function AssessmentsTable({
       cell: ({ row }) => {
         const assessment = row.original;
         return (
-          <div className="flex min-w-[140px] items-center gap-2">
+          <div className="flex min-w-[120px] items-center gap-2">
             <div className="flex-1">
               <ProgressBar
                 value={assessment.progress}

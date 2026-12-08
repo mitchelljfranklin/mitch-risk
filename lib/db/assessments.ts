@@ -51,6 +51,7 @@ const OVERDUE_STATUSES: AssessmentStatus[] = ["SENT", "IN_PROGRESS"];
 
 const DEFAULT_ASSESSMENT_PAGE_SIZE = 25;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const PROGRESS_BATCH_SIZE = 500;
 
 function assessmentOrderBy(
   sort: AssessmentSort | undefined,
@@ -228,7 +229,10 @@ export async function getAssessmentSummary(options?: {
     }),
     prisma.assessment.findFirst({
       where: { ...baseWhere, status: "SENT" },
-      orderBy: [{ sentAt: "asc" }, { createdAt: "asc" }],
+      orderBy: [
+        { sentAt: { sort: "asc", nulls: "last" } },
+        { createdAt: "asc" },
+      ],
       select: { sentAt: true, createdAt: true },
     }),
     prisma.assessment.count({
@@ -297,55 +301,62 @@ export async function getAssessmentProgressByIds(
     return progressByAssessment;
   }
 
-  const [questions, responses] = await Promise.all([
-    prisma.assessmentQuestion.findMany({
-      where: { assessmentId: { in: assessmentIds } },
-      select: { id: true, assessmentId: true, conditionalLogic: true },
-    }),
-    prisma.response.findMany({
-      where: { assessmentId: { in: assessmentIds } },
-      select: {
-        assessmentId: true,
-        assessmentQuestionId: true,
-        value: true,
-        isNotApplicable: true,
-      },
-    }),
-  ]);
+  for (
+    let start = 0;
+    start < assessmentIds.length;
+    start += PROGRESS_BATCH_SIZE
+  ) {
+    const batchIds = assessmentIds.slice(start, start + PROGRESS_BATCH_SIZE);
+    const [questions, responses] = await Promise.all([
+      prisma.assessmentQuestion.findMany({
+        where: { assessmentId: { in: batchIds } },
+        select: { id: true, assessmentId: true, conditionalLogic: true },
+      }),
+      prisma.response.findMany({
+        where: { assessmentId: { in: batchIds } },
+        select: {
+          assessmentId: true,
+          assessmentQuestionId: true,
+          value: true,
+          isNotApplicable: true,
+        },
+      }),
+    ]);
 
-  const questionsByAssessment = new Map<string, typeof questions>();
-  for (const question of questions) {
-    const assessmentQuestions =
-      questionsByAssessment.get(question.assessmentId) ?? [];
-    assessmentQuestions.push(question);
-    questionsByAssessment.set(question.assessmentId, assessmentQuestions);
-  }
+    const questionsByAssessment = new Map<string, typeof questions>();
+    for (const question of questions) {
+      const assessmentQuestions =
+        questionsByAssessment.get(question.assessmentId) ?? [];
+      assessmentQuestions.push(question);
+      questionsByAssessment.set(question.assessmentId, assessmentQuestions);
+    }
 
-  const answersByAssessment = new Map<string, PortalAnswers>();
-  for (const response of responses) {
-    const answers = answersByAssessment.get(response.assessmentId) ?? {};
-    answers[response.assessmentQuestionId] = {
-      value: toAnswerValue(response.value),
-      isNotApplicable: response.isNotApplicable,
-    };
-    answersByAssessment.set(response.assessmentId, answers);
-  }
+    const answersByAssessment = new Map<string, PortalAnswers>();
+    for (const response of responses) {
+      const answers = answersByAssessment.get(response.assessmentId) ?? {};
+      answers[response.assessmentQuestionId] = {
+        value: toAnswerValue(response.value),
+        isNotApplicable: response.isNotApplicable,
+      };
+      answersByAssessment.set(response.assessmentId, answers);
+    }
 
-  for (const assessmentId of assessmentIds) {
-    const assessmentQuestions = questionsByAssessment.get(assessmentId) ?? [];
-    const answers = answersByAssessment.get(assessmentId) ?? {};
-    const visibleQuestions = assessmentQuestions.filter((question) =>
-      isQuestionVisible(question.conditionalLogic, answers),
-    );
-    const answered = visibleQuestions.filter((question) =>
-      hasAnswer(answers[question.id]),
-    ).length;
-    const total = visibleQuestions.length;
-    progressByAssessment.set(assessmentId, {
-      answered,
-      total,
-      percent: total === 0 ? 0 : Math.round((answered / total) * 100),
-    });
+    for (const assessmentId of batchIds) {
+      const assessmentQuestions = questionsByAssessment.get(assessmentId) ?? [];
+      const answers = answersByAssessment.get(assessmentId) ?? {};
+      const visibleQuestions = assessmentQuestions.filter((question) =>
+        isQuestionVisible(question.conditionalLogic, answers),
+      );
+      const answered = visibleQuestions.filter((question) =>
+        hasAnswer(answers[question.id]),
+      ).length;
+      const total = visibleQuestions.length;
+      progressByAssessment.set(assessmentId, {
+        answered,
+        total,
+        percent: total === 0 ? 0 : Math.round((answered / total) * 100),
+      });
+    }
   }
 
   return progressByAssessment;

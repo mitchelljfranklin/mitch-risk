@@ -2,6 +2,7 @@ import { ASSESSMENT_STATUS_LABELS } from "@/lib/schemas/assessment";
 import { csvEscape } from "@/lib/utils";
 
 export type AssessmentCsvRow = {
+  id: string;
   title: string;
   vendorName: string;
   vendorTier: string | null;
@@ -15,6 +16,7 @@ export type AssessmentCsvRow = {
 };
 
 const HEADERS = [
+  "id",
   "title",
   "vendor",
   "vendorTier",
@@ -30,6 +32,7 @@ const HEADERS = [
 export function buildAssessmentCsv(rows: AssessmentCsvRow[]): string {
   const dataRows = rows.map((row) =>
     [
+      row.id,
       row.title,
       row.vendorName,
       row.vendorTier ?? "",

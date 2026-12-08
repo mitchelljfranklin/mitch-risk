@@ -15,7 +15,7 @@ export function AssessmentStatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",
+        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-normal",
         style,
       )}
     >
