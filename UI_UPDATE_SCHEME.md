@@ -96,19 +96,19 @@ invent changes just to produce a diff.
 ## 6. Vendors
 
 - [x] **V1 Vendors list** — header actions (compare/export/import/bulk send/new), filters, view toggle, card view, table view, tier/score cells, pagination, empty/filtered-empty.
-- [ ] **V2 New vendor** — breadcrumbs, header, form, validation, cancel.
-- [ ] **V3 Import vendors** — file/CSV input, instructions, errors, success, import result.
-- [ ] **V4 Bulk send** — vendor/template/reviewer selection, filtering, results, email failure states.
-- [ ] **V5 Vendor compare** — selection view, comparison table, empty/not-enough states.
-- [ ] **V6 Vendor detail** — header/actions, tier badge, tabs and sections:
-  - [ ] Overview: score, risk profile, certifications, profile.
-  - [ ] Compliance: domain compliance, framework heatmaps, customer responsibility.
-  - [ ] Findings: filters, severity, status, empty state.
-  - [ ] Assessments: list, new assessment, activity.
-- [ ] **V7 Edit vendor** — breadcrumbs, header, form, save/cancel.
-- [ ] **V8 New assessment for vendor** — breadcrumbs, header, form, validation.
-- [ ] **V9 Vendor framework detail** — header, heatmap/control list, empty state.
-- [ ] **V10 Vendor comparison detail** — comparison header, assessment columns, score/risk cells.
+- [x] **V2 New vendor** — breadcrumbs, header, form, validation, cancel.
+- [x] **V3 Import vendors** — file/CSV input, instructions, errors, success, import result.
+- [x] **V4 Bulk send** — vendor/template/reviewer selection, filtering, results, email failure states.
+- [x] **V5 Vendor compare** — selection view, comparison table, empty/not-enough states.
+- [x] **V6 Vendor detail** — header/actions, tier badge, tabs and sections:
+  - [x] Overview: score, risk profile, certifications, profile.
+  - [x] Compliance: domain compliance, framework heatmaps, customer responsibility.
+  - [x] Findings: filters, severity, status, empty state.
+  - [x] Assessments: list, new assessment, activity.
+- [x] **V7 Edit vendor** — breadcrumbs, header, form, save/cancel.
+- [x] **V8 New assessment for vendor** — breadcrumbs, header, form, validation.
+- [x] **V9 Vendor framework detail** — header, heatmap/control list, empty state.
+- [x] **V10 Vendor comparison detail** — comparison header, assessment columns, score/risk cells.
 
 ---
 
@@ -203,14 +203,23 @@ invent changes just to produce a diff.
 | F3 Framework gaps | `a62416b` | Peer-reviewed: empty state, per-framework cards, coverage badge, unmapped links. Replaced bare card headers with `SectionCard` and removed a physical margin. i18n frameworks/gaps/import test passed. |
 | F4 Framework detail | `79dcd4e` | Peer-reviewed: breadcrumbs, header/RBAC, sticky search, domain groups, control links, shared-responsibility toggle, empty state. Moved the version into the shared secondary badge. i18n frameworks test and the viewer RBAC spec passed. |
 | F5 Control detail | `07bf37e` | Peer-reviewed: header/code badge, guidance, mapped templates/questions, empty state. Replaced bare card shells with `SectionCard` and switched mapped-template status to the shared `TemplateStatusBadge`. i18n frameworks test passed. |
+| V2 New vendor | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection` frame, shared `VendorForm`, validation and cancel paths. Covered by the shared entity-frame visual test. |
+| V3 Import vendors | `f9fba4a` | Peer-reviewed: breadcrumbs, header, RBAC, stepper, file input, preview table, error state. Wrapped the form in `SettingsSection`, reused the shared CSV download helper, and labelled the download icon. i18n and settings-hardening import tests passed. |
+| V4 Bulk send | `493bd24` | Peer-reviewed: three-step stepper, template/reviewer/password fields, vendor filter/select-all, review list, result states. Replaced the outline tier badge with `VendorTierBadge`. i18n workspace test passed. |
+| V5 Vendor compare | `4e3ba74` | Peer-reviewed: vendor selection form, not-enough states, score cards, comparison table, changed/compliance markers. Moved cards to `SectionCard`, made the grid responsive, wrapped the table in the shared frame, and added breadcrumbs/description to the assessment-empty branch. i18n workspace test passed. |
+| V6 Vendor detail | `ca150d1` | Peer-reviewed: header/actions/RBAC, tier and score, overview, risk profile, certifications, customer responsibility, compliance, findings, assessments, activity, empty states, loading/error. Switched assessment rows to `AssessmentStatusBadge` and trend chips to semantic success/destructive tints. i18n, entity-frame, and viewer RBAC tests passed. |
+| V7 Edit vendor | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form with prefilled defaults, attachments, save/cancel. Covered by the shared entity-frame and profile-vendor-edit specs. |
+| V8 New assessment for vendor | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared new-assessment form, cancel path. Covered by the i18n workspace spec. |
+| V9 Vendor framework detail | no code change | Peer-reviewed: breadcrumbs/return tab, header/report action, radar, domain groups, RAG dots, percentages, empty state. |
+| V10 Vendor comparison detail | `a0d29a3` | Peer-reviewed: comparison header, assessment columns, compliance markers. Wrapped the table in `SectionCard` for the shared frame and aligned the changed-row tint with the vendor compare page. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list; AS1 Assessments list; T1 Templates list; F1 Frameworks list; F2 Framework import; F3 Framework gaps; F4 Framework detail; F5 Control detail.
+- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list; V2 New vendor; V3 Import vendors; V4 Bulk send; V5 Vendor compare; V6 Vendor detail; V7 Edit vendor; V8 New assessment for vendor; V9 Vendor framework detail; V10 Vendor comparison detail; AS1 Assessments list; T1 Templates list; F1–F5 Frameworks.
 - In progress: none.
-- Next: vendor detail/create/edit/import and compare → assessment detail/create/review → template detail/builder/preview/import → admin sections → auth/public pages.
+- Next: AS2 New assessment → AS3 Assessment detail → template builder/detail/import/question pages → admin sections → auth/public pages.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
