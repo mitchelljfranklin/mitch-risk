@@ -1,6 +1,7 @@
 import { Upload } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -31,7 +32,9 @@ export default async function ImportVendorsPage() {
         title={translations("title")}
         description={translations("subtitle")}
       />
-      <ImportVendorsForm />
+      <SettingsSection icon={Upload} title={translations("cardTitle")}>
+        <ImportVendorsForm />
+      </SettingsSection>
     </div>
   );
 }

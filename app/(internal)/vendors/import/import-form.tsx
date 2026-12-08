@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,6 +28,7 @@ import {
   StepperTrigger,
 } from "@/components/ui/stepper";
 import { useFormToast } from "@/hooks/use-form-toast";
+import { downloadCsv } from "@/lib/csv-download";
 import { parseCsvWithHeaders } from "@/lib/csv-parser";
 import {
   importVendorsAction,
@@ -90,153 +90,138 @@ export function ImportVendorsForm() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{translations("cardTitle")}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Stepper defaultValue="upload" className="flex flex-col gap-6">
-          <StepperList className="mx-auto flex w-fit items-center gap-2">
-            <StepperItem value="upload" defaultTrigger={false}>
-              <StepperTrigger className="flex flex-col items-center gap-1">
-                <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
-                <StepperLabel className="text-xs font-medium">
-                  {translations("steps.upload")}
-                </StepperLabel>
-              </StepperTrigger>
-              <StepperSeparator className="bg-muted-foreground/20 mx-2 h-0.5 w-12" />
-            </StepperItem>
-            <StepperItem value="confirm" defaultTrigger={false}>
-              <StepperTrigger className="flex flex-col items-center gap-1">
-                <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
-                <StepperLabel className="text-xs font-medium">
-                  {translations("steps.review")}
-                </StepperLabel>
-              </StepperTrigger>
-            </StepperItem>
-          </StepperList>
+    <Stepper defaultValue="upload" className="flex flex-col gap-6">
+      <StepperList className="mx-auto flex w-fit items-center gap-2">
+        <StepperItem value="upload" defaultTrigger={false}>
+          <StepperTrigger className="flex flex-col items-center gap-1">
+            <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
+            <StepperLabel className="text-xs font-medium">
+              {translations("steps.upload")}
+            </StepperLabel>
+          </StepperTrigger>
+          <StepperSeparator className="bg-muted-foreground/20 mx-2 h-0.5 w-12" />
+        </StepperItem>
+        <StepperItem value="confirm" defaultTrigger={false}>
+          <StepperTrigger className="flex flex-col items-center gap-1">
+            <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
+            <StepperLabel className="text-xs font-medium">
+              {translations("steps.review")}
+            </StepperLabel>
+          </StepperTrigger>
+        </StepperItem>
+      </StepperList>
 
-          <StepperContent value="upload" className="flex flex-col gap-4">
-            <div className="grid gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="file">{translations("csvFile")}</Label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-1.5 text-xs"
-                  onClick={() => {
-                    const blob = new Blob([CSV_TEMPLATE], {
-                      type: "text/csv;charset=utf-8",
-                    });
-                    const url = URL.createObjectURL(blob);
-                    const anchor = document.createElement("a");
-                    anchor.href = url;
-                    anchor.download = "vendor-import-template.csv";
-                    anchor.click();
-                    URL.revokeObjectURL(url);
-                  }}
-                >
-                  <Download className="size-3" />
-                  {translations("template")}
-                </Button>
-              </div>
-              <Input
-                id="file"
-                type="file"
-                accept=".csv"
-                required
-                onChange={handleFileChange}
-              />
-              <p className="text-muted-foreground text-xs">
-                {translations("columnsHelp")}
-              </p>
-            </div>
+      <StepperContent value="upload" className="flex flex-col gap-4">
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="file">{translations("csvFile")}</Label>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-6 px-1.5 text-xs"
+              onClick={() =>
+                downloadCsv(CSV_TEMPLATE, "vendor-import-template.csv")
+              }
+            >
+              <Download aria-hidden="true" className="size-3" />
+              {translations("template")}
+            </Button>
+          </div>
+          <Input
+            id="file"
+            type="file"
+            accept=".csv"
+            required
+            onChange={handleFileChange}
+          />
+          <p className="text-muted-foreground text-xs">
+            {translations("columnsHelp")}
+          </p>
+        </div>
 
-            {parsedRows.length > 0 ? (
-              <div>
-                <p className="text-muted-foreground mb-2 text-sm">
-                  {translations("found", { count: parsedRows.length })}
-                </p>
-                <div className="max-h-64 overflow-auto rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        {previewHeaders.map((header) => (
-                          <TableHead key={header} className="text-xs">
-                            {header}
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {parsedRows.slice(0, 10).map((row, index) => (
-                        <TableRow key={index}>
-                          {previewHeaders.map((header) => (
-                            <TableCell
-                              key={header}
-                              className="max-w-32 truncate text-xs"
-                            >
-                              {row[header] || "—"}
-                            </TableCell>
-                          ))}
-                        </TableRow>
+        {parsedRows.length > 0 ? (
+          <div>
+            <p className="text-muted-foreground mb-2 text-sm">
+              {translations("found", { count: parsedRows.length })}
+            </p>
+            <div className="max-h-64 overflow-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {previewHeaders.map((header) => (
+                      <TableHead key={header} className="text-xs">
+                        {header}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {parsedRows.slice(0, 10).map((row, index) => (
+                    <TableRow key={index}>
+                      {previewHeaders.map((header) => (
+                        <TableCell
+                          key={header}
+                          className="max-w-32 truncate text-xs"
+                        >
+                          {row[header] || "—"}
+                        </TableCell>
                       ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                {parsedRows.length > 10 ? (
-                  <p className="text-muted-foreground mt-1 text-xs">
-                    {translations("showingFirst", {
-                      count: parsedRows.length,
-                    })}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-
-            <StepperNext asChild>
-              <Button
-                size="sm"
-                className="w-fit"
-                disabled={parsedRows.length === 0}
-              >
-                {translations("next")}
-              </Button>
-            </StepperNext>
-          </StepperContent>
-
-          <StepperContent value="confirm" className="flex flex-col gap-4">
-            <div className="rounded-md border p-4">
-              <p className="text-sm">
-                {translations("aboutToImport", { count: parsedRows.length })}
-              </p>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            {parsedRows.length > 10 ? (
               <p className="text-muted-foreground mt-1 text-xs">
-                {translations("skippedNote")}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <StepperPrevious asChild>
-                <Button variant="outline" size="sm">
-                  {translations("back")}
-                </Button>
-              </StepperPrevious>
-              <Button size="sm" disabled={isPending} onClick={handleImport}>
-                {isPending
-                  ? translations("importing")
-                  : translations("importVendors")}
-              </Button>
-            </div>
-
-            {state && !state.ok ? (
-              <p className="text-destructive text-sm" role="alert">
-                {state.error}
+                {translations("showingFirst", {
+                  count: parsedRows.length,
+                })}
               </p>
             ) : null}
-          </StepperContent>
-        </Stepper>
-      </CardContent>
-    </Card>
+          </div>
+        ) : null}
+
+        <StepperNext asChild>
+          <Button
+            size="sm"
+            className="w-fit"
+            disabled={parsedRows.length === 0}
+          >
+            {translations("next")}
+          </Button>
+        </StepperNext>
+      </StepperContent>
+
+      <StepperContent value="confirm" className="flex flex-col gap-4">
+        <div className="rounded-md border p-4">
+          <p className="text-sm">
+            {translations("aboutToImport", { count: parsedRows.length })}
+          </p>
+          <p className="text-muted-foreground mt-1 text-xs">
+            {translations("skippedNote")}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <StepperPrevious asChild>
+            <Button variant="outline" size="sm">
+              {translations("back")}
+            </Button>
+          </StepperPrevious>
+          <Button size="sm" disabled={isPending} onClick={handleImport}>
+            {isPending
+              ? translations("importing")
+              : translations("importVendors")}
+          </Button>
+        </div>
+
+        {state && !state.ok ? (
+          <p className="text-destructive text-sm" role="alert">
+            {state.error}
+          </p>
+        ) : null}
+      </StepperContent>
+    </Stepper>
   );
 }
