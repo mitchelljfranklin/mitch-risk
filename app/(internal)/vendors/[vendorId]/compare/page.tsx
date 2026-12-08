@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
@@ -116,111 +117,120 @@ export default async function ComparePage({
         })}
       />
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-muted/50 border-b">
-              <th scope="col" className="p-3 text-left font-medium">
-                {translations("question")}
-              </th>
-              <th scope="col" className="p-3 text-left font-medium">
-                {left.title}
-              </th>
-              <th scope="col" className="p-3 text-left font-medium">
-                {right.title}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...allQuestionIds].map((qId) => {
-              const lq = left.questions.find((question) => question.id === qId);
-              const rq = right.questions.find(
-                (question) => question.id === qId,
-              );
-              const lr = lq ? leftResponseMap.get(lq.id) : undefined;
-              const rr = rq ? rightResponseMap.get(rq.id) : undefined;
-              const lCompliant = lr?.isCompliant;
-              const rCompliant = rr?.isCompliant;
-              const changed =
-                String(lr?.value ?? "") !== String(rr?.value ?? "");
+      <SectionCard flush>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-muted/50 border-b">
+                <th scope="col" className="p-3 text-left font-medium">
+                  {translations("question")}
+                </th>
+                <th scope="col" className="p-3 text-left font-medium">
+                  {left.title}
+                </th>
+                <th scope="col" className="p-3 text-left font-medium">
+                  {right.title}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...allQuestionIds].map((qId) => {
+                const lq = left.questions.find(
+                  (question) => question.id === qId,
+                );
+                const rq = right.questions.find(
+                  (question) => question.id === qId,
+                );
+                const lr = lq ? leftResponseMap.get(lq.id) : undefined;
+                const rr = rq ? rightResponseMap.get(rq.id) : undefined;
+                const lCompliant = lr?.isCompliant;
+                const rCompliant = rr?.isCompliant;
+                const changed =
+                  String(lr?.value ?? "") !== String(rr?.value ?? "");
 
-              const diff = compareResponses(
-                { value: lr?.value, isCompliant: lr?.isCompliant ?? null },
-                { value: rr?.value, isCompliant: rr?.isCompliant ?? null },
-              );
+                const diff = compareResponses(
+                  { value: lr?.value, isCompliant: lr?.isCompliant ?? null },
+                  { value: rr?.value, isCompliant: rr?.isCompliant ?? null },
+                );
 
-              return (
-                <tr
-                  key={qId}
-                  className={`border-b ${changed ? "bg-accent/60" : ""}`}
-                >
-                  <td className="p-3">
-                    <span className="text-muted-foreground text-xs">
-                      {lq?.sectionTitle ?? rq?.sectionTitle ?? "—"}
-                    </span>
-                    <br />
-                    <span>{lq?.text ?? rq?.text ?? "—"}</span>
-                    <br />
-                    <Badge variant="secondary" className="text-xs">
-                      {questionTypeTranslations.has(lq?.type ?? rq?.type ?? "")
-                        ? questionTypeTranslations(
-                            lq?.type ?? rq?.type ?? "FREE_TEXT",
-                          )
-                        : (lq?.type ?? rq?.type ?? "FREE_TEXT")}
-                    </Badge>
-                  </td>
-                  <td className="p-3 align-top">
-                    <span
-                      className={
-                        lCompliant === false
-                          ? "text-destructive"
-                          : lCompliant === true
-                            ? "text-[var(--rag-green)]"
-                            : "text-muted-foreground"
-                      }
-                    >
-                      {lr?.isNotApplicable
-                        ? translations("notApplicable")
-                        : formatResponseValue(lr?.value)}
-                    </span>
-                    {diff.complianceDegraded ? (
-                      <Badge variant="destructive" className="ml-1 text-[10px]">
-                        ↓
+                return (
+                  <tr
+                    key={qId}
+                    className={`border-b ${changed ? "bg-accent/20" : ""}`}
+                  >
+                    <td className="p-3">
+                      <span className="text-muted-foreground text-xs">
+                        {lq?.sectionTitle ?? rq?.sectionTitle ?? "—"}
+                      </span>
+                      <br />
+                      <span>{lq?.text ?? rq?.text ?? "—"}</span>
+                      <br />
+                      <Badge variant="secondary" className="text-xs">
+                        {questionTypeTranslations.has(
+                          lq?.type ?? rq?.type ?? "",
+                        )
+                          ? questionTypeTranslations(
+                              lq?.type ?? rq?.type ?? "FREE_TEXT",
+                            )
+                          : (lq?.type ?? rq?.type ?? "FREE_TEXT")}
                       </Badge>
-                    ) : diff.complianceImproved ? (
-                      <Badge className="ml-1 bg-[var(--rag-green)] text-[10px] text-white">
-                        ↑
-                      </Badge>
-                    ) : null}
-                  </td>
-                  <td className="p-3 align-top">
-                    <>
+                    </td>
+                    <td className="p-3 align-top">
                       <span
                         className={
-                          rCompliant === false
+                          lCompliant === false
                             ? "text-destructive"
-                            : rCompliant === true
+                            : lCompliant === true
                               ? "text-[var(--rag-green)]"
                               : "text-muted-foreground"
                         }
                       >
-                        {rr?.isNotApplicable
+                        {lr?.isNotApplicable
                           ? translations("notApplicable")
-                          : formatResponseValue(rr?.value)}
+                          : formatResponseValue(lr?.value)}
                       </span>
-                      {diff.complianceChanged ? (
-                        <Badge variant="outline" className="ml-1 text-[10px]">
-                          {translations("changed")}
+                      {diff.complianceDegraded ? (
+                        <Badge
+                          variant="destructive"
+                          className="ml-1 text-[10px]"
+                        >
+                          ↓
+                        </Badge>
+                      ) : diff.complianceImproved ? (
+                        <Badge className="ml-1 bg-[var(--rag-green)] text-[10px] text-white">
+                          ↑
                         </Badge>
                       ) : null}
-                    </>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    </td>
+                    <td className="p-3 align-top">
+                      <>
+                        <span
+                          className={
+                            rCompliant === false
+                              ? "text-destructive"
+                              : rCompliant === true
+                                ? "text-[var(--rag-green)]"
+                                : "text-muted-foreground"
+                          }
+                        >
+                          {rr?.isNotApplicable
+                            ? translations("notApplicable")
+                            : formatResponseValue(rr?.value)}
+                        </span>
+                        {diff.complianceChanged ? (
+                          <Badge variant="outline" className="ml-1 text-[10px]">
+                            {translations("changed")}
+                          </Badge>
+                        ) : null}
+                      </>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
     </div>
   );
 }
