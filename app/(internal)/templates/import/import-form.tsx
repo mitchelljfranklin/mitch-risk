@@ -12,7 +12,6 @@ import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -36,6 +35,7 @@ import {
   StepperTrigger,
 } from "@/components/ui/stepper";
 import { useFormToast } from "@/hooks/use-form-toast";
+import { downloadText } from "@/lib/csv-download";
 import {
   importTemplateAction,
   type TemplateImportState,
@@ -176,194 +176,181 @@ export function ImportTemplateForm() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{translations("cardTitle")}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Stepper defaultValue="upload" className="flex flex-col gap-6">
-          <StepperList className="mx-auto flex w-fit items-center gap-2">
-            <StepperItem value="upload" defaultTrigger={false}>
-              <StepperTrigger className="flex flex-col items-center gap-1">
-                <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
-                <StepperLabel className="text-xs font-medium">
-                  {translations("steps.upload")}
-                </StepperLabel>
-              </StepperTrigger>
-              <StepperSeparator className="bg-muted-foreground/20 mx-2 h-0.5 w-12" />
-            </StepperItem>
-            <StepperItem value="confirm" defaultTrigger={false}>
-              <StepperTrigger className="flex flex-col items-center gap-1">
-                <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
-                <StepperLabel className="text-xs font-medium">
-                  {translations("steps.review")}
-                </StepperLabel>
-              </StepperTrigger>
-            </StepperItem>
-          </StepperList>
+    <Stepper defaultValue="upload" className="flex flex-col gap-6">
+      <StepperList className="mx-auto flex w-fit items-center gap-2">
+        <StepperItem value="upload" defaultTrigger={false}>
+          <StepperTrigger className="flex flex-col items-center gap-1">
+            <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
+            <StepperLabel className="text-xs font-medium">
+              {translations("steps.upload")}
+            </StepperLabel>
+          </StepperTrigger>
+          <StepperSeparator className="bg-muted-foreground/20 mx-2 h-0.5 w-12" />
+        </StepperItem>
+        <StepperItem value="confirm" defaultTrigger={false}>
+          <StepperTrigger className="flex flex-col items-center gap-1">
+            <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
+            <StepperLabel className="text-xs font-medium">
+              {translations("steps.review")}
+            </StepperLabel>
+          </StepperTrigger>
+        </StepperItem>
+      </StepperList>
 
-          <StepperContent value="upload" className="flex flex-col gap-4">
-            <div className="grid gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="file">{translations("file.label")}</Label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-1.5 text-xs"
-                  onClick={() => {
-                    const blob = new Blob([JSON_TEMPLATE], {
-                      type: "application/json;charset=utf-8",
-                    });
-                    const url = URL.createObjectURL(blob);
-                    const anchor = document.createElement("a");
-                    anchor.href = url;
-                    anchor.download = "template-import-template.json";
-                    anchor.click();
-                    URL.revokeObjectURL(url);
-                  }}
-                >
-                  <Download className="size-3" />
-                  {translations("file.downloadTemplate")}
-                </Button>
-              </div>
-              <Input
-                id="file"
-                type="file"
-                accept=".json"
-                onChange={handleFileChange}
-                required
-              />
-              <p className="text-muted-foreground text-xs">
-                {translations("file.hint")}
+      <StepperContent value="upload" className="flex flex-col gap-4">
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="file">{translations("file.label")}</Label>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-6 px-1.5 text-xs"
+              onClick={() =>
+                downloadText(
+                  JSON_TEMPLATE,
+                  "template-import-template.json",
+                  "application/json;charset=utf-8",
+                )
+              }
+            >
+              <Download aria-hidden="true" className="size-3" />
+              {translations("file.downloadTemplate")}
+            </Button>
+          </div>
+          <Input
+            id="file"
+            type="file"
+            accept=".json"
+            onChange={handleFileChange}
+            required
+          />
+          <p className="text-muted-foreground text-xs">
+            {translations("file.hint")}
+          </p>
+        </div>
+
+        {parseError ? (
+          <p className="text-destructive text-sm" role="alert">
+            {parseError}
+          </p>
+        ) : null}
+
+        {parsed ? (
+          <div className="rounded-md border p-4">
+            <p className="text-sm font-medium">{parsed.name}</p>
+            {parsed.description ? (
+              <p className="text-muted-foreground mt-1 text-xs">
+                {parsed.description}
               </p>
+            ) : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Badge variant="secondary" className="text-xs">
+                {translations("summary.sections", {
+                  count: parsed.sections.length,
+                })}
+              </Badge>
+              <Badge variant="secondary" className="text-xs">
+                {translations("summary.questions", {
+                  count: totalQuestions,
+                })}
+              </Badge>
+              {totalControls > 0 ? (
+                <Badge variant="secondary" className="text-xs">
+                  {translations("summary.controlCodes", {
+                    count: totalControls,
+                  })}
+                </Badge>
+              ) : null}
             </div>
-
-            {parseError ? (
-              <p className="text-destructive text-sm" role="alert">
-                {parseError}
-              </p>
-            ) : null}
-
-            {parsed ? (
-              <div className="rounded-md border p-4">
-                <p className="text-sm font-medium">{parsed.name}</p>
-                {parsed.description ? (
-                  <p className="text-muted-foreground mt-1 text-xs">
-                    {parsed.description}
-                  </p>
-                ) : null}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Badge variant="secondary" className="text-xs">
-                    {translations("summary.sections", {
-                      count: parsed.sections.length,
-                    })}
-                  </Badge>
-                  <Badge variant="secondary" className="text-xs">
-                    {translations("summary.questions", {
-                      count: totalQuestions,
-                    })}
-                  </Badge>
-                  {totalControls > 0 ? (
-                    <Badge variant="secondary" className="text-xs">
-                      {translations("summary.controlCodes", {
-                        count: totalControls,
-                      })}
-                    </Badge>
-                  ) : null}
-                </div>
-                <div className="mt-3 max-h-64 overflow-auto rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-xs">
-                          {translations("table.section")}
-                        </TableHead>
-                        <TableHead className="text-xs">
-                          {translations("table.questions")}
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {parsed.sections.map((section, index) => (
-                        <TableRow key={index}>
-                          <TableCell className="text-xs">
-                            {section.title}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground text-xs">
-                            {Array.isArray(section.questions)
-                              ? section.questions.length
-                              : "—"}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-            ) : null}
-
-            <StepperNext asChild>
-              <Button size="sm" className="w-fit" disabled={!parsed}>
-                {translations("next")}
-              </Button>
-            </StepperNext>
-          </StepperContent>
-
-          <StepperContent value="confirm" className="flex flex-col gap-4">
-            {parsed ? (
-              <div className="rounded-md border p-4">
-                <p className="text-sm">
-                  {translations("review.introPrefix")}{" "}
-                  <span className="font-semibold">{parsed.name}</span>
-                  {parsed.description ? (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      — {parsed.description}
-                    </span>
-                  ) : null}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                  <span className="text-muted-foreground">
-                    {[
-                      translations("summary.sections", {
-                        count: parsed.sections.length,
-                      }),
-                      translations("summary.questions", {
-                        count: totalQuestions,
-                      }),
-                      ...(totalControls > 0
-                        ? [
-                            translations("summary.controlCodes", {
-                              count: totalControls,
-                            }),
-                          ]
-                        : []),
-                    ].join(" · ")}
-                  </span>
-                </div>
-              </div>
-            ) : null}
-
-            <div className="flex items-center gap-3">
-              <StepperPrevious asChild>
-                <Button variant="outline" size="sm">
-                  {translations("back")}
-                </Button>
-              </StepperPrevious>
-              <Button size="sm" disabled={isPending} onClick={handleImport}>
-                {isPending ? translations("importing") : translations("import")}
-              </Button>
+            <div className="mt-3 max-h-64 overflow-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs">
+                      {translations("table.section")}
+                    </TableHead>
+                    <TableHead className="text-xs">
+                      {translations("table.questions")}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {parsed.sections.map((section, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="text-xs">{section.title}</TableCell>
+                      <TableCell className="text-muted-foreground text-xs">
+                        {Array.isArray(section.questions)
+                          ? section.questions.length
+                          : "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
+          </div>
+        ) : null}
 
-            {state?.error ? (
-              <p className="text-destructive text-sm" role="alert">
-                {state.error}
-              </p>
-            ) : null}
-          </StepperContent>
-        </Stepper>
-      </CardContent>
-    </Card>
+        <StepperNext asChild>
+          <Button size="sm" className="w-fit" disabled={!parsed}>
+            {translations("next")}
+          </Button>
+        </StepperNext>
+      </StepperContent>
+
+      <StepperContent value="confirm" className="flex flex-col gap-4">
+        {parsed ? (
+          <div className="rounded-md border p-4">
+            <p className="text-sm">
+              {translations("review.introPrefix")}{" "}
+              <span className="font-semibold">{parsed.name}</span>
+              {parsed.description ? (
+                <span className="text-muted-foreground">
+                  {" "}
+                  — {parsed.description}
+                </span>
+              ) : null}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2 text-xs">
+              <span className="text-muted-foreground">
+                {[
+                  translations("summary.sections", {
+                    count: parsed.sections.length,
+                  }),
+                  translations("summary.questions", {
+                    count: totalQuestions,
+                  }),
+                  ...(totalControls > 0
+                    ? [
+                        translations("summary.controlCodes", {
+                          count: totalControls,
+                        }),
+                      ]
+                    : []),
+                ].join(" · ")}
+              </span>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex items-center gap-3">
+          <StepperPrevious asChild>
+            <Button variant="outline" size="sm">
+              {translations("back")}
+            </Button>
+          </StepperPrevious>
+          <Button size="sm" disabled={isPending} onClick={handleImport}>
+            {isPending ? translations("importing") : translations("import")}
+          </Button>
+        </div>
+
+        {state?.error ? (
+          <p className="text-destructive text-sm" role="alert">
+            {state.error}
+          </p>
+        ) : null}
+      </StepperContent>
+    </Stepper>
   );
 }

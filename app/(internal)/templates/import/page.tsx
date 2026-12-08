@@ -1,6 +1,7 @@
 import { ClipboardList } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getTranslations } from "next-intl/server";
@@ -34,7 +35,9 @@ export default async function ImportTemplatePage() {
         title={translations("title")}
         description={translations("subtitle")}
       />
-      <ImportTemplateForm />
+      <SettingsSection icon={ClipboardList} title={translations("cardTitle")}>
+        <ImportTemplateForm />
+      </SettingsSection>
     </div>
   );
 }
