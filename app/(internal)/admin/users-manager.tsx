@@ -648,7 +648,7 @@ export function UsersManager({
                 <TableHead className="hidden lg:table-cell">
                   {translations("lastActive")}
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-end">
                   <span className="sr-only">{translations("moreActions")}</span>
                 </TableHead>
               </TableRow>
@@ -670,7 +670,11 @@ export function UsersManager({
                   <TableRow
                     key={user.id}
                     className="cursor-pointer"
-                    onClick={() => setEditing(user)}
+                    onClick={(event) => {
+                      if (!(event.target instanceof Node)) return;
+                      if (!event.currentTarget.contains(event.target)) return;
+                      setEditing(user);
+                    }}
                   >
                     <TableCell className="w-full max-w-0">
                       <div className="flex items-center gap-3">
@@ -711,7 +715,7 @@ export function UsersManager({
                     <TableCell className="text-muted-foreground hidden text-sm lg:table-cell">
                       {lastActiveLabel}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1">
                         <Button
                           type="button"

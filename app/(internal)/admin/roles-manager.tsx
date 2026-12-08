@@ -46,6 +46,7 @@ import {
   PERMISSION_GROUPS,
   SYSTEM_ROLE_NAMES,
   arePermissionsSubset,
+  countValidPermissions,
   permissionLabelKey,
   summarizeRolePermissions,
 } from "@/lib/permissions";
@@ -123,10 +124,13 @@ function PermissionSummary({ permissions }: { permissions: string[] }) {
           variant="secondary"
           className={cn(
             "text-xs",
-            group.coverage === "full" && "bg-primary/10 text-primary",
+            group.coverage === "full" && "bg-primary/10 text-foreground",
           )}
         >
           {translations(`groups.${group.resource}`)}
+          {group.coverage === "partial"
+            ? ` ${group.granted}/${group.total}`
+            : ""}
         </Badge>
       ))}
       {hiddenCount > 0 ? (
@@ -135,6 +139,19 @@ function PermissionSummary({ permissions }: { permissions: string[] }) {
         </Badge>
       ) : null}
     </div>
+  );
+}
+
+function RoleTypeBadge({ isSystem }: { isSystem: boolean }) {
+  const translations = useTranslations("Admin.roles");
+
+  return (
+    <Badge
+      variant="secondary"
+      className={cn("text-xs", !isSystem && "bg-primary/10 text-foreground")}
+    >
+      {isSystem ? translations("system") : translations("custom")}
+    </Badge>
   );
 }
 
@@ -387,7 +404,7 @@ function RoleActionsMenu({
             aria-label={translations("moreActions")}
             onClick={(event) => event.stopPropagation()}
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal aria-hidden="true" className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -476,6 +493,7 @@ export function RolesManager({
   actorRoleId: string;
 }) {
   const translations = useTranslations("Admin.roles");
+  const permissionTranslations = useTranslations("Admin.permissions");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<EditorTarget | null>(null);
 
@@ -496,6 +514,7 @@ export function RolesManager({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Input
+          aria-label={translations("searchPlaceholder")}
           placeholder={translations("searchPlaceholder")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -512,22 +531,22 @@ export function RolesManager({
         </p>
       ) : (
         <div className="border-border/60 overflow-x-auto rounded-lg border">
-          <Table className="table-fixed">
+          <Table className="xl:table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[30%]">
+                <TableHead className="xl:w-[30%]">
                   {translations("columnRole")}
                 </TableHead>
-                <TableHead className="hidden sm:table-cell sm:w-[10%]">
+                <TableHead className="hidden xl:table-cell xl:w-[10%]">
                   {translations("columnUsers")}
                 </TableHead>
-                <TableHead className="hidden lg:table-cell lg:w-[38%]">
+                <TableHead className="hidden xl:table-cell xl:w-[37%]">
                   {translations("columnPermissions")}
                 </TableHead>
-                <TableHead className="hidden sm:table-cell sm:w-[11%]">
+                <TableHead className="hidden xl:table-cell xl:w-[11%]">
                   {translations("columnType")}
                 </TableHead>
-                <TableHead className="w-[11%] text-right">
+                <TableHead className="text-end xl:w-[12%]">
                   <span className="sr-only">{translations("moreActions")}</span>
                 </TableHead>
               </TableRow>
@@ -542,11 +561,22 @@ export function RolesManager({
                   <TableRow
                     key={role.id}
                     className={editable ? "cursor-pointer" : undefined}
-                    onClick={editable ? () => setEditing(role) : undefined}
+                    onClick={
+                      editable
+                        ? (event) => {
+                            if (!(event.target instanceof Node)) return;
+                            if (!event.currentTarget.contains(event.target)) {
+                              return;
+                            }
+                            setEditing(role);
+                          }
+                        : undefined
+                    }
                   >
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <span
+                          aria-hidden="true"
                           className={cn(
                             "grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold",
                             roleAvatarTone(role.name),
@@ -555,40 +585,51 @@ export function RolesManager({
                           {roleInitials(role.name)}
                         </span>
                         <div className="flex min-w-0 flex-col">
-                          <span className="truncate text-sm font-medium">
-                            {role.name}
-                          </span>
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <span
+                              dir="auto"
+                              className="truncate text-sm font-medium"
+                            >
+                              {role.name}
+                            </span>
+                            <span className="shrink-0 xl:hidden">
+                              <RoleTypeBadge isSystem={role.isSystem} />
+                            </span>
+                          </div>
                           {role.description ? (
-                            <span className="text-muted-foreground hidden truncate text-xs sm:block">
+                            <span
+                              dir="auto"
+                              className="text-muted-foreground hidden truncate text-xs xl:block"
+                            >
                               {role.description}
                             </span>
                           ) : null}
+                          <span className="text-muted-foreground text-xs whitespace-normal xl:hidden">
+                            {translations("userCount", {
+                              count: role.userCount,
+                            })}
+                            {" · "}
+                            {permissionTranslations("permissionCount", {
+                              granted: countValidPermissions(role.permissions),
+                              total: ALL_PERMISSIONS.length,
+                            })}
+                          </span>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground hidden text-sm sm:table-cell">
+                    <TableCell className="text-muted-foreground hidden text-sm xl:table-cell">
                       {translations("userCount", { count: role.userCount })}
                     </TableCell>
-                    <TableCell className="hidden lg:table-cell">
+                    <TableCell className="hidden xl:table-cell">
                       <PermissionSummary permissions={role.permissions} />
                     </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          "text-xs",
-                          !role.isSystem && "bg-primary/10 text-primary",
-                        )}
-                      >
-                        {role.isSystem
-                          ? translations("system")
-                          : translations("custom")}
-                      </Badge>
+                    <TableCell className="hidden xl:table-cell">
+                      <RoleTypeBadge isSystem={role.isSystem} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {isAdmin ? (
                         <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
-                          <Lock className="size-3.5" />
+                          <Lock aria-hidden="true" className="size-3.5" />
                           {translations("locked")}
                         </span>
                       ) : (
@@ -604,7 +645,7 @@ export function RolesManager({
                                 setEditing(role);
                               }}
                             >
-                              <Pencil className="size-4" />
+                              <Pencil aria-hidden="true" className="size-4" />
                             </Button>
                           ) : null}
                           <RoleActionsMenu

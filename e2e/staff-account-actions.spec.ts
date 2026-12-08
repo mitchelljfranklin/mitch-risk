@@ -59,6 +59,12 @@ test("staff account menu disables, enables and deletes a user", async ({
 
   const deleteDialog = page.getByRole("alertdialog");
   await expect(deleteDialog).toBeVisible();
+
+  // Clicking the overlay must not open the editor behind the dialog.
+  await page.mouse.click(700, 100);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(deleteDialog).toBeVisible();
+
   const deleteButton = deleteDialog.getByRole("button", {
     name: "Delete",
     exact: true,

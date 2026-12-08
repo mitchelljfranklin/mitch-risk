@@ -54,6 +54,12 @@ test("custom role actions menu edits, duplicates and deletes", async ({
 
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
+
+  // Clicking the overlay must not open the editor behind the dialog.
+  await page.mouse.click(700, 100);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(copyRow).toHaveCount(0, { timeout: 15000 });
   await expect(row).toBeVisible();
@@ -72,4 +78,19 @@ test("the Admin role is locked and has no actions menu", async ({ page }) => {
   await expect(
     adminRow.getByRole("button", { name: "More actions" }),
   ).toHaveCount(0);
+});
+
+test("system roles offer duplicate but not delete", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/roles");
+
+  const reviewerRow = page
+    .locator("tbody tr")
+    .filter({ has: page.getByText("Reviewer", { exact: true }) })
+    .first();
+  await expect(reviewerRow).toBeVisible({ timeout: 15000 });
+
+  await reviewerRow.getByRole("button", { name: "More actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
 });
