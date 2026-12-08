@@ -17,7 +17,7 @@ export function ScoreBadge({ score, size = "default" }: ScoreBadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border font-medium ${ragTextClass(score)} ${SIZE_CLASSES[size]}`}
+      className={`inline-flex items-center rounded-full border font-semibold ${ragTextClass(score)} ${SIZE_CLASSES[size]}`}
     >
       {display}
     </span>
