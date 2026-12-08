@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 type EmptyStateProps = {
   icon:
     | "vendors"
@@ -15,12 +17,14 @@ type EmptyStateProps = {
 const SIZE = {
   full: {
     wrapper: "flex flex-col items-center gap-3 py-12 text-center",
+    iconTile: "rounded-xl bg-muted p-3",
     icon: "size-16",
     text: "text-sm",
     desc: "max-w-sm text-sm",
   },
   compact: {
     wrapper: "flex flex-col items-center gap-2 py-6 text-center",
+    iconTile: "rounded-xl bg-muted p-2",
     icon: "size-10",
     text: "text-sm",
     desc: "max-w-xs text-xs",
@@ -29,7 +33,7 @@ const SIZE = {
 
 const ICONS: Record<EmptyStateProps["icon"], React.ReactNode> = {
   vendors: (
-    <svg viewBox="0 0 64 64" fill="none" className="size-16" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <rect
         x="8"
         y="20"
@@ -59,7 +63,7 @@ const ICONS: Record<EmptyStateProps["icon"], React.ReactNode> = {
     </svg>
   ),
   assessments: (
-    <svg viewBox="0 0 64 64" fill="none" className="size-16" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <path
         d="M12 16h40M12 24h40M12 32h30M12 40h25"
         stroke="currentColor"
@@ -77,7 +81,7 @@ const ICONS: Record<EmptyStateProps["icon"], React.ReactNode> = {
     </svg>
   ),
   templates: (
-    <svg viewBox="0 0 64 64" fill="none" className="size-16" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <rect
         x="10"
         y="8"
@@ -98,7 +102,7 @@ const ICONS: Record<EmptyStateProps["icon"], React.ReactNode> = {
     </svg>
   ),
   frameworks: (
-    <svg viewBox="0 0 64 64" fill="none" className="size-16" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <rect
         x="6"
         y="12"
@@ -144,7 +148,7 @@ const ICONS: Record<EmptyStateProps["icon"], React.ReactNode> = {
     </svg>
   ),
   findings: (
-    <svg viewBox="0 0 64 64" fill="none" className="size-16" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <path
         d="M32 12v28M32 48v3"
         stroke="currentColor"
@@ -163,7 +167,7 @@ const ICONS: Record<EmptyStateProps["icon"], React.ReactNode> = {
     </svg>
   ),
   audit: (
-    <svg viewBox="0 0 64 64" fill="none" className="size-16" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <circle cx="32" cy="32" r="22" stroke="currentColor" strokeWidth="1.5" />
       <path
         d="M32 18v14l10 6"
@@ -175,7 +179,7 @@ const ICONS: Record<EmptyStateProps["icon"], React.ReactNode> = {
     </svg>
   ),
   email: (
-    <svg viewBox="0 0 64 64" fill="none" className="size-16" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <rect
         x="8"
         y="16"
@@ -205,8 +209,15 @@ export function EmptyState({
   const styles = compact ? SIZE.compact : SIZE.full;
   return (
     <div className={styles.wrapper}>
-      <div className={`text-muted-foreground/50 ${styles.icon}`}>
-        {ICONS[icon]}
+      <div
+        className={cn(
+          "text-muted-foreground grid place-items-center",
+          styles.iconTile,
+        )}
+      >
+        <div className={cn(styles.icon, "[&>svg]:size-full")}>
+          {ICONS[icon]}
+        </div>
       </div>
       <p className={`font-medium ${styles.text}`}>{title}</p>
       <p className={`text-muted-foreground ${styles.desc}`}>{description}</p>

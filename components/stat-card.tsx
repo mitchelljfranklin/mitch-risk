@@ -1,13 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SparklineSvg } from "@/components/sparkline";
+import { cn } from "@/lib/utils";
 
-const TREND_CONFIG: Record<string, { icon: string; color: string }> = {
+type StatTone = "neutral" | "accent" | "success" | "warning" | "danger";
+type StatTrend = "up" | "down" | "stable";
+
+const TREND_CONFIG: Record<StatTrend, { icon: string; color: string }> = {
   up: { icon: "↑", color: "text-[var(--rag-green)]" },
   down: { icon: "↓", color: "text-[var(--rag-red)]" },
+  stable: { icon: "→", color: "text-muted-foreground" },
+};
+
+const TONE_CLASSES: Record<StatTone, string> = {
+  neutral: "bg-muted text-muted-foreground",
+  accent: "bg-primary/10 text-primary",
+  success: "bg-success/10 text-success",
+  warning: "bg-warning/10 text-warning",
+  danger: "bg-destructive/10 text-destructive",
 };
 
 function useCountUp(end: number, durationMs = 800) {
@@ -43,9 +55,11 @@ type StatCardProps = {
   value: number;
   suffix?: string;
   format?: "number" | "percent";
-  colorClass?: string;
-  trend?: "up" | "down" | "stable";
+  trend?: StatTrend;
   sparklineData?: number[];
+  icon?: ReactNode;
+  tone?: StatTone;
+  note?: string;
 };
 
 export function StatCard({
@@ -53,13 +67,14 @@ export function StatCard({
   value,
   suffix,
   format = "number",
-  colorClass,
   trend,
   sparklineData,
+  icon,
+  tone = "neutral",
+  note,
 }: StatCardProps) {
   const animated = useCountUp(value);
-  const trendIcon = TREND_CONFIG[trend ?? ""]?.icon ?? null;
-  const trendColor = TREND_CONFIG[trend ?? ""]?.color ?? "";
+  const trendConfig = trend ? TREND_CONFIG[trend] : null;
 
   const display =
     format === "percent"
@@ -69,36 +84,45 @@ export function StatCard({
         : String(animated);
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-muted-foreground text-xs font-normal">
-          {label}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-1">
-        <p
-          className={`text-2xl font-semibold tabular-nums ${colorClass ?? ""}`}
+    <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
+      {icon ? (
+        <div
+          className={cn(
+            "grid size-8 shrink-0 place-items-center rounded-lg",
+            TONE_CLASSES[tone],
+          )}
         >
+          {icon}
+        </div>
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
+          {label}
+        </p>
+        <p className="font-subtext text-2xl leading-tight font-bold tabular-nums">
           {display}
-          {trendIcon ? (
-            <span className={`ml-1 text-sm ${trendColor}`}>{trendIcon}</span>
+          {trendConfig ? (
+            <span className={cn("ms-1 text-sm", trendConfig.color)}>
+              {trendConfig.icon}
+            </span>
           ) : null}
         </p>
+        {note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
         {sparklineData && sparklineData.length > 1 ? (
           <SparklineSvg
             data={sparklineData}
-            className="text-primary/40 h-6 w-full"
+            className="text-primary/40 mt-2 h-6 w-full"
           />
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
 type ScoreStatCardProps = {
   label: string;
   score: number | null;
-  trend?: "up" | "down" | "stable";
+  trend?: StatTrend;
   sparklineData?: number[];
 };
 
@@ -119,28 +143,34 @@ export function ScoreStatCard({
           ? "text-[var(--rag-amber)]"
           : "text-[var(--rag-red)]"
       : "text-muted-foreground";
-
-  const trendIcon = TREND_CONFIG[trend ?? ""]?.icon ?? null;
-  const trendColor = TREND_CONFIG[trend ?? ""]?.color ?? "";
+  const trendConfig = trend ? TREND_CONFIG[trend] : null;
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-muted-foreground text-xs font-normal">
+    <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
+      <div className="min-w-0 flex-1">
+        <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
           {label}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-1">
-        <p className={`text-2xl font-semibold tabular-nums ${colorClass}`}>
+        </p>
+        <p
+          className={cn(
+            "font-subtext text-2xl leading-tight font-bold tabular-nums",
+            colorClass,
+          )}
+        >
           {score !== null ? `${animated}%` : "—"}
-          {trendIcon ? (
-            <span className={`ml-1 text-sm ${trendColor}`}>{trendIcon}</span>
+          {trendConfig ? (
+            <span className={cn("ms-1 text-sm", trendConfig.color)}>
+              {trendConfig.icon}
+            </span>
           ) : null}
         </p>
         {sparklineData && sparklineData.length > 1 ? (
-          <SparklineSvg data={sparklineData} className="h-6 w-full" />
+          <SparklineSvg
+            data={sparklineData}
+            className="text-primary/40 mt-2 h-6 w-full"
+          />
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
