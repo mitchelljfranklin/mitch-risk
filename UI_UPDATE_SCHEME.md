@@ -85,11 +85,11 @@ invent changes just to produce a diff.
 ## 5. Core workspace
 
 - [x] **C1 Dashboard** — header/actions, stat cards, score donut, severity bars, status donut, tier chart, attention rail, top controls, highest-risk vendors, activity timeline, empty/loading.
-- [ ] **C2 No access** — message, role explanation, sign-out/back path.
-- [ ] **C3 Settings redirect** — legacy route behaviour; confirm no visual surface.
-- [ ] **C4 Root redirect** — signed-in/signed-out landing behaviour; confirm no visual surface.
-- [ ] **C5 Profile** — header, profile fields, password, language/preferences, save/error states.
-- [ ] **C6 Admin landing** — `/admin` redirect/landing behaviour; confirm no visual surface.
+- [x] **C2 No access** — message, role explanation, sign-out/back path.
+- [x] **C3 Settings redirect** — legacy route behaviour; confirm no visual surface.
+- [x] **C4 Root redirect** — signed-in/signed-out landing behaviour; confirm no visual surface.
+- [x] **C5 Profile** — header, profile fields, password, language/preferences, save/error states.
+- [x] **C6 Admin landing** — `/admin` redirect/landing behaviour; confirm no visual surface.
 
 ---
 
@@ -144,9 +144,9 @@ invent changes just to produce a diff.
 
 ## 10. Risk register and self-assessment
 
-- [ ] **R1 Risk register** — header, stat cards, filters, status/severity/vendor/sort, grouped finding table, empty/filtered-empty.
-- [ ] **S1 Self-assessment list** — header, list/cards, status, empty state.
-- [ ] **S2 New self-assessment** — header, form, templates, start flow, errors.
+- [x] **R1 Risk register** — header, stat cards, filters, status/severity/vendor/sort, grouped finding table, empty/filtered-empty.
+- [x] **S1 Self-assessment list** — header, list/cards, status, empty state.
+- [x] **S2 New self-assessment** — header, form, templates, start flow, errors.
 
 ---
 
@@ -220,14 +220,22 @@ invent changes just to produce a diff.
 | V8 New assessment for vendor | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared new-assessment form, cancel path. Covered by the i18n workspace spec. |
 | V9 Vendor framework detail | no code change | Peer-reviewed: breadcrumbs/return tab, header/report action, radar, domain groups, RAG dots, percentages, empty state. |
 | V10 Vendor comparison detail | `a0d29a3` | Peer-reviewed: comparison header, assessment columns, compliance markers. Wrapped the table in `SectionCard` for the shared frame and aligned the changed-row tint with the vendor compare page. |
+| C2 No access | no code change | Peer-reviewed: guarded page, title/description explaining the permission state, shell sign-out available. |
+| C3 Settings redirect | no code change | Peer-reviewed: legacy `/settings` redirects to the matching admin section and forwards query params; no visual surface. |
+| C4 Root redirect | no code change | Peer-reviewed: signed-out to login, signed-in to the first accessible landing; no visual surface. |
+| C5 Profile | `5a19a86` | Peer-reviewed: header, account fields, SSO read-only email, password section, pending/error states, save. Replaced both card shells with `SectionCard`. i18n workspace test passed. |
+| C6 Admin landing | no code change | Peer-reviewed: redirects to the first accessible admin section or the user landing; no visual surface. |
+| R1 Risk register | `4d5dcc3` | Peer-reviewed: header, stat tones, filters, finding/ responsibility views, pagination, empty states, RBAC. Moved risk-accepted to neutral, added range pagination, wrapped responsibility rows in `SectionCard`, and moved finding cards to the shared shell. i18n and viewer RBAC tests passed. |
+| S1 Self-assessment list | `94fe28a` | Peer-reviewed: header/start action, rows, template/date, score, empty state. Switched the status chip to `AssessmentStatusBadge`. i18n self-assessment test passed. |
+| S2 New self-assessment | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form, template list, not-found guard. i18n self-assessment test passed. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1 Dashboard; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks.
+- Completed: global style guide and RAG/card palette; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment.
 - In progress: none.
-- Next: admin sections → profile → auth/setup/password pages → trust center → vendor portal → docs/style guide.
+- Next: trust center (TC1–TC3) → admin sections (AD1–…) → auth/setup/password pages → vendor portal → docs/style guide → global shell review.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
