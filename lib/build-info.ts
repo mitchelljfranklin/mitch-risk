@@ -36,7 +36,7 @@ export function getBuildInfo(): BuildInfo {
   if (!cached) {
     const fromFile = tryReadBuildFile();
     cached = {
-      version: fromFile?.version ?? "1.8.0-rc.6",
+      version: fromFile?.version ?? "1.8.0",
       commit: fromFile?.commit ?? tryGitCommit(),
       buildTime: fromFile?.buildTime ?? "",
     };
