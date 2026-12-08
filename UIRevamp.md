@@ -37,7 +37,7 @@ permission, URL, translation, and server action.
 
 The target look:
 
-- Indigo accent (`#4f46e5` light, `#6366f1` dark)
+- Indigo accent (`#4f46e5` light, `#6366f1` dark) as the default; the admin-chosen Primary colour replaces it everywhere, including focus glows and the active sidebar icon/ring
 - Slate-neutral surfaces and hairline borders
 - Existing 10px radius default preserved; admins can raise it to 12px in Appearance for the fuller mockup look. The page-header radius is a fixed 18px token.
 - Poppins for UI text, Geist for labels, metadata, table headers, and numbers
@@ -50,10 +50,11 @@ Success criteria:
 
 1. Light and dark themes both read as the mockups at 1440px and 390px.
 2. No functional change: routes, server actions, RBAC hiding, translations, and API behavior are identical.
-3. No hardcoded colours. The existing font-size scale is preserved; only the new tracking and page-header radius tokens are added. Other radii continue to derive from `--radius`.
+3. No hardcoded colours. The existing font-size scale is preserved; only the new tracking and page-header radius tokens are added to the type/radius scale. Other radii continue to derive from `--radius`.
 4. `npm run precheck` passes after every batch (or the equivalent LF/end-of-line-auto check locally on Windows).
 5. Existing Playwright specs still pass, with only the visual expectations noted in this document updated.
 6. The 12 locale catalogs stay key-identical; every new label is added to all of them or not added at all.
+7. The saved Primary colour drives primary buttons, input/control focus glows, the active sidebar icon tile, and the active sidebar row ring in both light and dark themes.
 
 ---
 
@@ -72,7 +73,7 @@ Do not implement these as part of this revamp:
 | PDFs and emails | Separate rendering systems; do not restyle here |
 | Brand-colour derivation in dark mode | Existing limitation in `lib/theme-tokens.tsx`; do not change silently |
 | New charts or dashboard metrics | Existing data only; restyle `components/dashboard-charts.tsx` |
-| Auth screens restructure | Tokens apply; no PageHeader/nav work |
+| Full dark-mode brand derivation beyond the primary accent | Apply the saved primary to buttons, focus rings, sidebar icon tiles and active-row rings; deeper surface derivations remain out of scope |
 
 Do not edit `prisma/`, `messages/*.json` (unless a new label is explicitly approved), or any
 `lib/actions/` / `lib/db/` file. The radius settings and their server actions are unchanged by this revamp.
@@ -212,6 +213,25 @@ Dark (`.dark`):
 Hex values are valid CSS. The existing file uses `oklch`; converting these values to `oklch` is
 acceptable but not required. Do not mix hardcoded colours into components.
 
+### 4.1.1 Brand accent propagation
+
+The appearance setting **Primary colour** (`primaryHex`) is the single source of truth for the brand accent. It must drive:
+
+- the primary button background and `--primary-foreground`
+- `--ring`, so input, select, textarea and button focus glows use the saved colour
+- `--sidebar-primary` and the active sidebar icon tile
+- the active sidebar row ring/highlight
+- active/selected states that currently use `--primary` or `--ring`
+
+`ThemeTokens` already writes `--primary`, `--ring` and `--sidebar-primary` from `primaryHex`, but currently scopes the custom primary to light mode. Change it to apply the brand accent in both themes:
+
+- keep `foregroundFor(primaryHex)` for button/icon text contrast
+- if the chosen colour is too dark for dark mode, derive a lightened accent variant rather than leaving the icon/glow on the default indigo
+- do not silently leave the focus ring or sidebar icon on the default indigo when a custom primary is saved
+- the neutral sidebar row background stays `--sidebar-accent`; only the icon tile and active ring use the brand accent
+
+Verification: set a distinctive primary (for example `#e11d48`), then confirm in both light and dark mode that the Save button, input focus glow, active sidebar icon tile, and active sidebar row ring all use that colour.
+
 No new surface tokens are needed. Use existing utilities:
 
 - Tinted page header: `bg-muted/70`
@@ -296,11 +316,12 @@ Files: `components/ui/sidebar.tsx`, `components/app-sidebar.tsx`.
 Token changes already give the sidebar the right surface. Then:
 
 1. `SidebarGroupLabel`:
-   - `font-subtext h-7 px-2.5 text-xs font-bold uppercase tracking-label`
+   - keep `h-8 text-xs` and the existing horizontal padding; change only weight/treatment:
+     `font-subtext font-semibold uppercase tracking-label`
    - `text-muted-foreground` (replace `text-sidebar-foreground/70`)
 2. `SidebarMenuButton` default variant:
    - `h-9 gap-2.5 rounded-lg px-1.5`
-   - add `data-[active=true]:shadow-sm data-[active=true]:ring-1 data-[active=true]:ring-sidebar-border`
+   - add `data-[active=true]:shadow-sm data-[active=true]:ring-1 data-[active=true]:ring-primary/25`
    - keep `data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold`
 3. `components/app-sidebar.tsx`:
    - Extract a local `NavIcon` helper that renders:
@@ -315,8 +336,7 @@ Token changes already give the sidebar the right surface. Then:
    disappears. Test RTL: icon/text order flips automatically because the row is already logical.
 5. Do not change the sidebar width or the cookie behavior.
 
-Acceptance: active item is a white (light) / dark-card (dark) row with a subtle ring and shadow, and
-the icon sits in a 28px accent tile.
+Acceptance: active item is a white (light) / dark-card (dark) row with a subtle brand-coloured ring and shadow, and the icon sits in a 28px brand-accent tile. Both follow the saved Primary colour.
 
 ### 4.5 Primitive changes
 
@@ -572,6 +592,7 @@ Files:
 
 - `app/globals.css`
 - `app/layout.tsx`
+- `lib/theme-tokens.tsx`
 - `components/ui/sidebar.tsx`
 - `components/app-sidebar.tsx`
 
@@ -580,10 +601,11 @@ Steps:
 1. Apply the colour token tables from section 4.1 to `:root` and `.dark`.
 2. Add `--font-subtext: var(--font-geist);`, `--tracking-label: 0.07em;` and `--radius-header: 1.125rem;` to `@theme inline`.
 3. Add Poppins in `app/layout.tsx` as described; rename the Geist variable; add the classes to `<html>`.
-4. Apply the sidebar changes in section 4.4.
-5. Inspect the app with:
+4. Update `lib/theme-tokens.tsx` so `primaryHex` drives `--primary`, `--primary-foreground`, `--ring` and `--sidebar-primary` in both themes. Keep a contrast-safe foreground, and derive a dark-visible accent if the chosen colour is too dark.
+5. Apply the sidebar changes in section 4.4.
+6. Inspect the app with:
    - blank `primaryHex` (default indigo)
-   - a custom primary (e.g. `#3b82f6`) to confirm `ThemeTokens` still overrides
+   - a custom primary (e.g. `#e11d48`) to confirm buttons, input focus glow and active sidebar icon/ring all use it in light and dark
    - radius 10 and 14 to confirm the existing slider still works
    - light, dark, collapsed sidebar, RTL (Arabic)
 
@@ -591,6 +613,7 @@ Acceptance:
 
 - Tokens apply across the app without page edits.
 - Sidebar active treatment reflects the mockup at 1440px while keeping the current group-label size.
+- The saved Primary colour drives the Save button, focus glow and active sidebar icon/ring in both themes.
 - Existing appearance settings still override the defaults.
 - The existing radius default and slider behavior are unchanged.
 - No font size is reduced from the current application scale.
@@ -907,6 +930,7 @@ Rollback:
 - [ ] Existing radius default and settings behavior are unchanged; only the page-header radius token is added.
 - [ ] Current font sizes and card padding are preserved; no readability regression.
 - [ ] Sidebar active treatment reflects the mockup while keeping the current group-label size.
+- [ ] Saved Primary colour drives buttons, focus glows, and the active sidebar icon/ring in both themes.
 - [ ] Primitives restyled; no behaviour change.
 - [ ] `PageHeader`, `SectionCard`, `SettingsSection`, `FilterBar`, `FilterField` built and tested.
 - [ ] `StatCard` supports `ReactNode` icons and tones without breaking existing callers.
