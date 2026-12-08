@@ -163,7 +163,7 @@ export function AppearanceForm({
         label={translations("primaryColour")}
         description={translations("primaryColourHint")}
         hexValue={primaryHex}
-        defaultHex="#0a0a0a"
+        defaultHex="#4f46e5"
         name="primaryHex"
       />
 
@@ -171,7 +171,7 @@ export function AppearanceForm({
         label={translations("secondaryColour")}
         description={translations("secondaryColourHint")}
         hexValue={secondaryHex}
-        defaultHex="#f5f5f5"
+        defaultHex="#f1f5f9"
         name="secondaryHex"
       />
 

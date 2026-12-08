@@ -49,6 +49,7 @@ import {
   canAccessAdminSection,
 } from "@/lib/admin-nav";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 
 type AppSidebarProps = {
   orgName: string;
@@ -123,6 +124,26 @@ type NavProps = {
   pathname: string;
 };
 
+type NavIconProps = {
+  icon: ComponentType<{ className?: string }>;
+  active: boolean;
+};
+
+function NavIcon({ icon: Icon, active }: NavIconProps) {
+  return (
+    <span
+      className={cn(
+        "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
+        active
+          ? "bg-primary text-primary-foreground"
+          : "bg-muted text-muted-foreground",
+      )}
+    >
+      <Icon className="size-3.5" />
+    </span>
+  );
+}
+
 function WorkspaceNav({ permissions, pathname }: NavProps) {
   const translations = useTranslations("Shell.workspace");
   const riskItems = [
@@ -172,6 +193,11 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
     permissions,
     PERMISSIONS.TRUSTCENTER_MANAGE,
   );
+  const isDashboardActive =
+    pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const isTrustCenterActive =
+    pathname === "/trust-center" || pathname.startsWith("/trust-center/");
+  const isAdminActive = pathname === "/admin" || pathname.startsWith("/admin/");
 
   return (
     <>
@@ -180,15 +206,12 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={
-                    pathname === "/dashboard" ||
-                    pathname.startsWith("/dashboard/")
-                  }
-                >
+                <SidebarMenuButton asChild isActive={isDashboardActive}>
                   <Link href="/dashboard">
-                    <LayoutDashboard />
+                    <NavIcon
+                      icon={LayoutDashboard}
+                      active={isDashboardActive}
+                    />
                     <span>{translations("dashboard")}</span>
                   </Link>
                 </SidebarMenuButton>
@@ -211,7 +234,7 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton asChild isActive={isActive}>
                       <Link href={item.href}>
-                        <item.icon />
+                        <NavIcon icon={item.icon} active={isActive} />
                         <span>{translations(item.key)}</span>
                       </Link>
                     </SidebarMenuButton>
@@ -238,7 +261,7 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton asChild isActive={isActive}>
                       <Link href={item.href}>
-                        <item.icon />
+                        <NavIcon icon={item.icon} active={isActive} />
                         <span>{translations(item.key)}</span>
                       </Link>
                     </SidebarMenuButton>
@@ -257,29 +280,21 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
             <SidebarMenu>
               {canManageTrustCenter ? (
                 <SidebarMenuItem>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={
-                      pathname === "/trust-center" ||
-                      pathname.startsWith("/trust-center/")
-                    }
-                  >
+                  <SidebarMenuButton asChild isActive={isTrustCenterActive}>
                     <Link href="/trust-center">
-                      <ShieldEllipsis />
+                      <NavIcon
+                        icon={ShieldEllipsis}
+                        active={isTrustCenterActive}
+                      />
                       <span>{translations("trustCenter")}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ) : null}
               <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={
-                    pathname === "/admin" || pathname.startsWith("/admin/")
-                  }
-                >
+                <SidebarMenuButton asChild isActive={isAdminActive}>
                   <Link href="/admin">
-                    <Settings />
+                    <NavIcon icon={Settings} active={isAdminActive} />
                     <span>{translations("admin")}</span>
                   </Link>
                 </SidebarMenuButton>
@@ -343,7 +358,7 @@ function AdminNav({ permissions }: { permissions: string[] }) {
                       isActive={isActive(section.href)}
                     >
                       <Link href={section.href}>
-                        <Icon />
+                        <NavIcon icon={Icon} active={isActive(section.href)} />
                         <span>{translations(`sections.${section.key}`)}</span>
                       </Link>
                     </SidebarMenuButton>

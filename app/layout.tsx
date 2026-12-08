@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Poppins } from "next/font/google";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
@@ -9,8 +9,15 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeTokens } from "@/lib/theme-tokens";
 import { getAppearanceSettings, getOrganizationSettings } from "@/lib/settings";
 
-const geistSans = Geist({
+const poppins = Poppins({
   variable: "--font-sans",
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin", "devanagari"],
+  display: "swap",
+});
+
+const geistSans = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
 });
 
@@ -59,7 +66,7 @@ export default async function RootLayout({
       lang={locale}
       dir={localeDirection(locale)}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable}`}
     >
       <body className="min-h-svh antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
