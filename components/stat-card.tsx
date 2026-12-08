@@ -96,9 +96,6 @@ export function StatCard({
         </div>
       ) : null}
       <div className="min-w-0 flex-1">
-        <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
-          {label}
-        </p>
         <p className="font-subtext text-2xl leading-tight font-bold tabular-nums">
           {display}
           {trendConfig ? (
@@ -106,6 +103,9 @@ export function StatCard({
               {trendConfig.icon}
             </span>
           ) : null}
+        </p>
+        <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
+          {label}
         </p>
         {note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
         {sparklineData && sparklineData.length > 1 ? (
@@ -148,9 +148,6 @@ export function ScoreStatCard({
   return (
     <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
       <div className="min-w-0 flex-1">
-        <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
-          {label}
-        </p>
         <p
           className={cn(
             "font-subtext text-2xl leading-tight font-bold tabular-nums",
@@ -163,6 +160,9 @@ export function ScoreStatCard({
               {trendConfig.icon}
             </span>
           ) : null}
+        </p>
+        <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
+          {label}
         </p>
         {sparklineData && sparklineData.length > 1 ? (
           <SparklineSvg
