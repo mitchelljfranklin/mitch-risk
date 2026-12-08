@@ -115,8 +115,8 @@ invent changes just to produce a diff.
 ## 7. Assessments
 
 - [x] **AS1 Assessments list** — header export/new, global cards, All/Mine/Overdue scope, filters, sort, table, progress/score/status/due cells, pagination, empty/filtered-empty.
-- [ ] **AS2 New assessment** — vendor selector, header, form, default reviewer, validation, cancel.
-- [ ] **AS3 Assessment detail** — header/status/actions, portal link, draft editor, responses/review, findings, evidence, comments, finalise/reopen, empty states.
+- [x] **AS2 New assessment** — vendor selector, header, form, default reviewer, validation, cancel.
+- [x] **AS3 Assessment detail** — header/status/actions, portal link, draft editor, responses/review, findings, evidence, comments, finalise/reopen, empty states.
 
 ---
 
@@ -197,6 +197,8 @@ invent changes just to produce a diff.
 | C1 Dashboard | `29d5e53` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge in the highest-risk list with the shared `VendorTierBadge`. Targeted Playwright (dashboard stats/header/dark) and build passed. |
 | V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
 | AS1 Assessments list | no code change | Peer-reviewed: header/export/new RBAC, global cards and tones, scope/filters/sort, status/progress/score/due cells, responsive table, range pagination, empty/filtered-empty. Assessments-overview, i18n list, and mobile-table tests passed. |
+| AS2 New assessment | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form with vendor/template/reviewer fields, validation, default reviewer, cancel. i18n new-assessment test passed. |
+| AS3 Assessment detail | `4bb895c` | Peer-reviewed: header/status/actions/RBAC, draft send and settings, portal link states, score, findings with severity/status/controls, response review filters, evidence, comments, finalise/reopen, empty states. Switched the header to `AssessmentStatusBadge`, replaced every card shell with `SectionCard`, and aligned the draft editor. i18n new/detail tests passed. |
 | T1 Templates list | `c0233ed` | Peer-reviewed: header action order/RBAC, empty state, list cards. Replaced the bare `CardHeader` shell with `SectionCard`, moved Published to the soft success status colour, kept version as an outline badge, and checked dark/RTL. i18n templates test passed. |
 | F1 Frameworks list | `c755018` | Peer-reviewed: header action gating, empty/error states, cards, delete confirmation. Replaced the bare card shell with `SectionCard`, made title/description links, moved the version to the header action, and styled delete as a destructive trigger. i18n frameworks/gaps/import test passed. |
 | F2 Import framework | `14bd006` | Peer-reviewed: breadcrumbs, header, RBAC, stepper, file input, parsed-preview table, error state. Wrapped the form in `SettingsSection` and reused the shared CSV download helper. i18n frameworks/gaps/import test passed. |
@@ -217,9 +219,9 @@ invent changes just to produce a diff.
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list; V2 New vendor; V3 Import vendors; V4 Bulk send; V5 Vendor compare; V6 Vendor detail; V7 Edit vendor; V8 New assessment for vendor; V9 Vendor framework detail; V10 Vendor comparison detail; AS1 Assessments list; T1 Templates list; F1–F5 Frameworks.
+- Completed: global style guide and RAG/card palette; C1 Dashboard; V1–V10 Vendors; AS1–AS3 Assessments; T1 Templates list; F1–F5 Frameworks.
 - In progress: none.
-- Next: AS2 New assessment → AS3 Assessment detail → template builder/detail/import/question pages → admin sections → auth/public pages.
+- Next: T2 New template → T3 Import template → T4 Template builder → T5 Preview → T6/T7 Question pages → admin sections → auth/public pages.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
