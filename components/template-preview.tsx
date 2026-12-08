@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/empty-state";
 import { Input } from "@/components/ui/input";
@@ -159,11 +159,8 @@ export async function TemplatePreview({
   return (
     <div className="flex flex-col gap-6">
       {template.sections.map((section) => (
-        <Card key={section.id}>
-          <CardHeader>
-            <CardTitle>{section.title}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5">
+        <SectionCard key={section.id} title={section.title}>
+          <div className="flex flex-col gap-5">
             {section.questions.length === 0 ? (
               <EmptyState
                 compact
@@ -203,8 +200,8 @@ export async function TemplatePreview({
                 );
               })
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ))}
     </div>
   );
