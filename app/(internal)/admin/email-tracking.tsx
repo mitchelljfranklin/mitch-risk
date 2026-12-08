@@ -274,14 +274,14 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
       </TableCell>
       <TableCell className="p-3">
         <Badge
-          variant={
+          variant="secondary"
+          className={
             log.status === "SENT"
-              ? "default"
+              ? "bg-success/10 text-success text-xs"
               : log.status === "FAILED"
-                ? "destructive"
-                : "outline"
+                ? "bg-destructive/10 text-destructive text-xs"
+                : "text-xs"
           }
-          className="text-xs"
         >
           {translations.has(`statuses.${log.status}`)
             ? translations(`statuses.${log.status}`)

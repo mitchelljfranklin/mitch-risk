@@ -190,8 +190,12 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Badge
-                    variant={endpoint.enabled ? "default" : "secondary"}
-                    className="text-xs"
+                    variant="secondary"
+                    className={
+                      endpoint.enabled
+                        ? "bg-success/10 text-success text-xs"
+                        : "text-xs"
+                    }
                   >
                     {endpoint.enabled
                       ? translations("active")
