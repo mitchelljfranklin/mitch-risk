@@ -1,15 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionState } from "react";
+import { Lock, MoreHorizontal, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -18,6 +33,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   ALL_PERMISSIONS,
   PERMISSION_GROUPS,
@@ -34,6 +57,7 @@ import {
   updateRoleAction,
 } from "@/lib/actions/roles";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { cn } from "@/lib/utils";
 
 export type RoleView = {
   id: string;
@@ -46,39 +70,70 @@ export type RoleView = {
 
 const initialState: RoleActionState = undefined;
 
-const COVERAGE_VARIANT = {
-  full: "default",
-  partial: "secondary",
-} as const;
+const MAX_VISIBLE_PERMISSION_GROUPS = 3;
+
+const AVATAR_TONES = [
+  "bg-primary/10 text-primary",
+  "bg-success/10 text-success",
+  "bg-warning/10 text-warning",
+  "bg-muted text-muted-foreground",
+];
+
+function roleInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+  }
+  return (parts[0]?.slice(0, 2) ?? "?").toUpperCase();
+}
+
+function roleAvatarTone(name: string): string {
+  if (name === SYSTEM_ROLE_NAMES.ADMIN) return "bg-primary/10 text-primary";
+  if (name === SYSTEM_ROLE_NAMES.REVIEWER) return "bg-success/10 text-success";
+  if (name === SYSTEM_ROLE_NAMES.VIEWER) return "bg-warning/10 text-warning";
+
+  let hash = 0;
+  for (const character of name) {
+    hash += character.codePointAt(0) ?? 0;
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
+}
 
 function PermissionSummary({ permissions }: { permissions: string[] }) {
   const translations = useTranslations("Admin.permissions");
   const summary = summarizeRolePermissions(permissions);
   const active = summary.filter((group) => group.coverage !== "none");
+  const visible = active.slice(0, MAX_VISIBLE_PERMISSION_GROUPS);
+  const hiddenCount = active.length - visible.length;
   const granted = permissions.filter((permission) =>
     (ALL_PERMISSIONS as readonly string[]).includes(permission),
   ).length;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-muted-foreground text-xs">
+      <span className="text-muted-foreground text-xs whitespace-nowrap">
         {translations("permissionCount", {
           granted,
           total: ALL_PERMISSIONS.length,
         })}
       </span>
-      {active.map((group) => (
+      {visible.map((group) => (
         <Badge
           key={group.resource}
-          variant={COVERAGE_VARIANT[group.coverage as "full" | "partial"]}
-          className="text-xs"
+          variant="secondary"
+          className={cn(
+            "text-xs",
+            group.coverage === "full" && "bg-primary/10 text-primary",
+          )}
         >
           {translations(`groups.${group.resource}`)}
-          {group.coverage === "partial"
-            ? ` ${group.granted}/${group.total}`
-            : ""}
         </Badge>
       ))}
+      {hiddenCount > 0 ? (
+        <Badge variant="outline" className="text-xs">
+          +{hiddenCount}
+        </Badge>
+      ) : null}
     </div>
   );
 }
@@ -300,6 +355,117 @@ function RoleEditorSheet({
   );
 }
 
+function RoleActionsMenu({
+  role,
+  editable,
+  duplicable,
+  onEdit,
+}: {
+  role: RoleView;
+  editable: boolean;
+  duplicable: boolean;
+  onEdit: () => void;
+}) {
+  const translations = useTranslations("Admin.roles");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const duplicateFormRef = useRef<HTMLFormElement>(null);
+  const deleteFormRef = useRef<HTMLFormElement>(null);
+  const canDelete = editable && !role.isSystem;
+
+  if (!editable && !duplicable) {
+    return null;
+  }
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={translations("moreActions")}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <MoreHorizontal className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {editable ? (
+            <DropdownMenuItem onSelect={onEdit}>
+              {translations("edit")}
+            </DropdownMenuItem>
+          ) : null}
+          {duplicable ? (
+            <DropdownMenuItem
+              onSelect={() => duplicateFormRef.current?.requestSubmit()}
+            >
+              {translations("duplicate")}
+            </DropdownMenuItem>
+          ) : null}
+          {canDelete ? (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => setDeleteOpen(true)}
+            >
+              {translations("delete")}
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <form
+        ref={duplicateFormRef}
+        action={duplicateRoleAction}
+        className="hidden"
+      >
+        <input type="hidden" name="roleId" value={role.id} />
+      </form>
+
+      {canDelete ? (
+        <>
+          <form
+            ref={deleteFormRef}
+            id={`delete-role-${role.id}`}
+            action={deleteRoleAction}
+            className="hidden"
+          >
+            <input type="hidden" name="roleId" value={role.id} />
+          </form>
+          <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+            <AlertDialogContent onClick={(event) => event.stopPropagation()}>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {translations("deleteTitle")}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {translations("deleteDescription", { name: role.name })}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{translations("cancel")}</AlertDialogCancel>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => {
+                    deleteFormRef.current?.requestSubmit();
+                    setDeleteOpen(false);
+                  }}
+                >
+                  {translations("delete")}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </>
+      ) : null}
+    </>
+  );
+}
+
 export function RolesManager({
   roles,
   actorPermissions,
@@ -345,89 +511,116 @@ export function RolesManager({
           {translations("noMatch")}
         </p>
       ) : (
-        <div className="flex flex-col divide-y rounded-lg border">
-          {filtered.map((role) => {
-            const editable = canEditRole(role);
-            const duplicable = canDuplicateRole(role);
-            const summary = (
-              <>
-                <span className="flex items-center gap-2 text-sm font-medium">
-                  {role.name}
-                  {role.isSystem ? (
-                    <Badge variant="outline" className="text-xs">
-                      {translations("system")}
-                    </Badge>
-                  ) : null}
-                  <span className="text-muted-foreground text-xs font-normal">
-                    {translations("userCount", { count: role.userCount })}
-                  </span>
-                </span>
-                <PermissionSummary permissions={role.permissions} />
-              </>
-            );
+        <div className="border-border/60 overflow-x-auto rounded-lg border">
+          <Table className="table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[30%]">
+                  {translations("columnRole")}
+                </TableHead>
+                <TableHead className="hidden sm:table-cell sm:w-[10%]">
+                  {translations("columnUsers")}
+                </TableHead>
+                <TableHead className="hidden lg:table-cell lg:w-[38%]">
+                  {translations("columnPermissions")}
+                </TableHead>
+                <TableHead className="hidden sm:table-cell sm:w-[11%]">
+                  {translations("columnType")}
+                </TableHead>
+                <TableHead className="w-[11%] text-right">
+                  <span className="sr-only">{translations("moreActions")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((role) => {
+                const editable = canEditRole(role);
+                const duplicable = canDuplicateRole(role);
+                const isAdmin = role.name === SYSTEM_ROLE_NAMES.ADMIN;
 
-            return (
-              <div
-                key={role.id}
-                className="flex items-center justify-between gap-3 p-3"
-              >
-                {editable ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditing(role)}
-                    className="hover:text-primary flex flex-1 flex-col items-start gap-1 text-left"
+                return (
+                  <TableRow
+                    key={role.id}
+                    className={editable ? "cursor-pointer" : undefined}
+                    onClick={editable ? () => setEditing(role) : undefined}
                   >
-                    {summary}
-                  </button>
-                ) : (
-                  <div className="flex flex-1 flex-col items-start gap-1 text-left">
-                    {summary}
-                  </div>
-                )}
-
-                <div className="flex shrink-0 items-center gap-1">
-                  {editable ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setEditing(role)}
-                    >
-                      {translations("edit")}
-                    </Button>
-                  ) : null}
-                  {duplicable ? (
-                    <form action={duplicateRoleAction}>
-                      <input type="hidden" name="roleId" value={role.id} />
-                      <Button type="submit" size="sm" variant="ghost">
-                        {translations("duplicate")}
-                      </Button>
-                    </form>
-                  ) : null}
-                  {editable && !role.isSystem ? (
-                    <form
-                      id={`delete-role-${role.id}`}
-                      action={deleteRoleAction}
-                    >
-                      <input type="hidden" name="roleId" value={role.id} />
-                      <ConfirmDialog
-                        title={translations("deleteTitle")}
-                        description={translations("deleteDescription", {
-                          name: role.name,
-                        })}
-                        confirmLabel={translations("delete")}
-                        formId={`delete-role-${role.id}`}
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={cn(
+                            "grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold",
+                            roleAvatarTone(role.name),
+                          )}
+                        >
+                          {roleInitials(role.name)}
+                        </span>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-sm font-medium">
+                            {role.name}
+                          </span>
+                          {role.description ? (
+                            <span className="text-muted-foreground hidden truncate text-xs sm:block">
+                              {role.description}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground hidden text-sm sm:table-cell">
+                      {translations("userCount", { count: role.userCount })}
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell">
+                      <PermissionSummary permissions={role.permissions} />
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "text-xs",
+                          !role.isSystem && "bg-primary/10 text-primary",
+                        )}
                       >
-                        <Button type="button" size="sm" variant="ghost">
-                          {translations("delete")}
-                        </Button>
-                      </ConfirmDialog>
-                    </form>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
+                        {role.isSystem
+                          ? translations("system")
+                          : translations("custom")}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {isAdmin ? (
+                        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
+                          <Lock className="size-3.5" />
+                          {translations("locked")}
+                        </span>
+                      ) : (
+                        <div className="flex items-center justify-end gap-1">
+                          {editable ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={translations("edit")}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setEditing(role);
+                              }}
+                            >
+                              <Pencil className="size-4" />
+                            </Button>
+                          ) : null}
+                          <RoleActionsMenu
+                            role={role}
+                            editable={editable}
+                            duplicable={duplicable}
+                            onEdit={() => setEditing(role)}
+                          />
+                        </div>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         </div>
       )}
 
