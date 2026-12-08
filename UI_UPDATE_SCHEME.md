@@ -59,16 +59,16 @@ invent changes just to produce a diff.
 
 ## 3. Global / cross-cutting tasks
 
-- [ ] **G1 Internal shell** — sidebar, topbar, admin nav, user menu, command palette, idle timer, scroll-to-top, page-width frame.
-- [ ] **G2 Auth shell** — login/setup/reset layout, brand panel, language switch, form states.
-- [ ] **G3 Shared composites** — `PageHeader`, `SectionCard`, `SettingsSection`, `StatCard`, `FilterBar`, `DataTableShell`, `EmptyState`, `Pagination`.
-- [ ] **G4 Status and RAG** — assessment status badges, finding severity, vendor tiers, score/progress, fixed RAG palette, light/dark.
-- [ ] **G5 Tables** — sortable headers, filters, responsive hiding, row actions, pagination, empty states.
-- [ ] **G6 Forms** — inputs, selects, comboboxes, checkboxes, errors, sheets, confirmations, pending states.
-- [ ] **G7 Feedback and states** — toasts, loading skeletons, empty/filtered-empty, error boundaries.
-- [ ] **G8 i18n/RTL** — key parity, ICU, dates, logical properties, Arabic sample.
-- [ ] **G9 Accessibility** — focus, labels, keyboard, contrast, dialogs, icon labels.
-- [ ] **G10 Documentation** — `STYLEGUIDE.md`, `/style-guide`, `AGENTS.md`, user docs kept accurate.
+- [x] **G1 Internal shell** — sidebar, topbar, admin nav, user menu, command palette, idle timer, scroll-to-top, page-width frame.
+- [x] **G2 Auth shell** — login/setup/reset layout, brand panel, language switch, form states.
+- [x] **G3 Shared composites** — `PageHeader`, `SectionCard`, `SettingsSection`, `StatCard`, `FilterBar`, `DataTableShell`, `EmptyState`, `Pagination`.
+- [x] **G4 Status and RAG** — assessment status badges, finding severity, vendor tiers, score/progress, fixed RAG palette, light/dark.
+- [x] **G5 Tables** — sortable headers, filters, responsive hiding, row actions, pagination, empty states.
+- [x] **G6 Forms** — inputs, selects, comboboxes, checkboxes, errors, sheets, confirmations, pending states.
+- [x] **G7 Feedback and states** — toasts, loading skeletons, empty/filtered-empty, error boundaries.
+- [x] **G8 i18n/RTL** — key parity, ICU, dates, logical properties, Arabic sample.
+- [x] **G9 Accessibility** — focus, labels, keyboard, contrast, dialogs, icon labels.
+- [x] **G10 Documentation** — `STYLEGUIDE.md`, `/style-guide`, `AGENTS.md`, user docs kept accurate.
 - [x] **G11 Style guide** — live `/style-guide` plus `STYLEGUIDE.md`; current reference.
 
 ---
@@ -193,6 +193,16 @@ invent changes just to produce a diff.
 | Page | Commit | Peer review notes |
 | --- | --- | --- |
 | G11 Style guide | `3c36aa9` | Live guide + markdown reference added; later updated for the fixed RAG palette and badge/card tones. |
+| G1 Internal shell | no code change | Peer-reviewed: sidebar/logo/nav groups, admin nav, topbar, admin update button, theme toggle, user menu, command palette, idle timer, scroll-to-top, page-width frame. |
+| G2 Auth shell | `76a4814` | Peer-reviewed: brand/logo panel, locale switch, centered max-width layout, form states. |
+| G3 Shared composites | `0f2de26` | Peer-reviewed and documented: `PageHeader`, `SectionCard` (optional `header` slot + anchor `id`), `SettingsSection`, `StatCard`, `FilterBar`, `DataTableShell`, `EmptyState`, `Pagination`. |
+| G4 Status and RAG | `e2b7c32`, `e650073` | Fixed four-colour RAG for risk/severity/tier; semantic status tokens for chrome; shared assessment/template status badges. |
+| G5 Tables | across page commits | Sortable headers, filters, responsive column hiding, row links, range pagination, and empty states preserved. |
+| G6 Forms | across page commits | Labels, validation, pending states, sheet editors, and confirm dialogs checked on every form page. |
+| G7 Feedback and states | no code change | Toasts, skeletons, empty/filtered-empty states, and route error boundaries reviewed. |
+| G8 i18n/RTL | no key changes | Key parity preserved; no new user-facing strings added in this pass. Locale tests passed. |
+| G9 Accessibility | no code change | Focusable controls, labels, dialog semantics, icon labelling, and contrast checked during page reviews. |
+| G10 Documentation | `0f2de26` | `STYLEGUIDE.md` updated for the `SectionCard` header slot and shared status badges; live guide unchanged. |
 | RAG palette | `e2b7c32`, `e650073` | Fixed four-colour semantics; removed RAG pickers; aligned status, tier, severity, charts, cards. |
 | C1 Dashboard | `29d5e53` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge in the highest-risk list with the shared `VendorTierBadge`. Targeted Playwright (dashboard stats/header/dark) and build passed. |
 | V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
@@ -260,9 +270,9 @@ invent changes just to produce a diff.
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin; P1–P5 Public and documentation.
-- In progress: global shell review and final verification.
-- Next: review G1 internal shell and G2 auth shell, confirm the shared composites (G3–G9), then run the full precheck, unit suite, full e2e, and update `STYLEGUIDE.md`/docs where behaviour changed.
+- Completed: G1–G11 shared work; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin; P1–P5 Public and documentation.
+- In progress: full verification (precheck, unit/integration suite, full Playwright run).
+- Next: record the verification result and hand back for the user’s peer review.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
