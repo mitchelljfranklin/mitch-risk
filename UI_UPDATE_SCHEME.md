@@ -134,7 +134,7 @@ invent changes just to produce a diff.
 
 ## 9. Frameworks
 
-- [ ] **F1 Frameworks list** — header/actions, cards/table, control counts, import/gaps links, delete confirmation, empty state.
+- [x] **F1 Frameworks list** — header/actions, cards/table, control counts, import/gaps links, delete confirmation, empty state.
 - [ ] **F2 Import framework** — file/import input, instructions, errors, success.
 - [ ] **F3 Framework gaps** — header, filters, gaps table, vendor/control cells, empty state.
 - [ ] **F4 Framework detail** — header/actions, controls list, coverage/status, empty state.
@@ -198,14 +198,15 @@ invent changes just to produce a diff.
 | V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
 | AS1 Assessments list | no code change | Peer-reviewed: header/export/new RBAC, global cards and tones, scope/filters/sort, status/progress/score/due cells, responsive table, range pagination, empty/filtered-empty. Assessments-overview, i18n list, and mobile-table tests passed. |
 | T1 Templates list | `c0233ed` | Peer-reviewed: header action order/RBAC, empty state, list cards. Replaced the bare `CardHeader` shell with `SectionCard`, moved Published to the soft success status colour, kept version as an outline badge, and checked dark/RTL. i18n templates test passed. |
+| F1 Frameworks list | `c755018` | Peer-reviewed: header action gating, empty/error states, cards, delete confirmation. Replaced the bare card shell with `SectionCard`, made title/description links, moved the version to the header action, and styled delete as a destructive trigger. i18n frameworks/gaps/import test passed. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list; AS1 Assessments list; T1 Templates list.
+- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list; AS1 Assessments list; T1 Templates list; F1 Frameworks list.
 - In progress: none.
-- Next: F1 Frameworks list → admin sections → public/auth pages.
+- Next: F2 Framework import → F3 Gaps → F4 Framework detail → F5 Control detail → vendor/admin detail/create/import pages → public/auth pages.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
