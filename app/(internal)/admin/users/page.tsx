@@ -1,5 +1,5 @@
 import { Users } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
@@ -18,6 +18,7 @@ export async function generateMetadata() {
 export default async function AdminUsersPage() {
   const user = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const translations = await getTranslations("Admin.users");
+  const dateFormatter = await getFormatter();
   const [staffAccounts, roles] = await Promise.all([
     listStaffAccounts(),
     listRoles(),
@@ -26,10 +27,42 @@ export default async function AdminUsersPage() {
     .filter((role) => arePermissionsSubset(role.permissions, user.permissions))
     .map((role) => ({ id: role.id, name: role.name }));
 
-  const staffViews = staffAccounts.map(({ rolePermissions, ...account }) => ({
-    ...account,
-    canManage: arePermissionsSubset(rolePermissions, user.permissions),
-  }));
+  const now = new Date().getTime();
+  const staffViews = staffAccounts.map(({ rolePermissions, ...account }) => {
+    const created = new Date(account.createdAt).getTime();
+    const lastActive = new Date(account.lastActiveAt).getTime();
+    const neverSignedIn = lastActive <= created;
+    const status: "active" | "invited" | "disabled" = account.disabled
+      ? "disabled"
+      : neverSignedIn
+        ? "invited"
+        : "active";
+
+    let lastActiveLabel = translations("neverSignedIn");
+    if (!neverSignedIn) {
+      const elapsed = now - lastActive;
+      if (elapsed < 60_000) {
+        lastActiveLabel = translations("now");
+      } else if (elapsed < 24 * 60 * 60 * 1000) {
+        lastActiveLabel = dateFormatter.relativeTime(new Date(lastActive), now);
+      } else if (elapsed < 48 * 60 * 60 * 1000) {
+        lastActiveLabel = translations("yesterday");
+      } else {
+        lastActiveLabel = dateFormatter.dateTime(new Date(lastActive), {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      }
+    }
+
+    return {
+      ...account,
+      canManage: arePermissionsSubset(rolePermissions, user.permissions),
+      status,
+      lastActiveLabel,
+    };
+  });
 
   return (
     <div className="flex flex-col gap-6">

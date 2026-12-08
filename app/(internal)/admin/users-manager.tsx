@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useActionState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { MoreHorizontal, Pencil } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,14 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -36,6 +45,7 @@ import {
 } from "@/lib/actions/users";
 import type { DeletionImpact } from "@/lib/db/users";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { cn } from "@/lib/utils";
 
 export type UserView = {
   id: string;
@@ -46,6 +56,9 @@ export type UserView = {
   canManage: boolean;
   disabled: boolean;
   createdAt: Date | string;
+  lastActiveAt: Date | string;
+  status: "active" | "invited" | "disabled";
+  lastActiveLabel: string;
   isSsoUser: boolean;
   hasLocalPassword: boolean;
 };
@@ -53,6 +66,30 @@ export type UserView = {
 type RoleOption = { id: string; name: string };
 
 const initialState: UserActionState = undefined;
+
+const AVATAR_TONES = [
+  "bg-primary/10 text-primary",
+  "bg-success/10 text-success",
+  "bg-warning/10 text-warning",
+  "bg-destructive/10 text-destructive",
+  "bg-muted text-muted-foreground",
+];
+
+function initialsFor(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
+  }
+  return (parts[0]?.slice(0, 2) ?? "?").toUpperCase();
+}
+
+function avatarToneFor(name: string): string {
+  let hash = 0;
+  for (const character of name) {
+    hash += character.codePointAt(0) ?? 0;
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
+}
 
 type EditorTarget = UserView | "new";
 
@@ -353,7 +390,6 @@ export function UsersManager({
   currentUserId: string;
 }) {
   const translations = useTranslations("Admin.users");
-  const dateFormatter = useFormatter();
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<EditorTarget | null>(null);
 
@@ -399,46 +435,116 @@ export function UsersManager({
           {users.length === 0 ? translations("empty") : translations("noMatch")}
         </p>
       ) : (
-        <div className="flex flex-col divide-y rounded-lg border">
-          {filtered.map((user) => (
-            <button
-              key={user.id}
-              type="button"
-              onClick={() => setEditing(user)}
-              className="hover:bg-muted/50 flex flex-wrap items-center justify-between gap-2 p-3 text-left"
-            >
-              <div className="flex flex-col">
-                <span className="text-sm font-medium">
-                  {user.name}{" "}
-                  <span className="text-muted-foreground text-xs font-normal">
-                    {user.email}
-                  </span>
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {translations("added", {
-                    date: dateFormatter.dateTime(new Date(user.createdAt), {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    }),
-                  })}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant="secondary" className="text-xs">
-                  {user.roleName}
-                </Badge>
-                <Badge variant="outline" className="text-xs">
-                  {user.isSsoUser ? translations("sso") : translations("local")}
-                </Badge>
-                {user.disabled ? (
-                  <Badge variant="destructive" className="text-xs">
-                    {translations("disabled")}
-                  </Badge>
-                ) : null}
-              </div>
-            </button>
-          ))}
+        <div className="border-border/60 overflow-x-auto rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{translations("user")}</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {translations("role")}
+                </TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {translations("status")}
+                </TableHead>
+                <TableHead className="hidden lg:table-cell">
+                  {translations("lastActive")}
+                </TableHead>
+                <TableHead className="text-right">
+                  <span className="sr-only">{translations("moreActions")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((user) => {
+                const status = user.status;
+                const statusLabel = translations(status);
+                const statusTone =
+                  status === "active"
+                    ? "bg-success/10 text-success"
+                    : status === "invited"
+                      ? "bg-primary/10 text-primary"
+                      : "bg-muted text-muted-foreground";
+
+                const lastActiveLabel = user.lastActiveLabel;
+
+                return (
+                  <TableRow
+                    key={user.id}
+                    className="cursor-pointer"
+                    onClick={() => setEditing(user)}
+                  >
+                    <TableCell className="w-full max-w-0">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={cn(
+                            "grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold",
+                            avatarToneFor(user.name),
+                          )}
+                        >
+                          {initialsFor(user.name)}
+                        </span>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-sm font-medium">
+                            {user.name}
+                          </span>
+                          <span className="text-muted-foreground hidden truncate text-xs sm:block">
+                            {user.email}
+                          </span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <Badge variant="secondary" className="text-xs">
+                        {user.roleName}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold",
+                          statusTone,
+                        )}
+                      >
+                        <span className="size-1.5 rounded-full bg-current" />
+                        {statusLabel}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground hidden text-sm lg:table-cell">
+                      {lastActiveLabel}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={translations("edit")}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setEditing(user);
+                          }}
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={translations("moreActions")}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setEditing(user);
+                          }}
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         </div>
       )}
 

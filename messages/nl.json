@@ -1819,7 +1819,17 @@
         "roleNotFound": "Geselecteerde rol bestaat niet.",
         "emailExists": "Er bestaat al een gebruiker met dit e-mailadres.",
         "createFailed": "Kan de gebruiker niet aanmaken. Probeer het opnieuw."
-      }
+      },
+      "user": "Gebruiker",
+      "status": "Status",
+      "lastActive": "Laatst actief",
+      "active": "Actief",
+      "invited": "Uitgenodigd",
+      "neverSignedIn": "Nooit ingelogd",
+      "now": "Nu",
+      "yesterday": "Gisteren",
+      "edit": "Bewerken",
+      "moreActions": "Meer acties"
     },
     "roles": {
       "metaTitle": "Beheerder — Rollen",

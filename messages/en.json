@@ -1819,7 +1819,17 @@
         "roleNotFound": "Selected role does not exist.",
         "emailExists": "A user with this email already exists.",
         "createFailed": "Could not create the user. Please try again."
-      }
+      },
+      "user": "User",
+      "status": "Status",
+      "lastActive": "Last active",
+      "active": "Active",
+      "invited": "Invited",
+      "neverSignedIn": "Never signed in",
+      "now": "Now",
+      "yesterday": "Yesterday",
+      "edit": "Edit",
+      "moreActions": "More actions"
     },
     "roles": {
       "metaTitle": "Admin — Roles",

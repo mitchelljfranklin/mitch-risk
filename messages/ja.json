@@ -1819,7 +1819,17 @@
         "roleNotFound": "選択された役割は存在しません。",
         "emailExists": "このメールアドレスを持つユーザーはすでに存在します。",
         "createFailed": "ユーザーを作成できませんでした。もう一度試してください。"
-      }
+      },
+      "user": "ユーザー",
+      "status": "ステータス",
+      "lastActive": "最終アクセス",
+      "active": "アクティブ",
+      "invited": "招待済み",
+      "neverSignedIn": "未ログイン",
+      "now": "今",
+      "yesterday": "昨日",
+      "edit": "編集",
+      "moreActions": "その他の操作"
     },
     "roles": {
       "metaTitle": "管理者 — 役割",

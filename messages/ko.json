@@ -1819,7 +1819,17 @@
         "roleNotFound": "선택한 역할이 존재하지 않습니다.",
         "emailExists": "이 이메일을 사용하는 사용자가 이미 존재합니다.",
         "createFailed": "사용자를 생성할 수 없습니다. 다시 시도해 주세요."
-      }
+      },
+      "user": "사용자",
+      "status": "상태",
+      "lastActive": "마지막 활동",
+      "active": "활성",
+      "invited": "초대됨",
+      "neverSignedIn": "로그인한 적 없음",
+      "now": "지금",
+      "yesterday": "어제",
+      "edit": "편집",
+      "moreActions": "추가 작업"
     },
     "roles": {
       "metaTitle": "관리자 - 역할",

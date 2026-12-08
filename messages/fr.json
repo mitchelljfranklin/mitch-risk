@@ -1819,7 +1819,17 @@
         "roleNotFound": "Le rôle sélectionné n'existe pas.",
         "emailExists": "Un utilisateur avec cette adresse e-mail existe déjà.",
         "createFailed": "Impossible de créer l'utilisateur. Veuillez réessayer."
-      }
+      },
+      "user": "Utilisateur",
+      "status": "Statut",
+      "lastActive": "Dernière activité",
+      "active": "Actif",
+      "invited": "Invité",
+      "neverSignedIn": "Jamais connecté",
+      "now": "Maintenant",
+      "yesterday": "Hier",
+      "edit": "Modifier",
+      "moreActions": "Plus d’actions"
     },
     "roles": {
       "metaTitle": "Administrateur — Rôles",

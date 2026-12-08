@@ -1819,7 +1819,17 @@
         "roleNotFound": "所选角色不存在。",
         "emailExists": "使用此电子邮件的用户已存在。",
         "createFailed": "无法创建用户。请再试一次。"
-      }
+      },
+      "user": "用户",
+      "status": "状态",
+      "lastActive": "最近活动",
+      "active": "活跃",
+      "invited": "已邀请",
+      "neverSignedIn": "从未登录",
+      "now": "现在",
+      "yesterday": "昨天",
+      "edit": "编辑",
+      "moreActions": "更多操作"
     },
     "roles": {
       "metaTitle": "管理员 — 角色",

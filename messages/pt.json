@@ -1819,7 +1819,17 @@
         "roleNotFound": "A função selecionada não existe.",
         "emailExists": "Já existe um usuário com este e-mail.",
         "createFailed": "Não foi possível criar o usuário. Por favor, tente novamente."
-      }
+      },
+      "user": "Usuário",
+      "status": "Status",
+      "lastActive": "Última atividade",
+      "active": "Ativo",
+      "invited": "Convidado",
+      "neverSignedIn": "Nunca fez login",
+      "now": "Agora",
+      "yesterday": "Ontem",
+      "edit": "Editar",
+      "moreActions": "Mais ações"
     },
     "roles": {
       "metaTitle": "Administrador – Funções",

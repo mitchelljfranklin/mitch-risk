@@ -1819,7 +1819,17 @@
         "roleNotFound": "El rol seleccionado no existe.",
         "emailExists": "Ya existe un usuario con este correo electrónico.",
         "createFailed": "No se pudo crear el usuario. Inténtalo de nuevo."
-      }
+      },
+      "user": "Usuario",
+      "status": "Estado",
+      "lastActive": "Última actividad",
+      "active": "Activo",
+      "invited": "Invitado",
+      "neverSignedIn": "Nunca ha iniciado sesión",
+      "now": "Ahora",
+      "yesterday": "Ayer",
+      "edit": "Editar",
+      "moreActions": "Más acciones"
     },
     "roles": {
       "metaTitle": "Administración — Roles",
