@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
 import { getBuildInfo, getUptimeSeconds } from "@/lib/build-info";
 import { getUpdateState } from "@/lib/updates";
 import { prisma } from "@/lib/prisma";
@@ -53,16 +53,15 @@ export async function HealthTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("application")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 text-sm">
+      <SectionCard title={translations("application")}>
+        <div className="grid gap-3 text-sm">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
               {translations("status")}
             </span>
-            <Badge variant="default">{translations("running")}</Badge>
+            <Badge className="bg-success/10 text-success">
+              {translations("running")}
+            </Badge>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
@@ -105,14 +104,11 @@ export async function HealthTab() {
             </span>
             <span className="text-xs">{memoryUsage} MB</span>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("updatesTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 text-sm">
+      <SectionCard title={translations("updatesTitle")}>
+        <div className="grid gap-4 text-sm">
           <p className="text-muted-foreground text-xs">
             {translations("updatesDescription")}
           </p>
@@ -192,26 +188,29 @@ export async function HealthTab() {
               ? translations("updatesAutomaticOn")
               : translations("updatesAutomaticOff")}
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("database")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 text-sm">
+      <SectionCard title={translations("database")}>
+        <div className="grid gap-3 text-sm">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
               {translations("connection")}
             </span>
-            <Badge variant={dbStatus === "ok" ? "default" : "destructive"}>
+            <Badge
+              className={
+                dbStatus === "ok"
+                  ? "bg-success/10 text-success"
+                  : "bg-destructive/10 text-destructive"
+              }
+            >
               {dbStatus === "ok"
                 ? translations("connected")
                 : translations("error")}
             </Badge>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
     </div>
   );
 }
