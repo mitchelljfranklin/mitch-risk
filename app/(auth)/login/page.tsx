@@ -5,13 +5,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { SsoButtons } from "@/components/auth/sso-buttons";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
 import { Separator } from "@/components/ui/separator";
 import { getCurrentUser } from "@/lib/auth";
 import { resolveLandingPath } from "@/lib/landing";
@@ -22,7 +16,6 @@ import { rateLimit } from "@/lib/rate-limit";
 import {
   getAssessmentSettings,
   getBreakGlassHash,
-  getOrganizationSettings,
   getSsoSettings,
 } from "@/lib/settings";
 
@@ -49,10 +42,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   const translations = await getTranslations("Auth.login");
-  const [ssoSettings, organization] = await Promise.all([
-    getSsoSettings(),
-    getOrganizationSettings(),
-  ]);
+  const ssoSettings = await getSsoSettings();
   const ssoProviders: { id: string; label: string }[] = [];
   if (ssoSettings.entraIdEnabled && ssoSettings.entraIdClientId) {
     ssoProviders.push({
@@ -97,12 +87,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{organization.name}</CardTitle>
-        <CardDescription>{translations("description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <SectionCard
+      title={translations("title")}
+      description={translations("description")}
+    >
+      <div className="flex flex-col gap-4">
         {showLocalAuth ? (
           <>
             <LoginForm
@@ -128,7 +117,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {ssoProviders.length > 0 ? (
           <SsoButtons providers={ssoProviders} />
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </SectionCard>
   );
 }
