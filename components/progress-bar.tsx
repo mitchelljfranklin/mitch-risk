@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 
-type ProgressBarTone = "accent" | "success" | "warning" | "danger" | "muted";
+type ProgressBarTone =
+  "accent" | "success" | "warning" | "danger" | "muted" | "info";
 
 const TONE_CLASSES: Record<ProgressBarTone, string> = {
   accent: "bg-primary",
@@ -8,6 +9,7 @@ const TONE_CLASSES: Record<ProgressBarTone, string> = {
   warning: "bg-warning",
   danger: "bg-destructive",
   muted: "bg-muted-foreground/40",
+  info: "bg-info",
 };
 
 type ProgressBarProps = {

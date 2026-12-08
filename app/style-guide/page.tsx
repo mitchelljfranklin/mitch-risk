@@ -75,6 +75,7 @@ const COLOR_TOKENS = [
   { name: "destructive", className: "bg-destructive border-destructive" },
   { name: "success", className: "bg-success border-success" },
   { name: "warning", className: "bg-warning border-warning" },
+  { name: "info", className: "bg-info border-info" },
   { name: "RAG green", className: "bg-[var(--rag-green)] border-transparent" },
   { name: "RAG amber", className: "bg-[var(--rag-amber)] border-transparent" },
   { name: "RAG blue", className: "bg-[var(--rag-blue)] border-transparent" },
@@ -96,6 +97,37 @@ const ASSESSMENT_STATUSES = [
   "SUBMITTED",
   "UNDER_REVIEW",
   "COMPLETED",
+];
+
+const RISK_LEVELS = [
+  {
+    tier: "CRITICAL",
+    label: "Critical",
+    count: 2,
+    width: 45,
+    fill: "bg-[var(--rag-red)]",
+  },
+  {
+    tier: "HIGH",
+    label: "High",
+    count: 5,
+    width: 100,
+    fill: "bg-[var(--rag-amber)]",
+  },
+  {
+    tier: "MEDIUM",
+    label: "Medium",
+    count: 4,
+    width: 78,
+    fill: "bg-[var(--rag-blue)]",
+  },
+  {
+    tier: "LOW",
+    label: "Low",
+    count: 3,
+    width: 62,
+    fill: "bg-[var(--rag-green)]",
+  },
 ];
 
 const STATUS_MEANINGS = [
@@ -291,8 +323,9 @@ export default function StyleGuidePage() {
           <CardHeader>
             <CardTitle className="text-base">Badges and status</CardTitle>
             <CardDescription>
-              Status is semantic and must not rely on colour alone. RAG is not
-              used for ordinary chrome.
+              Status is semantic and must not rely on colour alone. Status
+              badges use semantic tokens; risk-level badges use the fixed RAG
+              palette.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -307,11 +340,23 @@ export default function StyleGuidePage() {
                 <AssessmentStatusBadge key={status} status={status} />
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <VendorTierBadge tier="CRITICAL" label="Critical" />
-              <VendorTierBadge tier="HIGH" label="High" />
-              <VendorTierBadge tier="MEDIUM" label="Medium" />
-              <VendorTierBadge tier="LOW" label="Low" />
+            <div className="flex flex-col gap-3">
+              {RISK_LEVELS.map((level) => (
+                <div key={level.tier} className="flex items-center gap-3">
+                  <div className="w-24 shrink-0">
+                    <VendorTierBadge tier={level.tier} label={level.label} />
+                  </div>
+                  <div className="bg-muted h-2 flex-1 rounded-full">
+                    <div
+                      className={cn("h-full rounded-full", level.fill)}
+                      style={{ width: `${level.width}%` }}
+                    />
+                  </div>
+                  <span className="text-muted-foreground w-4 text-end text-sm tabular-nums">
+                    {level.count}
+                  </span>
+                </div>
+              ))}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">System</Badge>
@@ -498,7 +543,7 @@ export default function StyleGuidePage() {
             label="Vendors tracked"
             value={55}
             icon={<Building2 aria-hidden="true" className="size-4" />}
-            tone="accent"
+            tone="neutral"
             note="Across 12 frameworks"
           />
           <StatCard
@@ -632,7 +677,9 @@ export default function StyleGuidePage() {
                 <Input id="sg-focus-email" type="email" />
               </div>
               <p className="text-muted-foreground text-sm">
-                Use foreground text on tinted surfaces. Do not rely on a
+                Tinted badges use the semantic colour on a low-opacity tint.
+                Check contrast when the primary accent is customised; the
+                default palette is tuned for this treatment. Do not rely on a
                 coloured border or background alone to communicate status.
               </p>
             </CardContent>
@@ -719,11 +766,17 @@ export default function StyleGuidePage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-3 text-sm">
               <p>
-                The palette is fixed. Risk, severity, and vendor tier use{" "}
+                The palette is fixed. Risk indicators, severity accents, and the
+                risk bars use{" "}
                 <strong>
                   Critical red, High orange, Medium blue, Low green
                 </strong>{" "}
                 because higher risk is worse.
+              </p>
+              <p>
+                Risk-level badges use the same colours, with{" "}
+                <strong>Low rendered as neutral</strong>. Status badges use the
+                semantic primary, warning, info, success, and muted tokens.
               </p>
               <p>
                 Scores use the reverse direction:{" "}

@@ -24,20 +24,13 @@ const AMBER_FILL = "var(--rag-amber, #d97706)";
 const BLUE_FILL = "var(--rag-blue, #2563eb)";
 const RED_FILL = "var(--rag-red, #dc2626)";
 const UNSCORED_FILL = "var(--rag-unscored, #9ca3af)";
-const PRIMARY_FILL = "var(--primary)";
 
 const STATUS_ROWS = [
   { key: "DRAFT", color: "var(--muted-foreground)" },
-  { key: "SENT", color: PRIMARY_FILL },
-  {
-    key: "IN_PROGRESS",
-    color: "color-mix(in oklab, var(--primary), transparent 40%)",
-  },
-  { key: "SUBMITTED", color: PRIMARY_FILL },
-  {
-    key: "UNDER_REVIEW",
-    color: "color-mix(in oklab, var(--primary) 60%, var(--destructive) 40%)",
-  },
+  { key: "SENT", color: "var(--warning)" },
+  { key: "IN_PROGRESS", color: "var(--primary)" },
+  { key: "SUBMITTED", color: "var(--info)" },
+  { key: "UNDER_REVIEW", color: "var(--muted-foreground)" },
   { key: "COMPLETED", color: "var(--success)" },
   { key: "OVERDUE", color: "var(--destructive)" },
 ] as const;

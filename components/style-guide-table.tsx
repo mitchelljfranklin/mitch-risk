@@ -76,7 +76,9 @@ const SAMPLE_ROWS: SampleRow[] = [
 
 function progressTone(status: string) {
   if (status === "COMPLETED") return "success" as const;
+  if (status === "DRAFT") return "muted" as const;
   if (status === "SENT" || status === "UNDER_REVIEW") return "warning" as const;
+  if (status === "SUBMITTED") return "info" as const;
   return "accent" as const;
 }
 

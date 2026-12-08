@@ -54,4 +54,4 @@ vendor tier use the fixed four-colour palette: Critical red, High orange, Medium
 
 > RAG colour tokens (`--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`) are **only** for
 > score, compliance, and risk indicators. UI chrome like success/error badges uses separate
-> semantic tokens (`--success`, `--warning`, `--destructive`).
+> semantic tokens (`--success`, `--warning`, `--info`, `--destructive`).

@@ -95,11 +95,12 @@ export const FINDING_STATUS_STYLES: Record<string, string> = {
 };
 
 // Severity is a risk indicator, so it may use the fixed four-colour RAG palette.
+// Low is the neutral tier; the green RAG value is used by its bar/accent.
 export const SEVERITY_STYLES: Record<string, string> = {
-  CRITICAL: "bg-[var(--rag-red)]/10 text-foreground",
-  HIGH: "bg-[var(--rag-amber)]/10 text-foreground",
-  MEDIUM: "bg-[var(--rag-blue)]/10 text-foreground",
-  LOW: "bg-[var(--rag-green)]/10 text-foreground",
+  CRITICAL: "bg-[var(--rag-red)]/10 text-[var(--rag-red)]",
+  HIGH: "bg-[var(--rag-amber)]/10 text-[var(--rag-amber)]",
+  MEDIUM: "bg-[var(--rag-blue)]/10 text-[var(--rag-blue)]",
+  LOW: "bg-muted text-muted-foreground",
 };
 
 export const SEVERITY_ACCENT: Record<string, string> = {
@@ -111,12 +112,12 @@ export const SEVERITY_ACCENT: Record<string, string> = {
 
 // Semantic Tailwind classes per status (chrome only — never the RAG palette).
 export const ASSESSMENT_STATUS_STYLES: Record<string, string> = {
-  DRAFT: "bg-muted text-foreground",
-  SENT: "bg-warning/10 text-foreground",
-  IN_PROGRESS: "bg-primary/10 text-foreground",
-  SUBMITTED: "bg-primary/10 text-foreground",
-  UNDER_REVIEW: "bg-muted text-foreground",
-  COMPLETED: "bg-success/10 text-foreground",
+  DRAFT: "bg-muted text-muted-foreground",
+  SENT: "bg-warning/10 text-warning",
+  IN_PROGRESS: "bg-primary/10 text-primary",
+  SUBMITTED: "bg-info/10 text-info",
+  UNDER_REVIEW: "bg-muted text-muted-foreground",
+  COMPLETED: "bg-success/10 text-success",
 };
 
 export function isAssessmentOverdue(

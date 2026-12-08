@@ -63,7 +63,7 @@ Use CSS-variable tokens. The main roles are:
 - `accent`, `accent-foreground`
 - `destructive`
 - `border`, `input`, `ring`
-- `success`, `warning`
+- `success`, `warning`, `info`
 - `sidebar` tokens
 - `--rag-green`, `--rag-amber`, `--rag-red`, `--rag-unscored`
 
@@ -71,8 +71,9 @@ Rules:
 
 - UI chrome uses semantic tokens. Do not use RAG for buttons, navigation, or generic status.
 - RAG is allowed for score, compliance, severity, and risk indicators.
-- Match text to the surface. Use `text-foreground` on tinted backgrounds; do not assume a
-  coloured accent provides enough contrast.
+- Tinted badges use the semantic or RAG colour as text on a low-opacity tint. Do not assume a
+  custom primary provides enough contrast; check it against the tint. The default palette is tuned
+  for this treatment.
 - The admin-chosen primary replaces primary buttons, focus rings, the active sidebar icon, and
   the active sidebar ring. Test white-on-primary contrast against the saved accent. The default
   indigo passes; some custom accents do not.
@@ -84,11 +85,15 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 
 | Context | Direction | Mapping |
 | --- | --- | --- |
-| Risk, severity, vendor tier | higher is worse | Critical red · High orange · Medium blue · Low green |
+| Risk indicators, severity accents, risk bars | higher is worse | Critical red · High orange · Medium blue · Low green |
+| Risk-level badges | higher is worse | Critical red · High orange · Medium blue · Low neutral |
+| Status badges | semantic, not RAG | Primary · warning · info · success · muted |
 | Score / compliance | higher is better | High green · Medium orange · Low red |
 | Unscored | none | Grey |
 
 - Blue is the Medium risk level. It is not a score band.
+- Risk-level badges use Low as neutral; the Low bar/accent uses green.
+- Status badges use the semantic tokens, never the RAG palette.
 - Score thresholds remain configurable in **Admin → Scoring**.
 - Only **Primary** and **Secondary** colours remain configurable in Appearance.
 - The fixed values live in `app/globals.css` for light and dark modes. `ThemeTokens` no longer
@@ -122,6 +127,10 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states |
 | `Pagination` | `components/pagination.tsx` | Page navigation; use `showRange` for “Showing X–Y of Z” |
 | `ConfirmDialog` | `components/confirm-dialog.tsx` | Destructive confirmation tied to a form id |
+
+`StatCard` tones are semantic: `neutral` for generic totals, `accent` for the primary/current
+status, `info` for under review, `warning` for awaiting vendor, `success` for completed, and
+`danger` for attention.
 
 ### Page recipes
 
@@ -239,7 +248,8 @@ empty values do not.
 - Focus is always visible through the ring token. Test keyboard traversal on dialogs, sheets,
   menus, selects, and tables.
 - Do not rely on colour alone for status, progress, or scores.
-- Use foreground text on tinted surfaces; check contrast against the saved primary.
+- Tinted badges use the semantic or RAG colour as text on a low-opacity tint. Check a custom
+  primary against its tint; the default palette is tuned for this treatment.
 - Use `text-end`, `ms-*`, `me-*`, `ps-*`, `pe-*`. Use `dir="auto"` for user-authored names and
   descriptions that may be in another language.
 - Locale is cookie-based (`NEXT_LOCALE`); there are no `/[locale]/` routes. Server components use
@@ -265,7 +275,12 @@ empty values do not.
 
 ## 10. RAG palette rules
 
-- Risk, severity, and vendor tier: **Critical red, High orange, Medium blue, Low green**.
+- Risk indicators, severity accents, and risk bars: **Critical red, High orange, Medium blue, Low
+  green**.
+- Risk-level badges: **Critical red, High orange, Medium blue, Low neutral** (the Low bar stays
+  green).
+- Status badges: use **primary, warning, info, success, and muted** semantic tokens, not RAG.
+  In progress uses the primary; Submitted uses the fixed info blue.
 - Score and compliance: **high green, medium orange, low red**.
 - Unscored: grey.
 - Only Primary and Secondary are configurable. RAG is a semantic risk signal, not a branding

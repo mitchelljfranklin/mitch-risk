@@ -5,7 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { SparklineSvg } from "@/components/sparkline";
 import { cn } from "@/lib/utils";
 
-type StatTone = "neutral" | "accent" | "success" | "warning" | "danger";
+type StatTone =
+  "neutral" | "accent" | "success" | "warning" | "danger" | "info";
 type StatTrend = "up" | "down" | "stable";
 
 const TREND_CONFIG: Record<StatTrend, { icon: string; color: string }> = {
@@ -20,6 +21,7 @@ const TONE_CLASSES: Record<StatTone, string> = {
   success: "bg-success/10 text-success",
   warning: "bg-warning/10 text-warning",
   danger: "bg-destructive/10 text-destructive",
+  info: "bg-info/10 text-info",
 };
 
 function useCountUp(end: number, durationMs = 800) {

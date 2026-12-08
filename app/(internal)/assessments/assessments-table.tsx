@@ -66,18 +66,13 @@ const COLUMN_CELL_CLASSES: Record<string, string> = {
   dueDate: "hidden md:table-cell xl:w-[16%]",
 };
 
-type ProgressTone = "accent" | "success" | "warning" | "muted";
+type ProgressTone = "accent" | "info" | "success" | "warning" | "muted";
 
 function progressTone(status: string): ProgressTone {
   if (status === "COMPLETED") return "success";
   if (status === "DRAFT") return "muted";
-  if (
-    status === "SENT" ||
-    status === "SUBMITTED" ||
-    status === "UNDER_REVIEW"
-  ) {
-    return "warning";
-  }
+  if (status === "SENT" || status === "UNDER_REVIEW") return "warning";
+  if (status === "SUBMITTED") return "info";
   return "accent";
 }
 

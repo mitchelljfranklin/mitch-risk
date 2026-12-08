@@ -219,7 +219,7 @@ export default async function AssessmentsPage({
             count: summary.underReview.flaggedCount,
           })}
           icon={<MessageSquare aria-hidden="true" className="size-4" />}
-          tone="accent"
+          tone="info"
         />
         <StatCard
           label={translations("cards.completed")}

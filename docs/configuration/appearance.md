@@ -64,7 +64,7 @@ The direction reverses by metric:
 
 > RAG colours are **only** for compliance and risk signals — they are not used for UI chrome like
 > buttons, links, or status indicators. Those use the brand primary/secondary colours or semantic
-> tokens (`--success`, `--warning`, `--destructive`). The fixed values are defined in
+> tokens (`--success`, `--warning`, `--info`, `--destructive`). The fixed values are defined in
 > `app/globals.css` for light and dark modes.
 
 ---

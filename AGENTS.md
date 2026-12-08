@@ -312,8 +312,9 @@ UI hiding is cosmetic; the server guard is the real control — **both are alway
 - **Internal pages share the layout composites.** Use `PageHeader` for the page's only `h1`,
   `SectionCard` for grouped content, `SettingsSection` for admin sections, and
   `FilterBar`/`FilterField` for list filters. Do not recreate bare `h1` + `CardHeader` shells.
-- **Status colours are semantic.** UI chrome uses `--success`/`--warning`/`--destructive`; never
-  reuse the fixed `--rag-*` palette (score/compliance/risk indicators only).
+- **Status colours are semantic.** UI chrome uses
+  `--success`/`--warning`/`--info`/`--destructive`; never reuse the fixed `--rag-*` palette
+  (score/compliance/risk indicators only).
 - **No copy-paste.** If markup or logic appears twice, extract a component/function; a reused
   Prisma query belongs in `lib/db/`.
 - **i18n is cookie-based** (`NEXT_LOCALE`): there are no `/[locale]/` URL segments and no
