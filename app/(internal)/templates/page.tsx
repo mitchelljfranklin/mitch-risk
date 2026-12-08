@@ -4,14 +4,9 @@ import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listTemplates } from "@/lib/db/templates";
@@ -23,11 +18,11 @@ export async function generateMetadata() {
   return { title: translations("title") };
 }
 
-const STATUS_VARIANT = {
-  DRAFT: "secondary",
-  PUBLISHED: "default",
-  ARCHIVED: "outline",
-} as const;
+const STATUS_CLASSES: Record<string, string> = {
+  DRAFT: "bg-muted text-muted-foreground",
+  PUBLISHED: "bg-success/10 text-success",
+  ARCHIVED: "bg-muted text-muted-foreground",
+};
 
 export default async function TemplatesPage() {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
@@ -48,11 +43,11 @@ export default async function TemplatesPage() {
         actions={
           canCreateTemplate ? (
             <>
-              <Button asChild>
-                <Link href="/templates/new">{translations("new")}</Link>
-              </Button>
               <Button asChild variant="outline">
                 <Link href="/templates/import">{translations("import")}</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/templates/new">{translations("new")}</Link>
               </Button>
             </>
           ) : null
@@ -69,29 +64,37 @@ export default async function TemplatesPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           {templates.map((template) => (
             <Link key={template.id} href={`/templates/${template.id}`}>
-              <Card className="hover:bg-accent/40 h-full transition-colors">
-                <CardHeader>
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle>{template.name}</CardTitle>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline">v{template.version}</Badge>
-                      <Badge variant={STATUS_VARIANT[template.status]}>
-                        {statusTranslations.has(template.status)
-                          ? statusTranslations(template.status)
-                          : template.status.toLowerCase()}
-                      </Badge>
-                    </div>
+              <SectionCard
+                className="hover:bg-accent/40 h-full transition-colors"
+                title={<span className="block truncate">{template.name}</span>}
+                description={
+                  template.description ? (
+                    <span className="line-clamp-2">{template.description}</span>
+                  ) : undefined
+                }
+                actions={
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">v{template.version}</Badge>
+                    <Badge
+                      variant="secondary"
+                      className={
+                        STATUS_CLASSES[template.status] ??
+                        "bg-muted text-muted-foreground"
+                      }
+                    >
+                      {statusTranslations.has(template.status)
+                        ? statusTranslations(template.status)
+                        : template.status.toLowerCase()}
+                    </Badge>
                   </div>
-                  {template.description ? (
-                    <CardDescription>{template.description}</CardDescription>
-                  ) : null}
-                  <p className="text-muted-foreground text-sm">
-                    {translations("sections", {
-                      count: template._count.sections,
-                    })}
-                  </p>
-                </CardHeader>
-              </Card>
+                }
+              >
+                <p className="text-muted-foreground text-sm">
+                  {translations("sections", {
+                    count: template._count.sections,
+                  })}
+                </p>
+              </SectionCard>
             </Link>
           ))}
         </div>
