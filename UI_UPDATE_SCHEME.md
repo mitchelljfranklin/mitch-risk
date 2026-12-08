@@ -95,7 +95,7 @@ invent changes just to produce a diff.
 
 ## 6. Vendors
 
-- [ ] **V1 Vendors list** — header actions (compare/export/import/bulk send/new), filters, view toggle, card view, table view, tier/score cells, pagination, empty/filtered-empty.
+- [x] **V1 Vendors list** — header actions (compare/export/import/bulk send/new), filters, view toggle, card view, table view, tier/score cells, pagination, empty/filtered-empty.
 - [ ] **V2 New vendor** — breadcrumbs, header, form, validation, cancel.
 - [ ] **V3 Import vendors** — file/CSV input, instructions, errors, success, import result.
 - [ ] **V4 Bulk send** — vendor/template/reviewer selection, filtering, results, email failure states.
@@ -195,14 +195,15 @@ invent changes just to produce a diff.
 | G11 Style guide | `3c36aa9` | Live guide + markdown reference added; later updated for the fixed RAG palette and badge/card tones. |
 | RAG palette | `e2b7c32`, `e650073` | Fixed four-colour semantics; removed RAG pickers; aligned status, tier, severity, charts, cards. |
 | C1 Dashboard | `29d5e53` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge in the highest-risk list with the shared `VendorTierBadge`. Targeted Playwright (dashboard stats/header/dark) and build passed. |
+| V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1 Dashboard.
+- Completed: global style guide and RAG/card palette; C1 Dashboard; V1 Vendors list.
 - In progress: none.
-- Next: V1 Vendors list → AS1 Assessments list → T1 Templates list → F1 Frameworks list → admin sections → public/auth pages.
+- Next: AS1 Assessments list → T1 Templates list → F1 Frameworks list → admin sections → public/auth pages.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
