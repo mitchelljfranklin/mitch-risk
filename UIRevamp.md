@@ -54,7 +54,7 @@ Success criteria:
 4. `npm run precheck` passes after every batch (or the equivalent LF/end-of-line-auto check locally on Windows).
 5. Existing Playwright specs still pass, with only the visual expectations noted in this document updated.
 6. The 12 locale catalogs stay key-identical; every new label is added to all of them or not added at all.
-7. The saved Primary colour drives primary buttons, input/control focus glows, the active sidebar icon tile, and the active sidebar row ring in both light and dark themes.
+7. The saved Primary colour drives primary buttons, input/control focus glows, the active sidebar icon tile, and the active sidebar row ring in both light and dark themes; dark mode keeps the hue and lightens it only for contrast.
 
 ---
 
@@ -225,12 +225,21 @@ The appearance setting **Primary colour** (`primaryHex`) is the single source of
 
 `ThemeTokens` already writes `--primary`, `--ring` and `--sidebar-primary` from `primaryHex`, but currently scopes the custom primary to light mode. Change it to apply the brand accent in both themes:
 
-- keep `foregroundFor(primaryHex)` for button/icon text contrast
-- if the chosen colour is too dark for dark mode, derive a lightened accent variant rather than leaving the icon/glow on the default indigo
-- do not silently leave the focus ring or sidebar icon on the default indigo when a custom primary is saved
-- the neutral sidebar row background stays `--sidebar-accent`; only the icon tile and active ring use the brand accent
+- light theme: use `primaryHex` exactly.
+- dark theme: use `primaryHex` exactly when `relativeLuminance(primaryHex) >= 0.14` (about 3:1 against the dark `--card` surface, and higher against `--background`).
+- below that threshold, lighten the **same hue** in OKLCH just until luminance reaches `0.14`. Do not desaturate to grey, do not switch hue, and do not fall back to indigo.
+- write the chosen value to `--primary`, `--ring`, `--sidebar-primary` and `--sidebar-primary-foreground`; run `foregroundFor()` on the chosen value for button/icon text.
+- emit separate `:root:not(.dark)` and `.dark` blocks so each theme gets its own value.
+- the neutral sidebar row background stays `--sidebar-accent`; only the icon tile and active ring use the brand accent.
 
-Verification: set a distinctive primary (for example `#e11d48`), then confirm in both light and dark mode that the Save button, input focus glow, active sidebar icon tile, and active sidebar row ring all use that colour.
+Add a pure `accentForDarkBackground(hex)` helper in `lib/theme-tokens.tsx` for the derivation and extend `lib/theme-tokens.test.ts`:
+
+- an accent already at or above `0.14` is returned unchanged.
+- `#1e3a8a` (dark blue) returns a lighter shade of the same hue with luminance `>= 0.14`.
+- the derived value is neither grey nor the default indigo.
+- `foregroundFor(derived)` returns readable button text.
+
+Verification: set a distinctive primary (for example `#e11d48`), then confirm in both light and dark mode that the Save button, input focus glow, active sidebar icon tile, and active sidebar row ring all use that colour. Repeat with a dark primary (for example `#1e3a8a`) and confirm dark mode uses a legible lightened version of the same blue, not indigo.
 
 No new surface tokens are needed. Use existing utilities:
 
@@ -601,11 +610,12 @@ Steps:
 1. Apply the colour token tables from section 4.1 to `:root` and `.dark`.
 2. Add `--font-subtext: var(--font-geist);`, `--tracking-label: 0.07em;` and `--radius-header: 1.125rem;` to `@theme inline`.
 3. Add Poppins in `app/layout.tsx` as described; rename the Geist variable; add the classes to `<html>`.
-4. Update `lib/theme-tokens.tsx` so `primaryHex` drives `--primary`, `--primary-foreground`, `--ring` and `--sidebar-primary` in both themes. Keep a contrast-safe foreground, and derive a dark-visible accent if the chosen colour is too dark.
+4. Update `lib/theme-tokens.tsx` so `primaryHex` drives `--primary`, `--primary-foreground`, `--ring` and `--sidebar-primary` in both themes. Keep the exact hex in light mode; in dark mode, lighten the same hue only as far as needed to reach `relativeLuminance >= 0.14`, then derive the foreground with `foregroundFor()` on the chosen value.
 5. Apply the sidebar changes in section 4.4.
 6. Inspect the app with:
    - blank `primaryHex` (default indigo)
-   - a custom primary (e.g. `#e11d48`) to confirm buttons, input focus glow and active sidebar icon/ring all use it in light and dark
+   - a bright custom primary (e.g. `#e11d48`) to confirm buttons, input focus glow and active sidebar icon/ring all use it in light and dark
+   - a dark custom primary (e.g. `#1e3a8a`) to confirm dark mode shows a legible lightened version of the same blue, not indigo
    - radius 10 and 14 to confirm the existing slider still works
    - light, dark, collapsed sidebar, RTL (Arabic)
 
@@ -955,6 +965,7 @@ Fixed defaults:
 - Keep the current font-size scale and do not introduce tiny labels.
 - Keep the current 10px radius default and all existing values. No migration. Admins can choose 12px in Appearance for the fuller mockup look.
 - Keep the current 24px card padding; density comes from chrome, not reduced spacing or type.
+- The saved Primary colour drives buttons, focus glows and the sidebar accent in both themes. Dark mode keeps the same hue and lightens it only as far as needed to reach 3:1 against the dark background.
 
 Remaining decisions:
 
