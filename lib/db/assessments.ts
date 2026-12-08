@@ -8,7 +8,12 @@ import bcrypt from "bcryptjs";
 
 import { getTemplateForBuilder } from "@/lib/db/templates";
 import { copyJson } from "@/lib/json";
-import { findMissingRequiredQuestions, type PortalAnswers } from "@/lib/portal";
+import {
+  findMissingRequiredQuestions,
+  hasAnswer,
+  isQuestionVisible,
+  type PortalAnswers,
+} from "@/lib/portal";
 import { refreshVendorScore, scoreAssessment } from "@/lib/db/scoring";
 import { remapConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
@@ -74,6 +79,7 @@ export type AssessmentFilters = {
   query?: string;
   status?: string;
   vendorId?: string;
+  reviewerId?: string;
   fromDate?: string;
   toDate?: string;
   overdue?: boolean;
@@ -99,9 +105,20 @@ function buildAssessmentWhere(
     where.vendorId = filters.vendorId;
   }
 
+  if (filters?.reviewerId) {
+    where.reviewerId = filters.reviewerId;
+  }
+
   if (filters?.overdue) {
-    where.status = { in: OVERDUE_STATUSES };
     where.dueDate = { lt: new Date() };
+    if (filters?.status) {
+      where.status =
+        filters.status === "SENT" || filters.status === "IN_PROGRESS"
+          ? filters.status
+          : { in: [] };
+    } else {
+      where.status = { in: OVERDUE_STATUSES };
+    }
   } else if (filters?.status) {
     where.status = filters.status as AssessmentStatus;
   }
@@ -162,6 +179,156 @@ export function listAssessmentsForExport(filters?: AssessmentFilters) {
     take: 100_000,
     include: ASSESSMENT_LIST_INCLUDE,
   });
+}
+
+export type AssessmentSummary = {
+  inProgress: { count: number; vendorCount: number };
+  awaitingVendor: { count: number; oldestSentAt: Date | null };
+  underReview: { count: number; flaggedCount: number };
+  completed: { count: number };
+};
+
+export async function getAssessmentSummary(options?: {
+  reviewerId?: string;
+}): Promise<AssessmentSummary> {
+  const baseWhere: Prisma.AssessmentWhereInput = options?.reviewerId
+    ? { reviewerId: options.reviewerId }
+    : {};
+  const now = new Date();
+  const twelveMonthsAgo = new Date(now);
+  twelveMonthsAgo.setFullYear(twelveMonthsAgo.getFullYear() - 1);
+
+  const [
+    inProgressCount,
+    inProgressVendorGroups,
+    awaitingVendorCount,
+    oldestAwaiting,
+    underReviewCount,
+    flaggedCount,
+    completedCount,
+  ] = await Promise.all([
+    prisma.assessment.count({
+      where: { ...baseWhere, status: "IN_PROGRESS" },
+    }),
+    prisma.assessment.groupBy({
+      by: ["vendorId"],
+      where: { ...baseWhere, status: "IN_PROGRESS" },
+    }),
+    prisma.assessment.count({
+      where: { ...baseWhere, status: "SENT" },
+    }),
+    prisma.assessment.findFirst({
+      where: { ...baseWhere, status: "SENT" },
+      orderBy: [{ sentAt: "asc" }, { createdAt: "asc" }],
+      select: { sentAt: true, createdAt: true },
+    }),
+    prisma.assessment.count({
+      where: {
+        ...baseWhere,
+        status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+      },
+    }),
+    prisma.assessment.count({
+      where: {
+        ...baseWhere,
+        status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+        responses: {
+          some: { review: { decision: "CLARIFICATION_REQUESTED" } },
+        },
+      },
+    }),
+    prisma.assessment.count({
+      where: {
+        ...baseWhere,
+        status: "COMPLETED",
+        completedAt: { gte: twelveMonthsAgo },
+      },
+    }),
+  ]);
+
+  return {
+    inProgress: {
+      count: inProgressCount,
+      vendorCount: inProgressVendorGroups.length,
+    },
+    awaitingVendor: {
+      count: awaitingVendorCount,
+      oldestSentAt: oldestAwaiting?.sentAt ?? oldestAwaiting?.createdAt ?? null,
+    },
+    underReview: {
+      count: underReviewCount,
+      flaggedCount,
+    },
+    completed: { count: completedCount },
+  };
+}
+
+export type AssessmentProgress = {
+  answered: number;
+  total: number;
+  percent: number;
+};
+
+export async function getAssessmentProgressByIds(
+  assessmentIds: string[],
+): Promise<Map<string, AssessmentProgress>> {
+  const progressByAssessment = new Map<string, AssessmentProgress>();
+  if (assessmentIds.length === 0) {
+    return progressByAssessment;
+  }
+
+  const [questions, responses] = await Promise.all([
+    prisma.assessmentQuestion.findMany({
+      where: { assessmentId: { in: assessmentIds } },
+      select: { id: true, assessmentId: true, conditionalLogic: true },
+    }),
+    prisma.response.findMany({
+      where: { assessmentId: { in: assessmentIds } },
+      select: {
+        assessmentId: true,
+        assessmentQuestionId: true,
+        value: true,
+        isNotApplicable: true,
+      },
+    }),
+  ]);
+
+  const questionsByAssessment = new Map<string, typeof questions>();
+  for (const question of questions) {
+    const assessmentQuestions =
+      questionsByAssessment.get(question.assessmentId) ?? [];
+    assessmentQuestions.push(question);
+    questionsByAssessment.set(question.assessmentId, assessmentQuestions);
+  }
+
+  const answersByAssessment = new Map<string, PortalAnswers>();
+  for (const response of responses) {
+    const answers = answersByAssessment.get(response.assessmentId) ?? {};
+    answers[response.assessmentQuestionId] = {
+      value: toAnswerValue(response.value),
+      isNotApplicable: response.isNotApplicable,
+    };
+    answersByAssessment.set(response.assessmentId, answers);
+  }
+
+  for (const assessmentId of assessmentIds) {
+    const assessmentQuestions = questionsByAssessment.get(assessmentId) ?? [];
+    const answers = answersByAssessment.get(assessmentId) ?? {};
+    const visibleQuestions = assessmentQuestions.filter((question) =>
+      isQuestionVisible(question.conditionalLogic, answers),
+    );
+    const answered = visibleQuestions.filter((question) =>
+      hasAnswer(answers[question.id]),
+    ).length;
+    const total = visibleQuestions.length;
+    progressByAssessment.set(assessmentId, {
+      answered,
+      total,
+      percent: total === 0 ? 0 : Math.round((answered / total) * 100),
+    });
+  }
+
+  return progressByAssessment;
 }
 
 export function getAssessment(id: string) {

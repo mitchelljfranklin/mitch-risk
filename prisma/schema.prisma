@@ -315,6 +315,7 @@ model Assessment {
   portalRecipients   String[]
   sentAt             DateTime?
   submittedAt        DateTime?
+  completedAt        DateTime?
   recurrence         Recurrence           @default(NONE)
   nextRunAt          DateTime?
   score              Float?
@@ -332,6 +333,8 @@ model Assessment {
   @@index([status])
   @@index([dueDate])
   @@index([status, dueDate])
+  @@index([reviewerId])
+  @@index([status, completedAt])
   @@map("assessments")
 }
 

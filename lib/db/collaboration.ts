@@ -76,6 +76,7 @@ export async function sendBackToVendor(
     data: {
       status: "IN_PROGRESS",
       tokenExpiresAt: expiryFromNow(tokenDays),
+      completedAt: null,
     },
   });
   return updated.count > 0;
@@ -84,7 +85,7 @@ export async function sendBackToVendor(
 export function reopenReview(assessmentId: string) {
   return prisma.assessment.update({
     where: { id: assessmentId },
-    data: { status: "UNDER_REVIEW" },
+    data: { status: "UNDER_REVIEW", completedAt: null },
   });
 }
 
@@ -106,7 +107,7 @@ export async function finalizeAssessment(
 
   const result = await prisma.assessment.updateMany({
     where: { id: assessmentId, status: { in: ["SUBMITTED", "UNDER_REVIEW"] } },
-    data: { status: "COMPLETED" },
+    data: { status: "COMPLETED", completedAt: new Date() },
   });
 
   return { ok: result.count > 0, missing: 0 };

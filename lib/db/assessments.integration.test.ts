@@ -5,8 +5,11 @@ import {
   deleteAssessment,
   getAssessmentByToken,
   getAssessmentForToken,
+  getAssessmentProgressByIds,
+  getAssessmentSummary,
   isTokenExpired,
   listAssessments,
+  listAssessmentsForExport,
   revokeAssessmentToken,
   saveResponses,
   sendAssessment,
@@ -18,7 +21,15 @@ import {
   createTemplate,
   publishTemplate,
 } from "@/lib/db/templates";
+import {
+  finalizeAssessment,
+  reopenReview,
+  sendBackToVendor,
+} from "@/lib/db/collaboration";
+import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
+import { createUser } from "@/lib/db/users";
 import { createVendor } from "@/lib/db/vendors";
+import { SYSTEM_ROLE_NAMES } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
 
@@ -540,5 +551,375 @@ describe("assessment freeze determinism (integration)", () => {
     ).rules[0];
     expect(rule.questionId).toBe(frozenGate.id);
     expect(rule.questionId).not.toBe(gate.id);
+  });
+});
+
+describe("assessment tracking queries (integration)", () => {
+  const TRACKING_VENDOR_NAME = "P3 Tracking Vendor";
+  const TRACKING_TEMPLATE_NAME = "P3 Tracking Template";
+  const TRACKING_REVIEWER_EMAIL = "p3-tracking-reviewer@example.test";
+
+  let reviewerUserId = "";
+  let templateId = "";
+  let vendorId = "";
+
+  async function cleanupTracking() {
+    await prisma.vendor.deleteMany({
+      where: { name: TRACKING_VENDOR_NAME },
+    });
+    await prisma.template.deleteMany({
+      where: { name: TRACKING_TEMPLATE_NAME },
+    });
+    await prisma.user.deleteMany({
+      where: { email: TRACKING_REVIEWER_EMAIL },
+    });
+  }
+
+  beforeAll(async () => {
+    await cleanupTracking();
+    await ensureSystemRoles();
+    const reviewerRole = await getRoleByName(SYSTEM_ROLE_NAMES.REVIEWER);
+    if (!reviewerRole) {
+      throw new Error("reviewer role not found");
+    }
+    const reviewer = await createUser({
+      name: "P3 Tracking Reviewer",
+      email: TRACKING_REVIEWER_EMAIL,
+      password: "tracking-reviewer-password",
+      roleId: reviewerRole.id,
+    });
+    reviewerUserId = reviewer.id;
+
+    const template = await createTemplate({
+      name: TRACKING_TEMPLATE_NAME,
+      description: "",
+    });
+    const section = await addSection(template.id, "Tracking");
+    const gate = await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Gate?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+      }),
+    );
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Gated detail?",
+        type: "FREE_TEXT",
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: gate.id, operator: "equals", value: "YES" }],
+        },
+      }),
+    );
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Other?", type: "FREE_TEXT" }),
+    );
+    await publishTemplate(template.id);
+    templateId = template.id;
+
+    const vendor = await createVendor({
+      name: TRACKING_VENDOR_NAME,
+      contactName: "",
+      contactEmail: "tracking@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    vendorId = vendor.id;
+  });
+
+  afterAll(async () => {
+    await cleanupTracking();
+  });
+
+  it("summarizes workflow counts, oldest sent, flags and completed window", async () => {
+    const before = await getAssessmentSummary();
+    const base = { templateId, dueDate: "", reviewerId: reviewerUserId };
+
+    const inProgress = await createAssessment(vendorId, {
+      ...base,
+      title: "Tracking in progress",
+    });
+    await prisma.assessment.update({
+      where: { id: inProgress.id },
+      data: { status: "IN_PROGRESS" },
+    });
+
+    const awaiting = await createAssessment(vendorId, {
+      ...base,
+      title: "Tracking awaiting",
+      dueDate: "2020-01-01",
+    });
+    const sixDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+    await prisma.assessment.update({
+      where: { id: awaiting.id },
+      data: { status: "SENT", sentAt: sixDaysAgo },
+    });
+
+    const submitted = await createAssessment(vendorId, {
+      ...base,
+      title: "Tracking submitted",
+    });
+    await sendAssessment(submitted.id);
+    const submittedQuestion = await prisma.assessmentQuestion.findFirst({
+      where: { assessmentId: submitted.id },
+      select: { id: true },
+    });
+    if (!submittedQuestion) {
+      throw new Error("submitted question missing");
+    }
+    const response = await prisma.response.create({
+      data: {
+        assessmentId: submitted.id,
+        assessmentQuestionId: submittedQuestion.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    });
+    await prisma.answerReview.create({
+      data: {
+        responseId: response.id,
+        reviewerId: reviewerUserId,
+        decision: "CLARIFICATION_REQUESTED",
+      },
+    });
+    await prisma.assessment.update({
+      where: { id: submitted.id },
+      data: { status: "SUBMITTED" },
+    });
+
+    const underReview = await createAssessment(vendorId, {
+      ...base,
+      title: "Tracking under review",
+    });
+    await prisma.assessment.update({
+      where: { id: underReview.id },
+      data: { status: "UNDER_REVIEW" },
+    });
+
+    const completedRecent = await createAssessment(vendorId, {
+      ...base,
+      title: "Tracking completed recent",
+    });
+    await prisma.assessment.update({
+      where: { id: completedRecent.id },
+      data: { status: "COMPLETED", completedAt: new Date() },
+    });
+
+    const completedOld = await createAssessment(vendorId, {
+      ...base,
+      title: "Tracking completed old",
+    });
+    const twoYearsAgo = new Date();
+    twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
+    await prisma.assessment.update({
+      where: { id: completedOld.id },
+      data: { status: "COMPLETED", completedAt: twoYearsAgo },
+    });
+
+    const unassigned = await createAssessment(vendorId, {
+      ...base,
+      reviewerId: "",
+      title: "Tracking unassigned",
+    });
+    await prisma.assessment.update({
+      where: { id: unassigned.id },
+      data: { status: "IN_PROGRESS" },
+    });
+
+    const globalSummary = await getAssessmentSummary();
+    expect(globalSummary.inProgress.count - before.inProgress.count).toBe(2);
+    expect(
+      globalSummary.inProgress.vendorCount - before.inProgress.vendorCount,
+    ).toBe(1);
+    expect(
+      globalSummary.awaitingVendor.count - before.awaitingVendor.count,
+    ).toBe(1);
+    expect(globalSummary.underReview.count - before.underReview.count).toBe(2);
+    expect(
+      globalSummary.underReview.flaggedCount - before.underReview.flaggedCount,
+    ).toBe(1);
+    expect(globalSummary.completed.count - before.completed.count).toBe(1);
+
+    const mine = await getAssessmentSummary({ reviewerId: reviewerUserId });
+    expect(mine.inProgress.count).toBe(1);
+    expect(mine.inProgress.vendorCount).toBe(1);
+    expect(mine.awaitingVendor.count).toBe(1);
+    expect(mine.awaitingVendor.oldestSentAt?.toISOString()).toBe(
+      sixDaysAgo.toISOString(),
+    );
+    expect(mine.underReview.count).toBe(2);
+    expect(mine.underReview.flaggedCount).toBe(1);
+    expect(mine.completed.count).toBe(1);
+  });
+
+  it("computes visible-question progress and ignores empty answers", async () => {
+    const assessment = await createAssessment(vendorId, {
+      title: "Tracking progress",
+      templateId,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const snapshot = await prisma.assessmentQuestion.findMany({
+      where: { assessmentId: assessment.id },
+      select: { id: true, text: true },
+    });
+    const gate = snapshot.find((question) => question.text === "Gate?");
+    const gated = snapshot.find(
+      (question) => question.text === "Gated detail?",
+    );
+    const other = snapshot.find((question) => question.text === "Other?");
+    if (!gate || !gated || !other) {
+      throw new Error("progress questions missing");
+    }
+
+    const initial = await getAssessmentProgressByIds([assessment.id]);
+    expect(initial.get(assessment.id)).toEqual({
+      answered: 0,
+      total: 2,
+      percent: 0,
+    });
+
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: gate.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ]);
+    const gateAnswered = await getAssessmentProgressByIds([assessment.id]);
+    expect(gateAnswered.get(assessment.id)).toEqual({
+      answered: 1,
+      total: 3,
+      percent: 33,
+    });
+
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: gate.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: gated.id,
+        value: "",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: other.id,
+        value: "   ",
+        isNotApplicable: false,
+      },
+    ]);
+    const empty = await getAssessmentProgressByIds([assessment.id]);
+    expect(empty.get(assessment.id)).toEqual({
+      answered: 1,
+      total: 3,
+      percent: 33,
+    });
+
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: gate.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: gated.id,
+        value: "Detail",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: other.id,
+        value: null,
+        isNotApplicable: true,
+      },
+    ]);
+    const complete = await getAssessmentProgressByIds([assessment.id]);
+    expect(complete.get(assessment.id)).toEqual({
+      answered: 3,
+      total: 3,
+      percent: 100,
+    });
+  });
+
+  it("tracks completedAt when finalising and clears it when reopening", async () => {
+    const assessment = await createAssessment(vendorId, {
+      title: "Tracking finalize",
+      templateId,
+      dueDate: "",
+      reviewerId: reviewerUserId,
+    });
+    await prisma.assessment.update({
+      where: { id: assessment.id },
+      data: { status: "UNDER_REVIEW" },
+    });
+
+    const finalized = await finalizeAssessment(assessment.id);
+    expect(finalized.ok).toBe(true);
+    const completed = await prisma.assessment.findUnique({
+      where: { id: assessment.id },
+      select: { status: true, completedAt: true },
+    });
+    expect(completed?.status).toBe("COMPLETED");
+    expect(completed?.completedAt).toBeInstanceOf(Date);
+
+    await reopenReview(assessment.id);
+    const reopened = await prisma.assessment.findUnique({
+      where: { id: assessment.id },
+      select: { status: true, completedAt: true },
+    });
+    expect(reopened?.status).toBe("UNDER_REVIEW");
+    expect(reopened?.completedAt).toBeNull();
+
+    await prisma.assessment.update({
+      where: { id: assessment.id },
+      data: { status: "SUBMITTED" },
+    });
+    const sentBack = await sendBackToVendor(assessment.id);
+    expect(sentBack).toBe(true);
+    const returned = await prisma.assessment.findUnique({
+      where: { id: assessment.id },
+      select: { status: true, completedAt: true },
+    });
+    expect(returned?.status).toBe("IN_PROGRESS");
+    expect(returned?.completedAt).toBeNull();
+  });
+
+  it("applies reviewer and overdue filters to export queries", async () => {
+    const mine = await listAssessmentsForExport({
+      query: "Tracking",
+      reviewerId: reviewerUserId,
+    });
+    expect(mine.length).toBeGreaterThan(0);
+    expect(
+      mine.every((assessment) => assessment.reviewerId === reviewerUserId),
+    ).toBe(true);
+
+    const allTracking = await listAssessmentsForExport({ query: "Tracking" });
+    expect(
+      allTracking.some((assessment) => assessment.reviewerId === null),
+    ).toBe(true);
+
+    const overdueSent = await listAssessmentsForExport({
+      query: "Tracking awaiting",
+      overdue: true,
+      status: "SENT",
+    });
+    expect(overdueSent.map((assessment) => assessment.title)).toEqual([
+      "Tracking awaiting",
+    ]);
+
+    const overdueCompleted = await listAssessmentsForExport({
+      query: "Tracking awaiting",
+      overdue: true,
+      status: "COMPLETED",
+    });
+    expect(overdueCompleted).toHaveLength(0);
   });
 });
