@@ -15,6 +15,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { FilterField } from "@/components/filter-field";
 import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
+import { SectionCard } from "@/components/section-card";
 import { StatCard } from "@/components/stat-card";
 import { BulkFindingsWrapper } from "@/components/bulk-findings-wrapper";
 import { requirePermission } from "@/lib/auth";
@@ -169,7 +170,7 @@ export default async function RiskRegisterPage({
           label={translations("stats.riskAccepted")}
           value={summary.riskAccepted}
           icon={<ShieldCheck className="size-4" />}
-          tone="accent"
+          tone="neutral"
         />
       </div>
 
@@ -309,6 +310,7 @@ export default async function RiskRegisterPage({
               pageSize={pageSize}
               totalCount={totalCount}
               itemLabel={translations("items")}
+              showRange
             />
           </>
         )
@@ -320,15 +322,12 @@ export default async function RiskRegisterPage({
             {translations("responsibility.noMatch")}
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">
-              {translations("responsibility.title")}
-            </h2>
-            <div className="flex flex-col divide-y rounded-lg border">
+          <SectionCard title={translations("responsibility.title")} flush>
+            <div className="flex flex-col divide-y">
               {responsibilityActions.map((action) => (
                 <div
                   key={action.id}
-                  className="flex items-center justify-between gap-3 p-3"
+                  className="flex items-center justify-between gap-3 p-4"
                 >
                   <div className="flex min-w-0 flex-col">
                     <div className="flex items-center gap-1.5">
@@ -368,7 +367,7 @@ export default async function RiskRegisterPage({
                 </div>
               ))}
             </div>
-          </div>
+          </SectionCard>
         )
       ) : null}
     </div>

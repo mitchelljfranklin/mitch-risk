@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
@@ -133,11 +133,10 @@ export function BulkFindingsWrapper({
       ) : null}
 
       {findings.map((finding) => (
-        <Card
+        <SectionCard
           key={finding.id}
           className={SEVERITY_ACCENT[finding.severity] ?? ""}
-        >
-          <CardHeader>
+          header={
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-start gap-2">
                 {canReview ? (
@@ -148,7 +147,7 @@ export function BulkFindingsWrapper({
                   />
                 ) : null}
                 <div className="flex min-w-0 flex-col gap-1">
-                  <CardTitle className="text-base">{finding.title}</CardTitle>
+                  <h3 className="text-base font-semibold">{finding.title}</h3>
                   <p className="text-muted-foreground text-xs">
                     {finding.vendorName} · {finding.assessmentTitle} ·{" "}
                     {dateFormatter.dateTime(finding.createdAt, {
@@ -172,8 +171,9 @@ export function BulkFindingsWrapper({
                 </Badge>
               </div>
             </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
+          }
+        >
+          <div className="flex flex-col gap-2">
             <p className="text-muted-foreground text-sm">
               {finding.description === AUTOMATED_FINDING_DESCRIPTION
                 ? translations("automatedDescription")
@@ -195,8 +195,8 @@ export function BulkFindingsWrapper({
                 currentNote={finding.resolutionNote ?? ""}
               />
             ) : null}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ))}
     </div>
   );
