@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ClipboardPenLine } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
-import { Badge } from "@/components/ui/badge";
+import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -22,7 +22,6 @@ export async function generateMetadata() {
 export default async function SelfAssessmentPage() {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
   const translations = await getTranslations("SelfAssessment");
-  const commonTranslations = await getTranslations("Common");
   const dateFormatter = await getFormatter();
 
   const vendor = await findOrCreateInternalVendor(user.id, "My Organization");
@@ -80,15 +79,7 @@ export default async function SelfAssessmentPage() {
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <Badge variant="outline" className="text-xs">
-                  {commonTranslations.has(
-                    `assessmentStatuses.${assessment.status}`,
-                  )
-                    ? commonTranslations(
-                        `assessmentStatuses.${assessment.status}`,
-                      )
-                    : assessment.status}
-                </Badge>
+                <AssessmentStatusBadge status={assessment.status} />
                 {assessment.score !== null ? (
                   <ScoreBadge score={assessment.score} size="sm" />
                 ) : null}
