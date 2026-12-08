@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Target } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getScoringSettings } from "@/lib/settings";
@@ -25,31 +21,25 @@ export default async function AdminScoringPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Target}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ScoringForm
-            riskWeightCritical={scoring?.riskWeights.CRITICAL ?? 10}
-            riskWeightHigh={scoring?.riskWeights.HIGH ?? 6}
-            riskWeightMedium={scoring?.riskWeights.MEDIUM ?? 3}
-            riskWeightLow={scoring?.riskWeights.LOW ?? 1}
-            ragAmber={scoring?.ragThresholds.amber ?? 0.6}
-            ragGreen={scoring?.ragThresholds.green ?? 0.85}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Target}
+        description={translations("cardDescription")}
+      >
+        <ScoringForm
+          riskWeightCritical={scoring?.riskWeights.CRITICAL ?? 10}
+          riskWeightHigh={scoring?.riskWeights.HIGH ?? 6}
+          riskWeightMedium={scoring?.riskWeights.MEDIUM ?? 3}
+          riskWeightLow={scoring?.riskWeights.LOW ?? 1}
+          ragAmber={scoring?.ragThresholds.amber ?? 0.6}
+          ragGreen={scoring?.ragThresholds.green ?? 0.85}
+        />
+      </SettingsSection>
     </div>
   );
 }

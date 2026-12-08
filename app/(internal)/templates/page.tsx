@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClipboardList } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listTemplates } from "@/lib/db/templates";
@@ -39,26 +41,23 @@ export default async function TemplatesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
-        {canCreateTemplate ? (
-          <>
-            <Button asChild>
-              <Link href="/templates/new">{translations("new")}</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/templates/import">{translations("import")}</Link>
-            </Button>
-          </>
-        ) : null}
-      </div>
+      <PageHeader
+        icon={ClipboardList}
+        title={translations("title")}
+        description={translations("subtitle")}
+        actions={
+          canCreateTemplate ? (
+            <>
+              <Button asChild>
+                <Link href="/templates/new">{translations("new")}</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/templates/import">{translations("import")}</Link>
+              </Button>
+            </>
+          ) : null
+        }
+      />
 
       {templates.length === 0 ? (
         <EmptyState

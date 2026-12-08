@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { cache } from "react";
+import { BookOpen } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
@@ -87,26 +89,27 @@ export default async function ControlDetailPage({
           { label: control.title },
         ]}
       />
-      <div>
-        <div className="mt-2 flex items-center gap-3">
-          <Badge variant="outline" className="font-mono">
-            {control.code}
-          </Badge>
-          <h1 className="text-2xl font-semibold tracking-tight">
+      <PageHeader
+        icon={BookOpen}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            <Badge variant="outline" className="font-mono">
+              {control.code}
+            </Badge>
             {control.title}
-          </h1>
-        </div>
-        <p className="text-muted-foreground mt-1 text-sm">{control.domain}</p>
-        {canEdit ? (
-          <div className="mt-2">
+          </span>
+        }
+        description={control.domain}
+        actions={
+          canEdit ? (
             <SharedResponsibilityToggle
               controlId={control.id}
               frameworkId={frameworkId}
               defaultValue={control.isSharedResponsibility}
             />
-          </div>
-        ) : null}
-      </div>
+          ) : null
+        }
+      />
 
       <Card>
         <CardHeader>

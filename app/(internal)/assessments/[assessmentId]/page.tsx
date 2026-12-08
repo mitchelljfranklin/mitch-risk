@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { ClipboardCheck } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { CopyLink } from "@/components/copy-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ActionGroup } from "@/components/action-group";
@@ -262,16 +264,47 @@ export default async function AssessmentDetailPage({
               ]
         }
       />
-      <div>
-        <div className="mt-2 flex flex-col gap-2">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+      <PageHeader
+        icon={ClipboardCheck}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
             {assessment.title}
             <Badge variant="secondary">
               {commonTranslations.has(`assessmentStatuses.${assessment.status}`)
                 ? commonTranslations(`assessmentStatuses.${assessment.status}`)
                 : assessment.status}
             </Badge>
-          </h1>
+          </span>
+        }
+        description={
+          <>
+            <Link
+              href={`/vendors/${assessment.vendorId}`}
+              className="hover:underline"
+            >
+              {assessment.vendor.name}
+            </Link>
+            {assessment.template
+              ? ` · ${assessment.template.name} v${assessment.template.version}`
+              : ""}
+            {assessment.dueDate
+              ? translations("meta.due", {
+                  date: dateFormatter.dateTime(assessment.dueDate, {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  }),
+                })
+              : ""}
+            {assessment.reviewer
+              ? translations("meta.reviewer", {
+                  name: assessment.reviewer.name,
+                })
+              : ""}
+          </>
+        }
+        actions={
           <ActionGroup>
             {isReviewable && canReview ? (
               <>
@@ -335,34 +368,8 @@ export default async function AssessmentDetailPage({
               </form>
             ) : null}
           </ActionGroup>
-        </div>
-        <p className="text-muted-foreground mt-1 text-sm">
-          <Link
-            href={`/vendors/${assessment.vendorId}`}
-            className="hover:underline"
-          >
-            {assessment.vendor.name}
-          </Link>
-          {assessment.template
-            ? ` · ${assessment.template.name} v${assessment.template.version}`
-            : ""}
-          {assessment.dueDate
-            ? translations("meta.due", {
-                date: dateFormatter.dateTime(assessment.dueDate, {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                  timeZone: "UTC",
-                }),
-              })
-            : ""}
-          {assessment.reviewer
-            ? translations("meta.reviewer", {
-                name: assessment.reviewer.name,
-              })
-            : ""}
-        </p>
-      </div>
+        }
+      />
 
       {isDraft && canCreate ? (
         <Card>

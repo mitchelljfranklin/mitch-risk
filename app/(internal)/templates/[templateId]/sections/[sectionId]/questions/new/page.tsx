@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { ClipboardList } from "lucide-react";
 import { QuestionForm } from "@/components/question-form";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listControlOptions } from "@/lib/db/frameworks";
@@ -52,9 +54,7 @@ export default async function NewQuestionPage({
           { label: translations("addBreadcrumb") },
         ]}
       />
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {translations("addTitle")}
-      </h1>
+      <PageHeader icon={ClipboardList} title={translations("addTitle")} />
       <QuestionForm
         templateId={templateId}
         sectionId={sectionId}

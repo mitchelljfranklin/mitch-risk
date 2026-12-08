@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Inbox, Mail } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getEmailLogRetention } from "@/lib/settings";
@@ -69,47 +65,37 @@ export default async function AdminEmailTrackingPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Inbox}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("retentionTitle")}</CardTitle>
-          <CardDescription>
-            {translations("retentionDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RetentionForm
-            action={saveEmailLogRetentionSettings}
-            fieldName="emailLogRetention"
-            label={translations("retentionLabel")}
-            help={translations("retentionHelp")}
-            value={emailLogRetention}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Inbox}
+        title={translations("retentionTitle")}
+        description={translations("retentionDescription")}
+      >
+        <RetentionForm
+          action={saveEmailLogRetentionSettings}
+          fieldName="emailLogRetention"
+          label={translations("retentionLabel")}
+          help={translations("retentionHelp")}
+          value={emailLogRetention}
+        />
+      </SettingsSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <EmailTrackingForm
-            result={emailLogs}
-            statuses={emailLogStatuses}
-            types={emailLogTypes}
-            filterQuery={emailFilterQuery}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Mail}
+        description={translations("cardDescription")}
+      >
+        <EmailTrackingForm
+          result={emailLogs}
+          statuses={emailLogStatuses}
+          types={emailLogTypes}
+          filterQuery={emailFilterQuery}
+        />
+      </SettingsSection>
     </div>
   );
 }

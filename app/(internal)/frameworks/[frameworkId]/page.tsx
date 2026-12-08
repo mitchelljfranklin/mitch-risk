@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { Library } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { SearchInput } from "@/components/search-input";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -71,13 +73,16 @@ export default async function FrameworkDetailPage({
           { label: framework.name },
         ]}
       />
-      <div>
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">
+      <PageHeader
+        icon={Library}
+        title={
+          <>
             {framework.name}{" "}
             <span className="text-muted-foreground">{framework.version}</span>
-          </h1>
-          {canDelete ? (
+          </>
+        }
+        actions={
+          canDelete ? (
             <form
               id={`delete-framework-${frameworkId}`}
               action={deleteFrameworkAction}
@@ -99,9 +104,9 @@ export default async function FrameworkDetailPage({
                 </Button>
               </ConfirmDialog>
             </form>
-          ) : null}
-        </div>
-      </div>
+          ) : null
+        }
+      />
 
       <div className="bg-background sticky top-14 z-10 pb-2">
         <SearchInput placeholder={translations("searchPlaceholder")} />

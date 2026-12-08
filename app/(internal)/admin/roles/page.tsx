@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listRoles } from "@/lib/db/roles";
@@ -39,31 +35,25 @@ export default async function AdminRolesPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={ShieldCheck}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
       {sp.roleError ? (
         <FlashToast variant="error" message={sp.roleError} />
       ) : null}
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RolesManager
-            roles={roleViews}
-            actorPermissions={user.permissions}
-            actorRoleId={user.roleId}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={ShieldCheck}
+        description={translations("cardDescription")}
+      >
+        <RolesManager
+          roles={roleViews}
+          actorPermissions={user.permissions}
+          actorRoleId={user.roleId}
+        />
+      </SettingsSection>
     </div>
   );
 }

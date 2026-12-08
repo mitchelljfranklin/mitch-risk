@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table";
 import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
 import { DataTableColumnHeader } from "@/components/data-table-column-header";
+import { DataTableShell } from "@/components/data-table-shell";
 import { Pagination } from "@/components/pagination";
 import { ScoreBadge } from "@/components/score-badge";
 import { type AssessmentSort } from "@/lib/db/assessments";
@@ -242,67 +243,68 @@ export function AssessmentsTable({
   });
 
   return (
-    <div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
+    <DataTableShell
+      footer={
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          itemLabel={translations("items")}
+        />
+      }
+    >
+      <Table>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead key={header.id}>
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.map((row) => {
+            const assessment = row.original;
+            const overdue = isAssessmentOverdue(
+              assessment.dueDate,
+              assessment.status,
+            );
+            const accentClass = overdue
+              ? "border-l-destructive border-l-4"
+              : (STATUS_ACCENT[assessment.status] ?? "");
+            return (
+              <TableRow key={row.id} className={accentClass}>
+                {row.getVisibleCells().map((cell) => {
+                  const isFirstCol = cell.column.id === "created";
+                  return (
+                    <TableCell
+                      key={cell.id}
+                      className={
+                        isFirstCol
+                          ? undefined
+                          : "hidden text-right sm:table-cell"
+                      }
+                    >
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  );
+                })}
               </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.map((row) => {
-              const assessment = row.original;
-              const overdue = isAssessmentOverdue(
-                assessment.dueDate,
-                assessment.status,
-              );
-              const accentClass = overdue
-                ? "border-l-destructive border-l-4"
-                : (STATUS_ACCENT[assessment.status] ?? "");
-              return (
-                <TableRow key={row.id} className={accentClass}>
-                  {row.getVisibleCells().map((cell) => {
-                    const isFirstCol = cell.column.id === "created";
-                    return (
-                      <TableCell
-                        key={cell.id}
-                        className={
-                          isFirstCol
-                            ? "p-3"
-                            : "hidden p-3 text-right sm:table-cell"
-                        }
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
-      <Pagination
-        page={page}
-        pageSize={pageSize}
-        totalCount={totalCount}
-        itemLabel={translations("items")}
-      />
-    </div>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </DataTableShell>
   );
 }

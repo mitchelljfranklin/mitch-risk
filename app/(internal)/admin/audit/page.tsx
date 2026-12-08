@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ScrollText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAuditRetention } from "@/lib/settings";
@@ -67,49 +63,39 @@ export default async function AdminAuditPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={ScrollText}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
       {canManageRetention ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("retentionTitle")}</CardTitle>
-            <CardDescription>
-              {translations("retentionDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <RetentionForm
-              action={saveAuditRetentionSettings}
-              fieldName="auditRetention"
-              label={translations("retentionLabel")}
-              help={translations("retentionHelp")}
-              value={auditRetention}
-            />
-          </CardContent>
-        </Card>
+        <SettingsSection
+          icon={ScrollText}
+          title={translations("retentionTitle")}
+          description={translations("retentionDescription")}
+        >
+          <RetentionForm
+            action={saveAuditRetentionSettings}
+            fieldName="auditRetention"
+            label={translations("retentionLabel")}
+            help={translations("retentionHelp")}
+            value={auditRetention}
+          />
+        </SettingsSection>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AuditForm
-            result={auditLogs}
-            actions={actions}
-            users={users}
-            filterQuery={auditFilterQuery}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={ScrollText}
+        description={translations("cardDescription")}
+      >
+        <AuditForm
+          result={auditLogs}
+          actions={actions}
+          users={users}
+          filterQuery={auditFilterQuery}
+        />
+      </SettingsSection>
     </div>
   );
 }

@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { ClipboardList } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
 import { TemplatePreview } from "@/components/template-preview";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -54,15 +56,16 @@ export default async function TemplatePreviewPage({
           { label: translations("breadcrumb") },
         ]}
       />
-      <div>
-        <h1 className="mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight">
-          {template.name}
-          <Badge variant="outline">v{template.version}</Badge>
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("description")}
-        </p>
-      </div>
+      <PageHeader
+        icon={ClipboardList}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            {template.name}
+            <Badge variant="outline">v{template.version}</Badge>
+          </span>
+        }
+        description={translations("description")}
+      />
 
       <TemplatePreview template={template} />
     </div>

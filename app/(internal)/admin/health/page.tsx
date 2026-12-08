@@ -1,5 +1,7 @@
+import { HeartPulse } from "lucide-react";
 import { requirePermission } from "@/lib/auth";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
 import { PERMISSIONS } from "@/lib/permissions";
 import { HealthTab } from "../health-tab";
 
@@ -16,14 +18,11 @@ export default async function AdminHealthPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={HeartPulse}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
       <HealthTab />
     </div>
   );

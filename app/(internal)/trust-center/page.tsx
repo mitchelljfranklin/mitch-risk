@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/page-header";
 import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -38,24 +39,21 @@ export default async function TrustCenterPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
-        {settings.enabled ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href="/trust" target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="size-4" />
-              {translations("viewPublic")}
-            </Link>
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader
+        icon={ShieldCheck}
+        title={translations("title")}
+        description={translations("subtitle")}
+        actions={
+          settings.enabled ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/trust" target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="size-4" />
+                {translations("viewPublic")}
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
 
       {!settings.enabled ? (
         <div className="border-warning/50 bg-warning/10 rounded-md border px-4 py-3 text-sm">

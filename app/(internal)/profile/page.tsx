@@ -1,5 +1,7 @@
+import { UserRound } from "lucide-react";
 import { requirePermission } from "@/lib/auth";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getUserAuthInfo } from "@/lib/db/users";
 
@@ -21,14 +23,11 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={UserRound}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
       <ProfileForm
         name={user.name ?? ""}

@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
+import { ClipboardCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listPublishedTemplates } from "@/lib/db/templates";
@@ -48,24 +50,20 @@ export default async function NewAssessmentPage({
           { label: translations("breadcrumb") },
         ]}
       />
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {translations("title", { vendorName: vendor.name })}
-      </h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <NewAssessmentForm
-            vendorId={vendor.id}
-            templates={templates.map((template) => ({
-              id: template.id,
-              label: `${template.name} v${template.version}`,
-            }))}
-            reviewers={users.map((user) => ({ id: user.id, label: user.name }))}
-          />
-        </CardContent>
-      </Card>
+      <PageHeader
+        icon={ClipboardCheck}
+        title={translations("title", { vendorName: vendor.name })}
+      />
+      <SettingsSection icon={ClipboardCheck} title={translations("cardTitle")}>
+        <NewAssessmentForm
+          vendorId={vendor.id}
+          templates={templates.map((template) => ({
+            id: template.id,
+            label: `${template.name} v${template.version}`,
+          }))}
+          reviewers={users.map((user) => ({ id: user.id, label: user.name }))}
+        />
+      </SettingsSection>
     </div>
   );
 }

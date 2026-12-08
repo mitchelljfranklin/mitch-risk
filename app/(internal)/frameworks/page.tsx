@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Library } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +14,7 @@ import {
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FlashToast } from "@/components/flash-toast";
+import { PageHeader } from "@/components/page-header";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listFrameworks } from "@/lib/db/frameworks";
@@ -52,24 +54,23 @@ export default async function FrameworksPage({
           })}
         />
       ) : null}
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
-        {canEdit ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href="/frameworks/import">{translations("import")}</Link>
-          </Button>
-        ) : null}
-        <Button asChild variant="outline" size="sm">
-          <Link href="/frameworks/gaps">{translations("gaps")}</Link>
-        </Button>
-      </div>
+      <PageHeader
+        icon={Library}
+        title={translations("title")}
+        description={translations("subtitle")}
+        actions={
+          <>
+            {canEdit ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/frameworks/import">{translations("import")}</Link>
+              </Button>
+            ) : null}
+            <Button asChild variant="outline" size="sm">
+              <Link href="/frameworks/gaps">{translations("gaps")}</Link>
+            </Button>
+          </>
+        }
+      />
 
       {frameworks.length === 0 ? (
         <EmptyState

@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { ClipboardPenLine } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { ScoreBadge } from "@/components/score-badge";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -36,21 +38,16 @@ export default async function SelfAssessmentPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        icon={ClipboardPenLine}
+        title={translations("title")}
+        description={translations("subtitle")}
+        actions={
           <Button asChild size="sm">
             <Link href="/self-assessment/new">{translations("start")}</Link>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {assessments.length === 0 ? (
         <EmptyState

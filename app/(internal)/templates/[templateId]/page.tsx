@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ActionGroup } from "@/components/action-group";
@@ -19,7 +20,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ChevronDown, ChevronUp, MoreHorizontal } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  MoreHorizontal,
+} from "lucide-react";
 import {
   addSectionAction,
   createNewVersionAction,
@@ -110,9 +116,10 @@ export default async function TemplateBuilderPage({
           { label: template.name },
         ]}
       />
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+      <PageHeader
+        icon={ClipboardList}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
             {template.name}
             <Badge variant="outline">v{template.version}</Badge>
             <Badge variant={isDraft ? "secondary" : "default"}>
@@ -120,7 +127,9 @@ export default async function TemplateBuilderPage({
                 ? statusTranslations(template.status)
                 : template.status.toLowerCase()}
             </Badge>
-          </h1>
+          </span>
+        }
+        actions={
           <ActionGroup>
             {canEditTemplate && isDraft ? (
               <form action={publishTemplateAction}>
@@ -197,8 +206,8 @@ export default async function TemplateBuilderPage({
               </form>
             ) : null}
           </ActionGroup>
-        </div>
-      </div>
+        }
+      />
 
       {versionChain.length > 1 ? (
         <Card>

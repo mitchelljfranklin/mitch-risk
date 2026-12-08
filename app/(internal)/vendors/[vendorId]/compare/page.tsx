@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { Scale } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
@@ -58,14 +60,11 @@ export default async function ComparePage({
             { label: translations("breadcrumb") },
           ]}
         />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-        </div>
-        <p className="text-muted-foreground text-sm">
-          {translations("instructions")}
-        </p>
+        <PageHeader
+          icon={Scale}
+          title={translations("title")}
+          description={translations("instructions")}
+        />
       </div>
     );
   }
@@ -102,23 +101,20 @@ export default async function ComparePage({
           { label: translations("breadcrumb") },
         ]}
       />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("comparisonSubtitle", {
-            leftTitle: left.title,
-            leftStatus: statusTranslations.has(left.status)
-              ? statusTranslations(left.status)
-              : left.status.toLowerCase(),
-            rightTitle: right.title,
-            rightStatus: statusTranslations.has(right.status)
-              ? statusTranslations(right.status)
-              : right.status.toLowerCase(),
-          })}
-        </p>
-      </div>
+      <PageHeader
+        icon={Scale}
+        title={translations("title")}
+        description={translations("comparisonSubtitle", {
+          leftTitle: left.title,
+          leftStatus: statusTranslations.has(left.status)
+            ? statusTranslations(left.status)
+            : left.status.toLowerCase(),
+          rightTitle: right.title,
+          rightStatus: statusTranslations.has(right.status)
+            ? statusTranslations(right.status)
+            : right.status.toLowerCase(),
+        })}
+      />
 
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">

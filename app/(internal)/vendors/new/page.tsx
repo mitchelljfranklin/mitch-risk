@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
+import { Building2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { VendorForm } from "@/components/vendor-form";
 import { createVendorAction } from "@/lib/actions/vendors";
 import { requirePermission } from "@/lib/auth";
@@ -35,20 +31,14 @@ export default async function NewVendorPage() {
           { label: translations("new.breadcrumb") },
         ]}
       />
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {translations("new.title")}
-      </h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("new.cardTitle")}</CardTitle>
-          <CardDescription>
-            {translations("new.cardDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <VendorForm action={createVendorAction} owners={owners} />
-        </CardContent>
-      </Card>
+      <PageHeader icon={Building2} title={translations("new.title")} />
+      <SettingsSection
+        icon={Building2}
+        title={translations("new.cardTitle")}
+        description={translations("new.cardDescription")}
+      >
+        <VendorForm action={createVendorAction} owners={owners} />
+      </SettingsSection>
     </div>
   );
 }

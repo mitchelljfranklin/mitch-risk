@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
+import { ClipboardPenLine } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listPublishedTemplates } from "@/lib/db/templates";
@@ -41,23 +43,19 @@ export default async function NewSelfAssessmentPage() {
           { label: translations("breadcrumb") },
         ]}
       />
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {translations("title")}
-      </h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <NewSelfAssessmentForm
-            vendorId={vendor.id}
-            templates={templates.map((template) => ({
-              id: template.id,
-              label: `${template.name} v${template.version}`,
-            }))}
-          />
-        </CardContent>
-      </Card>
+      <PageHeader icon={ClipboardPenLine} title={translations("title")} />
+      <SettingsSection
+        icon={ClipboardPenLine}
+        title={translations("cardTitle")}
+      >
+        <NewSelfAssessmentForm
+          vendorId={vendor.id}
+          templates={templates.map((template) => ({
+            id: template.id,
+            label: `${template.name} v${template.version}`,
+          }))}
+        />
+      </SettingsSection>
     </div>
   );
 }

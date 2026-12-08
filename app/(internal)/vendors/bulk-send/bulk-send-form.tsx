@@ -112,7 +112,7 @@ export function BulkSendForm({
   return (
     <Stepper defaultValue="configure" className="flex flex-col gap-6">
       <StepperList className="mx-auto flex w-fit items-center gap-2">
-        <StepperItem value="configure">
+        <StepperItem value="configure" defaultTrigger={false}>
           <StepperTrigger className="flex flex-col items-center gap-1">
             <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
             <StepperLabel className="text-xs font-medium">
@@ -121,7 +121,7 @@ export function BulkSendForm({
           </StepperTrigger>
           <StepperSeparator className="bg-muted-foreground/20 mx-2 h-0.5 w-12" />
         </StepperItem>
-        <StepperItem value="select">
+        <StepperItem value="select" defaultTrigger={false}>
           <StepperTrigger className="flex flex-col items-center gap-1">
             <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
             <StepperLabel className="text-xs font-medium">
@@ -130,7 +130,7 @@ export function BulkSendForm({
           </StepperTrigger>
           <StepperSeparator className="bg-muted-foreground/20 mx-2 h-0.5 w-12" />
         </StepperItem>
-        <StepperItem value="review">
+        <StepperItem value="review" defaultTrigger={false}>
           <StepperTrigger className="flex flex-col items-center gap-1">
             <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
             <StepperLabel className="text-xs font-medium">

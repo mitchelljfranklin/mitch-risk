@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { Library } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ComplianceRadar } from "@/components/compliance-radar";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { PendingLink } from "@/components/pending-link";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -85,26 +87,23 @@ export default async function VendorHeatmapPage({
           { label: `${framework.name} ${framework.version}` },
         ]}
       />
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {framework.name} {framework.version}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
-        {controls.length > 0 ? (
-          <Button asChild variant="outline" size="sm">
-            <PendingLink
-              href={`/api/vendors/${vendorId}/frameworks/${frameworkId}/report`}
-              pendingLabel={translations("preparingReport")}
-            >
-              {translations("downloadReport")}
-            </PendingLink>
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader
+        icon={Library}
+        title={`${framework.name} ${framework.version}`}
+        description={translations("subtitle")}
+        actions={
+          controls.length > 0 ? (
+            <Button asChild variant="outline" size="sm">
+              <PendingLink
+                href={`/api/vendors/${vendorId}/frameworks/${frameworkId}/report`}
+                pendingLabel={translations("preparingReport")}
+              >
+                {translations("downloadReport")}
+              </PendingLink>
+            </Button>
+          ) : null
+        }
+      />
 
       {controls.length === 0 ? (
         <EmptyState

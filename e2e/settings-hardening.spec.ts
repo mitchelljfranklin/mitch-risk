@@ -137,7 +137,9 @@ test.describe("settings hardening regression", () => {
     };
 
     const endpointCountHeading = () =>
-      page.getByRole("heading", { name: /Webhook endpoints \(\d+\)/ });
+      page.getByRole("heading", {
+        name: /Webhook endpoints \(\d+\)/,
+      });
 
     const cases: { url: string; expected: RegExp }[] = [
       { url: "http://hooks.example.test/hook", expected: /HTTPS/i },
@@ -408,7 +410,7 @@ test.describe("settings hardening regression", () => {
     // flips the same shared setting in a parallel worker.
     await page.goto("/admin/scheduling");
     await expect(
-      page.getByRole("heading", { name: "Scheduling" }),
+      page.getByRole("heading", { level: 1, name: "Scheduling" }),
     ).toBeVisible();
   });
 
@@ -442,7 +444,9 @@ test.describe("settings hardening regression", () => {
     await signInAsAdmin(page);
     await page.goto("/admin/health");
 
-    await expect(page.getByRole("heading", { name: "Health" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Health" }),
+    ).toBeVisible();
     await expect(page.getByText("Updates", { exact: true })).toBeVisible();
     await expect(page.getByText("Current version")).toBeVisible();
     await expect(page.getByRole("button", { name: "Check now" })).toBeVisible();

@@ -1,5 +1,7 @@
+import { Scale } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
@@ -55,14 +57,11 @@ export default async function CompareVendorsPage({
             { label: translations("breadcrumb") },
           ]}
         />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
+        <PageHeader
+          icon={Scale}
+          title={translations("title")}
+          description={translations("subtitle")}
+        />
 
         {vendorOptions.length < 2 ? (
           <EmptyState
@@ -143,11 +142,7 @@ export default async function CompareVendorsPage({
   if (!completedA || !completedB) {
     return (
       <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-        </div>
+        <PageHeader icon={Scale} title={translations("title")} />
         <EmptyState
           compact
           icon="assessments"
@@ -201,17 +196,14 @@ export default async function CompareVendorsPage({
           { label: translations("breadcrumb") },
         ]}
       />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("comparisonSubtitle", {
-            vendorA: vendorA.name,
-            vendorB: vendorB.name,
-          })}
-        </p>
-      </div>
+      <PageHeader
+        icon={Scale}
+        title={translations("title")}
+        description={translations("comparisonSubtitle", {
+          vendorA: vendorA.name,
+          vendorB: vendorB.name,
+        })}
+      />
 
       <div className="grid grid-cols-2 gap-4">
         <Card>

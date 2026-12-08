@@ -1,4 +1,6 @@
+import { Upload } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
 import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -24,14 +26,11 @@ export default async function ImportVendorsPage() {
           { label: translations("breadcrumb") },
         ]}
       />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Upload}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
       <ImportVendorsForm />
     </div>
   );

@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CalendarClock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -35,30 +31,24 @@ export default async function AdminSchedulingPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={CalendarClock}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SchedulingForm
-            reminderOffsetDays={assessment.reminderOffsetDays}
-            escalationAfterDays={assessment.escalationAfterDays}
-            defaultDueInDays={assessment.defaultDueInDays}
-            cronLastRun={cronLastRun}
-            internalSchedulerEnabled={cronSettings.internalSchedulerEnabled}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={CalendarClock}
+        description={translations("cardDescription")}
+      >
+        <SchedulingForm
+          reminderOffsetDays={assessment.reminderOffsetDays}
+          escalationAfterDays={assessment.escalationAfterDays}
+          defaultDueInDays={assessment.defaultDueInDays}
+          cronLastRun={cronLastRun}
+          internalSchedulerEnabled={cronSettings.internalSchedulerEnabled}
+        />
+      </SettingsSection>
     </div>
   );
 }

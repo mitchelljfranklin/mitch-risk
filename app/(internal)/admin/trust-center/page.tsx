@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ShieldEllipsis } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getTrustCenterSettings } from "@/lib/settings";
@@ -25,31 +21,25 @@ export default async function AdminTrustCenterPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={ShieldEllipsis}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TrustCenterSettingsForm
-            enabled={trustCenter.enabled}
-            intro={trustCenter.intro}
-            contactEmail={trustCenter.contactEmail}
-            includeInInvites={trustCenter.includeInInvites}
-            pageLoadsPerMin={trustCenter.pageLoadsPerMin}
-            downloadsPerMin={trustCenter.downloadsPerMin}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={ShieldEllipsis}
+        description={translations("cardDescription")}
+      >
+        <TrustCenterSettingsForm
+          enabled={trustCenter.enabled}
+          intro={trustCenter.intro}
+          contactEmail={trustCenter.contactEmail}
+          includeInInvites={trustCenter.includeInInvites}
+          pageLoadsPerMin={trustCenter.pageLoadsPerMin}
+          downloadsPerMin={trustCenter.downloadsPerMin}
+        />
+      </SettingsSection>
     </div>
   );
 }

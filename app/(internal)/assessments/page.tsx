@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClipboardCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { AssessmentsTable } from "./assessments-table";
 import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
+import { FilterField } from "@/components/filter-field";
+import { PageHeader } from "@/components/page-header";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
@@ -91,24 +95,33 @@ export default async function AssessmentsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {filteredVendorName
+      <PageHeader
+        icon={ClipboardCheck}
+        title={translations("title")}
+        description={
+          filteredVendorName
             ? translations("subtitleForVendor", {
                 vendorName: filteredVendorName,
               })
-            : translations("subtitle")}
-        </p>
-      </div>
+            : translations("subtitle")
+        }
+      />
 
-      <form className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="query">
-            {translations("filters.search")}
-          </label>
+      <FilterBar
+        trailing={
+          <>
+            <Button type="submit" variant="secondary" size="sm">
+              {translations("filters.apply")}
+            </Button>
+            {hasFilters ? (
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/assessments">{translations("filters.clear")}</Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      >
+        <FilterField label={translations("filters.search")} htmlFor="query">
           <Input
             id="query"
             name="query"
@@ -116,11 +129,8 @@ export default async function AssessmentsPage({
             defaultValue={searchParameters.query ?? ""}
             className="w-48"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="status">
-            {translations("filters.status")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("filters.status")} htmlFor="status">
           <AutoSubmitSelect
             name="status"
             defaultValue={searchParameters.status ?? ""}
@@ -131,11 +141,8 @@ export default async function AssessmentsPage({
             ariaLabel={translations("filters.statusAriaLabel")}
             options={statusOptions}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="from">
-            {translations("filters.from")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("filters.from")} htmlFor="from">
           <Input
             id="from"
             name="from"
@@ -143,11 +150,8 @@ export default async function AssessmentsPage({
             defaultValue={searchParameters.from ?? ""}
             className="w-36"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="to">
-            {translations("filters.to")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("filters.to")} htmlFor="to">
           <Input
             id="to"
             name="to"
@@ -155,11 +159,8 @@ export default async function AssessmentsPage({
             defaultValue={searchParameters.to ?? ""}
             className="w-36"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="sort">
-            {translations("filters.sort")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("filters.sort")} htmlFor="sort">
           <AutoSubmitSelect
             name="sort"
             defaultValue={sort}
@@ -169,20 +170,12 @@ export default async function AssessmentsPage({
             ariaLabel={translations("filters.sortAriaLabel")}
             options={sortOptions}
           />
-        </div>
+        </FilterField>
         <label className="mb-1.5 flex items-center gap-2 text-sm">
           <Checkbox name="overdue" value="1" defaultChecked={overdue} />
           {translations("filters.overdueOnly")}
         </label>
-        <Button type="submit" variant="secondary" size="sm" className="mb-px">
-          {translations("filters.apply")}
-        </Button>
-        {hasFilters ? (
-          <Button asChild variant="ghost" size="sm" className="mb-px">
-            <Link href="/assessments">{translations("filters.clear")}</Link>
-          </Button>
-        ) : null}
-      </form>
+      </FilterBar>
 
       {assessments.length === 0 ? (
         hasFilters ? (
