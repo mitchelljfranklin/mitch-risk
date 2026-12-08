@@ -1,0 +1,208 @@
+# UI Consistency Update Scheme
+
+**Status:** active
+**Reference:** `STYLEGUIDE.md` and the live `/style-guide` page
+**Rule:** one page at a time. Update, peer review, verify, commit, then mark complete.
+
+This is the working task list for bringing every page and section of the app onto the current
+style guide. It is intentionally detailed so a page is not marked complete until its sections,
+states, permissions, translations, and responsive behaviour have been checked.
+
+---
+
+## 1. Process for each page
+
+1. Review the page and every listed section against the checklist below.
+2. Make the required updates.
+3. **Peer review the finished page before moving on.** This is a separate pass focused on
+   completeness, correctness, regressions, RBAC, i18n, dark mode, RTL, and responsive layout.
+4. Run the relevant verification:
+   - `npm run typecheck`
+   - `npm run lint`
+   - affected unit/integration tests
+   - `npm run build`
+   - targeted Playwright tests where the page has UI coverage
+5. **Commit the page before starting the next one**, e.g.
+   `ui(vendors): align vendor detail with the style guide`.
+6. Mark the page `[x]` here and record the commit in the page log.
+
+If a page already matches the guide, record “no changes required” after the peer review. Do not
+invent changes just to produce a diff.
+
+---
+
+## 2. Per-page review checklist
+
+- [ ] Uses `PageHeader` for the page’s only `h1`; actions are in the header.
+- [ ] Uses `SectionCard` / `SettingsSection` / `DataTableShell` / `FilterBar` where appropriate.
+- [ ] 24px card padding; current radius and page-width model preserved.
+- [ ] Poppins UI text; Geist subtext/labels/numbers; uppercase tracking labels.
+- [ ] No raw hex, arbitrary spacing, or new radii; only semantic tokens.
+- [ ] Status badges use semantic tokens; risk/severity/tier use fixed RAG.
+- [ ] Tinted badges use the semantic/RAG colour on a low-opacity tint.
+- [ ] RAG is not used for ordinary chrome.
+- [ ] Tables keep sorting, filters, pagination, row links, and empty states.
+- [ ] Wide tables scroll; lower-priority columns hide on small screens.
+- [ ] Forms keep visible labels, validation, pending states, and confirmations.
+- [ ] Sheets follow the editor pattern: title + description, `px-4` form, footer wiring.
+- [ ] Dialogs use `ConfirmDialog` with a matching form id.
+- [ ] RBAC controls are enforced server-side and hidden in the UI.
+- [ ] i18n keys exist in all 12 catalogs; ICU/date formatting is used.
+- [ ] Light and dark modes both read correctly.
+- [ ] 390/768/1024/1440 checked; no page-level horizontal overflow.
+- [ ] RTL and logical properties checked for shared layouts.
+- [ ] Focus, labels, icon `aria-hidden`, dialogs, contrast checked.
+- [ ] Loading, empty, filtered-empty, and error states reviewed.
+- [ ] Relevant tests/build pass; commit created before moving on.
+
+---
+
+## 3. Global / cross-cutting tasks
+
+- [ ] **G1 Internal shell** — sidebar, topbar, admin nav, user menu, command palette, idle timer, scroll-to-top, page-width frame.
+- [ ] **G2 Auth shell** — login/setup/reset layout, brand panel, language switch, form states.
+- [ ] **G3 Shared composites** — `PageHeader`, `SectionCard`, `SettingsSection`, `StatCard`, `FilterBar`, `DataTableShell`, `EmptyState`, `Pagination`.
+- [ ] **G4 Status and RAG** — assessment status badges, finding severity, vendor tiers, score/progress, fixed RAG palette, light/dark.
+- [ ] **G5 Tables** — sortable headers, filters, responsive hiding, row actions, pagination, empty states.
+- [ ] **G6 Forms** — inputs, selects, comboboxes, checkboxes, errors, sheets, confirmations, pending states.
+- [ ] **G7 Feedback and states** — toasts, loading skeletons, empty/filtered-empty, error boundaries.
+- [ ] **G8 i18n/RTL** — key parity, ICU, dates, logical properties, Arabic sample.
+- [ ] **G9 Accessibility** — focus, labels, keyboard, contrast, dialogs, icon labels.
+- [ ] **G10 Documentation** — `STYLEGUIDE.md`, `/style-guide`, `AGENTS.md`, user docs kept accurate.
+- [x] **G11 Style guide** — live `/style-guide` plus `STYLEGUIDE.md`; current reference.
+
+---
+
+## 4. Authentication
+
+- [ ] **A1 Login** — brand panel, credential form, SSO buttons, errors, password reset link, language, idle/session messaging.
+- [ ] **A2 First-run setup** — organisation/admin form, validation, success, post-setup redirect.
+- [ ] **A3 Forgot password** — email form, confirmation state, error state, language.
+- [ ] **A4 Reset password** — password form, invalid/expired token, success, sign-in return.
+
+---
+
+## 5. Core workspace
+
+- [x] **C1 Dashboard** — header/actions, stat cards, score donut, severity bars, status donut, tier chart, attention rail, top controls, highest-risk vendors, activity timeline, empty/loading.
+- [ ] **C2 No access** — message, role explanation, sign-out/back path.
+- [ ] **C3 Settings redirect** — legacy route behaviour; confirm no visual surface.
+- [ ] **C4 Root redirect** — signed-in/signed-out landing behaviour; confirm no visual surface.
+- [ ] **C5 Profile** — header, profile fields, password, language/preferences, save/error states.
+- [ ] **C6 Admin landing** — `/admin` redirect/landing behaviour; confirm no visual surface.
+
+---
+
+## 6. Vendors
+
+- [ ] **V1 Vendors list** — header actions (compare/export/import/bulk send/new), filters, view toggle, card view, table view, tier/score cells, pagination, empty/filtered-empty.
+- [ ] **V2 New vendor** — breadcrumbs, header, form, validation, cancel.
+- [ ] **V3 Import vendors** — file/CSV input, instructions, errors, success, import result.
+- [ ] **V4 Bulk send** — vendor/template/reviewer selection, filtering, results, email failure states.
+- [ ] **V5 Vendor compare** — selection view, comparison table, empty/not-enough states.
+- [ ] **V6 Vendor detail** — header/actions, tier badge, tabs and sections:
+  - [ ] Overview: score, risk profile, certifications, profile.
+  - [ ] Compliance: domain compliance, framework heatmaps, customer responsibility.
+  - [ ] Findings: filters, severity, status, empty state.
+  - [ ] Assessments: list, new assessment, activity.
+- [ ] **V7 Edit vendor** — breadcrumbs, header, form, save/cancel.
+- [ ] **V8 New assessment for vendor** — breadcrumbs, header, form, validation.
+- [ ] **V9 Vendor framework detail** — header, heatmap/control list, empty state.
+- [ ] **V10 Vendor comparison detail** — comparison header, assessment columns, score/risk cells.
+
+---
+
+## 7. Assessments
+
+- [ ] **AS1 Assessments list** — header export/new, global cards, All/Mine/Overdue scope, filters, sort, table, progress/score/status/due cells, pagination, empty/filtered-empty.
+- [ ] **AS2 New assessment** — vendor selector, header, form, default reviewer, validation, cancel.
+- [ ] **AS3 Assessment detail** — header/status/actions, portal link, draft editor, responses/review, findings, evidence, comments, finalise/reopen, empty states.
+
+---
+
+## 8. Templates
+
+- [ ] **T1 Templates list** — header/actions, filters, rows, status/version, empty state, pagination.
+- [ ] **T2 New template** — header, form, validation, cancel.
+- [ ] **T3 Import template** — file/import input, instructions, errors, success.
+- [ ] **T4 Template builder** — header/actions, sections, questions, add/reorder/delete, publish/unpublish, preview, empty states.
+- [ ] **T5 Template preview** — header, read-only question layout, sections, back.
+- [ ] **T6 New question** — breadcrumbs, header, question form, conditional logic/options, save/cancel.
+- [ ] **T7 Edit question** — breadcrumbs, header, prefilled form, save/delete/cancel.
+
+---
+
+## 9. Frameworks
+
+- [ ] **F1 Frameworks list** — header/actions, cards/table, control counts, import/gaps links, delete confirmation, empty state.
+- [ ] **F2 Import framework** — file/import input, instructions, errors, success.
+- [ ] **F3 Framework gaps** — header, filters, gaps table, vendor/control cells, empty state.
+- [ ] **F4 Framework detail** — header/actions, controls list, coverage/status, empty state.
+- [ ] **F5 Control detail** — header, mappings, vendor coverage, empty state.
+
+---
+
+## 10. Risk register and self-assessment
+
+- [ ] **R1 Risk register** — header, stat cards, filters, status/severity/vendor/sort, grouped finding table, empty/filtered-empty.
+- [ ] **S1 Self-assessment list** — header, list/cards, status, empty state.
+- [ ] **S2 New self-assessment** — header, form, templates, start flow, errors.
+
+---
+
+## 11. Trust Center
+
+- [ ] **TC1 Trust Center manager** — header, publish toggle, sections, badges, documents, subprocessors, preview, upload/delete states.
+- [ ] **TC2 Admin trust center settings** — page or redirect, settings form, save/error states.
+- [ ] **TC3 Public trust page** — hero, badges, sections, documents, subprocessors, language switch, 404/unpublished state.
+
+---
+
+## 12. Admin
+
+- [ ] **AD1 General** — organisation name, support email, default language, save/error.
+- [ ] **AD2 Appearance** — logo, primary/secondary colours, radius, page width, reset, save/error.
+- [ ] **AD3 Email** — SMTP fields, test email, template tabs/list, editor, preview, save/error.
+- [ ] **AD4 Email tracking** — retention setting, log table, filters, pagination, empty state.
+- [ ] **AD5 Scoring** — risk weights, RAG thresholds, save/error.
+- [ ] **AD6 Scheduling** — scheduler toggle, reminders, escalations, recurrence, default due date, save/error.
+- [ ] **AD7 Storage** — provider selection, local/S3/Azure fields, test connection, save/error.
+- [ ] **AD8 Users** — header/new user, search, staff table, avatars, status, edit sheet, action menu, disable/delete confirmations, empty state.
+- [ ] **AD9 Roles** — header/new role, search, roles table, locked/system/custom, permissions summary, edit/duplicate/delete, empty state.
+- [ ] **AD10 Sign-in** — SSO provider forms, local auth, break-glass, save/error.
+- [ ] **AD11 Rate limits** — page loads, downloads, login, password reset, break-glass, save/error.
+- [ ] **AD12 API** — key list, create key, permissions, copy, revoke/delete, empty state.
+- [ ] **AD13 Webhooks** — endpoint list, create/edit, events, deliveries, delete, empty state.
+- [ ] **AD14 Audit** — filters, log table, actors/entities, pagination, retention, export, empty state.
+- [ ] **AD15 Health** — service/status cards, update check, scheduler/storage/database status.
+
+---
+
+## 13. Public and documentation
+
+- [ ] **P1 Vendor portal** — invalid/expired link states, questionnaire, section navigation, autosave, evidence upload, review clarification, submitted/completed state.
+- [ ] **P2 Trust page** — see TC3.
+- [ ] **P3 Swagger docs** — `/docs` shell, Swagger UI, page width, dark mode.
+- [x] **P4 Style guide** — `/style-guide`; current reference.
+- [ ] **P5 Root/public landing** — `/` redirect behaviour; confirm no visual surface.
+
+---
+
+## 14. Page log
+
+| Page | Commit | Peer review notes |
+| --- | --- | --- |
+| G11 Style guide | `3c36aa9` | Live guide + markdown reference added; later updated for the fixed RAG palette and badge/card tones. |
+| RAG palette | `e2b7c32`, `e650073` | Fixed four-colour semantics; removed RAG pickers; aligned status, tier, severity, charts, cards. |
+| C1 Dashboard | `29d5e53` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge in the highest-risk list with the shared `VendorTierBadge`. Targeted Playwright (dashboard stats/header/dark) and build passed. |
+
+---
+
+## 15. Current status
+
+- Completed: global style guide and RAG/card palette; C1 Dashboard.
+- In progress: none.
+- Next: V1 Vendors list → AS1 Assessments list → T1 Templates list → F1 Frameworks list → admin sections → public/auth pages.
+
+The list is the source of truth. A page is only complete when the peer-review note, verification, and
+commit are recorded above.
