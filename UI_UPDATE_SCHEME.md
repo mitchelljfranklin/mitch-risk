@@ -180,11 +180,11 @@ invent changes just to produce a diff.
 
 ## 13. Public and documentation
 
-- [ ] **P1 Vendor portal** — invalid/expired link states, questionnaire, section navigation, autosave, evidence upload, review clarification, submitted/completed state.
-- [ ] **P2 Trust page** — see TC3.
-- [ ] **P3 Swagger docs** — `/docs` shell, Swagger UI, page width, dark mode.
+- [x] **P1 Vendor portal** — invalid/expired link states, questionnaire, section navigation, autosave, evidence upload, review clarification, submitted/completed state.
+- [x] **P2 Trust page** — see TC3.
+- [x] **P3 Swagger docs** — `/docs` shell, Swagger UI, page width, dark mode.
 - [x] **P4 Style guide** — `/style-guide`; current reference.
-- [ ] **P5 Root/public landing** — `/` redirect behaviour; confirm no visual surface.
+- [x] **P5 Root/public landing** — `/` redirect behaviour; confirm no visual surface.
 
 ---
 
@@ -250,14 +250,19 @@ invent changes just to produce a diff.
 | A2 First-run setup | `76a4814` | Peer-reviewed: redirect guard, organisation/admin form, validation, success redirect. Moved to `SectionCard`. Build and auth tests passed. |
 | A3 Forgot password | `76a4814` | Peer-reviewed: redirect guard, email form, sent/error states, language switch, back link. Moved to `SectionCard`. Auth locale tests passed. |
 | A4 Reset password | `76a4814` | Peer-reviewed: missing/expired token states, new-password form, user context, success/sign-in return. Moved all three states to `SectionCard`. Auth locale tests passed. |
+| P1 Vendor portal | `5942461` | Peer-reviewed: invalid/expired links, password gate, submitted summary, review decisions/comments, live questionnaire, evidence, autosave, submitted state, rate limiting. Moved the password gate to `SectionCard` and replaced raw success CSS variables with semantic tokens. Portal and password-gate specs passed. |
+| P2 Trust page | see TC3 | Covered by the public trust page review. |
+| P3 Swagger docs | no code change | Peer-reviewed: permission guard, full-viewport Swagger UI, CDN load/error states, no page-level overflow. The standalone shell intentionally has no app chrome. |
+| P4 Style guide | `3c36aa9` | Live style guide and `STYLEGUIDE.md`; current reference. |
+| P5 Root/public landing | no code change | Peer-reviewed: `/` redirects to login or the first accessible page; no visual surface. |
 
 ---
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin.
-- In progress: none.
-- Next: vendor portal → docs/style guide → global shell review.
+- Completed: global style guide and RAG/card palette; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin; P1–P5 Public and documentation.
+- In progress: global shell review and final verification.
+- Next: review G1 internal shell and G2 auth shell, confirm the shared composites (G3–G9), then run the full precheck, unit suite, full e2e, and update `STYLEGUIDE.md`/docs where behaviour changed.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
