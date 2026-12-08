@@ -40,6 +40,7 @@
   --sidebar-ring: #4f46e5;
   --rag-green: #16a34a;
   --rag-amber: #d97706;
+  --rag-blue: #2563eb;
   --rag-red: #dc2626;
   --rag-unscored: #9ca3af;
   --success: oklch(0.6 0.15 150);
@@ -82,6 +83,7 @@
   --sidebar-ring: #6366f1;
   --rag-green: #4ade80;
   --rag-amber: #fbbf24;
+  --rag-blue: #60a5fa;
   --rag-red: #f87171;
   --rag-unscored: #6b7280;
   --success: oklch(0.65 0.16 150);
@@ -133,6 +135,7 @@
   --tracking-label: 0.07em;
   --rag-green: var(--rag-green);
   --rag-amber: var(--rag-amber);
+  --rag-blue: var(--rag-blue);
   --rag-red: var(--rag-red);
   --rag-unscored: var(--rag-unscored);
   --color-success: var(--success);

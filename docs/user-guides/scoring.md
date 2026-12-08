@@ -154,7 +154,10 @@ The thresholds are configurable. If you want stricter scoring, raise the green t
 
 ### RAG Colours
 
-The visual colours for each band (`--rag-green`, `--rag-amber`, `--rag-red`) are configurable under Admin → Appearance. These are cosmetic only — they do not change the threshold logic. RAG colour tokens are used exclusively for score and compliance indicators; UI chrome (success/error states) uses separate semantic tokens.
+The score band colours are fixed: high scores green, medium scores orange, low scores red. The
+thresholds are configurable; the colours are not. Risk severity and vendor tier use the fixed
+four-colour palette: Critical red, High orange, Medium blue, Low green. RAG colour tokens are used
+exclusively for score, compliance, and risk indicators; UI chrome uses separate semantic tokens.
 
 ## Inherent Risk vs Residual Risk
 
@@ -323,7 +326,8 @@ All scoring parameters are managed in-app under **Admin → Scoring** (requires 
 
 "Not Applicable" answers are always excluded from scoring; there is no toggle.
 
-RAG visual colours are configured separately under Admin → Appearance.
+RAG visual colours are fixed design tokens. Only the thresholds and risk weights above are
+configurable.
 
 ## Scoring via the API
 

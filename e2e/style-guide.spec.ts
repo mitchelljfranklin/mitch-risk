@@ -44,6 +44,7 @@ test.describe("shared composites", () => {
     await expect(
       page.getByText("Awaiting vendor", { exact: true }).first(),
     ).toBeVisible();
+    await expect(page.getByText("The palette is fixed.")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Open editor sheet" }),
     ).toBeVisible();

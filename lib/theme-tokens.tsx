@@ -170,29 +170,16 @@ export async function ThemeTokens() {
     return {
       primaryHex: "",
       secondaryHex: "",
-      ragGreenHex: "",
-      ragAmberHex: "",
-      ragRedHex: "",
-      ragUnscoredHex: "",
       borderRadius: 10,
       logoKey: "",
     };
   });
-  const {
-    primaryHex,
-    secondaryHex,
-    ragGreenHex,
-    ragAmberHex,
-    ragRedHex,
-    ragUnscoredHex,
-    borderRadius,
-  } = appearance;
+  const { primaryHex, secondaryHex, borderRadius } = appearance;
 
   // Primary brand tokens are applied to both themes. A custom primary that is
   // too dark for the dark background is lightened in OKLCH (same hue) until it
   // reaches the contrast floor, instead of falling back to the default indigo.
-  // Secondary stays on the tuned light palette; RAG colours and radius are
-  // theme-agnostic.
+  // Secondary stays on the tuned light palette; radius is theme-agnostic.
   const lightTokens: string[] = [];
   const darkTokens: string[] = [];
   const universalTokens: string[] = [];
@@ -222,12 +209,6 @@ export async function ThemeTokens() {
     lightTokens.push(`--secondary: ${secondaryHex};`);
     lightTokens.push(`--secondary-foreground: ${foregroundFor(secondaryHex)};`);
   }
-
-  if (ragGreenHex) universalTokens.push(`--rag-green: ${ragGreenHex};`);
-  if (ragAmberHex) universalTokens.push(`--rag-amber: ${ragAmberHex};`);
-  if (ragRedHex) universalTokens.push(`--rag-red: ${ragRedHex};`);
-  if (ragUnscoredHex)
-    universalTokens.push(`--rag-unscored: ${ragUnscoredHex};`);
 
   universalTokens.push(`--radius: ${borderRadius / 16}rem;`);
 

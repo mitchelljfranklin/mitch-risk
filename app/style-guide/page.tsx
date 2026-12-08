@@ -21,6 +21,7 @@ import { StatCard } from "@/components/stat-card";
 import { StyleGuideInteractions } from "@/components/style-guide-interactions";
 import { StyleGuideTable } from "@/components/style-guide-table";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { VendorTierBadge } from "@/components/vendor-tier-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,6 +77,7 @@ const COLOR_TOKENS = [
   { name: "warning", className: "bg-warning border-warning" },
   { name: "RAG green", className: "bg-[var(--rag-green)] border-transparent" },
   { name: "RAG amber", className: "bg-[var(--rag-amber)] border-transparent" },
+  { name: "RAG blue", className: "bg-[var(--rag-blue)] border-transparent" },
   { name: "RAG red", className: "bg-[var(--rag-red)] border-transparent" },
 ];
 
@@ -304,6 +306,12 @@ export default function StyleGuidePage() {
               {ASSESSMENT_STATUSES.map((status) => (
                 <AssessmentStatusBadge key={status} status={status} />
               ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <VendorTierBadge tier="CRITICAL" label="Critical" />
+              <VendorTierBadge tier="HIGH" label="High" />
+              <VendorTierBadge tier="MEDIUM" label="Medium" />
+              <VendorTierBadge tier="LOW" label="Low" />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">System</Badge>
@@ -711,15 +719,21 @@ export default function StyleGuidePage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-3 text-sm">
               <p>
-                The thresholds are configured in Admin → Scoring. The actual
-                colours are currently configurable in Admin → Appearance.
+                The palette is fixed. Risk, severity, and vendor tier use{" "}
+                <strong>
+                  Critical red, High orange, Medium blue, Low green
+                </strong>{" "}
+                because higher risk is worse.
               </p>
-              <p className="font-medium">Recommendation</p>
+              <p>
+                Scores use the reverse direction:{" "}
+                <strong>high green, medium orange, low red</strong>. The score
+                thresholds live in Admin → Scoring.
+              </p>
               <p className="text-muted-foreground">
-                Fix the RAG hues and remove the arbitrary colour pickers. Keep
-                the thresholds configurable. If an alternative palette is
-                needed, offer a small, contrast-checked set rather than free hex
-                inputs.
+                Blue is the Medium risk level, not a score band. Only Primary
+                and Secondary are configurable in Appearance; RAG is a semantic
+                system, not branding.
               </p>
             </CardContent>
           </Card>

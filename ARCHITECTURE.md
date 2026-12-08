@@ -1284,8 +1284,7 @@ All operational configuration lives in the `AppSetting` database table. No confi
 │         ├── sso: entraId*, google*, oidc*, autoProvisionRoleId,  │
 │         │       allowedDomain, disableLocalAuth                  │
 │         ├── appearance: primaryHex, secondaryHex, logoKey,       │
-│         │               ragGreenHex, ragAmberHex, ragRedHex,     │
-│         │               ragUnscoredHex, borderRadius, pageWidth  │
+│         │               borderRadius, pageWidth                   │
 │         ├── trustcenter: enabled, intro, contactEmail,           │
 │         │       includeInInvites, pageLoadsPerMin,               │
 │         │       downloadsPerMin                                  │
@@ -1327,10 +1326,13 @@ All operational configuration lives in the `AppSetting` database table. No confi
 
 `lib/theme-tokens.tsx` injects a `<style>` tag into every page:
 
-- Reads `AppearanceSettings` for brand colors, RAG palette, border radius
+- Reads `AppearanceSettings` for brand colors and border radius
 - Computes foreground text colors via relative luminance formula
 - Scopes brand colors to light mode only; dark mode uses shadcn defaults
-- RAG tokens (`--rag-green`, `--rag-amber`, `--rag-red`, `--rag-unscored`) are **only** for compliance/score indicators — NOT for UI chrome (use `--success` / `--destructive` for that)
+- RAG tokens (`--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`, `--rag-unscored`) are
+  fixed in `app/globals.css` and are **only** for compliance/score/risk indicators — NOT for UI
+  chrome (use `--success` / `--warning` / `--destructive` for that). Risk severity uses the
+  four-colour scale; scores use the three-band green/orange/red scale.
 
 ---
 

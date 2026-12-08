@@ -41,18 +41,31 @@ The logo appears in:
 
 Both accept any valid CSS hex colour (e.g. `#2563eb`). Leave a field blank to use the default.
 
-### RAG (Red / Amber / Green) Palette
+### RAG (Red / Amber / Blue / Green) Palette
 
-RAG colours are used exclusively for **compliance and scoring indicators** — vendor risk scores, finding severity badges, compliance heatmaps, and dashboard distribution charts. They are intentionally separate from brand colours to avoid visual confusion.
+The RAG palette is fixed. It is a semantic risk signal, not a branding setting, so it is not
+configurable in Appearance.
 
-| Setting | Default | Used For |
-|---------|---------|----------|
-| **RAG green** | `#22c55e` | Compliant scores, green (low risk) vendors, resolved findings |
-| **RAG amber** | `#eab308` | Borderline scores, amber (medium risk) vendors |
-| **RAG red** | `#ef4444` | Non-compliant scores, red (high risk) vendors, open findings |
-| **RAG unscored** | `#6b7280` | Unscored assessments (not yet submitted or all N/A) |
+| Colour | Fixed value | Used for |
+|--------|-------------|----------|
+| **RAG red** | `#dc2626` | Critical risk, deficient scores, expired certifications |
+| **RAG amber** | `#d97706` | High risk, borderline scores, expiring certifications |
+| **RAG blue** | `#2563eb` | Medium risk |
+| **RAG green** | `#16a34a` | Low risk, compliant scores, completed reviews |
+| **RAG unscored** | `#9ca3af` | Not yet assessed |
 
-> RAG colours are **only** for compliance signals — they are not used for UI chrome like buttons, links, or status indicators. Those use the brand primary/secondary colours or semantic tokens (`--success`, `--destructive`).
+The direction reverses by metric:
+
+- **Risk, severity, and vendor tier** use Critical red, High orange, Medium blue, Low green
+  because higher risk is worse.
+- **Scores and compliance** use high green, medium orange, low red because a higher score is
+  better. The score thresholds remain configurable under **Admin → Scoring**.
+- Blue is the Medium risk level; it is not a score band.
+
+> RAG colours are **only** for compliance and risk signals — they are not used for UI chrome like
+> buttons, links, or status indicators. Those use the brand primary/secondary colours or semantic
+> tokens (`--success`, `--warning`, `--destructive`). The fixed values are defined in
+> `app/globals.css` for light and dark modes.
 
 ---
 
@@ -78,7 +91,7 @@ Detail, edit, creation and import routes for vendors, assessments, templates, fr
 
 ## How It Works
 
-Appearance settings are stored in the database and served via React Server Components. The `ThemeTokens` component reads the configuration at request time and injects CSS custom properties into the document head. No client-side flickering, no build step, no cache invalidation.
+Appearance settings are stored in the database and served via React Server Components. The `ThemeTokens` component reads the primary, secondary, and radius configuration at request time and injects CSS custom properties into the document head. The fixed RAG palette lives in `app/globals.css` and is not injected. No client-side flickering, no build step, no cache invalidation.
 
 When you change a colour, the new value is written to the database. The next page load picks it up and injects it into the CSS. Logo uploads are handled the same way — the file is stored via the configured storage backend and served through an authenticated route.
 

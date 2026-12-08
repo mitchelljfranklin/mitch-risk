@@ -530,10 +530,6 @@ export async function saveAppearanceSettings(
 
   const primaryHex = (formData.get("primaryHex") as string) || "";
   const secondaryHex = (formData.get("secondaryHex") as string) || "";
-  const ragGreenHex = (formData.get("ragGreenHex") as string) || "";
-  const ragAmberHex = (formData.get("ragAmberHex") as string) || "";
-  const ragRedHex = (formData.get("ragRedHex") as string) || "";
-  const ragUnscoredHex = (formData.get("ragUnscoredHex") as string) || "";
   const borderRadius = parseInt(
     (formData.get("borderRadius") as string) || "10",
     10,
@@ -551,18 +547,6 @@ export async function saveAppearanceSettings(
       ok: false,
       message: translations("errors.secondaryHex"),
     };
-  }
-  if (ragGreenHex && !/^#[0-9a-fA-F]{6}$/.test(ragGreenHex)) {
-    return { ok: false, message: translations("errors.ragGreen") };
-  }
-  if (ragAmberHex && !/^#[0-9a-fA-F]{6}$/.test(ragAmberHex)) {
-    return { ok: false, message: translations("errors.ragAmber") };
-  }
-  if (ragRedHex && !/^#[0-9a-fA-F]{6}$/.test(ragRedHex)) {
-    return { ok: false, message: translations("errors.ragRed") };
-  }
-  if (ragUnscoredHex && !/^#[0-9a-fA-F]{6}$/.test(ragUnscoredHex)) {
-    return { ok: false, message: translations("errors.ragUnscored") };
   }
 
   const before = await getAppearanceSettings();
@@ -615,10 +599,6 @@ export async function saveAppearanceSettings(
     primaryHex: primaryHex || "",
     secondaryHex: secondaryHex || "",
     logoKey,
-    ragGreenHex: ragGreenHex || "",
-    ragAmberHex: ragAmberHex || "",
-    ragRedHex: ragRedHex || "",
-    ragUnscoredHex: ragUnscoredHex || "",
     borderRadius:
       isNaN(borderRadius) || borderRadius < 0 || borderRadius > 16
         ? 10
@@ -641,10 +621,6 @@ export async function saveAppearanceSettings(
       "primaryHex",
       "secondaryHex",
       "logo",
-      "ragGreenHex",
-      "ragAmberHex",
-      "ragRedHex",
-      "ragUnscoredHex",
       "borderRadius",
       "pageWidth",
     ];
@@ -652,10 +628,6 @@ export async function saveAppearanceSettings(
       primaryHex: before.primaryHex,
       secondaryHex: before.secondaryHex,
       logo: before.logoKey,
-      ragGreenHex: before.ragGreenHex,
-      ragAmberHex: before.ragAmberHex,
-      ragRedHex: before.ragRedHex,
-      ragUnscoredHex: before.ragUnscoredHex,
       borderRadius: before.borderRadius,
       pageWidth: before.pageWidth,
     };
@@ -663,10 +635,6 @@ export async function saveAppearanceSettings(
       primaryHex: updated.primaryHex,
       secondaryHex: updated.secondaryHex,
       logo: updated.logoKey,
-      ragGreenHex: updated.ragGreenHex,
-      ragAmberHex: updated.ragAmberHex,
-      ragRedHex: updated.ragRedHex,
-      ragUnscoredHex: updated.ragUnscoredHex,
       borderRadius: updated.borderRadius,
       pageWidth: updated.pageWidth,
     };

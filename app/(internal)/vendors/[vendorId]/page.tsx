@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
 import { VendorTimeline } from "@/components/vendor-timeline";
+import { VendorTierBadge } from "@/components/vendor-tier-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ActionGroup } from "@/components/action-group";
@@ -296,9 +297,10 @@ export default async function VendorDetailPage({
           <span className="flex flex-wrap items-center gap-2">
             {vendor.name}
             {vendor.tier ? (
-              <Badge variant="outline">
-                {commonTranslations(`tiers.${vendor.tier}`)}
-              </Badge>
+              <VendorTierBadge
+                tier={vendor.tier}
+                label={commonTranslations(`tiers.${vendor.tier}`)}
+              />
             ) : null}
           </span>
         }

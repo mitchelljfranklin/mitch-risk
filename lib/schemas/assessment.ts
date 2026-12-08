@@ -94,19 +94,19 @@ export const FINDING_STATUS_STYLES: Record<string, string> = {
   RISK_ACCEPTED: "bg-secondary text-secondary-foreground",
 };
 
-// Severity is a risk indicator, so it may use the RAG palette (per AGENTS).
+// Severity is a risk indicator, so it may use the fixed four-colour RAG palette.
 export const SEVERITY_STYLES: Record<string, string> = {
-  CRITICAL: "bg-[var(--rag-red)] text-white",
-  HIGH: "bg-[var(--rag-amber)] text-black",
-  MEDIUM: "bg-[var(--rag-amber)]/70 text-black",
-  LOW: "bg-muted text-muted-foreground",
+  CRITICAL: "bg-[var(--rag-red)]/10 text-foreground",
+  HIGH: "bg-[var(--rag-amber)]/10 text-foreground",
+  MEDIUM: "bg-[var(--rag-blue)]/10 text-foreground",
+  LOW: "bg-[var(--rag-green)]/10 text-foreground",
 };
 
 export const SEVERITY_ACCENT: Record<string, string> = {
-  CRITICAL: "border-l-4 border-l-destructive",
+  CRITICAL: "border-l-4 border-l-[var(--rag-red)]",
   HIGH: "border-l-4 border-l-[var(--rag-amber)]",
-  MEDIUM: "border-l-4 border-l-yellow-500",
-  LOW: "border-l-4 border-l-muted-foreground",
+  MEDIUM: "border-l-4 border-l-[var(--rag-blue)]",
+  LOW: "border-l-4 border-l-[var(--rag-green)]",
 };
 
 // Semantic Tailwind classes per status (chrome only — never the RAG palette).

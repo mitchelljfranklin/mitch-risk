@@ -48,12 +48,11 @@ Customise the platform's visual identity to match your brand.
 | **Primary colour** | Used for buttons, links, active navigation, and focus rings |
 | **Secondary colour** | Used for hover states, accents, and secondary UI elements |
 | **Logo** | Upload a custom logo (PNG, JPG, GIF, or WEBP). Displayed in the sidebar and on the login screen. SVG is not accepted for security reasons |
-| **RAG green** | Colour for green (compliant) scores and indicators |
-| **RAG amber** | Colour for amber (needs attention) scores and indicators |
-| **RAG red** | Colour for red (non-compliant) scores and indicators |
-| **RAG unscored** | Colour for unscored assessments |
 | **Border radius** | Controls the roundness of cards, buttons, and inputs (0–16px) |
 | **Page width** | `Constrained` (72rem), `Wide` (96rem), or `Full` (stretches to browser width) |
+
+RAG colours are fixed semantic tokens and are not configurable. Risk and severity use Critical red,
+High orange, Medium blue, and Low green; scores use green/orange/red with thresholds in Scoring.
 
 See [Appearance](./appearance) for full details.
 

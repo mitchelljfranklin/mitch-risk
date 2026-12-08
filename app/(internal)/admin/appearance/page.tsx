@@ -37,10 +37,6 @@ export default async function AdminAppearancePage() {
           secondaryHex={appearance.secondaryHex}
           hasLogo={Boolean(appearance.logoKey)}
           logoKey={appearance.logoKey ?? ""}
-          ragGreenHex={appearance.ragGreenHex}
-          ragAmberHex={appearance.ragAmberHex}
-          ragRedHex={appearance.ragRedHex}
-          ragUnscoredHex={appearance.ragUnscoredHex}
           borderRadius={appearance.borderRadius}
           pageWidth={appearance.pageWidth}
         />

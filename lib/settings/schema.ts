@@ -186,10 +186,6 @@ export const appearanceSettingsSchema = z.object({
     .string()
     .default("")
     .transform((value) => value.replace(/^"+|"+$/g, "")),
-  ragGreenHex: z.string().default(""),
-  ragAmberHex: z.string().default(""),
-  ragRedHex: z.string().default(""),
-  ragUnscoredHex: z.string().default(""),
   borderRadius: z.coerce.number().min(0).max(16).default(10),
   pageWidth: z.enum(["constrained", "wide", "full"]).default("constrained"),
 });

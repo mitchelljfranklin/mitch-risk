@@ -731,7 +731,6 @@ test.describe("internal shell", () => {
     await expect(
       page.getByText("Color secundario", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Colores de indicadores RAG")).toBeVisible();
     await expect(page.getByLabel("Radio de borde (px)")).toBeVisible();
     await expect(
       page.getByRole("combobox", { name: "Ancho de página" }),

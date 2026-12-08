@@ -78,24 +78,23 @@ Rules:
   indigo passes; some custom accents do not.
 - Scores and progress must show a readable number or label next to the colour.
 
-### RAG palette — current and recommended
+### RAG palette (fixed)
 
-Current state:
+The four RAG colours are fixed semantic tokens. They are not branding controls.
 
-- The four RAG colours are configurable in **Admin → Appearance**.
-- The green/amber score thresholds are configurable in **Admin → Scoring**.
+| Context | Direction | Mapping |
+| --- | --- | --- |
+| Risk, severity, vendor tier | higher is worse | Critical red · High orange · Medium blue · Low green |
+| Score / compliance | higher is better | High green · Medium orange · Low red |
+| Unscored | none | Grey |
 
-Recommendation:
-
-- Keep the thresholds configurable.
-- Fix the RAG hues and remove the arbitrary colour pickers. RAG is a semantic risk signal, not a
-  brand choice; free hex inputs make the palette inconsistent and can break contrast and
-  colour-blind readability.
-- If alternatives are needed, offer a small curated, contrast-checked palette rather than
-  arbitrary inputs.
-- If the pickers are removed, stop injecting the RAG values in `ThemeTokens` and update the
-  settings schema, audit labels, tests, and this guide in the same batch. Existing stored values
-  should be ignored or migrated deliberately.
+- Blue is the Medium risk level. It is not a score band.
+- Score thresholds remain configurable in **Admin → Scoring**.
+- Only **Primary** and **Secondary** colours remain configurable in Appearance.
+- The fixed values live in `app/globals.css` for light and dark modes. `ThemeTokens` no longer
+  injects RAG values.
+- Existing stored RAG values are ignored; they are removed from the settings schema and the
+  Appearance form.
 
 ### Spacing, radius, and page width
 
@@ -264,21 +263,16 @@ empty values do not.
 
 ---
 
-## 10. RAG decision
+## 10. RAG palette rules
 
-**Recommendation:** remove the four RAG colour pickers and fix the palette; keep the score
-thresholds configurable.
-
-Why:
-
-- RAG communicates risk, not brand. Free colour inputs can produce inconsistent or inaccessible
-  signals.
-- A fixed palette can be contrast-tested once in light and dark modes.
-- It removes settings, schema, audit, and theme-injection complexity.
-
-If the instance needs a different palette, offer a small set of curated, accessible palettes
-instead of arbitrary hex values. Do not make the change silently: update Appearance, Scoring,
-`ThemeTokens`, the settings schema, audit labels, tests, and this guide together.
+- Risk, severity, and vendor tier: **Critical red, High orange, Medium blue, Low green**.
+- Score and compliance: **high green, medium orange, low red**.
+- Unscored: grey.
+- Only Primary and Secondary are configurable. RAG is a semantic risk signal, not a branding
+  choice.
+- The score thresholds remain configurable in Scoring; the four colours do not.
+- When changing a risk or score indicator, use the RAG tokens rather than introducing a new
+  colour or reusing the primary accent.
 
 ---
 

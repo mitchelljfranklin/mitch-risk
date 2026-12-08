@@ -21,10 +21,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const GREEN_FILL = "var(--rag-green, #16a34a)";
 const AMBER_FILL = "var(--rag-amber, #d97706)";
+const BLUE_FILL = "var(--rag-blue, #2563eb)";
 const RED_FILL = "var(--rag-red, #dc2626)";
 const UNSCORED_FILL = "var(--rag-unscored, #9ca3af)";
 const PRIMARY_FILL = "var(--primary)";
-const MEDIUM_FILL = "color-mix(in oklab, var(--rag-amber) 65%, transparent)";
 
 const STATUS_ROWS = [
   { key: "DRAFT", color: "var(--muted-foreground)" },
@@ -128,12 +128,12 @@ export function DashboardCharts({
     {
       name: translations("severity.MEDIUM"),
       value: findingsBySeverity.MEDIUM,
-      fill: MEDIUM_FILL,
+      fill: BLUE_FILL,
     },
     {
       name: translations("severity.LOW"),
       value: findingsBySeverity.LOW,
-      fill: UNSCORED_FILL,
+      fill: GREEN_FILL,
     },
   ];
   const hasSeverity = severityData.some((datum) => datum.value > 0);

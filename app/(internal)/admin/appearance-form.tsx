@@ -23,10 +23,6 @@ type AppearanceFormProps = {
   secondaryHex: string;
   hasLogo: boolean;
   logoKey: string;
-  ragGreenHex: string;
-  ragAmberHex: string;
-  ragRedHex: string;
-  ragUnscoredHex: string;
   borderRadius: number;
   pageWidth: PageWidth;
 };
@@ -84,10 +80,6 @@ export function AppearanceForm({
   secondaryHex,
   hasLogo,
   logoKey,
-  ragGreenHex,
-  ragAmberHex,
-  ragRedHex,
-  ragUnscoredHex,
   borderRadius,
   pageWidth,
 }: AppearanceFormProps) {
@@ -174,44 +166,6 @@ export function AppearanceForm({
         defaultHex="#f1f5f9"
         name="secondaryHex"
       />
-
-      <div className="border-t pt-6">
-        <p className="text-sm font-medium">{translations("ragTitle")}</p>
-        <p className="text-muted-foreground text-xs">
-          {translations("ragHint")}
-        </p>
-      </div>
-
-      <div className="grid gap-6 sm:grid-cols-2">
-        <ColorField
-          label={translations("ragGreen")}
-          description={translations("ragGreenHint")}
-          hexValue={ragGreenHex}
-          defaultHex="#16a34a"
-          name="ragGreenHex"
-        />
-        <ColorField
-          label={translations("ragAmber")}
-          description={translations("ragAmberHint")}
-          hexValue={ragAmberHex}
-          defaultHex="#d97706"
-          name="ragAmberHex"
-        />
-        <ColorField
-          label={translations("ragRed")}
-          description={translations("ragRedHint")}
-          hexValue={ragRedHex}
-          defaultHex="#dc2626"
-          name="ragRedHex"
-        />
-        <ColorField
-          label={translations("ragUnscored")}
-          description={translations("ragUnscoredHint")}
-          hexValue={ragUnscoredHex}
-          defaultHex="#9ca3af"
-          name="ragUnscoredHex"
-        />
-      </div>
 
       <div className="border-t pt-6">
         <p className="text-sm font-medium">{translations("layoutTitle")}</p>

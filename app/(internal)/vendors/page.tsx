@@ -18,6 +18,7 @@ import { SectionCard } from "@/components/section-card";
 import { ViewToggle } from "@/components/view-toggle";
 import { VendorsTable } from "./vendors-table";
 import { VendorExportButton } from "@/components/vendor-export-button";
+import { VendorTierBadge } from "@/components/vendor-tier-badge";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listVendors, VENDOR_SORTS, type VendorSort } from "@/lib/db/vendors";
@@ -223,11 +224,14 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
                       }
                       actions={
                         vendor.tier ? (
-                          <Badge variant="outline" className="shrink-0">
-                            {commonTranslations.has(`tiers.${vendor.tier}`)
-                              ? commonTranslations(`tiers.${vendor.tier}`)
-                              : vendor.tier}
-                          </Badge>
+                          <VendorTierBadge
+                            tier={vendor.tier}
+                            label={
+                              commonTranslations.has(`tiers.${vendor.tier}`)
+                                ? commonTranslations(`tiers.${vendor.tier}`)
+                                : vendor.tier
+                            }
+                          />
                         ) : null
                       }
                     >

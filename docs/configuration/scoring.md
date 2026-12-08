@@ -48,6 +48,10 @@ Questions answered "Not Applicable" are always excluded from the score denominat
 
 ## RAG colours
 
-The visual colours for each band are configurable under **Admin → Appearance**. These are cosmetic only — they don't affect the threshold logic.
+The score band colours are fixed. The thresholds are configurable under **Admin → Scoring**; the
+colours are not. Scores use green for high, orange for medium, and red for low. Risk severity and
+vendor tier use the fixed four-colour palette: Critical red, High orange, Medium blue, Low green.
 
-> RAG colour tokens (`--rag-green`, `--rag-amber`, `--rag-red`) are **only** for score/compliance indicators. UI chrome like success/error badges uses separate semantic tokens (`--success`, `--destructive`).
+> RAG colour tokens (`--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`) are **only** for
+> score, compliance, and risk indicators. UI chrome like success/error badges uses separate
+> semantic tokens (`--success`, `--warning`, `--destructive`).
