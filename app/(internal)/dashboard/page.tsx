@@ -1,14 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import dynamicImport from "next/dynamic";
+import {
+  AlertTriangle,
+  Building2,
+  Gauge,
+  LayoutDashboard,
+  ShieldAlert,
+} from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard, ScoreStatCard } from "@/components/stat-card";
 import { AttentionGroups } from "@/components/attention-groups";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { ScoreBadge } from "@/components/score-badge";
+import { SectionCard } from "@/components/section-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
@@ -125,55 +134,53 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("tracked", { count: portfolio.length })}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canCreateVendor ? (
+      <PageHeader
+        icon={LayoutDashboard}
+        title={translations("title")}
+        description={translations("tracked", { count: portfolio.length })}
+        actions={
+          <>
+            {canCreateVendor ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/vendors/new">{translations("newVendor")}</Link>
+              </Button>
+            ) : null}
+            {canViewAssessments ? (
+              <Button asChild size="sm">
+                <Link href="/assessments">{translations("assessments")}</Link>
+              </Button>
+            ) : null}
             <Button asChild variant="outline" size="sm">
-              <Link href="/vendors/new">{translations("newVendor")}</Link>
+              <a href="/api/dashboard/report" download>
+                {translations("portfolioReport")}
+              </a>
             </Button>
-          ) : null}
-          {canViewAssessments ? (
-            <Button asChild size="sm">
-              <Link href="/assessments">{translations("assessments")}</Link>
-            </Button>
-          ) : null}
-          <Button asChild variant="outline" size="sm">
-            <a href="/api/dashboard/report" download>
-              {translations("portfolioReport")}
-            </a>
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {portfolio.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("emptyTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground text-sm">
-              {canCreateVendor
+        <SectionCard flush>
+          <EmptyState
+            icon="vendors"
+            title={translations("emptyTitle")}
+            description={
+              canCreateVendor
                 ? translations("emptyCanCreate")
-                : translations("emptyReadOnly")}
-            </p>
-            {canCreateVendor ? (
+                : translations("emptyReadOnly")
+            }
+          />
+          {canCreateVendor ? (
+            <div className="pb-8 text-center">
               <Link
                 href="/vendors/new"
-                className="text-primary mt-2 inline-block text-sm hover:underline"
+                className="text-primary text-sm hover:underline"
               >
                 {translations("addVendor")}
               </Link>
-            ) : null}
-          </CardContent>
-        </Card>
+            </div>
+          ) : null}
+        </SectionCard>
       ) : (
         <>
           {/* Summary stats */}
@@ -182,21 +189,29 @@ export default async function DashboardPage() {
               label={translations("stats.vendors")}
               value={dashboardData.vendorCount}
               trend={vendorTrend}
+              icon={<Building2 className="size-4" />}
+              tone="accent"
             />
             <ScoreStatCard
               label={translations("stats.averageScore")}
               score={dashboardData.averageScore}
               trend={scoreTrend}
               sparklineData={portfolioScoreTrend}
+              icon={<Gauge className="size-4" />}
+              tone="success"
             />
             <StatCard
               label={translations("stats.openFindings")}
               value={dashboardData.openFindings}
               trend={findingTrend}
+              icon={<AlertTriangle className="size-4" />}
+              tone="danger"
             />
             <StatCard
               label={translations("stats.needsAttention")}
               value={dashboardData.needsAttention}
+              icon={<ShieldAlert className="size-4" />}
+              tone="warning"
             />
           </div>
 
@@ -223,11 +238,8 @@ export default async function DashboardPage() {
             />
 
             {topDeficientControls.length > 0 ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{translations("topControls")}</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-2">
+              <SectionCard title={translations("topControls")}>
+                <div className="flex flex-col gap-2">
                   {topDeficientControls
                     .slice(0, RAIL_LIST_LIMIT)
                     .map((item, i) => (
@@ -255,69 +267,68 @@ export default async function DashboardPage() {
                   >
                     {translations("viewRiskRegister")}
                   </Link>
-                </CardContent>
-              </Card>
+                </div>
+              </SectionCard>
             ) : null}
 
             {/* Highest-risk vendors (compact) */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle>{translations("highestRisk")}</CardTitle>
+            <SectionCard
+              title={translations("highestRisk")}
+              actions={
                 <Link
                   href="/vendors"
                   className="text-muted-foreground hover:text-primary text-xs font-normal"
                 >
                   {translations("viewAllVendors")}
                 </Link>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-col divide-y rounded-lg border">
-                  {topRiskVendors.map((vendor) => (
-                    <Link
-                      key={vendor.id}
-                      href={`/vendors/${vendor.id}`}
-                      className="hover:bg-accent/40 flex items-center justify-between gap-4 p-3 transition-colors"
-                    >
-                      <div className="flex min-w-0 flex-col">
-                        <span className="truncate text-sm font-medium">
-                          {vendor.name}
-                        </span>
-                        <span className="text-muted-foreground truncate text-xs">
-                          {vendor.latestAssessmentTitle ??
-                            translations("noAssessments")}
-                          {vendor.latestAssessmentDate
-                            ? ` · ${dateFormatter.dateTime(
-                                vendor.latestAssessmentDate,
-                                {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                },
-                              )}`
-                            : ""}
-                        </span>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        {vendor.overdueCount > 0 ? (
-                          <Badge variant="destructive">
-                            {translations("overdue", {
-                              count: vendor.overdueCount,
-                            })}
-                          </Badge>
-                        ) : vendor.tier ? (
-                          <Badge variant="outline">
-                            {commonTranslations.has(`tiers.${vendor.tier}`)
-                              ? commonTranslations(`tiers.${vendor.tier}`)
-                              : vendor.tier}
-                          </Badge>
-                        ) : null}
-                        <ScoreBadge score={vendor.overallScore} size="sm" />
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+              }
+            >
+              <div className="flex flex-col divide-y rounded-lg border">
+                {topRiskVendors.map((vendor) => (
+                  <Link
+                    key={vendor.id}
+                    href={`/vendors/${vendor.id}`}
+                    className="hover:bg-accent/40 flex items-center justify-between gap-4 p-3 transition-colors"
+                  >
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-medium">
+                        {vendor.name}
+                      </span>
+                      <span className="text-muted-foreground truncate text-xs">
+                        {vendor.latestAssessmentTitle ??
+                          translations("noAssessments")}
+                        {vendor.latestAssessmentDate
+                          ? ` · ${dateFormatter.dateTime(
+                              vendor.latestAssessmentDate,
+                              {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              },
+                            )}`
+                          : ""}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      {vendor.overdueCount > 0 ? (
+                        <Badge variant="destructive">
+                          {translations("overdue", {
+                            count: vendor.overdueCount,
+                          })}
+                        </Badge>
+                      ) : vendor.tier ? (
+                        <Badge variant="outline">
+                          {commonTranslations.has(`tiers.${vendor.tier}`)
+                            ? commonTranslations(`tiers.${vendor.tier}`)
+                            : vendor.tier}
+                        </Badge>
+                      ) : null}
+                      <ScoreBadge score={vendor.overallScore} size="sm" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </SectionCard>
           </div>
 
           {/* Assessment activity */}

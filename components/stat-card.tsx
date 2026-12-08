@@ -124,6 +124,8 @@ type ScoreStatCardProps = {
   score: number | null;
   trend?: StatTrend;
   sparklineData?: number[];
+  icon?: ReactNode;
+  tone?: StatTone;
 };
 
 export function ScoreStatCard({
@@ -131,6 +133,8 @@ export function ScoreStatCard({
   score,
   trend,
   sparklineData,
+  icon,
+  tone = "neutral",
 }: ScoreStatCardProps) {
   const numericScore = score !== null ? Math.round(score * 100) : 0;
   const animated = useCountUp(numericScore);
@@ -147,6 +151,16 @@ export function ScoreStatCard({
 
   return (
     <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
+      {icon ? (
+        <div
+          className={cn(
+            "grid size-8 shrink-0 place-items-center rounded-lg",
+            TONE_CLASSES[tone],
+          )}
+        >
+          {icon}
+        </div>
+      ) : null}
       <div className="min-w-0 flex-1">
         <p
           className={cn(

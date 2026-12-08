@@ -1,23 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Building2 } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
+import { FilterField } from "@/components/filter-field";
+import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { ScoreBadge } from "@/components/score-badge";
+import { SectionCard } from "@/components/section-card";
 import { ViewToggle } from "@/components/view-toggle";
 import { VendorsTable } from "./vendors-table";
 import { VendorExportButton } from "@/components/vendor-export-button";
@@ -85,119 +82,111 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline">
-            <Link href="/vendors/compare">{translations("compare")}</Link>
-          </Button>
-          <VendorExportButton
-            currentVendors={vendors.map((vendor) => ({
-              id: vendor.id,
-              name: vendor.name,
-              externalId: vendor.externalId ?? "",
-              contactName: vendor.contactName ?? "",
-              contactEmail: vendor.contactEmail,
-              tier: vendor.tier,
-              website: vendor.website,
-              notes: vendor.notes,
-              serviceDescription: vendor.serviceDescription,
-              dataSensitivity: vendor.dataSensitivity,
-              contractRenewalDate:
-                vendor.contractRenewalDate?.toISOString().slice(0, 10) ?? null,
-              contractValue: vendor.contractValue,
-              geographicRisk: vendor.geographicRisk,
-              tags: vendor.tags ?? [],
+      <PageHeader
+        icon={Building2}
+        title={translations("title")}
+        description={translations("subtitle")}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/vendors/compare">{translations("compare")}</Link>
+            </Button>
+            <VendorExportButton
+              currentVendors={vendors.map((vendor) => ({
+                id: vendor.id,
+                name: vendor.name,
+                externalId: vendor.externalId ?? "",
+                contactName: vendor.contactName ?? "",
+                contactEmail: vendor.contactEmail,
+                tier: vendor.tier,
+                website: vendor.website,
+                notes: vendor.notes,
+                serviceDescription: vendor.serviceDescription,
+                dataSensitivity: vendor.dataSensitivity,
+                contractRenewalDate:
+                  vendor.contractRenewalDate?.toISOString().slice(0, 10) ??
+                  null,
+                contractValue: vendor.contractValue,
+                geographicRisk: vendor.geographicRisk,
+                tags: vendor.tags ?? [],
+              }))}
+            />
+            {canCreateVendor ? (
+              <Button asChild variant="outline">
+                <Link href="/vendors/import">{translations("import")}</Link>
+              </Button>
+            ) : null}
+            {canSendAssessment ? (
+              <Button asChild variant="outline">
+                <Link href="/vendors/bulk-send">
+                  {translations("bulkSend")}
+                </Link>
+              </Button>
+            ) : null}
+            {canCreateVendor ? (
+              <Button asChild>
+                <Link href="/vendors/new">{translations("newVendor")}</Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+
+      <FilterBar
+        trailing={
+          <ViewToggle
+            value={view}
+            cookieName={VENDOR_VIEW_COOKIE}
+            ariaLabel={translations("viewAria")}
+          />
+        }
+      >
+        <FilterField label={translations("search")} htmlFor="query">
+          <Input
+            id="query"
+            name="query"
+            placeholder={translations("searchPlaceholder")}
+            defaultValue={searchParameters.query ?? ""}
+            className="w-48"
+          />
+        </FilterField>
+        <FilterField label={translations("tier")} htmlFor="tier">
+          <AutoSubmitSelect
+            name="tier"
+            defaultValue={searchParameters.tier ?? ""}
+            key={`tier-${searchParameters.tier ?? ""}`}
+            emptyOptionLabel={translations("anyTier")}
+            id="tier"
+            className="w-40"
+            ariaLabel={translations("filterTierAria")}
+            options={VENDOR_TIERS.map((tier) => ({
+              value: tier,
+              label: commonTranslations(`tiers.${tier}`),
             }))}
           />
-          {canCreateVendor ? (
-            <Button asChild variant="outline">
-              <Link href="/vendors/import">{translations("import")}</Link>
-            </Button>
-          ) : null}
-          {canSendAssessment ? (
-            <Button asChild variant="outline">
-              <Link href="/vendors/bulk-send">{translations("bulkSend")}</Link>
-            </Button>
-          ) : null}
-          {canCreateVendor ? (
-            <Button asChild>
-              <Link href="/vendors/new">{translations("newVendor")}</Link>
-            </Button>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <form className="flex flex-wrap items-end gap-2">
-          <div className="flex flex-col gap-1">
-            <label className="text-muted-foreground text-xs" htmlFor="query">
-              {translations("search")}
-            </label>
-            <Input
-              id="query"
-              name="query"
-              placeholder={translations("searchPlaceholder")}
-              defaultValue={searchParameters.query ?? ""}
-              className="w-48"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-muted-foreground text-xs" htmlFor="tier">
-              {translations("tier")}
-            </label>
-            <AutoSubmitSelect
-              name="tier"
-              defaultValue={searchParameters.tier ?? ""}
-              key={`tier-${searchParameters.tier ?? ""}`}
-              emptyOptionLabel={translations("anyTier")}
-              id="tier"
-              className="w-40"
-              ariaLabel={translations("filterTierAria")}
-              options={VENDOR_TIERS.map((tier) => ({
-                value: tier,
-                label: commonTranslations(`tiers.${tier}`),
-              }))}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-muted-foreground text-xs" htmlFor="sort">
-              {translations("sort")}
-            </label>
-            <AutoSubmitSelect
-              name="sort"
-              defaultValue={sort}
-              id="sort"
-              className="w-48"
-              ariaLabel={translations("sortAria")}
-              options={Object.keys(VENDOR_SORTS).map((value) => ({
-                value,
-                label: translations(`sorts.${value}`),
-              }))}
-            />
-          </div>
-          <Button type="submit" variant="secondary" size="sm" className="mb-px">
-            {translations("filter")}
+        </FilterField>
+        <FilterField label={translations("sort")} htmlFor="sort">
+          <AutoSubmitSelect
+            name="sort"
+            defaultValue={sort}
+            id="sort"
+            className="w-48"
+            ariaLabel={translations("sortAria")}
+            options={Object.keys(VENDOR_SORTS).map((value) => ({
+              value,
+              label: translations(`sorts.${value}`),
+            }))}
+          />
+        </FilterField>
+        <Button type="submit" variant="secondary" size="sm">
+          {translations("filter")}
+        </Button>
+        {hasFilters ? (
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/vendors">{translations("clear")}</Link>
           </Button>
-          {hasFilters ? (
-            <Button asChild variant="ghost" size="sm" className="mb-px">
-              <Link href="/vendors">{translations("clear")}</Link>
-            </Button>
-          ) : null}
-        </form>
-        <ViewToggle
-          value={view}
-          cookieName={VENDOR_VIEW_COOKIE}
-          ariaLabel={translations("viewAria")}
-        />
-      </div>
+        ) : null}
+      </FilterBar>
 
       {vendors.length === 0 ? (
         hasFilters ? (
@@ -222,25 +211,29 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
                     key={vendor.id}
                     href={`/vendors/${vendor.id}${backParam}`}
                   >
-                    <Card className="hover:bg-accent/40 h-full transition-colors">
-                      <CardHeader>
-                        <div className="flex items-start justify-between gap-2">
-                          <CardTitle className="truncate">
-                            {vendor.name}
-                          </CardTitle>
-                          {vendor.tier ? (
-                            <Badge variant="outline" className="shrink-0">
-                              {commonTranslations.has(`tiers.${vendor.tier}`)
-                                ? commonTranslations(`tiers.${vendor.tier}`)
-                                : vendor.tier}
-                            </Badge>
-                          ) : null}
-                        </div>
-                        <CardDescription className="truncate">
+                    <SectionCard
+                      className="hover:bg-accent/40 h-full transition-colors"
+                      title={
+                        <span className="block truncate">{vendor.name}</span>
+                      }
+                      description={
+                        <span className="block truncate">
                           {vendor.contactEmail}
-                        </CardDescription>
+                        </span>
+                      }
+                      actions={
+                        vendor.tier ? (
+                          <Badge variant="outline" className="shrink-0">
+                            {commonTranslations.has(`tiers.${vendor.tier}`)
+                              ? commonTranslations(`tiers.${vendor.tier}`)
+                              : vendor.tier}
+                          </Badge>
+                        ) : null
+                      }
+                    >
+                      <div className="flex flex-col gap-3">
                         {vendor.tags?.length > 0 ? (
-                          <div className="mt-1 flex flex-wrap gap-1">
+                          <div className="flex flex-wrap gap-1">
                             {vendor.tags.map((tag) => (
                               <Badge
                                 key={tag}
@@ -252,59 +245,59 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
                             ))}
                           </div>
                         ) : null}
-                      </CardHeader>
-                      <CardContent className="flex items-end justify-between gap-2">
-                        <div className="text-muted-foreground flex flex-col gap-0.5 text-xs">
-                          <span>
-                            {vendor.lastAssessedAt
-                              ? translations("assessed", {
-                                  date: dateFormatter.dateTime(
-                                    vendor.lastAssessedAt,
-                                    {
-                                      day: "2-digit",
-                                      month: "short",
-                                      year: "numeric",
-                                    },
-                                  ),
-                                })
-                              : translations("notAssessed")}
-                          </span>
-                          <span>
-                            {translations("assessmentCount", {
-                              count: vendor._count.assessments,
-                            })}
-                          </span>
-                          {(vendorFindings?.openCount ?? 0) > 0 ? (
-                            <span className="text-destructive flex items-center gap-1">
-                              <AlertTriangle className="size-3" />
-                              {translations("openFindingCount", {
-                                count: vendorFindings?.openCount ?? 0,
+                        <div className="flex items-end justify-between gap-2">
+                          <div className="text-muted-foreground flex flex-col gap-0.5 text-xs">
+                            <span>
+                              {vendor.lastAssessedAt
+                                ? translations("assessed", {
+                                    date: dateFormatter.dateTime(
+                                      vendor.lastAssessedAt,
+                                      {
+                                        day: "2-digit",
+                                        month: "short",
+                                        year: "numeric",
+                                      },
+                                    ),
+                                  })
+                                : translations("notAssessed")}
+                            </span>
+                            <span>
+                              {translations("assessmentCount", {
+                                count: vendor._count.assessments,
                               })}
                             </span>
-                          ) : null}
+                            {(vendorFindings?.openCount ?? 0) > 0 ? (
+                              <span className="text-destructive flex items-center gap-1">
+                                <AlertTriangle className="size-3" />
+                                {translations("openFindingCount", {
+                                  count: vendorFindings?.openCount ?? 0,
+                                })}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="flex flex-col items-end gap-1.5">
+                            <ScoreBadge score={vendor.overallScore} size="lg" />
+                            {vendorFindings?.severityDots.length ? (
+                              <div className="flex gap-0.5">
+                                {vendorFindings.severityDots.map(
+                                  (severity, index) => (
+                                    <span
+                                      key={`${severity}-${index}`}
+                                      className={`size-1.5 rounded-full ${
+                                        severity === "CRITICAL" ||
+                                        severity === "HIGH"
+                                          ? "bg-[var(--rag-red)]"
+                                          : "bg-[var(--rag-amber)]"
+                                      }`}
+                                    />
+                                  ),
+                                )}
+                              </div>
+                            ) : null}
+                          </div>
                         </div>
-                        <div className="flex flex-col items-end gap-1.5">
-                          <ScoreBadge score={vendor.overallScore} size="lg" />
-                          {vendorFindings?.severityDots.length ? (
-                            <div className="flex gap-0.5">
-                              {vendorFindings.severityDots.map(
-                                (severity, index) => (
-                                  <span
-                                    key={`${severity}-${index}`}
-                                    className={`size-1.5 rounded-full ${
-                                      severity === "CRITICAL" ||
-                                      severity === "HIGH"
-                                        ? "bg-[var(--rag-red)]"
-                                        : "bg-[var(--rag-amber)]"
-                                    }`}
-                                  />
-                                ),
-                              )}
-                            </div>
-                          ) : null}
-                        </div>
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </SectionCard>
                   </Link>
                 );
               })}

@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Palette } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAppearanceSettings } from "@/lib/settings";
@@ -25,35 +21,30 @@ export default async function AdminAppearancePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Palette}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AppearanceForm
-            primaryHex={appearance.primaryHex}
-            secondaryHex={appearance.secondaryHex}
-            hasLogo={Boolean(appearance.logoKey)}
-            logoKey={appearance.logoKey ?? ""}
-            ragGreenHex={appearance.ragGreenHex}
-            ragAmberHex={appearance.ragAmberHex}
-            ragRedHex={appearance.ragRedHex}
-            ragUnscoredHex={appearance.ragUnscoredHex}
-            borderRadius={appearance.borderRadius}
-            pageWidth={appearance.pageWidth}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Palette}
+        title={translations("cardTitle")}
+        description={translations("cardDescription")}
+      >
+        <AppearanceForm
+          primaryHex={appearance.primaryHex}
+          secondaryHex={appearance.secondaryHex}
+          hasLogo={Boolean(appearance.logoKey)}
+          logoKey={appearance.logoKey ?? ""}
+          ragGreenHex={appearance.ragGreenHex}
+          ragAmberHex={appearance.ragAmberHex}
+          ragRedHex={appearance.ragRedHex}
+          ragUnscoredHex={appearance.ragUnscoredHex}
+          borderRadius={appearance.borderRadius}
+          pageWidth={appearance.pageWidth}
+        />
+      </SettingsSection>
     </div>
   );
 }

@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import { listStaffAccounts } from "@/lib/db/users";
@@ -37,28 +33,23 @@ export default async function AdminUsersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Users}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <UsersManager
-            users={staffViews}
-            roles={roleOptions}
-            currentUserId={user.id}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Users}
+        title={translations("cardTitle")}
+        description={translations("cardDescription")}
+      >
+        <UsersManager
+          users={staffViews}
+          roles={roleOptions}
+          currentUserId={user.id}
+        />
+      </SettingsSection>
     </div>
   );
 }

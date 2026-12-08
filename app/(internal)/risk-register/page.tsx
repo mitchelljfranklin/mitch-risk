@@ -1,10 +1,19 @@
 import Link from "next/link";
+import {
+  AlertTriangle,
+  CircleCheck,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
+import { FilterField } from "@/components/filter-field";
+import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { StatCard } from "@/components/stat-card";
 import { BulkFindingsWrapper } from "@/components/bulk-findings-wrapper";
@@ -131,40 +140,60 @@ export default async function RiskRegisterPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={ShieldAlert}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
       <div className="grid gap-4 sm:grid-cols-4">
-        <StatCard label={translations("stats.open")} value={summary.open} />
+        <StatCard
+          label={translations("stats.open")}
+          value={summary.open}
+          icon={<AlertTriangle className="size-4" />}
+          tone="warning"
+        />
         <StatCard
           label={translations("stats.criticalOpen")}
           value={summary.openBySeverity.CRITICAL}
+          icon={<ShieldAlert className="size-4" />}
+          tone="danger"
         />
         <StatCard
           label={translations("stats.remediated")}
           value={summary.remediated}
+          icon={<CircleCheck className="size-4" />}
+          tone="success"
         />
         <StatCard
           label={translations("stats.riskAccepted")}
           value={summary.riskAccepted}
+          icon={<ShieldCheck className="size-4" />}
+          tone="accent"
         />
       </div>
 
-      <form className="flex flex-wrap items-end gap-2">
+      <FilterBar
+        trailing={
+          <>
+            <Button type="submit" variant="secondary" size="sm">
+              {translations("filters.apply")}
+            </Button>
+            {hasFilters ? (
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/risk-register">
+                  {translations("filters.clear")}
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      >
         {showResponsibility ? (
-          <div className="flex flex-col gap-1">
-            <label
-              className="text-muted-foreground text-xs"
-              htmlFor="responsibilityStatus"
-            >
-              {translations("filters.status")}
-            </label>
+          <FilterField
+            label={translations("filters.status")}
+            htmlFor="responsibilityStatus"
+          >
             <AutoSubmitSelect
               name="responsibilityStatus"
               defaultValue={searchParameters.responsibilityStatus ?? ""}
@@ -175,12 +204,9 @@ export default async function RiskRegisterPage({
               ariaLabel={responsibilityTranslations("status")}
               options={responsibilityStatusOptions}
             />
-          </div>
+          </FilterField>
         ) : (
-          <div className="flex flex-col gap-1">
-            <label className="text-muted-foreground text-xs" htmlFor="status">
-              {translations("filters.status")}
-            </label>
+          <FilterField label={translations("filters.status")} htmlFor="status">
             <AutoSubmitSelect
               name="status"
               defaultValue={searchParameters.status ?? ""}
@@ -191,13 +217,13 @@ export default async function RiskRegisterPage({
               ariaLabel={translations("filters.statusAriaLabel")}
               options={statusOptions}
             />
-          </div>
+          </FilterField>
         )}
         {!showResponsibility ? (
-          <div className="flex flex-col gap-1">
-            <label className="text-muted-foreground text-xs" htmlFor="severity">
-              {translations("filters.severity")}
-            </label>
+          <FilterField
+            label={translations("filters.severity")}
+            htmlFor="severity"
+          >
             <AutoSubmitSelect
               name="severity"
               defaultValue={searchParameters.severity ?? ""}
@@ -208,12 +234,9 @@ export default async function RiskRegisterPage({
               ariaLabel={translations("filters.severityAriaLabel")}
               options={severityOptions}
             />
-          </div>
+          </FilterField>
         ) : null}
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="vendorId">
-            {translations("filters.vendor")}
-          </label>
+        <FilterField label={translations("filters.vendor")} htmlFor="vendorId">
           <AutoSubmitSelect
             name="vendorId"
             defaultValue={searchParameters.vendorId ?? ""}
@@ -227,12 +250,9 @@ export default async function RiskRegisterPage({
               label: vendor.name,
             }))}
           />
-        </div>
+        </FilterField>
         {!showResponsibility ? (
-          <div className="flex flex-col gap-1">
-            <label className="text-muted-foreground text-xs" htmlFor="sort">
-              {translations("filters.sort")}
-            </label>
+          <FilterField label={translations("filters.sort")} htmlFor="sort">
             <AutoSubmitSelect
               name="sort"
               defaultValue={sort}
@@ -242,16 +262,13 @@ export default async function RiskRegisterPage({
               ariaLabel={translations("filters.sortAriaLabel")}
               options={sortOptions}
             />
-          </div>
+          </FilterField>
         ) : null}
         {canViewVendors ? (
-          <div className="flex flex-col gap-1">
-            <label
-              className="text-muted-foreground text-xs"
-              htmlFor="responsibility"
-            >
-              {translations("filters.show")}
-            </label>
+          <FilterField
+            label={translations("filters.show")}
+            htmlFor="responsibility"
+          >
             <AutoSubmitSelect
               name="responsibility"
               defaultValue={searchParameters.responsibility ?? ""}
@@ -267,17 +284,9 @@ export default async function RiskRegisterPage({
                 },
               ]}
             />
-          </div>
+          </FilterField>
         ) : null}
-        <Button type="submit" variant="secondary" size="sm" className="mb-px">
-          {translations("filters.apply")}
-        </Button>
-        {hasFilters ? (
-          <Button asChild variant="ghost" size="sm" className="mb-px">
-            <Link href="/risk-register">{translations("filters.clear")}</Link>
-          </Button>
-        ) : null}
-      </form>
+      </FilterBar>
 
       {!showResponsibility ? (
         findings.length === 0 ? (

@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { Building2 } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { cache } from "react";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
 import { ScoreBadge } from "@/components/score-badge";
+import { SectionCard } from "@/components/section-card";
 import { VendorTimeline } from "@/components/vendor-timeline";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ActionGroup } from "@/components/action-group";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CertificationsManager } from "@/components/certifications-manager";
 import { CustomerResponsibilityManager } from "@/components/customer-responsibility-manager";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -288,16 +290,41 @@ export default async function VendorDetailPage({
         }
       />
 
-      <div>
-        <div className="mt-2 flex items-center justify-between gap-4">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+      <PageHeader
+        icon={Building2}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
             {vendor.name}
             {vendor.tier ? (
               <Badge variant="outline">
                 {commonTranslations(`tiers.${vendor.tier}`)}
               </Badge>
             ) : null}
-          </h1>
+          </span>
+        }
+        description={
+          <span className="flex flex-wrap items-center gap-4">
+            <span>
+              {vendor.contactName ? `${vendor.contactName} · ` : ""}
+              {vendor.contactEmail}
+            </span>
+            {vendor.overallScore !== null ? (
+              <ScoreBadge score={vendor.overallScore} />
+            ) : null}
+          </span>
+        }
+        meta={
+          vendor.tags?.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {vendor.tags.map((tag) => (
+                <Badge key={tag} variant="secondary" className="text-[11px]">
+                  {tag}
+                </Badge>
+              ))}
+            </div>
+          ) : null
+        }
+        actions={
           <ActionGroup>
             {canEditVendor ? (
               <Button asChild variant="outline">
@@ -332,26 +359,8 @@ export default async function VendorDetailPage({
               </form>
             ) : null}
           </ActionGroup>
-        </div>
-        <div className="mt-1 flex items-center gap-4 text-sm">
-          <span className="text-muted-foreground">
-            {vendor.contactName ? `${vendor.contactName} · ` : ""}
-            {vendor.contactEmail}
-          </span>
-          {vendor.overallScore !== null ? (
-            <ScoreBadge score={vendor.overallScore} />
-          ) : null}
-        </div>
-        {vendor.tags?.length > 0 ? (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {vendor.tags.map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-[11px]">
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        ) : null}
-      </div>
+        }
+      />
 
       <UrlTabs
         defaultTab={safeTab}
@@ -384,11 +393,8 @@ export default async function VendorDetailPage({
         <TabsContent value="overview" className="mt-4 flex flex-col gap-6">
           <div className="grid gap-6 lg:grid-cols-2">
             {hasOverviewFields ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{translations("overview.title")}</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
+              <SectionCard title={translations("overview.title")}>
+                <div className="flex flex-col gap-4">
                   {vendor.serviceDescription ? (
                     <div className="flex flex-col gap-0.5">
                       <span className="text-muted-foreground text-xs">
@@ -489,29 +495,21 @@ export default async function VendorDetailPage({
                       </div>
                     </div>
                   ) : null}
-                </CardContent>
-              </Card>
+                </div>
+              </SectionCard>
             ) : (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{translations("overview.title")}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <EmptyState
-                    compact
-                    icon="vendors"
-                    title={translations("overview.emptyTitle")}
-                    description={translations("overview.emptyDescription")}
-                  />
-                </CardContent>
-              </Card>
+              <SectionCard title={translations("overview.title")}>
+                <EmptyState
+                  compact
+                  icon="vendors"
+                  title={translations("overview.emptyTitle")}
+                  description={translations("overview.emptyDescription")}
+                />
+              </SectionCard>
             )}
 
-            <Card>
-              <CardHeader>
-                <CardTitle>{translations("riskProfile.title")}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
+            <SectionCard title={translations("riskProfile.title")}>
+              <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground text-xs">
@@ -600,24 +598,19 @@ export default async function VendorDetailPage({
                     ) : null}
                   </div>
                 ) : null}
-              </CardContent>
-            </Card>
+              </div>
+            </SectionCard>
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{translations("certifications")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <CertificationsManager
-                vendorId={vendor.id}
-                certifications={certificationViews}
-                attachments={certificationAttachmentMap}
-                canEdit={canEditVendor}
-                frameworkOptions={frameworkOptions}
-              />
-            </CardContent>
-          </Card>
+          <SectionCard title={translations("certifications")}>
+            <CertificationsManager
+              vendorId={vendor.id}
+              certifications={certificationViews}
+              attachments={certificationAttachmentMap}
+              canEdit={canEditVendor}
+              frameworkOptions={frameworkOptions}
+            />
+          </SectionCard>
 
           <CustomerResponsibilityManager
             vendorId={vendor.id}
@@ -643,76 +636,61 @@ export default async function VendorDetailPage({
             </div>
           ) : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                {translations("compliance.domainCompliance")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {profile && profile.frameworkCompliance.length > 0 ? (
-                <div className="flex flex-col gap-5">
-                  {profile.frameworkCompliance.map((framework) => (
-                    <div
-                      key={framework.frameworkId}
-                      className="flex flex-col gap-2"
-                    >
-                      <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                        {framework.frameworkName}
-                        {framework.frameworkVersion
-                          ? ` ${framework.frameworkVersion}`
-                          : ""}
-                      </h3>
-                      {framework.domains.map((item) => {
-                        const ratioPercent = Math.round(
-                          item.complianceRatio * 100,
-                        );
-                        return (
-                          <div
-                            key={item.domain}
-                            className="flex flex-col gap-1"
-                          >
-                            <div className="flex items-center justify-between text-sm">
-                              <span>{item.domain}</span>
-                              <span className="text-muted-foreground">
-                                {ratioPercent}%
-                              </span>
-                            </div>
-                            <ProgressBar
-                              value={ratioPercent}
-                              className={cn(
-                                ratioPercent >= 85
-                                  ? "bg-[var(--rag-green)]"
-                                  : ratioPercent >= 60
-                                    ? "bg-[var(--rag-amber)]"
-                                    : "bg-[var(--rag-red)]",
-                              )}
-                            />
+          <SectionCard title={translations("compliance.domainCompliance")}>
+            {profile && profile.frameworkCompliance.length > 0 ? (
+              <div className="flex flex-col gap-5">
+                {profile.frameworkCompliance.map((framework) => (
+                  <div
+                    key={framework.frameworkId}
+                    className="flex flex-col gap-2"
+                  >
+                    <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                      {framework.frameworkName}
+                      {framework.frameworkVersion
+                        ? ` ${framework.frameworkVersion}`
+                        : ""}
+                    </h3>
+                    {framework.domains.map((item) => {
+                      const ratioPercent = Math.round(
+                        item.complianceRatio * 100,
+                      );
+                      return (
+                        <div key={item.domain} className="flex flex-col gap-1">
+                          <div className="flex items-center justify-between text-sm">
+                            <span>{item.domain}</span>
+                            <span className="text-muted-foreground">
+                              {ratioPercent}%
+                            </span>
                           </div>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState
-                  compact
-                  icon="assessments"
-                  title={translations("compliance.noDataTitle")}
-                  description={translations("compliance.noDataDescription")}
-                />
-              )}
-            </CardContent>
-          </Card>
+                          <ProgressBar
+                            value={ratioPercent}
+                            className={cn(
+                              ratioPercent >= 85
+                                ? "bg-[var(--rag-green)]"
+                                : ratioPercent >= 60
+                                  ? "bg-[var(--rag-amber)]"
+                                  : "bg-[var(--rag-red)]",
+                            )}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                compact
+                icon="assessments"
+                title={translations("compliance.noDataTitle")}
+                description={translations("compliance.noDataDescription")}
+              />
+            )}
+          </SectionCard>
 
           {frameworks.length > 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  {translations("compliance.frameworkHeatmaps")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
+            <SectionCard title={translations("compliance.frameworkHeatmaps")}>
+              <div className="flex flex-col gap-2">
                 {frameworks.map((framework) => {
                   const compliance = profile?.frameworkCompliance.find(
                     (item) => item.frameworkId === framework.id,
@@ -738,198 +716,180 @@ export default async function VendorDetailPage({
                     </div>
                   );
                 })}
-              </CardContent>
-            </Card>
+              </div>
+            </SectionCard>
           ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  {translations("compliance.frameworkHeatmaps")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <EmptyState
-                  compact
-                  icon="frameworks"
-                  title={translations("compliance.noFrameworksTitle")}
-                  description={translations(
-                    "compliance.noFrameworksDescription",
-                  )}
-                />
-              </CardContent>
-            </Card>
+            <SectionCard title={translations("compliance.frameworkHeatmaps")}>
+              <EmptyState
+                compact
+                icon="frameworks"
+                title={translations("compliance.noFrameworksTitle")}
+                description={translations("compliance.noFrameworksDescription")}
+              />
+            </SectionCard>
           )}
         </TabsContent>
 
         {canViewFindings ? (
           <TabsContent value="findings" className="mt-4 flex flex-col gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>
+            <SectionCard
+              title={
+                <>
                   {translations("findings.title")}
                   {openFindingsCount > 0 ? (
-                    <span className="text-muted-foreground ml-2 text-sm font-normal">
+                    <span className="text-muted-foreground ms-2 text-sm font-normal">
                       {translations("findings.openCount", {
                         count: openFindingsCount,
                       })}
                     </span>
                   ) : null}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {findings.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    {findings.map((finding) => (
-                      <Link
-                        key={finding.id}
-                        href={`/assessments/${finding.assessmentId}`}
-                        className="hover:bg-accent/40 flex items-center justify-between gap-3 rounded-md border p-3"
-                      >
-                        <div className="flex min-w-0 flex-col">
-                          <span className="truncate text-sm font-medium">
-                            {finding.title}
-                          </span>
-                          <span className="text-muted-foreground truncate text-xs">
-                            {finding.assessmentTitle}
-                          </span>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <Badge
-                            className={SEVERITY_STYLES[finding.severity] ?? ""}
-                          >
-                            {commonTranslations.has(`tiers.${finding.severity}`)
-                              ? commonTranslations(`tiers.${finding.severity}`)
-                              : finding.severity}
-                          </Badge>
-                          <Badge
-                            className={
-                              FINDING_STATUS_STYLES[finding.status] ?? ""
-                            }
-                          >
-                            {commonTranslations.has(
-                              `findingStatuses.${finding.status}`,
-                            )
-                              ? commonTranslations(
-                                  `findingStatuses.${finding.status}`,
-                                )
-                              : finding.status}
-                          </Badge>
-                        </div>
-                      </Link>
-                    ))}
-                    {totalFindings > findings.length ? (
-                      <Link
-                        href={`/risk-register?vendorId=${vendor.id}`}
-                        className="text-muted-foreground text-xs hover:underline"
-                      >
-                        {translations("findings.viewAll", {
-                          count: totalFindings,
-                        })}
-                      </Link>
-                    ) : null}
-                  </div>
-                ) : (
-                  <EmptyState
-                    compact
-                    icon="findings"
-                    title={translations("findings.emptyTitle")}
-                    description={translations("findings.emptyDescription")}
-                  />
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        ) : null}
-
-        <TabsContent value="assessments" className="mt-4 flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle>{translations("assessments.title")}</CardTitle>
-                {canCreateAssessment ? (
-                  <Button asChild size="sm">
-                    <Link href={`/vendors/${vendor.id}/assessments/new`}>
-                      {translations("assessments.new")}
-                    </Link>
-                  </Button>
-                ) : null}
-              </div>
-            </CardHeader>
-            <CardContent>
-              {vendor.assessments.length === 0 ? (
-                <EmptyState
-                  compact
-                  icon="assessments"
-                  title={translations("assessments.emptyTitle")}
-                  description={translations("assessments.emptyDescription")}
-                />
-              ) : (
+                </>
+              }
+            >
+              {findings.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  {vendor.assessments
-                    .slice(0, MAX_VENDOR_ASSESSMENTS)
-                    .map((assessment) => (
-                      <Link
-                        key={assessment.id}
-                        href={`/assessments/${assessment.id}`}
-                        className="hover:bg-accent/40 flex items-center justify-between gap-3 rounded-md border p-3"
-                      >
-                        <div className="flex flex-col">
-                          <span className="text-sm font-medium">
-                            {assessment.title}
-                          </span>
-                          <span className="text-muted-foreground text-xs">
-                            {assessment.template
-                              ? `${assessment.template.name} v${assessment.template.version}`
-                              : translations("assessments.noTemplate")}
-                            {assessment.dueDate
-                              ? translations("assessments.due", {
-                                  date: dateFormatter.dateTime(
-                                    assessment.dueDate,
-                                    {
-                                      day: "2-digit",
-                                      month: "short",
-                                      year: "numeric",
-                                      timeZone: "UTC",
-                                    },
-                                  ),
-                                })
-                              : ""}
-                          </span>
-                        </div>
-                        <Badge variant="secondary">
+                  {findings.map((finding) => (
+                    <Link
+                      key={finding.id}
+                      href={`/assessments/${finding.assessmentId}`}
+                      className="hover:bg-accent/40 flex items-center justify-between gap-3 rounded-md border p-3"
+                    >
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-sm font-medium">
+                          {finding.title}
+                        </span>
+                        <span className="text-muted-foreground truncate text-xs">
+                          {finding.assessmentTitle}
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Badge
+                          className={SEVERITY_STYLES[finding.severity] ?? ""}
+                        >
+                          {commonTranslations.has(`tiers.${finding.severity}`)
+                            ? commonTranslations(`tiers.${finding.severity}`)
+                            : finding.severity}
+                        </Badge>
+                        <Badge
+                          className={
+                            FINDING_STATUS_STYLES[finding.status] ?? ""
+                          }
+                        >
                           {commonTranslations.has(
-                            `assessmentStatuses.${assessment.status}`,
+                            `findingStatuses.${finding.status}`,
                           )
                             ? commonTranslations(
-                                `assessmentStatuses.${assessment.status}`,
+                                `findingStatuses.${finding.status}`,
                               )
-                            : assessment.status}
+                            : finding.status}
                         </Badge>
-                      </Link>
-                    ))}
-                  {vendor.assessments.length > MAX_VENDOR_ASSESSMENTS ? (
+                      </div>
+                    </Link>
+                  ))}
+                  {totalFindings > findings.length ? (
                     <Link
-                      href={`/assessments?vendorId=${vendor.id}`}
+                      href={`/risk-register?vendorId=${vendor.id}`}
                       className="text-muted-foreground text-xs hover:underline"
                     >
-                      {translations("assessments.viewAll", {
-                        count: vendor.assessments.length,
+                      {translations("findings.viewAll", {
+                        count: totalFindings,
                       })}
                     </Link>
                   ) : null}
                 </div>
+              ) : (
+                <EmptyState
+                  compact
+                  icon="findings"
+                  title={translations("findings.emptyTitle")}
+                  description={translations("findings.emptyDescription")}
+                />
               )}
-            </CardContent>
-          </Card>
+            </SectionCard>
+          </TabsContent>
+        ) : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{translations("assessments.activity")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <VendorTimeline events={timeline} />
-            </CardContent>
-          </Card>
+        <TabsContent value="assessments" className="mt-4 flex flex-col gap-6">
+          <SectionCard
+            title={translations("assessments.title")}
+            actions={
+              canCreateAssessment ? (
+                <Button asChild size="sm">
+                  <Link href={`/vendors/${vendor.id}/assessments/new`}>
+                    {translations("assessments.new")}
+                  </Link>
+                </Button>
+              ) : null
+            }
+          >
+            {vendor.assessments.length === 0 ? (
+              <EmptyState
+                compact
+                icon="assessments"
+                title={translations("assessments.emptyTitle")}
+                description={translations("assessments.emptyDescription")}
+              />
+            ) : (
+              <div className="flex flex-col gap-2">
+                {vendor.assessments
+                  .slice(0, MAX_VENDOR_ASSESSMENTS)
+                  .map((assessment) => (
+                    <Link
+                      key={assessment.id}
+                      href={`/assessments/${assessment.id}`}
+                      className="hover:bg-accent/40 flex items-center justify-between gap-3 rounded-md border p-3"
+                    >
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium">
+                          {assessment.title}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          {assessment.template
+                            ? `${assessment.template.name} v${assessment.template.version}`
+                            : translations("assessments.noTemplate")}
+                          {assessment.dueDate
+                            ? translations("assessments.due", {
+                                date: dateFormatter.dateTime(
+                                  assessment.dueDate,
+                                  {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                    timeZone: "UTC",
+                                  },
+                                ),
+                              })
+                            : ""}
+                        </span>
+                      </div>
+                      <Badge variant="secondary">
+                        {commonTranslations.has(
+                          `assessmentStatuses.${assessment.status}`,
+                        )
+                          ? commonTranslations(
+                              `assessmentStatuses.${assessment.status}`,
+                            )
+                          : assessment.status}
+                      </Badge>
+                    </Link>
+                  ))}
+                {vendor.assessments.length > MAX_VENDOR_ASSESSMENTS ? (
+                  <Link
+                    href={`/assessments?vendorId=${vendor.id}`}
+                    className="text-muted-foreground text-xs hover:underline"
+                  >
+                    {translations("assessments.viewAll", {
+                      count: vendor.assessments.length,
+                    })}
+                  </Link>
+                ) : null}
+              </div>
+            )}
+          </SectionCard>
+
+          <SectionCard title={translations("assessments.activity")}>
+            <VendorTimeline events={timeline} />
+          </SectionCard>
         </TabsContent>
       </UrlTabs>
     </div>

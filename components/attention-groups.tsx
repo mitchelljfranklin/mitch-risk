@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScoreBadge } from "@/components/score-badge";
+import { SectionCard } from "@/components/section-card";
 
 type OverdueEntry = {
   vendorId: string;
@@ -212,27 +212,19 @@ export function AttentionGroups({
 
   if (totalItems === 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("attention.title")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground text-sm">
-            {translations("attention.allClear")}
-          </p>
-        </CardContent>
-      </Card>
+      <SectionCard title={translations("attention.title")}>
+        <p className="text-muted-foreground text-sm">
+          {translations("attention.allClear")}
+        </p>
+      </SectionCard>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          {translations("attention.titleWithCount", { count: totalItems })}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <SectionCard
+      title={translations("attention.titleWithCount", { count: totalItems })}
+    >
+      <div className="flex flex-col gap-3">
         {summaryTotal > 0 ? (
           <div className="flex flex-wrap gap-2">
             {unreviewedCount > 0 ? (
@@ -304,19 +296,19 @@ export function AttentionGroups({
                     {translations(`attention.groups.${group.key}`)}
                   </span>
                 </span>
-                <Badge variant={group.variant} className="ml-auto text-xs">
+                <Badge variant={group.variant} className="ms-auto text-xs">
                   {count}
                 </Badge>
               </button>
               {isExpanded ? (
-                <div className="ml-6 flex flex-col divide-y rounded-md border">
+                <div className="ms-6 flex flex-col divide-y rounded-md border">
                   {renderGroupEntries(group.key)}
                 </div>
               ) : null}
             </div>
           );
         })}
-      </CardContent>
-    </Card>
+      </div>
+    </SectionCard>
   );
 }
