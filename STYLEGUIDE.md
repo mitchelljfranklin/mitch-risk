@@ -119,7 +119,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | Composite | File | Use |
 | --- | --- | --- |
 | `PageHeader` | `components/page-header.tsx` | The page’s only `h1`, icon tile, description, actions |
-| `SectionCard` | `components/section-card.tsx` | Grouped content with an optional header and actions |
+| `SectionCard` | `components/section-card.tsx` | Grouped content with an optional header, actions, or a custom `header` slot; accepts an `id` for anchors |
 | `SettingsSection` | `components/settings-section.tsx` | Admin sections with the tinted head band and icon |
 | `FilterBar` / `FilterField` | `components/filter-bar.tsx`, `filter-field.tsx` | List filters, Apply/Clear, scope controls |
 | `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
@@ -127,6 +127,8 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states |
 | `Pagination` | `components/pagination.tsx` | Page navigation; use `showRange` for “Showing X–Y of Z” |
 | `ConfirmDialog` | `components/confirm-dialog.tsx` | Destructive confirmation tied to a form id |
+| `AssessmentStatusBadge` | `components/assessment-status-badge.tsx` | Semantic assessment status pill |
+| `TemplateStatusBadge` | `components/template-status-badge.tsx` | Semantic draft/published/archived template status |
 
 `StatCard` tones are semantic: `neutral` for generic totals, `accent` for the primary/current
 status, `info` for under review, `warning` for awaiting vendor, `success` for completed, and
