@@ -116,7 +116,7 @@ function DeleteUserDescription({
   const translations = useTranslations("Admin.users");
 
   return (
-    <span>
+    <div>
       {translations("deleteDescription", { name })}
       <ul className="mt-2 list-disc pl-4 text-sm">
         {impact.ownedVendors > 0 && (
@@ -156,7 +156,7 @@ function DeleteUserDescription({
         )}
       </ul>
       <p className="mt-2">{translations("auditPreserved")}</p>
-    </span>
+    </div>
   );
 }
 
