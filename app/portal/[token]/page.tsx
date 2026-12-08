@@ -226,7 +226,7 @@ export default async function PortalPage({ params }: PortalPageProps) {
               </p>
             </div>
           </header>
-          <div className="rounded-md border border-[var(--success)] bg-[var(--success)]/10 px-4 py-3">
+          <div className="border-success/50 bg-success/10 rounded-md border px-4 py-3">
             <p className="text-sm font-medium">
               {translations("submittedBanner")}
             </p>
@@ -262,7 +262,7 @@ export default async function PortalPage({ params }: PortalPageProps) {
                     <span
                       className={
                         review.decision === "APPROVED"
-                          ? "text-[var(--success)]"
+                          ? "text-success"
                           : "text-muted-foreground"
                       }
                     >

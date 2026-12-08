@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { validatePortalPassword } from "./actions";
@@ -34,8 +34,8 @@ export function PasswordGate({ token }: PasswordGateProps) {
 
   return (
     <form action={formAction} className="flex flex-col items-center gap-4">
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 pt-6">
+      <SectionCard className="w-full max-w-sm">
+        <div className="flex flex-col items-center gap-4">
           <h1 className="text-xl font-semibold tracking-tight">
             {translations("title")}
           </h1>
@@ -63,8 +63,8 @@ export function PasswordGate({ token }: PasswordGateProps) {
           <Button type="submit" disabled={isPending}>
             {isPending ? translations("verifying") : translations("continue")}
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
     </form>
   );
 }
