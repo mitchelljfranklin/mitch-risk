@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionState } from "react";
 import { MoreHorizontal, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -11,6 +11,21 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -89,6 +104,60 @@ function avatarToneFor(name: string): string {
     hash += character.codePointAt(0) ?? 0;
   }
   return AVATAR_TONES[hash % AVATAR_TONES.length];
+}
+
+function DeleteUserDescription({
+  name,
+  impact,
+}: {
+  name: string;
+  impact: DeletionImpact;
+}) {
+  const translations = useTranslations("Admin.users");
+
+  return (
+    <span>
+      {translations("deleteDescription", { name })}
+      <ul className="mt-2 list-disc pl-4 text-sm">
+        {impact.ownedVendors > 0 && (
+          <li>
+            {translations("ownedVendors", {
+              count: impact.ownedVendors,
+            })}
+          </li>
+        )}
+        {impact.reviewingAssessments > 0 && (
+          <li>
+            {translations("reviewingAssessments", {
+              count: impact.reviewingAssessments,
+            })}
+          </li>
+        )}
+        {impact.resolvedFindings > 0 && (
+          <li>
+            {translations("resolvedFindings", {
+              count: impact.resolvedFindings,
+            })}
+          </li>
+        )}
+        {impact.answerReviews > 0 && (
+          <li>
+            {translations("answerReviews", {
+              count: impact.answerReviews,
+            })}
+          </li>
+        )}
+        {impact.createdApiKeys > 0 && (
+          <li>
+            {translations("createdApiKeys", {
+              count: impact.createdApiKeys,
+            })}
+          </li>
+        )}
+      </ul>
+      <p className="mt-2">{translations("auditPreserved")}</p>
+    </span>
+  );
 }
 
 type EditorTarget = UserView | "new";
@@ -311,47 +380,10 @@ function EditUserForm({
               <ConfirmDialog
                 title={translations("deleteTitle")}
                 description={
-                  <span>
-                    {translations("deleteDescription", { name: user.name })}
-                    <ul className="mt-2 list-disc pl-4 text-sm">
-                      {deletionImpact.ownedVendors > 0 && (
-                        <li>
-                          {translations("ownedVendors", {
-                            count: deletionImpact.ownedVendors,
-                          })}
-                        </li>
-                      )}
-                      {deletionImpact.reviewingAssessments > 0 && (
-                        <li>
-                          {translations("reviewingAssessments", {
-                            count: deletionImpact.reviewingAssessments,
-                          })}
-                        </li>
-                      )}
-                      {deletionImpact.resolvedFindings > 0 && (
-                        <li>
-                          {translations("resolvedFindings", {
-                            count: deletionImpact.resolvedFindings,
-                          })}
-                        </li>
-                      )}
-                      {deletionImpact.answerReviews > 0 && (
-                        <li>
-                          {translations("answerReviews", {
-                            count: deletionImpact.answerReviews,
-                          })}
-                        </li>
-                      )}
-                      {deletionImpact.createdApiKeys > 0 && (
-                        <li>
-                          {translations("createdApiKeys", {
-                            count: deletionImpact.createdApiKeys,
-                          })}
-                        </li>
-                      )}
-                    </ul>
-                    <p className="mt-2">{translations("auditPreserved")}</p>
-                  </span>
+                  <DeleteUserDescription
+                    name={user.name}
+                    impact={deletionImpact}
+                  />
                 }
                 confirmLabel={translations("delete")}
                 formId={`delete-user-${user.id}`}
@@ -377,6 +409,173 @@ function EditUserForm({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function UserActionsMenu({
+  user,
+  canManage,
+  isSelf,
+  onEdit,
+}: {
+  user: UserView;
+  canManage: boolean;
+  isSelf: boolean;
+  onEdit: () => void;
+}) {
+  const translations = useTranslations("Admin.users");
+  const [confirmAction, setConfirmAction] = useState<
+    "disable" | "delete" | null
+  >(null);
+  const [deletionImpact, setDeletionImpact] = useState<DeletionImpact | null>(
+    null,
+  );
+  const [loadingImpact, setLoadingImpact] = useState(false);
+  const enableFormRef = useRef<HTMLFormElement>(null);
+  const disableFormRef = useRef<HTMLFormElement>(null);
+  const deleteFormRef = useRef<HTMLFormElement>(null);
+  const canChange = canManage && !isSelf;
+
+  async function requestDelete() {
+    setConfirmAction("delete");
+    if (deletionImpact) return;
+
+    setLoadingImpact(true);
+    const formData = new FormData();
+    formData.set("userId", user.id);
+    const impact = await getUserDeletionImpactAction(formData);
+    setDeletionImpact(impact);
+    setLoadingImpact(false);
+  }
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={translations("moreActions")}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <MoreHorizontal className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <DropdownMenuItem onSelect={onEdit}>
+            {translations("edit")}
+          </DropdownMenuItem>
+          {canChange ? (
+            user.disabled ? (
+              <DropdownMenuItem
+                onSelect={() => enableFormRef.current?.requestSubmit()}
+              >
+                {translations("enableSignIn")}
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onSelect={() => setConfirmAction("disable")}>
+                {translations("disableSignIn")}
+              </DropdownMenuItem>
+            )
+          ) : null}
+          {canChange ? (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => {
+                void requestDelete();
+              }}
+            >
+              {translations("deleteUser")}
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <form ref={enableFormRef} action={toggleUserAction} className="hidden">
+        <input type="hidden" name="userId" value={user.id} />
+        <input type="hidden" name="disabled" value="false" />
+      </form>
+      <form
+        ref={disableFormRef}
+        id={`quick-disable-${user.id}`}
+        action={toggleUserAction}
+        className="hidden"
+      >
+        <input type="hidden" name="userId" value={user.id} />
+        <input type="hidden" name="disabled" value="true" />
+      </form>
+      <form
+        ref={deleteFormRef}
+        id={`quick-delete-${user.id}`}
+        action={deleteUserAction}
+        className="hidden"
+      >
+        <input type="hidden" name="userId" value={user.id} />
+      </form>
+
+      <AlertDialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null);
+        }}
+      >
+        <AlertDialogContent onClick={(event) => event.stopPropagation()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmAction === "delete"
+                ? translations("deleteTitle")
+                : translations("disableTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div>
+                {confirmAction === "delete" ? (
+                  deletionImpact ? (
+                    <DeleteUserDescription
+                      name={user.name}
+                      impact={deletionImpact}
+                    />
+                  ) : (
+                    translations("loading")
+                  )
+                ) : (
+                  translations("disableDescription", { name: user.name })
+                )}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{translations("cancel")}</AlertDialogCancel>
+            {confirmAction === "delete" ? (
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={!deletionImpact || loadingImpact}
+                onClick={() => {
+                  deleteFormRef.current?.requestSubmit();
+                  setConfirmAction(null);
+                }}
+              >
+                {translations("delete")}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={() => {
+                  disableFormRef.current?.requestSubmit();
+                  setConfirmAction(null);
+                }}
+              >
+                {translations("disable")}
+              </Button>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -526,18 +725,12 @@ export function UsersManager({
                         >
                           <Pencil className="size-4" />
                         </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={translations("moreActions")}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setEditing(user);
-                          }}
-                        >
-                          <MoreHorizontal className="size-4" />
-                        </Button>
+                        <UserActionsMenu
+                          user={user}
+                          canManage={user.canManage}
+                          isSelf={user.id === currentUserId}
+                          onEdit={() => setEditing(user)}
+                        />
                       </div>
                     </TableCell>
                   </TableRow>
