@@ -3,9 +3,9 @@ import { TriangleAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
@@ -54,51 +54,53 @@ export default async function FrameworkGapsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           {frameworkGaps.map((gap) => (
-            <Card key={gap.frameworkId}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+            <SectionCard
+              key={gap.frameworkId}
+              title={
+                <span className="flex flex-wrap items-center gap-2">
                   {gap.frameworkName}
                   {gap.frameworkVersion ? (
                     <span className="text-muted-foreground text-sm font-normal">
                       v{gap.frameworkVersion}
                     </span>
                   ) : null}
-                  <Badge variant="secondary" className="ml-2 text-xs">
-                    {translations("covered", {
-                      mapped: gap.mapped,
-                      total: gap.total,
-                    })}
-                  </Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {gap.unmapped.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">
-                    {translations("allCovered", { count: gap.total })}
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-1">
-                    {gap.unmapped.map((control) => (
-                      <Link
-                        key={control.id}
-                        href={`/frameworks/${gap.frameworkId}/controls/${control.id}`}
-                        className="hover:bg-accent/40 flex items-center justify-between rounded-md px-2 py-1.5 text-sm"
-                      >
-                        <span>
-                          <span className="font-mono text-xs">
-                            {control.code}
-                          </span>{" "}
-                          {control.title}
-                        </span>
-                        <span className="text-muted-foreground shrink-0 text-xs">
-                          {control.domain}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                </span>
+              }
+              actions={
+                <Badge variant="secondary" className="text-xs">
+                  {translations("covered", {
+                    mapped: gap.mapped,
+                    total: gap.total,
+                  })}
+                </Badge>
+              }
+            >
+              {gap.unmapped.length === 0 ? (
+                <p className="text-muted-foreground text-sm">
+                  {translations("allCovered", { count: gap.total })}
+                </p>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {gap.unmapped.map((control) => (
+                    <Link
+                      key={control.id}
+                      href={`/frameworks/${gap.frameworkId}/controls/${control.id}`}
+                      className="hover:bg-accent/40 flex items-center justify-between rounded-md px-2 py-1.5 text-sm"
+                    >
+                      <span>
+                        <span className="font-mono text-xs">
+                          {control.code}
+                        </span>{" "}
+                        {control.title}
+                      </span>
+                      <span className="text-muted-foreground shrink-0 text-xs">
+                        {control.domain}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </SectionCard>
           ))}
         </div>
       )}
