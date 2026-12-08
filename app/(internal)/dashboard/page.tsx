@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
+import { VendorTierBadge } from "@/components/vendor-tier-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
@@ -317,11 +318,14 @@ export default async function DashboardPage() {
                           })}
                         </Badge>
                       ) : vendor.tier ? (
-                        <Badge variant="outline">
-                          {commonTranslations.has(`tiers.${vendor.tier}`)
-                            ? commonTranslations(`tiers.${vendor.tier}`)
-                            : vendor.tier}
-                        </Badge>
+                        <VendorTierBadge
+                          tier={vendor.tier}
+                          label={
+                            commonTranslations.has(`tiers.${vendor.tier}`)
+                              ? commonTranslations(`tiers.${vendor.tier}`)
+                              : vendor.tier
+                          }
+                        />
                       ) : null}
                       <ScoreBadge score={vendor.overallScore} size="sm" />
                     </div>
