@@ -4,15 +4,9 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SectionCard } from "@/components/section-card";
 import { type ProfileState, updateProfileAction } from "@/lib/actions/profile";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 
@@ -40,16 +34,15 @@ export function ProfileForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("accountDetails")}</CardTitle>
-          <CardDescription>
-            {isSsoUser
-              ? translations("ssoDescription")
-              : translations("localDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+      <SectionCard
+        title={translations("accountDetails")}
+        description={
+          isSsoUser
+            ? translations("ssoDescription")
+            : translations("localDescription")
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">
             <Label htmlFor="name">{translations("name")}</Label>
             <Input id="name" name="name" defaultValue={name} required />
@@ -69,18 +62,15 @@ export function ProfileForm({
               }
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
       {hasLocalPassword ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("passwordTitle")}</CardTitle>
-            <CardDescription>
-              {translations("passwordDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
+        <SectionCard
+          title={translations("passwordTitle")}
+          description={translations("passwordDescription")}
+        >
+          <div className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="currentPassword">
                 {translations("currentPassword")}
@@ -122,8 +112,8 @@ export function ProfileForm({
                 />
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ) : (
         <p className="text-muted-foreground text-sm">
           {translations("ssoPasswordNote")}
