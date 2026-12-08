@@ -123,12 +123,12 @@ invent changes just to produce a diff.
 ## 8. Templates
 
 - [x] **T1 Templates list** — header/actions, filters, rows, status/version, empty state, pagination.
-- [ ] **T2 New template** — header, form, validation, cancel.
-- [ ] **T3 Import template** — file/import input, instructions, errors, success.
-- [ ] **T4 Template builder** — header/actions, sections, questions, add/reorder/delete, publish/unpublish, preview, empty states.
-- [ ] **T5 Template preview** — header, read-only question layout, sections, back.
-- [ ] **T6 New question** — breadcrumbs, header, question form, conditional logic/options, save/cancel.
-- [ ] **T7 Edit question** — breadcrumbs, header, prefilled form, save/delete/cancel.
+- [x] **T2 New template** — header, form, validation, cancel.
+- [x] **T3 Import template** — file/import input, instructions, errors, success.
+- [x] **T4 Template builder** — header/actions, sections, questions, add/reorder/delete, publish/unpublish, preview, empty states.
+- [x] **T5 Template preview** — header, read-only question layout, sections, back.
+- [x] **T6 New question** — breadcrumbs, header, question form, conditional logic/options, save/cancel.
+- [x] **T7 Edit question** — breadcrumbs, header, prefilled form, save/delete/cancel.
 
 ---
 
@@ -200,6 +200,12 @@ invent changes just to produce a diff.
 | AS2 New assessment | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form with vendor/template/reviewer fields, validation, default reviewer, cancel. i18n new-assessment test passed. |
 | AS3 Assessment detail | `4bb895c` | Peer-reviewed: header/status/actions/RBAC, draft send and settings, portal link states, score, findings with severity/status/controls, response review filters, evidence, comments, finalise/reopen, empty states. Switched the header to `AssessmentStatusBadge`, replaced every card shell with `SectionCard`, and aligned the draft editor. i18n new/detail tests passed. |
 | T1 Templates list | `c0233ed` | Peer-reviewed: header action order/RBAC, empty state, list cards. Replaced the bare `CardHeader` shell with `SectionCard`, moved Published to the soft success status colour, kept version as an outline badge, and checked dark/RTL. i18n templates test passed. |
+| T2 New template | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, form fields, validation, cancel. i18n templates/new test passed. |
+| T3 Import template | `65cbd18` | Peer-reviewed: breadcrumbs, header, RBAC, stepper, JSON preview table, summary chips, parse/import errors. Wrapped the form in `SettingsSection`, extracted a shared `downloadText` helper for JSON, and removed the bare card. i18n template-import test passed. |
+| T4 Template builder | `fd85c61` | Peer-reviewed: header/actions/RBAC, version chain, details form, read-only state, jump nav, section/question add/edit/move/delete, publish/unpublish, preview/export, empty states. Replaced card shells with `SectionCard`, added a `header` slot for editable section headers, and switched status chips to `TemplateStatusBadge`. i18n builder test passed. |
+| T5 Template preview | `33e9767` | Peer-reviewed: breadcrumbs, header/version, read-only sections/questions, help text, conditional summaries, empty states. Moved preview section cards to `SectionCard`. i18n builder/preview test passed. |
+| T6 New question | no code change | Peer-reviewed: breadcrumbs, header, shared `QuestionForm`, type/risk/options/control mapping/conditional logic, cancel. Covered by the i18n builder flow. |
+| T7 Edit question | no code change | Peer-reviewed: breadcrumbs, header, prefilled shared form, existing controls/conditions, save/delete/cancel. Covered by the i18n builder flow. |
 | F1 Frameworks list | `c755018` | Peer-reviewed: header action gating, empty/error states, cards, delete confirmation. Replaced the bare card shell with `SectionCard`, made title/description links, moved the version to the header action, and styled delete as a destructive trigger. i18n frameworks/gaps/import test passed. |
 | F2 Import framework | `14bd006` | Peer-reviewed: breadcrumbs, header, RBAC, stepper, file input, parsed-preview table, error state. Wrapped the form in `SettingsSection` and reused the shared CSV download helper. i18n frameworks/gaps/import test passed. |
 | F3 Framework gaps | `a62416b` | Peer-reviewed: empty state, per-framework cards, coverage badge, unmapped links. Replaced bare card headers with `SectionCard` and removed a physical margin. i18n frameworks/gaps/import test passed. |
@@ -219,9 +225,9 @@ invent changes just to produce a diff.
 
 ## 15. Current status
 
-- Completed: global style guide and RAG/card palette; C1 Dashboard; V1–V10 Vendors; AS1–AS3 Assessments; T1 Templates list; F1–F5 Frameworks.
+- Completed: global style guide and RAG/card palette; C1 Dashboard; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks.
 - In progress: none.
-- Next: T2 New template → T3 Import template → T4 Template builder → T5 Preview → T6/T7 Question pages → admin sections → auth/public pages.
+- Next: admin sections → profile → auth/setup/password pages → trust center → vendor portal → docs/style guide.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
