@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -16,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
@@ -142,7 +142,20 @@ export default async function CompareVendorsPage({
   if (!completedA || !completedB) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader icon={Scale} title={translations("title")} />
+        <Breadcrumbs
+          segments={[
+            { label: shellTranslations("vendors"), href: "/vendors" },
+            { label: translations("breadcrumb") },
+          ]}
+        />
+        <PageHeader
+          icon={Scale}
+          title={translations("title")}
+          description={translations("comparisonSubtitle", {
+            vendorA: vendorA.name,
+            vendorB: vendorB.name,
+          })}
+        />
         <EmptyState
           compact
           icon="assessments"
@@ -205,159 +218,160 @@ export default async function CompareVendorsPage({
         })}
       />
 
-      <div className="grid grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{vendorA.name}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ScoreBadge score={aScore} size="lg" />
-            <p className="text-muted-foreground text-xs">
-              {translations("statusLabel", {
-                title: assessmentA.title,
-                status: statusTranslations.has(assessmentA.status)
-                  ? statusTranslations(assessmentA.status)
-                  : assessmentA.status.toLowerCase(),
-              })}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{vendorB.name}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ScoreBadge score={bScore} size="lg" />
-            <p className="text-muted-foreground text-xs">
-              {translations("statusLabel", {
-                title: assessmentB.title,
-                status: statusTranslations.has(assessmentB.status)
-                  ? statusTranslations(assessmentB.status)
-                  : assessmentB.status.toLowerCase(),
-              })}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-background sticky top-14">
-            <tr className="bg-muted/50 border-b">
-              <th scope="col" className="p-3 text-left font-medium">
-                {translations("question")}
-              </th>
-              <th scope="col" className="p-3 text-left font-medium">
-                {vendorA.name}
-              </th>
-              <th scope="col" className="p-3 text-left font-medium">
-                {vendorB.name}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...allTexts].sort().map((text) => {
-              const aq = aQuestionsByText.get(text);
-              const bq = bQuestionsByText.get(text);
-              const ar = aq ? aResponseMap.get(aq.id) : undefined;
-              const br = bq ? bResponseMap.get(bq.id) : undefined;
-              const aCompliant = ar?.isCompliant;
-              const bCompliant = br?.isCompliant;
-
-              const aAnswer = ar?.isNotApplicable
-                ? translations("notApplicable")
-                : formatResponseValue(ar?.value);
-              const bAnswer = br?.isNotApplicable
-                ? translations("notApplicable")
-                : formatResponseValue(br?.value);
-              const answersDiffer = aq && bq && aAnswer !== bAnswer;
-
-              const diff = compareResponses(
-                { value: ar?.value, isCompliant: ar?.isCompliant ?? null },
-                { value: br?.value, isCompliant: br?.isCompliant ?? null },
-              );
-
-              return (
-                <tr
-                  key={text}
-                  className={`even:bg-muted/30 border-b ${answersDiffer ? "bg-accent/20" : ""}`}
-                >
-                  <td className="p-3">
-                    <span className="text-muted-foreground text-xs">
-                      {aq?.sectionTitle ?? bq?.sectionTitle ?? "—"}
-                    </span>
-                    <br />
-                    <span>{text}</span>
-                    <br />
-                    <Badge variant="secondary" className="text-xs">
-                      {questionTypeTranslations.has(aq?.type ?? bq?.type ?? "")
-                        ? questionTypeTranslations(
-                            aq?.type ?? bq?.type ?? "FREE_TEXT",
-                          )
-                        : (aq?.type ?? bq?.type ?? "FREE_TEXT")}
-                    </Badge>
-                  </td>
-                  <td className="p-3 align-top">
-                    {aq ? (
-                      <>
-                        <span
-                          className={
-                            aCompliant === false
-                              ? "text-destructive"
-                              : aCompliant === true
-                                ? "text-[var(--rag-green)]"
-                                : "text-muted-foreground"
-                          }
-                        >
-                          {aAnswer}
-                        </span>
-                        {diff.complianceDegraded ? (
-                          <Badge
-                            variant="destructive"
-                            className="ml-1 text-[10px]"
-                          >
-                            ↓
-                          </Badge>
-                        ) : diff.complianceImproved ? (
-                          <Badge className="ml-1 bg-[var(--rag-green)] text-[10px] text-white">
-                            ↑
-                          </Badge>
-                        ) : null}
-                      </>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
-                  <td className="p-3 align-top">
-                    {bq ? (
-                      <>
-                        <span
-                          className={
-                            bCompliant === false
-                              ? "text-destructive"
-                              : bCompliant === true
-                                ? "text-[var(--rag-green)]"
-                                : "text-muted-foreground"
-                          }
-                        >
-                          {bAnswer}
-                        </span>
-                        {diff.complianceChanged ? (
-                          <Badge variant="outline" className="ml-1 text-[10px]">
-                            {translations("changed")}
-                          </Badge>
-                        ) : null}
-                      </>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
-                </tr>
-              );
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SectionCard
+          title={vendorA.name}
+          actions={<ScoreBadge score={aScore} size="lg" />}
+        >
+          <p className="text-muted-foreground text-xs">
+            {translations("statusLabel", {
+              title: assessmentA.title,
+              status: statusTranslations.has(assessmentA.status)
+                ? statusTranslations(assessmentA.status)
+                : assessmentA.status.toLowerCase(),
             })}
-          </tbody>
-        </table>
+          </p>
+        </SectionCard>
+        <SectionCard
+          title={vendorB.name}
+          actions={<ScoreBadge score={bScore} size="lg" />}
+        >
+          <p className="text-muted-foreground text-xs">
+            {translations("statusLabel", {
+              title: assessmentB.title,
+              status: statusTranslations.has(assessmentB.status)
+                ? statusTranslations(assessmentB.status)
+                : assessmentB.status.toLowerCase(),
+            })}
+          </p>
+        </SectionCard>
       </div>
+
+      <SectionCard flush>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-background sticky top-14">
+              <tr className="bg-muted/50 border-b">
+                <th scope="col" className="p-3 text-left font-medium">
+                  {translations("question")}
+                </th>
+                <th scope="col" className="p-3 text-left font-medium">
+                  {vendorA.name}
+                </th>
+                <th scope="col" className="p-3 text-left font-medium">
+                  {vendorB.name}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...allTexts].sort().map((text) => {
+                const aq = aQuestionsByText.get(text);
+                const bq = bQuestionsByText.get(text);
+                const ar = aq ? aResponseMap.get(aq.id) : undefined;
+                const br = bq ? bResponseMap.get(bq.id) : undefined;
+                const aCompliant = ar?.isCompliant;
+                const bCompliant = br?.isCompliant;
+
+                const aAnswer = ar?.isNotApplicable
+                  ? translations("notApplicable")
+                  : formatResponseValue(ar?.value);
+                const bAnswer = br?.isNotApplicable
+                  ? translations("notApplicable")
+                  : formatResponseValue(br?.value);
+                const answersDiffer = aq && bq && aAnswer !== bAnswer;
+
+                const diff = compareResponses(
+                  { value: ar?.value, isCompliant: ar?.isCompliant ?? null },
+                  { value: br?.value, isCompliant: br?.isCompliant ?? null },
+                );
+
+                return (
+                  <tr
+                    key={text}
+                    className={`even:bg-muted/30 border-b ${answersDiffer ? "bg-accent/20" : ""}`}
+                  >
+                    <td className="p-3">
+                      <span className="text-muted-foreground text-xs">
+                        {aq?.sectionTitle ?? bq?.sectionTitle ?? "—"}
+                      </span>
+                      <br />
+                      <span>{text}</span>
+                      <br />
+                      <Badge variant="secondary" className="text-xs">
+                        {questionTypeTranslations.has(
+                          aq?.type ?? bq?.type ?? "",
+                        )
+                          ? questionTypeTranslations(
+                              aq?.type ?? bq?.type ?? "FREE_TEXT",
+                            )
+                          : (aq?.type ?? bq?.type ?? "FREE_TEXT")}
+                      </Badge>
+                    </td>
+                    <td className="p-3 align-top">
+                      {aq ? (
+                        <>
+                          <span
+                            className={
+                              aCompliant === false
+                                ? "text-destructive"
+                                : aCompliant === true
+                                  ? "text-[var(--rag-green)]"
+                                  : "text-muted-foreground"
+                            }
+                          >
+                            {aAnswer}
+                          </span>
+                          {diff.complianceDegraded ? (
+                            <Badge
+                              variant="destructive"
+                              className="ml-1 text-[10px]"
+                            >
+                              ↓
+                            </Badge>
+                          ) : diff.complianceImproved ? (
+                            <Badge className="ml-1 bg-[var(--rag-green)] text-[10px] text-white">
+                              ↑
+                            </Badge>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="p-3 align-top">
+                      {bq ? (
+                        <>
+                          <span
+                            className={
+                              bCompliant === false
+                                ? "text-destructive"
+                                : bCompliant === true
+                                  ? "text-[var(--rag-green)]"
+                                  : "text-muted-foreground"
+                            }
+                          >
+                            {bAnswer}
+                          </span>
+                          {diff.complianceChanged ? (
+                            <Badge
+                              variant="outline"
+                              className="ml-1 text-[10px]"
+                            >
+                              {translations("changed")}
+                            </Badge>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
     </div>
   );
 }
