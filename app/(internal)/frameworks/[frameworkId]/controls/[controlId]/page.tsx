@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
+import { TemplateStatusBadge } from "@/components/template-status-badge";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getControlWithMappings } from "@/lib/db/templates";
@@ -42,7 +43,6 @@ export default async function ControlDetailPage({
 }: ControlDetailPageProps) {
   const user = await requirePermission(PERMISSIONS.FRAMEWORKS_VIEW);
   const translations = await getTranslations("Frameworks.control");
-  const statusTranslations = await getTranslations("Templates.statuses");
   const { frameworkId, controlId } = await params;
 
   const control = await getControlForRequest(controlId);
@@ -111,22 +111,16 @@ export default async function ControlDetailPage({
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("guidance")}</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm">{control.guidance}</CardContent>
-      </Card>
+      <SectionCard title={translations("guidance")}>
+        <p className="text-sm">{control.guidance}</p>
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {translations("mappedQuestions", {
-              count: control.questionControls.length,
-            })}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+      <SectionCard
+        title={translations("mappedQuestions", {
+          count: control.questionControls.length,
+        })}
+      >
+        <div className="flex flex-col gap-4">
           {mappedTemplates.length === 0 ? (
             <EmptyState
               compact
@@ -145,11 +139,7 @@ export default async function ControlDetailPage({
                   <Badge variant="outline" className="text-xs">
                     v{template.version}
                   </Badge>
-                  <Badge variant="secondary" className="text-xs">
-                    {statusTranslations.has(template.status)
-                      ? statusTranslations(template.status)
-                      : template.status.toLowerCase()}
-                  </Badge>
+                  <TemplateStatusBadge status={template.status} />
                 </Link>
                 <ul className="text-muted-foreground ml-4 list-disc text-sm">
                   {template.questions.map((question) => (
@@ -159,8 +149,8 @@ export default async function ControlDetailPage({
               </div>
             ))
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
     </div>
   );
 }
