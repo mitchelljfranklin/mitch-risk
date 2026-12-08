@@ -43,6 +43,11 @@ volumes:
 
 The Node.js process needs read/write access to the storage path.
 
+All files are written under the `mitch-risk/` key prefix, and the orphan sweep lists
+only that prefix — it never touches unrelated objects in a shared bucket or container.
+Files written by versions before the prefix was introduced remain readable but are not
+swept automatically; remove any orphaned legacy objects manually after upgrading.
+
 ## AWS S3
 
 ### Settings

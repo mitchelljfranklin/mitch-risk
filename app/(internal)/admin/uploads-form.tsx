@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveUploadSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 
 type UploadsFormProps = {
   maxUploadMb: number;
@@ -51,6 +52,7 @@ export function UploadsForm({
           name="maxUploadMb"
           type="number"
           min={1}
+          max={MAX_UPLOAD_MB}
           defaultValue={maxUploadMb}
           className="w-32"
         />

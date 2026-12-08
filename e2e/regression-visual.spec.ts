@@ -1,8 +1,104 @@
 import { expect, test } from "@playwright/test";
 
+import { prisma } from "@/lib/prisma";
+import {
+  getAppearanceSettings,
+  updateAppearanceSettings,
+} from "@/lib/settings";
+
 import { signInAsAdmin } from "./helpers";
 
+test.afterAll(async () => {
+  await prisma.$disconnect();
+});
+
 test.describe("visual regression guards", () => {
+  test("vendor detail and edit share the same content frame", async ({
+    page,
+  }) => {
+    const vendor = await prisma.vendor.findFirstOrThrow({
+      where: { name: "E2E Vendor" },
+      select: { id: true },
+    });
+
+    await signInAsAdmin(page);
+    await page.goto(`/vendors/${vendor.id}`);
+    const detailWidth = await page
+      .locator("#main-content > div")
+      .first()
+      .evaluate((element) => element.getBoundingClientRect().width);
+
+    await page.goto(`/vendors/${vendor.id}/edit`);
+    const editWidth = await page
+      .locator("#main-content > div")
+      .first()
+      .evaluate((element) => element.getBoundingClientRect().width);
+
+    expect(Math.abs(detailWidth - editWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test("creation and import pages use the shared entity frame", async ({
+    page,
+  }) => {
+    const vendor = await prisma.vendor.findFirstOrThrow({
+      where: { name: "E2E Vendor" },
+      select: { id: true },
+    });
+    const template = await prisma.template.findFirstOrThrow({
+      where: { name: "E2E Template" },
+      select: { id: true, sections: { select: { id: true }, take: 1 } },
+    });
+    const sectionId = template.sections[0]?.id;
+    if (!sectionId) throw new Error("E2E template has no section");
+
+    await signInAsAdmin(page);
+
+    const paths = [
+      "/vendors/new",
+      "/vendors/import",
+      "/templates/new",
+      "/templates/import",
+      "/frameworks/import",
+      `/vendors/${vendor.id}/assessments/new`,
+      "/self-assessment/new",
+      `/templates/${template.id}/sections/${sectionId}/questions/new`,
+    ];
+
+    for (const path of paths) {
+      await page.goto(path);
+      const className = await page
+        .locator("#main-content > div")
+        .first()
+        .getAttribute("class");
+      expect(className, `${path} should not cap its page frame`).not.toMatch(
+        /\bmax-w-/,
+      );
+    }
+  });
+
+  test("the wide page-width setting uses the 96rem content cap", async ({
+    page,
+  }) => {
+    const original = await getAppearanceSettings();
+    try {
+      await signInAsAdmin(page);
+      await page.goto("/admin/appearance");
+      await page.getByLabel("Page width").click();
+      await page.getByRole("option", { name: "Wide" }).click();
+      await page.getByRole("button", { name: "Save appearance" }).click();
+      await expect(page.getByText("Appearance settings saved.")).toBeVisible({
+        timeout: 30000,
+      });
+
+      await page.goto("/profile");
+      await expect(page.locator("#main-content")).toHaveClass(
+        /max-w-\[96rem\]/,
+      );
+    } finally {
+      await updateAppearanceSettings(original);
+    }
+  });
+
   test("mobile viewports keep wide tables scrollable instead of clipped", async ({
     page,
   }) => {

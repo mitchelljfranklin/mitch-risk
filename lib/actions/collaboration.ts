@@ -75,6 +75,10 @@ export async function addCommentAction(formData: FormData) {
     AUDIT_ACTIONS.ADD_COMMENT,
     "Assessment",
     assessmentId,
+    {
+      visibility,
+      excerpt: body.replace(/\s+/g, " ").trim().slice(0, 140),
+    },
   );
   revalidatePath(`/assessments/${assessmentId}`);
 }

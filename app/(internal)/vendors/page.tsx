@@ -23,12 +23,7 @@ import { VendorsTable } from "./vendors-table";
 import { VendorExportButton } from "@/components/vendor-export-button";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import {
-  listVendors,
-  exportAllVendors,
-  VENDOR_SORTS,
-  type VendorSort,
-} from "@/lib/db/vendors";
+import { listVendors, VENDOR_SORTS, type VendorSort } from "@/lib/db/vendors";
 import { getOpenFindingsSummaryByVendor } from "@/lib/db/findings";
 import { VENDOR_TIERS } from "@/lib/schemas/vendor";
 import { parseListView, VENDOR_VIEW_COOKIE } from "@/lib/view-preference";
@@ -72,7 +67,6 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     sort,
     page,
   });
-  const exportVendors = await exportAllVendors();
   const hasFilters =
     Boolean(searchParameters.query) || Boolean(searchParameters.tier);
   const backParam = buildBackParam("/vendors", searchParameters, [
@@ -106,23 +100,6 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
           </Button>
           <VendorExportButton
             currentVendors={vendors.map((vendor) => ({
-              id: vendor.id,
-              name: vendor.name,
-              externalId: vendor.externalId ?? "",
-              contactName: vendor.contactName ?? "",
-              contactEmail: vendor.contactEmail,
-              tier: vendor.tier,
-              website: vendor.website,
-              notes: vendor.notes,
-              serviceDescription: vendor.serviceDescription,
-              dataSensitivity: vendor.dataSensitivity,
-              contractRenewalDate:
-                vendor.contractRenewalDate?.toISOString().slice(0, 10) ?? null,
-              contractValue: vendor.contractValue,
-              geographicRisk: vendor.geographicRisk,
-              tags: vendor.tags ?? [],
-            }))}
-            allVendors={exportVendors.map((vendor) => ({
               id: vendor.id,
               name: vendor.name,
               externalId: vendor.externalId ?? "",

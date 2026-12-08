@@ -7,6 +7,11 @@ import { getTranslations } from "next-intl/server";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { logAudit, logAuditSafe, AUDIT_ACTIONS } from "@/lib/db/audit";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import {
   addQuestion,
@@ -19,6 +24,7 @@ import {
   duplicateTemplate,
   getQuestionForTemplate,
   getSectionForTemplate,
+  getTemplateMetadata,
   getTemplateStatus,
   importTemplateFromJson,
   moveQuestion,
@@ -81,14 +87,25 @@ export async function updateTemplateAction(formData: FormData) {
     description: getField(formData, "description"),
   });
   if (parsed.success) {
+    const before = await getTemplateMetadata(templateId);
     await updateTemplate(templateId, parsed.data);
+    const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+    const afterValues = parsed.data as unknown as Record<string, unknown>;
+    const changes = before
+      ? changedAuditFields(beforeValues, afterValues, ["name", "description"])
+      : ["name", "description"];
+    const meta = auditChangesMeta(
+      changes,
+      auditChangeValues(beforeValues, afterValues, changes),
+    );
     const user = await getCurrentUser();
-    if (user) {
+    if (user && meta) {
       await logAudit(
         user.id,
         AUDIT_ACTIONS.UPDATE_TEMPLATE,
         "Template",
         templateId,
+        meta,
       );
     }
   }
@@ -98,6 +115,7 @@ export async function updateTemplateAction(formData: FormData) {
 export async function deleteTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_DELETE);
   const templateId = getField(formData, "templateId");
+  const template = await getTemplateStatus(templateId);
   await deleteTemplate(templateId);
   const user = await getCurrentUser();
   if (user) {
@@ -106,6 +124,8 @@ export async function deleteTemplateAction(formData: FormData) {
       AUDIT_ACTIONS.DELETE_TEMPLATE,
       "Template",
       templateId,
+      undefined,
+      template?.name ?? templateId,
     );
   }
   redirect("/templates");
@@ -224,7 +244,9 @@ export async function saveQuestionAction(
       expectedAnswer = selected[0];
     }
   } else if (type === "NUMERIC" || type === "RATING") {
-    expectedAnswer = Number(expectedAnswer);
+    const numericExpectedAnswer = String(expectedAnswer).trim();
+    expectedAnswer =
+      numericExpectedAnswer === "" ? "" : Number(numericExpectedAnswer);
   }
 
   let conditionalLogic: unknown = { match: "all", rules: [] };

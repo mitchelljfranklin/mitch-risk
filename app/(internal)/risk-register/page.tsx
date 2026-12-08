@@ -20,7 +20,10 @@ import { listVendorOptions } from "@/lib/db/vendors";
 import { FINDING_STATUSES } from "@/lib/schemas/assessment";
 import { RISK_WEIGHTS } from "@/lib/schemas/template";
 import { listAllResponsibilityActions } from "@/lib/db/customer-responsibility";
-import { CUSTOMER_RESPONSIBILITY_STATUS_STYLES } from "@/lib/schemas/certification";
+import {
+  CUSTOMER_RESPONSIBILITY_STATUS_LABELS,
+  CUSTOMER_RESPONSIBILITY_STATUS_STYLES,
+} from "@/lib/schemas/certification";
 import { buildBackParam } from "@/lib/nav";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +44,10 @@ export default async function RiskRegisterPage({
   const canReview = hasPermission(
     user.permissions,
     PERMISSIONS.ASSESSMENTS_REVIEW,
+  );
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
   );
   const translations = await getTranslations("RiskRegister");
   const commonTranslations = await getTranslations("Common");
@@ -67,7 +74,8 @@ export default async function RiskRegisterPage({
       listVendorOptions(),
     ]);
 
-  const showResponsibility = searchParameters.responsibility === "1";
+  const showResponsibility =
+    searchParameters.responsibility === "1" && canViewVendors;
   const responsibilityActions = showResponsibility
     ? await listAllResponsibilityActions(
         searchParameters.vendorId || undefined,
@@ -79,7 +87,8 @@ export default async function RiskRegisterPage({
     searchParameters.status ||
     searchParameters.severity ||
     searchParameters.vendorId ||
-    showResponsibility,
+    showResponsibility ||
+    searchParameters.responsibilityStatus,
   );
 
   const backParam = buildBackParam("/risk-register", searchParameters, [
@@ -87,6 +96,7 @@ export default async function RiskRegisterPage({
     "severity",
     "vendorId",
     "responsibility",
+    "responsibilityStatus",
     "sort",
     "page",
   ]);
@@ -108,6 +118,15 @@ export default async function RiskRegisterPage({
   const sortOptions = FINDING_SORTS.map((value) => ({
     value,
     label: translations(`filters.sorts.${value}`),
+  }));
+
+  const responsibilityStatusOptions = Object.keys(
+    CUSTOMER_RESPONSIBILITY_STATUS_LABELS,
+  ).map((status) => ({
+    value: status,
+    label: responsibilityTranslations.has(`statuses.${status}`)
+      ? responsibilityTranslations(`statuses.${status}`)
+      : status,
   }));
 
   return (
@@ -138,36 +157,59 @@ export default async function RiskRegisterPage({
       </div>
 
       <form className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="status">
-            {translations("filters.status")}
-          </label>
-          <AutoSubmitSelect
-            name="status"
-            defaultValue={searchParameters.status ?? ""}
-            key={`status-${searchParameters.status ?? ""}`}
-            emptyOptionLabel={translations("filters.allFindings")}
-            id="status"
-            className="w-40"
-            ariaLabel={translations("filters.statusAriaLabel")}
-            options={statusOptions}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="severity">
-            {translations("filters.severity")}
-          </label>
-          <AutoSubmitSelect
-            name="severity"
-            defaultValue={searchParameters.severity ?? ""}
-            key={`severity-${searchParameters.severity ?? ""}`}
-            emptyOptionLabel={translations("filters.anySeverity")}
-            id="severity"
-            className="w-40"
-            ariaLabel={translations("filters.severityAriaLabel")}
-            options={severityOptions}
-          />
-        </div>
+        {showResponsibility ? (
+          <div className="flex flex-col gap-1">
+            <label
+              className="text-muted-foreground text-xs"
+              htmlFor="responsibilityStatus"
+            >
+              {translations("filters.status")}
+            </label>
+            <AutoSubmitSelect
+              name="responsibilityStatus"
+              defaultValue={searchParameters.responsibilityStatus ?? ""}
+              key={`responsibilityStatus-${searchParameters.responsibilityStatus ?? ""}`}
+              emptyOptionLabel={translations("filters.allResponsibility")}
+              id="responsibilityStatus"
+              className="w-48"
+              ariaLabel={responsibilityTranslations("status")}
+              options={responsibilityStatusOptions}
+            />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <label className="text-muted-foreground text-xs" htmlFor="status">
+              {translations("filters.status")}
+            </label>
+            <AutoSubmitSelect
+              name="status"
+              defaultValue={searchParameters.status ?? ""}
+              key={`status-${searchParameters.status ?? ""}`}
+              emptyOptionLabel={translations("filters.allFindings")}
+              id="status"
+              className="w-40"
+              ariaLabel={translations("filters.statusAriaLabel")}
+              options={statusOptions}
+            />
+          </div>
+        )}
+        {!showResponsibility ? (
+          <div className="flex flex-col gap-1">
+            <label className="text-muted-foreground text-xs" htmlFor="severity">
+              {translations("filters.severity")}
+            </label>
+            <AutoSubmitSelect
+              name="severity"
+              defaultValue={searchParameters.severity ?? ""}
+              key={`severity-${searchParameters.severity ?? ""}`}
+              emptyOptionLabel={translations("filters.anySeverity")}
+              id="severity"
+              className="w-40"
+              ariaLabel={translations("filters.severityAriaLabel")}
+              options={severityOptions}
+            />
+          </div>
+        ) : null}
         <div className="flex flex-col gap-1">
           <label className="text-muted-foreground text-xs" htmlFor="vendorId">
             {translations("filters.vendor")}
@@ -186,43 +228,47 @@ export default async function RiskRegisterPage({
             }))}
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="sort">
-            {translations("filters.sort")}
-          </label>
-          <AutoSubmitSelect
-            name="sort"
-            defaultValue={sort}
-            key={`sort-${sort ?? ""}`}
-            id="sort"
-            className="w-40"
-            ariaLabel={translations("filters.sortAriaLabel")}
-            options={sortOptions}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label
-            className="text-muted-foreground text-xs"
-            htmlFor="responsibility"
-          >
-            {translations("filters.show")}
-          </label>
-          <AutoSubmitSelect
-            name="responsibility"
-            defaultValue={searchParameters.responsibility ?? ""}
-            key={`responsibility-${searchParameters.responsibility ?? ""}`}
-            emptyOptionLabel={translations("filters.findingsOnly")}
-            id="responsibility"
-            className="w-48"
-            ariaLabel={translations("filters.responsibilityAriaLabel")}
-            options={[
-              {
-                value: "1",
-                label: translations("filters.customerResponsibility"),
-              },
-            ]}
-          />
-        </div>
+        {!showResponsibility ? (
+          <div className="flex flex-col gap-1">
+            <label className="text-muted-foreground text-xs" htmlFor="sort">
+              {translations("filters.sort")}
+            </label>
+            <AutoSubmitSelect
+              name="sort"
+              defaultValue={sort}
+              key={`sort-${sort ?? ""}`}
+              id="sort"
+              className="w-40"
+              ariaLabel={translations("filters.sortAriaLabel")}
+              options={sortOptions}
+            />
+          </div>
+        ) : null}
+        {canViewVendors ? (
+          <div className="flex flex-col gap-1">
+            <label
+              className="text-muted-foreground text-xs"
+              htmlFor="responsibility"
+            >
+              {translations("filters.show")}
+            </label>
+            <AutoSubmitSelect
+              name="responsibility"
+              defaultValue={searchParameters.responsibility ?? ""}
+              key={`responsibility-${searchParameters.responsibility ?? ""}`}
+              emptyOptionLabel={translations("filters.findingsOnly")}
+              id="responsibility"
+              className="w-48"
+              ariaLabel={translations("filters.responsibilityAriaLabel")}
+              options={[
+                {
+                  value: "1",
+                  label: translations("filters.customerResponsibility"),
+                },
+              ]}
+            />
+          </div>
+        ) : null}
         <Button type="submit" variant="secondary" size="sm" className="mb-px">
           {translations("filters.apply")}
         </Button>
@@ -233,29 +279,31 @@ export default async function RiskRegisterPage({
         ) : null}
       </form>
 
-      {findings.length === 0 ? (
-        hasFilters ? (
-          <p className="text-muted-foreground text-sm">
-            {translations("emptyFiltered")}
-          </p>
+      {!showResponsibility ? (
+        findings.length === 0 ? (
+          hasFilters ? (
+            <p className="text-muted-foreground text-sm">
+              {translations("emptyFiltered")}
+            </p>
+          ) : (
+            <EmptyState
+              icon="findings"
+              title={translations("emptyTitle")}
+              description={translations("emptyDescription")}
+            />
+          )
         ) : (
-          <EmptyState
-            icon="findings"
-            title={translations("emptyTitle")}
-            description={translations("emptyDescription")}
-          />
+          <>
+            <BulkFindingsWrapper findings={findings} canReview={canReview} />
+            <Pagination
+              page={pageNumber}
+              pageSize={pageSize}
+              totalCount={totalCount}
+              itemLabel={translations("items")}
+            />
+          </>
         )
-      ) : (
-        <>
-          <BulkFindingsWrapper findings={findings} canReview={canReview} />
-          <Pagination
-            page={pageNumber}
-            pageSize={pageSize}
-            totalCount={totalCount}
-            itemLabel={translations("items")}
-          />
-        </>
-      )}
+      ) : null}
 
       {showResponsibility ? (
         responsibilityActions.length === 0 ? (

@@ -19,7 +19,7 @@ export async function generateMetadata() {
 }
 
 export default async function AdminApiPage() {
-  await requirePermission(PERMISSIONS.API_MANAGE);
+  const user = await requirePermission(PERMISSIONS.API_MANAGE);
   const translations = await getTranslations("Admin.api");
 
   const [apiKeys, apiEnabled] = await Promise.all([
@@ -61,7 +61,11 @@ export default async function AdminApiPage() {
           <CardDescription>{translations("cardDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ApiForm enabled={apiEnabled} keys={apiKeys} />
+          <ApiForm
+            enabled={apiEnabled}
+            keys={apiKeys}
+            allowedPermissions={user.permissions}
+          />
         </CardContent>
       </Card>
     </div>

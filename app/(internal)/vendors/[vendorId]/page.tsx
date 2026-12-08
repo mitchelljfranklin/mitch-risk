@@ -260,7 +260,7 @@ export default async function VendorDetailPage({
     vendorAttachments.length > 0;
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       {searchParameters.created ? (
         <FlashToast message={translations("created")} />
       ) : null}

@@ -8,7 +8,6 @@ import {
 } from "@/lib/db/templates";
 import { createAssessment, sendAssessment } from "@/lib/db/assessments";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
-import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
 
 // Self-contained fixture: builds a minimal one-section template, sends an
@@ -39,14 +38,9 @@ async function createPortalFixture(
     dueDate: "",
     reviewerId: "",
   });
-  await sendAssessment(assessment.id);
-
-  const sent = await prisma.assessment.findUniqueOrThrow({
-    where: { id: assessment.id },
-    select: { accessToken: true },
-  });
+  const { accessToken } = await sendAssessment(assessment.id);
   return {
-    token: sent.accessToken ?? "",
+    token: accessToken,
     vendorId: vendor.id,
     assessmentId: assessment.id,
   };
@@ -66,6 +60,73 @@ function buildQuestion(
     ...overrides,
   };
 }
+
+test("uploads a multi-megabyte file through the portal", async ({ page }) => {
+  const fixture = await createPortalFixture([
+    buildQuestion({
+      text: "Upload your security policy",
+      type: "FILE_UPLOAD",
+    }),
+  ]);
+
+  try {
+    await page.goto(`/portal/${fixture.token}`);
+    await page.waitForLoadState("networkidle");
+    const contents = Buffer.alloc(12 * 1024 * 1024, 0x20);
+    contents.write("%PDF-1.4\n", 0, "utf8");
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "large-policy.pdf",
+      mimeType: "application/pdf",
+      buffer: contents,
+    });
+
+    await expect(page.getByText("Uploaded: large-policy.pdf")).toBeVisible({
+      timeout: 30000,
+    });
+  } finally {
+    await deleteVendor(fixture.vendorId);
+  }
+});
+
+test("a failed evidence upload clears the uploading state", async ({
+  page,
+}) => {
+  const fixture = await createPortalFixture([
+    buildQuestion({
+      text: "Upload your security policy",
+      type: "FILE_UPLOAD",
+    }),
+  ]);
+
+  try {
+    await page.goto(`/portal/${fixture.token}`);
+    await page.waitForLoadState("networkidle");
+    await page.route("**/*", (route) => {
+      const request = route.request();
+      if (
+        request.method() === "POST" &&
+        request.headers()["next-action"] !== undefined
+      ) {
+        return route.abort();
+      }
+      return route.continue();
+    });
+
+    const contents = Buffer.from("%PDF-1.4\n");
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "failed-policy.pdf",
+      mimeType: "application/pdf",
+      buffer: contents,
+    });
+
+    await expect(
+      page.getByText("Upload failed. Please try again."),
+    ).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("Uploading…")).toHaveCount(0);
+  } finally {
+    await deleteVendor(fixture.vendorId);
+  }
+});
 
 test("a conditionally-revealed question gates visibility and required validation", async ({
   page,
@@ -114,14 +175,10 @@ test("a conditionally-revealed question gates visibility and required validation
     dueDate: "",
     reviewerId: "",
   });
-  await sendAssessment(assessment.id);
-  const sent = await prisma.assessment.findUniqueOrThrow({
-    where: { id: assessment.id },
-    select: { accessToken: true },
-  });
+  const { accessToken } = await sendAssessment(assessment.id);
 
   try {
-    await page.goto(`/portal/${sent.accessToken}`);
+    await page.goto(`/portal/${accessToken}`);
     await expect(
       page.getByRole("heading", { name: "E2E Conditional Assessment" }),
     ).toBeVisible();

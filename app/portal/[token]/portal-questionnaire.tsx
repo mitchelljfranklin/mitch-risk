@@ -168,6 +168,7 @@ export function PortalQuestionnaire({
 }: PortalQuestionnaireProps) {
   const router = useRouter();
   const translations = useTranslations("Portal.questionnaire");
+  const uploadTranslations = useTranslations("Portal.upload");
   const dateFormatter = useFormatter();
   const [answers, setAnswers] = useState<PortalAnswers>(() =>
     buildInitialAnswers(initialAnswers),
@@ -363,30 +364,53 @@ export function PortalQuestionnaire({
     questionId: string,
     event: ChangeEvent<HTMLInputElement>,
   ) {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) {
       return;
     }
     setUploadError(null);
+
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (
+      allowedExtensions.length > 0 &&
+      !allowedExtensions.includes(extension)
+    ) {
+      setUploadError(uploadTranslations("badType", { ext: extension }));
+      input.value = "";
+      return;
+    }
+    if (file.size > maxUploadMb * 1024 * 1024) {
+      setUploadError(uploadTranslations("tooLarge", { max: maxUploadMb }));
+      input.value = "";
+      return;
+    }
+
     setUploadingQuestion(questionId);
     const formData = new FormData();
     formData.set("token", token);
     formData.set("assessmentQuestionId", questionId);
     formData.set("file", file);
 
-    const result = await uploadEvidenceAction(formData);
-    setUploadingQuestion(null);
-    if (result.ok) {
-      setEvidence((current) => ({
-        ...current,
-        [questionId]: [
-          ...(current[questionId] ?? []),
-          { id: result.evidence.id, fileName: result.evidence.fileName },
-        ],
-      }));
-      setAnswer(questionId, { value: result.evidence.fileName });
-    } else {
-      setUploadError(result.error);
+    try {
+      const result = await uploadEvidenceAction(formData);
+      if (result.ok) {
+        setEvidence((current) => ({
+          ...current,
+          [questionId]: [
+            ...(current[questionId] ?? []),
+            { id: result.evidence.id, fileName: result.evidence.fileName },
+          ],
+        }));
+        setAnswer(questionId, { value: result.evidence.fileName });
+      } else {
+        setUploadError(result.error);
+      }
+    } catch {
+      setUploadError(uploadTranslations("failed"));
+    } finally {
+      setUploadingQuestion(null);
+      input.value = "";
     }
   }
 

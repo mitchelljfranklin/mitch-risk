@@ -6,7 +6,7 @@ Manage vendor records, scores, exports, and sub-resources.
 
 | Method | Path | Permission | Purpose |
 |--------|------|------------|---------|
-| `GET` | `/api/v1/vendors` | `vendors:view` | List vendors, with optional `?query=`, `?tier=`, `?tag=`, and `?externalId=` filters |
+| `GET` | `/api/v1/vendors` | `vendors:view` | List vendors (paginated), with optional `?query=`, `?tier=`, `?tag=`, `?externalId=`, `?page=`, and `?pageSize=` filters |
 | `GET` | `/api/v1/vendors/external/{externalId}` | `vendors:view` | Look up a vendor by its external ID (404 if not found) |
 | `POST` | `/api/v1/vendors/import` | `vendors:create` | Create a vendor from a JSON body |
 | `GET` | `/api/v1/vendors/{id}` | `vendors:view` | Get vendor detail |
@@ -26,6 +26,16 @@ curl -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   http://localhost:3000/api/v1/vendors
 ```
 
+The response is paginated:
+
+```json
+{ "entries": [], "page": 1, "pageSize": 25, "totalCount": 0 }
+```
+
+`page` defaults to 1; `pageSize` defaults to 25 and is capped at 1000.
+
+> **Breaking change:** earlier releases returned a bare array from this endpoint. Clients must read the `entries` property and use `page`/`pageSize` to iterate.
+
 ### Search Vendors
 
 ```bash
@@ -40,7 +50,9 @@ curl -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   http://localhost:3000/api/v1/vendors/external/ERP-V-001
 ```
 
-The `externalId` filter is an exact match — it returns the single vendor (if any) carrying that reference. You can also query `?externalId=` on the list endpoint, which returns a one-element array instead of full detail.
+The `externalId` filter is an exact match — it returns the single vendor (if any) carrying that reference. You can also query `?externalId=` on the list endpoint, which returns a paginated result with at most one entry.
+
+`contractValue` and `geographicRisk` accept `NONE`, `LOW`, `MEDIUM`, or `HIGH`; invalid values are rejected with `400`.
 
 ### Get Vendor Detail
 

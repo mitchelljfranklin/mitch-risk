@@ -68,8 +68,11 @@ Affects: cards, buttons, inputs, dropdowns, modals, badges, and tabs.
 
 | Option | Behaviour |
 |--------|-----------|
-| **Constrained** (default) | Content is centred with a maximum width. Provides a focused, readable experience. The sidebar and dashboard are full-width. |
-| **Full** | All page content stretches to the full browser width. Useful for wide displays or data-dense screens. |
+| **Constrained** (default) | Content is centred with a 72rem maximum width. Provides a focused, readable experience. Data-dense and entity routes still use at least Wide: audit, email tracking, API, webhooks, users, roles, trust-center management, vendors, assessments, templates, frameworks, risk register and self-assessment. The dashboard is always full-width. |
+| **Wide** | Content is centred with a 96rem maximum width. A middle ground for large displays that still benefits from a readable line length. |
+| **Full** | All page content stretches to the full browser width. Useful for very wide displays or when you want maximum table space. |
+
+Detail, edit, creation and import routes for vendors, assessments, templates, frameworks and self-assessment share the same content frame, so moving between them does not change the layout width. The read-only template preview and personal profile stay focused and narrow.
 
 ---
 

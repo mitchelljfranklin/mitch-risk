@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isValidVersion,
   transformAppSecurityMd,
   transformArchitectureMd,
   transformBuildInfoTs,
@@ -11,6 +12,21 @@ import {
 
 const FROM = "1.4.1";
 const TO = "1.5.0";
+
+describe("version validation", () => {
+  it("accepts stable and prerelease versions", () => {
+    expect(isValidVersion("1.8.0")).toBe(true);
+    expect(isValidVersion("1.8.0-rc.1")).toBe(true);
+    expect(isValidVersion("1.8.0-beta.2")).toBe(true);
+  });
+
+  it("rejects malformed versions", () => {
+    expect(isValidVersion("1.8")).toBe(false);
+    expect(isValidVersion("v1.8.0")).toBe(false);
+    expect(isValidVersion("1.8.0-")).toBe(false);
+    expect(isValidVersion("1.8.0-rc..1")).toBe(false);
+  });
+});
 
 describe("version bump transforms", () => {
   it("updates the package.json version field", () => {
@@ -75,6 +91,13 @@ describe("version bump transforms", () => {
       '  "version": "1.4.1",\n  "other": { "version": "1.4.1", },\n';
     expect(transformPackageJson(content, FROM, TO)).toBe(
       '  "version": "1.5.0",\n  "other": { "version": "1.5.0", },\n',
+    );
+  });
+
+  it("supports prerelease targets", () => {
+    const content = '{"version": "1.4.1",}';
+    expect(transformPackageJson(content, FROM, "1.5.0-rc.1")).toBe(
+      '{"version": "1.5.0-rc.1",}',
     );
   });
 });

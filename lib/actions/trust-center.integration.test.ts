@@ -20,6 +20,7 @@ vi.mock("next-intl/server", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
+import { MANAGED_STORAGE_PREFIX } from "@/lib/storage/keys";
 import {
   deleteTrustDocumentAction,
   saveTrustBadgeAction,
@@ -129,7 +130,9 @@ describe("trust center actions (integration)", () => {
     const badge = await prisma.trustCenterBadge.findFirstOrThrow({
       where: { title: `${PREFIX} Badge` },
     });
-    expect(badge.imageKey).toMatch(/^trust-badge-/);
+    expect(
+      badge.imageKey.startsWith(`${MANAGED_STORAGE_PREFIX}trust-badge-`),
+    ).toBe(true);
     await expect(storage.read(badge.imageKey)).resolves.toBeTruthy();
   });
 

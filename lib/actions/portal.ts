@@ -24,6 +24,8 @@ import { dispatchWebhook } from "@/lib/webhooks";
 import { saveProgressSchema } from "@/lib/schemas/portal";
 import { getAssessmentSettings, getFileSettings } from "@/lib/settings";
 import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
+import { hashToken } from "@/lib/tokens";
 import { rateLimit } from "@/lib/rate-limit";
 import {
   isDangerousUploadMime,
@@ -140,7 +142,9 @@ export async function uploadEvidenceAction(
   }
 
   await deleteEvidenceForQuestion(assessment.id, assessmentQuestionId);
-  const storageKey = `${assessment.id}/${randomBytes(8).toString("hex")}-${sanitizeFileName(file.name)}`;
+  const storageKey = toManagedStorageKey(
+    `${assessment.id}/${randomBytes(8).toString("hex")}-${sanitizeFileName(file.name)}`,
+  );
   await storage.save(storageKey, buffer);
 
   const evidence = await createEvidence({
@@ -184,7 +188,7 @@ export async function submitPortalAction(token: string): Promise<{
   if (!result.ok) return result;
 
   const submitted = await prisma.assessment.findUnique({
-    where: { accessToken: token },
+    where: { tokenHash: hashToken(token) },
     select: {
       id: true,
       title: true,
@@ -205,7 +209,7 @@ export async function submitPortalAction(token: string): Promise<{
 
   try {
     const assessment = await prisma.assessment.findUnique({
-      where: { accessToken: token },
+      where: { tokenHash: hashToken(token) },
       select: {
         id: true,
         title: true,

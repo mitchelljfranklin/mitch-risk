@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
+import { resolveLandingPath } from "@/lib/landing";
 import { countUsers, findValidResetToken } from "@/lib/db/users";
 
 import { ResetPasswordForm } from "./reset-password-form";
@@ -31,8 +32,9 @@ export default async function ResetPasswordPage({
   if ((await countUsers()) === 0) {
     redirect("/setup");
   }
-  if (await getCurrentUser()) {
-    redirect("/dashboard");
+  const signedInUser = await getCurrentUser();
+  if (signedInUser) {
+    redirect(resolveLandingPath(signedInUser.permissions));
   }
 
   const translations = await getTranslations("Auth.reset");

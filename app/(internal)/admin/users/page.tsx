@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import { listStaffAccounts } from "@/lib/db/users";
 import { listRoles } from "@/lib/db/roles";
 import { UsersManager } from "../users-manager";
@@ -26,7 +26,14 @@ export default async function AdminUsersPage() {
     listStaffAccounts(),
     listRoles(),
   ]);
-  const roleOptions = roles.map((role) => ({ id: role.id, name: role.name }));
+  const roleOptions = roles
+    .filter((role) => arePermissionsSubset(role.permissions, user.permissions))
+    .map((role) => ({ id: role.id, name: role.name }));
+
+  const staffViews = staffAccounts.map(({ rolePermissions, ...account }) => ({
+    ...account,
+    canManage: arePermissionsSubset(rolePermissions, user.permissions),
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -46,7 +53,7 @@ export default async function AdminUsersPage() {
         </CardHeader>
         <CardContent>
           <UsersManager
-            users={staffAccounts}
+            users={staffViews}
             roles={roleOptions}
             currentUserId={user.id}
           />

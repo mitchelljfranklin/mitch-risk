@@ -53,7 +53,7 @@ Customise the platform's visual identity to match your brand.
 | **RAG red** | Colour for red (non-compliant) scores and indicators |
 | **RAG unscored** | Colour for unscored assessments |
 | **Border radius** | Controls the roundness of cards, buttons, and inputs (0–16px) |
-| **Page width** | `Constrained` (centred, max-width) or `Full` (stretches to browser width) |
+| **Page width** | `Constrained` (72rem), `Wide` (96rem), or `Full` (stretches to browser width) |
 
 See [Appearance](./appearance) for full details.
 
@@ -86,7 +86,8 @@ Configure how vendor responses are scored and how findings are generated.
 |---------|-------------|
 | **Risk weights** | Point values for CRITICAL, HIGH, MEDIUM, and LOW question weights |
 | **RAG thresholds** | Score boundaries for amber (below green threshold) and green (at or above) |
-| **Exclude N/A** | When enabled, "Not Applicable" answers are excluded from score calculations |
+
+"Not Applicable" answers are always excluded from scoring; there is no toggle.
 
 See [Scoring Configuration](./scoring) for examples and formula details.
 
@@ -113,7 +114,7 @@ Configure where evidence files and attachments are stored, and what vendors can 
 | **Provider** | Local disk (default), AWS S3, or Azure Blob Storage |
 | **S3 settings** | Bucket name, region, access key ID, and secret access key |
 | **Azure settings** | Connection string and container name |
-| **Max upload size** | Maximum allowed file upload size (default 20 MB) |
+| **Max upload size** | Maximum allowed file upload size (default 20 MB, maximum 100 MB) |
 | **Allowed extensions** | File extensions permitted for evidence upload (default pdf, png, jpg, jpeg, docx, xlsx) |
 
 See [Cloud Storage](../deployment/cloud-storage) for detailed setup instructions per provider.

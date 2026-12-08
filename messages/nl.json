@@ -275,7 +275,8 @@
     "export": {
       "button": "CSV exporteren",
       "all": "Alle leveranciers",
-      "currentPage": "Huidige pagina"
+      "currentPage": "Huidige pagina",
+      "failed": "Exporteren mislukt. Probeer het opnieuw."
     },
     "errors": {
       "invalidInput": "Ongeldige invoer.",
@@ -1077,7 +1078,8 @@
         "priority": "Prioriteit",
         "newest": "Nieuwste",
         "severity": "Ernst"
-      }
+      },
+      "allResponsibility": "Alle verantwoordelijkheidsstatussen"
     },
     "emptyFiltered": "Er zijn geen bevindingen die overeenkomen met de geselecteerde filters.",
     "emptyTitle": "Nog geen bevindingen",
@@ -1197,7 +1199,7 @@
       "borderRadius": "Randradius (px)",
       "borderRadiusHint": "Bepaalt hoe afgeronde hoeken in de app zijn.",
       "pageWidth": "Paginabreedte",
-      "pageWidthHint": "Beperk de inhoud tot een leesbare breedte of gebruik het volledige scherm.",
+      "pageWidthHint": "Kies een leesbare, brede of volledige paginabreedte voor de inhoud.",
       "constrained": "Beperkt",
       "full": "Volledige breedte",
       "saving": "Besparing...",
@@ -1215,7 +1217,8 @@
         "logoFormat": "Het logo moet een PNG-, JPG-, GIF- of WEBP-afbeelding zijn.",
         "logoContent": "De inhoud van het logobestand komt niet overeen met de extensie.",
         "invalidInput": "Ongeldige invoer."
-      }
+      },
+      "wide": "Breed"
     },
     "error": {
       "title": "Er is iets misgegaan",
@@ -1718,7 +1721,7 @@
     },
     "permissions": {
       "fullAccess": "Volledige toegang",
-      "fullAccessHint": "Indien geselecteerd, verleent de sleutel alle machtigingen. Haal het vinkje weg om de sleutel te beperken tot een specifieke set machtigingen.",
+      "fullAccessHint": "Indien geselecteerd, verleent de sleutel alle machtigingen die u hebt. Schakel dit uit om de sleutel tot een specifieke set te beperken.",
       "selectAll": "Selecteer alle machtigingen",
       "permissionCount": "{granted} / {total} machtigingen",
       "groups": {
@@ -1904,6 +1907,7 @@
       "actions": {
         "LOGIN": "Login",
         "CREATE_ASSESSMENT": "Beoordeling gemaakt",
+        "UPDATE_ASSESSMENT": "Beoordeling bijgewerkt",
         "DELETE_ASSESSMENT": "Beoordeling verwijderd",
         "SEND_ASSESSMENT": "Beoordeling verzonden",
         "REVOKE_ASSESSMENT": "Beoordelingslink ingetrokken",
@@ -1958,7 +1962,49 @@
         "DELETE_WEBHOOK": "Webhook verwijderd",
         "ENABLE_WEBHOOK": "Webhook ingeschakeld",
         "DISABLE_WEBHOOK": "Uitgeschakelde webhook",
-        "UPDATE_TRUST_CENTER": "Bijgewerkt vertrouwenscentrum"
+        "UPDATE_TRUST_CENTER": "Bijgewerkt vertrouwenscentrum",
+        "DELETE_TRUST_CENTER": "Trustcentrum-item verwijderd",
+        "MOVE_TRUST_CENTER": "Trustcentrum-item herschikt"
+      },
+      "emptyValue": "—",
+      "yes": "Ja",
+      "no": "Nee",
+      "note": "Opmerking: {note}",
+      "resolutionNote": "Oplossingsnotitie: {note}",
+      "attachmentLabel": "Bijlage: {name}",
+      "commentLabel": "{visibility} opmerking: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# machtiging toegevoegd} other {# machtigingen toegevoegd}}",
+      "permissionsRemoved": "{count, plural, one {# machtiging verwijderd} other {# machtigingen verwijderd}}",
+      "loginProvider": "Provider: {provider}",
+      "loginIp": "IP-adres: {ip}",
+      "loginUserAgent": "Browser: {userAgent}",
+      "newRole": "Rol: {role}",
+      "versionLabel": "Versie {version}",
+      "statusLabel": "Status: {status}",
+      "decisions": {
+        "APPROVED": "Goedgekeurd",
+        "CLARIFICATION_REQUESTED": "Verduidelijking gevraagd"
+      },
+      "visibilities": {
+        "INTERNAL": "Intern",
+        "VENDOR": "Leverancier"
+      },
+      "changes": {
+        "break_glass_generated": "Noodtoegangs-URL gegenereerd"
+      },
+      "fields": {
+        "permissions": "Machtigingen",
+        "frameworkName": "Framework",
+        "assignedToId": "Toegewezen aan",
+        "visibility": "Zichtbaarheid",
+        "excerpt": "Opmerking",
+        "resolutionNote": "Oplossingsnotitie",
+        "enabled": "Ingeschakeld",
+        "criticalWeight": "Kritiek gewicht",
+        "highWeight": "Hoog gewicht",
+        "mediumWeight": "Gemiddeld gewicht",
+        "lowWeight": "Laag gewicht",
+        "attachment": "Bijlage"
       }
     },
     "health": {
@@ -2000,7 +2046,7 @@
   },
   "NotFound": {
     "description": "De pagina die u zoekt bestaat niet of is verplaatst.",
-    "backToDashboard": "Terug naar dashboard"
+    "backToHome": "Terug naar home"
   },
   "BulkSend": {
     "metaTitle": "Bulkverzending",
@@ -2275,6 +2321,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "Geen toegang",
+      "description": "Je account heeft geen toestemming om werkruimtepagina's te bekijken. Neem contact op met een beheerder om toegang aan te vragen."
+    },
     "workspace": {
       "dashboard": "Dashboard",
       "vendors": "Leveranciers",
@@ -2337,7 +2387,7 @@
     },
     "breadcrumbs": {
       "label": "Broodkruimel",
-      "dashboard": "Dashboard"
+      "home": "Home"
     },
     "commandPalette": {
       "label": "Commandopalet",
@@ -2371,26 +2421,6 @@
         "profile": {
           "label": "Profiel",
           "subtitle": "Uw account"
-        },
-        "adminGeneral": {
-          "label": "Beheerder · Algemeen",
-          "subtitle": "Organisatie"
-        },
-        "adminUsers": {
-          "label": "Beheerder · Gebruikers",
-          "subtitle": "Personeelsrekeningen"
-        },
-        "adminRoles": {
-          "label": "Beheerder · Rollen",
-          "subtitle": "Rechten"
-        },
-        "adminApi": {
-          "label": "Beheerder · API",
-          "subtitle": "API-toegang"
-        },
-        "adminAudit": {
-          "label": "Beheerder · Auditlogboek",
-          "subtitle": "Activiteitenlogboek"
         },
         "apiDocs": {
           "label": "API-documenten",
@@ -2476,7 +2506,8 @@
       "tooLarge": "Bestand overschrijdt de {max} MB-limiet.",
       "badType": "Bestanden van het type .{ext} zijn niet toegestaan.",
       "dangerousType": "Dit bestandstype is niet toegestaan.",
-      "mismatch": "De bestandsinhoud komt niet overeen met een .{ext} bestand."
+      "mismatch": "De bestandsinhoud komt niet overeen met een .{ext} bestand.",
+      "failed": "Uploaden mislukt. Probeer het opnieuw."
     },
     "questionnaire": {
       "yes": "Ja",

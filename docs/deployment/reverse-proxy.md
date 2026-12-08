@@ -47,6 +47,10 @@ server {
     listen 443 ssl;
     server_name risk.example.com;
 
+    # nginx defaults to 1 MB; allow the largest configured upload (max 100 MB)
+    # plus multipart overhead.
+    client_max_body_size 105m;
+
     ssl_certificate     /etc/ssl/certs/risk.example.com.pem;
     ssl_certificate_key /etc/ssl/private/risk.example.com.key;
 
@@ -59,6 +63,8 @@ server {
     }
 }
 ```
+
+> nginx defaults to a **1 MB** request body, which silently breaks evidence and trust-center uploads. Set `client_max_body_size` to at least your configured maximum upload size (the app caps it at 100 MB plus multipart overhead). Caddy has no default request-body limit; configure an equivalent limit on other proxies and ingress controllers.
 
 Set `TRUSTED_PROXY_COUNT=1`.
 

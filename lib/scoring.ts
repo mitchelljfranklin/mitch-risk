@@ -35,6 +35,19 @@ function isAutoScorable(type: string): boolean {
   );
 }
 
+function hasExpectedAnswer(expectedAnswer: unknown): boolean {
+  if (expectedAnswer === null || expectedAnswer === undefined) {
+    return false;
+  }
+  if (typeof expectedAnswer === "string") {
+    return expectedAnswer.trim().length > 0;
+  }
+  if (Array.isArray(expectedAnswer)) {
+    return expectedAnswer.length > 0;
+  }
+  return true;
+}
+
 function parseBoolean(input: unknown): boolean {
   if (typeof input === "boolean") return input;
   if (typeof input === "number") return input === 1;
@@ -59,7 +72,15 @@ export function isCompliant(
   if (!isAutoScorable(type)) {
     return null;
   }
+  // A question with no expected answer cannot be auto-scored. Treat it as
+  // manual review instead of scoring every answer as non-compliant.
+  if (!hasExpectedAnswer(expectedAnswer)) {
+    return null;
+  }
   if (value === null || value === undefined) {
+    return false;
+  }
+  if (typeof value === "string" && value.trim() === "") {
     return false;
   }
 
@@ -96,6 +117,13 @@ export function isCompliant(
 
   if (type === "CHECKBOX") {
     return parseBoolean(value) === parseBoolean(expectedAnswer);
+  }
+
+  if (type === "YES_NO") {
+    return (
+      String(value).trim().toUpperCase() ===
+      String(expectedAnswer).trim().toUpperCase()
+    );
   }
 
   return String(value) === String(expectedAnswer);

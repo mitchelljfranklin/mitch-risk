@@ -275,7 +275,8 @@
     "export": {
       "button": "تصدير CSV",
       "all": "جميع الموردين",
-      "currentPage": "الصفحة الحالية"
+      "currentPage": "الصفحة الحالية",
+      "failed": "فشل التصدير. يرجى المحاولة مرة أخرى."
     },
     "errors": {
       "invalidInput": "إدخال غير صالح.",
@@ -1077,7 +1078,8 @@
         "priority": "أولوية",
         "newest": "الأحدث",
         "severity": "خطورة"
-      }
+      },
+      "allResponsibility": "كل حالات المسؤولية"
     },
     "emptyFiltered": "لا توجد نتائج تتطابق مع عوامل التصفية المحددة.",
     "emptyTitle": "لا توجد نتائج حتى الآن",
@@ -1197,7 +1199,7 @@
       "borderRadius": "نصف قطر الحدود (بكسل)",
       "borderRadiusHint": "يتحكم في كيفية تقريب الزوايا عبر التطبيق.",
       "pageWidth": "عرض الصفحة",
-      "pageWidthHint": "قم بتقييد المحتوى بعرض قابل للقراءة أو استخدم ملء الشاشة.",
+      "pageWidthHint": "اختر تخطيطًا مقروءًا أو عريضًا أو بعرض كامل لمحتوى الصفحة.",
       "constrained": "مقيدة",
       "full": "العرض الكامل",
       "saving": "توفير...",
@@ -1215,7 +1217,8 @@
         "logoFormat": "يجب أن يكون الشعار صورة PNG أو JPG أو GIF أو WEBP.",
         "logoContent": "محتوى ملف الشعار لا يتطابق مع امتداده.",
         "invalidInput": "إدخال غير صالح."
-      }
+      },
+      "wide": "عريض"
     },
     "error": {
       "title": "حدث خطأ ما",
@@ -1718,7 +1721,7 @@
     },
     "permissions": {
       "fullAccess": "الوصول الكامل",
-      "fullAccessHint": "عند تحديده، يمنح المفتاح جميع الأذونات. قم بإلغاء التحديد لتقييد المفتاح لمجموعة محددة من الأذونات.",
+      "fullAccessHint": "عند التحديد، يمنح المفتاح كل الأذونات التي تملكها. ألغِ التحديد لتقييد المفتاح بمجموعة محددة.",
       "selectAll": "حدد كافة الأذونات",
       "permissionCount": "{granted} / {total} الأذونات",
       "groups": {
@@ -1904,6 +1907,7 @@
       "actions": {
         "LOGIN": "تسجيل الدخول",
         "CREATE_ASSESSMENT": "التقييم الذي تم إنشاؤه",
+        "UPDATE_ASSESSMENT": "تم تحديث التقييم",
         "DELETE_ASSESSMENT": "التقييم المحذوف",
         "SEND_ASSESSMENT": "أرسلت التقييم",
         "REVOKE_ASSESSMENT": "تم إبطال رابط التقييم",
@@ -1958,7 +1962,49 @@
         "DELETE_WEBHOOK": "تم حذف الرد التلقائي على الويب",
         "ENABLE_WEBHOOK": "تم تفعيل الرد التلقائي على الويب",
         "DISABLE_WEBHOOK": "تم تعطيل الرد التلقائي على الويب",
-        "UPDATE_TRUST_CENTER": "تحديث مركز الثقة"
+        "UPDATE_TRUST_CENTER": "تحديث مركز الثقة",
+        "DELETE_TRUST_CENTER": "تم حذف عنصر مركز الثقة",
+        "MOVE_TRUST_CENTER": "تمت إعادة ترتيب عنصر مركز الثقة"
+      },
+      "emptyValue": "—",
+      "yes": "نعم",
+      "no": "لا",
+      "note": "ملاحظة: {note}",
+      "resolutionNote": "ملاحظة الحل: {note}",
+      "attachmentLabel": "المرفق: {name}",
+      "commentLabel": "تعليق {visibility}: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {تمت إضافة # إذن} other {تمت إضافة # أذونات}}",
+      "permissionsRemoved": "{count, plural, one {تمت إزالة # إذن} other {تمت إزالة # أذونات}}",
+      "loginProvider": "المزود: {provider}",
+      "loginIp": "عنوان IP: {ip}",
+      "loginUserAgent": "المتصفح: {userAgent}",
+      "newRole": "الدور: {role}",
+      "versionLabel": "الإصدار {version}",
+      "statusLabel": "الحالة: {status}",
+      "decisions": {
+        "APPROVED": "تمت الموافقة",
+        "CLARIFICATION_REQUESTED": "طُلب توضيح"
+      },
+      "visibilities": {
+        "INTERNAL": "داخلي",
+        "VENDOR": "مورد"
+      },
+      "changes": {
+        "break_glass_generated": "تم إنشاء رابط الوصول الطارئ"
+      },
+      "fields": {
+        "permissions": "الأذونات",
+        "frameworkName": "الإطار",
+        "assignedToId": "مسند إلى",
+        "visibility": "الظهور",
+        "excerpt": "تعليق",
+        "resolutionNote": "ملاحظة الحل",
+        "enabled": "ممكّن",
+        "criticalWeight": "الوزن الحرج",
+        "highWeight": "الوزن المرتفع",
+        "mediumWeight": "الوزن المتوسط",
+        "lowWeight": "الوزن المنخفض",
+        "attachment": "مرفق"
       }
     },
     "health": {
@@ -2000,7 +2046,7 @@
   },
   "NotFound": {
     "description": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
-    "backToDashboard": "العودة إلى لوحة القيادة"
+    "backToHome": "العودة إلى الرئيسية"
   },
   "BulkSend": {
     "metaTitle": "إرسال جماعي",
@@ -2275,6 +2321,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "لا يوجد وصول",
+      "description": "لا يملك حسابك إذنًا لعرض صفحات مساحة العمل. اتصل بالمسؤول لطلب الوصول."
+    },
     "workspace": {
       "dashboard": "لوحة القيادة",
       "vendors": "الموردون",
@@ -2337,7 +2387,7 @@
     },
     "breadcrumbs": {
       "label": "مسار التنقل",
-      "dashboard": "لوحة القيادة"
+      "home": "الرئيسية"
     },
     "commandPalette": {
       "label": "لوحة الأوامر",
@@ -2371,26 +2421,6 @@
         "profile": {
           "label": "الملف الشخصي",
           "subtitle": "حسابك"
-        },
-        "adminGeneral": {
-          "label": "المشرف · عام",
-          "subtitle": "منظمة"
-        },
-        "adminUsers": {
-          "label": "المشرف · المستخدمون",
-          "subtitle": "حسابات الموظفين"
-        },
-        "adminRoles": {
-          "label": "المشرف · الأدوار",
-          "subtitle": "الأذونات"
-        },
-        "adminApi": {
-          "label": "المشرف · واجهة برمجة التطبيقات",
-          "subtitle": "الوصول إلى واجهة برمجة التطبيقات"
-        },
-        "adminAudit": {
-          "label": "المشرف · سجل التدقيق",
-          "subtitle": "سجل النشاط"
         },
         "apiDocs": {
           "label": "مستندات API",
@@ -2476,7 +2506,8 @@
       "tooLarge": "يتجاوز الملف {max} حد ميغابايت.",
       "badType": "ملفات من النوع .{ext} غير مسموح بها.",
       "dangerousType": "هذا النوع من الملفات غير مسموح به.",
-      "mismatch": "محتوى الملف لا يتطابق مع ملف .{ext} ملف."
+      "mismatch": "محتوى الملف لا يتطابق مع ملف .{ext} ملف.",
+      "failed": "فشل الرفع. يرجى المحاولة مرة أخرى."
     },
     "questionnaire": {
       "yes": "نعم",

@@ -167,6 +167,13 @@ export async function listTrustCenterDocuments(): Promise<
   return buildDocumentViews(false);
 }
 
+export function getTrustDocument(id: string) {
+  return prisma.trustCenterDocument.findUnique({
+    where: { id },
+    select: { title: true },
+  });
+}
+
 export async function listPublishedTrustCenterDocuments(): Promise<
   TrustCenterDocumentView[]
 > {
@@ -387,6 +394,13 @@ export async function moveTrustSubprocessor(
 export function listTrustCenterSections() {
   return prisma.trustCenterSection.findMany({
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+}
+
+export function getTrustSection(id: string) {
+  return prisma.trustCenterSection.findUnique({
+    where: { id },
+    select: { title: true },
   });
 }
 

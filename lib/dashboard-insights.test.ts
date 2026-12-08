@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeDomainCompliance,
   computeRiskByTier,
+  computeScoreTrend,
   ragBand,
 } from "@/lib/dashboard-insights";
 
@@ -276,5 +277,20 @@ describe("computeDomainCompliance", () => {
       "Organizational",
       "People",
     ]);
+  });
+});
+
+describe("computeScoreTrend", () => {
+  it("reports improving oldest-to-newest scores as up", () => {
+    expect(computeScoreTrend([0.4, 0.7, 0.9])).toBe("up");
+  });
+
+  it("reports declining oldest-to-newest scores as down", () => {
+    expect(computeScoreTrend([0.9, 0.7, 0.4])).toBe("down");
+  });
+
+  it("ignores null scores and stays stable with fewer than two points", () => {
+    expect(computeScoreTrend([null, 0.8, null])).toBe("stable");
+    expect(computeScoreTrend([0.4, null, 0.402])).toBe("stable");
   });
 });

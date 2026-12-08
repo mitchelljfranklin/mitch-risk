@@ -30,6 +30,13 @@ export function getTemplateStatus(id: string) {
   });
 }
 
+export function getTemplateMetadata(id: string) {
+  return prisma.template.findUnique({
+    where: { id },
+    select: { name: true, description: true },
+  });
+}
+
 export function getSectionForTemplate(templateId: string, sectionId: string) {
   return prisma.section.findFirst({
     where: { id: sectionId, templateId },
@@ -203,6 +210,10 @@ function computeExpectedAnswer(
   raw: string | number | string[],
 ): Prisma.InputJsonValue | typeof Prisma.DbNull {
   if (raw === null || raw === undefined) {
+    return Prisma.DbNull;
+  }
+
+  if (typeof raw === "string" && raw.trim() === "") {
     return Prisma.DbNull;
   }
 

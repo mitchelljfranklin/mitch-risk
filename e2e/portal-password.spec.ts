@@ -95,13 +95,10 @@ async function createPasswordFixture(): Promise<{
     dueDate: "",
     reviewerId: "",
   });
-  await sendAssessment(openAssessment.id, PORTAL_PASSWORD);
-  const openRecord = await prisma.assessment.findUniqueOrThrow({
-    where: { id: openAssessment.id },
-    select: { accessToken: true },
-  });
-  const openToken = openRecord.accessToken;
-  if (!openToken) throw new Error("Open portal token missing.");
+  const { accessToken: openToken } = await sendAssessment(
+    openAssessment.id,
+    PORTAL_PASSWORD,
+  );
 
   const submittedAssessment = await createAssessment(vendor.id, {
     title: `${TITLE_PREFIX} Submitted`,
@@ -109,13 +106,10 @@ async function createPasswordFixture(): Promise<{
     dueDate: "",
     reviewerId: "",
   });
-  await sendAssessment(submittedAssessment.id, PORTAL_PASSWORD);
-  const submittedRecord = await prisma.assessment.findUniqueOrThrow({
-    where: { id: submittedAssessment.id },
-    select: { accessToken: true },
-  });
-  const submittedToken = submittedRecord.accessToken;
-  if (!submittedToken) throw new Error("Submitted portal token missing.");
+  const { accessToken: submittedToken } = await sendAssessment(
+    submittedAssessment.id,
+    PORTAL_PASSWORD,
+  );
 
   const questions = await prisma.assessmentQuestion.findMany({
     where: { assessmentId: submittedAssessment.id },

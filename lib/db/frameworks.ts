@@ -105,8 +105,22 @@ export function getControl(
   });
 }
 
-export function deleteFramework(id: string) {
-  return prisma.framework.delete({ where: { id } });
+export async function deleteFrameworkIfUnmapped(id: string): Promise<boolean> {
+  const result = await prisma.framework.deleteMany({
+    where: {
+      id,
+      controls: { none: { questionControls: { some: {} } } },
+    },
+  });
+  return result.count > 0;
+}
+
+export function getMappedControlCountForFramework(
+  frameworkId: string,
+): Promise<number> {
+  return prisma.control.count({
+    where: { frameworkId, questionControls: { some: {} } },
+  });
 }
 
 export function listAllFrameworks() {
@@ -122,6 +136,19 @@ export async function getAllMappedControlIds(): Promise<Set<string>> {
     distinct: ["controlId"],
   });
   return new Set(mappings.map((mapping) => mapping.controlId));
+}
+
+export function listControlsForGapAnalysis() {
+  return prisma.control.findMany({
+    select: {
+      id: true,
+      frameworkId: true,
+      code: true,
+      title: true,
+      domain: true,
+    },
+    orderBy: [{ domain: "asc" }, { code: "asc" }],
+  });
 }
 
 export async function createFrameworkWithControls(input: {

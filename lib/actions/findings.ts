@@ -8,6 +8,11 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { updateFindingStatus, getFinding } from "@/lib/db/findings";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  truncateAuditText,
+} from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { FINDING_STATUSES } from "@/lib/schemas/assessment";
 import { prisma } from "@/lib/prisma";
@@ -25,6 +30,8 @@ export async function updateFindingStatusAction(formData: FormData) {
     return;
   }
 
+  const beforeFinding = await getFinding(findingId);
+
   await updateFindingStatus({
     findingId,
     status: status as FindingStatus,
@@ -32,9 +39,31 @@ export async function updateFindingStatusAction(formData: FormData) {
     resolvedById: user.id,
   });
 
-  await logAudit(user.id, AUDIT_ACTIONS.UPDATE_FINDING, "Finding", findingId, {
-    status,
-  });
+  const statusChanged = beforeFinding?.status !== status;
+  const changeMeta = statusChanged
+    ? auditChangesMeta(
+        ["status"],
+        auditChangeValues(
+          { status: beforeFinding?.status ?? null },
+          { status },
+          ["status"],
+        ),
+      )
+    : undefined;
+  const auditMeta = {
+    ...(statusChanged ? { status } : {}),
+    ...(resolutionNote
+      ? { resolutionNote: truncateAuditText(resolutionNote) }
+      : {}),
+    ...(changeMeta ?? {}),
+  };
+  await logAudit(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_FINDING,
+    "Finding",
+    findingId,
+    auditMeta,
+  );
 
   if (status !== "OPEN") {
     const finding = await getFinding(findingId);
@@ -85,12 +114,11 @@ export async function bulkUpdateFindingStatusesAction(
 
   // A concurrent delete (e.g. a rescore removing an auto-finding) must not
   // abort the whole batch — update what still exists and report the rest.
-  const existingIds = (
-    await prisma.finding.findMany({
-      where: { id: { in: findingIds } },
-      select: { id: true },
-    })
-  ).map((finding) => finding.id);
+  const existingFindings = await prisma.finding.findMany({
+    where: { id: { in: findingIds } },
+    select: { id: true, status: true },
+  });
+  const existingIds = existingFindings.map((finding) => finding.id);
   const missingCount = findingIds.length - existingIds.length;
 
   await prisma.$transaction(
@@ -104,10 +132,28 @@ export async function bulkUpdateFindingStatusesAction(
     ),
   );
 
-  for (const id of existingIds) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_FINDING, "Finding", id, {
-      status,
-    });
+  for (const finding of existingFindings) {
+    const statusChanged = finding.status !== status;
+    const changeMeta = statusChanged
+      ? auditChangesMeta(
+          ["status"],
+          auditChangeValues({ status: finding.status }, { status }, ["status"]),
+        )
+      : undefined;
+    const auditMeta = {
+      ...(statusChanged ? { status } : {}),
+      ...(resolutionNote
+        ? { resolutionNote: truncateAuditText(resolutionNote) }
+        : {}),
+      ...(changeMeta ?? {}),
+    };
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_FINDING,
+      "Finding",
+      finding.id,
+      auditMeta,
+    );
   }
 
   if (status !== "OPEN") {

@@ -188,22 +188,13 @@ export function SubprocessorsManager({
           if (!open) setEditing(null);
         }}
       >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>
-              {editing === "new"
-                ? translations("addTitle")
-                : translations("editTitle")}
-            </SheetTitle>
-          </SheetHeader>
-          {editing !== null ? (
-            <SubprocessorEditor
-              key={editing === "new" ? "new" : editing.id}
-              subprocessor={editing === "new" ? null : editing}
-              onDone={() => setEditing(null)}
-            />
-          ) : null}
-        </SheetContent>
+        {editing !== null ? (
+          <SubprocessorEditor
+            key={editing === "new" ? "new" : editing.id}
+            subprocessor={editing === "new" ? null : editing}
+            onDone={() => setEditing(null)}
+          />
+        ) : null}
       </Sheet>
     </Card>
   );

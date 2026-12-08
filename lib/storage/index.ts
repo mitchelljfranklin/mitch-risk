@@ -17,7 +17,7 @@ export interface FileStorage {
   save(key: string, data: Buffer): Promise<void>;
   read(key: string): Promise<Buffer>;
   delete(key: string): Promise<void>;
-  list(): Promise<StoredFile[]>;
+  list(prefix?: string): Promise<StoredFile[]>;
 }
 
 // --------------- local-disk implementation ---------------
@@ -47,7 +47,7 @@ const localDiskStorage: FileStorage = {
   async delete(key) {
     await unlink(resolveKeyPath(key));
   },
-  async list() {
+  async list(prefix) {
     const files: StoredFile[] = [];
 
     async function walk(directory: string): Promise<void> {
@@ -67,9 +67,13 @@ const localDiskStorage: FileStorage = {
         if (entry.isDirectory()) {
           await walk(entryPath);
         } else if (entry.isFile()) {
+          const key = relative(storageRoot, entryPath).split(sep).join("/");
+          if (prefix && !key.startsWith(prefix)) {
+            continue;
+          }
           const stats = await stat(entryPath);
           files.push({
-            key: relative(storageRoot, entryPath).split(sep).join("/"),
+            key,
             modifiedAt: stats.mtime,
           });
         }
@@ -170,8 +174,8 @@ export const storage: FileStorage = {
     const storageInstance = await getStorage();
     return storageInstance.delete(key);
   },
-  async list() {
+  async list(prefix) {
     const storageInstance = await getStorage();
-    return storageInstance.list();
+    return storageInstance.list(prefix);
   },
 };

@@ -72,7 +72,7 @@ These questions return a `null` compliance status and do not contribute to the s
 
 If the vendor marks a question **Not Applicable** (because it genuinely does not apply to their service), it is excluded from both the numerator and denominator of the score. This prevents irrelevant questions from unfairly dragging down a vendor's score.
 
-> The platform default is to exclude N/A responses. You can change this to treat N/A as non-compliant in Admin → Scoring.
+> N/A responses are always excluded. Reviewers can raise a manual finding if an N/A answer is not acceptable.
 
 ### Step 3: Compare Each Response Against Its Expected Answer
 
@@ -88,7 +88,9 @@ For each remaining (auto-scorable, not-N/A) response, the engine compares the ve
 | `MULTI_SELECT` | `["A","B"] === ["A","B"]` → compliant (sorted, exact match, same length) |
 | `CHECKBOX` | `true === true` → compliant (boolean parsing: `"yes"`, `"on"`, `"1"`, `"checked"` all parse to `true`) |
 
-A `null` answer (unanswered) is always non-compliant.
+If a question has **no expected answer** (empty), it is excluded from both the numerator and denominator and requires manual review. For NUMERIC and RATING, leave the expected number blank for manual scoring; enter `0` only when zero is the accepted value.
+
+A `null` answer (unanswered) is non-compliant when the question has an expected answer.
 
 ### Step 4: Apply the Risk Weight
 
@@ -318,7 +320,8 @@ All scoring parameters are managed in-app under **Admin → Scoring** (requires 
 | **LOW weight** | 1 | Numeric (min 0) |
 | **Green threshold** | 0.85 | 0–1 |
 | **Amber threshold** | 0.60 | 0–1 |
-| **Exclude N/A** | Enabled | Toggle |
+
+"Not Applicable" answers are always excluded from scoring; there is no toggle.
 
 RAG visual colours are configured separately under Admin → Appearance.
 

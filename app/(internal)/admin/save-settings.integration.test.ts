@@ -20,6 +20,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
 
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   getAssessmentSettings,
@@ -40,6 +41,7 @@ import {
   saveSignInSecuritySettings,
   saveUploadSettings,
 } from "./actions";
+import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 
 // Snapshot the whole settings table once and restore it before every test.
 // This suite must be safe to point at ANY database (including a populated
@@ -268,6 +270,18 @@ describe("settings save isolation (integration)", () => {
     expect(await getEmailLogRetention()).toBe(18);
   });
 
+  it("rejects an upload limit above the hard ceiling", async () => {
+    await seedDistinctiveBaselines();
+
+    const formData = uploadsFormData();
+    formData.set("maxUploadMb", String(MAX_UPLOAD_MB + 1));
+    const result = await saveUploadSettings(undefined, formData);
+
+    expect(result?.ok).toBe(false);
+    const files = await getFileSettings();
+    expect(files.maxUploadMb).toBe(33);
+  });
+
   it("saving audit retention touches only the audit retention", async () => {
     await seedDistinctiveBaselines();
 
@@ -303,5 +317,44 @@ describe("settings save isolation (integration)", () => {
     expect(assessment.sessionTimeoutMinutes).toBe(55);
     expect(assessment.portalPageLoadsPerMin).toBe(41);
     expect(await getAuditRetention()).toBe(45);
+  });
+
+  it("records only the changed settings keys in the audit log", async () => {
+    await seedDistinctiveBaselines();
+    await updateAssessmentSettings({ defaultDueInDays: 30 });
+    const user = await prisma.user.findFirst({ select: { id: true } });
+    if (!user) throw new Error("no user available for the audit log");
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: user.id } as never);
+
+    try {
+      const result = await saveSchedulingSettings(
+        undefined,
+        schedulingFormData(),
+      );
+      expect(result?.ok).toBe(true);
+
+      const entry = await prisma.auditLog.findFirst({
+        where: {
+          userId: user.id,
+          action: "UPDATE_SETTINGS",
+          entityType: "Setting",
+          entityId: "scheduling",
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(entry?.entityName).toBe("Scheduling");
+      expect(entry?.meta).toEqual({
+        changes: [
+          "internalSchedulerEnabled",
+          "reminderOffsetDays",
+          "escalationAfterDays",
+        ],
+      });
+      if (entry) {
+        await prisma.auditLog.delete({ where: { id: entry.id } });
+      }
+    } finally {
+      vi.mocked(getCurrentUser).mockResolvedValue(null);
+    }
   });
 });

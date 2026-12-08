@@ -43,6 +43,7 @@ export type UserView = {
   email: string;
   roleId: string;
   roleName: string;
+  canManage: boolean;
   disabled: boolean;
   createdAt: Date | string;
   isSsoUser: boolean;
@@ -130,10 +131,12 @@ function EditUserForm({
   user,
   roles,
   isSelf,
+  canManage,
 }: {
   user: UserView;
   roles: RoleOption[];
   isSelf: boolean;
+  canManage: boolean;
 }) {
   const translations = useTranslations("Admin.users");
   const [deletionImpact, setDeletionImpact] = useState<DeletionImpact | null>(
@@ -153,99 +156,116 @@ function EditUserForm({
   return (
     <div className="flex flex-1 flex-col gap-6 px-4">
       <div className="grid gap-2">
-        <Label htmlFor={`role-${user.id}`}>{translations("role")}</Label>
-        <form action={changeRoleAction} className="flex items-center gap-2">
-          <input type="hidden" name="userId" value={user.id} />
-          <Select key={user.roleId} name="roleId" defaultValue={user.roleId}>
-            <SelectTrigger id={`role-${user.id}`} className="flex-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {roles.map((role) => (
-                <SelectItem key={role.id} value={role.id}>
-                  {role.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <SubmitButton type="submit" size="sm" variant="secondary">
-            {translations("save")}
-          </SubmitButton>
-        </form>
-      </div>
-
-      <div className="grid gap-2">
-        <Label>{translations("access")}</Label>
-        <form id={`toggle-user-${user.id}`} action={toggleUserAction}>
-          <input type="hidden" name="userId" value={user.id} />
-          <input
-            type="hidden"
-            name="disabled"
-            value={user.disabled ? "false" : "true"}
-          />
-          {user.disabled ? (
-            <SubmitButton type="submit" size="sm" variant="secondary">
-              {translations("enableSignIn")}
-            </SubmitButton>
-          ) : (
-            <ConfirmDialog
-              title={translations("disableTitle")}
-              description={translations("disableDescription", {
-                name: user.name,
-              })}
-              confirmLabel={translations("disable")}
-              formId={`toggle-user-${user.id}`}
-            >
-              <Button type="button" size="sm" variant="secondary">
-                {translations("disableSignIn")}
-              </Button>
-            </ConfirmDialog>
-          )}
-        </form>
-      </div>
-
-      <div className="grid gap-2">
-        <Label htmlFor={`password-${user.id}`}>
-          {translations("password")}
-        </Label>
-        {user.hasLocalPassword ? (
-          <form
-            id={`reset-password-${user.id}`}
-            action={resetPasswordAction}
-            className="flex items-center gap-2"
-          >
-            <input type="hidden" name="userId" value={user.id} />
-            <Input
-              id={`password-${user.id}`}
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              placeholder={translations("newPasswordPlaceholder")}
-              minLength={12}
-              className="flex-1"
-            />
-            <ConfirmDialog
-              title={translations("resetTitle")}
-              description={translations("resetDescription", {
-                name: user.name,
-              })}
-              confirmLabel={translations("reset")}
-              variant="default"
-              formId={`reset-password-${user.id}`}
-            >
-              <Button type="button" size="sm" variant="secondary">
-                {translations("reset")}
-              </Button>
-            </ConfirmDialog>
-          </form>
+        {canManage && !isSelf ? (
+          <>
+            <Label htmlFor={`role-${user.id}`}>{translations("role")}</Label>
+            <form action={changeRoleAction} className="flex items-center gap-2">
+              <input type="hidden" name="userId" value={user.id} />
+              <Select
+                key={user.roleId}
+                name="roleId"
+                defaultValue={user.roleId}
+              >
+                <SelectTrigger id={`role-${user.id}`} className="flex-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role.id} value={role.id}>
+                      {role.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <SubmitButton type="submit" size="sm" variant="secondary">
+                {translations("save")}
+              </SubmitButton>
+            </form>
+          </>
         ) : (
-          <p className="text-muted-foreground text-sm">
-            {translations("ssoPassword")}
-          </p>
+          <>
+            <span className="text-sm font-medium">{translations("role")}</span>
+            <p className="text-sm">{user.roleName}</p>
+          </>
         )}
       </div>
 
-      {!isSelf ? (
+      {canManage && !isSelf ? (
+        <div className="grid gap-2">
+          <Label>{translations("access")}</Label>
+          <form id={`toggle-user-${user.id}`} action={toggleUserAction}>
+            <input type="hidden" name="userId" value={user.id} />
+            <input
+              type="hidden"
+              name="disabled"
+              value={user.disabled ? "false" : "true"}
+            />
+            {user.disabled ? (
+              <SubmitButton type="submit" size="sm" variant="secondary">
+                {translations("enableSignIn")}
+              </SubmitButton>
+            ) : (
+              <ConfirmDialog
+                title={translations("disableTitle")}
+                description={translations("disableDescription", {
+                  name: user.name,
+                })}
+                confirmLabel={translations("disable")}
+                formId={`toggle-user-${user.id}`}
+              >
+                <Button type="button" size="sm" variant="secondary">
+                  {translations("disableSignIn")}
+                </Button>
+              </ConfirmDialog>
+            )}
+          </form>
+        </div>
+      ) : null}
+
+      {canManage && !isSelf ? (
+        <div className="grid gap-2">
+          <Label htmlFor={`password-${user.id}`}>
+            {translations("password")}
+          </Label>
+          {user.hasLocalPassword ? (
+            <form
+              id={`reset-password-${user.id}`}
+              action={resetPasswordAction}
+              className="flex items-center gap-2"
+            >
+              <input type="hidden" name="userId" value={user.id} />
+              <Input
+                id={`password-${user.id}`}
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                placeholder={translations("newPasswordPlaceholder")}
+                minLength={12}
+                className="flex-1"
+              />
+              <ConfirmDialog
+                title={translations("resetTitle")}
+                description={translations("resetDescription", {
+                  name: user.name,
+                })}
+                confirmLabel={translations("reset")}
+                variant="default"
+                formId={`reset-password-${user.id}`}
+              >
+                <Button type="button" size="sm" variant="secondary">
+                  {translations("reset")}
+                </Button>
+              </ConfirmDialog>
+            </form>
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              {translations("ssoPassword")}
+            </p>
+          )}
+        </div>
+      ) : null}
+
+      {canManage && !isSelf ? (
         <div className="grid gap-2 border-t pt-4">
           <Label>{translations("dangerZone")}</Label>
           {deletionImpact ? (
@@ -351,6 +371,7 @@ export function UsersManager({
     editing && editing !== "new"
       ? (users.find((user) => user.id === editing.id) ?? null)
       : null;
+  const editingCanManage = editingUser?.canManage ?? false;
 
   // Deriving `open` from the live list means a deleted user auto-closes the
   // editor without a setState-in-effect.
@@ -366,9 +387,11 @@ export function UsersManager({
           onChange={(event) => setQuery(event.target.value)}
           className="max-w-xs"
         />
-        <Button size="sm" onClick={() => setEditing("new")}>
-          {translations("newUser")}
-        </Button>
+        {roles.length > 0 ? (
+          <Button size="sm" onClick={() => setEditing("new")}>
+            {translations("newUser")}
+          </Button>
+        ) : null}
       </div>
 
       {filtered.length === 0 ? (
@@ -448,6 +471,7 @@ export function UsersManager({
               user={editingUser}
               roles={roles}
               isSelf={editingUser.id === currentUserId}
+              canManage={editingCanManage}
             />
           </SheetContent>
         ) : null}

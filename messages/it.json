@@ -275,7 +275,8 @@
     "export": {
       "button": "Esporta CSV",
       "all": "Tutti i fornitori",
-      "currentPage": "Pagina corrente"
+      "currentPage": "Pagina corrente",
+      "failed": "Esportazione non riuscita. Riprova."
     },
     "errors": {
       "invalidInput": "Immissione non valida.",
@@ -1077,7 +1078,8 @@
         "priority": "Priorità",
         "newest": "Più recente",
         "severity": "Gravità"
-      }
+      },
+      "allResponsibility": "Tutti gli stati di responsabilità"
     },
     "emptyFiltered": "Nessun risultato corrisponde ai filtri selezionati.",
     "emptyTitle": "Nessun risultato ancora",
@@ -1197,7 +1199,7 @@
       "borderRadius": "Raggio del bordo (px)",
       "borderRadiusHint": "Controlla la modalità di arrotondamento degli angoli nell'app.",
       "pageWidth": "Larghezza della pagina",
-      "pageWidthHint": "Limita il contenuto a una larghezza leggibile o utilizza lo schermo intero.",
+      "pageWidthHint": "Scegli un layout leggibile, largo o a larghezza intera per il contenuto della pagina.",
       "constrained": "Costretto",
       "full": "Tutta la larghezza",
       "saving": "Risparmio...",
@@ -1215,7 +1217,8 @@
         "logoFormat": "Il logo deve essere un'immagine PNG, JPG, GIF o WEBP.",
         "logoContent": "Il contenuto del file del logo non corrisponde alla sua estensione.",
         "invalidInput": "Immissione non valida."
-      }
+      },
+      "wide": "Largo"
     },
     "error": {
       "title": "Qualcosa è andato storto",
@@ -1718,7 +1721,7 @@
     },
     "permissions": {
       "fullAccess": "Accesso completo",
-      "fullAccessHint": "Quando selezionata, la chiave concede tutte le autorizzazioni. Deseleziona per limitare la chiave a un insieme specifico di autorizzazioni.",
+      "fullAccessHint": "Se selezionato, la chiave concede tutte le autorizzazioni di cui disponi. Deseleziona per limitare la chiave a un insieme specifico.",
       "selectAll": "Seleziona tutte le autorizzazioni",
       "permissionCount": "{granted} / {total} autorizzazioni",
       "groups": {
@@ -1904,6 +1907,7 @@
       "actions": {
         "LOGIN": "Login",
         "CREATE_ASSESSMENT": "Valutazione creata",
+        "UPDATE_ASSESSMENT": "Valutazione aggiornata",
         "DELETE_ASSESSMENT": "Valutazione eliminata",
         "SEND_ASSESSMENT": "Valutazione inviata",
         "REVOKE_ASSESSMENT": "Link di valutazione revocato",
@@ -1958,7 +1962,49 @@
         "DELETE_WEBHOOK": "Webhook eliminato",
         "ENABLE_WEBHOOK": "Webhook abilitato",
         "DISABLE_WEBHOOK": "Webhook disabilitato",
-        "UPDATE_TRUST_CENTER": "Centro fiducia aggiornato"
+        "UPDATE_TRUST_CENTER": "Centro fiducia aggiornato",
+        "DELETE_TRUST_CENTER": "Elemento del centro di fiducia eliminato",
+        "MOVE_TRUST_CENTER": "Elemento del centro di fiducia riordinato"
+      },
+      "emptyValue": "—",
+      "yes": "Sì",
+      "no": "No",
+      "note": "Nota: {note}",
+      "resolutionNote": "Nota di risoluzione: {note}",
+      "attachmentLabel": "Allegato: {name}",
+      "commentLabel": "Commento {visibility}: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# autorizzazione aggiunta} other {# autorizzazioni aggiunte}}",
+      "permissionsRemoved": "{count, plural, one {# autorizzazione rimossa} other {# autorizzazioni rimosse}}",
+      "loginProvider": "Provider: {provider}",
+      "loginIp": "Indirizzo IP: {ip}",
+      "loginUserAgent": "Browser: {userAgent}",
+      "newRole": "Ruolo: {role}",
+      "versionLabel": "Versione {version}",
+      "statusLabel": "Stato: {status}",
+      "decisions": {
+        "APPROVED": "Approvato",
+        "CLARIFICATION_REQUESTED": "Chiarimento richiesto"
+      },
+      "visibilities": {
+        "INTERNAL": "Interno",
+        "VENDOR": "Fornitore"
+      },
+      "changes": {
+        "break_glass_generated": "URL di accesso di emergenza generata"
+      },
+      "fields": {
+        "permissions": "Autorizzazioni",
+        "frameworkName": "Framework",
+        "assignedToId": "Assegnato a",
+        "visibility": "Visibilità",
+        "excerpt": "Commento",
+        "resolutionNote": "Nota di risoluzione",
+        "enabled": "Abilitato",
+        "criticalWeight": "Peso critico",
+        "highWeight": "Peso alto",
+        "mediumWeight": "Peso medio",
+        "lowWeight": "Peso basso",
+        "attachment": "Allegato"
       }
     },
     "health": {
@@ -2000,7 +2046,7 @@
   },
   "NotFound": {
     "description": "La pagina che stai cercando non esiste o è stata spostata.",
-    "backToDashboard": "Torna al cruscotto"
+    "backToHome": "Torna alla home"
   },
   "BulkSend": {
     "metaTitle": "Invio in blocco",
@@ -2275,6 +2321,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "Nessun accesso",
+      "description": "Il tuo account non dispone dell'autorizzazione per visualizzare le pagine dell'area di lavoro. Contatta un amministratore per richiedere l'accesso."
+    },
     "workspace": {
       "dashboard": "Pannello di controllo",
       "vendors": "Fornitori",
@@ -2337,7 +2387,7 @@
     },
     "breadcrumbs": {
       "label": "Pangrattato",
-      "dashboard": "Pannello di controllo"
+      "home": "Home"
     },
     "commandPalette": {
       "label": "Tavolozza dei comandi",
@@ -2371,26 +2421,6 @@
         "profile": {
           "label": "Profilo",
           "subtitle": "Il tuo conto"
-        },
-        "adminGeneral": {
-          "label": "Amministratore · Generale",
-          "subtitle": "Organizzazione"
-        },
-        "adminUsers": {
-          "label": "Amministratore · Utenti",
-          "subtitle": "Conti del personale"
-        },
-        "adminRoles": {
-          "label": "Amministratore · Ruoli",
-          "subtitle": "Autorizzazioni"
-        },
-        "adminApi": {
-          "label": "Amministratore · API",
-          "subtitle": "Accesso all'API"
-        },
-        "adminAudit": {
-          "label": "Amministratore · Registro di controllo",
-          "subtitle": "Percorso attività"
         },
         "apiDocs": {
           "label": "Documenti API",
@@ -2476,7 +2506,8 @@
       "tooLarge": "Il file supera il {max} Limite di MB.",
       "badType": "File di tipo .{ext} non sono ammessi.",
       "dangerousType": "Questo tipo di file non è consentito.",
-      "mismatch": "Il contenuto del file non corrisponde a un file .{ext} file."
+      "mismatch": "Il contenuto del file non corrisponde a un file .{ext} file.",
+      "failed": "Caricamento non riuscito. Riprova."
     },
     "questionnaire": {
       "yes": "SÌ",

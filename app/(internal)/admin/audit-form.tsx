@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AUDIT_ACTION_LABELS, type AuditLogResult } from "@/lib/db/audit-types";
+import {
+  auditFieldLabel,
+  auditFieldTranslationKeys,
+} from "@/lib/audit-changes";
 import { csvEscape } from "@/lib/utils";
 import type { Prisma } from "../../../prisma/generated/prisma/client";
 
@@ -40,8 +45,6 @@ function entityLink(entityType: string, entityId: string): string | null {
       return `/admin/users`;
     case "Role":
       return `/admin/roles`;
-    case "VendorCertification":
-      return `/vendors/${entityId}`;
     case "ApiKey":
       return `/admin/api`;
     case "Webhook":
@@ -59,41 +62,231 @@ function entityLink(entityType: string, entityId: string): string | null {
   }
 }
 
-function formatMeta(
-  meta: Prisma.JsonValue,
-  clarificationLabel: string,
-): string {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function AuditMeta({ meta }: { meta: Prisma.JsonValue }) {
+  const translations = useTranslations();
+
   if (Array.isArray(meta)) {
-    return meta.map(String).join(", ");
+    return <>{meta.map(String).join(", ")}</>;
   }
-  if (!meta || typeof meta !== "object") {
-    return String(meta ?? "");
+  if (!isRecord(meta)) {
+    return <>{String(meta ?? "")}</>;
   }
-  const record = meta as Record<string, unknown>;
-  const parts: string[] = [];
-  if (typeof record.decision === "string") {
-    const label =
-      record.decision === "CLARIFICATION_REQUESTED"
-        ? clarificationLabel
-        : (record.decision as string).toLowerCase();
-    parts.push(label);
+
+  const changes = Array.isArray(meta.changes) ? meta.changes.map(String) : [];
+  const values = isRecord(meta.values) ? meta.values : {};
+  const rows: ReactNode[] = [];
+
+  const fieldLabel = (field: string): string => {
+    for (const key of auditFieldTranslationKeys(field)) {
+      if (translations.has(key)) {
+        return translations(key);
+      }
+    }
+    return auditFieldLabel(field);
+  };
+
+  const valueLabel = (value: unknown): string => {
+    if (value === null || value === undefined) {
+      return translations("Admin.audit.emptyValue");
+    }
+    if (typeof value === "boolean") {
+      return translations(value ? "Admin.audit.yes" : "Admin.audit.no");
+    }
+    return String(value);
+  };
+
+  if (changes.length > 0) {
+    rows.push(
+      <div key="changes" className="flex flex-col gap-0.5">
+        {changes.map((field) => {
+          const attachmentName =
+            field === "attachment" && typeof meta.fileName === "string"
+              ? meta.fileName
+              : null;
+          if (attachmentName) {
+            return (
+              <span key={`change-${field}`} className="break-words">
+                {translations("Admin.audit.attachmentLabel", {
+                  name: attachmentName,
+                })}
+              </span>
+            );
+          }
+          const change = Object.hasOwn(values, field)
+            ? values[field]
+            : undefined;
+          const hasChange = isRecord(change);
+          return (
+            <span key={`change-${field}`} className="break-words">
+              <span className="font-medium">{fieldLabel(field)}</span>
+              {hasChange ? (
+                <>
+                  {": "}
+                  <span>{valueLabel(change.from)}</span>
+                  {" → "}
+                  <span>{valueLabel(change.to)}</span>
+                </>
+              ) : null}
+            </span>
+          );
+        })}
+      </div>,
+    );
   }
-  if (typeof record.note === "string" && record.note) {
-    parts.push(`"${record.note}"`);
+
+  if (typeof meta.decision === "string") {
+    const key = `Admin.audit.decisions.${meta.decision}`;
+    rows.push(
+      <span key="decision">
+        {translations.has(key)
+          ? translations(key)
+          : meta.decision.toLowerCase()}
+      </span>,
+    );
   }
-  if (typeof record.status === "string") {
-    parts.push(record.status);
+  if (typeof meta.note === "string" && meta.note) {
+    rows.push(
+      <span key="note" className="break-words">
+        {translations("Admin.audit.note", { note: meta.note })}
+      </span>,
+    );
   }
-  if (typeof record.change === "string") {
-    parts.push(record.change.replace(/_/g, " "));
+  if (typeof meta.resolutionNote === "string" && meta.resolutionNote) {
+    rows.push(
+      <span key="resolution" className="break-words">
+        {translations("Admin.audit.resolutionNote", {
+          note: meta.resolutionNote,
+        })}
+      </span>,
+    );
   }
-  if (typeof record.newRole === "string") {
-    parts.push(record.newRole);
+  if (
+    typeof meta.fileName === "string" &&
+    meta.fileName &&
+    !changes.includes("attachment")
+  ) {
+    rows.push(
+      <span key="file">
+        {translations("Admin.audit.attachmentLabel", { name: meta.fileName })}
+      </span>,
+    );
   }
-  if (typeof record.message === "string" && record.message) {
-    parts.push(record.message);
+  if (typeof meta.visibility === "string" && typeof meta.excerpt === "string") {
+    const visibilityKey = `Admin.audit.visibilities.${meta.visibility}`;
+    const visibility = translations.has(visibilityKey)
+      ? translations(visibilityKey)
+      : meta.visibility.toLowerCase();
+    rows.push(
+      <span key="comment" className="break-words">
+        {translations("Admin.audit.commentLabel", {
+          visibility,
+          excerpt: meta.excerpt,
+        })}
+      </span>,
+    );
   }
-  return parts.join(" · ") || JSON.stringify(record);
+  if (typeof meta.status === "string" && !changes.includes("status")) {
+    rows.push(
+      <span key="status">
+        {translations("Admin.audit.statusLabel", { status: meta.status })}
+      </span>,
+    );
+  }
+  if (
+    Array.isArray(meta.addedPermissions) &&
+    meta.addedPermissions.length > 0
+  ) {
+    rows.push(
+      <span
+        key="addedPermissions"
+        title={meta.addedPermissions.map(String).join(", ")}
+      >
+        {translations("Admin.audit.permissionsAdded", {
+          count: meta.addedPermissions.length,
+        })}
+      </span>,
+    );
+  }
+  if (
+    Array.isArray(meta.removedPermissions) &&
+    meta.removedPermissions.length > 0
+  ) {
+    rows.push(
+      <span
+        key="removedPermissions"
+        title={meta.removedPermissions.map(String).join(", ")}
+      >
+        {translations("Admin.audit.permissionsRemoved", {
+          count: meta.removedPermissions.length,
+        })}
+      </span>,
+    );
+  }
+  if (typeof meta.change === "string") {
+    const key = `Admin.audit.changes.${meta.change}`;
+    rows.push(
+      <span key="change">
+        {translations.has(key)
+          ? translations(key)
+          : meta.change.replace(/_/g, " ")}
+      </span>,
+    );
+  }
+  if (typeof meta.newRole === "string") {
+    rows.push(
+      <span key="newRole">
+        {translations("Admin.audit.newRole", { role: meta.newRole })}
+      </span>,
+    );
+  }
+  if (typeof meta.version === "string" && meta.version) {
+    rows.push(
+      <span key="version">
+        {translations("Admin.audit.versionLabel", { version: meta.version })}
+      </span>,
+    );
+  }
+  if (typeof meta.message === "string" && meta.message) {
+    rows.push(
+      <span key="message" className="break-words">
+        {meta.message}
+      </span>,
+    );
+  }
+  if (typeof meta.provider === "string" && meta.provider) {
+    rows.push(
+      <span key="provider">
+        {translations("Admin.audit.loginProvider", {
+          provider: meta.provider,
+        })}
+      </span>,
+    );
+  }
+  if (typeof meta.ip === "string" && meta.ip) {
+    rows.push(
+      <span key="ip">
+        {translations("Admin.audit.loginIp", { ip: meta.ip })}
+      </span>,
+    );
+  }
+  if (typeof meta.userAgent === "string" && meta.userAgent) {
+    rows.push(
+      <span key="userAgent" className="break-all">
+        {translations("Admin.audit.loginUserAgent", {
+          userAgent: meta.userAgent.slice(0, 120),
+        })}
+      </span>,
+    );
+  }
+
+  if (rows.length === 0) {
+    return null;
+  }
+  return <div className="flex flex-col gap-0.5">{rows}</div>;
 }
 
 type AuditFormProps = {
@@ -111,6 +304,7 @@ const ACTION_VARIANT: Record<
   LOGOUT: "default",
   SEND_ASSESSMENT: "secondary",
   REVIEW_DECISION: "outline",
+  UPDATE_ASSESSMENT: "outline",
   CREATE_USER: "secondary",
   DISABLE_USER: "destructive",
   ENABLE_USER: "default",
@@ -125,6 +319,8 @@ const ACTION_VARIANT: Record<
   ENABLE_WEBHOOK: "default",
   DISABLE_WEBHOOK: "outline",
   UPDATE_TRUST_CENTER: "secondary",
+  DELETE_TRUST_CENTER: "destructive",
+  MOVE_TRUST_CENTER: "outline",
   UPDATE_SETTINGS: "outline",
 };
 
@@ -244,6 +440,10 @@ export function AuditForm({
                 const params = new URLSearchParams(window.location.search);
                 params.set("format", "csv");
                 params.delete("tab");
+                params.delete("page");
+                params.delete("pageSize");
+                params.delete("auditPage");
+                params.delete("auditPageSize");
                 const url = `/api/v1/audit?${params.toString()}`;
                 const anchor = document.createElement("a");
                 anchor.href = url;
@@ -302,7 +502,7 @@ export function AuditForm({
               <TableBody>
                 {entries.map((log) => {
                   const entityHref =
-                    log.entityId && log.entityType
+                    log.entityExists && log.entityId && log.entityType
                       ? entityLink(log.entityType, log.entityId)
                       : null;
                   const entityLabel = log.entityName ?? translations("deleted");
@@ -346,12 +546,9 @@ export function AuditForm({
                             <span>{log.entityType ?? "—"}</span>
                           )}
                           {log.meta ? (
-                            <span className="text-muted-foreground/60">
-                              {formatMeta(
-                                log.meta,
-                                translations("clarificationRequested"),
-                              )}
-                            </span>
+                            <div className="text-muted-foreground/60">
+                              <AuditMeta meta={log.meta} />
+                            </div>
                           ) : null}
                         </div>
                       </TableCell>

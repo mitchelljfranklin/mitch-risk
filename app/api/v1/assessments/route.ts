@@ -1,7 +1,10 @@
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
-import { listAssessments } from "@/lib/db/assessments";
+import {
+  listAssessments,
+  listAssessmentsForExport,
+} from "@/lib/db/assessments";
 import { csvEscape } from "@/lib/utils";
 
 export async function GET(request: Request) {
@@ -13,17 +16,36 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
 
-    const { assessments, totalCount, page, pageSize } = await listAssessments({
+    const filters = {
       query: searchParams.get("query") ?? undefined,
       status: searchParams.get("status") ?? undefined,
       vendorId: searchParams.get("vendorId") ?? undefined,
       fromDate: searchParams.get("fromDate") ?? undefined,
       toDate: searchParams.get("toDate") ?? undefined,
       overdue: searchParams.get("overdue") === "true" ? true : undefined,
-      page: parseInt(searchParams.get("page") ?? "1", 10) || 1,
-    });
-
+    };
     const format = searchParams.get("format") ?? "json";
+    const isCsv = format === "csv";
+
+    let assessments: Awaited<ReturnType<typeof listAssessmentsForExport>>;
+    let page = 1;
+    let pageSize = 0;
+    let totalCount = 0;
+
+    if (isCsv) {
+      assessments = await listAssessmentsForExport(filters);
+      pageSize = assessments.length;
+      totalCount = assessments.length;
+    } else {
+      const result = await listAssessments({
+        ...filters,
+        page: parseInt(searchParams.get("page") ?? "1", 10) || 1,
+      });
+      assessments = result.assessments;
+      page = result.page;
+      pageSize = result.pageSize;
+      totalCount = result.totalCount;
+    }
 
     const entries = assessments.map((assessment) => ({
       id: assessment.id,
@@ -64,7 +86,7 @@ export async function GET(request: Request) {
       const csv = [headers.map(csvEscape).join(","), ...csvRows].join("\n");
       return new Response(csv, {
         headers: {
-          "Content-Type": "text/csv",
+          "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": "attachment; filename=assessments.csv",
         },
       });

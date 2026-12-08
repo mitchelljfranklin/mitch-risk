@@ -275,7 +275,8 @@
     "export": {
       "button": "Export CSV",
       "all": "All vendors",
-      "currentPage": "Current page"
+      "currentPage": "Current page",
+      "failed": "Export failed. Please try again."
     },
     "errors": {
       "invalidInput": "Invalid input.",
@@ -1077,7 +1078,8 @@
         "priority": "Priority",
         "newest": "Newest",
         "severity": "Severity"
-      }
+      },
+      "allResponsibility": "All responsibility statuses"
     },
     "emptyFiltered": "No findings match the selected filters.",
     "emptyTitle": "No findings yet",
@@ -1197,7 +1199,7 @@
       "borderRadius": "Border radius (px)",
       "borderRadiusHint": "Controls how rounded corners are across the app.",
       "pageWidth": "Page width",
-      "pageWidthHint": "Constrain content to a readable width or use the full screen.",
+      "pageWidthHint": "Choose a readable, wide, or full-width layout for page content.",
       "constrained": "Constrained",
       "full": "Full width",
       "saving": "Saving...",
@@ -1215,7 +1217,8 @@
         "logoFormat": "Logo must be a PNG, JPG, GIF, or WEBP image.",
         "logoContent": "Logo file content does not match its extension.",
         "invalidInput": "Invalid input."
-      }
+      },
+      "wide": "Wide"
     },
     "error": {
       "title": "Something went wrong",
@@ -1718,7 +1721,7 @@
     },
     "permissions": {
       "fullAccess": "Full access",
-      "fullAccessHint": "When selected, the key grants all permissions. Uncheck to restrict the key to a specific set of permissions.",
+      "fullAccessHint": "When selected, the key grants every permission you hold. Uncheck to restrict the key to a specific set.",
       "selectAll": "Select all permissions",
       "permissionCount": "{granted} / {total} permissions",
       "groups": {
@@ -1904,6 +1907,7 @@
       "actions": {
         "LOGIN": "Login",
         "CREATE_ASSESSMENT": "Created assessment",
+        "UPDATE_ASSESSMENT": "Updated assessment",
         "DELETE_ASSESSMENT": "Deleted assessment",
         "SEND_ASSESSMENT": "Sent assessment",
         "REVOKE_ASSESSMENT": "Revoked assessment link",
@@ -1958,7 +1962,49 @@
         "DELETE_WEBHOOK": "Deleted webhook",
         "ENABLE_WEBHOOK": "Enabled webhook",
         "DISABLE_WEBHOOK": "Disabled webhook",
-        "UPDATE_TRUST_CENTER": "Updated trust center"
+        "UPDATE_TRUST_CENTER": "Updated trust center",
+        "DELETE_TRUST_CENTER": "Deleted trust center item",
+        "MOVE_TRUST_CENTER": "Reordered trust center item"
+      },
+      "emptyValue": "—",
+      "yes": "Yes",
+      "no": "No",
+      "note": "Note: {note}",
+      "resolutionNote": "Resolution note: {note}",
+      "attachmentLabel": "Attachment: {name}",
+      "commentLabel": "{visibility} comment: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# permission added} other {# permissions added}}",
+      "permissionsRemoved": "{count, plural, one {# permission removed} other {# permissions removed}}",
+      "loginProvider": "Provider: {provider}",
+      "loginIp": "IP address: {ip}",
+      "loginUserAgent": "Browser: {userAgent}",
+      "newRole": "Role: {role}",
+      "versionLabel": "Version {version}",
+      "statusLabel": "Status: {status}",
+      "decisions": {
+        "APPROVED": "Approved",
+        "CLARIFICATION_REQUESTED": "Clarification requested"
+      },
+      "visibilities": {
+        "INTERNAL": "Internal",
+        "VENDOR": "Vendor"
+      },
+      "changes": {
+        "break_glass_generated": "Break-glass URL generated"
+      },
+      "fields": {
+        "permissions": "Permissions",
+        "frameworkName": "Framework",
+        "assignedToId": "Assigned to",
+        "visibility": "Visibility",
+        "excerpt": "Comment",
+        "resolutionNote": "Resolution note",
+        "enabled": "Enabled",
+        "criticalWeight": "Critical weight",
+        "highWeight": "High weight",
+        "mediumWeight": "Medium weight",
+        "lowWeight": "Low weight",
+        "attachment": "Attachment"
       }
     },
     "health": {
@@ -2000,7 +2046,7 @@
   },
   "NotFound": {
     "description": "The page you are looking for does not exist or has been moved.",
-    "backToDashboard": "Back to dashboard"
+    "backToHome": "Back to home"
   },
   "BulkSend": {
     "metaTitle": "Bulk send",
@@ -2275,6 +2321,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "No access",
+      "description": "Your account does not have permission to view any workspace pages. Contact an administrator to request access."
+    },
     "workspace": {
       "dashboard": "Dashboard",
       "vendors": "Vendors",
@@ -2337,7 +2387,7 @@
     },
     "breadcrumbs": {
       "label": "Breadcrumb",
-      "dashboard": "Dashboard"
+      "home": "Home"
     },
     "commandPalette": {
       "label": "Command palette",
@@ -2371,26 +2421,6 @@
         "profile": {
           "label": "Profile",
           "subtitle": "Your account"
-        },
-        "adminGeneral": {
-          "label": "Admin · General",
-          "subtitle": "Organization"
-        },
-        "adminUsers": {
-          "label": "Admin · Users",
-          "subtitle": "Staff accounts"
-        },
-        "adminRoles": {
-          "label": "Admin · Roles",
-          "subtitle": "Permissions"
-        },
-        "adminApi": {
-          "label": "Admin · API",
-          "subtitle": "API access"
-        },
-        "adminAudit": {
-          "label": "Admin · Audit log",
-          "subtitle": "Activity trail"
         },
         "apiDocs": {
           "label": "API Docs",
@@ -2476,7 +2506,8 @@
       "tooLarge": "File exceeds the {max} MB limit.",
       "badType": "Files of type .{ext} are not allowed.",
       "dangerousType": "This file type is not allowed.",
-      "mismatch": "The file content does not match a .{ext} file."
+      "mismatch": "The file content does not match a .{ext} file.",
+      "failed": "Upload failed. Please try again."
     },
     "questionnaire": {
       "yes": "Yes",
@@ -2603,7 +2634,7 @@
       "ragNone": "Not assessed"
     },
     "portfolio": {
-      "title": "Vendor Risk\nPortfolio Report",
+      "title": "Title",
       "vendors": "Vendors",
       "averageScore": "Average score",
       "openFindings": "Open findings",
@@ -2624,7 +2655,6 @@
       "notAssessed": "Not assessed",
       "topDeficientControls": "Top deficient controls ({count})",
       "control": "Control",
-      "title": "Title",
       "vendorsAffected": "Vendors affected"
     }
   },

@@ -143,13 +143,8 @@ export default async function globalSetup() {
     dueDate: "",
     reviewerId: "",
   });
-  await sendAssessment(assessment.id);
-
-  const sent = await prisma.assessment.findUniqueOrThrow({
-    where: { id: assessment.id },
-    select: { accessToken: true },
-  });
-  writeFileSync(TOKEN_FILE, sent.accessToken ?? "", "utf8");
+  const { accessToken } = await sendAssessment(assessment.id);
+  writeFileSync(TOKEN_FILE, accessToken, "utf8");
 
   await prisma.$disconnect();
 }

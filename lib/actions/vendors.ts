@@ -9,11 +9,24 @@ import { Prisma } from "../../prisma/generated/prisma/client";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { createVendor, deleteVendor, updateVendor } from "@/lib/db/vendors";
+import {
+  createVendor,
+  deleteVendor,
+  exportAllVendors,
+  getVendorAuditSnapshot,
+  getVendorName,
+  updateVendor,
+} from "@/lib/db/vendors";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField, isValidIsoDateString } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
@@ -21,6 +34,7 @@ import {
 } from "@/lib/upload-validation";
 import { parseCsvWithHeaders } from "@/lib/csv-parser";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
+import { buildVendorCsv } from "@/lib/vendor-csv";
 import {
   vendorSchema,
   vendorCsvRowSchema,
@@ -29,6 +43,23 @@ import {
 
 export type VendorFormState =
   { error: string } | { ok: true; message: string } | undefined;
+
+const VENDOR_AUDIT_FIELDS = [
+  "name",
+  "externalId",
+  "contactName",
+  "contactEmail",
+  "tier",
+  "website",
+  "notes",
+  "serviceDescription",
+  "dataSensitivity",
+  "contractRenewalDate",
+  "contractValue",
+  "geographicRisk",
+  "ownerId",
+  "tags",
+] as const;
 
 function isDuplicateExternalId(error: unknown): boolean {
   return (
@@ -114,6 +145,7 @@ export async function updateVendorAction(
   if (!parsed.success) {
     return { error: translations("invalidInput") };
   }
+  const before = await getVendorAuditSnapshot(vendorId);
   try {
     await updateVendor(vendorId, parsed.data);
   } catch (error: unknown) {
@@ -124,9 +156,24 @@ export async function updateVendorAction(
     }
     throw error;
   }
+  const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+  const afterValues = parsed.data as unknown as Record<string, unknown>;
+  const changes = before
+    ? changedAuditFields(beforeValues, afterValues, VENDOR_AUDIT_FIELDS)
+    : [...VENDOR_AUDIT_FIELDS];
+  const meta = auditChangesMeta(
+    changes,
+    auditChangeValues(beforeValues, afterValues, changes),
+  );
   const user = await getCurrentUser();
-  if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId);
+  if (user && meta) {
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_VENDOR,
+      "Vendor",
+      vendorId,
+      meta,
+    );
   }
   return { ok: true, message: translations("vendorUpdated") };
 }
@@ -134,12 +181,26 @@ export async function updateVendorAction(
 export async function deleteVendorAction(formData: FormData) {
   await requirePermission(PERMISSIONS.VENDORS_DELETE);
   const vendorId = getField(formData, "vendorId");
+  const vendor = await getVendorName(vendorId);
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.DELETE_VENDOR, "Vendor", vendorId);
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.DELETE_VENDOR,
+      "Vendor",
+      vendorId,
+      undefined,
+      vendor?.name ?? vendorId,
+    );
   }
   await deleteVendor(vendorId);
   redirect("/vendors");
+}
+
+export async function exportAllVendorsCsvAction(): Promise<string> {
+  await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  const vendors = await exportAllVendors();
+  return buildVendorCsv(vendors);
 }
 
 export type VendorsImportState =
@@ -397,7 +458,9 @@ export async function addVendorAttachmentAction(
   if (!validateMagicBytes(extension, buffer)) {
     return { ok: false, message: translations("fileTypeNotAccepted") };
   }
-  const storageKey = `attachment-${randomBytes(12).toString("hex")}.${extension}`;
+  const storageKey = toManagedStorageKey(
+    `attachment-${randomBytes(12).toString("hex")}.${extension}`,
+  );
 
   await storage.save(storageKey, buffer);
 
@@ -413,7 +476,10 @@ export async function addVendorAttachmentAction(
   });
 
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId);
+    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
+      changes: ["attachment"],
+      fileName: file.name,
+    });
   }
 
   revalidatePath(`/vendors/${vendorId}`);
@@ -445,6 +511,13 @@ export async function removeVendorAttachmentAction(formData: FormData) {
   }
 
   await prisma.attachment.delete({ where: { id: attachmentId } });
+  const user = await getCurrentUser();
+  if (user) {
+    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
+      changes: ["attachment"],
+      fileName: attachment.fileName,
+    });
+  }
   revalidatePath(`/vendors/${vendorId}`);
 }
 async function handleGeneralAttachment(
@@ -612,7 +685,9 @@ export async function attachEvidenceToCertificationAction(
   const vendorId = evidence.assessment.vendorId;
   const file = await storage.read(evidence.storageKey);
   const ext = evidence.fileName.split(".").pop() ?? "dat";
-  const newKey = `attachment-${randomBytes(12).toString("hex")}.${ext}`;
+  const newKey = toManagedStorageKey(
+    `attachment-${randomBytes(12).toString("hex")}.${ext}`,
+  );
 
   await storage.save(newKey, file);
 

@@ -5,9 +5,11 @@ import { AUDIT_ACTION_LABELS } from "@/lib/db/audit-types";
 import { prisma } from "@/lib/prisma";
 
 const VENDOR_NAME = "Audit Resolver Test Vendor";
+const SNAPSHOT_VENDOR_NAME = "Audit Snapshot Test Vendor";
 const ASSESSMENT_TITLE = "Audit Resolver Test assessment";
 const TEST_USER_EMAIL = "[EMAIL]";
 const UNKNOWN_TYPE_ACTION = "SOMETHING_ELSE";
+const SYSTEM_ACTION = "SYSTEM_EVENT_TEST";
 
 let testUserId: string | null = null;
 
@@ -20,11 +22,13 @@ async function cleanup() {
       OR: [
         ...(testUserId ? [{ userId: testUserId }] : []),
         { action: UNKNOWN_TYPE_ACTION },
+        { action: SYSTEM_ACTION },
         { entityType: "Settings" },
       ],
     },
   });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME } });
+  await prisma.vendor.deleteMany({ where: { name: SNAPSHOT_VENDOR_NAME } });
   await prisma.user.deleteMany({
     where: { email: { equals: TEST_USER_EMAIL, mode: "insensitive" } },
   });
@@ -63,6 +67,20 @@ async function logForTest(
 }
 
 describe("audit entity name resolution (integration)", () => {
+  it("records a system event with no user row", async () => {
+    await logAudit(null, SYSTEM_ACTION, "Assessment", "system-entity");
+
+    const result = await listAuditLogs({
+      action: SYSTEM_ACTION,
+      pageSize: 10,
+    });
+    const entry = result.entries.find(
+      (candidate) => candidate.entityId === "system-entity",
+    );
+    expect(entry?.user.id).toBe("");
+    expect(entry?.user.name).toBe("Deleted user");
+  });
+
   it("resolves a vendor name", async () => {
     const vendor = await prisma.vendor.create({
       data: { name: VENDOR_NAME, contactEmail: "audit-test@example.test" },
@@ -218,6 +236,7 @@ describe("audit entity name resolution (integration)", () => {
     // Handled type but no row: the name stays null and the audit table
     // renders "Deleted" as its fallback label.
     expect(deletedEntry?.entityName).toBeNull();
+    expect(deletedEntry?.entityExists).toBe(false);
 
     const unknownResult = await listAuditLogs({
       action: UNKNOWN_TYPE_ACTION,
@@ -227,6 +246,68 @@ describe("audit entity name resolution (integration)", () => {
       (candidate) => candidate.entityId === "kind-1",
     );
     expect(unknownEntry?.entityName).toBe("Brand New Kind");
+  });
+
+  it("keeps the entity name snapshot after the entity is deleted", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: SNAPSHOT_VENDOR_NAME,
+        contactEmail: "audit-snapshot@example.test",
+      },
+    });
+    await logForTest(AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendor.id);
+    await prisma.vendor.delete({ where: { id: vendor.id } });
+
+    const result = await listAuditLogs({
+      action: AUDIT_ACTIONS.UPDATE_VENDOR,
+      pageSize: 50,
+    });
+    const entry = result.entries.find(
+      (candidate) => candidate.entityId === vendor.id,
+    );
+    expect(entry?.entityName).toBe(SNAPSHOT_VENDOR_NAME);
+    expect(entry?.entityExists).toBe(false);
+  });
+
+  it("stores login IP and user agent against the user", async () => {
+    if (!testUserId) throw new Error("test user not created");
+    const meta = {
+      provider: "credentials",
+      ip: "203.0.113.10",
+      userAgent: "Vitest Browser",
+    };
+    await logAudit(testUserId, AUDIT_ACTIONS.LOGIN, "User", testUserId, meta);
+
+    const result = await listAuditLogs({
+      action: AUDIT_ACTIONS.LOGIN,
+      pageSize: 10,
+    });
+    const entry = result.entries.find(
+      (candidate) => candidate.entityId === testUserId,
+    );
+    expect(entry?.entityName).toBe("Audit Test User");
+    expect(entry?.meta).toEqual(meta);
+  });
+
+  it("uses a legacy meta name when the entity row is already gone", async () => {
+    if (!testUserId) throw new Error("test user not created");
+    await logAudit(
+      testUserId,
+      AUDIT_ACTIONS.UPDATE_VENDOR,
+      "Vendor",
+      "legacy-deleted-vendor",
+      { name: "Legacy Vendor Name" },
+    );
+
+    const result = await listAuditLogs({
+      action: AUDIT_ACTIONS.UPDATE_VENDOR,
+      pageSize: 50,
+    });
+    const entry = result.entries.find(
+      (candidate) => candidate.entityId === "legacy-deleted-vendor",
+    );
+    expect(entry?.entityName).toBe("Legacy Vendor Name");
+    expect(entry?.entityExists).toBe(false);
   });
 });
 

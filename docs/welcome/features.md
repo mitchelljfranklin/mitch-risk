@@ -80,7 +80,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Resolution notes** and resolver tracking
 - **Filter by** severity, status, vendor, framework
 - **Bulk status update** via checkbox selection toolbar
-- **Customer responsibility actions** — surface alongside findings with filter toggle
+- **Customer responsibility actions** - switch the risk register between findings and customer responsibility actions
 
 ## Dashboard & Reporting
 

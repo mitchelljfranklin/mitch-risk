@@ -10,6 +10,7 @@ vi.mock("@/lib/auth", () => ({
     roleId: "attachment-delete-role",
     permissions: authState.permissions,
   })),
+  getCurrentUser: vi.fn(async () => null),
 }));
 
 vi.mock("next/cache", () => ({

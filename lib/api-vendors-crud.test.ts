@@ -8,21 +8,35 @@ vi.mock("@/lib/api-auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api-auth")>();
   return { ...actual, authenticateRequest: vi.fn() };
 });
+vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
 
 vi.mock("@/lib/db/vendors", () => ({
   getVendor: vi.fn(),
   updateVendor: vi.fn(),
   deleteVendor: vi.fn(),
+  listVendors: vi.fn(),
 }));
+vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
 
 import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
 import { PUT, DELETE } from "@/app/api/v1/vendors/[vendorId]/route";
-import { getVendor, updateVendor, deleteVendor } from "@/lib/db/vendors";
+import { GET as listVendorsHandler } from "@/app/api/v1/vendors/route";
+import {
+  getVendor,
+  updateVendor,
+  deleteVendor,
+  listVendors,
+} from "@/lib/db/vendors";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logApiAudit } from "@/lib/api-audit";
+import { RateLimitedError } from "@/lib/api-errors";
 
 const mockedAuth = vi.mocked(authenticateRequest);
 const mockedGetVendor = vi.mocked(getVendor);
 const mockedUpdateVendor = vi.mocked(updateVendor);
 const mockedDeleteVendor = vi.mocked(deleteVendor);
+const mockedListVendors = vi.mocked(listVendors);
+const mockedLogApiAudit = vi.mocked(logApiAudit);
 
 function auth(permissions: string[]): AuthResult {
   return { userId: "user-1", roleId: "role-1", permissions, method: "session" };
@@ -45,7 +59,44 @@ const mockVendor = {
   lastAssessedAt: null as Date | null,
   owner: { id: "u1", name: "Owner" } as any,
   assessments: [] as any[],
+  _count: { assessments: 0 },
 };
+
+describe("GET /v1/vendors", () => {
+  it("returns paginated vendors and forwards page/pageSize", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
+    mockedListVendors.mockResolvedValueOnce({
+      vendors: [mockVendor as any],
+      totalCount: 1,
+      page: 2,
+      pageSize: 50,
+    });
+
+    const response = await listVendorsHandler(
+      new Request("http://localhost/api/v1/vendors?page=2&pageSize=50"),
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({ page: 2, pageSize: 50, totalCount: 1 });
+    expect(body.entries).toHaveLength(1);
+    expect(body.entries[0].id).toBe("v1");
+    expect(mockedListVendors).toHaveBeenCalledWith(
+      expect.objectContaining({ page: 2, pageSize: 50 }),
+    );
+  });
+
+  it("returns 429 with Retry-After when the client is rate limited", async () => {
+    mockedAuth.mockRejectedValueOnce(new RateLimitedError());
+
+    const response = await listVendorsHandler(
+      new Request("http://localhost/api/v1/vendors"),
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("60");
+  });
+});
 
 describe("PUT /v1/vendors/{vendorId}", () => {
   it("returns 401 when unauthenticated", async () => {
@@ -115,6 +166,38 @@ describe("PUT /v1/vendors/{vendorId}", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.name).toBe("UpdatedCo");
+    expect(mockedLogApiAudit).toHaveBeenCalledWith(
+      expect.anything(),
+      AUDIT_ACTIONS.UPDATE_VENDOR,
+      "Vendor",
+      "v1",
+    );
+  });
+
+  it("rejects a contractValue outside the stored enum", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
+    mockedGetVendor.mockResolvedValueOnce(mockVendor as any);
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({ contractValue: "DOMESTIC" }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects an impossible contract renewal date", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
+    mockedGetVendor.mockResolvedValueOnce(mockVendor as any);
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({ contractRenewalDate: "2026-02-31" }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(400);
   });
 
   it("passes the externalId through on update", async () => {
@@ -179,5 +262,11 @@ describe("DELETE /v1/vendors/{vendorId}", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.deleted).toBe(true);
+    expect(mockedLogApiAudit).toHaveBeenCalledWith(
+      expect.anything(),
+      AUDIT_ACTIONS.DELETE_VENDOR,
+      "Vendor",
+      "v1",
+    );
   });
 });

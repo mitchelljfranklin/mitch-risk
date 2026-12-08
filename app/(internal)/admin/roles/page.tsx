@@ -24,7 +24,7 @@ export default async function AdminRolesPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await requirePermission(PERMISSIONS.ROLES_MANAGE);
+  const user = await requirePermission(PERMISSIONS.ROLES_MANAGE);
   const translations = await getTranslations("Admin.roles");
   const sp = await searchParams;
   const roles = await listRoles();
@@ -57,7 +57,11 @@ export default async function AdminRolesPage({
           <CardDescription>{translations("cardDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <RolesManager roles={roleViews} />
+          <RolesManager
+            roles={roleViews}
+            actorPermissions={user.permissions}
+            actorRoleId={user.roleId}
+          />
         </CardContent>
       </Card>
     </div>

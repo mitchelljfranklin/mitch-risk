@@ -88,21 +88,28 @@ export function VendorForm({
         {vendorId ? (
           <input type="hidden" name="vendorId" value={vendorId} />
         ) : null}
-        <div className="grid gap-2">
-          <Label htmlFor="name">{translations("vendorName")}</Label>
-          <Input id="name" name="name" defaultValue={defaults?.name} required />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="externalId">{translations("externalId")}</Label>
-          <Input
-            id="externalId"
-            name="externalId"
-            placeholder={translations("externalIdPlaceholder")}
-            defaultValue={defaults?.externalId}
-          />
-          <span className="text-muted-foreground text-[11px]">
-            {translations("externalIdHint")}
-          </span>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2">
+            <Label htmlFor="name">{translations("vendorName")}</Label>
+            <Input
+              id="name"
+              name="name"
+              defaultValue={defaults?.name}
+              required
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="externalId">{translations("externalId")}</Label>
+            <Input
+              id="externalId"
+              name="externalId"
+              placeholder={translations("externalIdPlaceholder")}
+              defaultValue={defaults?.externalId}
+            />
+            <span className="text-muted-foreground text-[11px]">
+              {translations("externalIdHint")}
+            </span>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">
@@ -185,82 +192,84 @@ export function VendorForm({
                 ))}
               </SelectContent>
             </Select>
-            <div className="grid gap-2">
-              <Label htmlFor="contractValue">
-                {translations("contractValue")}
-              </Label>
-              <Select
-                name="contractValue"
-                defaultValue={defaults?.contractValue ?? ""}
-              >
-                <SelectTrigger id="contractValue">
-                  <SelectValue placeholder={translations("unspecified")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {RISK_LEVELS.map((level) => (
-                    <SelectItem key={level} value={level}>
-                      {translations(`levels.${level}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="geographicRisk">
-                {translations("geographicRisk")}
-              </Label>
-              <Select
-                name="geographicRisk"
-                defaultValue={defaults?.geographicRisk ?? ""}
-              >
-                <SelectTrigger id="geographicRisk">
-                  <SelectValue placeholder={translations("unspecified")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {RISK_LEVELS.map((level) => (
-                    <SelectItem key={level} value={level}>
-                      {translations(`levels.${level}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="tags">{translations("tags")}</Label>
-              <Input
-                id="tags"
-                name="tags"
-                placeholder={translations("tagsPlaceholder")}
-                defaultValue={defaults?.tags ?? ""}
-              />
-              <span className="text-muted-foreground text-[11px]">
-                {translations("tagsHint")}
-              </span>
-            </div>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="contractValue">
+              {translations("contractValue")}
+            </Label>
+            <Select
+              name="contractValue"
+              defaultValue={defaults?.contractValue ?? ""}
+            >
+              <SelectTrigger id="contractValue">
+                <SelectValue placeholder={translations("unspecified")} />
+              </SelectTrigger>
+              <SelectContent>
+                {RISK_LEVELS.map((level) => (
+                  <SelectItem key={level} value={level}>
+                    {translations(`levels.${level}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="geographicRisk">
+              {translations("geographicRisk")}
+            </Label>
+            <Select
+              name="geographicRisk"
+              defaultValue={defaults?.geographicRisk ?? ""}
+            >
+              <SelectTrigger id="geographicRisk">
+                <SelectValue placeholder={translations("unspecified")} />
+              </SelectTrigger>
+              <SelectContent>
+                {RISK_LEVELS.map((level) => (
+                  <SelectItem key={level} value={level}>
+                    {translations(`levels.${level}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1 sm:col-span-2">
+            <Label htmlFor="tags">{translations("tags")}</Label>
+            <Input
+              id="tags"
+              name="tags"
+              placeholder={translations("tagsPlaceholder")}
+              defaultValue={defaults?.tags ?? ""}
+            />
+            <span className="text-muted-foreground text-[11px]">
+              {translations("tagsHint")}
+            </span>
           </div>
         </div>
         <Separator className="my-1" />
-        <div className="grid gap-2">
-          <Label htmlFor="serviceDescription">
-            {translations("serviceProvided")}
-          </Label>
-          <Input
-            id="serviceDescription"
-            name="serviceDescription"
-            placeholder={translations("servicePlaceholder")}
-            defaultValue={defaults?.serviceDescription}
-          />
-        </div>
-        <div className="grid gap-2 sm:max-w-xs">
-          <Label htmlFor="contractRenewalDate">
-            {translations("contractRenewalDate")}
-          </Label>
-          <Input
-            id="contractRenewalDate"
-            name="contractRenewalDate"
-            type="date"
-            defaultValue={defaults?.contractRenewalDate}
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2">
+            <Label htmlFor="serviceDescription">
+              {translations("serviceProvided")}
+            </Label>
+            <Input
+              id="serviceDescription"
+              name="serviceDescription"
+              placeholder={translations("servicePlaceholder")}
+              defaultValue={defaults?.serviceDescription}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="contractRenewalDate">
+              {translations("contractRenewalDate")}
+            </Label>
+            <Input
+              id="contractRenewalDate"
+              name="contractRenewalDate"
+              type="date"
+              defaultValue={defaults?.contractRenewalDate}
+            />
+          </div>
         </div>
         <Separator className="my-1" />
         <div className="grid gap-2">

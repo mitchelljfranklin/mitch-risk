@@ -1,6 +1,11 @@
 import { afterAll, describe, expect, it } from "vitest";
 
-import { listControls, listFrameworks } from "@/lib/db/frameworks";
+import {
+  deleteFrameworkIfUnmapped,
+  getMappedControlCountForFramework,
+  listControls,
+  listFrameworks,
+} from "@/lib/db/frameworks";
 import { prisma } from "@/lib/prisma";
 
 afterAll(async () => {
@@ -38,5 +43,57 @@ describe("frameworks library (integration)", () => {
         /cryptograph/i.test(`${control.title} ${control.guidance}`),
       ),
     ).toBe(true);
+  });
+
+  it("counts mapped controls and refuses an unsafe delete", async () => {
+    const suffix = Date.now();
+    const framework = await prisma.framework.create({
+      data: { name: `Mapping Test ${suffix}`, version: "1" },
+    });
+    const control = await prisma.control.create({
+      data: {
+        frameworkId: framework.id,
+        domain: "D",
+        code: `C-${suffix}`,
+        title: "Mapped control",
+        guidance: "",
+      },
+    });
+    const template = await prisma.template.create({
+      data: {
+        name: `Mapping Test Template ${suffix}`,
+        status: "DRAFT",
+        version: 1,
+      },
+    });
+    const section = await prisma.section.create({
+      data: { templateId: template.id, title: "Section", order: 0 },
+    });
+    const question = await prisma.question.create({
+      data: {
+        sectionId: section.id,
+        text: "Mapped question",
+        type: "YES_NO",
+        riskWeight: "LOW",
+        required: false,
+        order: 0,
+      },
+    });
+    await prisma.questionControl.create({
+      data: { questionId: question.id, controlId: control.id },
+    });
+
+    try {
+      expect(await getMappedControlCountForFramework(framework.id)).toBe(1);
+      expect(await deleteFrameworkIfUnmapped(framework.id)).toBe(false);
+
+      await prisma.questionControl.deleteMany({
+        where: { controlId: control.id },
+      });
+      expect(await deleteFrameworkIfUnmapped(framework.id)).toBe(true);
+    } finally {
+      await prisma.framework.deleteMany({ where: { id: framework.id } });
+      await prisma.template.delete({ where: { id: template.id } });
+    }
   });
 });

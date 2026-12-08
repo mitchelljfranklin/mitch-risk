@@ -57,9 +57,11 @@ function pickWeighted<T extends string>(weights: Record<T, number>): T {
 }
 
 function randomDate(startMonthsBack: number, endMonthsBack: number): Date {
+  const startMinutes = Math.round(startMonthsBack * 30.44 * 24 * 60);
+  const endMinutes = Math.round(endMonthsBack * 30.44 * 24 * 60);
   const minutesBack = randomInt(
-    Math.round(startMonthsBack * 30.44 * 24 * 60),
-    Math.round(endMonthsBack * 30.44 * 24 * 60),
+    Math.min(startMinutes, endMinutes),
+    Math.max(startMinutes, endMinutes),
   );
   return new Date(Date.now() - minutesBack * 60_000);
 }
@@ -387,7 +389,7 @@ async function main() {
       assessmentIndex < assessmentCountForVendor;
       assessmentIndex++
     ) {
-      const date = assessmentIndex === 0 ? randomDate(6, 0) : randomDate(6, 3); // Second assessment is older
+      const date = assessmentIndex === 0 ? randomDate(0, 6) : randomDate(3, 6); // Second assessment is older
       const assessment = await createAssessment(vendorId, {
         title: `${TEMPLATE_TITLE_MAP[templateId] ?? "ISO 27001"} assessment`,
         templateId,
@@ -411,14 +413,10 @@ async function main() {
       }
 
       // Full lifecycle: send → respond → submit → score
-      await sendAssessment(assessment.id);
-      const sent = await prisma.assessment.findUniqueOrThrow({
-        where: { id: assessment.id },
-        select: { id: true, accessToken: true },
-      });
+      const { accessToken } = await sendAssessment(assessment.id);
 
       const templateQuestions = await prisma.assessmentQuestion.findMany({
-        where: { assessmentId: sent.id },
+        where: { assessmentId: assessment.id },
       });
 
       const answers: {
@@ -481,25 +479,24 @@ async function main() {
         });
       }
 
-      if (!sent.accessToken) continue;
-      await saveResponses(sent.accessToken, answers);
-      const submittedCheck = await submitAssessment(sent.accessToken);
+      await saveResponses(accessToken, answers);
+      const submittedCheck = await submitAssessment(accessToken);
       if (submittedCheck.ok) {
         // Advance some beyond SUBMITTED.
         const statusRoll = Math.random();
         if (statusRoll < 0.4) {
           await prisma.assessment.update({
-            where: { id: sent.id },
+            where: { id: assessment.id },
             data: { status: "COMPLETED" },
           });
         } else if (statusRoll < 0.7) {
           await prisma.assessment.update({
-            where: { id: sent.id },
+            where: { id: assessment.id },
             data: { status: "UNDER_REVIEW" },
           });
         }
-        await scoreAssessment(sent.id);
-        submitted.push(sent.id);
+        await scoreAssessment(assessment.id);
+        submitted.push(assessment.id);
       }
 
       assessmentCount++;

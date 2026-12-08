@@ -275,7 +275,8 @@
     "export": {
       "button": "CSV 내보내기",
       "all": "모든 공급업체",
-      "currentPage": "현재 페이지"
+      "currentPage": "현재 페이지",
+      "failed": "내보내기에 실패했습니다. 다시 시도해 주세요."
     },
     "errors": {
       "invalidInput": "입력이 잘못되었습니다.",
@@ -1077,7 +1078,8 @@
         "priority": "우선 사항",
         "newest": "최신",
         "severity": "심각성"
-      }
+      },
+      "allResponsibility": "모든 책임 상태"
     },
     "emptyFiltered": "선택한 필터와 일치하는 발견 항목이 없습니다.",
     "emptyTitle": "아직 발견된 항목이 없습니다.",
@@ -1197,7 +1199,7 @@
       "borderRadius": "테두리 반경(px)",
       "borderRadiusHint": "앱 전체에서 모서리가 둥근 정도를 제어합니다.",
       "pageWidth": "페이지 너비",
-      "pageWidthHint": "콘텐츠를 읽을 수 있는 너비로 제한하거나 전체 화면을 사용하세요.",
+      "pageWidthHint": "페이지 콘텐츠에 읽기 쉬운 너비, 넓게, 전체 너비 레이아웃 중에서 선택하세요.",
       "constrained": "제약됨",
       "full": "전폭",
       "saving": "절약...",
@@ -1215,7 +1217,8 @@
         "logoFormat": "로고는 PNG, JPG, GIF 또는 WEBP 이미지여야 합니다.",
         "logoContent": "로고 파일 내용이 확장자와 일치하지 않습니다.",
         "invalidInput": "입력이 잘못되었습니다."
-      }
+      },
+      "wide": "넓게"
     },
     "error": {
       "title": "문제가 발생했습니다.",
@@ -1718,7 +1721,7 @@
     },
     "permissions": {
       "fullAccess": "전체 액세스",
-      "fullAccessHint": "선택하면 키가 모든 권한을 부여합니다. 특정 권한 집합으로 키를 제한하려면 선택을 취소하세요.",
+      "fullAccessHint": "선택하면 키에 귀하가 보유한 모든 권한이 부여됩니다. 선택을 해제하면 키를 특정 권한 집합으로 제한할 수 있습니다.",
       "selectAll": "모든 권한 선택",
       "permissionCount": "{granted} / {total} 권한",
       "groups": {
@@ -1904,6 +1907,7 @@
       "actions": {
         "LOGIN": "로그인",
         "CREATE_ASSESSMENT": "평가가 생성됨",
+        "UPDATE_ASSESSMENT": "평가 업데이트됨",
         "DELETE_ASSESSMENT": "삭제된 평가",
         "SEND_ASSESSMENT": "보낸 평가",
         "REVOKE_ASSESSMENT": "취소된 평가 링크",
@@ -1958,7 +1962,49 @@
         "DELETE_WEBHOOK": "삭제된 웹훅",
         "ENABLE_WEBHOOK": "활성화된 웹훅",
         "DISABLE_WEBHOOK": "비활성화된 웹훅",
-        "UPDATE_TRUST_CENTER": "업데이트된 신뢰 센터"
+        "UPDATE_TRUST_CENTER": "업데이트된 신뢰 센터",
+        "DELETE_TRUST_CENTER": "신뢰 센터 항목 삭제됨",
+        "MOVE_TRUST_CENTER": "신뢰 센터 항목 순서 변경됨"
+      },
+      "emptyValue": "—",
+      "yes": "예",
+      "no": "아니요",
+      "note": "메모: {note}",
+      "resolutionNote": "해결 메모: {note}",
+      "attachmentLabel": "첨부 파일: {name}",
+      "commentLabel": "{visibility} 댓글: \"{excerpt}\"",
+      "permissionsAdded": "{count}개 권한 추가됨",
+      "permissionsRemoved": "{count}개 권한 제거됨",
+      "loginProvider": "공급자: {provider}",
+      "loginIp": "IP 주소: {ip}",
+      "loginUserAgent": "브라우저: {userAgent}",
+      "newRole": "역할: {role}",
+      "versionLabel": "버전 {version}",
+      "statusLabel": "상태: {status}",
+      "decisions": {
+        "APPROVED": "승인됨",
+        "CLARIFICATION_REQUESTED": "설명 요청됨"
+      },
+      "visibilities": {
+        "INTERNAL": "내부",
+        "VENDOR": "공급업체"
+      },
+      "changes": {
+        "break_glass_generated": "비상 액세스 URL 생성됨"
+      },
+      "fields": {
+        "permissions": "권한",
+        "frameworkName": "프레임워크",
+        "assignedToId": "담당자",
+        "visibility": "공개 범위",
+        "excerpt": "댓글",
+        "resolutionNote": "해결 메모",
+        "enabled": "사용",
+        "criticalWeight": "심각 가중치",
+        "highWeight": "높음 가중치",
+        "mediumWeight": "보통 가중치",
+        "lowWeight": "낮음 가중치",
+        "attachment": "첨부 파일"
       }
     },
     "health": {
@@ -2000,7 +2046,7 @@
   },
   "NotFound": {
     "description": "찾으시는 페이지가 존재하지 않거나 이동되었습니다.",
-    "backToDashboard": "대시보드로 돌아가기"
+    "backToHome": "홈으로 돌아가기"
   },
   "BulkSend": {
     "metaTitle": "대량 보내기",
@@ -2275,6 +2321,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "접근 권한 없음",
+      "description": "이 계정에는 워크스페이스 페이지를 볼 수 있는 권한이 없습니다. 접근 권한을 요청하려면 관리자에게 문의하세요."
+    },
     "workspace": {
       "dashboard": "계기반",
       "vendors": "공급업체",
@@ -2337,7 +2387,7 @@
     },
     "breadcrumbs": {
       "label": "탐색경로",
-      "dashboard": "계기반"
+      "home": "홈"
     },
     "commandPalette": {
       "label": "명령 팔레트",
@@ -2371,26 +2421,6 @@
         "profile": {
           "label": "프로필",
           "subtitle": "귀하의 계정"
-        },
-        "adminGeneral": {
-          "label": "관리자 · 일반",
-          "subtitle": "조직"
-        },
-        "adminUsers": {
-          "label": "관리자 · 사용자",
-          "subtitle": "직원 계정"
-        },
-        "adminRoles": {
-          "label": "관리자 · 역할",
-          "subtitle": "권한"
-        },
-        "adminApi": {
-          "label": "관리자 · API",
-          "subtitle": "API 액세스"
-        },
-        "adminAudit": {
-          "label": "관리자 · 감사 로그",
-          "subtitle": "활동 기록"
         },
         "apiDocs": {
           "label": "API 문서",
@@ -2476,7 +2506,8 @@
       "tooLarge": "파일이 다음을 초과합니다. {max} MB 제한.",
       "badType": "유형의 파일.{ext} 허용되지 않습니다.",
       "dangerousType": "이 파일 형식은 허용되지 않습니다.",
-      "mismatch": "파일 내용이 .{ext} 파일."
+      "mismatch": "파일 내용이 .{ext} 파일.",
+      "failed": "업로드에 실패했습니다. 다시 시도해 주세요."
     },
     "questionnaire": {
       "yes": "예",

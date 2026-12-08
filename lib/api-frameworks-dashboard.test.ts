@@ -13,7 +13,10 @@ vi.mock("@/lib/db/frameworks", () => ({
   listFrameworks: vi.fn(),
   getFramework: vi.fn(),
   listControls: vi.fn(),
+  deleteFrameworkIfUnmapped: vi.fn(),
+  getMappedControlCountForFramework: vi.fn(),
 }));
+vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
 
 vi.mock("@/lib/db/compliance", () => ({
   getDashboardData: vi.fn(),
@@ -25,20 +28,30 @@ vi.mock("@/lib/db/customer-responsibility", () => ({
 
 import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
 import { GET as frameworksListHandler } from "@/app/api/v1/frameworks/route";
-import { GET as frameworkDetailHandler } from "@/app/api/v1/frameworks/[frameworkId]/route";
+import {
+  GET as frameworkDetailHandler,
+  DELETE as frameworkDeleteHandler,
+} from "@/app/api/v1/frameworks/[frameworkId]/route";
 import { GET as dashboardHandler } from "@/app/api/v1/dashboard/route";
 import {
   listFrameworks,
   getFramework,
   listControls,
+  deleteFrameworkIfUnmapped,
+  getMappedControlCountForFramework,
 } from "@/lib/db/frameworks";
 import { getDashboardData } from "@/lib/db/compliance";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logApiAudit } from "@/lib/api-audit";
 
 const mockedAuth = vi.mocked(authenticateRequest);
 const mockedList = vi.mocked(listFrameworks);
 const mockedGet = vi.mocked(getFramework);
 const mockedControls = vi.mocked(listControls);
+const mockedDelete = vi.mocked(deleteFrameworkIfUnmapped);
+const mockedMappedCount = vi.mocked(getMappedControlCountForFramework);
 const mockedDashboard = vi.mocked(getDashboardData);
+const mockedLogApiAudit = vi.mocked(logApiAudit);
 
 function auth(permissions: string[]): AuthResult {
   return { userId: "user-1", roleId: "role-1", permissions, method: "session" };
@@ -122,9 +135,50 @@ describe("GET /v1/frameworks/{frameworkId}", () => {
   });
 });
 
+describe("DELETE /v1/frameworks/{frameworkId}", () => {
+  it("returns 409 when controls are mapped", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.FRAMEWORKS_DELETE]));
+    mockedGet.mockResolvedValueOnce({ id: "f1" } as any);
+    mockedMappedCount.mockResolvedValueOnce(2);
+
+    const response = await frameworkDeleteHandler(
+      new Request("http://localhost/api/v1/frameworks/f1", {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ frameworkId: "f1" }) },
+    );
+
+    expect(response.status).toBe(409);
+    expect(mockedDelete).not.toHaveBeenCalled();
+  });
+
+  it("deletes and audits when no controls are mapped", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.FRAMEWORKS_DELETE]));
+    mockedGet.mockResolvedValueOnce({ id: "f1" } as any);
+    mockedMappedCount.mockResolvedValueOnce(0);
+    mockedDelete.mockResolvedValueOnce(true);
+
+    const response = await frameworkDeleteHandler(
+      new Request("http://localhost/api/v1/frameworks/f1", {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ frameworkId: "f1" }) },
+    );
+
+    expect(response.status).toBe(204);
+    expect(mockedDelete).toHaveBeenCalledWith("f1");
+    expect(mockedLogApiAudit).toHaveBeenCalledWith(
+      expect.anything(),
+      AUDIT_ACTIONS.DELETE_FRAMEWORK,
+      "Framework",
+      "f1",
+    );
+  });
+});
+
 describe("GET /v1/dashboard", () => {
-  it("returns 403 without assessments:view", async () => {
-    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
+  it("returns 403 without vendors:view", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_VIEW]));
     const response = await dashboardHandler(
       new Request("http://localhost/api/v1/dashboard"),
     );
@@ -132,7 +186,7 @@ describe("GET /v1/dashboard", () => {
   });
 
   it("returns dashboard data with responsibility summary", async () => {
-    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_VIEW]));
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
     mockedDashboard.mockResolvedValueOnce({
       vendors: [],
       vendorCount: 0,

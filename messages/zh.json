@@ -275,7 +275,8 @@
     "export": {
       "button": "导出 CSV",
       "all": "所有供应商",
-      "currentPage": "当前页面"
+      "currentPage": "当前页面",
+      "failed": "导出失败，请重试。"
     },
     "errors": {
       "invalidInput": "输入无效。",
@@ -1077,7 +1078,8 @@
         "priority": "优先事项",
         "newest": "最新",
         "severity": "严重性"
-      }
+      },
+      "allResponsibility": "所有责任状态"
     },
     "emptyFiltered": "没有发现与所选过滤器匹配的结果。",
     "emptyTitle": "尚未发现任何结果",
@@ -1197,7 +1199,7 @@
       "borderRadius": "边框半径（像素）",
       "borderRadiusHint": "控制应用程序中的圆角程度。",
       "pageWidth": "页宽",
-      "pageWidthHint": "将内容限制在可读宽度或使用全屏。",
+      "pageWidthHint": "为页面内容选择易读、宽屏或全宽布局。",
       "constrained": "受约束",
       "full": "全宽",
       "saving": "保存...",
@@ -1215,7 +1217,8 @@
         "logoFormat": "徽标必须是 PNG、JPG、GIF 或 WEBP 图像。",
         "logoContent": "徽标文件内容与其扩展名不匹配。",
         "invalidInput": "输入无效。"
-      }
+      },
+      "wide": "宽屏"
     },
     "error": {
       "title": "出了点问题",
@@ -1718,7 +1721,7 @@
     },
     "permissions": {
       "fullAccess": "完全访问权限",
-      "fullAccessHint": "选择后，该密钥将授予所有权限。取消选中可将密钥限制为一组特定的权限。",
+      "fullAccessHint": "选中后，密钥将授予您拥有的所有权限。取消选中可将密钥限制为特定权限集。",
       "selectAll": "选择所有权限",
       "permissionCount": "{granted} / {total} 权限",
       "groups": {
@@ -1904,6 +1907,7 @@
       "actions": {
         "LOGIN": "登录",
         "CREATE_ASSESSMENT": "创建评估",
+        "UPDATE_ASSESSMENT": "已更新评估",
         "DELETE_ASSESSMENT": "已删除评估",
         "SEND_ASSESSMENT": "发送评估",
         "REVOKE_ASSESSMENT": "已撤销评估链接",
@@ -1958,7 +1962,49 @@
         "DELETE_WEBHOOK": "已删除网络钩子",
         "ENABLE_WEBHOOK": "启用网络钩子",
         "DISABLE_WEBHOOK": "禁用网络钩子",
-        "UPDATE_TRUST_CENTER": "更新的信任中心"
+        "UPDATE_TRUST_CENTER": "更新的信任中心",
+        "DELETE_TRUST_CENTER": "已删除信任中心项目",
+        "MOVE_TRUST_CENTER": "已重新排序信任中心项目"
+      },
+      "emptyValue": "—",
+      "yes": "是",
+      "no": "否",
+      "note": "备注：{note}",
+      "resolutionNote": "解决备注：{note}",
+      "attachmentLabel": "附件：{name}",
+      "commentLabel": "{visibility}评论：\"{excerpt}\"",
+      "permissionsAdded": "已添加 {count} 项权限",
+      "permissionsRemoved": "已移除 {count} 项权限",
+      "loginProvider": "提供商：{provider}",
+      "loginIp": "IP 地址：{ip}",
+      "loginUserAgent": "浏览器：{userAgent}",
+      "newRole": "角色：{role}",
+      "versionLabel": "版本 {version}",
+      "statusLabel": "状态：{status}",
+      "decisions": {
+        "APPROVED": "已批准",
+        "CLARIFICATION_REQUESTED": "已请求说明"
+      },
+      "visibilities": {
+        "INTERNAL": "内部",
+        "VENDOR": "供应商"
+      },
+      "changes": {
+        "break_glass_generated": "已生成紧急访问 URL"
+      },
+      "fields": {
+        "permissions": "权限",
+        "frameworkName": "框架",
+        "assignedToId": "负责人",
+        "visibility": "可见性",
+        "excerpt": "评论",
+        "resolutionNote": "解决备注",
+        "enabled": "已启用",
+        "criticalWeight": "严重权重",
+        "highWeight": "高权重",
+        "mediumWeight": "中权重",
+        "lowWeight": "低权重",
+        "attachment": "附件"
       }
     },
     "health": {
@@ -2000,7 +2046,7 @@
   },
   "NotFound": {
     "description": "您要查找的页面不存在或已被移动。",
-    "backToDashboard": "返回仪表板"
+    "backToHome": "返回首页"
   },
   "BulkSend": {
     "metaTitle": "批量发送",
@@ -2275,6 +2321,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "无访问权限",
+      "description": "您的账户无权查看工作区页面。请联系管理员申请访问权限。"
+    },
     "workspace": {
       "dashboard": "仪表板",
       "vendors": "供应商",
@@ -2337,7 +2387,7 @@
     },
     "breadcrumbs": {
       "label": "面包屑",
-      "dashboard": "仪表板"
+      "home": "首页"
     },
     "commandPalette": {
       "label": "命令面板",
@@ -2371,26 +2421,6 @@
         "profile": {
           "label": "个人资料",
           "subtitle": "您的帐户"
-        },
-        "adminGeneral": {
-          "label": "管理员 · 常规",
-          "subtitle": "组织"
-        },
-        "adminUsers": {
-          "label": "管理员 · 用户",
-          "subtitle": "员工账户"
-        },
-        "adminRoles": {
-          "label": "管理员 · 角色",
-          "subtitle": "权限"
-        },
-        "adminApi": {
-          "label": "管理员 · API",
-          "subtitle": "API访问"
-        },
-        "adminAudit": {
-          "label": "管理员 · 审计日志",
-          "subtitle": "活动记录"
         },
         "apiDocs": {
           "label": "API文档",
@@ -2476,7 +2506,8 @@
       "tooLarge": "文件超出 {max} MB 限制。",
       "badType": "文件类型 .{ext} 是不允许的。",
       "dangerousType": "不允许使用此文件类型。",
-      "mismatch": "文件内容与 .{ext} 文件。"
+      "mismatch": "文件内容与 .{ext} 文件。",
+      "failed": "上传失败，请重试。"
     },
     "questionnaire": {
       "yes": "是的",

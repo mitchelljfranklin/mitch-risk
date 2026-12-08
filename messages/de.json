@@ -275,7 +275,8 @@
     "export": {
       "button": "CSV exportieren",
       "all": "Alle Anbieter",
-      "currentPage": "Aktuelle Seite"
+      "currentPage": "Aktuelle Seite",
+      "failed": "Export fehlgeschlagen. Bitte versuchen Sie es erneut."
     },
     "errors": {
       "invalidInput": "Ungültige Eingabe.",
@@ -1077,7 +1078,8 @@
         "priority": "Priorität",
         "newest": "Neueste",
         "severity": "Schwere"
-      }
+      },
+      "allResponsibility": "Alle Verantwortungsstatus"
     },
     "emptyFiltered": "Keine Ergebnisse entsprechen den ausgewählten Filtern.",
     "emptyTitle": "Noch keine Erkenntnisse",
@@ -1197,7 +1199,7 @@
       "borderRadius": "Randradius (px)",
       "borderRadiusHint": "Steuert, wie abgerundete Ecken in der App sind.",
       "pageWidth": "Seitenbreite",
-      "pageWidthHint": "Beschränken Sie den Inhalt auf eine lesbare Breite oder nutzen Sie den Vollbildmodus.",
+      "pageWidthHint": "Wählen Sie ein lesbares, breites oder vollbreites Layout für Seiteninhalte.",
       "constrained": "Eingeschränkt",
       "full": "Volle Breite",
       "saving": "Sparen...",
@@ -1215,7 +1217,8 @@
         "logoFormat": "Das Logo muss ein PNG-, JPG-, GIF- oder WEBP-Bild sein.",
         "logoContent": "Der Inhalt der Logodatei stimmt nicht mit der Erweiterung überein.",
         "invalidInput": "Ungültige Eingabe."
-      }
+      },
+      "wide": "Breit"
     },
     "error": {
       "title": "Etwas ist schief gelaufen",
@@ -1718,7 +1721,7 @@
     },
     "permissions": {
       "fullAccess": "Voller Zugriff",
-      "fullAccessHint": "Bei Auswahl gewährt der Schlüssel alle Berechtigungen. Deaktivieren Sie das Kontrollkästchen, um den Schlüssel auf einen bestimmten Satz von Berechtigungen zu beschränken.",
+      "fullAccessHint": "Wenn ausgewählt, erteilt der Schlüssel alle Berechtigungen, die Sie besitzen. Deaktivieren Sie die Option, um den Schlüssel auf bestimmte Berechtigungen zu beschränken.",
       "selectAll": "Wählen Sie alle Berechtigungen aus",
       "permissionCount": "{granted} / {total} Berechtigungen",
       "groups": {
@@ -1904,6 +1907,7 @@
       "actions": {
         "LOGIN": "Login",
         "CREATE_ASSESSMENT": "Bewertung erstellt",
+        "UPDATE_ASSESSMENT": "Bewertung aktualisiert",
         "DELETE_ASSESSMENT": "Bewertung gelöscht",
         "SEND_ASSESSMENT": "Bewertung gesendet",
         "REVOKE_ASSESSMENT": "Bewertungslink widerrufen",
@@ -1958,7 +1962,49 @@
         "DELETE_WEBHOOK": "Webhook gelöscht",
         "ENABLE_WEBHOOK": "Aktivierter Webhook",
         "DISABLE_WEBHOOK": "Webhook deaktiviert",
-        "UPDATE_TRUST_CENTER": "Aktualisiertes Trustcenter"
+        "UPDATE_TRUST_CENTER": "Aktualisiertes Trustcenter",
+        "DELETE_TRUST_CENTER": "Trust-Center-Element gelöscht",
+        "MOVE_TRUST_CENTER": "Trust-Center-Element neu angeordnet"
+      },
+      "emptyValue": "—",
+      "yes": "Ja",
+      "no": "Nein",
+      "note": "Hinweis: {note}",
+      "resolutionNote": "Lösungshinweis: {note}",
+      "attachmentLabel": "Anhang: {name}",
+      "commentLabel": "{visibility}-Kommentar: \"{excerpt}\"",
+      "permissionsAdded": "{count, plural, one {# Berechtigung hinzugefügt} other {# Berechtigungen hinzugefügt}}",
+      "permissionsRemoved": "{count, plural, one {# Berechtigung entfernt} other {# Berechtigungen entfernt}}",
+      "loginProvider": "Anbieter: {provider}",
+      "loginIp": "IP-Adresse: {ip}",
+      "loginUserAgent": "Browser: {userAgent}",
+      "newRole": "Rolle: {role}",
+      "versionLabel": "Version {version}",
+      "statusLabel": "Status: {status}",
+      "decisions": {
+        "APPROVED": "Genehmigt",
+        "CLARIFICATION_REQUESTED": "Klärung angefordert"
+      },
+      "visibilities": {
+        "INTERNAL": "Intern",
+        "VENDOR": "Anbieter"
+      },
+      "changes": {
+        "break_glass_generated": "Notfallzugriffs-URL erzeugt"
+      },
+      "fields": {
+        "permissions": "Berechtigungen",
+        "frameworkName": "Framework",
+        "assignedToId": "Zugewiesen an",
+        "visibility": "Sichtbarkeit",
+        "excerpt": "Kommentar",
+        "resolutionNote": "Lösungshinweis",
+        "enabled": "Aktiviert",
+        "criticalWeight": "Kritisches Gewicht",
+        "highWeight": "Hohes Gewicht",
+        "mediumWeight": "Mittleres Gewicht",
+        "lowWeight": "Niedriges Gewicht",
+        "attachment": "Anhang"
       }
     },
     "health": {
@@ -2000,7 +2046,7 @@
   },
   "NotFound": {
     "description": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
-    "backToDashboard": "Zurück zum Dashboard"
+    "backToHome": "Zurück zur Startseite"
   },
   "BulkSend": {
     "metaTitle": "Massenversand",
@@ -2275,6 +2321,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "Kein Zugriff",
+      "description": "Ihr Konto hat keine Berechtigung, Arbeitsbereichsseiten anzuzeigen. Wenden Sie sich an einen Administrator, um Zugriff anzufordern."
+    },
     "workspace": {
       "dashboard": "Armaturenbrett",
       "vendors": "Anbieter",
@@ -2337,7 +2387,7 @@
     },
     "breadcrumbs": {
       "label": "Semmelbrösel",
-      "dashboard": "Armaturenbrett"
+      "home": "Startseite"
     },
     "commandPalette": {
       "label": "Befehlspalette",
@@ -2371,26 +2421,6 @@
         "profile": {
           "label": "Profil",
           "subtitle": "Ihr Konto"
-        },
-        "adminGeneral": {
-          "label": "Administrator · Allgemein",
-          "subtitle": "Organisation"
-        },
-        "adminUsers": {
-          "label": "Administrator · Benutzer",
-          "subtitle": "Personalkonten"
-        },
-        "adminRoles": {
-          "label": "Administrator · Rollen",
-          "subtitle": "Berechtigungen"
-        },
-        "adminApi": {
-          "label": "Administrator · API",
-          "subtitle": "API-Zugriff"
-        },
-        "adminAudit": {
-          "label": "Administrator · Audit-Protokoll",
-          "subtitle": "Aktivpfad"
         },
         "apiDocs": {
           "label": "API-Dokumente",
@@ -2476,7 +2506,8 @@
       "tooLarge": "Datei überschreitet die {max} MB-Limit.",
       "badType": "Dateien vom Typ .{ext} sind nicht erlaubt.",
       "dangerousType": "Dieser Dateityp ist nicht zulässig.",
-      "mismatch": "Der Dateiinhalt stimmt nicht mit einer .{ext} Datei."
+      "mismatch": "Der Dateiinhalt stimmt nicht mit einer .{ext} Datei.",
+      "failed": "Hochladen fehlgeschlagen. Bitte versuchen Sie es erneut."
     },
     "questionnaire": {
       "yes": "Ja",

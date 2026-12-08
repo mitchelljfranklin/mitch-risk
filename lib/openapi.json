@@ -3,7 +3,7 @@
   "info": {
     "title": "mitch-risk API",
     "version": "1.0.0",
-    "description": "REST API for mitch-risk — a white-label, lightweight third party vendor risk management solution. Supports two authentication methods: browser session cookies (log in via the web app) and API keys (generated in Settings → API). API keys use Bearer token authentication and must be enabled by an admin before they can be used. API keys grant full access to every endpoint and remain valid independently of the account that created them. Keys can be IP-restricted and have configurable expiry.\n\nNon-REST infrastructure endpoints (interactive Swagger at /api/docs, brand logo, health probe, CSP report sink and the settings email preview) are intentionally undocumented here.",
+    "description": "REST API for mitch-risk — a white-label, lightweight third party vendor risk management solution. Supports two authentication methods: browser session cookies (log in via the web app) and API keys (generated in Admin → API). API keys use Bearer token authentication and must be enabled by an admin before they can be used. API keys carry a scoped subset of the creating user's permissions and remain valid independently of the account that created them. Keys can be IP-restricted and have configurable expiry.\n\nNon-REST infrastructure endpoints (interactive Swagger at /api/docs, brand logo, health probe, CSP report sink and the settings email preview) are intentionally undocumented here.",
     "contact": {
       "name": "mitch-risk",
       "url": "https://github.com/mitchelljfranklin/mitch-risk"
@@ -51,6 +51,10 @@
     {
       "name": "Audit",
       "description": "Audit log — query activity trail for SIEM integration and compliance"
+    },
+    {
+      "name": "Trust Center",
+      "description": "Public trust-center content (published only)"
     }
   ],
   "paths": {
@@ -58,7 +62,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "List and search vendors",
-        "description": "Returns all vendors, optionally filtered by name/email search query or tier. Unauthenticated requests receive 401.",
+        "description": "Returns a paginated list of vendors, optionally filtered by search query, tier, tag or external ID.",
         "operationId": "listVendors",
         "parameters": [
           {
@@ -96,33 +100,79 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number (1-based). Defaults to 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "description": "Page size (1-1000). Defaults to 25.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 25
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of vendors matching the criteria",
+            "description": "Paginated list of vendors matching the criteria",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/VendorSummary"
+                  "type": "object",
+                  "required": ["entries", "page", "pageSize", "totalCount"],
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/VendorSummary"
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "pageSize": {
+                      "type": "integer",
+                      "example": 25
+                    },
+                    "totalCount": {
+                      "type": "integer",
+                      "example": 1
+                    }
                   }
                 },
-                "example": [
-                  {
-                    "id": "cmr182ra30001iuo4z6iqcdfs",
-                    "name": "Acme Corp",
-                    "externalId": "ERP-V-001",
-                    "contactName": "Jane Doe",
-                    "contactEmail": "jane@acme.example",
-                    "tier": "HIGH",
-                    "website": "https://acme.example",
-                    "overallScore": 0.72,
-                    "lastAssessedAt": "2026-06-15T10:00:00.000Z",
-                    "assessmentCount": 3
-                  }
-                ]
+                "example": {
+                  "entries": [
+                    {
+                      "id": "cmr182ra30001iuo4z6iqcdfs",
+                      "name": "Acme Corp",
+                      "externalId": "ERP-V-001",
+                      "contactName": "Jane Doe",
+                      "contactEmail": "jane@acme.example",
+                      "tier": "HIGH",
+                      "website": "https://acme.example",
+                      "overallScore": 0.72,
+                      "lastAssessedAt": "2026-06-15T10:00:00.000Z",
+                      "assessmentCount": 3
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 25,
+                  "totalCount": 1
+                }
               }
             }
           },
@@ -131,6 +181,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -171,6 +224,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       },
@@ -245,6 +301,9 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       },
@@ -283,6 +342,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -323,6 +385,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -362,6 +427,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -409,6 +477,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -466,6 +537,19 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "A vendor with this external ID already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -474,7 +558,7 @@
       "get": {
         "tags": ["Audit"],
         "summary": "Query audit log",
-        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Rate-limited to 60/min per API key. 10 results per page.",
+        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Rate-limited to 60/min per API key. 10 results per page. Set `format=csv` to export every matching audit entry (paging is ignored). Exports are capped at 100,000 rows.",
         "operationId": "listAuditLogs",
         "parameters": [
           {
@@ -589,6 +673,13 @@
                     "createdAt": "2026-07-01T11:30:00.000Z"
                   }
                 ]
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "example": "ID,Action,User,Entity Type,Entity ID,Entity Name,Meta,Timestamp\ncmr123,SEND_ASSESSMENT,Alex Admin,Assessment,cmr456,Example,{},2026-06-15T10:00:00.000Z"
               }
             }
           },
@@ -597,6 +688,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -645,6 +739,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -685,6 +782,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -732,6 +832,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -740,7 +843,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "List assessments",
-        "description": "Returns paginated assessment list with optional filters: vendorId, status, fromDate, toDate, query. Supports JSON and CSV output.",
+        "description": "Returns paginated assessment list with optional filters: vendorId, status, fromDate, toDate, query. Supports JSON and CSV output. Set `format=csv` to export every matching assessment (paging is ignored). Exports are capped at 100,000 rows.",
         "operationId": "listAssessments",
         "parameters": [
           {
@@ -832,6 +935,13 @@
                 "schema": {
                   "$ref": "#/components/schemas/AssessmentList"
                 }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "example": "id,title,vendorName,status,score,dueDate,sentAt,submittedAt,templateName,reviewerName\ncmr123,Example,Acme,SUBMITTED,0.82,2026-06-30,2026-06-01,2026-06-15,Core,Alex Reviewer"
               }
             }
           },
@@ -840,6 +950,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -880,6 +993,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -939,6 +1055,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -979,6 +1098,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -1043,6 +1165,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -1100,6 +1225,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -1129,6 +1257,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -1177,6 +1308,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       },
@@ -1208,6 +1342,19 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Framework has controls mapped to template questions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -1234,6 +1381,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -1261,6 +1411,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -1309,6 +1462,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -1428,8 +1584,17 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "description": "Attachment or underlying storage file not found"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -1471,8 +1636,122 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "description": "Evidence record or underlying storage file not found"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/trust/documents/{id}": {
+      "get": {
+        "tags": ["Trust Center"],
+        "summary": "Download a published trust-center document",
+        "description": "Public endpoint. Returns the file only while the trust center is enabled and the document is published; disabled, unpublished, rate-limited and missing cases all return the same 404 (except rate limiting, which returns 429).",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The published document file",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Trust center disabled, document unpublished, rate-limited, or file missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/trust/badges/{id}/image": {
+      "get": {
+        "tags": ["Trust Center"],
+        "summary": "Public trust-center compliance badge image",
+        "description": "Public endpoint. Returns the image only while the trust center is enabled and the item is published; otherwise 404.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PNG, JPEG, GIF or WebP image",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Trust center disabled, item unpublished, or file missing"
+          }
+        }
+      }
+    },
+    "/trust/subprocessors/{id}/image": {
+      "get": {
+        "tags": ["Trust Center"],
+        "summary": "Public trust-center subprocessor logo image",
+        "description": "Public endpoint. Returns the image only while the trust center is enabled and the item is published; otherwise 404.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PNG, JPEG, GIF or WebP image",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Trust center disabled, item unpublished, or file missing"
           }
         }
       }
@@ -1541,6 +1820,27 @@
             },
             "example": {
               "error": "Invalid vendor data."
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Rate limit exceeded",
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds until the client may retry",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Too many requests"
             }
           }
         }
@@ -1718,19 +2018,14 @@
           "contractValue": {
             "type": "string",
             "nullable": true,
-            "enum": ["$0–$50K", "$50K–$250K", "$250K–$1M", "$1M–$5M", "$5M+"],
-            "description": "Approximate annual contract value"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "geographicRisk": {
             "type": "string",
             "nullable": true,
-            "enum": [
-              "DOMESTIC",
-              "REGIONAL",
-              "GLOBAL",
-              "HIGH_RISK_JURISDICTION"
-            ],
-            "description": "Geographic risk classification"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "tags": {
             "type": "array",
@@ -1959,18 +2254,13 @@
           },
           "contractValue": {
             "type": "string",
-            "enum": ["$0–$50K", "$50K–$250K", "$250K–$1M", "$1M–$5M", "$5M+"],
-            "description": "Approximate annual contract value"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "geographicRisk": {
             "type": "string",
-            "enum": [
-              "DOMESTIC",
-              "REGIONAL",
-              "GLOBAL",
-              "HIGH_RISK_JURISDICTION"
-            ],
-            "description": "Geographic risk classification"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "tags": {
             "type": "array",
@@ -2027,12 +2317,14 @@
           "contractValue": {
             "type": "string",
             "nullable": true,
-            "enum": ["$0–$50K", "$50K–$250K", "$250K–$1M", "$1M–$5M", "$5M+"]
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "geographicRisk": {
             "type": "string",
             "nullable": true,
-            "enum": ["DOMESTIC", "REGIONAL", "GLOBAL", "HIGH_RISK_JURISDICTION"]
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "tags": {
             "type": "array",
@@ -2197,11 +2489,13 @@
           },
           "contractValue": {
             "type": "string",
-            "enum": ["$0–$50K", "$50K–$250K", "$250K–$1M", "$1M–$5M", "$5M+"]
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "geographicRisk": {
             "type": "string",
-            "enum": ["DOMESTIC", "REGIONAL", "GLOBAL", "HIGH_RISK_JURISDICTION"]
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "tags": {
             "type": "array",
@@ -2212,6 +2506,11 @@
           },
           "ownerId": {
             "type": "string"
+          },
+          "externalId": {
+            "type": "string",
+            "nullable": true,
+            "description": "External system identifier (unique when set)"
           }
         }
       },
@@ -2262,12 +2561,14 @@
           "contractValue": {
             "type": "string",
             "nullable": true,
-            "enum": ["$0–$50K", "$50K–$250K", "$250K–$1M", "$1M–$5M", "$5M+"]
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "geographicRisk": {
             "type": "string",
             "nullable": true,
-            "enum": ["DOMESTIC", "REGIONAL", "GLOBAL", "HIGH_RISK_JURISDICTION"]
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
+            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)"
           },
           "tags": {
             "type": "array",

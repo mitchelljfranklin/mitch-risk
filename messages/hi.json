@@ -275,7 +275,8 @@
     "export": {
       "button": "सीएसवी निर्यात करें",
       "all": "सभी विक्रेता",
-      "currentPage": "वर्तमान पृष्ठ"
+      "currentPage": "वर्तमान पृष्ठ",
+      "failed": "निर्यात विफल रहा। कृपया पुनः प्रयास करें।"
     },
     "errors": {
       "invalidInput": "अमान्य निवेश।",
@@ -1077,7 +1078,8 @@
         "priority": "प्राथमिकता",
         "newest": "नवीनतम",
         "severity": "गंभीरता"
-      }
+      },
+      "allResponsibility": "सभी जिम्मेदारी स्थितियाँ"
     },
     "emptyFiltered": "कोई भी निष्कर्ष चयनित फ़िल्टर से मेल नहीं खाता।",
     "emptyTitle": "अभी तक कोई निष्कर्ष नहीं निकला",
@@ -1197,7 +1199,7 @@
       "borderRadius": "सीमा त्रिज्या (पीएक्स)",
       "borderRadiusHint": "यह नियंत्रित करता है कि ऐप में कोने कितने गोल हैं।",
       "pageWidth": "पृष्ठ की चौड़ाई",
-      "pageWidthHint": "सामग्री को पढ़ने योग्य चौड़ाई तक सीमित रखें या पूर्ण स्क्रीन का उपयोग करें।",
+      "pageWidthHint": "पेज सामग्री के लिए पठनीय, चौड़ा या पूरी चौड़ाई वाला लेआउट चुनें।",
       "constrained": "विवश",
       "full": "पूरी चौड़ाई",
       "saving": "सहेजा जा रहा है...",
@@ -1215,7 +1217,8 @@
         "logoFormat": "लोगो PNG, JPG, GIF या WEBP छवि होना चाहिए।",
         "logoContent": "लोगो फ़ाइल की सामग्री उसके एक्सटेंशन से मेल नहीं खाती.",
         "invalidInput": "अमान्य निवेश।"
-      }
+      },
+      "wide": "चौड़ा"
     },
     "error": {
       "title": "कुछ गलत हो गया",
@@ -1718,7 +1721,7 @@
     },
     "permissions": {
       "fullAccess": "पूर्ण पहुँच",
-      "fullAccessHint": "चयनित होने पर, कुंजी सभी अनुमतियाँ प्रदान करती है। अनुमतियों के एक विशिष्ट सेट तक कुंजी को प्रतिबंधित करने के लिए अनचेक करें।",
+      "fullAccessHint": "चयनित होने पर, कुंजी आपके पास मौजूद सभी अनुमतियाँ देती है। कुंजी को किसी विशिष्ट सेट तक सीमित करने के लिए चयन हटाएँ।",
       "selectAll": "सभी अनुमतियाँ चुनें",
       "permissionCount": "{granted} / {total} अनुमति",
       "groups": {
@@ -1904,6 +1907,7 @@
       "actions": {
         "LOGIN": "लॉग इन करें",
         "CREATE_ASSESSMENT": "मूल्यांकन बनाया गया",
+        "UPDATE_ASSESSMENT": "मूल्यांकन अपडेट किया गया",
         "DELETE_ASSESSMENT": "मूल्यांकन हटा दिया गया",
         "SEND_ASSESSMENT": "आकलन भेजा",
         "REVOKE_ASSESSMENT": "मूल्यांकन लिंक रद्द कर दिया गया",
@@ -1958,7 +1962,49 @@
         "DELETE_WEBHOOK": "वेबहुक हटा दिया गया",
         "ENABLE_WEBHOOK": "सक्षम वेबहुक",
         "DISABLE_WEBHOOK": "अक्षम वेबहुक",
-        "UPDATE_TRUST_CENTER": "अद्यतन विश्वास केंद्र"
+        "UPDATE_TRUST_CENTER": "अद्यतन विश्वास केंद्र",
+        "DELETE_TRUST_CENTER": "ट्रस्ट सेंटर आइटम हटाया गया",
+        "MOVE_TRUST_CENTER": "ट्रस्ट सेंटर आइटम का क्रम बदला गया"
+      },
+      "emptyValue": "—",
+      "yes": "हाँ",
+      "no": "नहीं",
+      "note": "नोट: {note}",
+      "resolutionNote": "समाधान नोट: {note}",
+      "attachmentLabel": "अनुलग्नक: {name}",
+      "commentLabel": "{visibility} टिप्पणी: \"{excerpt}\"",
+      "permissionsAdded": "{count} अनुमतियाँ जोड़ी गईं",
+      "permissionsRemoved": "{count} अनुमतियाँ हटाई गईं",
+      "loginProvider": "प्रदाता: {provider}",
+      "loginIp": "IP पता: {ip}",
+      "loginUserAgent": "ब्राउज़र: {userAgent}",
+      "newRole": "भूमिका: {role}",
+      "versionLabel": "संस्करण {version}",
+      "statusLabel": "स्थिति: {status}",
+      "decisions": {
+        "APPROVED": "स्वीकृत",
+        "CLARIFICATION_REQUESTED": "स्पष्टीकरण अनुरोधित"
+      },
+      "visibilities": {
+        "INTERNAL": "आंतरिक",
+        "VENDOR": "विक्रेता"
+      },
+      "changes": {
+        "break_glass_generated": "आपातकालीन पहुँच URL बनाया गया"
+      },
+      "fields": {
+        "permissions": "अनुमतियाँ",
+        "frameworkName": "फ़्रेमवर्क",
+        "assignedToId": "को सौंपा गया",
+        "visibility": "दृश्यता",
+        "excerpt": "टिप्पणी",
+        "resolutionNote": "समाधान नोट",
+        "enabled": "सक्षम",
+        "criticalWeight": "गंभीर भार",
+        "highWeight": "उच्च भार",
+        "mediumWeight": "मध्यम भार",
+        "lowWeight": "निम्न भार",
+        "attachment": "अनुलग्नक"
       }
     },
     "health": {
@@ -2000,7 +2046,7 @@
   },
   "NotFound": {
     "description": "आप जिस पृष्ठ की तलाश कर रहे हैं वह मौजूद नहीं है या उसे स्थानांतरित कर दिया गया है।",
-    "backToDashboard": "डैशबोर्ड पर वापस जाएँ"
+    "backToHome": "होम पर वापस जाएँ"
   },
   "BulkSend": {
     "metaTitle": "थोक में भेजें",
@@ -2275,6 +2321,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "कोई पहुँच नहीं",
+      "description": "आपके खाते के पास कार्यक्षेत्र पृष्ठों को देखने की अनुमति नहीं है। पहुँच का अनुरोध करने के लिए किसी व्यवस्थापक से संपर्क करें।"
+    },
     "workspace": {
       "dashboard": "डैशबोर्ड",
       "vendors": "विक्रेता",
@@ -2337,7 +2387,7 @@
     },
     "breadcrumbs": {
       "label": "ब्रेडक्रम्ब",
-      "dashboard": "डैशबोर्ड"
+      "home": "होम"
     },
     "commandPalette": {
       "label": "कमांड पैलेट",
@@ -2371,26 +2421,6 @@
         "profile": {
           "label": "प्रोफ़ाइल",
           "subtitle": "आपका खाता"
-        },
-        "adminGeneral": {
-          "label": "व्यवस्थापक · सामान्य",
-          "subtitle": "संगठन"
-        },
-        "adminUsers": {
-          "label": "व्यवस्थापक · उपयोगकर्ता",
-          "subtitle": "स्टाफ खाते"
-        },
-        "adminRoles": {
-          "label": "व्यवस्थापक · भूमिकाएँ",
-          "subtitle": "अनुमतियां"
-        },
-        "adminApi": {
-          "label": "व्यवस्थापक · एपीआई",
-          "subtitle": "एपीआई पहुंच"
-        },
-        "adminAudit": {
-          "label": "व्यवस्थापक · ऑडिट लॉग",
-          "subtitle": "गतिविधि लॉग"
         },
         "apiDocs": {
           "label": "एपीआई दस्तावेज़",
@@ -2476,7 +2506,8 @@
       "tooLarge": "फ़ाइल इससे अधिक है {max} एमबी सीमा.",
       "badType": "प्रकार की फाइलें ।{ext} की अनुमति नहीं है।",
       "dangerousType": "इस फ़ाइल प्रकार की अनुमति नहीं है.",
-      "mismatch": "फ़ाइल सामग्री a से मेल नहीं खाती.{ext} फ़ाइल।"
+      "mismatch": "फ़ाइल सामग्री a से मेल नहीं खाती.{ext} फ़ाइल।",
+      "failed": "अपलोड विफल रहा। कृपया पुनः प्रयास करें।"
     },
     "questionnaire": {
       "yes": "हाँ",

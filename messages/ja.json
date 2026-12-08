@@ -275,7 +275,8 @@
     "export": {
       "button": "CSVのエクスポート",
       "all": "すべてのベンダー",
-      "currentPage": "現在のページ"
+      "currentPage": "現在のページ",
+      "failed": "エクスポートに失敗しました。もう一度お試しください。"
     },
     "errors": {
       "invalidInput": "無効な入力です。",
@@ -1077,7 +1078,8 @@
         "priority": "優先度",
         "newest": "最新",
         "severity": "重大度"
-      }
+      },
+      "allResponsibility": "すべての責任ステータス"
     },
     "emptyFiltered": "選択したフィルターに一致する結果はありません。",
     "emptyTitle": "まだ発見はありません",
@@ -1197,7 +1199,7 @@
       "borderRadius": "境界線の半径 (ピクセル)",
       "borderRadiusHint": "アプリ全体の角の丸みを制御します。",
       "pageWidth": "ページ幅",
-      "pageWidthHint": "コンテンツを読み取り可能な幅に制限するか、全画面を使用します。",
+      "pageWidthHint": "ページ内容のレイアウトを読みやすい幅、ワイド、全幅から選択します。",
       "constrained": "制約された",
       "full": "全幅",
       "saving": "保存中...",
@@ -1215,7 +1217,8 @@
         "logoFormat": "ロゴは PNG、JPG、GIF、または WEBP 画像である必要があります。",
         "logoContent": "ロゴ ファイルの内容が拡張子と一致しません。",
         "invalidInput": "無効な入力です。"
-      }
+      },
+      "wide": "ワイド"
     },
     "error": {
       "title": "何か問題が発生しました",
@@ -1718,7 +1721,7 @@
     },
     "permissions": {
       "fullAccess": "フルアクセス",
-      "fullAccessHint": "選択すると、キーによってすべての権限が付与されます。キーを特定の権限セットに制限するには、チェックを外します。",
+      "fullAccessHint": "選択すると、キーにはあなたが保有するすべての権限が付与されます。オフにすると、キーを特定の権限セットに制限できます。",
       "selectAll": "すべての権限を選択します",
       "permissionCount": "{granted} / {total} 権限",
       "groups": {
@@ -1904,6 +1907,7 @@
       "actions": {
         "LOGIN": "ログイン",
         "CREATE_ASSESSMENT": "作成された評価",
+        "UPDATE_ASSESSMENT": "評価を更新しました",
         "DELETE_ASSESSMENT": "削除された評価",
         "SEND_ASSESSMENT": "送信された評価",
         "REVOKE_ASSESSMENT": "取り消された評価リンク",
@@ -1958,7 +1962,49 @@
         "DELETE_WEBHOOK": "削除された Webhook",
         "ENABLE_WEBHOOK": "有効な Webhook",
         "DISABLE_WEBHOOK": "無効化された Webhook",
-        "UPDATE_TRUST_CENTER": "トラストセンターを更新しました"
+        "UPDATE_TRUST_CENTER": "トラストセンターを更新しました",
+        "DELETE_TRUST_CENTER": "トラストセンター項目を削除しました",
+        "MOVE_TRUST_CENTER": "トラストセンター項目を並べ替えました"
+      },
+      "emptyValue": "—",
+      "yes": "はい",
+      "no": "いいえ",
+      "note": "メモ: {note}",
+      "resolutionNote": "解決メモ: {note}",
+      "attachmentLabel": "添付ファイル: {name}",
+      "commentLabel": "{visibility}コメント: \"{excerpt}\"",
+      "permissionsAdded": "{count} 件の権限を追加",
+      "permissionsRemoved": "{count} 件の権限を削除",
+      "loginProvider": "プロバイダー: {provider}",
+      "loginIp": "IPアドレス: {ip}",
+      "loginUserAgent": "ブラウザー: {userAgent}",
+      "newRole": "ロール: {role}",
+      "versionLabel": "バージョン {version}",
+      "statusLabel": "ステータス: {status}",
+      "decisions": {
+        "APPROVED": "承認済み",
+        "CLARIFICATION_REQUESTED": "説明を要求"
+      },
+      "visibilities": {
+        "INTERNAL": "内部",
+        "VENDOR": "ベンダー"
+      },
+      "changes": {
+        "break_glass_generated": "緊急アクセスURLを生成しました"
+      },
+      "fields": {
+        "permissions": "権限",
+        "frameworkName": "フレームワーク",
+        "assignedToId": "担当者",
+        "visibility": "公開範囲",
+        "excerpt": "コメント",
+        "resolutionNote": "解決メモ",
+        "enabled": "有効",
+        "criticalWeight": "重大度の重み",
+        "highWeight": "高の重み",
+        "mediumWeight": "中の重み",
+        "lowWeight": "低の重み",
+        "attachment": "添付ファイル"
       }
     },
     "health": {
@@ -2000,7 +2046,7 @@
   },
   "NotFound": {
     "description": "お探しのページは存在しないか、移動されました。",
-    "backToDashboard": "ダッシュボードに戻る"
+    "backToHome": "ホームに戻る"
   },
   "BulkSend": {
     "metaTitle": "一括送信",
@@ -2275,6 +2321,10 @@
     }
   },
   "Shell": {
+    "noAccess": {
+      "title": "アクセス権がありません",
+      "description": "このアカウントにはワークスペースのページを表示する権限がありません。アクセスを依頼するには管理者に連絡してください。"
+    },
     "workspace": {
       "dashboard": "ダッシュボード",
       "vendors": "ベンダー",
@@ -2337,7 +2387,7 @@
     },
     "breadcrumbs": {
       "label": "ブレッドクラム",
-      "dashboard": "ダッシュボード"
+      "home": "ホーム"
     },
     "commandPalette": {
       "label": "コマンドパレット",
@@ -2371,26 +2421,6 @@
         "profile": {
           "label": "プロフィール",
           "subtitle": "あなたのアカウント"
-        },
-        "adminGeneral": {
-          "label": "管理者 · 一般",
-          "subtitle": "組織"
-        },
-        "adminUsers": {
-          "label": "管理者 · ユーザー",
-          "subtitle": "スタッフアカウント"
-        },
-        "adminRoles": {
-          "label": "管理者 · 役割",
-          "subtitle": "権限"
-        },
-        "adminApi": {
-          "label": "管理者 · API",
-          "subtitle": "APIアクセス"
-        },
-        "adminAudit": {
-          "label": "管理者 · 監査ログ",
-          "subtitle": "アクティビティの軌跡"
         },
         "apiDocs": {
           "label": "APIドキュメント",
@@ -2476,7 +2506,8 @@
       "tooLarge": "ファイルが次の値を超えています {max} MB制限。",
       "badType": "タイプのファイル。{ext} は許可されていません。",
       "dangerousType": "このファイルの種類は許可されていません。",
-      "mismatch": "ファイルの内容が と一致しません。{ext} ファイル。"
+      "mismatch": "ファイルの内容が と一致しません。{ext} ファイル。",
+      "failed": "アップロードに失敗しました。もう一度お試しください。"
     },
     "questionnaire": {
       "yes": "はい",

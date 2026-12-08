@@ -183,9 +183,9 @@ All REST v1 endpoints go through `runApiHandler()` (`lib/api-response.ts`):
 
 ### 4.6 API Auditing
 
-- All API action labels are defined in `lib/db/audit.ts` (56 distinct events)
+- All API action labels are defined in `lib/db/audit.ts` (`AUDIT_ACTIONS`)
 - API key operations (create, revoke, enable, delete) write audit entries
-- API endpoints that modify data write audit entries via the same server actions
+- REST v1 writes (vendor create/update/delete, imports, finding status, framework delete) write audit entries tagged `via: "api"` with the API key id in metadata
 
 ### 4.7 Strengths & Considerations
 
@@ -209,7 +209,7 @@ All REST v1 endpoints go through `runApiHandler()` (`lib/api-response.ts`):
 Vendors access questionnaires via opaque, expiring tokens — no login or account creation required.
 
 1. **Token generation:** `crypto.randomBytes(32)` → base64url — **256 bits of entropy**
-2. **Token storage:** Both `accessToken` (plaintext, for URL construction) and `tokenHash` (SHA-256, for DB lookups) are stored. Tokens are **not** bcrypt-hashed (deliberate design choice: SHA-256 is faster for indexed lookups on the hot path, and tokens are not user-chosen secrets)
+2. **Token storage:** `tokenHash` (SHA-256, for DB lookups) is the lookup key; `accessToken` is retained only so staff can re-copy the portal link and is **AES-256-GCM encrypted at rest** with `APP_ENCRYPTION_KEY`. Tokens are **not** bcrypt-hashed (deliberate design choice: SHA-256 is faster for indexed lookups on the hot path, and tokens are not user-chosen secrets)
 3. **Token expiry:** Default 30 days, configurable via `tokenValidityDays` setting
 4. **Token revocation:** Sets both `accessToken` and `tokenHash` to null. Immediately blocks access
 5. **Token regeneration:** Generates new token + hash, invalidates old. Extended expiry keeps the same token
@@ -249,13 +249,13 @@ SENT → IN_PROGRESS (first save) → SUBMITTED (vendor submits)
 **Strengths:**
 - 256-bit token entropy — brute-force infeasible
 - SHA-256 hashed in DB (not plaintext-only)
-- Immediate revocation (nullifies both plaintext and hash)
+- Immediate revocation (nullifies both the encrypted token and the hash)
 - Portal password gate with bcrypt + rate limiting
 - Read-only enforcement after submission
 - Cookie attributes: httpOnly, secure, sameSite=lax, path-scoped
 
 **Considerations:**
-- `accessToken` is stored in plaintext alongside `tokenHash` for URL construction and email templates. The plaintext column is a single-point exfiltration risk if the DB is compromised. Token lookups (`getAssessmentByToken`, `getAssessmentForToken`) use `tokenHash` only, reducing the attack surface compared to plaintext comparisons
+- `accessToken` is encrypted at rest (AES-256-GCM) and decrypted only server-side when building a portal URL or email. A DB copy yields ciphertext, not usable links; token lookups (`getAssessmentByToken`, `getAssessmentForToken`) use `tokenHash` only. Legacy plaintext values are encrypted on boot
 - The `portal-auth` cookie value is the token itself (used for comparison). While httpOnly protects from XSS, the token still appears in the cookie store
 
 ---
@@ -421,6 +421,8 @@ All configurable via DB-backed `AssessmentSettings` (Admin → Rate limits / Sig
 | `breakGlassPerMin` | 10/min | Break-glass login attempts per IP |
 | `apiDefaultRateLimitPerMin` | 30/min | API key requests (IP-based, then prefix-based) |
 
+API rate-limit responses return `429` with a `Retry-After` header (60 seconds), not `401`.
+
 ### 8.3 Strengths & Considerations
 
 **Strengths:**
@@ -468,7 +470,7 @@ Evidence and attachment files are served **only** through an authenticated route
 
 Portal file uploads are restricted by:
 - **Extension allowlist:** Configurable via `FileSettings` (default: `pdf, png, jpg, jpeg, docx, xlsx`)
-- **Size limit:** Configurable `maxUploadMb` (default: 20 MB)
+- **Size limit:** Configurable `maxUploadMb` (default: 20 MB, hard maximum: 100 MB). Next buffers proxy and Server Action request bodies up to 105 MB; configure the reverse proxy's body limit to the same ceiling (or lower, matching your setting) and rate-limit large requests.
 - **Magic-byte validation:** File signatures are validated against expected magic bytes for the declared extension — a file renamed from `.exe` to `.pdf` is rejected
 - **MIME type validation:** Uploads are checked against a server-side MIME deny-list — script-renderable types (`text/html`, `image/svg+xml`, JavaScript MIME types) are rejected. The extension check is the primary filter; MIME validation is defense-in-depth
 - **Drag-and-drop upload:** Vendor attachments and certifications support drag-and-drop upload with inline validation feedback, backed by the same server-side pipeline (extension, size, magic-byte, MIME). The form-based file input fallback remains available
@@ -533,17 +535,17 @@ All state-changing operations are recorded in the `AuditLog` table:
 | Field | Description |
 |-------|-------------|
 | `userId` | The user who performed the action (nullable via SetNull — "Deleted user" on user deletion) |
-| `action` | One of 56 distinct action codes (e.g., `LOGIN`, `CREATE_VENDOR`, `REVIEW_DECISION`) |
+| `action` | One of 60 distinct action codes (e.g., `LOGIN`, `CREATE_VENDOR`, `REVIEW_DECISION`) |
 | `entityType` | The target entity type (e.g., `Assessment`, `Vendor`, `Template`) |
 | `entityId` | The target entity ID |
-| `meta` | JSON field for additional context (e.g., review decision, note, changed fields) |
+| `meta` | JSON field for additional context (e.g., review decision, note, changed field names and safe before/after values, login IP address and user agent) |
 | `createdAt` | Timestamp of the event |
 
 ### 10.2 Audited Events
 
-The audit covers 56 distinct actions across the following domains:
+The audit covers 60 distinct actions across the following domains:
 
-- **Authentication:** LOGIN
+- **Authentication:** LOGIN (records the client IP address, browser user agent, and identity provider)
 - **Assessments:** create, delete, send, revoke, extend, regenerate, submit, reopen, finalize, review decision, send back to vendor
 - **Vendors:** create, update, delete, import
 - **Templates:** create, update, delete, publish, unpublish, version, duplicate, import
@@ -560,6 +562,7 @@ The audit covers 56 distinct actions across the following domains:
 
 - **User-preserving deletion:** `AuditLog.userId` is `ON DELETE SET NULL`. Deleting a user preserves their audit entries as "Deleted user"
 - **Fire-and-forget:** `logAuditSafe()` wraps `logAudit()` and catches errors — audit logging failures never block the operation being logged. Failures are logged to the server console
+- **Redaction:** entity edits store safe before/after values; passwords, secrets and attachments are recorded by field name only, while role permission changes record permission keys. Settings saves store changed keys only
 - **Retention:** Configurable via `audit.retentionDays` setting (default: 0 = never prune). The cron job prunes entries older than the configured retention period
 - **Querying:** Paginated, filterable by action, user, and date range. Available via the Admin → Audit log page (UI) and REST API
 - **Export:** CSV export available from the Audit tab
@@ -576,7 +579,7 @@ All email sends (invite, reminder, escalation, clarification, expiry notices, te
 ### 10.5 Strengths & Considerations
 
 **Strengths:**
-- Comprehensive event catalog (56 distinct actions)
+- Comprehensive event catalog (60 distinct actions)
 - User-preserving deletion (SetNull)
 - Fire-and-forget logging doesn't block operations
 - Configurable retention with cron pruning
@@ -717,7 +720,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | API keys | `ApiKey.keyHash` (DB) | bcryptjs 12 rounds |
 | SMTP password | DB Settings | AES-256-GCM encrypted |
 | SSO client secrets | DB Settings | AES-256-GCM encrypted |
-| Portal tokens | `Assessment.tokenHash` (DB) | SHA-256 hashed |
+| Portal tokens | `Assessment.accessToken` (encrypted) + `tokenHash` (DB) | AES-256-GCM at rest; SHA-256 for lookup |
 | Password reset tokens | DB | bcrypt hashed (secret), random id indexed |
 | Break-glass tokens | DB Settings | bcryptjs 12 rounds |
 | Vendor data | DB | Unencrypted (standard DB access controls) |
@@ -810,7 +813,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-14 | 2026-07 | 2026-07 | Internal review | Notification counts ignored `userId` | API returned org-wide counts when a user was named | Fixed | Counts are explicitly org-wide |
 | M-15 | 2026-07 | 2026-07 | Internal review | `computeTotalScore` returned `0` for all-N/A assessments | Callers could not distinguish "nothing to score" from 0% | Fixed | Returns `null` when the denominator is zero |
 | M-16 | 2026-07 | 2026-07 | Internal review | Portal password used bcrypt at 10 rounds | Slightly weaker brute-force resistance | Fixed | Raised to 12 rounds; existing hashes still verify |
-| M-17 | 2026-07 | 2026-07 | Internal review | Plaintext `accessToken` stored beside `tokenHash` | DB compromise exposed usable portal tokens | Fixed | Token lookups use the hash only |
+| M-17 | 2026-07 | 2026-07 | Internal review | Plaintext `accessToken` stored beside `tokenHash` | DB compromise exposed usable portal tokens | Fixed | Lookups use `tokenHash`; `accessToken` is now AES-256-GCM encrypted at rest (legacy values encrypted on boot) |
 | M-18 | 2026-07 | 2026-07 | Internal review | `createRoleAction` re-threw non-P2002 Prisma errors | Internal schema details leaked to clients | Fixed | Generic error message |
 | M-19 | 2026-07 | 2026-07 | Internal review | Documentation described a sliding-window limiter that was actually fixed-window | Documentation mismatch | Fixed | Documentation updated to fixed-window |
 | M-20 | 2026-07 | 2026-07 | Internal review | `submitAssessment` still looked up the plaintext token | DB compromise exposed usable tokens | Fixed | Lookup uses `tokenHash` |
@@ -833,6 +836,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-37 | 2026-12 | 2026-12 | Strix live | `sendBackToVendorAction` lacked a state precondition | Clarification mail could be sent for a never-sent assessment | Fixed | Requires `SUBMITTED` or `UNDER_REVIEW` before reopening |
 | M-38 | 2026-12 | - | Strix source | Vendor `Not Applicable` answers remove questions from review and scoring | A vendor can bypass an unresolved clarification and inflate compliance | Accepted | Documented product decision; revisit if N/A must not close required questions |
 | M-39 | 2026-12 | - | Strix source | `settings:manage` can configure SSO/SMTP and take over accounts | The permission is effectively administrative | Accepted | Treat `settings:manage` as an admin-tier grant; a finer permission split is a future design change |
+| M-40 | 2026-12 | - | Internal review | Next buffers proxy request bodies up to 105 MB to support large uploads | Unauthenticated clients could force large memory allocations before route-level rate limits | Accepted | Cap request bodies and rate-limit at the reverse proxy; uploads remain token-gated; lower `maxUploadMb` where 100 MB is not needed |
 
 ### Low Severity
 
@@ -922,4 +926,4 @@ The platform provides mechanics (controls mapping, scoring, findings, audit trai
 This document is maintained as part of the Mitch‑Risk project. Security findings should be reported via the project's issue tracker.
 
 **Last reviewed:** December 2026
-**App version:** 1.7.0
+**App version:** 1.8.0

@@ -1,0 +1,229 @@
+import { expect, test } from "@playwright/test";
+
+import { prisma } from "@/lib/prisma";
+import { createUser } from "@/lib/db/users";
+import {
+  addQuestion,
+  addSection,
+  createTemplate,
+  publishTemplate,
+} from "@/lib/db/templates";
+import { PERMISSIONS } from "@/lib/permissions";
+
+const ROLE_PREFIX = "E2E Delegated Role";
+const USER_PREFIX = "e2e-delegated-";
+const TEMPLATE_PREFIX = "E2E Delegated Template";
+const PASSWORD = "delegated-password-12345";
+
+function uniqueSuffix(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+async function createActor(permissions: string[]) {
+  const suffix = uniqueSuffix();
+  const role = await prisma.role.create({
+    data: {
+      name: `${ROLE_PREFIX} ${suffix}`,
+      description: "delegated e2e role",
+      permissions,
+    },
+  });
+  const email = `${USER_PREFIX}${suffix}@example.test`;
+  await createUser({
+    name: `E2E Delegated ${suffix}`,
+    email,
+    password: PASSWORD,
+    roleId: role.id,
+  });
+  return { roleId: role.id, email };
+}
+
+async function removeActor(actor: { roleId: string; email: string }) {
+  await prisma.user.deleteMany({ where: { email: actor.email } });
+  await prisma.role.deleteMany({ where: { id: actor.roleId } });
+}
+
+async function signIn(
+  page: import("@playwright/test").Page,
+  email: string,
+  expectedUrl: string,
+) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(expectedUrl);
+}
+
+async function createPublishedTemplate(): Promise<string> {
+  const suffix = uniqueSuffix();
+  const template = await createTemplate({
+    name: `${TEMPLATE_PREFIX} ${suffix}`,
+    description: "",
+  });
+  const section = await addSection(template.id, "Section");
+  await addQuestion(section.id, {
+    text: "Delegated question?",
+    helpText: "",
+    type: "YES_NO",
+    riskWeight: "LOW",
+    required: true,
+    options: [],
+    expectedAnswer: "YES",
+    conditionalLogic: { match: "all", rules: [] },
+    controlIds: [],
+  });
+  await publishTemplate(template.id);
+  return template.id;
+}
+
+test.afterAll(async () => {
+  await prisma.user.deleteMany({
+    where: { email: { startsWith: USER_PREFIX } },
+  });
+  await prisma.role.deleteMany({
+    where: { name: { startsWith: ROLE_PREFIX } },
+  });
+  await prisma.template.deleteMany({
+    where: { name: { startsWith: TEMPLATE_PREFIX } },
+  });
+  await prisma.$disconnect();
+});
+
+test("a users-only manager is only offered assignable roles", async ({
+  browser,
+}) => {
+  const actor = await createActor([PERMISSIONS.USERS_MANAGE]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/admin/users");
+    await page.getByRole("button", { name: "New user" }).click();
+    await expect(page.getByLabel("Name")).toBeVisible();
+
+    await page.locator("#new-role").click();
+    await expect(
+      page.getByRole("option", { name: "Admin", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("option", { name: /E2E Delegated Role/ }).first(),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});
+
+test("a users-only manager sees an out-of-scope account as read-only", async ({
+  browser,
+}) => {
+  const actor = await createActor([PERMISSIONS.USERS_MANAGE]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/admin/users");
+    await page.getByRole("button", { name: /E2E Admin/ }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "E2E Admin" }),
+    ).toBeVisible();
+    await expect(dialog.getByRole("combobox")).toHaveCount(0);
+    await expect(
+      dialog.getByRole("button", { name: "Disable sign-in" }),
+    ).toHaveCount(0);
+    await expect(dialog.getByText("Admin", { exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});
+
+test("a roles-only manager only sees permissions they hold", async ({
+  browser,
+}) => {
+  const actor = await createActor([PERMISSIONS.ROLES_MANAGE]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/admin/roles");
+    await page.getByRole("button", { name: "New role" }).click();
+    await expect(page.getByLabel("Name")).toBeVisible();
+
+    await expect(
+      page.getByText("Manage settings", { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByText("Manage roles", { exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});
+
+test("a template editor without create cannot start a new version", async ({
+  browser,
+}) => {
+  const templateId = await createPublishedTemplate();
+  const actor = await createActor([
+    PERMISSIONS.TEMPLATES_VIEW,
+    PERMISSIONS.TEMPLATES_EDIT,
+  ]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/templates");
+    await page.goto(`/templates/${templateId}`);
+
+    await expect(
+      page.getByRole("button", { name: "Create new version" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Unpublish" })).toBeVisible();
+  } finally {
+    await context.close();
+    await removeActor(actor);
+    await prisma.template.deleteMany({ where: { id: templateId } });
+  }
+});
+
+test("an assessments-only role cannot see responsibility data", async ({
+  browser,
+}) => {
+  const actor = await createActor([
+    PERMISSIONS.ASSESSMENTS_VIEW,
+    PERMISSIONS.PROFILE_VIEW,
+  ]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/assessments");
+    await page.goto("/risk-register?responsibility=1");
+
+    await expect(page.locator("#responsibility")).toHaveCount(0);
+    await expect(
+      page.getByText("Customer Responsibility", { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});
+
+test("a webhooks-only role sees neither the admin gear nor the admin area", async ({
+  browser,
+}) => {
+  const actor = await createActor([PERMISSIONS.WEBHOOKS_MANAGE]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/no-access");
+    await expect(
+      page.getByRole("link", { name: "Admin", exact: true }),
+    ).toHaveCount(0);
+
+    await page.goto("/admin");
+    await page.waitForURL("**/no-access");
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});

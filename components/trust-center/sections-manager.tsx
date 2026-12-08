@@ -168,22 +168,13 @@ export function SectionsManager({ sections }: SectionsManagerProps) {
           if (!open) setEditing(null);
         }}
       >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>
-              {editing === "new"
-                ? translations("addTitle")
-                : translations("editTitle")}
-            </SheetTitle>
-          </SheetHeader>
-          {editing !== null ? (
-            <SectionEditor
-              key={editing === "new" ? "new" : editing.id}
-              section={editing === "new" ? null : editing}
-              onDone={() => setEditing(null)}
-            />
-          ) : null}
-        </SheetContent>
+        {editing !== null ? (
+          <SectionEditor
+            key={editing === "new" ? "new" : editing.id}
+            section={editing === "new" ? null : editing}
+            onDone={() => setEditing(null)}
+          />
+        ) : null}
       </Sheet>
     </Card>
   );

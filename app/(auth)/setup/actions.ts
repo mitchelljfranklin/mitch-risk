@@ -47,7 +47,7 @@ export async function createInitialAdmin(
     await signIn("credentials", {
       email: parsed.data.email,
       password: parsed.data.password,
-      redirectTo: "/dashboard",
+      redirectTo: "/",
     });
     return undefined;
   } catch (error) {

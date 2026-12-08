@@ -5,16 +5,16 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Prisma } from "../../prisma/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
-import { requirePermission, getCurrentUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField } from "@/lib/utils";
 import {
-  deleteFramework,
+  deleteFrameworkIfUnmapped,
   createFrameworkWithControls,
+  getFramework,
+  getMappedControlCountForFramework,
   updateControlSharedResponsibility,
-  getAllMappedControlIds,
 } from "@/lib/db/frameworks";
 import { parseCsvRows } from "@/lib/csv-parser";
 import {
@@ -215,21 +215,15 @@ export async function importFrameworkAction(
 }
 
 export async function deleteFrameworkAction(formData: FormData) {
-  await requirePermission(PERMISSIONS.FRAMEWORKS_DELETE);
+  const user = await requirePermission(PERMISSIONS.FRAMEWORKS_DELETE);
   const frameworkId = getField(formData, "frameworkId");
+  const framework = await getFramework(frameworkId);
 
   // Deleting a framework cascades its controls away and silently strips every
   // question→control mapping that references them, corrupting coverage and
   // radar data for all templates. Block while any of its controls are mapped;
   // the caller must unmap them first.
-  const controls = await prisma.control.findMany({
-    where: { frameworkId },
-    select: { id: true },
-  });
-  const mappedIds = await getAllMappedControlIds();
-  const mappedCount = controls.filter((control) =>
-    mappedIds.has(control.id),
-  ).length;
+  const mappedCount = await getMappedControlCountForFramework(frameworkId);
   if (mappedCount > 0) {
     // Surface the block on the list page rather than failing silently.
     redirect(
@@ -237,13 +231,28 @@ export async function deleteFrameworkAction(formData: FormData) {
     );
   }
 
+  const deleted = await deleteFrameworkIfUnmapped(frameworkId);
+  if (!deleted) {
+    const currentMappedCount =
+      await getMappedControlCountForFramework(frameworkId);
+    if (currentMappedCount > 0) {
+      redirect(
+        `/frameworks?deleteBlocked=${encodeURIComponent(
+          String(currentMappedCount),
+        )}`,
+      );
+    }
+    redirect("/frameworks");
+  }
+
   await logAudit(
-    (await getCurrentUser())?.id ?? "unknown",
+    user.id,
     AUDIT_ACTIONS.DELETE_FRAMEWORK,
     "Framework",
     frameworkId,
+    framework?.version ? { version: framework.version } : undefined,
+    framework?.name ?? frameworkId,
   );
-  await deleteFramework(frameworkId);
   redirect("/frameworks");
 }
 

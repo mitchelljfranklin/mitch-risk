@@ -18,7 +18,7 @@ Query assessment lists and full assessment detail including questions, responses
 | `overdue` | boolean | Set to `true` to show only overdue assessments (past due date while SENT or IN_PROGRESS) |
 | `fromDate` | ISO 8601 | Assessments created on or after this date |
 | `toDate` | ISO 8601 | Assessments created on or before this date |
-| `format` | string | Set to `csv` for CSV export instead of JSON |
+| `format` | string | Set to `csv` for CSV export instead of JSON (exports every matching row up to 100,000; paging is ignored) |
 
 ## Examples
 

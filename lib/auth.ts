@@ -3,12 +3,14 @@ import type { Provider } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import MicrosoftEntraId from "next-auth/providers/microsoft-entra-id";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import "@/lib/env";
 import { getClientIp } from "@/lib/client-ip";
-import { logAudit } from "@/lib/db/audit";
+import { AUDIT_ACTIONS, logAudit } from "@/lib/db/audit";
+import { resolveLandingPath } from "@/lib/landing";
 import { markUserActive, verifyUserCredentials } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
@@ -56,6 +58,29 @@ async function resolveProvisionRoleId(): Promise<string | null> {
     select: { id: true },
   });
   return role?.id ?? null;
+}
+
+type LoginAuditMeta = {
+  provider: string;
+  ip: string;
+  userAgent: string;
+};
+
+async function getLoginAuditMeta(provider: string): Promise<LoginAuditMeta> {
+  try {
+    const requestHeaders = await headers();
+    return {
+      provider,
+      ip: getClientIp(requestHeaders),
+      userAgent: (requestHeaders.get("user-agent") ?? "").slice(0, 512),
+    };
+  } catch (error: unknown) {
+    console.error(
+      "[auth] login audit metadata unavailable:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { provider, ip: "unknown", userAgent: "" };
+  }
 }
 
 async function buildSsoProviders(): Promise<Provider[]> {
@@ -214,7 +239,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
             token.roleId = localUser.roleId;
             token.sessionVersion = localUser.sessionVersion;
             await markUserActive(localUser.id);
-            await logAudit(localUser.id, "LOGIN");
+            await logAudit(
+              localUser.id,
+              AUDIT_ACTIONS.LOGIN,
+              "User",
+              localUser.id,
+              await getLoginAuditMeta(account.provider),
+            );
           }
           return token;
         }
@@ -224,7 +255,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
           token.roleId = user.roleId;
           token.sessionVersion = user.sessionVersion ?? 0;
           await markUserActive(user.id);
-          await logAudit(user.id, "LOGIN");
+          await logAudit(
+            user.id,
+            AUDIT_ACTIONS.LOGIN,
+            "User",
+            user.id,
+            await getLoginAuditMeta("credentials"),
+          );
         }
 
         return token;
@@ -382,15 +419,10 @@ export async function requireUser() {
   return user;
 }
 
-export async function hasPermission(permission: Permission): Promise<boolean> {
-  const user = await getCurrentUser();
-  return user ? permissionInList(user.permissions, permission) : false;
-}
-
 export async function requirePermission(permission: Permission) {
   const user = await requireUser();
   if (!permissionInList(user.permissions, permission)) {
-    redirect("/dashboard");
+    redirect(resolveLandingPath(user.permissions));
   }
   return user;
 }
@@ -401,7 +433,7 @@ export async function requireAnyPermission(permissions: Permission[]) {
     permissionInList(user.permissions, permission),
   );
   if (!allowed) {
-    redirect("/dashboard");
+    redirect(resolveLandingPath(user.permissions));
   }
   return user;
 }

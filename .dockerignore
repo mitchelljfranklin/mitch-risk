@@ -1,8 +1,7 @@
 node_modules
 .next
 .git
-.env
-.env.local
+.env*
 .storage
 *.log
 docs

@@ -2,29 +2,28 @@
 
 import { usePathname } from "next/navigation";
 
-// Routes that always use the full content width regardless of the Appearance
-// "page width" setting — data-dense screens that would otherwise force a lot of
-// vertical scrolling inside a narrow reading column.
-const FULL_WIDTH_ROUTES = ["/dashboard"];
+import { type PageWidth, resolvePageWidth } from "@/lib/page-width";
+
+const WIDTH_CLASSES: Record<PageWidth, string> = {
+  constrained: "mx-auto w-full max-w-6xl",
+  wide: "mx-auto w-full max-w-[96rem]",
+  full: "",
+};
 
 export function PageMain({
   pageWidth,
   children,
 }: {
-  pageWidth: "constrained" | "full";
+  pageWidth: PageWidth;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isFullWidth =
-    pageWidth === "full" ||
-    FULL_WIDTH_ROUTES.some(
-      (route) => pathname === route || pathname.startsWith(`${route}/`),
-    );
+  const resolvedWidth = resolvePageWidth(pageWidth, pathname);
 
   return (
     <main
       id="main-content"
-      className={`flex-1 p-6 ${isFullWidth ? "" : "mx-auto w-full max-w-6xl"}`}
+      className={`flex-1 p-6 ${WIDTH_CLASSES[resolvedWidth]}`}
     >
       {children}
     </main>

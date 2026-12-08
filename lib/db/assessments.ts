@@ -9,14 +9,21 @@ import bcrypt from "bcryptjs";
 import { getTemplateForBuilder } from "@/lib/db/templates";
 import { copyJson } from "@/lib/json";
 import { findMissingRequiredQuestions, type PortalAnswers } from "@/lib/portal";
-import { scoreAssessment } from "@/lib/db/scoring";
+import { refreshVendorScore, scoreAssessment } from "@/lib/db/scoring";
 import { remapConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
 import { normalisePage, normalisePageSize } from "@/lib/pagination";
 import { storage } from "@/lib/storage";
 import { type AssessmentInput } from "@/lib/schemas/assessment";
 import { type SaveProgressInput } from "@/lib/schemas/portal";
-import { expiryFromNow, generateAccessToken, hashToken } from "@/lib/tokens";
+import { isEncryptedPayload } from "@/lib/crypto";
+import {
+  decryptAccessToken,
+  encryptAccessToken,
+  expiryFromNow,
+  generateAccessToken,
+  hashToken,
+} from "@/lib/tokens";
 
 class PortalAssessmentLockedError extends Error {}
 
@@ -75,7 +82,9 @@ export type AssessmentFilters = {
   pageSize?: number;
 };
 
-export async function listAssessments(filters?: AssessmentFilters) {
+function buildAssessmentWhere(
+  filters?: AssessmentFilters,
+): Prisma.AssessmentWhereInput {
   const where: Prisma.AssessmentWhereInput = {};
 
   if (filters?.query) {
@@ -114,6 +123,17 @@ export async function listAssessments(filters?: AssessmentFilters) {
     }
   }
 
+  return where;
+}
+
+const ASSESSMENT_LIST_INCLUDE = {
+  vendor: { select: { name: true } },
+  template: { select: { name: true, version: true } },
+  reviewer: { select: { name: true } },
+} satisfies Prisma.AssessmentInclude;
+
+export async function listAssessments(filters?: AssessmentFilters) {
+  const where = buildAssessmentWhere(filters);
   const page = normalisePage(filters?.page);
   const pageSize = normalisePageSize(
     filters?.pageSize,
@@ -127,16 +147,21 @@ export async function listAssessments(filters?: AssessmentFilters) {
       orderBy: assessmentOrderBy(filters?.sort),
       take: pageSize,
       skip: (page - 1) * pageSize,
-      include: {
-        vendor: { select: { name: true } },
-        template: { select: { name: true, version: true } },
-        reviewer: { select: { name: true } },
-      },
+      include: ASSESSMENT_LIST_INCLUDE,
     }),
     prisma.assessment.count({ where }),
   ]);
 
   return { assessments, totalCount, page, pageSize };
+}
+
+export function listAssessmentsForExport(filters?: AssessmentFilters) {
+  return prisma.assessment.findMany({
+    where: buildAssessmentWhere(filters),
+    orderBy: assessmentOrderBy(filters?.sort),
+    take: 100_000,
+    include: ASSESSMENT_LIST_INCLUDE,
+  });
 }
 
 export function getAssessment(id: string) {
@@ -160,6 +185,20 @@ export function getAssessment(id: string) {
         },
       },
     },
+  });
+}
+
+export function getAssessmentTitle(id: string) {
+  return prisma.assessment.findUnique({
+    where: { id },
+    select: { title: true },
+  });
+}
+
+export function getAssessmentAuditSnapshot(id: string) {
+  return prisma.assessment.findUnique({
+    where: { id },
+    select: { title: true, dueDate: true },
   });
 }
 
@@ -207,12 +246,21 @@ async function deleteStoredFiles(storageKeys: string[]): Promise<void> {
 }
 
 export async function deleteAssessment(id: string): Promise<void> {
+  const assessment = await prisma.assessment.findUnique({
+    where: { id },
+    select: { vendorId: true },
+  });
   const evidence = await prisma.evidence.findMany({
     where: { assessmentId: id },
     select: { storageKey: true },
   });
+  await prisma.$transaction(async (tx) => {
+    await tx.assessment.delete({ where: { id } });
+    if (assessment?.vendorId) {
+      await refreshVendorScore(tx, assessment.vendorId);
+    }
+  });
   await deleteStoredFiles(evidence.map((item) => item.storageKey));
-  await prisma.assessment.delete({ where: { id } });
 }
 
 export async function deleteEvidenceForQuestion(
@@ -236,7 +284,7 @@ export async function deleteEvidenceForQuestion(
 export async function sendAssessment(
   id: string,
   portalPassword?: string,
-): Promise<void> {
+): Promise<{ accessToken: string }> {
   const assessment = await prisma.assessment.findUnique({
     where: { id },
     select: { templateId: true, status: true },
@@ -319,13 +367,15 @@ export async function sendAssessment(
       data: {
         status: "SENT",
         sentAt: new Date(),
-        accessToken: token,
+        accessToken: encryptAccessToken(token),
         tokenHash: hashToken(token),
         tokenExpiresAt: expiryFromNow(),
         portalPasswordHash: passwordHash,
       },
     });
   });
+
+  return { accessToken: token };
 }
 
 export function revokeAssessmentToken(id: string) {
@@ -345,14 +395,14 @@ export function setAssessmentRecipients(id: string, emails: string[]) {
   });
 }
 
-export function getAssessmentRecipients(id: string): Promise<{
+export async function getAssessmentRecipients(id: string): Promise<{
   portalRecipients: string[];
   vendor: { name: string; contactEmail: string };
   title: string;
   accessToken: string | null;
   dueDate: Date | null;
 } | null> {
-  return prisma.assessment.findUnique({
+  const record = await prisma.assessment.findUnique({
     where: { id },
     select: {
       portalRecipients: true,
@@ -362,6 +412,13 @@ export function getAssessmentRecipients(id: string): Promise<{
       vendor: { select: { name: true, contactEmail: true } },
     },
   });
+  if (!record) {
+    return null;
+  }
+  return {
+    ...record,
+    accessToken: decryptAccessToken(record.accessToken),
+  };
 }
 
 export function extendAssessmentToken(id: string, days = 30) {
@@ -371,16 +428,38 @@ export function extendAssessmentToken(id: string, days = 30) {
   });
 }
 
-export function regenerateAssessmentToken(id: string) {
+export async function regenerateAssessmentToken(id: string) {
   const token = generateAccessToken();
-  return prisma.assessment.update({
+  const updated = await prisma.assessment.update({
     where: { id },
     data: {
-      accessToken: token,
+      accessToken: encryptAccessToken(token),
       tokenHash: hashToken(token),
       tokenExpiresAt: expiryFromNow(),
     },
   });
+  return { ...updated, accessToken: token };
+}
+
+export async function encryptLegacyAccessTokens(): Promise<number> {
+  const rows = await prisma.assessment.findMany({
+    where: { accessToken: { not: null } },
+    select: { id: true, accessToken: true },
+  });
+  let encrypted = 0;
+  for (const row of rows) {
+    if (!row.accessToken || isEncryptedPayload(row.accessToken)) {
+      continue;
+    }
+    const result = await prisma.assessment.updateMany({
+      where: { id: row.id, accessToken: row.accessToken },
+      data: { accessToken: encryptAccessToken(row.accessToken) },
+    });
+    if (result.count > 0) {
+      encrypted += 1;
+    }
+  }
+  return encrypted;
 }
 
 export function getAssessmentByToken(token: string) {
@@ -442,6 +521,15 @@ function toAnswerValue(
   return String(value);
 }
 
+function answerValuesMatch(
+  currentValue: Prisma.JsonValue | null,
+  nextValue: unknown,
+): boolean {
+  return (
+    JSON.stringify(currentValue ?? null) === JSON.stringify(nextValue ?? null)
+  );
+}
+
 export async function saveResponses(
   token: string,
   answers: SaveProgressInput["answers"],
@@ -476,29 +564,61 @@ export async function saveResponses(
           throw new PortalAssessmentLockedError();
         }
 
-        const operations = answers
-          .filter((answer) => validQuestionIds.has(answer.assessmentQuestionId))
-          .map((answer) => {
-            const value = answer.value === null ? Prisma.DbNull : answer.value;
-            return tx.response.upsert({
-              where: { assessmentQuestionId: answer.assessmentQuestionId },
-              update: { value, isNotApplicable: answer.isNotApplicable },
-              create: {
-                assessmentId: assessment.id,
-                assessmentQuestionId: answer.assessmentQuestionId,
-                value,
-                isNotApplicable: answer.isNotApplicable,
-              },
-            });
+        const answersToSave = answers.filter((answer) =>
+          validQuestionIds.has(answer.assessmentQuestionId),
+        );
+        const existingResponses = await tx.response.findMany({
+          where: { assessmentId: assessment.id },
+          select: {
+            assessmentQuestionId: true,
+            value: true,
+            isNotApplicable: true,
+          },
+        });
+        const existingResponseByQuestionId = new Map(
+          existingResponses.map((response) => [
+            response.assessmentQuestionId,
+            response,
+          ]),
+        );
+        const changedQuestionIds = new Set<string>();
+        for (const answer of answersToSave) {
+          const existing = existingResponseByQuestionId.get(
+            answer.assessmentQuestionId,
+          );
+          if (
+            !existing ||
+            existing.isNotApplicable !== answer.isNotApplicable ||
+            !answerValuesMatch(existing.value, answer.value)
+          ) {
+            changedQuestionIds.add(answer.assessmentQuestionId);
+          }
+        }
+
+        const operations = answersToSave.map((answer) => {
+          const value = answer.value === null ? Prisma.DbNull : answer.value;
+          return tx.response.upsert({
+            where: { assessmentQuestionId: answer.assessmentQuestionId },
+            update: { value, isNotApplicable: answer.isNotApplicable },
+            create: {
+              assessmentId: assessment.id,
+              assessmentQuestionId: answer.assessmentQuestionId,
+              value,
+              isNotApplicable: answer.isNotApplicable,
+            },
           });
+        });
 
         const savedResponses = await Promise.all(operations);
+        const changedResponseIds = savedResponses
+          .filter((response) =>
+            changedQuestionIds.has(response.assessmentQuestionId),
+          )
+          .map((response) => response.id);
 
-        if (savedResponses.length > 0) {
+        if (changedResponseIds.length > 0) {
           await tx.answerReview.deleteMany({
-            where: {
-              responseId: { in: savedResponses.map((response) => response.id) },
-            },
+            where: { responseId: { in: changedResponseIds } },
           });
         }
 
@@ -643,7 +763,7 @@ export function getAssessmentForEmail(id: string): Promise<{
       record
         ? {
             title: record.title,
-            accessToken: record.accessToken,
+            accessToken: decryptAccessToken(record.accessToken),
             dueDate: record.dueDate,
             vendorName: record.vendor.name,
             vendorContactEmail: record.vendor.contactEmail,

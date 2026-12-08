@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,64 +11,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useTranslations } from "next-intl";
-import { csvEscape } from "@/lib/utils";
+import { exportAllVendorsCsvAction } from "@/lib/actions/vendors";
+import { buildVendorCsv, type VendorCsvRow } from "@/lib/vendor-csv";
 import { Download } from "lucide-react";
-
-type VendorExportRow = {
-  id: string;
-  name: string;
-  externalId: string | null;
-  contactName: string | null;
-  contactEmail: string;
-  tier: string | null;
-  website: string | null;
-  notes: string | null;
-  serviceDescription: string | null;
-  dataSensitivity: string | null;
-  contractRenewalDate: string | null;
-  contractValue: string | null;
-  geographicRisk: string | null;
-  tags: string[];
-};
-
-const CSV_HEADER = [
-  "id",
-  "name",
-  "externalid",
-  "contactname",
-  "contactemail",
-  "tier",
-  "website",
-  "notes",
-  "servicedescription",
-  "datasensitivity",
-  "contractrenewaldate",
-  "contractvalue",
-  "geographicrisk",
-  "tags",
-].join(",");
-
-function buildCsv(vendors: VendorExportRow[]): string {
-  const rows = vendors.map((vendor) =>
-    [
-      csvEscape(vendor.id),
-      csvEscape(vendor.name),
-      csvEscape(vendor.externalId ?? ""),
-      csvEscape(vendor.contactName ?? ""),
-      csvEscape(vendor.contactEmail),
-      csvEscape(vendor.tier ?? ""),
-      csvEscape(vendor.website ?? ""),
-      csvEscape(vendor.notes ?? ""),
-      csvEscape(vendor.serviceDescription ?? ""),
-      csvEscape(vendor.dataSensitivity ?? ""),
-      csvEscape(vendor.contractRenewalDate ?? ""),
-      csvEscape(vendor.contractValue ?? ""),
-      csvEscape(vendor.geographicRisk ?? ""),
-      csvEscape(vendor.tags?.length ? vendor.tags.join(", ") : ""),
-    ].join(","),
-  );
-  return [CSV_HEADER, ...rows].join("\n");
-}
 
 function downloadCsv(csv: string, filename: string) {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -78,13 +26,25 @@ function downloadCsv(csv: string, filename: string) {
 }
 
 export function VendorExportButton({
-  allVendors,
   currentVendors,
 }: {
-  allVendors: VendorExportRow[];
-  currentVendors: VendorExportRow[];
+  currentVendors: VendorCsvRow[];
 }) {
   const translations = useTranslations("Vendors.export");
+  const [isExporting, setIsExporting] = useState(false);
+
+  async function exportAllVendors() {
+    setIsExporting(true);
+    try {
+      const csv = await exportAllVendorsCsvAction();
+      downloadCsv(csv, "vendors-export.csv");
+    } catch {
+      toast.error(translations("failed"));
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -95,15 +55,17 @@ export function VendorExportButton({
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem
-          onClick={() =>
-            downloadCsv(buildCsv(allVendors), "vendors-export.csv")
-          }
+          disabled={isExporting}
+          onClick={() => void exportAllVendors()}
         >
           {translations("all")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() =>
-            downloadCsv(buildCsv(currentVendors), "vendors-export-page.csv")
+            downloadCsv(
+              buildVendorCsv(currentVendors),
+              "vendors-export-page.csv",
+            )
           }
         >
           {translations("currentPage")}

@@ -192,22 +192,6 @@ export function hasPermission(
   return userPermissions.includes(permission);
 }
 
-export function hasAnyPermission(
-  userPermissions: readonly string[],
-  permissions: readonly Permission[],
-): boolean {
-  return permissions.some((permission) => userPermissions.includes(permission));
-}
-
-export function hasAllPermissions(
-  userPermissions: readonly string[],
-  permissions: readonly Permission[],
-): boolean {
-  return permissions.every((permission) =>
-    userPermissions.includes(permission),
-  );
-}
-
 export function arePermissionsSubset(
   permissions: readonly string[],
   allowedPermissions: readonly string[],

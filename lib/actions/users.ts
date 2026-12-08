@@ -66,8 +66,9 @@ export async function addUserAction(
     return { ok: false, message: translations("errors.invalidInput") };
   }
 
+  let created: Awaited<ReturnType<typeof createUser>>;
   try {
-    await createUser(parsed.data);
+    created = await createUser(parsed.data);
   } catch (error: unknown) {
     if (isUniqueConstraintError(error)) {
       return { ok: false, message: translations("errors.emailExists") };
@@ -83,7 +84,9 @@ export async function addUserAction(
     actor.id,
     AUDIT_ACTIONS.CREATE_USER,
     "User",
-    parsed.data.email,
+    created.id,
+    undefined,
+    created.name || created.email,
   );
   // Result is consumed by useActionState in a modal; the client refreshes after
   // closing (see useActionFeedback) rather than revalidating the current route.
@@ -178,7 +181,11 @@ export async function deleteUserAction(formData: FormData) {
 
   const target = await prisma.user.findUnique({
     where: { id: userId },
-    select: { email: true, role: { select: { permissions: true } } },
+    select: {
+      name: true,
+      email: true,
+      role: { select: { permissions: true } },
+    },
   });
   if (
     !target ||
@@ -197,17 +204,29 @@ export async function deleteUserAction(formData: FormData) {
     }
   }
 
-  await logAudit(actor.id, AUDIT_ACTIONS.DELETE_USER, "User", userId, {
-    email: target.email,
-  });
+  await logAudit(
+    actor.id,
+    AUDIT_ACTIONS.DELETE_USER,
+    "User",
+    userId,
+    { email: target.email },
+    target.name || target.email,
+  );
   await deleteUser(userId);
   revalidatePath("/admin/users");
 }
 
 export async function getUserDeletionImpactAction(formData: FormData) {
-  await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const userId = getField(formData, "userId");
   if (!userId) return null;
+  const target = await getUserRoleSummary(userId);
+  if (
+    !target ||
+    !arePermissionsSubset(target.role.permissions, actor.permissions)
+  ) {
+    return null;
+  }
   return getUserDeletionImpact(userId);
 }
 

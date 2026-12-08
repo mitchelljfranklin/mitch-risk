@@ -19,14 +19,12 @@ export async function GET(request: Request) {
     const userId = searchParams.get("userId") ?? undefined;
     const fromDate = searchParams.get("fromDate") ?? undefined;
     const toDate = searchParams.get("toDate") ?? undefined;
-    const page = parseInt(searchParams.get("page") ?? "1", 10) || 1;
     const format = searchParams.get("format") ?? "json";
     const isCsv = format === "csv";
-    const parsedPageSize =
-      parseInt(searchParams.get("pageSize") ?? "10", 10) || 10;
+    const page = isCsv ? 1 : parseInt(searchParams.get("page") ?? "1", 10) || 1;
     const pageSize = isCsv
-      ? Math.min(parsedPageSize, 100000)
-      : Math.min(parsedPageSize, 100);
+      ? 100_000
+      : Math.min(parseInt(searchParams.get("pageSize") ?? "10", 10) || 10, 100);
 
     const result = await listAuditLogs({
       action,
@@ -68,7 +66,7 @@ export async function GET(request: Request) {
       const csv = [header, ...rows].join("\n");
       return new Response(csv, {
         headers: {
-          "Content-Type": "text/csv",
+          "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": `attachment; filename="audit-export.csv"`,
         },
       });

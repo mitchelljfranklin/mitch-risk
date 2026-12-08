@@ -1,6 +1,6 @@
 # Mitch‑Risk — Architecture Solution Design Document
 
-> **Version:** 1.7.0  
+> **Version:** 1.8.0  
 > **Last Updated:** November 2026  
 > **Audience:** Engineering, Security, Operations  
 > **Status:** Approved
@@ -929,7 +929,7 @@ The vendor portal is a **no-login**, token-based experience. No vendor account i
 │                                      (32 random bytes)             │
 │                                      Generated at assessment send  │
 │                                      Stored as:                    │
-│                                        • accessToken (unhashed)    │
+│                                        • accessToken (AES-256-GCM) │
 │                                        • tokenHash (SHA-256)       │
 │                                        • tokenExpiresAt (config)   │
 └──────────────────────────────────────────────────────────────────┘
@@ -1034,7 +1034,7 @@ Supported operators:
 |---|---|
 | URL guessing | 43-char base64url token (2^256 search space) |
 | Token expiry | Configurable TTL (default 30 days), server-enforced |
-| Token revocation | Delete `accessToken` on Assessment (renders URL dead) |
+| Token revocation | Null `accessToken` and `tokenHash` on Assessment (renders URL dead) |
 | Password protection | Optional bcrypt-hashed portal password, rate-limited |
 | Brute force | Rate-limited at page load, upload, submit, password attempt |
 | Data isolation | Vendor sees only their assessment, no other vendor data |

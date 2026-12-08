@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { LOCALES, defaultLocale as fallbackLocale } from "@/lib/i18n/config";
+import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 
 export const organizationSettingsSchema = z.object({
   name: z
@@ -29,7 +30,14 @@ export const emailSettingsSchema = z.object({
 export type EmailSettings = z.infer<typeof emailSettingsSchema>;
 
 export const fileSettingsSchema = z.object({
-  maxUploadMb: z.coerce.number().int().min(1).default(20),
+  maxUploadMb: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(20)
+    // Older deployments may have stored a value above the Server Action
+    // ceiling; clamp on read so the storage page and uploads keep working.
+    .transform((value) => Math.min(value, MAX_UPLOAD_MB)),
   allowedExtensions: z
     .array(z.string())
     .default(["pdf", "png", "jpg", "jpeg", "docx", "xlsx"]),
@@ -183,7 +191,7 @@ export const appearanceSettingsSchema = z.object({
   ragRedHex: z.string().default(""),
   ragUnscoredHex: z.string().default(""),
   borderRadius: z.coerce.number().min(0).max(16).default(10),
-  pageWidth: z.enum(["constrained", "full"]).default("constrained"),
+  pageWidth: z.enum(["constrained", "wide", "full"]).default("constrained"),
 });
 
 export type AppearanceSettings = z.infer<typeof appearanceSettingsSchema>;

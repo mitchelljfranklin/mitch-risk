@@ -49,6 +49,7 @@ export type StaffAccount = {
   email: string;
   roleId: string;
   roleName: string;
+  rolePermissions: string[];
   disabled: boolean;
   createdAt: Date;
   isSsoUser: boolean;
@@ -63,7 +64,7 @@ export async function listStaffAccounts(): Promise<StaffAccount[]> {
       name: true,
       email: true,
       roleId: true,
-      role: { select: { name: true } },
+      role: { select: { name: true, permissions: true } },
       disabled: true,
       createdAt: true,
       passwordHash: true,
@@ -77,6 +78,7 @@ export async function listStaffAccounts(): Promise<StaffAccount[]> {
     email: user.email,
     roleId: user.roleId,
     roleName: user.role.name,
+    rolePermissions: user.role.permissions,
     disabled: user.disabled,
     createdAt: user.createdAt,
     isSsoUser: user._count.ssoIdentities > 0,

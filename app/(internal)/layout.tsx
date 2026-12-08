@@ -16,8 +16,7 @@ import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { IdleTimer } from "@/components/idle-timer";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth";
-import { ADMIN_AREA_PERMISSIONS } from "@/lib/admin-nav";
-import { hasAnyPermission } from "@/lib/permissions";
+import { canAccessAdminArea } from "@/lib/admin-nav";
 import { getUpdateState } from "@/lib/updates";
 import {
   getAppearanceSettings,
@@ -35,10 +34,7 @@ export default async function InternalLayout({
     getAppearanceSettings(),
     getAssessmentSettings(),
   ]);
-  const canAccessAdmin = hasAnyPermission(
-    user.permissions,
-    ADMIN_AREA_PERMISSIONS,
-  );
+  const canAccessAdmin = canAccessAdminArea(user.permissions);
   const updateState = canAccessAdmin ? await getUpdateState() : null;
 
   return (

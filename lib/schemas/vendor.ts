@@ -1,6 +1,10 @@
 import { z } from "zod";
 
+import { isValidIsoDateString } from "@/lib/utils";
+
 export const VENDOR_TIERS = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
+
+export const RISK_LEVELS = ["NONE", "LOW", "MEDIUM", "HIGH"] as const;
 
 export const DATA_SENSITIVITIES = [
   "PUBLIC",
@@ -34,9 +38,18 @@ export const vendorSchema = z.object({
   dataSensitivity: z
     .union([z.literal(""), z.enum(DATA_SENSITIVITIES)])
     .optional(),
-  contractRenewalDate: z.string().optional(),
-  contractValue: z.string().optional(),
-  geographicRisk: z.string().optional(),
+  contractRenewalDate: z
+    .string()
+    .optional()
+    .refine(
+      (value) =>
+        value === undefined || value === "" || isValidIsoDateString(value),
+      {
+        message: "Enter a valid date (YYYY-MM-DD)",
+      },
+    ),
+  contractValue: z.union([z.literal(""), z.enum(RISK_LEVELS)]).optional(),
+  geographicRisk: z.union([z.literal(""), z.enum(RISK_LEVELS)]).optional(),
   tags: z.array(z.string()).optional(),
   ownerId: z.string().optional(),
 });
@@ -79,8 +92,26 @@ export const vendorCsvRowSchema = z.object({
     .transform((value) =>
       value && !Number.isNaN(Date.parse(value)) ? value : "",
     ),
-  contractValue: z.string().optional().default(""),
-  geographicRisk: z.string().optional().default(""),
+  contractValue: z
+    .string()
+    .optional()
+    .default("")
+    .transform((value): "" | (typeof RISK_LEVELS)[number] => {
+      const normalized = value.toUpperCase();
+      return RISK_LEVELS.includes(normalized as (typeof RISK_LEVELS)[number])
+        ? (normalized as (typeof RISK_LEVELS)[number])
+        : "";
+    }),
+  geographicRisk: z
+    .string()
+    .optional()
+    .default("")
+    .transform((value): "" | (typeof RISK_LEVELS)[number] => {
+      const normalized = value.toUpperCase();
+      return RISK_LEVELS.includes(normalized as (typeof RISK_LEVELS)[number])
+        ? (normalized as (typeof RISK_LEVELS)[number])
+        : "";
+    }),
   tags: z.string().optional().default(""),
 });
 

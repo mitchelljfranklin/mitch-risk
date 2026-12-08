@@ -8,14 +8,22 @@ import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
+import { decryptAccessToken } from "@/lib/tokens";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import {
   createAssessment,
   deleteAssessment,
   extendAssessmentToken,
+  getAssessmentAuditSnapshot,
   getAssessmentForEmail,
+  getAssessmentTitle,
   regenerateAssessmentToken,
   revokeAssessmentToken,
   sendAssessment,
@@ -190,7 +198,27 @@ export async function updateAssessmentAction(
     };
   }
 
+  const before = await getAssessmentAuditSnapshot(assessmentId);
   await updateAssessment(assessmentId, parsed.data);
+  const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+  const afterValues = parsed.data as unknown as Record<string, unknown>;
+  const changes = before
+    ? changedAuditFields(beforeValues, afterValues, ["title", "dueDate"])
+    : ["title", "dueDate"];
+  const meta = auditChangesMeta(
+    changes,
+    auditChangeValues(beforeValues, afterValues, changes),
+  );
+  const user = await getCurrentUser();
+  if (user && meta) {
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_ASSESSMENT,
+      "Assessment",
+      assessmentId,
+      meta,
+    );
+  }
   return { ok: true, message: translations("saved") };
 }
 
@@ -245,6 +273,7 @@ export async function regenerateAssessmentAction(formData: FormData) {
 export async function deleteAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_DELETE);
   const assessmentId = getField(formData, "assessmentId");
+  const assessment = await getAssessmentTitle(assessmentId);
   // Record the audit entry before the delete so a crash mid-operation can't
   // erase the assessment without leaving a trace of who removed it.
   const user = await getCurrentUser();
@@ -254,6 +283,8 @@ export async function deleteAssessmentAction(formData: FormData) {
       AUDIT_ACTIONS.DELETE_ASSESSMENT,
       "Assessment",
       assessmentId,
+      undefined,
+      assessment?.title ?? assessmentId,
     );
   }
   await deleteAssessment(assessmentId);
@@ -473,5 +504,5 @@ async function getAssessmentForPortalToken(
     where: { id: assessmentId },
     select: { accessToken: true },
   });
-  return assessment?.accessToken ?? null;
+  return decryptAccessToken(assessment?.accessToken);
 }

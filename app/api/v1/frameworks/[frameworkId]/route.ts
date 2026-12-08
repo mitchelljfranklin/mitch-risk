@@ -1,9 +1,12 @@
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
+import { logApiAudit } from "@/lib/api-audit";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import {
-  deleteFramework,
+  deleteFrameworkIfUnmapped,
   getFramework,
+  getMappedControlCountForFramework,
   listControls,
 } from "@/lib/db/frameworks";
 
@@ -58,7 +61,33 @@ export async function DELETE(
     const framework = await getFramework(frameworkId);
     if (!framework) return apiError("Not found", 404);
 
-    await deleteFramework(frameworkId);
+    const mappedCount = await getMappedControlCountForFramework(frameworkId);
+    if (mappedCount > 0) {
+      return apiError(
+        `Framework has ${mappedCount} mapped control(s). Unmap them before deleting.`,
+        409,
+      );
+    }
+
+    const deleted = await deleteFrameworkIfUnmapped(frameworkId);
+    if (!deleted) {
+      const currentMappedCount =
+        await getMappedControlCountForFramework(frameworkId);
+      if (currentMappedCount > 0) {
+        return apiError(
+          `Framework has ${currentMappedCount} mapped control(s). Unmap them before deleting.`,
+          409,
+        );
+      }
+      return apiError("Not found", 404);
+    }
+
+    await logApiAudit(
+      auth,
+      AUDIT_ACTIONS.DELETE_FRAMEWORK,
+      "Framework",
+      frameworkId,
+    );
     return new Response(null, { status: 204 });
   });
 }

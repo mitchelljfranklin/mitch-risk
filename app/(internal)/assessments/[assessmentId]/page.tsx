@@ -39,6 +39,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
 import { env } from "@/lib/env";
+import { decryptAccessToken } from "@/lib/tokens";
 import {
   FINDING_STATUS_STYLES,
   SEVERITY_ACCENT,
@@ -107,11 +108,11 @@ export default async function AssessmentDetailPage({
   const isReviewable =
     assessment.status === "SUBMITTED" || assessment.status === "UNDER_REVIEW";
   const isCompleted = assessment.status === "COMPLETED";
-  const hasPortalToken = Boolean(assessment.accessToken);
-  const portalUrl =
-    canEdit && assessment.accessToken
-      ? `${env.APP_URL}/portal/${assessment.accessToken}`
-      : null;
+  const portalToken = canEdit
+    ? decryptAccessToken(assessment.accessToken)
+    : null;
+  const hasPortalToken = Boolean(portalToken);
+  const portalUrl = portalToken ? `${env.APP_URL}/portal/${portalToken}` : null;
 
   // Review progress across answerable (non-N/A) responses.
   const answerable = assessment.responses.filter(
@@ -237,7 +238,7 @@ export default async function AssessmentDetailPage({
   }
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <Breadcrumbs
         segments={
           searchParameters.back?.startsWith("/assessments")

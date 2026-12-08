@@ -12,6 +12,11 @@ import {
   getUpdateSettings,
 } from "@/lib/settings";
 import { storage } from "@/lib/storage";
+import {
+  isManagedStorageKey,
+  MANAGED_STORAGE_PREFIX,
+} from "@/lib/storage/keys";
+import { decryptAccessToken } from "@/lib/tokens";
 import { findOrphanFileKeys } from "@/lib/storage/orphan-sweep";
 import { runUpdateCheck, UPDATE_CHECK_INTERVAL_MS } from "@/lib/updates";
 import { dispatchWebhook } from "@/lib/webhooks";
@@ -203,8 +208,9 @@ export async function runScheduledJobs(
           continue;
         }
 
-        const portalUrl = dueAssessment.accessToken
-          ? `${appUrl}/portal/${dueAssessment.accessToken}`
+        const portalToken = decryptAccessToken(dueAssessment.accessToken);
+        const portalUrl = portalToken
+          ? `${appUrl}/portal/${portalToken}`
           : appUrl;
         await sendEmail(
           dueAssessment.vendor.contactEmail,
@@ -416,7 +422,7 @@ export async function runScheduledJobs(
       dueDate: "",
       reviewerId: recurringAssessment.reviewerId ?? "",
     });
-    await sendAssessment(newAssessment.id);
+    const { accessToken } = await sendAssessment(newAssessment.id);
 
     const next = new Date(now);
     if (recurringAssessment.recurrence === "QUARTERLY") {
@@ -439,7 +445,7 @@ export async function runScheduledJobs(
         select: { name: true, contactEmail: true },
       });
       if (vendor?.contactEmail) {
-        const portalUrl = `${appUrl}/portal/${newAssessment.accessToken ?? ""}`;
+        const portalUrl = `${appUrl}/portal/${accessToken}`;
         await sendEmail(
           vendor.contactEmail,
           "invite",
@@ -498,7 +504,7 @@ export async function runScheduledJobs(
     badgeImageKeys,
     subprocessorLogoKeys,
   ] = await Promise.all([
-    storage.list(),
+    storage.list(MANAGED_STORAGE_PREFIX),
     prisma.evidence.findMany({ select: { storageKey: true } }),
     prisma.attachment.findMany({ select: { storageKey: true } }),
     getAppearanceSettings(),
@@ -523,7 +529,11 @@ export async function runScheduledJobs(
   if (appearance.logoKey) {
     referencedKeys.add(appearance.logoKey);
   }
-  const orphanKeys = findOrphanFileKeys({ storedFiles, referencedKeys, now });
+  const orphanKeys = findOrphanFileKeys({
+    storedFiles: storedFiles.filter((file) => isManagedStorageKey(file.key)),
+    referencedKeys,
+    now,
+  });
   const deletedFileKeys: string[] = [];
   for (const key of orphanKeys) {
     try {

@@ -18,6 +18,7 @@ vi.mock("next-intl/server", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
+import { MANAGED_STORAGE_PREFIX } from "@/lib/storage/keys";
 import { saveTrustSubprocessorAction } from "@/lib/actions/trust-center";
 
 const minimalPng = Buffer.from([
@@ -101,7 +102,11 @@ describe("subprocessor logo (integration)", () => {
     const subprocessor = await prisma.trustCenterSubprocessor.findFirstOrThrow({
       where: { name: `${PREFIX} Upload` },
     });
-    expect(subprocessor.logoKey).toMatch(/^trust-subprocessor-/);
+    expect(
+      subprocessor.logoKey.startsWith(
+        `${MANAGED_STORAGE_PREFIX}trust-subprocessor-`,
+      ),
+    ).toBe(true);
     await expect(storage.read(subprocessor.logoKey)).resolves.toBeTruthy();
   });
 
@@ -119,7 +124,11 @@ describe("subprocessor logo (integration)", () => {
     const subprocessor = await prisma.trustCenterSubprocessor.findFirstOrThrow({
       where: { name: `${PREFIX} URL` },
     });
-    expect(subprocessor.logoKey).toMatch(/^trust-subprocessor-/);
+    expect(
+      subprocessor.logoKey.startsWith(
+        `${MANAGED_STORAGE_PREFIX}trust-subprocessor-`,
+      ),
+    ).toBe(true);
     await expect(storage.read(subprocessor.logoKey)).resolves.toBeTruthy();
   });
 

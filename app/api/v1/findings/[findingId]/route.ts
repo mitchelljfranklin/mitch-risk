@@ -1,9 +1,12 @@
 import { type FindingStatus } from "../../../../../prisma/generated/prisma/client";
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
+import { logApiAudit } from "@/lib/api-audit";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { findingStatusUpdateSchema } from "@/lib/schemas/findings";
 import { getFinding, updateFindingStatus } from "@/lib/db/findings";
+import { dispatchWebhook } from "@/lib/webhooks";
 
 export async function PATCH(
   request: Request,
@@ -50,6 +53,27 @@ export async function PATCH(
       status: status as FindingStatus,
       resolutionNote,
       resolvedById,
+    });
+
+    await logApiAudit(
+      auth,
+      AUDIT_ACTIONS.UPDATE_FINDING,
+      "Finding",
+      findingId,
+      { status },
+    );
+
+    void dispatchWebhook("FINDING_RESOLVED", {
+      findingId,
+      severity: updated.severity,
+      status,
+      resolutionNote,
+      assessmentId: updated.assessmentId,
+    }).catch((error: unknown) => {
+      console.error(
+        "Failed to dispatch finding-resolved webhook:",
+        error instanceof Error ? error.message : String(error),
+      );
     });
 
     return Response.json({

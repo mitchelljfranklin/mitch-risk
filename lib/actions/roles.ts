@@ -15,6 +15,11 @@ import {
   updateRole,
 } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import {
+  auditChangesMeta,
+  auditChangeValues,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { roleSchema } from "@/lib/schemas/role";
 
@@ -125,7 +130,30 @@ export async function updateRoleAction(
 
   try {
     await updateRole(roleId, parsed.data);
-    await logAudit(actor.id, AUDIT_ACTIONS.UPDATE_ROLE, "Role", roleId);
+    const beforeValues = existing as unknown as Record<string, unknown>;
+    const afterValues = parsed.data as unknown as Record<string, unknown>;
+    const changes = changedAuditFields(beforeValues, afterValues, [
+      "name",
+      "description",
+      "permissions",
+    ]);
+    const addedPermissions = parsed.data.permissions.filter(
+      (permission) => !existing.permissions.includes(permission),
+    );
+    const removedPermissions = existing.permissions.filter(
+      (permission) => !parsed.data.permissions.includes(permission),
+    );
+    const meta = auditChangesMeta(
+      changes,
+      auditChangeValues(beforeValues, afterValues, changes),
+    );
+    if (meta) {
+      await logAudit(actor.id, AUDIT_ACTIONS.UPDATE_ROLE, "Role", roleId, {
+        ...meta,
+        ...(addedPermissions.length > 0 ? { addedPermissions } : {}),
+        ...(removedPermissions.length > 0 ? { removedPermissions } : {}),
+      });
+    }
   } catch (error: unknown) {
     const messageKey = roleErrorKey(error);
     return {
@@ -224,7 +252,14 @@ export async function deleteRoleAction(formData: FormData): Promise<void> {
 
   try {
     await deleteRole(roleId);
-    await logAudit(actor.id, AUDIT_ACTIONS.DELETE_ROLE, "Role", roleId);
+    await logAudit(
+      actor.id,
+      AUDIT_ACTIONS.DELETE_ROLE,
+      "Role",
+      roleId,
+      undefined,
+      role.name,
+    );
     revalidatePath("/admin/roles");
   } catch (error: unknown) {
     console.error(

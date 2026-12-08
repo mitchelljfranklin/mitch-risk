@@ -58,6 +58,7 @@ All errors use a consistent JSON envelope:
 | `401` | Missing or invalid authentication |
 | `403` | Authenticated but not authorized for this endpoint |
 | `404` | Resource not found |
+| `429` | Rate limit exceeded; retry after the `Retry-After` header (seconds) |
 | `500` | Internal server error (generic message, no details leaked) |
 
 Unexpected errors always return a generic 500 — no stack traces or internal state are exposed.

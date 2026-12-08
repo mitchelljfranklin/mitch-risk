@@ -71,10 +71,12 @@ function buildStorage(containerClient: ContainerClient): FileStorage {
       await blockClient.deleteIfExists();
     },
 
-    async list() {
+    async list(prefix) {
       const files: StoredFile[] = [];
 
-      for await (const blob of containerClient.listBlobsFlat()) {
+      for await (const blob of containerClient.listBlobsFlat(
+        prefix ? { prefix } : undefined,
+      )) {
         files.push({
           key: blob.name,
           modifiedAt: blob.properties?.lastModified ?? new Date(0),

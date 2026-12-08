@@ -28,7 +28,7 @@ export default async function NewVendorPage() {
   const translations = await getTranslations("Vendors");
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <Breadcrumbs
         segments={[
           { label: translations("title"), href: "/vendors" },

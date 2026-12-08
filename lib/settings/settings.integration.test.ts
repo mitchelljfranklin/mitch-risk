@@ -236,13 +236,14 @@ describe("appearance settings persistence (integration)", () => {
       ragRedHex: "",
       ragUnscoredHex: "",
       borderRadius: 10,
-      pageWidth: "constrained",
+      pageWidth: "wide",
     });
 
     const appearance = await getAppearanceSettings();
     expect(appearance.primaryHex).toBe("#3b82f6");
     expect(appearance.secondaryHex).toBe("#f59e0b");
     expect(appearance.logoKey).toBe("test-logo-key");
+    expect(appearance.pageWidth).toBe("wide");
   });
 
   it("returns empty defaults when appearance is not configured", async () => {

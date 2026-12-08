@@ -17,25 +17,61 @@ export {
 } from "./audit-types";
 
 export function logAudit(
-  userId: string,
+  userId: string | null,
   action: string,
   entityType?: string,
   entityId?: string,
   meta?: Prisma.InputJsonValue,
-) {
-  return prisma.auditLog.create({
-    data: { userId, action, entityType, entityId, meta },
-  });
+  entityName?: string,
+): Promise<{ id: string }> {
+  return resolveAuditEntityName(entityType, entityId, entityName).then(
+    (snapshotName) =>
+      prisma.auditLog.create({
+        data: {
+          userId,
+          action,
+          entityType,
+          entityId,
+          entityName: snapshotName,
+          meta,
+        },
+        select: { id: true },
+      }),
+  );
+}
+
+async function resolveAuditEntityName(
+  entityType?: string,
+  entityId?: string,
+  explicitName?: string,
+): Promise<string | null> {
+  if (explicitName) {
+    return explicitName;
+  }
+  if (!entityType || !entityId) {
+    return null;
+  }
+  try {
+    const names = await resolveEntityNames([{ entityType, entityId }]);
+    return names.get(entityType)?.get(entityId) ?? null;
+  } catch (error: unknown) {
+    console.error(
+      "[audit] entity name snapshot failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return null;
+  }
 }
 
 export function logAuditSafe(
-  userId: string,
+  userId: string | null,
   action: string,
   entityType?: string,
   entityId?: string,
   meta?: Prisma.InputJsonValue,
+  entityName?: string,
 ): void {
-  logAudit(userId, action, entityType, entityId, meta).catch(
+  logAudit(userId, action, entityType, entityId, meta, entityName).catch(
     (error: unknown) => {
       console.error(
         `Audit log failed (${action}):`,
@@ -101,11 +137,13 @@ export async function listAuditLogs(
     const resolvedName =
       entityNames.get(row.entityType ?? "")?.get(row.entityId ?? "") ?? null;
     const entityType = row.entityType ?? null;
-    const entityName =
-      resolvedName ??
-      (entityType && !RESOLVED_ENTITY_TYPES.has(entityType)
+    const meta = (row.meta as Prisma.JsonValue) ?? null;
+    const fallbackName =
+      entityType && !RESOLVED_ENTITY_TYPES.has(entityType)
         ? humaniseEntityType(entityType)
-        : null);
+        : null;
+    const entityName =
+      row.entityName ?? resolvedName ?? metaEntityName(meta) ?? fallbackName;
 
     return {
       id: row.id,
@@ -113,7 +151,8 @@ export async function listAuditLogs(
       entityType,
       entityId: row.entityId,
       entityName,
-      meta: (row.meta as Prisma.JsonValue) ?? null,
+      entityExists: resolvedName !== null,
+      meta,
       createdAt: row.createdAt,
       user: row.user ?? { id: "", name: "Deleted user" },
     };
@@ -151,6 +190,28 @@ function humaniseEntityType(type: string): string {
   return type
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+}
+
+function metaEntityName(meta: Prisma.JsonValue | null): string | null {
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
+    return null;
+  }
+  const record = meta as Record<string, unknown>;
+  for (const key of [
+    "name",
+    "title",
+    "email",
+    "url",
+    "fileName",
+    "controlTitle",
+    "subject",
+  ]) {
+    const value = record[key];
+    if (typeof value === "string" && value.trim().length > 0) {
+      return value;
+    }
+  }
+  return null;
 }
 
 // Settings saves log the tab key ("trustcenter", "scheduling", …) as the
@@ -349,6 +410,7 @@ async function resolveEntityNames(
 export const AUDIT_ACTIONS = {
   LOGIN: "LOGIN",
   CREATE_ASSESSMENT: "CREATE_ASSESSMENT",
+  UPDATE_ASSESSMENT: "UPDATE_ASSESSMENT",
   DELETE_ASSESSMENT: "DELETE_ASSESSMENT",
   SEND_ASSESSMENT: "SEND_ASSESSMENT",
   REVOKE_ASSESSMENT: "REVOKE_ASSESSMENT",
@@ -404,6 +466,8 @@ export const AUDIT_ACTIONS = {
   ENABLE_WEBHOOK: "ENABLE_WEBHOOK",
   DISABLE_WEBHOOK: "DISABLE_WEBHOOK",
   UPDATE_TRUST_CENTER: "UPDATE_TRUST_CENTER",
+  DELETE_TRUST_CENTER: "DELETE_TRUST_CENTER",
+  MOVE_TRUST_CENTER: "MOVE_TRUST_CENTER",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
