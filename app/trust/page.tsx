@@ -74,7 +74,10 @@ export default async function TrustCenterPublicPage() {
               className="h-16 w-auto"
             />
           ) : (
-            <ShieldCheck className="text-muted-foreground size-10" />
+            <ShieldCheck
+              aria-hidden="true"
+              className="text-muted-foreground size-10"
+            />
           )}
           <h1 className="text-2xl font-semibold tracking-tight">
             {translations("title", { orgName: organization.name })}
@@ -112,7 +115,10 @@ export default async function TrustCenterPublicPage() {
                         className="size-12 shrink-0 object-contain"
                       />
                     ) : (
-                      <ShieldCheck className="text-muted-foreground size-8 shrink-0" />
+                      <ShieldCheck
+                        aria-hidden="true"
+                        className="text-muted-foreground size-8 shrink-0"
+                      />
                     )}
                     <div className="flex min-w-0 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">

@@ -239,7 +239,10 @@ export default async function PortalPage({ params }: PortalPageProps) {
             </p>
           </header>
           <div className="border-success/30 bg-success/10 flex items-start gap-3 rounded-xl border px-4 py-3">
-            <CircleCheck className="text-success mt-0.5 size-4 shrink-0" />
+            <CircleCheck
+              aria-hidden="true"
+              className="text-success mt-0.5 size-4 shrink-0"
+            />
             <div>
               <p className="text-success text-sm font-medium">
                 {translations("submittedBanner")}
