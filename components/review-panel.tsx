@@ -16,13 +16,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addCommentAction, reviewAction } from "@/lib/actions/collaboration";
+import { cn } from "@/lib/utils";
 
-const REVIEW_DECISION_VARIANT: Record<
-  string,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  APPROVED: "default",
-  CLARIFICATION_REQUESTED: "destructive",
+const REVIEW_DECISION_STYLES: Record<string, string> = {
+  APPROVED: "bg-success/10 text-success",
+  CLARIFICATION_REQUESTED: "bg-warning/10 text-warning",
 };
 
 type ReviewData = {
@@ -164,8 +162,11 @@ export function ReviewPanel({
       <div className="flex items-center gap-2">
         {hasReview ? (
           <Badge
-            variant={REVIEW_DECISION_VARIANT[review.decision] ?? "secondary"}
-            className="text-xs"
+            variant="secondary"
+            className={cn(
+              "text-xs",
+              REVIEW_DECISION_STYLES[review.decision] ?? "",
+            )}
           >
             {decisionLabel(review.decision)}
           </Badge>
