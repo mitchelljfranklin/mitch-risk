@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { Plus } from "lucide-react";
+import { Plus, Save } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -94,6 +94,7 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
         </p>
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={savePending} size="sm">
+            <Save aria-hidden="true" className="size-4" />
             {savePending ? translations("saving") : translations("save")}
           </Button>
           <Button asChild variant="outline" size="sm">

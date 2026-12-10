@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import MDEditor, { commands } from "@uiw/react-md-editor";
+import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -122,6 +123,7 @@ function TemplateEditorSheet({
 
         <SheetFooter className="px-0">
           <Button type="submit" disabled={isSaving}>
+            <Save aria-hidden="true" className="size-4" />
             {isSaving
               ? translations("savingChanges")
               : translations("saveChanges")}

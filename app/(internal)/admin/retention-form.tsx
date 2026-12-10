@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +52,7 @@ export function RetentionForm({
         />
       </div>
       <Button type="submit" disabled={isPending} size="sm">
+        <Save aria-hidden="true" className="size-4" />
         {isPending ? translations("saving") : translations("save")}
       </Button>
     </form>
