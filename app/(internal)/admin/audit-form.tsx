@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { Download, SlidersHorizontal } from "lucide-react";
-import type { ReactNode } from "react";
+import { type FormEvent, type ReactNode, useState, useTransition } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import {
   auditFieldTranslationKeys,
 } from "@/lib/audit-changes";
 import { csvEscape } from "@/lib/utils";
+import { fetchAuditLogsAction } from "./actions";
 import type { Prisma } from "../../../prisma/generated/prisma/client";
 
 function entityLink(entityType: string, entityId: string): string | null {
@@ -331,22 +332,88 @@ const ACTION_VARIANT: Record<
 export function AuditForm({ result, actions, users }: AuditFormProps) {
   const translations = useTranslations("Admin.audit");
   const dateFormatter = useFormatter();
-  const { entries, totalCount, page, pageSize } = result;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const searchParams = useSearchParams();
+  const [current, setCurrent] = useState(result);
+  const [filters, setFilters] = useState({
+    action: searchParams.get("action") ?? "",
+    userId: searchParams.get("userId") ?? "",
+    fromDate: searchParams.get("fromDate") ?? "",
+    toDate: searchParams.get("toDate") ?? "",
+    pageSize: result.pageSize,
+  });
+  const [isLoading, startTransition] = useTransition();
+  const { entries, totalCount, page, pageSize } = current;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const actionLabel = (action: string) =>
     translations.has(`actions.${action}`)
       ? translations(`actions.${action}`)
       : (AUDIT_ACTION_LABELS[action] ?? action);
   const hasFilters =
-    Boolean(searchParams.get("action")) ||
-    Boolean(searchParams.get("userId")) ||
-    Boolean(searchParams.get("fromDate")) ||
-    Boolean(searchParams.get("toDate"));
+    Boolean(filters.action) ||
+    Boolean(filters.userId) ||
+    Boolean(filters.fromDate) ||
+    Boolean(filters.toDate);
+
+  function replaceUrl(nextFilters: typeof filters, nextPage: number) {
+    const params = new URLSearchParams(window.location.search);
+    for (const key of ["action", "userId", "fromDate", "toDate"]) {
+      const value = nextFilters[key as keyof typeof nextFilters];
+      if (value) params.set(key, String(value));
+      else params.delete(key);
+    }
+    if (nextPage > 1) params.set("auditPage", String(nextPage));
+    else params.delete("auditPage");
+    if (nextFilters.pageSize !== result.pageSize) {
+      params.set("auditPageSize", String(nextFilters.pageSize));
+    } else {
+      params.delete("auditPageSize");
+    }
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    );
+  }
+
+  function load(nextFilters: typeof filters, nextPage: number) {
+    startTransition(async () => {
+      const next = await fetchAuditLogsAction({
+        action: nextFilters.action || undefined,
+        userId: nextFilters.userId || undefined,
+        fromDate: nextFilters.fromDate || undefined,
+        toDate: nextFilters.toDate || undefined,
+        page: nextPage,
+        pageSize: nextFilters.pageSize,
+      });
+      setCurrent(next);
+      setFilters(nextFilters);
+      replaceUrl(nextFilters, nextPage);
+    });
+  }
+
+  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const pageSizeValue = Number(data.get("auditPageSize"));
+    load(
+      {
+        action: String(data.get("action") ?? ""),
+        userId: String(data.get("userId") ?? ""),
+        fromDate: String(data.get("fromDate") ?? ""),
+        toDate: String(data.get("toDate") ?? ""),
+        pageSize:
+          Number.isFinite(pageSizeValue) && pageSizeValue > 0
+            ? pageSizeValue
+            : result.pageSize,
+      },
+      1,
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
-      <FilterBar>
+      <FilterBar onSubmit={handleFilterSubmit}>
         <input type="hidden" name="tab" value="audit" />
         <FilterField label={translations("action")} htmlFor="action">
           <AutoSubmitSelect
@@ -482,7 +549,10 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         <EmptyState compact icon="audit" title={translations("empty")} />
       ) : (
         <>
-          <div className="border-border/60 overflow-x-auto rounded-xl border">
+          <div
+            aria-busy={isLoading}
+            className={`border-border/60 overflow-x-auto rounded-xl border ${isLoading ? "pointer-events-none opacity-60" : ""}`}
+          >
             <Table>
               <TableHeader>
                 <TableRow>
@@ -561,6 +631,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
               totalPages,
               totalCount,
             })}
+            onPageChange={(nextPage) => load(filters, nextPage)}
           />
         </>
       )}

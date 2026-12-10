@@ -7,7 +7,8 @@ import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import { resolveApiKeyPermissions } from "@/lib/api-key-policy";
 import { getRole } from "@/lib/db/roles";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAudit, AUDIT_ACTIONS, listAuditLogs } from "@/lib/db/audit";
+import { listEmailLogs } from "@/lib/db/notifications";
 import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
@@ -1482,4 +1483,29 @@ export async function toggleWebhookAction(formData: FormData) {
   }
 
   revalidatePath("/admin/webhooks");
+}
+
+export async function fetchAuditLogsAction(filters: {
+  action?: string;
+  userId?: string;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  await requirePermission(PERMISSIONS.AUDIT_VIEW);
+  return listAuditLogs(filters);
+}
+
+export async function fetchEmailLogsAction(filters: {
+  status?: string;
+  type?: string;
+  recipient?: string;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  return listEmailLogs(filters);
 }

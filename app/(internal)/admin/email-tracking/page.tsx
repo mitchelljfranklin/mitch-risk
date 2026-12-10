@@ -63,6 +63,18 @@ export default async function AdminEmailTrackingPage({
       />
 
       <SettingsSection
+        icon={Mail}
+        title={translations("cardTitle")}
+        description={translations("cardDescription")}
+      >
+        <EmailTrackingForm
+          result={emailLogs}
+          statuses={emailLogStatuses}
+          types={emailLogTypes}
+        />
+      </SettingsSection>
+
+      <SettingsSection
         icon={Inbox}
         title={translations("retentionTitle")}
         description={translations("retentionDescription")}
@@ -73,18 +85,6 @@ export default async function AdminEmailTrackingPage({
           label={translations("retentionLabel")}
           help={translations("retentionHelp")}
           value={emailLogRetention}
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        icon={Mail}
-        title={translations("cardTitle")}
-        description={translations("cardDescription")}
-      >
-        <EmailTrackingForm
-          result={emailLogs}
-          statuses={emailLogStatuses}
-          types={emailLogTypes}
         />
       </SettingsSection>
     </div>

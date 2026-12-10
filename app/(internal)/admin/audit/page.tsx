@@ -61,6 +61,14 @@ export default async function AdminAuditPage({
         description={translations("subtitle")}
       />
 
+      <SettingsSection
+        icon={ScrollText}
+        title={translations("cardTitle")}
+        description={translations("cardDescription")}
+      >
+        <AuditForm result={auditLogs} actions={actions} users={users} />
+      </SettingsSection>
+
       {canManageRetention ? (
         <SettingsSection
           icon={ScrollText}
@@ -76,14 +84,6 @@ export default async function AdminAuditPage({
           />
         </SettingsSection>
       ) : null}
-
-      <SettingsSection
-        icon={ScrollText}
-        title={translations("cardTitle")}
-        description={translations("cardDescription")}
-      >
-        <AuditForm result={auditLogs} actions={actions} users={users} />
-      </SettingsSection>
     </div>
   );
 }

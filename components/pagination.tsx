@@ -15,6 +15,7 @@ type PaginationProps = {
   itemLabel?: string;
   showRange?: boolean;
   summary?: ReactNode;
+  onPageChange?: (page: number) => void;
 };
 
 export function Pagination({
@@ -25,6 +26,7 @@ export function Pagination({
   itemLabel = "items",
   showRange = false,
   summary,
+  onPageChange,
 }: PaginationProps) {
   const translations = useTranslations("Common.pagination");
   const pathname = usePathname();
@@ -62,22 +64,44 @@ export function Pagination({
       </p>
       <div className="flex items-center gap-2">
         {page > 1 ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={hrefForPage(page - 1)} rel="prev">
+          onPageChange ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onPageChange(page - 1)}
+            >
               {translations("previous")}
-            </Link>
-          </Button>
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="sm">
+              <Link href={hrefForPage(page - 1)} rel="prev">
+                {translations("previous")}
+              </Link>
+            </Button>
+          )
         ) : (
           <Button variant="outline" size="sm" disabled>
             {translations("previous")}
           </Button>
         )}
         {page < totalPages ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={hrefForPage(page + 1)} rel="next">
+          onPageChange ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onPageChange(page + 1)}
+            >
               {translations("next")}
-            </Link>
-          </Button>
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="sm">
+              <Link href={hrefForPage(page + 1)} rel="next">
+                {translations("next")}
+              </Link>
+            </Button>
+          )
         ) : (
           <Button variant="outline" size="sm" disabled>
             {translations("next")}

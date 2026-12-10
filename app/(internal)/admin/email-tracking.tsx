@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { type FormEvent, useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -25,7 +25,7 @@ import {
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { retryEmailSendAction } from "./actions";
+import { retryEmailSendAction, fetchEmailLogsAction } from "./actions";
 
 type EmailTrackingFormProps = {
   result: EmailLogResult;
@@ -49,15 +49,84 @@ export function EmailTrackingForm({
   types,
 }: EmailTrackingFormProps) {
   const translations = useTranslations("Admin.emailTracking");
-  const { entries, totalCount, page, pageSize } = result;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const searchParams = useSearchParams();
+  const [current, setCurrent] = useState(result);
+  const [filters, setFilters] = useState({
+    status: searchParams.get("status") ?? "",
+    type: searchParams.get("type") ?? "",
+    recipient: searchParams.get("recipient") ?? "",
+    fromDate: searchParams.get("fromDate") ?? "",
+    toDate: searchParams.get("toDate") ?? "",
+    pageSize: result.pageSize,
+  });
+  const [isLoading, startTransition] = useTransition();
+  const { entries, totalCount, page, pageSize } = current;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const hasFilters =
-    Boolean(searchParams.get("status")) ||
-    Boolean(searchParams.get("type")) ||
-    Boolean(searchParams.get("recipient")) ||
-    Boolean(searchParams.get("fromDate")) ||
-    Boolean(searchParams.get("toDate"));
+    Boolean(filters.status) ||
+    Boolean(filters.type) ||
+    Boolean(filters.recipient) ||
+    Boolean(filters.fromDate) ||
+    Boolean(filters.toDate);
+
+  function replaceUrl(nextFilters: typeof filters, nextPage: number) {
+    const params = new URLSearchParams(window.location.search);
+    for (const key of ["status", "type", "recipient", "fromDate", "toDate"]) {
+      const value = nextFilters[key as keyof typeof nextFilters];
+      if (value) params.set(key, String(value));
+      else params.delete(key);
+    }
+    if (nextPage > 1) params.set("emailLogPage", String(nextPage));
+    else params.delete("emailLogPage");
+    if (nextFilters.pageSize !== result.pageSize) {
+      params.set("emailLogPageSize", String(nextFilters.pageSize));
+    } else {
+      params.delete("emailLogPageSize");
+    }
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    );
+  }
+
+  function load(nextFilters: typeof filters, nextPage: number) {
+    startTransition(async () => {
+      const next = await fetchEmailLogsAction({
+        status: nextFilters.status || undefined,
+        type: nextFilters.type || undefined,
+        recipient: nextFilters.recipient || undefined,
+        fromDate: nextFilters.fromDate || undefined,
+        toDate: nextFilters.toDate || undefined,
+        page: nextPage,
+        pageSize: nextFilters.pageSize,
+      });
+      setCurrent(next);
+      setFilters(nextFilters);
+      replaceUrl(nextFilters, nextPage);
+    });
+  }
+
+  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const pageSizeValue = Number(data.get("emailLogPageSize"));
+    load(
+      {
+        status: String(data.get("status") ?? ""),
+        type: String(data.get("type") ?? ""),
+        recipient: String(data.get("recipient") ?? ""),
+        fromDate: String(data.get("fromDate") ?? ""),
+        toDate: String(data.get("toDate") ?? ""),
+        pageSize:
+          Number.isFinite(pageSizeValue) && pageSizeValue > 0
+            ? pageSizeValue
+            : result.pageSize,
+      },
+      1,
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -67,7 +136,7 @@ export function EmailTrackingForm({
         </p>
       </div>
 
-      <FilterBar>
+      <FilterBar onSubmit={handleFilterSubmit}>
         <input type="hidden" name="tab" value="email-tracking" />
         <FilterField label={translations("filters.status")} htmlFor="status">
           <AutoSubmitSelect
@@ -169,7 +238,10 @@ export function EmailTrackingForm({
         <EmptyState compact icon="email" title={translations("noLogs")} />
       ) : (
         <>
-          <div className="border-border/60 overflow-x-auto rounded-xl border">
+          <div
+            aria-busy={isLoading}
+            className={`border-border/60 overflow-x-auto rounded-xl border ${isLoading ? "pointer-events-none opacity-60" : ""}`}
+          >
             <Table>
               <TableHeader>
                 <TableRow>
@@ -201,6 +273,7 @@ export function EmailTrackingForm({
               totalPages,
               total: totalCount,
             })}
+            onPageChange={(nextPage) => load(filters, nextPage)}
           />
         </>
       )}
