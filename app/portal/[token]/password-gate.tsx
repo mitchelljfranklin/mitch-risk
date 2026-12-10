@@ -36,7 +36,7 @@ export function PasswordGate({ token }: PasswordGateProps) {
     <form action={formAction} className="flex flex-col items-center gap-4">
       <SectionCard className="w-full max-w-sm">
         <div className="flex flex-col items-center gap-4">
-          <h1 className="text-xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             {translations("title")}
           </h1>
           <p className="text-muted-foreground text-center text-sm">

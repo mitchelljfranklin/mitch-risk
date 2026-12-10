@@ -191,7 +191,6 @@ export default async function DashboardPage() {
               value={dashboardData.vendorCount}
               trend={vendorTrend}
               icon={<Building2 className="size-4" />}
-              tone="accent"
             />
             <ScoreStatCard
               label={translations("stats.averageScore")}
@@ -199,7 +198,6 @@ export default async function DashboardPage() {
               trend={scoreTrend}
               sparklineData={portfolioScoreTrend}
               icon={<Gauge className="size-4" />}
-              tone="success"
             />
             <StatCard
               label={translations("stats.openFindings")}

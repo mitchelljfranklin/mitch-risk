@@ -291,6 +291,7 @@ export default async function TemplateBuilderPage({
         <SectionCard
           key={section.id}
           id={`section-${section.id}`}
+          className="scroll-mt-20"
           header={
             <div className="flex items-center justify-between gap-3">
               {canEditDraft ? (

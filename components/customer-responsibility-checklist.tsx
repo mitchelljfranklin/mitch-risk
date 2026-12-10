@@ -10,6 +10,10 @@ import { Label } from "@/components/ui/label";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import {
+  CUSTOMER_RESPONSIBILITY_STATUS_STYLES,
+  type CustomerResponsibilityStatus,
+} from "@/lib/schemas/certification";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -31,13 +35,6 @@ const STATUS_OPTIONS = [
   "COMPLETED",
   "NOT_APPLICABLE",
 ] as const;
-
-const STATUS_STYLES: Record<string, string> = {
-  PENDING: "bg-warning/10 text-warning",
-  IN_PROGRESS: "bg-primary/10 text-primary",
-  COMPLETED: "bg-success/10 text-success",
-  NOT_APPLICABLE: "bg-muted text-muted-foreground",
-};
 
 type ActionView = {
   id: string;
@@ -112,8 +109,8 @@ function ChecklistCard({
       flush
       header={
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <div className="flex min-w-0 items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <h2 className="text-base font-semibold">
                 {translations("title")}
                 {group.certificationName ? (
@@ -218,7 +215,7 @@ function ActionRow({
 
   return (
     <div className="px-3 py-2.5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <div className="flex items-center gap-1.5">
             <span className="text-muted-foreground font-mono text-xs">
@@ -233,7 +230,9 @@ function ActionRow({
         <div className="flex shrink-0 items-center gap-2">
           <Badge
             className={cn(
-              STATUS_STYLES[action.status] ?? STATUS_STYLES.PENDING,
+              CUSTOMER_RESPONSIBILITY_STATUS_STYLES[
+                action.status as CustomerResponsibilityStatus
+              ] ?? "bg-muted text-muted-foreground",
             )}
           >
             {translations.has(`statuses.${action.status}`)

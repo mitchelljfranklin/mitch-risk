@@ -19,11 +19,11 @@ import {
 } from "@/components/ui/chart";
 import { SectionCard } from "@/components/section-card";
 
-const GREEN_FILL = "var(--rag-green, #16a34a)";
-const AMBER_FILL = "var(--rag-amber, #d97706)";
-const BLUE_FILL = "var(--rag-blue, #2563eb)";
-const RED_FILL = "var(--rag-red, #dc2626)";
-const UNSCORED_FILL = "var(--rag-unscored, #9ca3af)";
+const GREEN_FILL = "var(--rag-green)";
+const AMBER_FILL = "var(--rag-amber)";
+const BLUE_FILL = "var(--rag-blue)";
+const RED_FILL = "var(--rag-red)";
+const UNSCORED_FILL = "var(--rag-unscored)";
 
 const STATUS_ROWS = [
   { key: "DRAFT", color: "var(--muted-foreground)" },
