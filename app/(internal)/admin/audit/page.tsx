@@ -6,7 +6,6 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAuditRetention } from "@/lib/settings";
 import { listAuditLogs, listAuditActions } from "@/lib/db/audit";
-import { buildFilterQueryString } from "@/lib/nav";
 import { listStaffAccounts } from "@/lib/db/users";
 import { AuditForm } from "../audit-form";
 import { RetentionForm } from "../retention-form";
@@ -49,13 +48,6 @@ export default async function AdminAuditPage({
     name: account.name,
   }));
 
-  const auditFilterQuery = buildFilterQueryString({
-    action: sp.action,
-    userId: sp.userId,
-    fromDate: sp.fromDate,
-    toDate: sp.toDate,
-  });
-
   const canManageRetention = hasPermission(
     user.permissions,
     PERMISSIONS.SETTINGS_MANAGE,
@@ -90,12 +82,7 @@ export default async function AdminAuditPage({
         title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
-        <AuditForm
-          result={auditLogs}
-          actions={actions}
-          users={users}
-          filterQuery={auditFilterQuery}
-        />
+        <AuditForm result={auditLogs} actions={actions} users={users} />
       </SettingsSection>
     </div>
   );

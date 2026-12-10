@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
@@ -39,6 +40,7 @@ export default async function ComparePage({
   searchParams,
 }: ComparePageProps) {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const translations = await getTranslations("CompareAssessments");
   const shellTranslations = await getTranslations("Shell.workspace");
   const questionTypeTranslations = await getTranslations(
@@ -63,6 +65,12 @@ export default async function ComparePage({
         />
         <PageHeader
           icon={Scale}
+          title={translations("title")}
+          description={translations("instructions")}
+        />
+        <EmptyState
+          compact
+          icon="assessments"
           title={translations("title")}
           description={translations("instructions")}
         />
@@ -122,13 +130,13 @@ export default async function ComparePage({
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-muted/50 border-b">
-                <th scope="col" className="p-3 text-left font-medium">
+                <th scope="col" className="p-3 text-start font-medium">
                   {translations("question")}
                 </th>
-                <th scope="col" className="p-3 text-left font-medium">
+                <th scope="col" className="p-3 text-start font-medium">
                   {left.title}
                 </th>
-                <th scope="col" className="p-3 text-left font-medium">
+                <th scope="col" className="p-3 text-start font-medium">
                   {right.title}
                 </th>
               </tr>
@@ -181,7 +189,7 @@ export default async function ComparePage({
                           lCompliant === false
                             ? "text-destructive"
                             : lCompliant === true
-                              ? "text-[var(--rag-green)]"
+                              ? "text-[var(--rag-green-text)]"
                               : "text-muted-foreground"
                         }
                       >
@@ -190,14 +198,14 @@ export default async function ComparePage({
                           : formatResponseValue(lr?.value)}
                       </span>
                       {diff.complianceDegraded ? (
-                        <Badge
-                          variant="destructive"
-                          className="ml-1 text-[10px]"
-                        >
+                        <Badge variant="destructive" className="ms-1 text-xs">
                           ↓
                         </Badge>
                       ) : diff.complianceImproved ? (
-                        <Badge className="ml-1 bg-[var(--rag-green)] text-[10px] text-white">
+                        <Badge
+                          variant="secondary"
+                          className="ms-1 bg-[var(--rag-green)]/10 text-xs text-[var(--rag-green-text)]"
+                        >
                           ↑
                         </Badge>
                       ) : null}
@@ -209,7 +217,7 @@ export default async function ComparePage({
                             rCompliant === false
                               ? "text-destructive"
                               : rCompliant === true
-                                ? "text-[var(--rag-green)]"
+                                ? "text-[var(--rag-green-text)]"
                                 : "text-muted-foreground"
                           }
                         >
@@ -218,7 +226,7 @@ export default async function ComparePage({
                             : formatResponseValue(rr?.value)}
                         </span>
                         {diff.complianceChanged ? (
-                          <Badge variant="outline" className="ml-1 text-[10px]">
+                          <Badge variant="outline" className="ms-1 text-xs">
                             {translations("changed")}
                           </Badge>
                         ) : null}

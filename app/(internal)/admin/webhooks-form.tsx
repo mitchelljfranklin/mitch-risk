@@ -193,7 +193,7 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
                     variant="secondary"
                     className={
                       endpoint.enabled
-                        ? "bg-success/10 text-success text-xs"
+                        ? "bg-success/10 text-success-text text-xs"
                         : "text-xs"
                     }
                   >
@@ -235,11 +235,11 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
                 </div>
               </div>
               <div className="flex flex-wrap gap-1">
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {translations(`platforms.${endpoint.platform}`)}
                 </Badge>
                 {endpoint.events.map((event) => (
-                  <Badge key={event} variant="outline" className="text-[10px]">
+                  <Badge key={event} variant="outline" className="text-xs">
                     {translations(`eventLabels.${event}`)}
                   </Badge>
                 ))}

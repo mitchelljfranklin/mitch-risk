@@ -299,7 +299,7 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
                 role="option"
                 aria-selected={index === safeIndex}
                 onClick={() => navigate(item.href)}
-                className={`flex w-full items-center justify-between rounded-sm px-3 py-2 text-left text-sm ${index === safeIndex ? "bg-accent text-accent-foreground" : ""}`}
+                className={`flex w-full items-center justify-between rounded-sm px-3 py-2 text-start text-sm ${index === safeIndex ? "bg-accent text-accent-foreground" : ""}`}
               >
                 <div className="flex flex-col">
                   <span>{item.label}</span>

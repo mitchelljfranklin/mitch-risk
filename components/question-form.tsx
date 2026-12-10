@@ -188,6 +188,7 @@ export function QuestionForm({
         <MDEditor
           value={liveHelpText}
           onChange={(value) => setLiveHelpText(value ?? "")}
+          textareaProps={{ id: "helpText" }}
           preview="edit"
           height={200}
           visibleDragbar={false}

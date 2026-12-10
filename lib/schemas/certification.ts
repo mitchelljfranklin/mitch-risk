@@ -56,9 +56,9 @@ export const CERTIFICATION_STATUS_LABELS: Record<CertificationStatus, string> =
 
 export const CERTIFICATION_STATUS_STYLES: Record<CertificationStatus, string> =
   {
-    valid: "bg-success/10 text-success",
-    expiring: "bg-warning/10 text-warning",
-    expired: "bg-destructive/10 text-destructive",
+    valid: "bg-success/10 text-success-text",
+    expiring: "bg-warning/10 text-warning-text",
+    expired: "bg-destructive/10 text-destructive-text",
   };
 
 export type CustomerResponsibilityStatus =
@@ -78,8 +78,8 @@ export const CUSTOMER_RESPONSIBILITY_STATUS_STYLES: Record<
   CustomerResponsibilityStatus,
   string
 > = {
-  PENDING: "bg-warning/10 text-warning",
+  PENDING: "bg-warning/10 text-warning-text",
   IN_PROGRESS: "bg-primary/10 text-primary",
-  COMPLETED: "bg-success/10 text-success",
+  COMPLETED: "bg-success/10 text-success-text",
   NOT_APPLICABLE: "bg-muted text-muted-foreground",
 };

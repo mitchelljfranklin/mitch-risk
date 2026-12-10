@@ -48,10 +48,10 @@ configurable in Appearance.
 
 | Colour | Fixed value | Used for |
 |--------|-------------|----------|
-| **RAG red** | `#dc2626` | Critical risk, deficient scores, expired certifications |
-| **RAG amber** | `#d97706` | High risk, borderline scores, expiring certifications |
+| **RAG red** | `#dc2626` | Critical risk, deficient scores |
+| **RAG amber** | `#d97706` | High risk, borderline scores |
 | **RAG blue** | `#2563eb` | Medium risk |
-| **RAG green** | `#16a34a` | Low risk, compliant scores, completed reviews |
+| **RAG green** | `#16a34a` | Low risk, compliant scores |
 | **RAG unscored** | `#9ca3af` | Not yet assessed |
 
 The direction reverses by metric:
@@ -60,6 +60,8 @@ The direction reverses by metric:
   because higher risk is worse.
 - **Scores and compliance** use high green, medium orange, low red because a higher score is
   better. The score thresholds remain configurable under **Admin → Scoring**.
+- **Status and expiry** use the semantic success, warning, and destructive tokens, not the RAG
+  palette.
 - Blue is the Medium risk level; it is not a score band.
 
 > RAG colours are **only** for compliance and risk signals — they are not used for UI chrome like

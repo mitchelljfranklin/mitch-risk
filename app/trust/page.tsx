@@ -130,8 +130,8 @@ export default async function TrustCenterPublicPage() {
                             variant="secondary"
                             className={
                               badge.expired
-                                ? "bg-destructive/10 text-destructive"
-                                : "bg-warning/10 text-warning"
+                                ? "bg-destructive/10 text-destructive-text"
+                                : "bg-warning/10 text-warning-text"
                             }
                           >
                             {badgeStatus}
@@ -262,7 +262,7 @@ export default async function TrustCenterPublicPage() {
         {sections.map((section) => (
           <SectionCard key={section.id} title={section.title}>
             <div
-              className="[&_a]:text-primary text-sm [&_a]:underline [&_li]:ml-4 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc"
+              className="[&_a]:text-primary text-sm [&_a]:underline [&_li]:ms-4 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc"
               dangerouslySetInnerHTML={{
                 __html: renderMarkdown(section.body),
               }}

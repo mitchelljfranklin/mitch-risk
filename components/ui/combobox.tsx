@@ -49,7 +49,7 @@ export function Combobox({
 
   return (
     <>
-      <input type="hidden" name={name} value={selectedId} required={required} />
+      <input type="hidden" name={name} value={selectedId} />
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -57,6 +57,7 @@ export function Combobox({
             variant="outline"
             role="combobox"
             aria-expanded={open}
+            aria-required={required || undefined}
             className={cn(
               "w-full justify-between font-normal",
               !selectedId && "text-muted-foreground",
@@ -64,7 +65,7 @@ export function Combobox({
             )}
           >
             {selectedLabel || placeholder}
-            <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="ms-2 size-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
@@ -84,7 +85,7 @@ export function Combobox({
                   >
                     <Check
                       className={cn(
-                        "mr-2 size-4",
+                        "ms-2 size-4",
                         selectedId === option.id ? "opacity-100" : "opacity-0",
                       )}
                     />

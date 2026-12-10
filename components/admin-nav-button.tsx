@@ -36,7 +36,7 @@ export function AdminNavButton({
         <Settings className="size-4" />
         {updateAvailable ? (
           <span
-            className="bg-destructive absolute -top-1 -right-1 size-2 rounded-full"
+            className="bg-destructive absolute -end-1 -top-1 size-2 rounded-full"
             title={translations("updateAvailable")}
           />
         ) : null}

@@ -304,19 +304,16 @@ export default async function AssessmentDetailPage({
               </>
             ) : null}
             {isCompleted && canReview ? (
-              <>
-                <form action={reopenReviewAction}>
-                  <input
-                    type="hidden"
-                    name="assessmentId"
-                    value={assessment.id}
-                  />
-                  <Button type="submit" variant="outline" size="sm">
-                    {translations("actions.reopen")}
-                  </Button>
-                </form>
-                <SendBackDialog assessmentId={assessment.id} />
-              </>
+              <form action={reopenReviewAction}>
+                <input
+                  type="hidden"
+                  name="assessmentId"
+                  value={assessment.id}
+                />
+                <Button type="submit" variant="outline" size="sm">
+                  {translations("actions.reopen")}
+                </Button>
+              </form>
             ) : null}
             <Button asChild variant="outline" size="sm">
               <a href={`/api/assessments/${assessment.id}/export`} download>

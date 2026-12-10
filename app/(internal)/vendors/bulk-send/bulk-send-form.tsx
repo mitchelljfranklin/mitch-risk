@@ -337,7 +337,7 @@ export function BulkSendForm({
 
         {state?.message ? (
           <p
-            className={`text-sm ${state.ok ? "text-success" : "text-destructive"}`}
+            className={`text-sm ${state.ok ? "text-success-text" : "text-destructive"}`}
             role="alert"
           >
             {state.message}

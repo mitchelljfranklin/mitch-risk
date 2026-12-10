@@ -141,7 +141,7 @@ export default async function ControlDetailPage({
                   </Badge>
                   <TemplateStatusBadge status={template.status} />
                 </Link>
-                <ul className="text-muted-foreground ml-4 list-disc text-sm">
+                <ul className="text-muted-foreground ms-4 list-disc text-sm">
                   {template.questions.map((question) => (
                     <li key={question.id}>{question.text}</li>
                   ))}

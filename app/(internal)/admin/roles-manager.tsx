@@ -75,8 +75,8 @@ const MAX_VISIBLE_PERMISSION_GROUPS = 3;
 
 const AVATAR_TONES = [
   "bg-primary/10 text-primary",
-  "bg-success/10 text-success",
-  "bg-warning/10 text-warning",
+  "bg-success/10 text-success-text",
+  "bg-warning/10 text-warning-text",
   "bg-muted text-muted-foreground",
 ];
 
@@ -90,8 +90,10 @@ function roleInitials(name: string): string {
 
 function roleAvatarTone(name: string): string {
   if (name === SYSTEM_ROLE_NAMES.ADMIN) return "bg-primary/10 text-primary";
-  if (name === SYSTEM_ROLE_NAMES.REVIEWER) return "bg-success/10 text-success";
-  if (name === SYSTEM_ROLE_NAMES.VIEWER) return "bg-warning/10 text-warning";
+  if (name === SYSTEM_ROLE_NAMES.REVIEWER)
+    return "bg-success/10 text-success-text";
+  if (name === SYSTEM_ROLE_NAMES.VIEWER)
+    return "bg-warning/10 text-warning-text";
 
   let hash = 0;
   for (const character of name) {
@@ -217,7 +219,7 @@ function PermissionMatrix({
                 />
                 {translations(`groups.${group.resource}`)}
               </label>
-              <div className="grid gap-2 pl-6 sm:grid-cols-2">
+              <div className="grid gap-2 ps-6 sm:grid-cols-2">
                 {group.permissions.map((permission) => (
                   <label
                     key={permission.key}

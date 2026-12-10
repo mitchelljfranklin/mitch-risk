@@ -10,18 +10,18 @@ type StatTone =
 type StatTrend = "up" | "down" | "stable";
 
 const TREND_CONFIG: Record<StatTrend, { icon: string; color: string }> = {
-  up: { icon: "↑", color: "text-[var(--rag-green)]" },
-  down: { icon: "↓", color: "text-[var(--rag-red)]" },
+  up: { icon: "↑", color: "text-[var(--rag-green-text)]" },
+  down: { icon: "↓", color: "text-[var(--rag-red-text)]" },
   stable: { icon: "→", color: "text-muted-foreground" },
 };
 
 const TONE_CLASSES: Record<StatTone, string> = {
   neutral: "bg-muted text-muted-foreground",
   accent: "bg-primary/10 text-primary",
-  success: "bg-success/10 text-success",
-  warning: "bg-warning/10 text-warning",
-  danger: "bg-destructive/10 text-destructive",
-  info: "bg-info/10 text-info",
+  success: "bg-success/10 text-success-text",
+  warning: "bg-warning/10 text-warning-text",
+  danger: "bg-destructive/10 text-destructive-text",
+  info: "bg-info/10 text-info-text",
 };
 
 function useCountUp(end: number, durationMs = 800) {
@@ -144,10 +144,10 @@ export function ScoreStatCard({
   const colorClass =
     score !== null
       ? score >= 0.85
-        ? "text-[var(--rag-green)]"
+        ? "text-[var(--rag-green-text)]"
         : score >= 0.6
-          ? "text-[var(--rag-amber)]"
-          : "text-[var(--rag-red)]"
+          ? "text-[var(--rag-amber-text)]"
+          : "text-[var(--rag-red-text)]"
       : "text-muted-foreground";
   const trendConfig = trend ? TREND_CONFIG[trend] : null;
 

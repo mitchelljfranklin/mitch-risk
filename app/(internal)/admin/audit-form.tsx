@@ -15,6 +15,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
+import { FilterField } from "@/components/filter-field";
+import { Pagination } from "@/components/pagination";
 import {
   Table,
   TableBody,
@@ -293,7 +297,6 @@ type AuditFormProps = {
   result: AuditLogResult;
   actions: string[];
   users: { id: string; name: string }[];
-  filterQuery: string;
 };
 
 const ACTION_VARIANT: Record<
@@ -324,12 +327,7 @@ const ACTION_VARIANT: Record<
   UPDATE_SETTINGS: "outline",
 };
 
-export function AuditForm({
-  result,
-  actions,
-  users,
-  filterQuery,
-}: AuditFormProps) {
+export function AuditForm({ result, actions, users }: AuditFormProps) {
   const translations = useTranslations("Admin.audit");
   const dateFormatter = useFormatter();
   const { entries, totalCount, page, pageSize } = result;
@@ -344,17 +342,12 @@ export function AuditForm({
     Boolean(searchParams.get("userId")) ||
     Boolean(searchParams.get("fromDate")) ||
     Boolean(searchParams.get("toDate"));
-  const pageHref = (targetPage: number) =>
-    `/admin/audit?${filterQuery ? `${filterQuery}&` : ""}auditPage=${targetPage}&auditPageSize=${pageSize}`;
 
   return (
     <div className="flex flex-col gap-6">
-      <form className="flex flex-wrap items-end gap-2">
+      <FilterBar>
         <input type="hidden" name="tab" value="audit" />
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="action">
-            {translations("action")}
-          </label>
+        <FilterField label={translations("action")} htmlFor="action">
           <AutoSubmitSelect
             name="action"
             defaultValue={searchParams.get("action") ?? ""}
@@ -368,11 +361,8 @@ export function AuditForm({
               label: actionLabel(action),
             }))}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="userId">
-            {translations("user")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("user")} htmlFor="userId">
           <AutoSubmitSelect
             name="userId"
             defaultValue={searchParams.get("userId") ?? ""}
@@ -386,26 +376,26 @@ export function AuditForm({
               label: user.name,
             }))}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="fromDate">
-            {translations("from")}
-          </label>
-          <Input id="fromDate" name="fromDate" type="date" className="w-36" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="toDate">
-            {translations("to")}
-          </label>
-          <Input id="toDate" name="toDate" type="date" className="w-36" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label
-            className="text-muted-foreground text-xs"
-            htmlFor="auditPageSize"
-          >
-            {translations("rows")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("from")} htmlFor="fromDate">
+          <Input
+            id="fromDate"
+            name="fromDate"
+            type="date"
+            className="w-36"
+            defaultValue={searchParams.get("fromDate") ?? ""}
+          />
+        </FilterField>
+        <FilterField label={translations("to")} htmlFor="toDate">
+          <Input
+            id="toDate"
+            name="toDate"
+            type="date"
+            className="w-36"
+            defaultValue={searchParams.get("toDate") ?? ""}
+          />
+        </FilterField>
+        <FilterField label={translations("rows")} htmlFor="auditPageSize">
           <AutoSubmitSelect
             name="auditPageSize"
             defaultValue={String(pageSize)}
@@ -419,7 +409,7 @@ export function AuditForm({
               { value: "100", label: "100" },
             ]}
           />
-        </div>
+        </FilterField>
         <Button type="submit" size="sm">
           {translations("filter")}
         </Button>
@@ -430,7 +420,7 @@ export function AuditForm({
         ) : null}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
+            <Button type="button" variant="outline" size="sm">
               {translations("export")}
             </Button>
           </DropdownMenuTrigger>
@@ -483,13 +473,13 @@ export function AuditForm({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </form>
+      </FilterBar>
 
       {entries.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{translations("empty")}</p>
+        <EmptyState compact icon="audit" title={translations("empty")} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="border-border/60 overflow-x-auto rounded-xl border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -558,42 +548,17 @@ export function AuditForm({
               </TableBody>
             </Table>
           </div>
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-muted-foreground text-xs">
-              {translations("pageSummary", {
-                page,
-                totalPages,
-                totalCount,
-              })}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button asChild variant="outline" size="sm" disabled={page <= 1}>
-                <a
-                  href={pageHref(page - 1)}
-                  onClick={(event) => {
-                    if (page <= 1) event.preventDefault();
-                  }}
-                >
-                  {translations("previous")}
-                </a>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-              >
-                <a
-                  href={pageHref(page + 1)}
-                  onClick={(event) => {
-                    if (page >= totalPages) event.preventDefault();
-                  }}
-                >
-                  {translations("next")}
-                </a>
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            pageParam="auditPage"
+            summary={translations("pageSummary", {
+              page,
+              totalPages,
+              totalCount,
+            })}
+          />
         </>
       )}
     </div>

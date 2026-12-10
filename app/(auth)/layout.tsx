@@ -16,13 +16,13 @@ export default async function AuthLayout({
 
   return (
     <div className="relative grid min-h-svh place-items-center p-4">
-      <div className="absolute top-4 right-4 z-10">
+      <div className="absolute end-4 top-4 z-10">
         <LocaleSwitcher />
       </div>
       <div className="absolute inset-0 overflow-hidden">
         <div className="from-primary/5 via-background to-primary/10 absolute inset-0 bg-gradient-to-br" />
-        <div className="bg-primary/5 absolute top-0 right-0 h-96 w-96 translate-x-1/3 -translate-y-1/3 rounded-full blur-3xl" />
-        <div className="bg-primary/5 absolute bottom-0 left-0 h-64 w-64 -translate-x-1/3 translate-y-1/3 rounded-full blur-3xl" />
+        <div className="bg-primary/5 absolute end-0 top-0 h-96 w-96 translate-x-1/3 -translate-y-1/3 rounded-full blur-3xl" />
+        <div className="bg-primary/5 absolute start-0 bottom-0 h-64 w-64 -translate-x-1/3 translate-y-1/3 rounded-full blur-3xl" />
       </div>
       <div className="relative w-full max-w-sm" id="main-content">
         {appearance.logoKey ? (

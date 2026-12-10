@@ -69,7 +69,7 @@ export function EvidencePreview({
         type="button"
         variant="ghost"
         size="sm"
-        className="ml-1 h-auto px-1.5 py-0.5"
+        className="ms-1 h-auto px-1.5 py-0.5"
         aria-label={translations("preview", { fileName })}
         onClick={() => setOpen(true)}
       >

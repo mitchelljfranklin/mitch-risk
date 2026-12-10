@@ -39,6 +39,7 @@ export default async function CompareVendorsPage({
   searchParams,
 }: ComparePageProps) {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const translations = await getTranslations("CompareVendors");
   const shellTranslations = await getTranslations("Shell.workspace");
   const questionTypeTranslations = await getTranslations(
@@ -252,13 +253,13 @@ export default async function CompareVendorsPage({
           <table className="w-full text-sm">
             <thead className="bg-background sticky top-14">
               <tr className="bg-muted/50 border-b">
-                <th scope="col" className="p-3 text-left font-medium">
+                <th scope="col" className="p-3 text-start font-medium">
                   {translations("question")}
                 </th>
-                <th scope="col" className="p-3 text-left font-medium">
+                <th scope="col" className="p-3 text-start font-medium">
                   {vendorA.name}
                 </th>
-                <th scope="col" className="p-3 text-left font-medium">
+                <th scope="col" className="p-3 text-start font-medium">
                   {vendorB.name}
                 </th>
               </tr>
@@ -315,7 +316,7 @@ export default async function CompareVendorsPage({
                               aCompliant === false
                                 ? "text-destructive"
                                 : aCompliant === true
-                                  ? "text-[var(--rag-green)]"
+                                  ? "text-[var(--rag-green-text)]"
                                   : "text-muted-foreground"
                             }
                           >
@@ -324,12 +325,15 @@ export default async function CompareVendorsPage({
                           {diff.complianceDegraded ? (
                             <Badge
                               variant="destructive"
-                              className="ml-1 text-[10px]"
+                              className="ms-1 text-xs"
                             >
                               ↓
                             </Badge>
                           ) : diff.complianceImproved ? (
-                            <Badge className="ml-1 bg-[var(--rag-green)] text-[10px] text-white">
+                            <Badge
+                              variant="secondary"
+                              className="ms-1 bg-[var(--rag-green)]/10 text-xs text-[var(--rag-green-text)]"
+                            >
                               ↑
                             </Badge>
                           ) : null}
@@ -346,17 +350,14 @@ export default async function CompareVendorsPage({
                               bCompliant === false
                                 ? "text-destructive"
                                 : bCompliant === true
-                                  ? "text-[var(--rag-green)]"
+                                  ? "text-[var(--rag-green-text)]"
                                   : "text-muted-foreground"
                             }
                           >
                             {bAnswer}
                           </span>
                           {diff.complianceChanged ? (
-                            <Badge
-                              variant="outline"
-                              className="ml-1 text-[10px]"
-                            >
+                            <Badge variant="outline" className="ms-1 text-xs">
                               {translations("changed")}
                             </Badge>
                           ) : null}

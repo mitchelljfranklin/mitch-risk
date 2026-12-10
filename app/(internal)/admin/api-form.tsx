@@ -112,7 +112,7 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
 
         {showNewKey ? (
           <div className="border-success/30 bg-success/10 rounded-md border p-4">
-            <p className="text-success text-sm font-semibold">
+            <p className="text-success-text text-sm font-semibold">
               {translations("keyCreatedTitle")}
             </p>
             <p className="text-muted-foreground mt-1 text-xs">

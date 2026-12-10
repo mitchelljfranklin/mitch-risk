@@ -71,7 +71,7 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
               >
                 {LOCALE_LABELS[availableLocale]}
                 {availableLocale === locale ? (
-                  <Check className="ml-auto size-4" />
+                  <Check className="ms-auto size-4" />
                 ) : null}
               </DropdownMenuItem>
             ))}

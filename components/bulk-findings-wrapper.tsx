@@ -142,12 +142,13 @@ export function BulkFindingsWrapper({
                 {canReview ? (
                   <Checkbox
                     checked={selected.has(finding.id)}
+                    aria-label={finding.title}
                     onCheckedChange={() => toggleSelection(finding.id)}
                     className="mt-1"
                   />
                 ) : null}
                 <div className="flex min-w-0 flex-col gap-1">
-                  <h3 className="text-base font-semibold">{finding.title}</h3>
+                  <h2 className="text-base font-semibold">{finding.title}</h2>
                   <p className="text-muted-foreground text-xs">
                     {finding.vendorName} · {finding.assessmentTitle} ·{" "}
                     {dateFormatter.dateTime(finding.createdAt, {

@@ -241,10 +241,10 @@ export default async function PortalPage({ params }: PortalPageProps) {
           <div className="border-success/30 bg-success/10 flex items-start gap-3 rounded-xl border px-4 py-3">
             <CircleCheck
               aria-hidden="true"
-              className="text-success mt-0.5 size-4 shrink-0"
+              className="text-success-text mt-0.5 size-4 shrink-0"
             />
             <div>
-              <p className="text-success text-sm font-medium">
+              <p className="text-success-text text-sm font-medium">
                 {translations("submittedBanner")}
               </p>
               <p className="text-muted-foreground mt-1 text-xs">
@@ -288,8 +288,8 @@ export default async function PortalPage({ params }: PortalPageProps) {
                               variant="secondary"
                               className={
                                 review.decision === "APPROVED"
-                                  ? "bg-success/10 text-success"
-                                  : "bg-warning/10 text-warning"
+                                  ? "bg-success/10 text-success-text"
+                                  : "bg-warning/10 text-warning-text"
                               }
                             >
                               {translations.has(`decisions.${review.decision}`)

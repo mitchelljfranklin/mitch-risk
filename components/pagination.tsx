@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -13,6 +14,7 @@ type PaginationProps = {
   pageParam?: string;
   itemLabel?: string;
   showRange?: boolean;
+  summary?: ReactNode;
 };
 
 export function Pagination({
@@ -22,6 +24,7 @@ export function Pagination({
   pageParam = "page",
   itemLabel = "items",
   showRange = false,
+  summary,
 }: PaginationProps) {
   const translations = useTranslations("Common.pagination");
   const pathname = usePathname();
@@ -41,19 +44,21 @@ export function Pagination({
   return (
     <div className="flex items-center justify-between gap-3">
       <p className="text-muted-foreground text-xs" aria-live="polite">
-        {showRange
-          ? translations("showingRange", {
-              start,
-              end,
-              totalCount,
-              itemLabel,
-            })
-          : translations("pageOf", {
-              page,
-              totalPages,
-              totalCount,
-              itemLabel,
-            })}
+        {summary
+          ? summary
+          : showRange
+            ? translations("showingRange", {
+                start,
+                end,
+                totalCount,
+                itemLabel,
+              })
+            : translations("pageOf", {
+                page,
+                totalPages,
+                totalCount,
+                itemLabel,
+              })}
       </p>
       <div className="flex items-center gap-2">
         {page > 1 ? (

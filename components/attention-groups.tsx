@@ -277,12 +277,12 @@ export function AttentionGroups({
               <button
                 type="button"
                 onClick={() => toggle(group.key)}
-                className="hover:bg-accent/40 flex w-full items-center gap-2 rounded-md p-2 text-left transition-colors"
+                className="hover:bg-accent/40 flex w-full items-center gap-2 rounded-md p-2 text-start transition-colors"
               >
                 {isExpanded ? (
                   <ChevronDown className="text-muted-foreground size-3.5 shrink-0" />
                 ) : (
-                  <ChevronRight className="text-muted-foreground size-3.5 shrink-0" />
+                  <ChevronRight className="text-muted-foreground size-3.5 shrink-0 rtl:rotate-180" />
                 )}
                 <span className="flex items-center gap-1.5">
                   <span

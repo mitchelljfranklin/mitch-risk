@@ -71,9 +71,11 @@ Rules:
 
 - UI chrome uses semantic tokens. Do not use RAG for buttons, navigation, or generic status.
 - RAG is allowed for score, compliance, severity, and risk indicators.
-- Tinted badges use the semantic or RAG colour as text on a low-opacity tint. Do not assume a
-  custom primary provides enough contrast; check it against the tint. The default palette is tuned
-  for this treatment.
+- Tinted badges use the semantic or RAG colour as text on a low-opacity tint. Small tinted labels
+  use the `*-text` tokens (`--success-text`, `--warning-text`, `--info-text`, `--rag-*-text`) so
+  the text clears AA contrast; bars, accents and solid fills use the base RAG/semantic tokens.
+  Do not assume a custom primary provides enough contrast; check it against the tint. The default
+  palette is tuned for this treatment.
 - The admin-chosen primary replaces primary buttons, focus rings, the active sidebar icon, and
   the active sidebar ring. Test white-on-primary contrast against the saved accent. The default
   indigo passes; some custom accents do not.

@@ -27,7 +27,7 @@ export function ScrollToTop() {
     <Button
       size="icon"
       variant="secondary"
-      className="fixed right-6 bottom-6 z-50 shadow-md"
+      className="fixed end-6 bottom-6 z-50 shadow-md"
       aria-label={translations("scrollToTop")}
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
     >

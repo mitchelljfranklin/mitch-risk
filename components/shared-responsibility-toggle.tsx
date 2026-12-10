@@ -32,6 +32,7 @@ export function SharedResponsibilityToggle({
         value={defaultValue ? "false" : "true"}
       />
       <Checkbox
+        id={`shared-${controlId}`}
         key={String(defaultValue)}
         name="sharedCheckbox"
         defaultChecked={defaultValue}
@@ -40,9 +41,12 @@ export function SharedResponsibilityToggle({
           formRef.current?.requestSubmit();
         }}
       />
-      <span className="text-muted-foreground text-xs">
+      <label
+        htmlFor={`shared-${controlId}`}
+        className="text-muted-foreground cursor-pointer text-xs"
+      >
         {translations("shared")}
-      </span>
+      </label>
     </form>
   );
 }

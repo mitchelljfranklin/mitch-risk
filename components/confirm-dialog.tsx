@@ -21,6 +21,7 @@ type ConfirmDialogProps = {
   confirmLabel?: string;
   variant?: "destructive" | "default";
   formId?: string;
+  onConfirm?: () => void;
   children: ReactNode;
 };
 
@@ -30,6 +31,7 @@ export function ConfirmDialog({
   confirmLabel,
   variant = "destructive",
   formId,
+  onConfirm,
   children,
 }: ConfirmDialogProps) {
   const translations = useTranslations("Common");
@@ -50,6 +52,7 @@ export function ConfirmDialog({
           <AlertDialogAction
             form={formId}
             type={formId ? "submit" : "button"}
+            onClick={onConfirm}
             className={buttonVariants({
               variant: variant === "destructive" ? "destructive" : "default",
             })}

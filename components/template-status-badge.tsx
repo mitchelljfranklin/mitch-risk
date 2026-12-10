@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 const TEMPLATE_STATUS_CLASSES: Record<string, string> = {
   DRAFT: "bg-muted text-muted-foreground",
-  PUBLISHED: "bg-success/10 text-success",
+  PUBLISHED: "bg-success/10 text-success-text",
   ARCHIVED: "bg-muted text-muted-foreground",
 };
 

@@ -84,9 +84,9 @@ const initialState: UserActionState = undefined;
 
 const AVATAR_TONES = [
   "bg-primary/10 text-primary",
-  "bg-success/10 text-success",
-  "bg-warning/10 text-warning",
-  "bg-destructive/10 text-destructive",
+  "bg-success/10 text-success-text",
+  "bg-warning/10 text-warning-text",
+  "bg-destructive/10 text-destructive-text",
   "bg-muted text-muted-foreground",
 ];
 
@@ -118,7 +118,7 @@ function DeleteUserDescription({
   return (
     <div>
       {translations("deleteDescription", { name })}
-      <ul className="mt-2 list-disc pl-4 text-sm">
+      <ul className="mt-2 list-disc ps-4 text-sm">
         {impact.ownedVendors > 0 && (
           <li>
             {translations("ownedVendors", {
@@ -659,7 +659,7 @@ export function UsersManager({
                 const statusLabel = translations(status);
                 const statusTone =
                   status === "active"
-                    ? "bg-success/10 text-success"
+                    ? "bg-success/10 text-success-text"
                     : status === "invited"
                       ? "bg-primary/10 text-primary"
                       : "bg-muted text-muted-foreground";

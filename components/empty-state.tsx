@@ -10,7 +10,7 @@ type EmptyStateProps = {
     | "audit"
     | "email";
   title: string;
-  description: string;
+  description?: string;
   compact?: boolean;
 };
 
@@ -220,7 +220,9 @@ export function EmptyState({
         </div>
       </div>
       <p className={`font-medium ${styles.text}`}>{title}</p>
-      <p className={`text-muted-foreground ${styles.desc}`}>{description}</p>
+      {description ? (
+        <p className={`text-muted-foreground ${styles.desc}`}>{description}</p>
+      ) : null}
     </div>
   );
 }

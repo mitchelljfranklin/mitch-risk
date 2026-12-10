@@ -127,18 +127,18 @@ export function AppearanceForm({
               description={translations("removeLogoDescription")}
               confirmLabel={translations("remove")}
               formId="appearance-form"
+              onConfirm={() => {
+                const input = document.getElementById(
+                  "removeLogoInput",
+                ) as HTMLInputElement | null;
+                if (input) input.value = "true";
+              }}
             >
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 className="text-destructive w-fit"
-                onClick={() => {
-                  const input = document.getElementById(
-                    "removeLogoInput",
-                  ) as HTMLInputElement | null;
-                  if (input) input.value = "true";
-                }}
               >
                 {translations("removeLogo")}
               </Button>

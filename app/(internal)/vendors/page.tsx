@@ -58,6 +58,10 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     user.permissions,
     PERMISSIONS.ASSESSMENTS_CREATE,
   );
+  const canViewFindings = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
 
   const searchParameters = await searchParams;
   const sort = (searchParameters.sort as VendorSort) || "name";
@@ -82,8 +86,9 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
   ]);
 
   const vendorIds = vendors.map((vendor) => vendor.id);
-  const findingsSummaryByVendor =
-    await getOpenFindingsSummaryByVendor(vendorIds);
+  const findingsSummaryByVendor = canViewFindings
+    ? await getOpenFindingsSummaryByVendor(vendorIds)
+    : {};
 
   const cookieStore = await cookies();
   const view = parseListView(cookieStore.get(VENDOR_VIEW_COOKIE)?.value);
@@ -96,9 +101,11 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
         description={translations("subtitle")}
         actions={
           <>
-            <Button asChild variant="outline">
-              <Link href="/vendors/compare">{translations("compare")}</Link>
-            </Button>
+            {canViewFindings ? (
+              <Button asChild variant="outline">
+                <Link href="/vendors/compare">{translations("compare")}</Link>
+              </Button>
+            ) : null}
             <VendorExportButton
               currentVendors={vendors.map((vendor) => ({
                 id: vendor.id,
@@ -249,7 +256,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
                               <Badge
                                 key={tag}
                                 variant="secondary"
-                                className="text-[10px]"
+                                className="text-xs"
                               >
                                 {tag}
                               </Badge>

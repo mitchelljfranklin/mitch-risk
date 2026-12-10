@@ -106,7 +106,7 @@ export function VendorForm({
               placeholder={translations("externalIdPlaceholder")}
               defaultValue={defaults?.externalId}
             />
-            <span className="text-muted-foreground text-[11px]">
+            <span className="text-muted-foreground text-xs">
               {translations("externalIdHint")}
             </span>
           </div>
@@ -241,7 +241,7 @@ export function VendorForm({
               placeholder={translations("tagsPlaceholder")}
               defaultValue={defaults?.tags ?? ""}
             />
-            <span className="text-muted-foreground text-[11px]">
+            <span className="text-muted-foreground text-xs">
               {translations("tagsHint")}
             </span>
           </div>

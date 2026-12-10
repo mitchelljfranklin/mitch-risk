@@ -26,8 +26,8 @@ const ICONS: Record<TimelineEvent["type"], LucideIcon> = {
 
 const ICON_COLORS: Record<TimelineEvent["type"], string> = {
   assessment: "text-primary",
-  finding: "text-[var(--rag-red)]",
-  certification: "text-[var(--rag-green)]",
+  finding: "text-[var(--rag-red-text)]",
+  certification: "text-[var(--rag-green-text)]",
 };
 
 const ICON_SIZE = 23;
@@ -52,7 +52,7 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
             {index < events.length - 1 ? (
               <div
                 className="bg-border absolute top-6 h-full w-px"
-                style={{ left: `${Math.round(ICON_SIZE / 2)}px` }}
+                style={{ insetInlineStart: `${Math.round(ICON_SIZE / 2)}px` }}
               />
             ) : null}
 
@@ -77,7 +77,7 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
                   event.description
                 )}
               </span>
-              <span className="text-muted-foreground/60 text-[11px]">
+              <span className="text-muted-foreground/60 text-xs">
                 {dateFormatter.dateTime(event.createdAt, {
                   day: "2-digit",
                   month: "short",

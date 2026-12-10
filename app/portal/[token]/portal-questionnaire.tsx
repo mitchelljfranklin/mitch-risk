@@ -757,7 +757,7 @@ export function PortalQuestionnaire({
           }
           return (
             <div className="border-warning/40 bg-warning/10 rounded-lg border-l-2 p-3 text-sm">
-              <p className="text-warning text-xs font-medium">
+              <p className="text-warning-text text-xs font-medium">
                 {translations("clarification")}
               </p>
               {review.note ? (
@@ -1042,7 +1042,7 @@ export function PortalQuestionnaire({
           </span>
         ) : null}
         {expiresLabel ? (
-          <span className="text-muted-foreground font-subtext ml-auto shrink-0 text-xs">
+          <span className="text-muted-foreground font-subtext ms-auto shrink-0 text-xs">
             {expiresLabel}
           </span>
         ) : null}

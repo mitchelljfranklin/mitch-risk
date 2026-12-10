@@ -353,7 +353,7 @@ function ActionRow({
                 name="attachmentFile"
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
-                className="text-muted-foreground file:border-input file:bg-background file:text-foreground w-full min-w-0 cursor-pointer text-xs file:mr-2 file:cursor-pointer file:rounded-md file:border file:px-2 file:py-0.5 file:text-xs"
+                className="text-muted-foreground file:border-input file:bg-background file:text-foreground w-full min-w-0 cursor-pointer text-xs file:me-2 file:cursor-pointer file:rounded-md file:border file:px-2 file:py-0.5 file:text-xs"
               />
             </div>
 

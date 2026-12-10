@@ -320,7 +320,7 @@ export default async function VendorDetailPage({
           vendor.tags?.length > 0 ? (
             <div className="flex flex-wrap gap-1">
               {vendor.tags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="text-[11px]">
+                <Badge key={tag} variant="secondary" className="text-xs">
                   {tag}
                 </Badge>
               ))}
@@ -382,7 +382,7 @@ export default async function VendorDetailPage({
             <TabsTrigger value="findings">
               {translations("tabs.findings")}
               {openFindingsCount > 0 ? (
-                <Badge variant="secondary" className="ml-1 text-[10px]">
+                <Badge variant="secondary" className="ms-1 text-xs">
                   {openFindingsCount}
                 </Badge>
               ) : null}
@@ -518,7 +518,7 @@ export default async function VendorDetailPage({
                     <span className="text-muted-foreground text-xs">
                       {translations("riskProfile.inherent")}
                     </span>
-                    <Badge variant="secondary" className="text-[11px]">
+                    <Badge variant="secondary" className="text-xs">
                       {formatPercent(computeInherentRisk(vendor) ?? 0)}
                     </Badge>
                   </div>
@@ -532,8 +532,8 @@ export default async function VendorDetailPage({
                         <Badge
                           className={
                             profile.trend === "up"
-                              ? "bg-success/10 text-success"
-                              : "bg-destructive/10 text-destructive"
+                              ? "bg-success/10 text-success-text"
+                              : "bg-destructive/10 text-destructive-text"
                           }
                         >
                           {profile.trend === "up"
@@ -541,7 +541,7 @@ export default async function VendorDetailPage({
                             : translations("riskProfile.trendingDown")}
                         </Badge>
                       ) : (
-                        <Badge variant="secondary" className="text-[11px]">
+                        <Badge variant="secondary" className="text-xs">
                           {translations("riskProfile.stable")}
                         </Badge>
                       )}
@@ -592,7 +592,7 @@ export default async function VendorDetailPage({
                           );
                         })}
                     </div>
-                    {profile.history.length > 1 ? (
+                    {canViewFindings && profile.history.length > 1 ? (
                       <Link
                         href={`/vendors/${vendor.id}/compare?left=${profile.history[1]?.id}&right=${profile.history[0]?.id}`}
                         className="text-muted-foreground text-xs hover:underline"

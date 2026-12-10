@@ -56,6 +56,7 @@ export function NewSelfAssessmentForm({
       <div className="grid gap-2">
         <Label htmlFor="templateId">{translations("template")}</Label>
         <Combobox
+          id="templateId"
           name="templateId"
           options={templates}
           placeholder={translations("templatePlaceholder")}

@@ -187,7 +187,7 @@ export function TemplatesManager({
             key={definition.type}
             type="button"
             onClick={() => setEditing(definition.type)}
-            className="hover:bg-muted/50 flex flex-col items-start gap-1 p-3 text-left"
+            className="hover:bg-muted/50 flex flex-col items-start gap-1 p-3 text-start"
           >
             <span className="text-sm font-medium">
               {translations.has(`templateTypes.${definition.type}.label`)

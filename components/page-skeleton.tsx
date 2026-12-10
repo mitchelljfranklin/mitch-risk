@@ -50,7 +50,7 @@ function Cards({
 
 function StatCards({ count = 3 }: { count?: number }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: count }).map((_, index) => (
         <Skeleton key={index} className="h-24 w-full rounded-lg" />
       ))}

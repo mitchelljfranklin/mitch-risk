@@ -45,9 +45,17 @@
   --rag-unscored: #9ca3af;
   --success: oklch(0.6 0.15 150);
   --success-foreground: oklch(0.985 0 0);
+  --success-text: #166534;
   --warning: oklch(0.769 0.16 70);
   --warning-foreground: oklch(0.279 0.047 65);
+  --warning-text: #b45309;
   --info: #2563eb;
+  --info-text: #1d4ed8;
+  --destructive-text: #b91c1c;
+  --rag-green-text: #166534;
+  --rag-amber-text: #b45309;
+  --rag-blue-text: #1d4ed8;
+  --rag-red-text: #b91c1c;
 }
 
 .dark {
@@ -89,9 +97,17 @@
   --rag-unscored: #6b7280;
   --success: oklch(0.65 0.16 150);
   --success-foreground: oklch(0.985 0 0);
+  --success-text: #4ade80;
   --warning: oklch(0.666 0.179 58);
   --warning-foreground: oklch(0.985 0 0);
+  --warning-text: #fbbf24;
   --info: #60a5fa;
+  --info-text: #60a5fa;
+  --destructive-text: #f87171;
+  --rag-green-text: #4ade80;
+  --rag-amber-text: #fbbf24;
+  --rag-blue-text: #60a5fa;
+  --rag-red-text: #f87171;
 }
 
 @theme inline {
@@ -142,9 +158,17 @@
   --rag-unscored: var(--rag-unscored);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-success-text: var(--success-text);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-warning-text: var(--warning-text);
   --color-info: var(--info);
+  --color-info-text: var(--info-text);
+  --color-destructive-text: var(--destructive-text);
+  --color-rag-green-text: var(--rag-green-text);
+  --color-rag-amber-text: var(--rag-amber-text);
+  --color-rag-blue-text: var(--rag-blue-text);
+  --color-rag-red-text: var(--rag-red-text);
 }
 
 @layer base {
@@ -182,31 +206,31 @@
 
 /* react-md-editor theme overrides — sync to shadcn design tokens */
 .w-md-editor {
-  border-color: hsl(var(--border)) !important;
-  background-color: hsl(var(--background)) !important;
-  color: hsl(var(--foreground)) !important;
+  border-color: var(--border) !important;
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
   box-shadow: none !important;
 }
 .w-md-editor-toolbar {
-  background-color: hsl(var(--muted)) !important;
-  border-bottom: 1px solid hsl(var(--border)) !important;
+  background-color: var(--muted) !important;
+  border-bottom: 1px solid var(--border) !important;
 }
 .w-md-editor-toolbar button {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
 }
 .w-md-editor-toolbar button:hover {
-  background-color: hsl(var(--accent)) !important;
-  color: hsl(var(--accent-foreground)) !important;
+  background-color: var(--accent) !important;
+  color: var(--accent-foreground) !important;
 }
 .w-md-editor-preview {
-  background-color: hsl(var(--background)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
 }
 .w-md-editor-text {
-  background-color: hsl(var(--background)) !important;
+  background-color: var(--background) !important;
 }
 .w-md-editor-text-pre > code,
 .w-md-editor-text-input {
-  color: hsl(var(--foreground)) !important;
+  color: var(--foreground) !important;
   font-family: inherit !important;
 }

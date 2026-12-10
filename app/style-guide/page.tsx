@@ -369,10 +369,10 @@ export default function StyleGuidePage() {
               <span className="bg-primary/10 text-primary grid size-8 place-items-center rounded-full text-xs font-semibold">
                 AD
               </span>
-              <span className="bg-success/10 text-success grid size-8 place-items-center rounded-full text-xs font-semibold">
+              <span className="bg-success/10 text-success-text grid size-8 place-items-center rounded-full text-xs font-semibold">
                 RE
               </span>
-              <span className="bg-warning/10 text-warning grid size-8 place-items-center rounded-full text-xs font-semibold">
+              <span className="bg-warning/10 text-warning-text grid size-8 place-items-center rounded-full text-xs font-semibold">
                 VI
               </span>
             </div>
@@ -800,8 +800,10 @@ export default function StyleGuidePage() {
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-success mb-2 text-sm font-semibold">Do</p>
-                <ul className="text-muted-foreground list-disc space-y-1 pl-4 text-sm">
+                <p className="text-success-text mb-2 text-sm font-semibold">
+                  Do
+                </p>
+                <ul className="text-muted-foreground list-disc space-y-1 ps-4 text-sm">
                   <li>Use tokens and shared composites.</li>
                   <li>Keep 24px card padding and the current type scale.</li>
                   <li>Hide gated controls instead of disabling them.</li>
@@ -813,7 +815,7 @@ export default function StyleGuidePage() {
                 <p className="text-destructive mb-2 text-sm font-semibold">
                   Avoid
                 </p>
-                <ul className="text-muted-foreground list-disc space-y-1 pl-4 text-sm">
+                <ul className="text-muted-foreground list-disc space-y-1 ps-4 text-sm">
                   <li>Raw hex, arbitrary spacing, or new radii.</li>
                   <li>Recreating page headers, cards, or tables.</li>
                   <li>Using RAG colours for buttons or chrome.</li>

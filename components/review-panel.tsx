@@ -19,8 +19,8 @@ import { addCommentAction, reviewAction } from "@/lib/actions/collaboration";
 import { cn } from "@/lib/utils";
 
 const REVIEW_DECISION_STYLES: Record<string, string> = {
-  APPROVED: "bg-success/10 text-success",
-  CLARIFICATION_REQUESTED: "bg-warning/10 text-warning",
+  APPROVED: "bg-success/10 text-success-text",
+  CLARIFICATION_REQUESTED: "bg-warning/10 text-warning-text",
 };
 
 type ReviewData = {
@@ -51,13 +51,13 @@ function VisibilityBadge({ visibility }: { visibility: string }) {
   const translations = useTranslations("Assessments.detail.review");
   if (visibility === "VENDOR") {
     return (
-      <span className="rounded border border-[var(--rag-green)]/30 px-1 text-[10px] text-[var(--rag-green)]">
+      <span className="text-success-text border-success/30 rounded border px-1 text-xs">
         {translations("vendor")}
       </span>
     );
   }
   return (
-    <span className="text-muted-foreground/50 rounded border px-1 text-[10px]">
+    <span className="text-muted-foreground/50 rounded border px-1 text-xs">
       {translations("internal")}
     </span>
   );
@@ -89,11 +89,16 @@ function CommentComposer({
       ) : null}
       <input
         name="body"
+        aria-label={translations("commentPlaceholder")}
         placeholder={placeholder}
         required
         className="border-input bg-background h-8 flex-1 rounded-md border px-2 text-xs"
       />
-      <Select name="visibility" defaultValue="INTERNAL">
+      <Select
+        name="visibility"
+        defaultValue="INTERNAL"
+        aria-label={translations("comment")}
+      >
         <SelectTrigger className="h-8 w-24 text-xs">
           <SelectValue />
         </SelectTrigger>
@@ -212,7 +217,11 @@ export function ReviewPanel({
             <form action={reviewAction} className="flex items-end gap-2">
               <input type="hidden" name="assessmentId" value={assessmentId} />
               <input type="hidden" name="responseId" value={responseId} />
-              <Select name="decision" required>
+              <Select
+                name="decision"
+                required
+                aria-label={translations("reviewPlaceholder")}
+              >
                 <SelectTrigger className="h-8 w-48 text-xs">
                   <SelectValue
                     placeholder={translations("reviewPlaceholder")}
@@ -229,6 +238,7 @@ export function ReviewPanel({
               </Select>
               <Textarea
                 name="note"
+                aria-label={translations("notePlaceholder")}
                 placeholder={translations("notePlaceholder")}
                 className="h-16 min-h-16 text-xs"
                 rows={3}
@@ -248,7 +258,7 @@ export function ReviewPanel({
           ) : null}
 
           {topLevelComments.map((comment) => (
-            <div key={comment.id} className="border-muted border-l-2 pl-3">
+            <div key={comment.id} className="border-muted border-s-2 ps-3">
               <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
                 {comment.authorName}{" "}
                 <span className="text-muted-foreground/50">
@@ -265,7 +275,7 @@ export function ReviewPanel({
               {(replies[comment.id] ?? []).map((reply) => (
                 <div
                   key={reply.id}
-                  className="border-muted mt-1 border-l-2 pl-3"
+                  className="border-muted mt-1 border-s-2 ps-3"
                 >
                   <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
                     {reply.authorName}{" "}

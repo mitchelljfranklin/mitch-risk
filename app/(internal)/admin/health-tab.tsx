@@ -59,7 +59,7 @@ export async function HealthTab() {
             <span className="text-muted-foreground">
               {translations("status")}
             </span>
-            <Badge className="bg-success/10 text-success">
+            <Badge className="bg-success/10 text-success-text">
               {translations("running")}
             </Badge>
           </div>
@@ -200,8 +200,8 @@ export async function HealthTab() {
             <Badge
               className={
                 dbStatus === "ok"
-                  ? "bg-success/10 text-success"
-                  : "bg-destructive/10 text-destructive"
+                  ? "bg-success/10 text-success-text"
+                  : "bg-destructive/10 text-destructive-text"
               }
             >
               {dbStatus === "ok"

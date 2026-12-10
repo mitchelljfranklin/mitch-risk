@@ -6,7 +6,6 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getEmailLogRetention } from "@/lib/settings";
 import { listEmailLogs } from "@/lib/db/notifications";
-import { buildFilterQueryString } from "@/lib/nav";
 import { EmailTrackingForm } from "../email-tracking";
 import { RetentionForm } from "../retention-form";
 import { saveEmailLogRetentionSettings } from "../actions";
@@ -43,14 +42,6 @@ export default async function AdminEmailTrackingPage({
     }),
     getEmailLogRetention(),
   ]);
-
-  const emailFilterQuery = buildFilterQueryString({
-    status: searchParameters.status,
-    type: searchParameters.type,
-    recipient: searchParameters.recipient,
-    fromDate: searchParameters.fromDate,
-    toDate: searchParameters.toDate,
-  });
 
   const emailLogStatuses = ["SENT", "FAILED"];
   const emailLogTypes = [
@@ -94,7 +85,6 @@ export default async function AdminEmailTrackingPage({
           result={emailLogs}
           statuses={emailLogStatuses}
           types={emailLogTypes}
-          filterQuery={emailFilterQuery}
         />
       </SettingsSection>
     </div>

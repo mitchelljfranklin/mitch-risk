@@ -279,7 +279,7 @@ export default async function TemplateBuilderPage({
               className="bg-muted hover:bg-accent rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
             >
               {section.title}
-              <span className="text-muted-foreground ml-1.5">
+              <span className="text-muted-foreground ms-1.5">
                 ({section.questions.length})
               </span>
             </a>
@@ -303,6 +303,7 @@ export default async function TemplateBuilderPage({
                   <input type="hidden" name="sectionId" value={section.id} />
                   <Input
                     name="title"
+                    aria-label={translations("section.rename")}
                     defaultValue={section.title}
                     required
                     className="max-w-sm"
@@ -578,6 +579,7 @@ export default async function TemplateBuilderPage({
             <input type="hidden" name="templateId" value={template.id} />
             <Input
               name="title"
+              aria-label={translations("addSection.placeholder")}
               placeholder={translations("addSection.placeholder")}
               required
               className="max-w-sm"

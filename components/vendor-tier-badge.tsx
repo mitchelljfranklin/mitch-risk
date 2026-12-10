@@ -2,9 +2,9 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const TIER_STYLES: Record<string, string> = {
-  CRITICAL: "bg-[var(--rag-red)]/10 text-[var(--rag-red)]",
-  HIGH: "bg-[var(--rag-amber)]/10 text-[var(--rag-amber)]",
-  MEDIUM: "bg-[var(--rag-blue)]/10 text-[var(--rag-blue)]",
+  CRITICAL: "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]",
+  HIGH: "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
+  MEDIUM: "bg-[var(--rag-blue)]/10 text-[var(--rag-blue-text)]",
   LOW: "bg-muted text-muted-foreground",
 };
 

@@ -9,6 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
+import { FilterField } from "@/components/filter-field";
+import { Pagination } from "@/components/pagination";
 import {
   Table,
   TableBody,
@@ -26,7 +30,6 @@ type EmailTrackingFormProps = {
   result: EmailLogResult;
   statuses: string[];
   types: string[];
-  filterQuery: string;
 };
 
 const TYPE_VARIANT: Record<
@@ -43,7 +46,6 @@ export function EmailTrackingForm({
   result,
   statuses,
   types,
-  filterQuery,
 }: EmailTrackingFormProps) {
   const translations = useTranslations("Admin.emailTracking");
   const { entries, totalCount, page, pageSize } = result;
@@ -55,8 +57,6 @@ export function EmailTrackingForm({
     Boolean(searchParams.get("recipient")) ||
     Boolean(searchParams.get("fromDate")) ||
     Boolean(searchParams.get("toDate"));
-  const pageHref = (targetPage: number) =>
-    `/admin/email-tracking?${filterQuery ? `${filterQuery}&` : ""}emailLogPage=${targetPage}&emailLogPageSize=${pageSize}`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -66,12 +66,9 @@ export function EmailTrackingForm({
         </p>
       </div>
 
-      <form className="flex flex-wrap items-end gap-2">
+      <FilterBar>
         <input type="hidden" name="tab" value="email-tracking" />
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="status">
-            {translations("filters.status")}
-          </label>
+        <FilterField label={translations("filters.status")} htmlFor="status">
           <AutoSubmitSelect
             name="status"
             defaultValue={searchParams.get("status") ?? ""}
@@ -87,11 +84,8 @@ export function EmailTrackingForm({
                 : status,
             }))}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="type">
-            {translations("filters.type")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("filters.type")} htmlFor="type">
           <AutoSubmitSelect
             name="type"
             defaultValue={searchParams.get("type") ?? ""}
@@ -107,38 +101,42 @@ export function EmailTrackingForm({
                 : type,
             }))}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="recipient">
-            {translations("filters.recipient")}
-          </label>
+        </FilterField>
+        <FilterField
+          label={translations("filters.recipient")}
+          htmlFor="recipient"
+        >
           <Input
             id="recipient"
             name="recipient"
             type="text"
             placeholder={translations("filters.recipientPlaceholder")}
             className="w-48"
+            defaultValue={searchParams.get("recipient") ?? ""}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="fromDate">
-            {translations("filters.from")}
-          </label>
-          <Input id="fromDate" name="fromDate" type="date" className="w-36" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="toDate">
-            {translations("filters.to")}
-          </label>
-          <Input id="toDate" name="toDate" type="date" className="w-36" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label
-            className="text-muted-foreground text-xs"
-            htmlFor="emailLogPageSize"
-          >
-            {translations("filters.rows")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("filters.from")} htmlFor="fromDate">
+          <Input
+            id="fromDate"
+            name="fromDate"
+            type="date"
+            className="w-36"
+            defaultValue={searchParams.get("fromDate") ?? ""}
+          />
+        </FilterField>
+        <FilterField label={translations("filters.to")} htmlFor="toDate">
+          <Input
+            id="toDate"
+            name="toDate"
+            type="date"
+            className="w-36"
+            defaultValue={searchParams.get("toDate") ?? ""}
+          />
+        </FilterField>
+        <FilterField
+          label={translations("filters.rows")}
+          htmlFor="emailLogPageSize"
+        >
           <AutoSubmitSelect
             name="emailLogPageSize"
             defaultValue={String(pageSize)}
@@ -152,7 +150,7 @@ export function EmailTrackingForm({
               { value: "100", label: "100" },
             ]}
           />
-        </div>
+        </FilterField>
         <Button type="submit" size="sm">
           {translations("filters.filter")}
         </Button>
@@ -163,15 +161,13 @@ export function EmailTrackingForm({
             </Link>
           </Button>
         ) : null}
-      </form>
+      </FilterBar>
 
       {entries.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {translations("noLogs")}
-        </p>
+        <EmptyState compact icon="email" title={translations("noLogs")} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="border-border/60 overflow-x-auto rounded-xl border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -193,42 +189,17 @@ export function EmailTrackingForm({
               </TableBody>
             </Table>
           </div>
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-muted-foreground text-xs">
-              {translations("pagination", {
-                page,
-                totalPages,
-                total: totalCount,
-              })}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button asChild variant="outline" size="sm" disabled={page <= 1}>
-                <a
-                  href={pageHref(page - 1)}
-                  onClick={(event) => {
-                    if (page <= 1) event.preventDefault();
-                  }}
-                >
-                  {translations("previous")}
-                </a>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-              >
-                <a
-                  href={pageHref(page + 1)}
-                  onClick={(event) => {
-                    if (page >= totalPages) event.preventDefault();
-                  }}
-                >
-                  {translations("next")}
-                </a>
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            pageParam="emailLogPage"
+            summary={translations("pagination", {
+              page,
+              totalPages,
+              total: totalCount,
+            })}
+          />
         </>
       )}
     </div>
@@ -277,9 +248,9 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
           variant="secondary"
           className={
             log.status === "SENT"
-              ? "bg-success/10 text-success text-xs"
+              ? "bg-success/10 text-success-text text-xs"
               : log.status === "FAILED"
-                ? "bg-destructive/10 text-destructive text-xs"
+                ? "bg-destructive/10 text-destructive-text text-xs"
                 : "text-xs"
           }
         >

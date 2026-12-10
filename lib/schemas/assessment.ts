@@ -89,35 +89,35 @@ export const FINDING_STATUS_LABELS: Record<string, string> = {
 };
 
 export const FINDING_STATUS_STYLES: Record<string, string> = {
-  OPEN: "bg-destructive/10 text-destructive",
-  REMEDIATED: "bg-success/10 text-success",
+  OPEN: "bg-destructive/10 text-destructive-text",
+  REMEDIATED: "bg-success/10 text-success-text",
   RISK_ACCEPTED: "bg-muted text-muted-foreground",
 };
 
 // Severity is a risk indicator, so it may use the fixed four-colour RAG palette.
 // Low is the neutral tier; the green RAG value is used by its bar/accent.
 export const SEVERITY_STYLES: Record<string, string> = {
-  CRITICAL: "bg-[var(--rag-red)]/10 text-[var(--rag-red)]",
-  HIGH: "bg-[var(--rag-amber)]/10 text-[var(--rag-amber)]",
-  MEDIUM: "bg-[var(--rag-blue)]/10 text-[var(--rag-blue)]",
+  CRITICAL: "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]",
+  HIGH: "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
+  MEDIUM: "bg-[var(--rag-blue)]/10 text-[var(--rag-blue-text)]",
   LOW: "bg-muted text-muted-foreground",
 };
 
 export const SEVERITY_ACCENT: Record<string, string> = {
-  CRITICAL: "border-l-4 border-l-[var(--rag-red)]",
-  HIGH: "border-l-4 border-l-[var(--rag-amber)]",
-  MEDIUM: "border-l-4 border-l-[var(--rag-blue)]",
-  LOW: "border-l-4 border-l-[var(--rag-green)]",
+  CRITICAL: "[border-inline-start:4px_solid_var(--rag-red)]",
+  HIGH: "[border-inline-start:4px_solid_var(--rag-amber)]",
+  MEDIUM: "[border-inline-start:4px_solid_var(--rag-blue)]",
+  LOW: "[border-inline-start:4px_solid_var(--rag-green)]",
 };
 
 // Semantic Tailwind classes per status (chrome only — never the RAG palette).
 export const ASSESSMENT_STATUS_STYLES: Record<string, string> = {
   DRAFT: "bg-muted text-muted-foreground",
-  SENT: "bg-warning/10 text-warning",
+  SENT: "bg-warning/10 text-warning-text",
   IN_PROGRESS: "bg-primary/10 text-primary",
-  SUBMITTED: "bg-info/10 text-info",
+  SUBMITTED: "bg-info/10 text-info-text",
   UNDER_REVIEW: "bg-muted text-muted-foreground",
-  COMPLETED: "bg-success/10 text-success",
+  COMPLETED: "bg-success/10 text-success-text",
 };
 
 export function isAssessmentOverdue(
