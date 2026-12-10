@@ -240,7 +240,7 @@ invent changes just to produce a diff.
 | S2 New self-assessment | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form, template list, not-found guard. i18n self-assessment test passed. |
 | TC1 Trust Center manager | `e007cf1` | Peer-reviewed: header/public link, disabled banner, badges/documents/subprocessors/sections managers, empty states, sheet editors, delete confirmations. Replaced all four card shells with `SectionCard` and moved add actions into the header. Trust-center suite passed. |
 | TC2 Admin trust center settings | no code change | Peer-reviewed: header, `SettingsSection`, enable toggle, intro, contact email, invite flag, rate limits, save state. Covered by the trust-center suite. |
-| TC3 Public trust page | `392d0a3` | Peer-reviewed: locale/theme controls, hero/logo, badges, documents, subprocessors table, markdown sections, contact footer, disabled 404, rate limiting. Gave expired/expiring badges semantic destructive/warning tints. Trust-center suite passed. |
+| TC3 Public trust page | `1f78024` | Re-reviewed after the initial pass missed the page-level styling: moved badges, documents, subprocessors and markdown sections into `SectionCard`s, used 24px body padding, `text-2xl` hero and `text-base` section titles, 24px region gaps, semantic links and a shared table with header scopes. Trust-center and i18n tests passed. |
 | AD1 General | no code change | Peer-reviewed: header, `SettingsSection`, organisation/support/locale fields, save/error. i18n admin test passed. |
 | AD2 Appearance | no code change | Peer-reviewed: header, logo upload/reset, primary/secondary colours, radius, page width, save/error; RAG pickers removed earlier. i18n admin test passed. |
 | AD3 Email | no code change | Peer-reviewed: SMTP fields, test send, template list/editor/preview, save/error. i18n admin test passed. |
@@ -260,7 +260,7 @@ invent changes just to produce a diff.
 | A2 First-run setup | `76a4814` | Peer-reviewed: redirect guard, organisation/admin form, validation, success redirect. Moved to `SectionCard`. Build and auth tests passed. |
 | A3 Forgot password | `76a4814` | Peer-reviewed: redirect guard, email form, sent/error states, language switch, back link. Moved to `SectionCard`. Auth locale tests passed. |
 | A4 Reset password | `76a4814` | Peer-reviewed: missing/expired token states, new-password form, user context, success/sign-in return. Moved all three states to `SectionCard`. Auth locale tests passed. |
-| P1 Vendor portal | `5942461` | Peer-reviewed: invalid/expired links, password gate, submitted summary, review decisions/comments, live questionnaire, evidence, autosave, submitted state, rate limiting. Moved the password gate to `SectionCard` and replaced raw success CSS variables with semantic tokens. Portal and password-gate specs passed. |
+| P1 Vendor portal | `1f78024` | Re-reviewed after the initial pass missed the end-state styling: grouped submitted answers into `SectionCard`s by section, replaced the flat answer blocks, added semantic review-outcome badges, styled the review step with a card and divided rows, moved question cards to `SectionCard`, restored the primary submit action, and replaced the raw error-button. Portal, password, advanced and i18n tests passed. |
 | P2 Trust page | see TC3 | Covered by the public trust page review. |
 | P3 Swagger docs | no code change | Peer-reviewed: permission guard, full-viewport Swagger UI, CDN load/error states, no page-level overflow. The standalone shell intentionally has no app chrome. |
 | P4 Style guide | `3c36aa9` | Live style guide and `STYLEGUIDE.md`; current reference. |
@@ -279,8 +279,24 @@ invent changes just to produce a diff.
 - `npm run precheck` — typecheck clean, lint 0 errors (12 pre-existing warnings), Prettier clean.
 - `npm run test` — 108 files, 797 tests passed.
 - `npm run build` — production build and standalone asset copy passed.
-- `npx playwright test` — 96 passed, 1 skipped (2.4m).
+- `npx playwright test` — 96 passed, 1 skipped (2.8m), including the trust-center and portal suites.
 - Working tree clean apart from the pre-existing untracked `mockups/roles-redesign.*` files.
+
+### Follow-up audit
+
+After the trust/portal remediation, I checked the rest of `app/` for the same class of miss.
+
+- **Page-level coverage** — every visual internal page uses `PageHeader` plus `SectionCard`/`SettingsSection`. The only pages outside that set are redirects (`/`, `/admin`, `/settings`), `no-access`, `/docs`, and the public trust/portal routes.
+- **Public/portal** — fixed here. The vendor portal now uses `SectionCard` for questions, review rows and submitted answers; trust uses `SectionCard` for every content block.
+- **Auth** — already on `SectionCard` from the previous pass.
+- **Error states** — internal error boundaries, `no-access`, and the public 404 already share the centered title/description/action pattern. The portal error boundary was the one outlier still using a raw `<button>`; fixed.
+- **`not-found.tsx`** — retains `text-4xl` for the 404 numeral. Intentional hero treatment, not a page-title token.
+- **Style guide** — uses `Card` deliberately to showcase primitives; it is not production chrome.
+- **Nested rows/panels** — vendor detail finding/assessment rows, trust manager items, import previews, bulk-send review panels and SSO/webhook provider panels use compact bordered rows inside a parent card. These are list items, not missed page cards.
+- **Separate renderers** — PDFs (`lib/pdf-report.tsx`, `lib/framework-report.tsx`, `lib/portfolio-report.tsx`), email templates (`emails/`), Swagger UI (`/docs`) and CSV exports do not run through the Tailwind card system. They need a separate design review if they are in scope.
+- **Deliberate exception** — `app/global-error.tsx` stays English because it renders outside the locale provider.
+
+No other page-level styling misses of the trust/portal kind were found.
 
 The list is the source of truth. A page is only complete when the peer-review note, verification, and
 commit are recorded above.
