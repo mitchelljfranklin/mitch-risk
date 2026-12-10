@@ -56,6 +56,12 @@
   --rag-amber-text: #b45309;
   --rag-blue-text: #1d4ed8;
   --rag-red-text: #b91c1c;
+  --toast-success-bg: #18181b;
+  --toast-success-fg: #fafafa;
+  --toast-success-icon: #4ade80;
+  --toast-error-bg: #7f1d1d;
+  --toast-error-fg: #fef2f2;
+  --toast-error-icon: #fca5a5;
 }
 
 .dark {
@@ -108,6 +114,12 @@
   --rag-amber-text: #fbbf24;
   --rag-blue-text: #60a5fa;
   --rag-red-text: #f87171;
+  --toast-success-bg: #27272a;
+  --toast-success-fg: #fafafa;
+  --toast-success-icon: #4ade80;
+  --toast-error-bg: #7f1d1d;
+  --toast-error-fg: #fef2f2;
+  --toast-error-icon: #fca5a5;
 }
 
 @theme inline {

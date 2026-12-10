@@ -208,7 +208,8 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
   (`aria-hidden="true"`); keep the text label.
 - Filter buttons use `variant="outline"` plus `SlidersHorizontal`.
 - Use Sonner for success/error toasts. The shared toaster renders a larger, rounded, shadowed
-  card with a semantic icon tint; do not restyle individual toasts.
+  card with a semantic icon tint; success and error use a high-contrast inverse surface. Do not
+  restyle individual toasts.
 - Keep field layouts in 2-column grids on `sm+` and stack on mobile.
 
 ### Button icon vocabulary

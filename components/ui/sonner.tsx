@@ -20,10 +20,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
       duration={5000}
       className="toaster group"
       icons={{
-        success: <CircleCheckIcon className="text-success-text size-5" />,
+        success: (
+          <CircleCheckIcon className="size-5 text-[var(--toast-success-icon)]" />
+        ),
         info: <InfoIcon className="text-info-text size-5" />,
         warning: <TriangleAlertIcon className="text-warning-text size-5" />,
-        error: <OctagonXIcon className="text-destructive-text size-5" />,
+        error: (
+          <OctagonXIcon className="size-5 text-[var(--toast-error-icon)]" />
+        ),
         loading: <Loader2Icon className="size-5 animate-spin" />,
       }}
       toastOptions={{
@@ -33,8 +37,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
           title: "!text-sm !font-semibold",
           description: "!text-xs !text-muted-foreground",
           icon: "!size-5",
-          success: "!border-success/30 !bg-success/5",
-          error: "!border-destructive/30 !bg-destructive/5",
+          success:
+            "!border-[var(--toast-success-bg)] !bg-[var(--toast-success-bg)] !text-[var(--toast-success-fg)]",
+          error:
+            "!border-[var(--toast-error-bg)] !bg-[var(--toast-error-bg)] !text-[var(--toast-error-fg)]",
           warning: "!border-warning/30 !bg-warning/5",
           info: "!border-info/30 !bg-info/5",
         },
