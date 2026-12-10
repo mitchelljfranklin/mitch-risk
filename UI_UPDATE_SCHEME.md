@@ -205,6 +205,7 @@ invent changes just to produce a diff.
 | G10 Documentation | `0f2de26` | `STYLEGUIDE.md` updated for the `SectionCard` header slot and shared status badges; live guide unchanged. |
 | Branch audit | `3574c7c`, `8abc7ef`, `aa17073`, `64809b4`, `e2b8f53` | Full-branch peer review found and fixed remaining leaf-component cards (dashboard charts, timeline, radar, customer-responsibility), non-semantic certification/responsibility/finding status styles, inaccessible tinted-text contrast, ad-hoc audit/email filters and pagination, missing question-form frames, RTL/physical-property gaps, unhelpful combobox validation, loading-skeleton mismatches, the completed-assessment send-back no-op, raw comparison tables, and several label/a11y gaps. |
 | Action icons and toasts | `41b2cf6`, `cc19a53`, `a49f887`, `d9f351d` | Added the shared leading-icon vocabulary to page actions, filters and save buttons; filter buttons now use outline + `SlidersHorizontal`. Rebuilt the Sonner toast as a larger rounded card with a high-contrast success/error surface and semantic icon. Added button and toast examples to `/style-guide` and `STYLEGUIDE.md`, with a style-guide e2e assertion for the new controls and toasts. Follow-up covered retention, SSO, API settings and email-template saves. |
+| Admin log table refresh | `1df0d8f` | Moved audit and email-log retention to the bottom of their pages. Filter, page-size and pagination changes now call permission-checked server actions and update only the table/summary, preserving scroll and page chrome; URL state is kept in sync without a document reload. Added an e2e guard asserting the window survives filter changes. |
 | RAG palette | `e2b7c32`, `e650073` | Fixed four-colour semantics; removed RAG pickers; aligned status, tier, severity, charts, cards. |
 | C1 Dashboard | `29d5e53`, `8abc7ef` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge with `VendorTierBadge`, moved generic totals to neutral, and moved charts/timeline onto `SectionCard`. |
 | V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
@@ -246,7 +247,7 @@ invent changes just to produce a diff.
 | AD1 General | no code change | Peer-reviewed: header, `SettingsSection`, organisation/support/locale fields, save/error. i18n admin test passed. |
 | AD2 Appearance | `aa17073` | Peer-reviewed: header, logo upload/reset, primary/secondary colours, radius, page width, save/error; RAG pickers removed earlier. Fixed the logo-removal confirmation so cancelling no longer queues a deletion. |
 | AD3 Email | no code change | Peer-reviewed: SMTP fields, test send, template list/editor/preview, save/error. i18n admin test passed. |
-| AD4 Email tracking | `a32c730`, `aa17073` | Peer-reviewed: retention form, log table, filters, pagination, retry, empty state. Adopted `FilterBar`/`FilterField`, shared `Pagination` with a custom summary, `EmptyState`, semantic SENT/FAILED text tokens and preserved filter defaults. |
+| AD4 Email tracking | `a32c730`, `aa17073`, `1df0d8f` | Peer-reviewed: retention form, log table, filters, pagination, retry, empty state. Adopted `FilterBar`/`FilterField`, shared `Pagination` with a custom summary, `EmptyState`, semantic SENT/FAILED text tokens and preserved filter defaults. Retention sits below the table; filter/page changes update only the table via a permission-checked server action. |
 | AD5 Scoring | no code change | Peer-reviewed: risk weights, RAG thresholds, no exclude-N/A control, save/error. settings-hardening scoring test passed. |
 | AD6 Scheduling | no code change | Peer-reviewed: scheduler toggle, reminder/escalation cadence, recurrence, default due date, save/error. i18n admin test passed. |
 | AD7 Storage | no code change | Peer-reviewed: provider selection, local/S3/Azure fields, test connection, save/error, secrets never sent to the browser. settings-hardening storage test passed. |
@@ -256,7 +257,7 @@ invent changes just to produce a diff.
 | AD11 Rate limits | no code change | Peer-reviewed: page/download/login/reset/break-glass limits, save/error. i18n admin and retention persistence tests passed. |
 | AD12 API | no code change | Peer-reviewed: key list, create key, permission scoping, copy, revoke/delete, empty state. i18n admin test passed. |
 | AD13 Webhooks | `a32c730` | Peer-reviewed: endpoint list, create/edit, event chips, deliveries, delete, empty state. Active endpoints now use the soft success tint. i18n admin and webhook hardening tests passed. |
-| AD14 Audit | `aa17073` | Peer-reviewed: adopted `FilterBar`/`FilterField`, shared `Pagination` with the existing page summary, `EmptyState`, preserved filter defaults and a consistent table frame. |
+| AD14 Audit | `aa17073`, `1df0d8f` | Peer-reviewed: adopted `FilterBar`/`FilterField`, shared `Pagination` with the existing page summary, `EmptyState`, preserved filter defaults and a consistent table frame. Retention sits below the table; filter/page changes update only the table via a permission-checked server action. |
 | AD15 Health | `c8b777f` | Peer-reviewed: application, update and database sections, update check/toggle, status badges. Replaced card shells with `SectionCard` and used semantic success/destructive status tints; health test passed. |
 | A1 Login | `76a4814` | Peer-reviewed: brand/org header, locale switch, credential form, SSO divider/buttons, break-glass, reset link, errors. Moved to `SectionCard` and replaced the duplicate organisation title with “Sign in”. Auth locale tests passed. |
 | A2 First-run setup | `76a4814` | Peer-reviewed: redirect guard, organisation/admin form, validation, success redirect. Moved to `SectionCard`. Build and auth tests passed. |
@@ -281,7 +282,7 @@ invent changes just to produce a diff.
 - `npm run precheck` — typecheck clean, lint 0 errors (12 pre-existing warnings), Prettier clean.
 - `npm run test` — 108 files, 797 tests passed.
 - `npm run build` — production build and standalone asset copy passed.
-- `npx playwright test` — 96 passed, 1 skipped (2.5m), including admin, vendor, assessment, template, portal, trust-center and style-guide suites.
+- `npx playwright test` — 97 passed, 1 skipped (2.7m), including admin, vendor, assessment, template, portal, trust-center and style-guide suites.
 - Working tree clean apart from the pre-existing untracked `mockups/roles-redesign.*` files.
 
 ### Follow-up audit
