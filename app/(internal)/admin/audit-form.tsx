@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { Download, SlidersHorizontal } from "lucide-react";
-import { type FormEvent, type ReactNode, useState, useTransition } from "react";
+import { type FormEvent, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import {
   auditFieldTranslationKeys,
 } from "@/lib/audit-changes";
 import { csvEscape } from "@/lib/utils";
+import { useServerTable } from "@/hooks/use-server-table";
 import { fetchAuditLogsAction } from "./actions";
 import type { Prisma } from "../../../prisma/generated/prisma/client";
 
@@ -333,15 +334,32 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
   const translations = useTranslations("Admin.audit");
   const dateFormatter = useFormatter();
   const searchParams = useSearchParams();
-  const [current, setCurrent] = useState(result);
-  const [filters, setFilters] = useState({
+  const initialFilters = {
     action: searchParams.get("action") ?? "",
     userId: searchParams.get("userId") ?? "",
     fromDate: searchParams.get("fromDate") ?? "",
     toDate: searchParams.get("toDate") ?? "",
     pageSize: result.pageSize,
+  };
+  const {
+    result: current,
+    filters,
+    isPending: isLoading,
+    refresh,
+  } = useServerTable({
+    initialResult: result,
+    initialFilters,
+    load: (nextFilters, nextPage) =>
+      fetchAuditLogsAction({
+        action: nextFilters.action || undefined,
+        userId: nextFilters.userId || undefined,
+        fromDate: nextFilters.fromDate || undefined,
+        toDate: nextFilters.toDate || undefined,
+        page: nextPage,
+        pageSize: nextFilters.pageSize,
+      }),
+    syncUrl: (nextFilters, nextPage) => replaceUrl(nextFilters, nextPage),
   });
-  const [isLoading, startTransition] = useTransition();
   const { entries, totalCount, page, pageSize } = current;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const actionLabel = (action: string) =>
@@ -376,27 +394,11 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
     );
   }
 
-  function load(nextFilters: typeof filters, nextPage: number) {
-    startTransition(async () => {
-      const next = await fetchAuditLogsAction({
-        action: nextFilters.action || undefined,
-        userId: nextFilters.userId || undefined,
-        fromDate: nextFilters.fromDate || undefined,
-        toDate: nextFilters.toDate || undefined,
-        page: nextPage,
-        pageSize: nextFilters.pageSize,
-      });
-      setCurrent(next);
-      setFilters(nextFilters);
-      replaceUrl(nextFilters, nextPage);
-    });
-  }
-
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const pageSizeValue = Number(data.get("auditPageSize"));
-    load(
+    refresh(
       {
         action: String(data.get("action") ?? ""),
         userId: String(data.get("userId") ?? ""),
@@ -631,7 +633,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
               totalPages,
               totalCount,
             })}
-            onPageChange={(nextPage) => load(filters, nextPage)}
+            onPageChange={(nextPage) => refresh(filters, nextPage)}
           />
         </>
       )}

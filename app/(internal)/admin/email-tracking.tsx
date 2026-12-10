@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useActionState, useState, useTransition } from "react";
+import { type FormEvent, useActionState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -25,6 +25,7 @@ import {
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { useServerTable } from "@/hooks/use-server-table";
 import { retryEmailSendAction, fetchEmailLogsAction } from "./actions";
 
 type EmailTrackingFormProps = {
@@ -50,16 +51,34 @@ export function EmailTrackingForm({
 }: EmailTrackingFormProps) {
   const translations = useTranslations("Admin.emailTracking");
   const searchParams = useSearchParams();
-  const [current, setCurrent] = useState(result);
-  const [filters, setFilters] = useState({
+  const initialFilters = {
     status: searchParams.get("status") ?? "",
     type: searchParams.get("type") ?? "",
     recipient: searchParams.get("recipient") ?? "",
     fromDate: searchParams.get("fromDate") ?? "",
     toDate: searchParams.get("toDate") ?? "",
     pageSize: result.pageSize,
+  };
+  const {
+    result: current,
+    filters,
+    isPending: isLoading,
+    refresh,
+  } = useServerTable({
+    initialResult: result,
+    initialFilters,
+    load: (nextFilters, nextPage) =>
+      fetchEmailLogsAction({
+        status: nextFilters.status || undefined,
+        type: nextFilters.type || undefined,
+        recipient: nextFilters.recipient || undefined,
+        fromDate: nextFilters.fromDate || undefined,
+        toDate: nextFilters.toDate || undefined,
+        page: nextPage,
+        pageSize: nextFilters.pageSize,
+      }),
+    syncUrl: (nextFilters, nextPage) => replaceUrl(nextFilters, nextPage),
   });
-  const [isLoading, startTransition] = useTransition();
   const { entries, totalCount, page, pageSize } = current;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const hasFilters =
@@ -91,28 +110,11 @@ export function EmailTrackingForm({
     );
   }
 
-  function load(nextFilters: typeof filters, nextPage: number) {
-    startTransition(async () => {
-      const next = await fetchEmailLogsAction({
-        status: nextFilters.status || undefined,
-        type: nextFilters.type || undefined,
-        recipient: nextFilters.recipient || undefined,
-        fromDate: nextFilters.fromDate || undefined,
-        toDate: nextFilters.toDate || undefined,
-        page: nextPage,
-        pageSize: nextFilters.pageSize,
-      });
-      setCurrent(next);
-      setFilters(nextFilters);
-      replaceUrl(nextFilters, nextPage);
-    });
-  }
-
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const pageSizeValue = Number(data.get("emailLogPageSize"));
-    load(
+    refresh(
       {
         status: String(data.get("status") ?? ""),
         type: String(data.get("type") ?? ""),
@@ -273,7 +275,7 @@ export function EmailTrackingForm({
               totalPages,
               total: totalCount,
             })}
-            onPageChange={(nextPage) => load(filters, nextPage)}
+            onPageChange={(nextPage) => refresh(filters, nextPage)}
           />
         </>
       )}
