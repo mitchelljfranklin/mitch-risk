@@ -2,7 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import {
   AlertDialog,
@@ -327,17 +334,6 @@ export function PortalQuestionnaire({
     const interval = setInterval(update, 60_000);
     return () => clearInterval(interval);
   }, [tokenExpiresAt]);
-
-  const questionSections = useMemo(() => {
-    const questionsBySection = new Map<string, PortalQuestion[]>();
-    for (const question of questions) {
-      const questionsForSection =
-        questionsBySection.get(question.sectionTitle) ?? [];
-      questionsForSection.push(question);
-      questionsBySection.set(question.sectionTitle, questionsForSection);
-    }
-    return [...questionsBySection.entries()];
-  }, [questions]);
 
   // Sections containing only currently-visible questions — the step list for
   // multi-section questionnaires. Hidden questions drop out automatically, so
@@ -730,128 +726,127 @@ export function PortalQuestionnaire({
     window.scrollTo({ top: 0 });
   }, [sectionCursor, showReview, isStepped]);
 
-  function renderQuestionCard(question: PortalQuestion) {
+  function renderQuestionRow(question: PortalQuestion) {
     const answer = answers[question.id];
     const isHighlighted = highlightedQuestionId === question.id;
     return (
-      <SectionCard
+      <div
         key={question.id}
         id={`question-${question.id}`}
-        className={`transition-all duration-300 ease-in-out ${
-          isHighlighted ? "ring-destructive ring-2" : ""
+        className={`flex scroll-mt-24 flex-col gap-2 px-6 py-5 transition-colors duration-300 ${
+          isHighlighted
+            ? "bg-destructive/5 ring-destructive ring-2 ring-inset"
+            : ""
         }`}
       >
-        <div className="flex flex-col gap-2">
-          <div className="text-sm font-medium">
-            {question.text}
-            {question.required ? (
-              <span className="text-destructive"> *</span>
-            ) : null}
-          </div>
-          {question.helpText ? (
-            <div className="text-muted-foreground prose prose-xs dark:prose-invert max-w-none text-xs">
-              <ReactMarkdown>{question.helpText}</ReactMarkdown>
-            </div>
+        <div className="text-sm font-medium">
+          {question.text}
+          {question.required ? (
+            <span className="text-destructive"> *</span>
           ) : null}
-          {(() => {
-            const review = reviewByQuestionId[question.id];
-            if (!review || review.decision !== "CLARIFICATION_REQUESTED") {
-              return null;
-            }
-            return (
-              <div className="border-warning/40 bg-warning/10 rounded-lg border-l-2 p-3 text-sm">
-                <p className="text-warning text-xs font-medium">
-                  {translations("clarification")}
-                </p>
-                {review.note ? (
-                  <p className="text-muted-foreground mt-1 text-xs">
-                    {review.note}
-                  </p>
-                ) : null}
-              </div>
-            );
-          })()}
-          {renderInput(question)}
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id={`${question.id}-na`}
-              checked={answer?.isNotApplicable ?? false}
-              onCheckedChange={(checked) =>
-                setAnswer(question.id, {
-                  isNotApplicable: Boolean(checked),
-                })
-              }
-            />
-            <Label
-              htmlFor={`${question.id}-na`}
-              className="text-muted-foreground text-xs"
-            >
-              {translations("notApplicable")}
-            </Label>
-          </div>
-          {(() => {
-            const questionComments = comments.filter(
-              (comment) => comment.assessmentQuestionId === question.id,
-            );
-            const isClarifying =
-              reviewByQuestionId[question.id]?.decision ===
-              "CLARIFICATION_REQUESTED";
-            if (questionComments.length === 0 && !isClarifying) {
-              return null;
-            }
-            return (
-              <div className="flex flex-col gap-2">
-                {questionComments.length > 0
-                  ? questionComments.map((comment) => (
-                      <div
-                        key={comment.id}
-                        className="text-muted-foreground text-xs"
-                      >
-                        <span className="font-medium">
-                          {comment.authorName}
-                        </span>
-                        · {comment.body}
-                      </div>
-                    ))
-                  : null}
-                {isClarifying ? (
-                  <div className="flex items-start gap-2">
-                    <Textarea
-                      className="min-h-16 text-xs"
-                      placeholder={translations("commentPlaceholder")}
-                      value={commentText[question.id] ?? ""}
-                      onChange={(event) =>
-                        setCommentText((previous) => ({
-                          ...previous,
-                          [question.id]: event.target.value,
-                        }))
-                      }
-                      rows={2}
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={
-                        sendingComment || !commentText[question.id]?.trim()
-                      }
-                      onClick={() => handleVendorComment(question.id)}
-                    >
-                      {translations("send")}
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
-            );
-          })()}
         </div>
-      </SectionCard>
+        {question.helpText ? (
+          <div className="text-muted-foreground prose prose-xs dark:prose-invert max-w-none text-xs">
+            <ReactMarkdown>{question.helpText}</ReactMarkdown>
+          </div>
+        ) : null}
+        {(() => {
+          const review = reviewByQuestionId[question.id];
+          if (!review || review.decision !== "CLARIFICATION_REQUESTED") {
+            return null;
+          }
+          return (
+            <div className="border-warning/40 bg-warning/10 rounded-lg border-l-2 p-3 text-sm">
+              <p className="text-warning text-xs font-medium">
+                {translations("clarification")}
+              </p>
+              {review.note ? (
+                <p className="text-muted-foreground mt-1 text-xs">
+                  {review.note}
+                </p>
+              ) : null}
+            </div>
+          );
+        })()}
+        {renderInput(question)}
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id={`${question.id}-na`}
+            checked={answer?.isNotApplicable ?? false}
+            onCheckedChange={(checked) =>
+              setAnswer(question.id, {
+                isNotApplicable: Boolean(checked),
+              })
+            }
+          />
+          <Label
+            htmlFor={`${question.id}-na`}
+            className="text-muted-foreground text-xs"
+          >
+            {translations("notApplicable")}
+          </Label>
+        </div>
+        {(() => {
+          const questionComments = comments.filter(
+            (comment) => comment.assessmentQuestionId === question.id,
+          );
+          const isClarifying =
+            reviewByQuestionId[question.id]?.decision ===
+            "CLARIFICATION_REQUESTED";
+          if (questionComments.length === 0 && !isClarifying) {
+            return null;
+          }
+          return (
+            <div className="flex flex-col gap-2">
+              {questionComments.length > 0
+                ? questionComments.map((comment) => (
+                    <div
+                      key={comment.id}
+                      className="text-muted-foreground text-xs"
+                    >
+                      <span className="font-medium">{comment.authorName}</span>·{" "}
+                      {comment.body}
+                    </div>
+                  ))
+                : null}
+              {isClarifying ? (
+                <div className="flex items-start gap-2">
+                  <Textarea
+                    className="min-h-16 text-xs"
+                    placeholder={translations("commentPlaceholder")}
+                    value={commentText[question.id] ?? ""}
+                    onChange={(event) =>
+                      setCommentText((previous) => ({
+                        ...previous,
+                        [question.id]: event.target.value,
+                      }))
+                    }
+                    rows={2}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={
+                      sendingComment || !commentText[question.id]?.trim()
+                    }
+                    onClick={() => handleVendorComment(question.id)}
+                  >
+                    {translations("send")}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          );
+        })()}
+      </div>
     );
   }
 
   function renderSectionBlock(
     title: string,
     sectionQuestions: PortalQuestion[],
+    footer?: ReactNode,
   ) {
     const visible = sectionQuestions.filter((question) =>
       isQuestionVisible(question.conditionalLogic, answers),
@@ -860,10 +855,56 @@ export function PortalQuestionnaire({
       return null;
     }
     return (
-      <section key={title} className="flex flex-col gap-4">
-        <h2 className="text-base font-semibold">{title}</h2>
-        {visible.map(renderQuestionCard)}
-      </section>
+      <SectionCard key={title} title={title} flush>
+        <div className="divide-border/60 flex flex-col divide-y">
+          {visible.map(renderQuestionRow)}
+        </div>
+        {footer ? (
+          <div className="border-border/60 border-t px-6 py-4">{footer}</div>
+        ) : null}
+      </SectionCard>
+    );
+  }
+
+  function renderSubmitAction() {
+    return (
+      <div className="flex flex-col gap-3">
+        {submitError ? (
+          <p className="text-destructive text-sm" role="alert">
+            {submitError}
+          </p>
+        ) : null}
+        <div className="flex items-center gap-3">
+          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <AlertDialogTrigger asChild>
+              <Button type="button" size="lg" disabled={isSubmitting}>
+                {isSubmitting
+                  ? translations("submitting")
+                  : translations("submit")}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {translations("submitTitle")}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {translations("submitDescription")}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{translations("cancel")}</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => handleSubmit()}
+                  className="bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  {translations("submitConfirm")}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </div>
     );
   }
 
@@ -1016,21 +1057,27 @@ export function PortalQuestionnaire({
         </span>
       </div>
 
-      {submitError ? (
-        <p className="text-destructive text-sm" role="alert">
-          {submitError}
-        </p>
-      ) : null}
-
       {isStepped && !showReview && currentSection
         ? renderSectionBlock(currentSection.title, currentSection.questions)
         : null}
 
       {!isStepped
-        ? questionSections.map(([sectionTitle, sectionQuestions]) =>
-            renderSectionBlock(sectionTitle, sectionQuestions),
+        ? steppedSections.map((group, sectionIndex) =>
+            renderSectionBlock(
+              group.title,
+              group.questions,
+              sectionIndex === steppedSections.length - 1
+                ? renderSubmitAction()
+                : undefined,
+            ),
           )
         : null}
+
+      {!isStepped && steppedSections.length === 0 ? (
+        <SectionCard flush>
+          <div className="px-6 py-4">{renderSubmitAction()}</div>
+        </SectionCard>
+      ) : null}
 
       {isStepped && !showReview ? (
         <div className="flex items-center justify-between gap-3">
@@ -1066,7 +1113,7 @@ export function PortalQuestionnaire({
       ) : null}
 
       {isStepped && showReview ? (
-        <SectionCard title={translations("reviewHeading")}>
+        <SectionCard title={translations("reviewHeading")} flush>
           <div className="divide-border/60 flex flex-col divide-y">
             {steppedSections.map((group, index) => {
               const answered = group.questions.filter((question) =>
@@ -1079,7 +1126,7 @@ export function PortalQuestionnaire({
               return (
                 <div
                   key={group.title}
-                  className="flex items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
+                  className="flex items-center justify-between gap-3 px-6 py-4"
                 >
                   <div>
                     <p className="text-sm font-medium">{group.title}</p>
@@ -1109,6 +1156,9 @@ export function PortalQuestionnaire({
               );
             })}
           </div>
+          <div className="border-border/60 border-t px-6 py-4">
+            {renderSubmitAction()}
+          </div>
         </SectionCard>
       ) : null}
 
@@ -1116,46 +1166,6 @@ export function PortalQuestionnaire({
         <p className="text-destructive text-sm" role="alert">
           {uploadError}
         </p>
-      ) : null}
-      {submitError ? (
-        <p className="text-destructive text-sm" role="alert">
-          {submitError}
-        </p>
-      ) : null}
-
-      {/* Submit lives on the review step (multi-section) or at the end of
-          single-section questionnaires — never mid-flow on an earlier page. */}
-      {!isStepped || showReview ? (
-        <div className="flex items-center gap-3">
-          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-            <AlertDialogTrigger asChild>
-              <Button type="button" size="lg" disabled={isSubmitting}>
-                {isSubmitting
-                  ? translations("submitting")
-                  : translations("submit")}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {translations("submitTitle")}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {translations("submitDescription")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{translations("cancel")}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => handleSubmit()}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                  {translations("submitConfirm")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
       ) : null}
     </div>
   );
