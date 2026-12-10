@@ -4,6 +4,14 @@ import { Scale } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -126,118 +134,106 @@ export default async function ComparePage({
       />
 
       <SectionCard flush>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-muted/50 border-b">
-                <th scope="col" className="p-3 text-start font-medium">
-                  {translations("question")}
-                </th>
-                <th scope="col" className="p-3 text-start font-medium">
-                  {left.title}
-                </th>
-                <th scope="col" className="p-3 text-start font-medium">
-                  {right.title}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...allQuestionIds].map((qId) => {
-                const lq = left.questions.find(
-                  (question) => question.id === qId,
-                );
-                const rq = right.questions.find(
-                  (question) => question.id === qId,
-                );
-                const lr = lq ? leftResponseMap.get(lq.id) : undefined;
-                const rr = rq ? rightResponseMap.get(rq.id) : undefined;
-                const lCompliant = lr?.isCompliant;
-                const rCompliant = rr?.isCompliant;
-                const changed =
-                  String(lr?.value ?? "") !== String(rr?.value ?? "");
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/50">
+              <TableHead scope="col">{translations("question")}</TableHead>
+              <TableHead scope="col">{left.title}</TableHead>
+              <TableHead scope="col">{right.title}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {[...allQuestionIds].map((qId) => {
+              const lq = left.questions.find((question) => question.id === qId);
+              const rq = right.questions.find(
+                (question) => question.id === qId,
+              );
+              const lr = lq ? leftResponseMap.get(lq.id) : undefined;
+              const rr = rq ? rightResponseMap.get(rq.id) : undefined;
+              const lCompliant = lr?.isCompliant;
+              const rCompliant = rr?.isCompliant;
+              const changed =
+                String(lr?.value ?? "") !== String(rr?.value ?? "");
 
-                const diff = compareResponses(
-                  { value: lr?.value, isCompliant: lr?.isCompliant ?? null },
-                  { value: rr?.value, isCompliant: rr?.isCompliant ?? null },
-                );
+              const diff = compareResponses(
+                { value: lr?.value, isCompliant: lr?.isCompliant ?? null },
+                { value: rr?.value, isCompliant: rr?.isCompliant ?? null },
+              );
 
-                return (
-                  <tr
-                    key={qId}
-                    className={`border-b ${changed ? "bg-accent/20" : ""}`}
-                  >
-                    <td className="p-3">
-                      <span className="text-muted-foreground text-xs">
-                        {lq?.sectionTitle ?? rq?.sectionTitle ?? "—"}
-                      </span>
-                      <br />
-                      <span>{lq?.text ?? rq?.text ?? "—"}</span>
-                      <br />
-                      <Badge variant="secondary" className="text-xs">
-                        {questionTypeTranslations.has(
-                          lq?.type ?? rq?.type ?? "",
-                        )
-                          ? questionTypeTranslations(
-                              lq?.type ?? rq?.type ?? "FREE_TEXT",
-                            )
-                          : (lq?.type ?? rq?.type ?? "FREE_TEXT")}
+              return (
+                <TableRow
+                  key={qId}
+                  className={changed ? "bg-accent/20" : undefined}
+                >
+                  <TableCell className="whitespace-normal">
+                    <span className="text-muted-foreground text-xs">
+                      {lq?.sectionTitle ?? rq?.sectionTitle ?? "—"}
+                    </span>
+                    <br />
+                    <span>{lq?.text ?? rq?.text ?? "—"}</span>
+                    <br />
+                    <Badge variant="secondary" className="text-xs">
+                      {questionTypeTranslations.has(lq?.type ?? rq?.type ?? "")
+                        ? questionTypeTranslations(
+                            lq?.type ?? rq?.type ?? "FREE_TEXT",
+                          )
+                        : (lq?.type ?? rq?.type ?? "FREE_TEXT")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="align-top whitespace-normal">
+                    <span
+                      className={
+                        lCompliant === false
+                          ? "text-destructive"
+                          : lCompliant === true
+                            ? "text-[var(--rag-green-text)]"
+                            : "text-muted-foreground"
+                      }
+                    >
+                      {lr?.isNotApplicable
+                        ? translations("notApplicable")
+                        : formatResponseValue(lr?.value)}
+                    </span>
+                    {diff.complianceDegraded ? (
+                      <Badge variant="destructive" className="ms-1 text-xs">
+                        ↓
                       </Badge>
-                    </td>
-                    <td className="p-3 align-top">
+                    ) : diff.complianceImproved ? (
+                      <Badge
+                        variant="secondary"
+                        className="ms-1 bg-[var(--rag-green)]/10 text-xs text-[var(--rag-green-text)]"
+                      >
+                        ↑
+                      </Badge>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="align-top whitespace-normal">
+                    <>
                       <span
                         className={
-                          lCompliant === false
+                          rCompliant === false
                             ? "text-destructive"
-                            : lCompliant === true
+                            : rCompliant === true
                               ? "text-[var(--rag-green-text)]"
                               : "text-muted-foreground"
                         }
                       >
-                        {lr?.isNotApplicable
+                        {rr?.isNotApplicable
                           ? translations("notApplicable")
-                          : formatResponseValue(lr?.value)}
+                          : formatResponseValue(rr?.value)}
                       </span>
-                      {diff.complianceDegraded ? (
-                        <Badge variant="destructive" className="ms-1 text-xs">
-                          ↓
-                        </Badge>
-                      ) : diff.complianceImproved ? (
-                        <Badge
-                          variant="secondary"
-                          className="ms-1 bg-[var(--rag-green)]/10 text-xs text-[var(--rag-green-text)]"
-                        >
-                          ↑
+                      {diff.complianceChanged ? (
+                        <Badge variant="outline" className="ms-1 text-xs">
+                          {translations("changed")}
                         </Badge>
                       ) : null}
-                    </td>
-                    <td className="p-3 align-top">
-                      <>
-                        <span
-                          className={
-                            rCompliant === false
-                              ? "text-destructive"
-                              : rCompliant === true
-                                ? "text-[var(--rag-green-text)]"
-                                : "text-muted-foreground"
-                          }
-                        >
-                          {rr?.isNotApplicable
-                            ? translations("notApplicable")
-                            : formatResponseValue(rr?.value)}
-                        </span>
-                        {diff.complianceChanged ? (
-                          <Badge variant="outline" className="ms-1 text-xs">
-                            {translations("changed")}
-                          </Badge>
-                        ) : null}
-                      </>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </SectionCard>
     </div>
   );

@@ -15,6 +15,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -249,129 +257,116 @@ export default async function CompareVendorsPage({
       </div>
 
       <SectionCard flush>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-background sticky top-14">
-              <tr className="bg-muted/50 border-b">
-                <th scope="col" className="p-3 text-start font-medium">
-                  {translations("question")}
-                </th>
-                <th scope="col" className="p-3 text-start font-medium">
-                  {vendorA.name}
-                </th>
-                <th scope="col" className="p-3 text-start font-medium">
-                  {vendorB.name}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...allTexts].sort().map((text) => {
-                const aq = aQuestionsByText.get(text);
-                const bq = bQuestionsByText.get(text);
-                const ar = aq ? aResponseMap.get(aq.id) : undefined;
-                const br = bq ? bResponseMap.get(bq.id) : undefined;
-                const aCompliant = ar?.isCompliant;
-                const bCompliant = br?.isCompliant;
+        <Table>
+          <TableHeader className="bg-background sticky top-14">
+            <TableRow className="bg-muted/50">
+              <TableHead scope="col">{translations("question")}</TableHead>
+              <TableHead scope="col">{vendorA.name}</TableHead>
+              <TableHead scope="col">{vendorB.name}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {[...allTexts].sort().map((text) => {
+              const aq = aQuestionsByText.get(text);
+              const bq = bQuestionsByText.get(text);
+              const ar = aq ? aResponseMap.get(aq.id) : undefined;
+              const br = bq ? bResponseMap.get(bq.id) : undefined;
+              const aCompliant = ar?.isCompliant;
+              const bCompliant = br?.isCompliant;
 
-                const aAnswer = ar?.isNotApplicable
-                  ? translations("notApplicable")
-                  : formatResponseValue(ar?.value);
-                const bAnswer = br?.isNotApplicable
-                  ? translations("notApplicable")
-                  : formatResponseValue(br?.value);
-                const answersDiffer = aq && bq && aAnswer !== bAnswer;
+              const aAnswer = ar?.isNotApplicable
+                ? translations("notApplicable")
+                : formatResponseValue(ar?.value);
+              const bAnswer = br?.isNotApplicable
+                ? translations("notApplicable")
+                : formatResponseValue(br?.value);
+              const answersDiffer = aq && bq && aAnswer !== bAnswer;
 
-                const diff = compareResponses(
-                  { value: ar?.value, isCompliant: ar?.isCompliant ?? null },
-                  { value: br?.value, isCompliant: br?.isCompliant ?? null },
-                );
+              const diff = compareResponses(
+                { value: ar?.value, isCompliant: ar?.isCompliant ?? null },
+                { value: br?.value, isCompliant: br?.isCompliant ?? null },
+              );
 
-                return (
-                  <tr
-                    key={text}
-                    className={`even:bg-muted/30 border-b ${answersDiffer ? "bg-accent/20" : ""}`}
-                  >
-                    <td className="p-3">
-                      <span className="text-muted-foreground text-xs">
-                        {aq?.sectionTitle ?? bq?.sectionTitle ?? "—"}
-                      </span>
-                      <br />
-                      <span>{text}</span>
-                      <br />
-                      <Badge variant="secondary" className="text-xs">
-                        {questionTypeTranslations.has(
-                          aq?.type ?? bq?.type ?? "",
-                        )
-                          ? questionTypeTranslations(
-                              aq?.type ?? bq?.type ?? "FREE_TEXT",
-                            )
-                          : (aq?.type ?? bq?.type ?? "FREE_TEXT")}
-                      </Badge>
-                    </td>
-                    <td className="p-3 align-top">
-                      {aq ? (
-                        <>
-                          <span
-                            className={
-                              aCompliant === false
-                                ? "text-destructive"
-                                : aCompliant === true
-                                  ? "text-[var(--rag-green-text)]"
-                                  : "text-muted-foreground"
-                            }
+              return (
+                <TableRow
+                  key={text}
+                  className={`even:bg-muted/30 ${answersDiffer ? "bg-accent/20" : ""}`}
+                >
+                  <TableCell className="whitespace-normal">
+                    <span className="text-muted-foreground text-xs">
+                      {aq?.sectionTitle ?? bq?.sectionTitle ?? "—"}
+                    </span>
+                    <br />
+                    <span>{text}</span>
+                    <br />
+                    <Badge variant="secondary" className="text-xs">
+                      {questionTypeTranslations.has(aq?.type ?? bq?.type ?? "")
+                        ? questionTypeTranslations(
+                            aq?.type ?? bq?.type ?? "FREE_TEXT",
+                          )
+                        : (aq?.type ?? bq?.type ?? "FREE_TEXT")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="align-top whitespace-normal">
+                    {aq ? (
+                      <>
+                        <span
+                          className={
+                            aCompliant === false
+                              ? "text-destructive"
+                              : aCompliant === true
+                                ? "text-[var(--rag-green-text)]"
+                                : "text-muted-foreground"
+                          }
+                        >
+                          {aAnswer}
+                        </span>
+                        {diff.complianceDegraded ? (
+                          <Badge variant="destructive" className="ms-1 text-xs">
+                            ↓
+                          </Badge>
+                        ) : diff.complianceImproved ? (
+                          <Badge
+                            variant="secondary"
+                            className="ms-1 bg-[var(--rag-green)]/10 text-xs text-[var(--rag-green-text)]"
                           >
-                            {aAnswer}
-                          </span>
-                          {diff.complianceDegraded ? (
-                            <Badge
-                              variant="destructive"
-                              className="ms-1 text-xs"
-                            >
-                              ↓
-                            </Badge>
-                          ) : diff.complianceImproved ? (
-                            <Badge
-                              variant="secondary"
-                              className="ms-1 bg-[var(--rag-green)]/10 text-xs text-[var(--rag-green-text)]"
-                            >
-                              ↑
-                            </Badge>
-                          ) : null}
-                        </>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                    <td className="p-3 align-top">
-                      {bq ? (
-                        <>
-                          <span
-                            className={
-                              bCompliant === false
-                                ? "text-destructive"
-                                : bCompliant === true
-                                  ? "text-[var(--rag-green-text)]"
-                                  : "text-muted-foreground"
-                            }
-                          >
-                            {bAnswer}
-                          </span>
-                          {diff.complianceChanged ? (
-                            <Badge variant="outline" className="ms-1 text-xs">
-                              {translations("changed")}
-                            </Badge>
-                          ) : null}
-                        </>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                            ↑
+                          </Badge>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="align-top whitespace-normal">
+                    {bq ? (
+                      <>
+                        <span
+                          className={
+                            bCompliant === false
+                              ? "text-destructive"
+                              : bCompliant === true
+                                ? "text-[var(--rag-green-text)]"
+                                : "text-muted-foreground"
+                          }
+                        >
+                          {bAnswer}
+                        </span>
+                        {diff.complianceChanged ? (
+                          <Badge variant="outline" className="ms-1 text-xs">
+                            {translations("changed")}
+                          </Badge>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </SectionCard>
     </div>
   );
