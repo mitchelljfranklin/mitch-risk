@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
+import { Button } from "@/components/ui/button";
+
 export default function PortalErrorPage({
   error: _error,
   reset,
@@ -12,19 +14,14 @@ export default function PortalErrorPage({
   const translations = useTranslations("Portal.error");
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6">
+    <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-6">
       <h1 className="text-2xl font-semibold tracking-tight">
         {translations("title")}
       </h1>
       <p className="text-muted-foreground text-sm">
         {translations("description")}
       </p>
-      <button
-        onClick={() => reset()}
-        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium"
-      >
-        {translations("retry")}
-      </button>
+      <Button onClick={() => reset()}>{translations("retry")}</Button>
     </div>
   );
 }

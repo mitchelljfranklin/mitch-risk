@@ -18,7 +18,16 @@ import {
 } from "@/lib/db/trust-center";
 import { TRUST_CENTER_DOCUMENT_CATEGORY_LABELS } from "@/lib/schemas/trust-center";
 import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { SectionCard } from "@/components/section-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ShieldCheck } from "lucide-react";
 
@@ -51,7 +60,7 @@ export default async function TrustCenterPublicPage() {
   const contactEmail = settings.contactEmail || organization.supportEmail;
   return (
     <div className="bg-background min-h-svh">
-      <div className="mx-auto flex max-w-3xl flex-col gap-10 px-6 py-12">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-12">
         <div className="flex items-center justify-end gap-2">
           <LocaleSwitcher />
           <ThemeToggle />
@@ -67,12 +76,12 @@ export default async function TrustCenterPublicPage() {
           ) : (
             <ShieldCheck className="text-muted-foreground size-10" />
           )}
-          <h1 className="text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             {translations("title", { orgName: organization.name })}
           </h1>
           {settings.intro ? (
             <div
-              className="text-muted-foreground text-sm"
+              className="text-muted-foreground [&_a]:text-primary text-sm [&_a]:underline [&_p]:my-2"
               dangerouslySetInnerHTML={{
                 __html: renderMarkdown(settings.intro),
               }}
@@ -81,10 +90,7 @@ export default async function TrustCenterPublicPage() {
         </header>
 
         {badges.length > 0 ? (
-          <section className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">
-              {translations("compliance")}
-            </h2>
+          <SectionCard title={translations("compliance")}>
             <div className="grid gap-3 sm:grid-cols-2">
               {badges.map((badge) => {
                 let badgeStatus: string | null = null;
@@ -96,7 +102,7 @@ export default async function TrustCenterPublicPage() {
                 return (
                   <div
                     key={badge.id}
-                    className="flex items-start gap-3 rounded-lg border p-4"
+                    className="border-border/60 bg-muted/20 flex items-start gap-3 rounded-lg border p-4"
                   >
                     {badge.imageKey ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -109,7 +115,7 @@ export default async function TrustCenterPublicPage() {
                       <ShieldCheck className="text-muted-foreground size-8 shrink-0" />
                     )}
                     <div className="flex min-w-0 flex-col gap-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium">
                           {badge.title}
                         </span>
@@ -141,7 +147,7 @@ export default async function TrustCenterPublicPage() {
                           href={badge.externalUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs underline"
+                          className="text-primary text-xs hover:underline"
                         >
                           {translations("verify")}
                         </a>
@@ -151,19 +157,16 @@ export default async function TrustCenterPublicPage() {
                 );
               })}
             </div>
-          </section>
+          </SectionCard>
         ) : null}
 
         {documents.length > 0 ? (
-          <section className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">
-              {translations("documents")}
-            </h2>
-            <div className="flex flex-col divide-y rounded-lg border">
+          <SectionCard title={translations("documents")} flush>
+            <div className="divide-border/60 flex flex-col divide-y">
               {documents.map((document) => (
                 <div
                   key={document.id}
-                  className="flex items-center justify-between gap-3 p-4"
+                  className="flex items-center justify-between gap-3 px-6 py-4"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">
@@ -188,7 +191,7 @@ export default async function TrustCenterPublicPage() {
                   {document.file ? (
                     <a
                       href={`/api/trust/documents/${document.id}`}
-                      className="text-sm underline"
+                      className="text-primary shrink-0 text-sm hover:underline"
                       download={document.file.fileName}
                     >
                       {translations("download")}
@@ -197,89 +200,77 @@ export default async function TrustCenterPublicPage() {
                 </div>
               ))}
             </div>
-          </section>
+          </SectionCard>
         ) : null}
 
         {subprocessors.length > 0 ? (
-          <section className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">
-              {translations("subprocessors")}
-            </h2>
-            <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-muted/50 border-b text-left">
-                    <th className="px-4 py-2 font-medium">
-                      {translations("name")}
-                    </th>
-                    <th className="px-4 py-2 font-medium">
-                      {translations("purpose")}
-                    </th>
-                    <th className="px-4 py-2 font-medium">
-                      {translations("location")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {subprocessors.map((subprocessor) => (
-                    <tr
-                      key={subprocessor.id}
-                      className="border-b last:border-b-0"
-                    >
-                      <td className="px-4 py-2">
-                        <div className="flex items-center gap-2">
-                          {subprocessor.logoKey ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={`/api/trust/subprocessors/${subprocessor.id}/image?v=${subprocessor.logoKey}`}
-                              alt={`${subprocessor.name} logo`}
-                              className="size-6 shrink-0 object-contain"
-                            />
-                          ) : null}
-                          {subprocessor.websiteUrl ? (
-                            <a
-                              href={subprocessor.websiteUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="underline"
-                            >
-                              {subprocessor.name}
-                            </a>
-                          ) : (
-                            subprocessor.name
-                          )}
-                        </div>
-                      </td>
-                      <td className="text-muted-foreground px-4 py-2">
-                        {subprocessor.purpose}
-                      </td>
-                      <td className="text-muted-foreground px-4 py-2">
-                        {subprocessor.location}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <SectionCard title={translations("subprocessors")} flush>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">{translations("name")}</TableHead>
+                  <TableHead scope="col">{translations("purpose")}</TableHead>
+                  <TableHead scope="col">{translations("location")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {subprocessors.map((subprocessor) => (
+                  <TableRow key={subprocessor.id}>
+                    <TableCell className="whitespace-normal">
+                      <div className="flex items-center gap-2">
+                        {subprocessor.logoKey ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={`/api/trust/subprocessors/${subprocessor.id}/image?v=${subprocessor.logoKey}`}
+                            alt={`${subprocessor.name} logo`}
+                            className="size-6 shrink-0 object-contain"
+                          />
+                        ) : null}
+                        {subprocessor.websiteUrl ? (
+                          <a
+                            href={subprocessor.websiteUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary hover:underline"
+                          >
+                            {subprocessor.name}
+                          </a>
+                        ) : (
+                          subprocessor.name
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground whitespace-normal">
+                      {subprocessor.purpose}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground whitespace-normal">
+                      {subprocessor.location}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </SectionCard>
         ) : null}
 
         {sections.map((section) => (
-          <section key={section.id} className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{section.title}</h2>
+          <SectionCard key={section.id} title={section.title}>
             <div
-              className="text-sm [&_a]:underline [&_li]:ml-4 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc"
+              className="[&_a]:text-primary text-sm [&_a]:underline [&_li]:ml-4 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc"
               dangerouslySetInnerHTML={{
                 __html: renderMarkdown(section.body),
               }}
             />
-          </section>
+          </SectionCard>
         ))}
 
         {contactEmail ? (
-          <footer className="text-muted-foreground mt-4 border-t pt-6 text-center text-sm">
+          <footer className="text-muted-foreground border-t pt-6 text-center text-sm">
             {translations("contactPrompt")}{" "}
-            <a href={`mailto:${contactEmail}`} className="underline">
+            <a
+              href={`mailto:${contactEmail}`}
+              className="text-primary hover:underline"
+            >
               {contactEmail}
             </a>
           </footer>

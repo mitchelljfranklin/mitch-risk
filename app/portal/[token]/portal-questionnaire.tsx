@@ -30,6 +30,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import ReactMarkdown from "react-markdown";
 import { ProgressBar } from "@/components/progress-bar";
+import { SectionCard } from "@/components/section-card";
 import {
   removePortalEvidenceAction,
   saveProgressAction,
@@ -733,114 +734,118 @@ export function PortalQuestionnaire({
     const answer = answers[question.id];
     const isHighlighted = highlightedQuestionId === question.id;
     return (
-      <div
+      <SectionCard
         key={question.id}
         id={`question-${question.id}`}
-        className={`flex flex-col gap-2 rounded-md border p-4 transition-all duration-300 ease-in-out ${
+        className={`transition-all duration-300 ease-in-out ${
           isHighlighted ? "ring-destructive ring-2" : ""
         }`}
       >
-        <div className="text-sm font-medium">
-          {question.text}
-          {question.required ? (
-            <span className="text-destructive"> *</span>
-          ) : null}
-        </div>
-        {question.helpText ? (
-          <div className="text-muted-foreground prose prose-xs dark:prose-invert max-w-none text-xs">
-            <ReactMarkdown>{question.helpText}</ReactMarkdown>
+        <div className="flex flex-col gap-2">
+          <div className="text-sm font-medium">
+            {question.text}
+            {question.required ? (
+              <span className="text-destructive"> *</span>
+            ) : null}
           </div>
-        ) : null}
-        {(() => {
-          const review = reviewByQuestionId[question.id];
-          if (!review || review.decision !== "CLARIFICATION_REQUESTED") {
-            return null;
-          }
-          return (
-            <div className="bg-muted/50 border-l-warning rounded-md border-l-2 p-2 text-sm">
-              <p className="text-xs font-medium">
-                {translations("clarification")}
-              </p>
-              {review.note ? (
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {review.note}
-                </p>
-              ) : null}
+          {question.helpText ? (
+            <div className="text-muted-foreground prose prose-xs dark:prose-invert max-w-none text-xs">
+              <ReactMarkdown>{question.helpText}</ReactMarkdown>
             </div>
-          );
-        })()}
-        {renderInput(question)}
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id={`${question.id}-na`}
-            checked={answer?.isNotApplicable ?? false}
-            onCheckedChange={(checked) =>
-              setAnswer(question.id, {
-                isNotApplicable: Boolean(checked),
-              })
+          ) : null}
+          {(() => {
+            const review = reviewByQuestionId[question.id];
+            if (!review || review.decision !== "CLARIFICATION_REQUESTED") {
+              return null;
             }
-          />
-          <Label
-            htmlFor={`${question.id}-na`}
-            className="text-muted-foreground text-xs"
-          >
-            {translations("notApplicable")}
-          </Label>
-        </div>
-        {(() => {
-          const questionComments = comments.filter(
-            (comment) => comment.assessmentQuestionId === question.id,
-          );
-          const isClarifying =
-            reviewByQuestionId[question.id]?.decision ===
-            "CLARIFICATION_REQUESTED";
-          if (questionComments.length === 0 && !isClarifying) {
-            return null;
-          }
-          return (
-            <div className="flex flex-col gap-2">
-              {questionComments.length > 0
-                ? questionComments.map((comment) => (
-                    <div
-                      key={comment.id}
-                      className="text-muted-foreground text-xs"
+            return (
+              <div className="border-warning/40 bg-warning/10 rounded-lg border-l-2 p-3 text-sm">
+                <p className="text-warning text-xs font-medium">
+                  {translations("clarification")}
+                </p>
+                {review.note ? (
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    {review.note}
+                  </p>
+                ) : null}
+              </div>
+            );
+          })()}
+          {renderInput(question)}
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={`${question.id}-na`}
+              checked={answer?.isNotApplicable ?? false}
+              onCheckedChange={(checked) =>
+                setAnswer(question.id, {
+                  isNotApplicable: Boolean(checked),
+                })
+              }
+            />
+            <Label
+              htmlFor={`${question.id}-na`}
+              className="text-muted-foreground text-xs"
+            >
+              {translations("notApplicable")}
+            </Label>
+          </div>
+          {(() => {
+            const questionComments = comments.filter(
+              (comment) => comment.assessmentQuestionId === question.id,
+            );
+            const isClarifying =
+              reviewByQuestionId[question.id]?.decision ===
+              "CLARIFICATION_REQUESTED";
+            if (questionComments.length === 0 && !isClarifying) {
+              return null;
+            }
+            return (
+              <div className="flex flex-col gap-2">
+                {questionComments.length > 0
+                  ? questionComments.map((comment) => (
+                      <div
+                        key={comment.id}
+                        className="text-muted-foreground text-xs"
+                      >
+                        <span className="font-medium">
+                          {comment.authorName}
+                        </span>
+                        · {comment.body}
+                      </div>
+                    ))
+                  : null}
+                {isClarifying ? (
+                  <div className="flex items-start gap-2">
+                    <Textarea
+                      className="min-h-16 text-xs"
+                      placeholder={translations("commentPlaceholder")}
+                      value={commentText[question.id] ?? ""}
+                      onChange={(event) =>
+                        setCommentText((previous) => ({
+                          ...previous,
+                          [question.id]: event.target.value,
+                        }))
+                      }
+                      rows={2}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={
+                        sendingComment || !commentText[question.id]?.trim()
+                      }
+                      onClick={() => handleVendorComment(question.id)}
                     >
-                      <span className="font-medium">{comment.authorName}</span>·{" "}
-                      {comment.body}
-                    </div>
-                  ))
-                : null}
-              {isClarifying ? (
-                <div className="flex items-start gap-2">
-                  <Textarea
-                    className="min-h-16 text-xs"
-                    placeholder={translations("commentPlaceholder")}
-                    value={commentText[question.id] ?? ""}
-                    onChange={(event) =>
-                      setCommentText((previous) => ({
-                        ...previous,
-                        [question.id]: event.target.value,
-                      }))
-                    }
-                    rows={2}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={
-                      sendingComment || !commentText[question.id]?.trim()
-                    }
-                    onClick={() => handleVendorComment(question.id)}
-                  >
-                    {translations("send")}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          );
-        })()}
-      </div>
+                      {translations("send")}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })()}
+        </div>
+      </SectionCard>
     );
   }
 
@@ -856,7 +861,7 @@ export function PortalQuestionnaire({
     }
     return (
       <section key={title} className="flex flex-col gap-4">
-        <h2 className="text-lg font-medium">{title}</h2>
+        <h2 className="text-base font-semibold">{title}</h2>
         {visible.map(renderQuestionCard)}
       </section>
     );
@@ -933,9 +938,11 @@ export function PortalQuestionnaire({
       <header className="flex flex-col gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="text-muted-foreground text-sm">{vendorName}</p>
+          <p className="text-muted-foreground font-subtext text-sm">
+            {vendorName}
+          </p>
         </div>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground font-subtext text-xs">
           {translations("autosaveHint")}
         </p>
         {saveStatus === "error" ? (
@@ -979,12 +986,12 @@ export function PortalQuestionnaire({
             totalQuestions > 0 ? (answeredCount / totalQuestions) * 100 : 0
           }
         />
-        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+        <span className="text-muted-foreground font-subtext shrink-0 text-xs tabular-nums">
           {answeredCount}/{totalQuestions}
         </span>
         {isStepped && !showReview ? (
           <span
-            className="text-muted-foreground shrink-0 text-xs"
+            className="text-muted-foreground font-subtext shrink-0 text-xs"
             aria-live="polite"
           >
             {translations("sectionCounter", {
@@ -994,15 +1001,15 @@ export function PortalQuestionnaire({
           </span>
         ) : null}
         {expiresLabel ? (
-          <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+          <span className="text-muted-foreground font-subtext ml-auto shrink-0 text-xs">
             {expiresLabel}
           </span>
         ) : null}
         <span
           className={
             saveStatus === "error"
-              ? "text-destructive shrink-0 text-xs font-medium"
-              : "text-muted-foreground shrink-0 text-xs"
+              ? "text-destructive font-subtext shrink-0 text-xs font-medium"
+              : "text-muted-foreground font-subtext shrink-0 text-xs"
           }
         >
           {saveStatusMessage}
@@ -1059,54 +1066,50 @@ export function PortalQuestionnaire({
       ) : null}
 
       {isStepped && showReview ? (
-        <section
-          aria-labelledby="review-heading"
-          className="flex flex-col gap-4"
-        >
-          <h2 id="review-heading" className="text-lg font-medium">
-            {translations("reviewHeading")}
-          </h2>
-          {steppedSections.map((group, index) => {
-            const answered = group.questions.filter((question) =>
-              isAnswered(answers[question.id]),
-            ).length;
-            const missing = findMissingRequiredQuestions(
-              group.questions,
-              answers,
-            ).length;
-            return (
-              <div
-                key={group.title}
-                className="flex items-center justify-between gap-3 rounded-md border p-3"
-              >
-                <div>
-                  <p className="text-sm font-medium">{group.title}</p>
-                  <p className="text-muted-foreground text-xs">
-                    {translations("reviewAnswered", {
-                      answered,
-                      total: group.questions.length,
-                    })}
-                    {missing > 0
-                      ? ` · ${translations("reviewMissing", { count: missing })}`
-                      : ""}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setSectionCursor(index);
-                    setShowReview(false);
-                    setContinueWarned(false);
-                  }}
+        <SectionCard title={translations("reviewHeading")}>
+          <div className="divide-border/60 flex flex-col divide-y">
+            {steppedSections.map((group, index) => {
+              const answered = group.questions.filter((question) =>
+                isAnswered(answers[question.id]),
+              ).length;
+              const missing = findMissingRequiredQuestions(
+                group.questions,
+                answers,
+              ).length;
+              return (
+                <div
+                  key={group.title}
+                  className="flex items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
                 >
-                  {translations("openSection")}
-                </Button>
-              </div>
-            );
-          })}
-        </section>
+                  <div>
+                    <p className="text-sm font-medium">{group.title}</p>
+                    <p className="text-muted-foreground font-subtext text-xs">
+                      {translations("reviewAnswered", {
+                        answered,
+                        total: group.questions.length,
+                      })}
+                      {missing > 0
+                        ? ` · ${translations("reviewMissing", { count: missing })}`
+                        : ""}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSectionCursor(index);
+                      setShowReview(false);
+                      setContinueWarned(false);
+                    }}
+                  >
+                    {translations("openSection")}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </SectionCard>
       ) : null}
 
       {uploadError ? (
@@ -1126,12 +1129,7 @@ export function PortalQuestionnaire({
         <div className="flex items-center gap-3">
           <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
             <AlertDialogTrigger asChild>
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                disabled={isSubmitting}
-              >
+              <Button type="button" size="lg" disabled={isSubmitting}>
                 {isSubmitting
                   ? translations("submitting")
                   : translations("submit")}
