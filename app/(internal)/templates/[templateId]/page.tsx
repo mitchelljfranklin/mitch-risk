@@ -22,11 +22,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  BadgeCheck,
   ChevronDown,
   ChevronUp,
   ClipboardList,
+  CopyPlus,
+  EyeOff,
   Plus,
   Save,
+  Trash2,
   MoreHorizontal,
 } from "lucide-react";
 import {
@@ -132,13 +136,17 @@ export default async function TemplateBuilderPage({
             {canEditTemplate && isDraft ? (
               <form action={publishTemplateAction}>
                 <input type="hidden" name="templateId" value={template.id} />
-                <Button type="submit">{translations("actions.publish")}</Button>
+                <Button type="submit">
+                  <BadgeCheck aria-hidden="true" className="size-4" />
+                  {translations("actions.publish")}
+                </Button>
               </form>
             ) : null}
             {canCreateTemplate && !isDraft ? (
               <form action={createNewVersionAction}>
                 <input type="hidden" name="templateId" value={template.id} />
                 <Button type="submit" variant="outline">
+                  <CopyPlus aria-hidden="true" className="size-4" />
                   {translations("actions.newVersion")}
                 </Button>
               </form>
@@ -147,6 +155,7 @@ export default async function TemplateBuilderPage({
               <form action={unpublishTemplateAction}>
                 <input type="hidden" name="templateId" value={template.id} />
                 <Button type="submit" variant="ghost">
+                  <EyeOff aria-hidden="true" className="size-4" />
                   {translations("actions.unpublish")}
                 </Button>
               </form>
@@ -165,6 +174,7 @@ export default async function TemplateBuilderPage({
                   formId={`delete-template-${template.id}`}
                 >
                   <Button type="button" variant="outline">
+                    <Trash2 aria-hidden="true" className="size-4" />
                     {translations("actions.delete")}
                   </Button>
                 </ConfirmDialog>

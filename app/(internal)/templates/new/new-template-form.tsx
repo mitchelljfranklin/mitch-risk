@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ export function NewTemplateForm() {
       ) : null}
       <div className="flex items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={isPending}>
+          <Plus aria-hidden="true" className="size-4" />
           {isPending ? translations("creating") : translations("create")}
         </Button>
         <Button asChild variant="outline">
