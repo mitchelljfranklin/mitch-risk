@@ -89,9 +89,9 @@ export const FINDING_STATUS_LABELS: Record<string, string> = {
 };
 
 export const FINDING_STATUS_STYLES: Record<string, string> = {
-  OPEN: "bg-destructive text-white",
-  REMEDIATED: "bg-success text-success-foreground",
-  RISK_ACCEPTED: "bg-secondary text-secondary-foreground",
+  OPEN: "bg-destructive/10 text-destructive",
+  REMEDIATED: "bg-success/10 text-success",
+  RISK_ACCEPTED: "bg-muted text-muted-foreground",
 };
 
 // Severity is a risk indicator, so it may use the fixed four-colour RAG palette.

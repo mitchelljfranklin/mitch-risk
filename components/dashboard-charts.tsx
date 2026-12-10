@@ -17,7 +17,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
 
 const GREEN_FILL = "var(--rag-green, #16a34a)";
 const AMBER_FILL = "var(--rag-amber, #d97706)";
@@ -156,196 +156,176 @@ export function DashboardCharts({
   return (
     <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-4">
       {hasDonut ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("portfolioHealth")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer
-              config={donutConfig}
-              className="mx-auto aspect-square max-h-[250px]"
-            >
-              <PieChart>
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent hideLabel />}
-                />
-                <Pie
-                  data={donutData}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={60}
-                  strokeWidth={5}
-                >
-                  <Label
-                    content={({ viewBox }) => {
-                      if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                        return (
-                          <text
+        <SectionCard title={translations("portfolioHealth")}>
+          <ChartContainer
+            config={donutConfig}
+            className="mx-auto aspect-square max-h-[250px]"
+          >
+            <PieChart>
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent hideLabel />}
+              />
+              <Pie
+                data={donutData}
+                dataKey="value"
+                nameKey="name"
+                innerRadius={60}
+                strokeWidth={5}
+              >
+                <Label
+                  content={({ viewBox }) => {
+                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                      return (
+                        <text
+                          x={viewBox.cx}
+                          y={viewBox.cy}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                        >
+                          <tspan
                             x={viewBox.cx}
                             y={viewBox.cy}
-                            textAnchor="middle"
-                            dominantBaseline="middle"
+                            className="fill-foreground text-3xl font-bold"
                           >
-                            <tspan
-                              x={viewBox.cx}
-                              y={viewBox.cy}
-                              className="fill-foreground text-3xl font-bold"
-                            >
-                              {totalVendors}
-                            </tspan>
-                            <tspan
-                              x={viewBox.cx}
-                              y={(viewBox.cy || 0) + 24}
-                              className="fill-muted-foreground"
-                            >
-                              {translations("vendors")}
-                            </tspan>
-                          </text>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  {donutData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.fill} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ChartContainer>
-            <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs">
-              {donutData.map((datum) => (
-                <span key={datum.name} className="flex items-center gap-1">
-                  <span
-                    className="size-2.5 rounded-full"
-                    style={{ backgroundColor: datum.fill }}
-                  />
-                  {donutConfig[datum.name as keyof typeof donutConfig]?.label}:
-                  {datum.value}
-                </span>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                            {totalVendors}
+                          </tspan>
+                          <tspan
+                            x={viewBox.cx}
+                            y={(viewBox.cy || 0) + 24}
+                            className="fill-muted-foreground"
+                          >
+                            {translations("vendors")}
+                          </tspan>
+                        </text>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                {donutData.map((entry) => (
+                  <Cell key={entry.name} fill={entry.fill} />
+                ))}
+              </Pie>
+            </PieChart>
+          </ChartContainer>
+          <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs">
+            {donutData.map((datum) => (
+              <span key={datum.name} className="flex items-center gap-1">
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{ backgroundColor: datum.fill }}
+                />
+                {donutConfig[datum.name as keyof typeof donutConfig]?.label}:
+                {datum.value}
+              </span>
+            ))}
+          </div>
+        </SectionCard>
       ) : null}
 
       {hasSeverity ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("openFindingsBySeverity")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={severityConfig}>
-              <BarChart
-                data={severityData}
-                layout="vertical"
-                margin={{ left: 0, right: 20 }}
-              >
-                <XAxis type="number" hide allowDecimals={false} />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 12 }}
-                  width={65}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="value" radius={4} barSize={20}>
-                  {severityData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
+        <SectionCard title={translations("openFindingsBySeverity")}>
+          <ChartContainer config={severityConfig}>
+            <BarChart
+              data={severityData}
+              layout="vertical"
+              margin={{ left: 0, right: 20 }}
+            >
+              <XAxis type="number" hide allowDecimals={false} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 12 }}
+                width={65}
+              />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar dataKey="value" radius={4} barSize={20}>
+                {severityData.map((entry) => (
+                  <Cell key={entry.name} fill={entry.fill} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+        </SectionCard>
       ) : null}
 
       {hasStatus ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("assessmentStatus")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer
-              config={{ value: { label: translations("assessments") } }}
+        <SectionCard title={translations("assessmentStatus")}>
+          <ChartContainer
+            config={{ value: { label: translations("assessments") } }}
+          >
+            <BarChart
+              data={statusDonutData}
+              layout="vertical"
+              margin={{ left: 0, right: 20 }}
             >
-              <BarChart
-                data={statusDonutData}
-                layout="vertical"
-                margin={{ left: 0, right: 20 }}
-              >
-                <XAxis type="number" hide allowDecimals={false} />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 12 }}
-                  width={80}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="value" radius={4} barSize={20}>
-                  {statusDonutData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
+              <XAxis type="number" hide allowDecimals={false} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 12 }}
+                width={80}
+              />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar dataKey="value" radius={4} barSize={20}>
+                {statusDonutData.map((entry) => (
+                  <Cell key={entry.name} fill={entry.fill} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+        </SectionCard>
       ) : null}
 
       {hasTier ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("riskByTier")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={tierConfig}>
-              <BarChart
-                data={tierData}
-                layout="vertical"
-                margin={{ left: 0, right: 20 }}
-                barCategoryGap="30%"
-              >
-                <XAxis type="number" hide allowDecimals={false} />
-                <YAxis
-                  type="category"
-                  dataKey="tier"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 12 }}
-                  width={80}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="green" stackId="t" fill={GREEN_FILL} />
-                <Bar dataKey="amber" stackId="t" fill={AMBER_FILL} />
-                <Bar dataKey="red" stackId="t" fill={RED_FILL} />
-                <Bar
-                  dataKey="unscored"
-                  stackId="t"
-                  fill={UNSCORED_FILL}
-                  radius={[0, 4, 4, 0]}
-                />
-              </BarChart>
-            </ChartContainer>
-            <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs">
-              {(["green", "amber", "red", "unscored"] as const).map(
-                (colorKey) => (
-                  <span key={colorKey} className="flex items-center gap-1">
-                    <span
-                      className="size-2.5 rounded-full"
-                      style={{ backgroundColor: tierConfig[colorKey].color }}
-                    />
-                    {tierConfig[colorKey].label}
-                  </span>
-                ),
-              )}
-            </div>
-          </CardContent>
-        </Card>
+        <SectionCard title={translations("riskByTier")}>
+          <ChartContainer config={tierConfig}>
+            <BarChart
+              data={tierData}
+              layout="vertical"
+              margin={{ left: 0, right: 20 }}
+              barCategoryGap="30%"
+            >
+              <XAxis type="number" hide allowDecimals={false} />
+              <YAxis
+                type="category"
+                dataKey="tier"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 12 }}
+                width={80}
+              />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar dataKey="green" stackId="t" fill={GREEN_FILL} />
+              <Bar dataKey="amber" stackId="t" fill={AMBER_FILL} />
+              <Bar dataKey="red" stackId="t" fill={RED_FILL} />
+              <Bar
+                dataKey="unscored"
+                stackId="t"
+                fill={UNSCORED_FILL}
+                radius={[0, 4, 4, 0]}
+              />
+            </BarChart>
+          </ChartContainer>
+          <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs">
+            {(["green", "amber", "red", "unscored"] as const).map(
+              (colorKey) => (
+                <span key={colorKey} className="flex items-center gap-1">
+                  <span
+                    className="size-2.5 rounded-full"
+                    style={{ backgroundColor: tierConfig[colorKey].color }}
+                  />
+                  {tierConfig[colorKey].label}
+                </span>
+              ),
+            )}
+          </div>
+        </SectionCard>
       ) : null}
     </div>
   );

@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProgressBar } from "@/components/progress-bar";
+import { SectionCard } from "@/components/section-card";
 import {
   Select,
   SelectContent,
@@ -33,9 +33,9 @@ const STATUS_OPTIONS = [
 ] as const;
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING: "bg-warning text-warning-foreground",
-  IN_PROGRESS: "bg-primary text-primary-foreground",
-  COMPLETED: "bg-[var(--rag-green)] text-white",
+  PENDING: "bg-warning/10 text-warning",
+  IN_PROGRESS: "bg-primary/10 text-primary",
+  COMPLETED: "bg-success/10 text-success",
   NOT_APPLICABLE: "bg-muted text-muted-foreground",
 };
 
@@ -108,62 +108,66 @@ function ChecklistCard({
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <div className="flex min-w-0 items-center gap-2">
-            <CardTitle className="text-base">
-              {translations("title")}
-              {group.certificationName ? (
-                <span className="text-muted-foreground text-sm font-normal">
-                  {" "}
-                  ({group.certificationName})
-                </span>
-              ) : null}
-            </CardTitle>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 shrink-0 px-1.5 text-xs"
-              onClick={() => setExpanded((prev) => !prev)}
-            >
-              {expanded ? (
-                <>
-                  <ChevronUp className="size-3" />
-                  {translations("collapse")}
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="size-3" />
-                  {translations("expand")}
-                </>
-              )}
-            </Button>
+    <SectionCard
+      flush
+      header={
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="text-base font-semibold">
+                {translations("title")}
+                {group.certificationName ? (
+                  <span className="text-muted-foreground text-sm font-normal">
+                    {" "}
+                    ({group.certificationName})
+                  </span>
+                ) : null}
+              </h2>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-6 shrink-0 px-1.5 text-xs"
+                onClick={() => setExpanded((prev) => !prev)}
+              >
+                {expanded ? (
+                  <>
+                    <ChevronUp className="size-3" />
+                    {translations("collapse")}
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="size-3" />
+                    {translations("expand")}
+                  </>
+                )}
+              </Button>
+            </div>
+            <span className="text-muted-foreground shrink-0 text-xs">
+              {translations("progress", { completed, total, percent })}
+            </span>
           </div>
-          <span className="text-muted-foreground shrink-0 text-xs">
-            {translations("progress", { completed, total, percent })}
-          </span>
+          <ProgressBar
+            value={percent}
+            className={
+              percent >= 100
+                ? "bg-[var(--rag-green)]"
+                : percent >= 50
+                  ? "bg-[var(--rag-amber)]"
+                  : "bg-[var(--rag-red)]"
+            }
+          />
         </div>
-        <ProgressBar
-          value={percent}
-          className={cn(
-            percent >= 100
-              ? "[&>div]:bg-[var(--rag-green)]"
-              : percent >= 50
-                ? "[&>div]:bg-[var(--rag-amber)]"
-                : "[&>div]:bg-[var(--rag-red)]",
-          )}
-        />
-      </CardHeader>
+      }
+    >
       {expanded ? (
-        <CardContent className="pt-0">
+        <div className="px-6 pt-3 pb-6">
           {total === 0 ? (
             <p className="text-muted-foreground text-sm">
               {translations("empty")}
             </p>
           ) : (
-            <div className="flex flex-col divide-y rounded-md border">
+            <div className="flex flex-col divide-y rounded-lg border">
               {group.actions.map((action) => (
                 <ActionRow
                   key={action.id}
@@ -175,9 +179,9 @@ function ChecklistCard({
               ))}
             </div>
           )}
-        </CardContent>
+        </div>
       ) : null}
-    </Card>
+    </SectionCard>
   );
 }
 

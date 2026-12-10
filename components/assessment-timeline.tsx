@@ -5,17 +5,11 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { SectionCard } from "@/components/section-card";
 import {
   Select,
   SelectContent,
@@ -73,29 +67,26 @@ export function AssessmentTimeline({ days }: { days: Day[] }) {
   const lastDay = filteredData[filteredData.length - 1];
 
   return (
-    <Card>
-      <CardHeader className="flex items-center gap-2 space-y-0 border-b py-5 sm:flex-row">
-        <div className="grid flex-1 gap-1">
-          <CardTitle>{translations("title")}</CardTitle>
-          <CardDescription>
-            {firstDay && lastDay ? (
-              <>
-                {formatChartDate(firstDay.date)} —{" "}
-                {formatChartDate(lastDay.date)}
-              </>
-            ) : (
-              translations("noActivity")
-            )}
-          </CardDescription>
-        </div>
+    <SectionCard
+      title={translations("title")}
+      description={
+        firstDay && lastDay ? (
+          <>
+            {formatChartDate(firstDay.date)} — {formatChartDate(lastDay.date)}
+          </>
+        ) : (
+          translations("noActivity")
+        )
+      }
+      actions={
         <Select value={timeRange} onValueChange={setTimeRange}>
           <SelectTrigger
-            className="w-[160px] rounded-lg sm:ml-auto sm:flex"
+            className="w-[160px]"
             aria-label={translations("timeRange")}
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="rounded-xl">
+          <SelectContent>
             {TIME_RANGES.map((range) => (
               <SelectItem key={range.value} value={range.value}>
                 {translations(`ranges.${range.value}`)}
@@ -103,56 +94,55 @@ export function AssessmentTimeline({ days }: { days: Day[] }) {
             ))}
           </SelectContent>
         </Select>
-      </CardHeader>
-      <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
-        <ChartContainer
-          config={chartConfig}
-          className="aspect-auto h-[200px] w-full"
-        >
-          <AreaChart data={filteredData}>
-            <defs>
-              <linearGradient id="fillAssessments" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="5%"
-                  stopColor="var(--color-assessments)"
-                  stopOpacity={0.8}
-                />
-                <stop
-                  offset="95%"
-                  stopColor="var(--color-assessments)"
-                  stopOpacity={0.1}
-                />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} />
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              minTickGap={32}
-              tickFormatter={(value: string) => formatChartTick(value)}
-            />
-            <ChartTooltip
-              cursor={false}
-              content={
-                <ChartTooltipContent
-                  labelFormatter={(labelValue: unknown) =>
-                    formatChartTick(labelValue as string)
-                  }
-                  indicator="dot"
-                />
-              }
-            />
-            <Area
-              dataKey="count"
-              type="natural"
-              fill="url(#fillAssessments)"
-              stroke="var(--color-assessments)"
-            />
-          </AreaChart>
-        </ChartContainer>
-      </CardContent>
-    </Card>
+      }
+    >
+      <ChartContainer
+        config={chartConfig}
+        className="aspect-auto h-[200px] w-full"
+      >
+        <AreaChart data={filteredData}>
+          <defs>
+            <linearGradient id="fillAssessments" x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="5%"
+                stopColor="var(--color-assessments)"
+                stopOpacity={0.8}
+              />
+              <stop
+                offset="95%"
+                stopColor="var(--color-assessments)"
+                stopOpacity={0.1}
+              />
+            </linearGradient>
+          </defs>
+          <CartesianGrid vertical={false} />
+          <XAxis
+            dataKey="date"
+            tickLine={false}
+            axisLine={false}
+            tickMargin={8}
+            minTickGap={32}
+            tickFormatter={(value: string) => formatChartTick(value)}
+          />
+          <ChartTooltip
+            cursor={false}
+            content={
+              <ChartTooltipContent
+                labelFormatter={(labelValue: unknown) =>
+                  formatChartTick(labelValue as string)
+                }
+                indicator="dot"
+              />
+            }
+          />
+          <Area
+            dataKey="count"
+            type="natural"
+            fill="url(#fillAssessments)"
+            stroke="var(--color-assessments)"
+          />
+        </AreaChart>
+      </ChartContainer>
+    </SectionCard>
   );
 }
