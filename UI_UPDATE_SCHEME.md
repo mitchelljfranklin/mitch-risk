@@ -203,7 +203,7 @@ invent changes just to produce a diff.
 | G8 i18n/RTL | `950f7fa`, `636a057`, `aa17073` | New assessment/roles/users/dashboard keys were added across all 12 catalogs; key parity test passes. Compare tables, severity accents, review threads, auth controls, sidebar/menu affordances and scroll-to-top now use logical properties. |
 | G9 Accessibility | `aa17073` | Added/checked labels for builder inputs, MDEditor help, review/comment controls, bulk finding checkboxes, shared-responsibility checkbox and comboboxes. Fixed the hidden required combobox submit trap and decorative icon labelling. |
 | G10 Documentation | `0f2de26` | `STYLEGUIDE.md` updated for the `SectionCard` header slot and shared status badges; live guide unchanged. |
-| Branch audit | `3574c7c`, `8abc7ef`, `aa17073` | Full-branch peer review found and fixed remaining leaf-component cards (dashboard charts, timeline, radar, customer-responsibility), non-semantic certification/responsibility/finding status styles, inaccessible tinted-text contrast, ad-hoc audit/email filters and pagination, missing question-form frames, RTL/physical-property gaps, unhelpful combobox validation, loading-skeleton mismatches, the completed-assessment send-back no-op, and several label/a11y gaps. |
+| Branch audit | `3574c7c`, `8abc7ef`, `aa17073`, `64809b4` | Full-branch peer review found and fixed remaining leaf-component cards (dashboard charts, timeline, radar, customer-responsibility), non-semantic certification/responsibility/finding status styles, inaccessible tinted-text contrast, ad-hoc audit/email filters and pagination, missing question-form frames, RTL/physical-property gaps, unhelpful combobox validation, loading-skeleton mismatches, the completed-assessment send-back no-op, and several label/a11y gaps. |
 | RAG palette | `e2b7c32`, `e650073` | Fixed four-colour semantics; removed RAG pickers; aligned status, tier, severity, charts, cards. |
 | C1 Dashboard | `29d5e53`, `8abc7ef` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge with `VendorTierBadge`, moved generic totals to neutral, and moved charts/timeline onto `SectionCard`. |
 | V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
@@ -280,7 +280,7 @@ invent changes just to produce a diff.
 - `npm run precheck` — typecheck clean, lint 0 errors (12 pre-existing warnings), Prettier clean.
 - `npm run test` — 108 files, 797 tests passed.
 - `npm run build` — production build and standalone asset copy passed.
-- `npx playwright test` — 96 passed, 1 skipped (2.5m), including admin, vendor, assessment, template, portal and trust-center suites.
+- `npx playwright test` — 96 passed, 1 skipped (2.6m), including admin, vendor, assessment, template, portal and trust-center suites.
 - Working tree clean apart from the pre-existing untracked `mockups/roles-redesign.*` files.
 
 ### Follow-up audit
