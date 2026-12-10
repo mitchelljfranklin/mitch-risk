@@ -177,6 +177,9 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
 - Sortable headers use `DataTableColumnHeader`; keep the URL `sort` parameter and the sort select
   in sync. Do not remove existing sorting when restyling a table.
 - Keep the filter/pagination state in the URL. Preserve active filters in detail-page back links.
+- For a paged server table that should not reload the page chrome, use `hooks/use-server-table.ts`
+  with a permission-checked server loader and `Pagination`'s `onPageChange`. Keep the URL in sync
+  with `replaceState`; the hook discards stale responses and exposes a pending state.
 - Hide lower-priority columns on small screens; keep the table in an `overflow-x-auto` wrapper.
 - Rows may be clickable for convenience, but the title link or pencil button must also work.
 - Action menus use the ellipsis pattern: pencil for edit, then a dropdown for edit/duplicate/disable/
