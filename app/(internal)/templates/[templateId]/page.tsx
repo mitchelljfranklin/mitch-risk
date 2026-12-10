@@ -25,6 +25,8 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardList,
+  Plus,
+  Save,
   MoreHorizontal,
 } from "lucide-react";
 import {
@@ -257,6 +259,7 @@ export default async function TemplateBuilderPage({
               />
             </div>
             <Button type="submit" variant="secondary" className="w-fit">
+              <Save aria-hidden="true" className="size-4" />
               {translations("saveDetails")}
             </Button>
           </form>
@@ -565,6 +568,7 @@ export default async function TemplateBuilderPage({
                 <Link
                   href={`/templates/${template.id}/sections/${section.id}/questions/new`}
                 >
+                  <Plus aria-hidden="true" className="size-4" />
                   {translations("section.addQuestion")}
                 </Link>
               </Button>
@@ -585,6 +589,7 @@ export default async function TemplateBuilderPage({
               className="max-w-sm"
             />
             <Button type="submit" variant="secondary">
+              <Plus aria-hidden="true" className="size-4" />
               {translations("addSection.button")}
             </Button>
           </form>

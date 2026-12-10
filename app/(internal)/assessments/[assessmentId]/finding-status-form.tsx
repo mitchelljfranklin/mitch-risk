@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -57,7 +58,12 @@ export function FindingStatusForm({
         placeholder={translations("resolutionNotePlaceholder")}
         className="h-8 flex-1 text-xs"
       />
-      <SubmitButton type="submit" size="sm" variant="secondary">
+      <SubmitButton
+        type="submit"
+        size="sm"
+        variant="secondary"
+        icon={<Save aria-hidden="true" className="size-4" />}
+      >
         {translations("save")}
       </SubmitButton>
     </form>

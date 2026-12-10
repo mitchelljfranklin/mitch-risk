@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { CircleCheck, MoreHorizontal, OctagonX, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -80,12 +80,17 @@ export function StyleGuideInteractions() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Button type="button" onClick={() => toast.success("Changes saved")}>
+          <CircleCheck aria-hidden="true" className="size-4" />
+          Show success toast
+        </Button>
         <Button
           type="button"
-          variant="secondary"
-          onClick={() => toast.success("Changes saved")}
+          variant="outline"
+          onClick={() => toast.error("Something went wrong")}
         >
-          Show success toast
+          <OctagonX aria-hidden="true" className="size-4" />
+          Show error toast
         </Button>
       </div>
 
@@ -111,7 +116,10 @@ export function StyleGuideInteractions() {
               />
             </div>
             <SheetFooter className="px-0">
-              <Button type="submit">Save</Button>
+              <Button type="submit">
+                <Save aria-hidden="true" className="size-4" />
+                Save
+              </Button>
               <Button
                 type="button"
                 variant="outline"

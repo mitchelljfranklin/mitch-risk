@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,6 +84,7 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
         </h3>
         {!showNew ? (
           <Button size="sm" onClick={() => setShowNew(true)}>
+            <Plus aria-hidden="true" className="size-4" />
             {translations("add")}
           </Button>
         ) : null}
@@ -158,7 +160,12 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <SubmitButton type="submit" size="sm" disabled={isCreating}>
+            <SubmitButton
+              type="submit"
+              size="sm"
+              disabled={isCreating}
+              icon={<Plus aria-hidden="true" className="size-4" />}
+            >
               {isCreating ? translations("creating") : translations("create")}
             </SubmitButton>
             <Button

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Library } from "lucide-react";
+import { Download, Library } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
@@ -98,6 +98,7 @@ export default async function VendorHeatmapPage({
                 href={`/api/vendors/${vendorId}/frameworks/${frameworkId}/report`}
                 pendingLabel={translations("preparingReport")}
               >
+                <Download aria-hidden="true" className="size-4" />
                 {translations("downloadReport")}
               </PendingLink>
             </Button>

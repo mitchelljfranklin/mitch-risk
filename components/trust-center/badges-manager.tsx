@@ -2,6 +2,7 @@
 
 import { useEffect, useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus, Save } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
       title={translations("cardTitle")}
       actions={
         <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
+          <Plus aria-hidden="true" className="size-4" />
           {translations("add")}
         </Button>
       }
@@ -296,6 +298,7 @@ function BadgeEditor({
       </form>
       <SheetFooter className="px-4">
         <Button type="submit" form="trust-badge-form" disabled={isPending}>
+          <Save aria-hidden="true" className="size-4" />
           {isPending ? commonTranslations("saving") : translations("save")}
         </Button>
         <Button type="button" variant="outline" onClick={onDone}>

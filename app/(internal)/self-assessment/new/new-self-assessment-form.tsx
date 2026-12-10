@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -80,6 +81,7 @@ export function NewSelfAssessmentForm({
       ) : null}
       <div className="flex items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={isPending || templates.length === 0}>
+          <Plus aria-hidden="true" className="size-4" />
           {isPending ? translations("starting") : translations("start")}
         </Button>
       </div>

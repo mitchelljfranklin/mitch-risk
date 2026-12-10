@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ClipboardCheck } from "lucide-react";
+import {
+  ClipboardCheck,
+  Download,
+  FileDown,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { CopyLink } from "@/components/copy-link";
@@ -311,12 +317,14 @@ export default async function AssessmentDetailPage({
                   value={assessment.id}
                 />
                 <Button type="submit" variant="outline" size="sm">
+                  <RotateCcw aria-hidden="true" className="size-4" />
                   {translations("actions.reopen")}
                 </Button>
               </form>
             ) : null}
             <Button asChild variant="outline" size="sm">
               <a href={`/api/assessments/${assessment.id}/export`} download>
+                <Download aria-hidden="true" className="size-4" />
                 {translations("actions.exportCsv")}
               </a>
             </Button>
@@ -328,6 +336,7 @@ export default async function AssessmentDetailPage({
                   href={`/api/assessments/${assessment.id}/pdf`}
                   pendingLabel={translations("actions.preparingReport")}
                 >
+                  <FileDown aria-hidden="true" className="size-4" />
                   {translations("actions.downloadPdf")}
                 </PendingLink>
               </Button>
@@ -350,6 +359,7 @@ export default async function AssessmentDetailPage({
                   formId={`delete-assessment-${assessment.id}`}
                 >
                   <Button type="button" variant="outline">
+                    <Trash2 aria-hidden="true" className="size-4" />
                     {translations("actions.delete")}
                   </Button>
                 </ConfirmDialog>

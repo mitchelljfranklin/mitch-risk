@@ -4,8 +4,11 @@ import dynamicImport from "next/dynamic";
 import {
   AlertTriangle,
   Building2,
+  ClipboardCheck,
+  Download,
   Gauge,
   LayoutDashboard,
+  Plus,
   ShieldAlert,
 } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -143,16 +146,23 @@ export default async function DashboardPage() {
           <>
             {canCreateVendor ? (
               <Button asChild variant="outline" size="sm">
-                <Link href="/vendors/new">{translations("newVendor")}</Link>
+                <Link href="/vendors/new">
+                  <Plus aria-hidden="true" className="size-4" />
+                  {translations("newVendor")}
+                </Link>
               </Button>
             ) : null}
             {canViewAssessments ? (
               <Button asChild size="sm">
-                <Link href="/assessments">{translations("assessments")}</Link>
+                <Link href="/assessments">
+                  <ClipboardCheck aria-hidden="true" className="size-4" />
+                  {translations("assessments")}
+                </Link>
               </Button>
             ) : null}
             <Button asChild variant="outline" size="sm">
               <a href="/api/dashboard/report" download>
+                <Download aria-hidden="true" className="size-4" />
                 {translations("portfolioReport")}
               </a>
             </Button>

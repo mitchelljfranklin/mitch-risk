@@ -4,6 +4,7 @@ import {
   CircleCheck,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
@@ -177,7 +178,8 @@ export default async function RiskRegisterPage({
       <FilterBar
         trailing={
           <>
-            <Button type="submit" variant="secondary" size="sm">
+            <Button type="submit" variant="outline" size="sm">
+              <SlidersHorizontal aria-hidden="true" className="size-4" />
               {translations("filters.apply")}
             </Button>
             {hasFilters ? (

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -217,6 +218,7 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
           <PermissionSelector allowedPermissions={allowedPermissions} />
           <div className="flex items-center gap-3">
             <Button type="submit" size="sm" disabled={createPending}>
+              <Plus aria-hidden="true" className="size-4" />
               {createPending
                 ? translations("creating")
                 : translations("create")}

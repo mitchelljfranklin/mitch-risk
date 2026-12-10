@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Plus, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
@@ -38,10 +38,16 @@ export default async function TemplatesPage() {
           canCreateTemplate ? (
             <>
               <Button asChild variant="outline">
-                <Link href="/templates/import">{translations("import")}</Link>
+                <Link href="/templates/import">
+                  <Upload aria-hidden="true" className="size-4" />
+                  {translations("import")}
+                </Link>
               </Button>
               <Button asChild>
-                <Link href="/templates/new">{translations("new")}</Link>
+                <Link href="/templates/new">
+                  <Plus aria-hidden="true" className="size-4" />
+                  {translations("new")}
+                </Link>
               </Button>
             </>
           ) : null

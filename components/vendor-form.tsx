@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -294,6 +295,7 @@ export function VendorForm({
       ) : null}
       <div className="flex items-center gap-3">
         <Button type="submit" form="vendor-edit-form" disabled={isPending}>
+          <Save aria-hidden="true" className="size-4" />
           {submitLabel}
         </Button>
         <Button asChild variant="outline">

@@ -51,6 +51,20 @@ test.describe("shared composites", () => {
     await expect(
       page.getByRole("button", { name: "Delete item" }),
     ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Compare" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Filter" }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "New assessment" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Save changes" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Show success toast" }).click();
+    await expect(page.getByText("Changes saved").first()).toBeVisible();
+    await page.getByRole("button", { name: "Show error toast" }).click();
+    await expect(page.getByText("Something went wrong").first()).toBeVisible();
     await expect(page.locator("table").first()).toBeVisible();
     await expect(page.getByText("No vendors yet")).toBeVisible();
   });

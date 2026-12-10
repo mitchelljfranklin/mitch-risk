@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { BadgeCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
@@ -25,6 +26,7 @@ export function FinalizeButton({ assessmentId }: { assessmentId: string }) {
       <form action={formAction}>
         <input type="hidden" name="assessmentId" value={assessmentId} />
         <Button type="submit" size="sm" disabled={isPending}>
+          <BadgeCheck aria-hidden="true" className="size-4" />
           {isPending ? translations("finalizing") : translations("finalize")}
         </Button>
       </form>

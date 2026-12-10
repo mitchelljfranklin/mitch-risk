@@ -2,10 +2,18 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Columns2,
+  Download,
   Hourglass,
   MessageSquare,
   MoreHorizontal,
   Palette,
+  Plus,
+  Save,
+  Send,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
 } from "lucide-react";
 
 import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
@@ -299,23 +307,76 @@ export default function StyleGuidePage() {
           <CardHeader>
             <CardTitle className="text-base">Buttons</CardTitle>
             <CardDescription>
-              Variants extend one primitive through tokens. Use icon buttons
-              with an accessible name.
+              Variants extend one primitive through tokens. Action buttons carry
+              a leading icon and keep a visible text label; filters use outline
+              + the sliders icon.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-3">
-            <Button>Default</Button>
-            <Button variant="secondary">Secondary</Button>
-            <Button variant="outline">Outline</Button>
-            <Button variant="ghost">Ghost</Button>
-            <Button variant="destructive">Destructive</Button>
-            <Button variant="link">Link</Button>
-            <Button size="sm">Small</Button>
-            <Button size="lg">Large</Button>
-            <Button disabled>Disabled</Button>
-            <Button variant="outline" size="icon" aria-label="More actions">
-              <MoreHorizontal aria-hidden="true" className="size-4" />
-            </Button>
+          <CardContent className="flex flex-col gap-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button>Default</Button>
+              <Button variant="secondary">Secondary</Button>
+              <Button variant="outline">Outline</Button>
+              <Button variant="ghost">Ghost</Button>
+              <Button variant="destructive">Destructive</Button>
+              <Button variant="link">Link</Button>
+              <Button size="sm">Small</Button>
+              <Button size="lg">Large</Button>
+              <Button disabled>Disabled</Button>
+              <Button variant="outline" size="icon" aria-label="More actions">
+                <MoreHorizontal aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-muted-foreground font-subtext tracking-label text-xs font-bold uppercase">
+                List and detail actions
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline">
+                  <Columns2 aria-hidden="true" className="size-4" />
+                  Compare
+                </Button>
+                <Button variant="outline">
+                  <Download aria-hidden="true" className="size-4" />
+                  Export
+                </Button>
+                <Button variant="outline">
+                  <Upload aria-hidden="true" className="size-4" />
+                  Import
+                </Button>
+                <Button variant="outline">
+                  <Send aria-hidden="true" className="size-4" />
+                  Bulk send
+                </Button>
+                <Button>
+                  <Plus aria-hidden="true" className="size-4" />
+                  New vendor
+                </Button>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-muted-foreground font-subtext tracking-label text-xs font-bold uppercase">
+                Filters and save actions
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline">
+                  <SlidersHorizontal aria-hidden="true" className="size-4" />
+                  Filter
+                </Button>
+                <Button>
+                  <Plus aria-hidden="true" className="size-4" />
+                  New assessment
+                </Button>
+                <Button>
+                  <Save aria-hidden="true" className="size-4" />
+                  Save changes
+                </Button>
+                <Button variant="destructive">
+                  <Trash2 aria-hidden="true" className="size-4" />
+                  Delete
+                </Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
@@ -512,8 +573,8 @@ export default function StyleGuidePage() {
             <CardTitle className="text-base">Overlays and feedback</CardTitle>
             <CardDescription>
               Sheets keep the page in context. Destructive actions always ask
-              for confirmation. Row actions use the ellipsis menu. Toasts
-              confirm completed writes.
+              for confirmation. Row actions use the ellipsis menu. Toasts use
+              the shared larger card with a semantic icon tint.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -598,7 +659,8 @@ export default function StyleGuidePage() {
         <FilterBar
           trailing={
             <>
-              <Button type="button" variant="secondary" size="sm">
+              <Button type="button" variant="outline" size="sm">
+                <SlidersHorizontal aria-hidden="true" className="size-4" />
                 Filter
               </Button>
               <div

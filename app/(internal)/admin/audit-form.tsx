@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import { Download, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -410,7 +411,8 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
             ]}
           />
         </FilterField>
-        <Button type="submit" size="sm">
+        <Button type="submit" variant="outline" size="sm">
+          <SlidersHorizontal aria-hidden="true" className="size-4" />
           {translations("filter")}
         </Button>
         {hasFilters ? (
@@ -421,6 +423,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button type="button" variant="outline" size="sm">
+              <Download aria-hidden="true" className="size-4" />
               {translations("export")}
             </Button>
           </DropdownMenuTrigger>

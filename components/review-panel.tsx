@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Save } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -243,7 +244,11 @@ export function ReviewPanel({
                 className="h-16 min-h-16 text-xs"
                 rows={3}
               />
-              <SubmitButton type="submit" size="sm">
+              <SubmitButton
+                type="submit"
+                size="sm"
+                icon={<Save aria-hidden="true" className="size-4" />}
+              >
                 {translations("save")}
               </SubmitButton>
             </form>

@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { AlertTriangle, Building2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Building2,
+  Columns2,
+  Plus,
+  Send,
+  SlidersHorizontal,
+  Upload,
+} from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
@@ -103,7 +111,10 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
           <>
             {canViewFindings ? (
               <Button asChild variant="outline">
-                <Link href="/vendors/compare">{translations("compare")}</Link>
+                <Link href="/vendors/compare">
+                  <Columns2 aria-hidden="true" className="size-4" />
+                  {translations("compare")}
+                </Link>
               </Button>
             ) : null}
             <VendorExportButton
@@ -128,19 +139,26 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
             />
             {canCreateVendor ? (
               <Button asChild variant="outline">
-                <Link href="/vendors/import">{translations("import")}</Link>
+                <Link href="/vendors/import">
+                  <Upload aria-hidden="true" className="size-4" />
+                  {translations("import")}
+                </Link>
               </Button>
             ) : null}
             {canSendAssessment ? (
               <Button asChild variant="outline">
                 <Link href="/vendors/bulk-send">
+                  <Send aria-hidden="true" className="size-4" />
                   {translations("bulkSend")}
                 </Link>
               </Button>
             ) : null}
             {canCreateVendor ? (
               <Button asChild>
-                <Link href="/vendors/new">{translations("newVendor")}</Link>
+                <Link href="/vendors/new">
+                  <Plus aria-hidden="true" className="size-4" />
+                  {translations("newVendor")}
+                </Link>
               </Button>
             ) : null}
           </>
@@ -193,7 +211,8 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
             }))}
           />
         </FilterField>
-        <Button type="submit" variant="secondary" size="sm">
+        <Button type="submit" variant="outline" size="sm">
+          <SlidersHorizontal aria-hidden="true" className="size-4" />
           {translations("filter")}
         </Button>
         {hasFilters ? (

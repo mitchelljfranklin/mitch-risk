@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useActionState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -255,6 +256,7 @@ function CertificationEditor({
           form="certification-editor-form"
           disabled={isPending}
         >
+          <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}
         </Button>
         <Button type="button" variant="outline" onClick={onClose}>

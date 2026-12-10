@@ -202,8 +202,34 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
 - Server Actions called outside `useActionState` may revalidate.
 - Destructive forms need a confirmation tied to the form id.
 - Loading buttons stay disabled while pending; do not show a second spinner pattern per page.
-- Use Sonner for success/error toasts.
+- Action buttons carry a leading icon when it clarifies the action: `Plus` for create/new,
+  `Upload`/`Download` for import/export, `Send` for bulk send, `Save` for save, `Trash2` for
+  delete, `Pencil` for edit, `SlidersHorizontal` for filters. Icons are decorative
+  (`aria-hidden="true"`); keep the text label.
+- Filter buttons use `variant="outline"` plus `SlidersHorizontal`.
+- Use Sonner for success/error toasts. The shared toaster renders a larger, rounded, shadowed
+  card with a semantic icon tint; do not restyle individual toasts.
 - Keep field layouts in 2-column grids on `sm+` and stack on mobile.
+
+### Button icon vocabulary
+
+| Action | Icon | Typical variant |
+| --- | --- | --- |
+| New / add | `Plus` | default |
+| Compare | `Columns2` | outline |
+| Export / download | `Download` | outline |
+| Import / upload | `Upload` | outline |
+| Bulk send | `Send` | outline |
+| Filter | `SlidersHorizontal` | outline |
+| Save | `Save` | default |
+| Edit | `Pencil` | outline |
+| Delete | `Trash2` | destructive / ghost destructive |
+| Reopen | `RotateCcw` | outline |
+| Download PDF | `FileDown` | outline |
+| External link | `ExternalLink` | outline |
+
+The live `/style-guide` page shows these combinations under **Components → Buttons** and
+**Overlays and feedback**.
 
 ---
 

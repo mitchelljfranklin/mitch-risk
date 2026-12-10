@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Building2 } from "lucide-react";
+import { Building2, Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { cache } from "react";
 
@@ -332,12 +332,14 @@ export default async function VendorDetailPage({
             {canEditVendor ? (
               <Button asChild variant="outline">
                 <Link href={`/vendors/${vendor.id}/edit`}>
+                  <Pencil aria-hidden="true" className="size-4" />
                   {translations("edit")}
                 </Link>
               </Button>
             ) : null}
             <Button asChild variant="outline" size="sm">
               <a href={`/api/v1/vendors/${vendor.id}/export`} download>
+                <Download aria-hidden="true" className="size-4" />
                 {translations("exportCsv")}
               </a>
             </Button>
@@ -356,6 +358,7 @@ export default async function VendorDetailPage({
                   formId={`delete-vendor-${vendor.id}`}
                 >
                   <Button type="button" variant="outline">
+                    <Trash2 aria-hidden="true" className="size-4" />
                     {translations("delete")}
                   </Button>
                 </ConfirmDialog>
@@ -820,6 +823,7 @@ export default async function VendorDetailPage({
               canCreateAssessment ? (
                 <Button asChild size="sm">
                   <Link href={`/vendors/${vendor.id}/assessments/new`}>
+                    <Plus aria-hidden="true" className="size-4" />
                     {translations("assessments.new")}
                   </Link>
                 </Button>

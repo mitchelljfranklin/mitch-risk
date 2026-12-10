@@ -16,13 +16,28 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
+      position="bottom-right"
+      duration={5000}
       className="toaster group"
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        success: <CircleCheckIcon className="text-success-text size-5" />,
+        info: <InfoIcon className="text-info-text size-5" />,
+        warning: <TriangleAlertIcon className="text-warning-text size-5" />,
+        error: <OctagonXIcon className="text-destructive-text size-5" />,
+        loading: <Loader2Icon className="size-5 animate-spin" />,
+      }}
+      toastOptions={{
+        classNames: {
+          toast:
+            "!rounded-xl !border !border-border/60 !shadow-xl !p-4 !gap-3 !min-w-72",
+          title: "!text-sm !font-semibold",
+          description: "!text-xs !text-muted-foreground",
+          icon: "!size-5",
+          success: "!border-success/30 !bg-success/5",
+          error: "!border-destructive/30 !bg-destructive/5",
+          warning: "!border-warning/30 !bg-warning/5",
+          info: "!border-info/30 !bg-info/5",
+        },
       }}
       style={
         {

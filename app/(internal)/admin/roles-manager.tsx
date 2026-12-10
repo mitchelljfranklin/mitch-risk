@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionState } from "react";
-import { Lock, MoreHorizontal, Pencil } from "lucide-react";
+import { Lock, MoreHorizontal, Pencil, Plus, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -362,6 +362,7 @@ function RoleEditorSheet({
 
           <SheetFooter className="px-0">
             <Button type="submit" disabled={isPending}>
+              <Save aria-hidden="true" className="size-4" />
               {submitLabel}
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
@@ -523,6 +524,7 @@ export function RolesManager({
           className="max-w-xs"
         />
         <Button size="sm" onClick={() => setEditing("new")}>
+          <Plus aria-hidden="true" className="size-4" />
           {translations("newRole")}
         </Button>
       </div>

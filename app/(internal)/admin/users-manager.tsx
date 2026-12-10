@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionState } from "react";
-import { MoreHorizontal, Pencil } from "lucide-react";
+import { MoreHorizontal, Pencil, Plus, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -283,7 +283,12 @@ function EditUserForm({
                   ))}
                 </SelectContent>
               </Select>
-              <SubmitButton type="submit" size="sm" variant="secondary">
+              <SubmitButton
+                type="submit"
+                size="sm"
+                variant="secondary"
+                icon={<Save aria-hidden="true" className="size-4" />}
+              >
                 {translations("save")}
               </SubmitButton>
             </form>
@@ -624,6 +629,7 @@ export function UsersManager({
         />
         {roles.length > 0 ? (
           <Button size="sm" onClick={() => setEditing("new")}>
+            <Plus aria-hidden="true" className="size-4" />
             {translations("newUser")}
           </Button>
         ) : null}

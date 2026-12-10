@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Library } from "lucide-react";
+import { Library, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
@@ -56,11 +56,17 @@ export default async function FrameworksPage({
           <>
             {canEdit ? (
               <Button asChild variant="outline" size="sm">
-                <Link href="/frameworks/import">{translations("import")}</Link>
+                <Link href="/frameworks/import">
+                  <Upload aria-hidden="true" className="size-4" />
+                  {translations("import")}
+                </Link>
               </Button>
             ) : null}
             <Button asChild variant="outline" size="sm">
-              <Link href="/frameworks/gaps">{translations("gaps")}</Link>
+              <Link href="/frameworks/gaps">
+                <TriangleAlert aria-hidden="true" className="size-4" />
+                {translations("gaps")}
+              </Link>
             </Button>
           </>
         }
@@ -129,8 +135,9 @@ export default async function FrameworksPage({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-destructive hover:text-destructive"
+                        className="text-destructive-text hover:text-destructive-text"
                       >
+                        <Trash2 aria-hidden="true" className="size-4" />
                         {translations("delete")}
                       </Button>
                     </ConfirmDialog>

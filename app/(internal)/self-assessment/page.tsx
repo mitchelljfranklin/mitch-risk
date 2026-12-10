@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardPenLine } from "lucide-react";
+import { ClipboardPenLine, Plus } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
@@ -43,7 +43,10 @@ export default async function SelfAssessmentPage() {
         description={translations("subtitle")}
         actions={
           <Button asChild size="sm">
-            <Link href="/self-assessment/new">{translations("start")}</Link>
+            <Link href="/self-assessment/new">
+              <Plus aria-hidden="true" className="size-4" />
+              {translations("start")}
+            </Link>
           </Button>
         }
       />

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import { SlidersHorizontal } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -151,7 +152,8 @@ export function EmailTrackingForm({
             ]}
           />
         </FilterField>
-        <Button type="submit" size="sm">
+        <Button type="submit" variant="outline" size="sm">
+          <SlidersHorizontal aria-hidden="true" className="size-4" />
           {translations("filters.filter")}
         </Button>
         {hasFilters ? (

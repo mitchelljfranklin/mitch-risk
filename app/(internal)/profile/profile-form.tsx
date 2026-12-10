@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -128,6 +129,7 @@ export function ProfileForm({
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={isPending}>
+          <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("saveChanges")}
         </Button>
       </div>

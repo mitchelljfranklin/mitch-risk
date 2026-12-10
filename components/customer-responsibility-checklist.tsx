@@ -27,7 +27,7 @@ import {
 } from "@/lib/actions/customer-responsibility";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { cn } from "@/lib/utils";
-import { ChevronDown, ChevronUp, Paperclip, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Paperclip, Save, Trash2 } from "lucide-react";
 
 const STATUS_OPTIONS = [
   "PENDING",
@@ -370,6 +370,7 @@ function ActionRow({
 
             <div className="flex items-center gap-2">
               <Button type="submit" disabled={isPending} size="sm">
+                <Save aria-hidden="true" className="size-4" />
                 {isPending ? translations("saving") : translations("save")}
               </Button>
               <Button

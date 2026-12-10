@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useActionState } from "react";
 import { useTranslations } from "next-intl";
 import MDEditor, { commands } from "@uiw/react-md-editor";
+import { Save } from "lucide-react";
 
 import { ConditionalRulesEditor } from "@/components/conditional-rules-editor";
 import { ControlMultiSelect } from "@/components/control-multi-select";
@@ -440,6 +441,7 @@ export function QuestionForm({
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={isPending}>
+          <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}
         </Button>
         <Button asChild variant="outline">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Undo2 } from "lucide-react";
 
 import {
   AlertDialog,
@@ -25,6 +26,7 @@ export function SendBackDialog({ assessmentId }: { assessmentId: string }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button type="button" variant="outline" size="sm">
+          <Undo2 aria-hidden="true" className="size-4" />
           {translations("trigger")}
         </Button>
       </AlertDialogTrigger>

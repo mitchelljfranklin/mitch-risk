@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Library } from "lucide-react";
+import { Library, Trash2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { SearchInput } from "@/components/search-input";
@@ -100,6 +100,7 @@ export default async function FrameworkDetailPage({
                 formId={`delete-framework-${frameworkId}`}
               >
                 <Button type="button" variant="destructive" size="sm">
+                  <Trash2 aria-hidden="true" className="size-4" />
                   {translations("deleteFramework")}
                 </Button>
               </ConfirmDialog>
