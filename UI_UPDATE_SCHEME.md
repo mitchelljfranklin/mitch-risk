@@ -257,7 +257,7 @@ invent changes just to produce a diff.
 | AD11 Rate limits | no code change | Peer-reviewed: page/download/login/reset/break-glass limits, save/error. i18n admin and retention persistence tests passed. |
 | AD12 API | no code change | Peer-reviewed: key list, create key, permission scoping, copy, revoke/delete, empty state. i18n admin test passed. |
 | AD13 Webhooks | `a32c730` | Peer-reviewed: endpoint list, create/edit, event chips, deliveries, delete, empty state. Active endpoints now use the soft success tint. i18n admin and webhook hardening tests passed. |
-| AD14 Audit | `aa17073`, `1df0d8f`, `1642492`, `463ecdf`, `c11b621` | Peer-reviewed: adopted `FilterBar`/`FilterField`, shared `Pagination` with the existing page summary, `EmptyState`, preserved filter defaults and a consistent table frame. Retention sits below the table; filter/page changes update only the table via a permission-checked server action. The entity cell is split into Entity, Details and Client columns; one shared builder (`lib/audit-meta.ts`) produces both CSVs from the same six columns and formatter — the current-page export in the UI language, `/api/v1/audit?format=csv` in English with quotes matching the wire format. All CSV downloads carry a UTF-8 BOM so Excel decodes `—`/`→` correctly, and the CSV importer strips a leading BOM. |
+| AD14 Audit | `aa17073`, `1df0d8f`, `1642492`, `463ecdf`, `c11b621`, `ecb1f9d` | Peer-reviewed: adopted `FilterBar`/`FilterField`, shared `Pagination` with the existing page summary, `EmptyState`, preserved filter defaults and a consistent table frame. Retention sits below the table; filter/page changes update only the table via a permission-checked server action. The entity cell is split into Entity, Details and Client columns; one shared builder (`lib/audit-meta.ts`) produces both CSVs from the same six columns and formatter — the current-page export in the UI language, `/api/v1/audit?format=csv` in English with quotes matching the wire format. |
 | AD15 Health | `c8b777f` | Peer-reviewed: application, update and database sections, update check/toggle, status badges. Replaced card shells with `SectionCard` and used semantic success/destructive status tints; health test passed. |
 | A1 Login | `76a4814` | Peer-reviewed: brand/org header, locale switch, credential form, SSO divider/buttons, break-glass, reset link, errors. Moved to `SectionCard` and replaced the duplicate organisation title with “Sign in”. Auth locale tests passed. |
 | A2 First-run setup | `76a4814` | Peer-reviewed: redirect guard, organisation/admin form, validation, success redirect. Moved to `SectionCard`. Build and auth tests passed. |
@@ -282,7 +282,7 @@ invent changes just to produce a diff.
 - `npm run precheck` — typecheck clean, lint 0 errors (12 pre-existing warnings), Prettier clean.
 - `npm run test` — 111 files, 810 tests passed.
 - `npm run build` — production build and standalone asset copy passed.
-- `npx playwright test` — 108 passed, 1 skipped (3.1m), including admin, vendor, assessment, risk-register, template, portal, trust-center, style-guide and in-place list suites.
+- `npx playwright test` — 109 passed, 1 skipped (2.7m), including admin, vendor, assessment, risk-register, template, portal, trust-center, style-guide and in-place list suites.
 - Working tree clean; the branch is pushed and CI-ready.
 
 ### Follow-up audit
@@ -299,6 +299,7 @@ After the trust/portal remediation, a second full-branch review found and resolv
 - **RBAC** — vendor comparison now requires assessment view, and vendor-list/finding/compare affordances are hidden when that permission is absent.
 - **Docs** — appearance docs and `STYLEGUIDE.md` now describe semantic status/expiry colours and the accessible text-token treatment.
 - **Server tables** — audit, email tracking, the assessments list, the risk register and the vendors list refresh in place through `hooks/use-server-table.ts`; retention panels sit below their tables, and `STYLEGUIDE.md` documents the pattern.
+- **CSV encoding** — every CSV producer (UI downloads, audit/assessments/vendors API exports, import templates) emits a UTF-8 BOM so Excel and Sheets decode `—`/`→` correctly, and the importer strips a leading BOM. OpenAPI and the vendor guide document it (`ecb1f9d`).
 - **List review (second pass)** — the controller re-adopts the server's filters after a same-route navigation or refresh and composes rapid interactions from the latest requested filters; the four lists share `replaceFilterQuery` for URL writes, and the risk-register loader validates status/severity before querying. E2E guards cover same-route resets, vendor-scope clearing and filter retention across a router refresh.
 
 Remaining deliberate exceptions: the public trust/portal reading width, the profile/preview reading widths, the style-guide’s deliberate `Card` showcase, the standalone Swagger UI, PDF/email renderers, and the English-only `global-error.tsx`.
