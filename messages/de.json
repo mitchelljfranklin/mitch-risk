@@ -460,7 +460,8 @@
         "noChanges": "Keine Änderungen vorgesehen.",
         "saved": "Gespeichert."
       }
-    }
+    },
+    "loadError": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut oder wenden Sie sich an den Support."
   },
   "Assessments": {
     "list": {

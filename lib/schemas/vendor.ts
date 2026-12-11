@@ -4,6 +4,19 @@ import { isValidIsoDateString } from "@/lib/utils";
 
 export const VENDOR_TIERS = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
 
+export const VENDOR_SORTS = {
+  name: "Name (A–Z)",
+  "name-desc": "Name (Z–A)",
+  "score-asc": "Score (low → high)",
+  "score-desc": "Score (high → low)",
+  tier: "Tier (A–Z)",
+  "tier-desc": "Tier (Z–A)",
+  "last-assessed": "Last assessed",
+  assessments: "Most assessments",
+} as const;
+
+export type VendorSort = keyof typeof VENDOR_SORTS;
+
 export const RISK_LEVELS = ["NONE", "LOW", "MEDIUM", "HIGH"] as const;
 
 export const DATA_SENSITIVITIES = [

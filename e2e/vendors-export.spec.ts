@@ -23,3 +23,21 @@ test("exports all vendors from the lazy server action", async ({ page }) => {
   );
   expect(csv).toContain("E2E Vendor");
 });
+
+test("exports the current filtered page from the URL", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/vendors?query=E2E");
+  await expect(page.getByRole("heading", { name: "Vendors" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Current page" }).click();
+
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("vendors-export-page.csv");
+
+  const path = await download.path();
+  if (!path) throw new Error("download path missing");
+  const csv = await readFile(path, "utf8");
+  expect(csv).toContain("E2E Vendor");
+});

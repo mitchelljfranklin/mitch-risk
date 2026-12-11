@@ -460,7 +460,8 @@
         "noChanges": "Aucun changement fourni.",
         "saved": "Enregistré."
       }
-    }
+    },
+    "loadError": "Une erreur inattendue s'est produite. Veuillez réessayer ou contacter l'assistance."
   },
   "Assessments": {
     "list": {

@@ -460,7 +460,8 @@
         "noChanges": "Geen wijzigingen opgegeven.",
         "saved": "Opgeslagen."
       }
-    }
+    },
+    "loadError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning."
   },
   "Assessments": {
     "list": {

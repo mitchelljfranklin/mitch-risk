@@ -460,7 +460,8 @@
         "noChanges": "Nenhuma alteração fornecida.",
         "saved": "Salvo."
       }
-    }
+    },
+    "loadError": "Ocorreu um erro inesperado. Tente novamente ou entre em contato com o suporte."
   },
   "Assessments": {
     "list": {

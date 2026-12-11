@@ -460,7 +460,8 @@
         "noChanges": "No changes provided.",
         "saved": "Saved."
       }
-    }
+    },
+    "loadError": "An unexpected error occurred. Please try again or contact support."
   },
   "Assessments": {
     "list": {

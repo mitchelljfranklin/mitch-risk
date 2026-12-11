@@ -214,17 +214,23 @@ test.describe("visual regression guards", () => {
     await expect(table).toBeVisible({ timeout: 15000 });
 
     await page.getByRole("button", { name: "Vendor" }).click();
-    await page.waitForURL(/sort=name-desc/, { timeout: 15000 });
+    await expect(page).toHaveURL(/sort=name-desc/, { timeout: 15000 });
 
-    const names = await table
-      .locator("tbody tr td:first-child a span:first-child")
-      .allTextContents();
-    expect(names.length).toBeGreaterThan(1);
-
-    const descendingNames = [...names].sort((first, second) =>
-      second.localeCompare(first, "en", { sensitivity: "base" }),
-    );
-    expect(names).toEqual(descendingNames);
+    await expect
+      .poll(
+        async () => {
+          const names = await table
+            .locator("tbody tr td:first-child a span:first-child")
+            .allTextContents();
+          if (names.length < 2) return false;
+          const descendingNames = [...names].sort((first, second) =>
+            second.localeCompare(first, "en", { sensitivity: "base" }),
+          );
+          return names.join("\u0000") === descendingNames.join("\u0000");
+        },
+        { timeout: 15000 },
+      )
+      .toBe(true);
   });
 
   test("dark mode swaps status chrome to token-based colours", async ({

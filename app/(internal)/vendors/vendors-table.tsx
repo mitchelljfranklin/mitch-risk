@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   type ColumnDef,
@@ -26,15 +24,9 @@ import { DataTableShell } from "@/components/data-table-shell";
 import { Pagination } from "@/components/pagination";
 import { ScoreBadge } from "@/components/score-badge";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
-import { type VendorSort } from "@/lib/db/vendors";
+import { type VendorSort } from "@/lib/schemas/vendor";
 
-type VendorRow = {
-  id: string;
-  name: string;
-  contactEmail: string;
-  tier: string | null;
-  overallScore: number | null;
-};
+import { type VendorRow } from "./vendor-rows";
 
 const SORT_KEY_MAP: Record<string, { asc: VendorSort; desc: VendorSort }> = {
   name: { asc: "name", desc: "name-desc" },
@@ -42,8 +34,7 @@ const SORT_KEY_MAP: Record<string, { asc: VendorSort; desc: VendorSort }> = {
   tier: { asc: "tier", desc: "tier-desc" },
 };
 
-function sortParamToState(sort: VendorSort | undefined): SortingState {
-  if (!sort) return [{ id: "name", desc: false }];
+function sortParamToState(sort: VendorSort): SortingState {
   for (const [columnId, { asc: ascending, desc: descending }] of Object.entries(
     SORT_KEY_MAP,
   )) {
@@ -62,41 +53,30 @@ function stateToSortParam(state: SortingState): VendorSort {
 }
 
 type VendorsTableProps = {
-  vendors: VendorRow[];
+  rows: VendorRow[];
   backParam: string;
-  initialSort: VendorSort | undefined;
+  sort: VendorSort;
+  onSortChange: (sort: VendorSort) => void;
   page: number;
   pageSize: number;
   totalCount: number;
+  onPageChange: (page: number) => void;
 };
 
 export function VendorsTable({
-  vendors,
+  rows,
   backParam,
-  initialSort,
+  sort,
+  onSortChange,
   page,
   pageSize,
   totalCount,
+  onPageChange,
 }: VendorsTableProps) {
   const translations = useTranslations("Vendors.list");
   const commonTranslations = useTranslations("Common");
-  const router = useRouter();
 
-  const [sorting, setSorting] = useState<SortingState>(() =>
-    sortParamToState(initialSort),
-  );
-  const mountedRef = useRef(false);
-
-  useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      return;
-    }
-    const params = new URLSearchParams(window.location.search);
-    params.set("sort", stateToSortParam(sorting));
-    params.delete("page");
-    router.replace(`?${params.toString()}`, { scroll: false });
-  }, [sorting, router]);
+  const sorting = sortParamToState(sort);
 
   const columns: ColumnDef<StockFeatures, VendorRow>[] = [
     {
@@ -153,12 +133,16 @@ export function VendorsTable({
   ];
 
   const table = useTable({
-    data: vendors,
+    data: rows,
     columns,
     features: stockFeatures,
     manualSorting: true,
     manualPagination: true,
-    onSortingChange: setSorting,
+    onSortingChange: (updater) => {
+      const nextSorting =
+        typeof updater === "function" ? updater(sorting) : updater;
+      onSortChange(stateToSortParam(nextSorting));
+    },
     state: {
       sorting,
       pagination: { pageIndex: page - 1, pageSize },
@@ -175,6 +159,7 @@ export function VendorsTable({
           totalCount={totalCount}
           itemLabel={translations("items")}
           showRange
+          onPageChange={onPageChange}
         />
       }
     >

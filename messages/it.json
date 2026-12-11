@@ -460,7 +460,8 @@
         "noChanges": "Nessuna modifica prevista.",
         "saved": "Salvato."
       }
-    }
+    },
+    "loadError": "Si è verificato un errore imprevisto. Riprova o contatta l'assistenza."
   },
   "Assessments": {
     "list": {

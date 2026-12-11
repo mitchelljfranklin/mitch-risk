@@ -15,6 +15,7 @@ import {
   exportAllVendors,
   getVendorAuditSnapshot,
   getVendorName,
+  listVendors,
   updateVendor,
 } from "@/lib/db/vendors";
 import {
@@ -36,9 +37,12 @@ import { parseCsvWithHeaders } from "@/lib/csv-parser";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
 import { buildVendorCsv } from "@/lib/vendor-csv";
 import {
+  VENDOR_SORTS,
+  VENDOR_TIERS,
   vendorSchema,
   vendorCsvRowSchema,
   type VendorInput,
+  type VendorSort,
 } from "@/lib/schemas/vendor";
 
 export type VendorFormState =
@@ -200,6 +204,30 @@ export async function deleteVendorAction(formData: FormData) {
 export async function exportAllVendorsCsvAction(): Promise<string> {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const vendors = await exportAllVendors();
+  return buildVendorCsv(vendors);
+}
+
+export async function exportVendorsPageCsvAction(input: {
+  query?: string;
+  tier?: string;
+  sort?: string;
+  page?: number;
+}): Promise<string> {
+  await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  const sort: VendorSort =
+    input.sort && Object.hasOwn(VENDOR_SORTS, input.sort)
+      ? (input.sort as VendorSort)
+      : "name";
+  const tier =
+    input.tier && (VENDOR_TIERS as readonly string[]).includes(input.tier)
+      ? input.tier
+      : undefined;
+  const { vendors } = await listVendors({
+    query: input.query,
+    tier,
+    sort,
+    page: input.page,
+  });
   return buildVendorCsv(vendors);
 }
 

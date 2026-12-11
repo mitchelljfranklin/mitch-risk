@@ -9,20 +9,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { normalisePage, normalisePageSize } from "@/lib/pagination";
 import { storage } from "@/lib/storage";
-import { type VendorInput } from "@/lib/schemas/vendor";
-
-export const VENDOR_SORTS = {
-  name: "Name (A–Z)",
-  "name-desc": "Name (Z–A)",
-  "score-asc": "Score (low → high)",
-  "score-desc": "Score (high → low)",
-  tier: "Tier (A–Z)",
-  "tier-desc": "Tier (Z–A)",
-  "last-assessed": "Last assessed",
-  assessments: "Most assessments",
-} as const;
-
-export type VendorSort = keyof typeof VENDOR_SORTS;
+import { type VendorInput, type VendorSort } from "@/lib/schemas/vendor";
 
 const DEFAULT_PAGE_SIZE = 25;
 
