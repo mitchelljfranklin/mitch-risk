@@ -257,7 +257,7 @@ invent changes just to produce a diff.
 | AD11 Rate limits | no code change | Peer-reviewed: page/download/login/reset/break-glass limits, save/error. i18n admin and retention persistence tests passed. |
 | AD12 API | no code change | Peer-reviewed: key list, create key, permission scoping, copy, revoke/delete, empty state. i18n admin test passed. |
 | AD13 Webhooks | `a32c730` | Peer-reviewed: endpoint list, create/edit, event chips, deliveries, delete, empty state. Active endpoints now use the soft success tint. i18n admin and webhook hardening tests passed. |
-| AD14 Audit | `aa17073`, `1df0d8f` | Peer-reviewed: adopted `FilterBar`/`FilterField`, shared `Pagination` with the existing page summary, `EmptyState`, preserved filter defaults and a consistent table frame. Retention sits below the table; filter/page changes update only the table via a permission-checked server action. |
+| AD14 Audit | `aa17073`, `1df0d8f`, `1642492` | Peer-reviewed: adopted `FilterBar`/`FilterField`, shared `Pagination` with the existing page summary, `EmptyState`, preserved filter defaults and a consistent table frame. Retention sits below the table; filter/page changes update only the table via a permission-checked server action. The entity cell is split into Entity, Details and Client columns, and both exports (current page and `/api/v1/audit?format=csv`) emit the same six values from the shared `lib/audit-meta.ts` formatter. |
 | AD15 Health | `c8b777f` | Peer-reviewed: application, update and database sections, update check/toggle, status badges. Replaced card shells with `SectionCard` and used semantic success/destructive status tints; health test passed. |
 | A1 Login | `76a4814` | Peer-reviewed: brand/org header, locale switch, credential form, SSO divider/buttons, break-glass, reset link, errors. Moved to `SectionCard` and replaced the duplicate organisation title with “Sign in”. Auth locale tests passed. |
 | A2 First-run setup | `76a4814` | Peer-reviewed: redirect guard, organisation/admin form, validation, success redirect. Moved to `SectionCard`. Build and auth tests passed. |
@@ -280,9 +280,9 @@ invent changes just to produce a diff.
 ### Final verification
 
 - `npm run precheck` — typecheck clean, lint 0 errors (12 pre-existing warnings), Prettier clean.
-- `npm run test` — 110 files, 799 tests passed.
+- `npm run test` — 111 files, 803 tests passed.
 - `npm run build` — production build and standalone asset copy passed.
-- `npx playwright test` — 106 passed, 1 skipped (2.9m), including admin, vendor, assessment, risk-register, template, portal, trust-center, style-guide and in-place list suites.
+- `npx playwright test` — 108 passed, 1 skipped (3.1m), including admin, vendor, assessment, risk-register, template, portal, trust-center, style-guide and in-place list suites.
 - Working tree clean; the branch is pushed and CI-ready.
 
 ### Follow-up audit
