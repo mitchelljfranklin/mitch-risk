@@ -16,7 +16,7 @@ import { Pagination } from "@/components/pagination";
 import { SectionCard } from "@/components/section-card";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
-import { buildBackParam } from "@/lib/nav";
+import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
 import {
   FINDING_SORTS,
   FINDING_STATUSES,
@@ -57,6 +57,7 @@ export function RiskRegisterList({
     error: loadError,
     isPending,
     refresh,
+    getLatestFilters,
   } = useServerTable<RegisterFilters, RegisterResult>({
     initialResult,
     initialFilters,
@@ -119,26 +120,16 @@ export function RiskRegisterList({
   );
 
   function syncUrl(nextFilters: RegisterFilters, nextPage: number) {
-    const params = new URLSearchParams(window.location.search);
-    const values: [string, string | undefined][] = [
-      ["status", nextFilters.status],
-      ["severity", nextFilters.severity],
-      ["vendorId", nextFilters.vendorId],
-      ["responsibility", nextFilters.responsibility],
-      ["responsibilityStatus", nextFilters.responsibilityStatus],
-      ["sort", nextFilters.sort === "priority" ? undefined : nextFilters.sort],
-    ];
-    for (const [key, value] of values) {
-      if (value) params.set(key, value);
-      else params.delete(key);
-    }
-    if (nextPage > 1) params.set("page", String(nextPage));
-    else params.delete("page");
-    const query = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    replaceFilterQuery(
+      {
+        status: nextFilters.status,
+        severity: nextFilters.severity,
+        vendorId: nextFilters.vendorId,
+        responsibility: nextFilters.responsibility,
+        responsibilityStatus: nextFilters.responsibilityStatus,
+        sort: nextFilters.sort === "priority" ? undefined : nextFilters.sort,
+      },
+      { page: nextPage },
     );
   }
 
@@ -150,20 +141,21 @@ export function RiskRegisterList({
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const latest = getLatestFilters();
     const sortValue = readField(data, "sort") as FindingSort | undefined;
     const responsibility =
-      readField(data, "responsibility") ?? filters.responsibility;
+      readField(data, "responsibility") ?? latest.responsibility;
     refresh(
       {
-        status: readField(data, "status") ?? filters.status,
-        severity: readField(data, "severity") ?? filters.severity,
-        vendorId: readField(data, "vendorId") ?? filters.vendorId,
-        sort: sortValue ?? filters.sort,
+        status: readField(data, "status") ?? latest.status,
+        severity: readField(data, "severity") ?? latest.severity,
+        vendorId: readField(data, "vendorId") ?? latest.vendorId,
+        sort: sortValue ?? latest.sort,
         responsibility,
         responsibilityStatus:
           responsibility === "1"
             ? (readField(data, "responsibilityStatus") ??
-              filters.responsibilityStatus)
+              latest.responsibilityStatus)
             : "",
       },
       1,
@@ -335,7 +327,9 @@ export function RiskRegisterList({
                 totalCount={result.totalCount}
                 itemLabel={translations("items")}
                 showRange
-                onPageChange={(nextPage) => refresh(filters, nextPage)}
+                onPageChange={(nextPage) =>
+                  refresh(getLatestFilters(), nextPage)
+                }
               />
             </div>
           )

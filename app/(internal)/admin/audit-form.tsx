@@ -34,6 +34,7 @@ import {
   auditFieldTranslationKeys,
 } from "@/lib/audit-changes";
 import { csvEscape } from "@/lib/utils";
+import { replaceFilterQuery } from "@/lib/nav";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { fetchAuditLogsAction } from "./actions";
@@ -349,6 +350,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
     error: loadError,
     isPending: isLoading,
     refresh,
+    getLatestFilters,
   } = useServerTable({
     initialResult: result,
     initialFilters,
@@ -378,24 +380,18 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
   useErrorToast(loadError, loadErrorMessage);
 
   function replaceUrl(nextFilters: typeof filters, nextPage: number) {
-    const params = new URLSearchParams(window.location.search);
-    for (const key of ["action", "userId", "fromDate", "toDate"]) {
-      const value = nextFilters[key as keyof typeof nextFilters];
-      if (value) params.set(key, String(value));
-      else params.delete(key);
-    }
-    if (nextPage > 1) params.set("auditPage", String(nextPage));
-    else params.delete("auditPage");
-    if (nextFilters.pageSize !== result.pageSize) {
-      params.set("auditPageSize", String(nextFilters.pageSize));
-    } else {
-      params.delete("auditPageSize");
-    }
-    const query = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    replaceFilterQuery(
+      {
+        action: nextFilters.action,
+        userId: nextFilters.userId,
+        fromDate: nextFilters.fromDate,
+        toDate: nextFilters.toDate,
+        auditPageSize:
+          nextFilters.pageSize !== result.pageSize
+            ? String(nextFilters.pageSize)
+            : undefined,
+      },
+      { page: nextPage, pageParam: "auditPage" },
     );
   }
 
@@ -638,7 +634,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
               totalPages,
               totalCount,
             })}
-            onPageChange={(nextPage) => refresh(filters, nextPage)}
+            onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
           />
         </>
       )}

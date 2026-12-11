@@ -3,26 +3,15 @@
 import { requirePermission } from "@/lib/auth";
 import {
   buildAssessmentFilters,
-  type AssessmentScope,
+  type AssessmentListFilters,
 } from "@/lib/assessment-filters";
 import {
   getAssessmentProgressByIds,
   listAssessments,
 } from "@/lib/db/assessments";
 import { PERMISSIONS } from "@/lib/permissions";
-import { type AssessmentSort } from "@/lib/schemas/assessment";
 
 import { toAssessmentRows } from "./assessment-rows";
-
-export type AssessmentListFilters = {
-  query?: string;
-  status?: string;
-  vendorId?: string;
-  from?: string;
-  to?: string;
-  scope: AssessmentScope;
-  sort: AssessmentSort;
-};
 
 export async function fetchAssessmentRowsAction(
   input: AssessmentListFilters & { page?: number },

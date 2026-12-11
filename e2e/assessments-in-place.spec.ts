@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { prisma } from "@/lib/prisma";
+
 import {
   expectDocumentAlive,
   markDocumentAlive,
@@ -34,4 +36,49 @@ test("assessment list filters, sorting and scope update without a document reloa
     .click();
   await expect(page).toHaveURL(/scope=mine/);
   await expectDocumentAlive(page);
+});
+
+test("same-route navigation resets the assessment filters", async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.goto("/assessments?scope=mine");
+
+  const scope = page.getByRole("group", {
+    name: "Filter assessments by scope",
+  });
+  await expect(scope.getByRole("button", { name: "Mine" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await page.locator('a[href="/assessments"]').first().click();
+  await expect(page).toHaveURL(/\/assessments$/);
+  await expect(scope.getByRole("button", { name: "All" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("clearing a vendor-scoped list returns to all assessments", async ({
+  page,
+}) => {
+  const vendor = await prisma.vendor.findFirst({
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+  if (!vendor) {
+    throw new Error("The seeded test database has no vendors.");
+  }
+
+  await signInAsAdmin(page);
+  await page.goto(`/assessments?vendorId=${vendor.id}`);
+  await expect(page.getByText(`Assessments for ${vendor.name}.`)).toBeVisible();
+
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/assessments$/);
+  await expect(page.getByText(`Assessments for ${vendor.name}.`)).toHaveCount(
+    0,
+  );
+  await expect(page.getByText("Assessments sent to vendors.")).toBeVisible();
 });

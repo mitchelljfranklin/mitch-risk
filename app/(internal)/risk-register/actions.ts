@@ -19,7 +19,7 @@ export async function fetchRegisterListAction(
     filters.responsibility === "1" &&
     !hasPermission(user.permissions, PERMISSIONS.VENDORS_VIEW)
   ) {
-    return { mode: "responsibility", actions: [] };
+    return loadRegisterList({ ...filters, responsibility: "" }, page);
   }
 
   return loadRegisterList(filters, page);

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -12,18 +13,18 @@ import { FilterBar } from "@/components/filter-bar";
 import { FilterField } from "@/components/filter-field";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
-import { type AssessmentScope } from "@/lib/assessment-filters";
-import { buildBackParam } from "@/lib/nav";
+import {
+  type AssessmentListFilters,
+  type AssessmentScope,
+} from "@/lib/assessment-filters";
+import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
 import {
   ASSESSMENT_SORTS,
   ASSESSMENT_STATUS_LABELS,
   type AssessmentSort,
 } from "@/lib/schemas/assessment";
 
-import {
-  fetchAssessmentRowsAction,
-  type AssessmentListFilters,
-} from "./actions";
+import { fetchAssessmentRowsAction } from "./actions";
 import { type AssessmentRow } from "./assessment-rows";
 import { AssessmentsTable } from "./assessments-table";
 
@@ -47,12 +48,14 @@ export function AssessmentsList({
 }: AssessmentsListProps) {
   const translations = useTranslations("Assessments.list");
   const commonTranslations = useTranslations("Common");
+  const router = useRouter();
   const {
     result,
     filters,
     error: loadError,
     isPending,
     refresh,
+    getLatestFilters,
   } = useServerTable<AssessmentListFilters, AssessmentListResult>({
     initialResult,
     initialFilters,
@@ -68,6 +71,7 @@ export function AssessmentsList({
   const hasFilters =
     Boolean(filters.query) ||
     Boolean(filters.status) ||
+    Boolean(filters.vendorId) ||
     Boolean(filters.from) ||
     Boolean(filters.to) ||
     scope !== "all";
@@ -97,28 +101,17 @@ export function AssessmentsList({
   );
 
   function syncUrl(nextFilters: AssessmentListFilters, nextPage: number) {
-    const params = new URLSearchParams(window.location.search);
-    const values: [string, string | undefined][] = [
-      ["query", nextFilters.query],
-      ["status", nextFilters.status],
-      ["vendorId", nextFilters.vendorId],
-      ["from", nextFilters.from],
-      ["to", nextFilters.to],
-      ["scope", nextFilters.scope === "all" ? undefined : nextFilters.scope],
-      ["sort", nextFilters.sort === "created" ? undefined : nextFilters.sort],
-    ];
-    for (const [key, value] of values) {
-      if (value) params.set(key, value);
-      else params.delete(key);
-    }
-    if (nextPage > 1) params.set("page", String(nextPage));
-    else params.delete("page");
-    params.delete("overdue");
-    const query = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    replaceFilterQuery(
+      {
+        query: nextFilters.query,
+        status: nextFilters.status,
+        vendorId: nextFilters.vendorId,
+        from: nextFilters.from,
+        to: nextFilters.to,
+        scope: nextFilters.scope === "all" ? undefined : nextFilters.scope,
+        sort: nextFilters.sort === "created" ? undefined : nextFilters.sort,
+      },
+      { page: nextPage, remove: ["overdue"] },
     );
   }
 
@@ -127,7 +120,7 @@ export function AssessmentsList({
     const data = new FormData(event.currentTarget);
     refresh(
       {
-        ...filters,
+        ...getLatestFilters(),
         query: String(data.get("query") ?? "").trim(),
         status: String(data.get("status") ?? ""),
         from: String(data.get("from") ?? ""),
@@ -140,17 +133,23 @@ export function AssessmentsList({
 
   function changeScope(nextScope: AssessmentScope) {
     if (nextScope === scope) return;
-    refresh({ ...filters, scope: nextScope }, 1);
+    refresh({ ...getLatestFilters(), scope: nextScope }, 1);
   }
 
   function changeSort(nextSort: AssessmentSort) {
-    refresh({ ...filters, sort: nextSort }, 1);
+    refresh({ ...getLatestFilters(), sort: nextSort }, 1);
   }
 
   function clearFilters() {
+    const latest = getLatestFilters();
+    if (latest.vendorId) {
+      router.push("/assessments");
+      return;
+    }
+
     refresh(
       {
-        ...filters,
+        ...latest,
         query: "",
         status: "",
         from: "",
@@ -259,23 +258,23 @@ export function AssessmentsList({
         </FilterField>
       </FilterBar>
 
-      {rows.length === 0 ? (
-        hasFilters ? (
-          <p className="text-muted-foreground text-sm">
-            {translations("emptyFiltered")}
-          </p>
+      <div
+        aria-busy={isPending}
+        className={isPending ? "pointer-events-none opacity-60" : undefined}
+      >
+        {rows.length === 0 ? (
+          hasFilters ? (
+            <p className="text-muted-foreground text-sm">
+              {translations("emptyFiltered")}
+            </p>
+          ) : (
+            <EmptyState
+              icon="assessments"
+              title={translations("emptyTitle")}
+              description={translations("emptyDescription")}
+            />
+          )
         ) : (
-          <EmptyState
-            icon="assessments"
-            title={translations("emptyTitle")}
-            description={translations("emptyDescription")}
-          />
-        )
-      ) : (
-        <div
-          aria-busy={isPending}
-          className={isPending ? "pointer-events-none opacity-60" : undefined}
-        >
           <AssessmentsTable
             rows={rows}
             backParam={backParam}
@@ -284,10 +283,10 @@ export function AssessmentsList({
             page={page}
             pageSize={pageSize}
             totalCount={totalCount}
-            onPageChange={(nextPage) => refresh(filters, nextPage)}
+            onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
           />
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

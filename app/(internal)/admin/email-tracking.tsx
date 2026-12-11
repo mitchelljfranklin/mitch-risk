@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table";
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
+import { replaceFilterQuery } from "@/lib/nav";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -67,6 +68,7 @@ export function EmailTrackingForm({
     error: loadError,
     isPending: isLoading,
     refresh,
+    getLatestFilters,
   } = useServerTable({
     initialResult: result,
     initialFilters,
@@ -94,24 +96,19 @@ export function EmailTrackingForm({
   useErrorToast(loadError, loadErrorMessage);
 
   function replaceUrl(nextFilters: typeof filters, nextPage: number) {
-    const params = new URLSearchParams(window.location.search);
-    for (const key of ["status", "type", "recipient", "fromDate", "toDate"]) {
-      const value = nextFilters[key as keyof typeof nextFilters];
-      if (value) params.set(key, String(value));
-      else params.delete(key);
-    }
-    if (nextPage > 1) params.set("emailLogPage", String(nextPage));
-    else params.delete("emailLogPage");
-    if (nextFilters.pageSize !== result.pageSize) {
-      params.set("emailLogPageSize", String(nextFilters.pageSize));
-    } else {
-      params.delete("emailLogPageSize");
-    }
-    const query = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    replaceFilterQuery(
+      {
+        status: nextFilters.status,
+        type: nextFilters.type,
+        recipient: nextFilters.recipient,
+        fromDate: nextFilters.fromDate,
+        toDate: nextFilters.toDate,
+        emailLogPageSize:
+          nextFilters.pageSize !== result.pageSize
+            ? String(nextFilters.pageSize)
+            : undefined,
+      },
+      { page: nextPage, pageParam: "emailLogPage" },
     );
   }
 
@@ -280,7 +277,7 @@ export function EmailTrackingForm({
               totalPages,
               total: totalCount,
             })}
-            onPageChange={(nextPage) => refresh(filters, nextPage)}
+            onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
           />
         </>
       )}

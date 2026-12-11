@@ -20,6 +20,16 @@ export type AssessmentFilterInput = {
   sort?: string;
 };
 
+export type AssessmentListFilters = {
+  query?: string;
+  status?: string;
+  vendorId?: string;
+  from?: string;
+  to?: string;
+  scope: AssessmentScope;
+  sort: AssessmentSort;
+};
+
 export function resolveAssessmentScope(
   scope: string | undefined,
   overdue?: string | boolean,

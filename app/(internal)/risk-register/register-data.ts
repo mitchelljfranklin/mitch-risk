@@ -3,7 +3,8 @@ import {
   type ResponsibilityActionWithVendor,
 } from "@/lib/db/customer-responsibility";
 import { listFindings, type RegisterFinding } from "@/lib/db/findings";
-import { type FindingSort } from "@/lib/schemas/assessment";
+import { FINDING_STATUSES, type FindingSort } from "@/lib/schemas/assessment";
+import { RISK_WEIGHTS } from "@/lib/schemas/template";
 
 export type RegisterFilters = {
   status: string;
@@ -39,9 +40,20 @@ export async function loadRegisterList(
     return { mode: "responsibility", actions };
   }
 
+  const status = (FINDING_STATUSES as readonly string[]).includes(
+    filters.status,
+  )
+    ? filters.status
+    : undefined;
+  const severity = (RISK_WEIGHTS as readonly string[]).includes(
+    filters.severity,
+  )
+    ? filters.severity
+    : undefined;
+
   const result = await listFindings({
-    status: filters.status || undefined,
-    severity: filters.severity || undefined,
+    status,
+    severity,
     vendorId: filters.vendorId || undefined,
     sort: filters.sort,
     page,

@@ -22,6 +22,8 @@ export function useServerTable<TFilters, TResult>({
   const latestRequest = useRef(0);
   const settledRequest = useRef(0);
   const serverResult = useRef(initialResult);
+  const serverFilters = useRef(initialFilters);
+  const latestFilters = useRef(initialFilters);
   const loadRef = useRef(load);
   const syncUrlRef = useRef(syncUrl);
 
@@ -34,16 +36,23 @@ export function useServerTable<TFilters, TResult>({
   }, [syncUrl]);
 
   useEffect(() => {
+    serverFilters.current = initialFilters;
+  }, [initialFilters]);
+
+  useEffect(() => {
     if (serverResult.current === initialResult) return;
     serverResult.current = initialResult;
 
     if (latestRequest.current !== settledRequest.current) return;
+    latestFilters.current = serverFilters.current;
     setResult(initialResult);
+    setFilters(serverFilters.current);
   }, [initialResult]);
 
   function refresh(nextFilters: TFilters, nextPage: number) {
     const requestId = latestRequest.current + 1;
     latestRequest.current = requestId;
+    latestFilters.current = nextFilters;
 
     startTransition(async () => {
       try {
@@ -64,5 +73,9 @@ export function useServerTable<TFilters, TResult>({
     });
   }
 
-  return { result, filters, error, isPending, refresh };
+  function getLatestFilters() {
+    return latestFilters.current;
+  }
+
+  return { result, filters, error, isPending, refresh, getLatestFilters };
 }
