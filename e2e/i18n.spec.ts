@@ -302,10 +302,14 @@ test.describe("internal shell", () => {
     const scopeGroup = page.getByRole("group", {
       name: "Filtrar evaluaciones por ámbito",
     });
-    await expect(scopeGroup.getByRole("link", { name: "Todas" })).toBeVisible();
-    await expect(scopeGroup.getByRole("link", { name: "Mías" })).toBeVisible();
     await expect(
-      scopeGroup.getByRole("link", { name: "Vencidas" }),
+      scopeGroup.getByRole("button", { name: "Todas" }),
+    ).toBeVisible();
+    await expect(
+      scopeGroup.getByRole("button", { name: "Mías" }),
+    ).toBeVisible();
+    await expect(
+      scopeGroup.getByRole("button", { name: "Vencidas" }),
     ).toBeVisible();
     await expect(
       page.getByText("Esperando al proveedor", { exact: true }).first(),

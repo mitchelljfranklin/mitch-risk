@@ -45,7 +45,7 @@ export function BulkFindingsWrapper({
     bulkUpdateFindingStatusesAction,
     undefined,
   );
-  useActionFeedback(state);
+  useActionFeedback(state, () => setSelected(new Set()));
 
   function toggleSelection(findingId: string) {
     setSelected((prev) => {
@@ -59,7 +59,10 @@ export function BulkFindingsWrapper({
     });
   }
 
-  const selectedCount = selected.size;
+  const visibleSelected = findings.filter((finding) =>
+    selected.has(finding.id),
+  );
+  const selectedCount = visibleSelected.length;
 
   function statusLabel(status: string): string {
     if (status === "REMEDIATED") {
@@ -103,7 +106,9 @@ export function BulkFindingsWrapper({
             <input
               type="hidden"
               name="findingIds"
-              value={JSON.stringify([...selected])}
+              value={JSON.stringify(
+                visibleSelected.map((finding) => finding.id),
+              )}
             />
             <input type="hidden" name="status" value={targetStatus} />
             <ConfirmDialog

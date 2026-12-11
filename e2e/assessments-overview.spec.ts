@@ -28,21 +28,21 @@ test("overview cards, scope control and column sorting still work", async ({
   const scope = page.getByRole("group", {
     name: "Filter assessments by scope",
   });
-  await expect(scope.getByRole("link", { name: "All" })).toBeVisible();
-  await expect(scope.getByRole("link", { name: "Mine" })).toBeVisible();
-  await expect(scope.getByRole("link", { name: "Overdue" })).toBeVisible();
+  await expect(scope.getByRole("button", { name: "All" })).toBeVisible();
+  await expect(scope.getByRole("button", { name: "Mine" })).toBeVisible();
+  await expect(scope.getByRole("button", { name: "Overdue" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Due" }).click();
-  await page.waitForURL(/sort=due/);
+  await page.getByRole("button", { name: "Due", exact: true }).click();
+  await expect(page).toHaveURL(/sort=due/);
   await expect(
     page.getByRole("combobox", { name: "Sort assessments" }),
   ).toBeVisible();
 
-  await scope.getByRole("link", { name: "Mine" }).click();
-  await page.waitForURL(/scope=mine/);
-  await expect(scope.getByRole("link", { name: "Mine" })).toHaveAttribute(
-    "aria-current",
-    "page",
+  await scope.getByRole("button", { name: "Mine" }).click();
+  await expect(page).toHaveURL(/scope=mine/);
+  await expect(scope.getByRole("button", { name: "Mine" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
 });
 

@@ -76,11 +76,30 @@ export const ASSESSMENT_STATUS_LABELS: Record<string, string> = {
   COMPLETED: "Completed",
 };
 
+export const ASSESSMENT_SORTS = [
+  "created",
+  "created-asc",
+  "due-asc",
+  "due-desc",
+  "score-asc",
+  "score-desc",
+  "vendor",
+  "vendor-desc",
+  "status",
+  "status-desc",
+] as const;
+
+export type AssessmentSort = (typeof ASSESSMENT_SORTS)[number];
+
 export const FINDING_STATUSES = [
   "OPEN",
   "REMEDIATED",
   "RISK_ACCEPTED",
 ] as const;
+
+export const FINDING_SORTS = ["priority", "newest", "severity"] as const;
+
+export type FindingSort = (typeof FINDING_SORTS)[number];
 
 export const FINDING_STATUS_LABELS: Record<string, string> = {
   OPEN: "Open",

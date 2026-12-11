@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 import { useFormToast } from "@/hooks/use-form-toast";
@@ -15,11 +15,18 @@ type ActionState =
 // survive route refetches, so the double-refresh is harmless, just wasteful.
 // When an action is also called from non-useActionState contexts (API routes,
 // cron), calling revalidatePath in the action is fine.
-export function useActionFeedback(state: ActionState) {
+export function useActionFeedback(state: ActionState, onSuccess?: () => void) {
   useFormToast(state);
   const router = useRouter();
+  const onSuccessRef = useRef(onSuccess);
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
+
   useEffect(() => {
     if (state?.ok) {
+      onSuccessRef.current?.();
       router.refresh();
     }
   }, [state, router]);

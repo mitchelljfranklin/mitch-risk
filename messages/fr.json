@@ -530,7 +530,8 @@
         "label": "Filtrer les évaluations par périmètre"
       },
       "questionCount": "{count, plural, one {# question} other {# questions}}",
-      "noTemplate": "Aucun modèle"
+      "noTemplate": "Aucun modèle",
+      "loadError": "Une erreur inattendue s'est produite. Veuillez réessayer ou contacter l'assistance."
     },
     "new": {
       "title": "Nouvelle évaluation pour {vendorName}",

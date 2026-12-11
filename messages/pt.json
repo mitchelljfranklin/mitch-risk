@@ -530,7 +530,8 @@
         "label": "Filtrar avaliações por escopo"
       },
       "questionCount": "{count, plural, one {# pergunta} other {# perguntas}}",
-      "noTemplate": "Sem modelo"
+      "noTemplate": "Sem modelo",
+      "loadError": "Ocorreu um erro inesperado. Tente novamente ou entre em contato com o suporte."
     },
     "new": {
       "title": "Nova avaliação para {vendorName}",

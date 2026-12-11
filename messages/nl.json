@@ -530,7 +530,8 @@
         "label": "Beoordelingen filteren op bereik"
       },
       "questionCount": "{count, plural, one {# vraag} other {# vragen}}",
-      "noTemplate": "Geen sjabloon"
+      "noTemplate": "Geen sjabloon",
+      "loadError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning."
     },
     "new": {
       "title": "Nieuwe beoordeling voor {vendorName}",

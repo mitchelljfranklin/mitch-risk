@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   type ColumnDef,
@@ -28,23 +26,12 @@ import { DataTableShell } from "@/components/data-table-shell";
 import { Pagination } from "@/components/pagination";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
-import { type AssessmentSort } from "@/lib/db/assessments";
-import { isAssessmentOverdue } from "@/lib/schemas/assessment";
+import {
+  type AssessmentSort,
+  isAssessmentOverdue,
+} from "@/lib/schemas/assessment";
 
-type AssessmentRow = {
-  id: string;
-  title: string;
-  status: string;
-  progress: number;
-  score: number | null;
-  dueDate: string | null;
-  vendorId: string;
-  vendorName: string;
-  vendorTier: string | null;
-  templateName: string | null;
-  templateVersion: number | null;
-  questionCount: number;
-};
+import { type AssessmentRow } from "./assessment-rows";
 
 const SORT_KEY_MAP: Record<
   string,
@@ -94,42 +81,31 @@ function stateToSortParam(state: SortingState): AssessmentSort {
 }
 
 type AssessmentsTableProps = {
-  assessments: AssessmentRow[];
+  rows: AssessmentRow[];
   backParam: string;
-  initialSort: AssessmentSort | undefined;
+  sort: AssessmentSort;
+  onSortChange: (sort: AssessmentSort) => void;
   page: number;
   pageSize: number;
   totalCount: number;
+  onPageChange: (page: number) => void;
 };
 
 export function AssessmentsTable({
-  assessments,
+  rows,
   backParam,
-  initialSort,
+  sort,
+  onSortChange,
   page,
   pageSize,
   totalCount,
+  onPageChange,
 }: AssessmentsTableProps) {
-  const router = useRouter();
   const translations = useTranslations("Assessments.list");
   const commonTranslations = useTranslations("Common");
   const dateFormatter = useFormatter();
 
-  const [sorting, setSorting] = useState<SortingState>(() =>
-    sortParamToState(initialSort),
-  );
-  const mountedRef = useRef(false);
-
-  useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      return;
-    }
-    const params = new URLSearchParams(window.location.search);
-    params.set("sort", stateToSortParam(sorting));
-    params.delete("page");
-    router.replace(`?${params.toString()}`, { scroll: false });
-  }, [sorting, router]);
+  const sorting = sortParamToState(sort);
 
   const columns: ColumnDef<StockFeatures, AssessmentRow>[] = [
     {
@@ -294,12 +270,16 @@ export function AssessmentsTable({
   ];
 
   const table = useTable({
-    data: assessments,
+    data: rows,
     columns,
     features: stockFeatures,
     manualSorting: true,
     manualPagination: true,
-    onSortingChange: setSorting,
+    onSortingChange: (updater) => {
+      const nextSorting =
+        typeof updater === "function" ? updater(sorting) : updater;
+      onSortChange(stateToSortParam(nextSorting));
+    },
     state: {
       sorting,
       pagination: { pageIndex: page - 1, pageSize },
@@ -316,6 +296,7 @@ export function AssessmentsTable({
           totalCount={totalCount}
           itemLabel={translations("items")}
           showRange
+          onPageChange={onPageChange}
         />
       }
     >

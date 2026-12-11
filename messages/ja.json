@@ -530,7 +530,8 @@
         "label": "評価を範囲で絞り込む"
       },
       "questionCount": "{count, plural, other {# 問}}",
-      "noTemplate": "テンプレートなし"
+      "noTemplate": "テンプレートなし",
+      "loadError": "予期しないエラーが発生しました。もう一度試すか、サポートにお問い合わせください。"
     },
     "new": {
       "title": "の新しい評価 {vendorName}",

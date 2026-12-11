@@ -19,7 +19,10 @@ import { remapConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
 import { normalisePage, normalisePageSize } from "@/lib/pagination";
 import { storage } from "@/lib/storage";
-import { type AssessmentInput } from "@/lib/schemas/assessment";
+import {
+  type AssessmentInput,
+  type AssessmentSort,
+} from "@/lib/schemas/assessment";
 import { type SaveProgressInput } from "@/lib/schemas/portal";
 import { isEncryptedPayload } from "@/lib/crypto";
 import {
@@ -31,21 +34,6 @@ import {
 } from "@/lib/tokens";
 
 class PortalAssessmentLockedError extends Error {}
-
-export const ASSESSMENT_SORTS = [
-  "created",
-  "created-asc",
-  "due-asc",
-  "due-desc",
-  "score-asc",
-  "score-desc",
-  "vendor",
-  "vendor-desc",
-  "status",
-  "status-desc",
-] as const;
-
-export type AssessmentSort = (typeof ASSESSMENT_SORTS)[number];
 
 const OVERDUE_STATUSES: AssessmentStatus[] = ["SENT", "IN_PROGRESS"];
 
@@ -177,6 +165,10 @@ export async function listAssessments(filters?: AssessmentFilters) {
 
   return { assessments, totalCount, page, pageSize };
 }
+
+export type AssessmentListRecord = Awaited<
+  ReturnType<typeof listAssessments>
+>["assessments"][number];
 
 export function listAssessmentsForExport(filters?: AssessmentFilters) {
   return prisma.assessment.findMany({

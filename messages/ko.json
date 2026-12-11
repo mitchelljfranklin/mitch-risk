@@ -530,7 +530,8 @@
         "label": "범위별 평가 필터"
       },
       "questionCount": "{count, plural, other {#개 질문}}",
-      "noTemplate": "템플릿 없음"
+      "noTemplate": "템플릿 없음",
+      "loadError": "예상치 못한 오류가 발생했습니다. 다시 시도하거나 지원팀에 문의하세요."
     },
     "new": {
       "title": "다음에 대한 새로운 평가 {vendorName}",

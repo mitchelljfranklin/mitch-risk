@@ -530,7 +530,8 @@
         "label": "Filter assessments by scope"
       },
       "questionCount": "{count, plural, one {# question} other {# questions}}",
-      "noTemplate": "No template"
+      "noTemplate": "No template",
+      "loadError": "An unexpected error occurred. Please try again or contact support."
     },
     "new": {
       "title": "New assessment for {vendorName}",

@@ -530,7 +530,8 @@
         "label": "按范围筛选评估"
       },
       "questionCount": "{count, plural, other {# 个问题}}",
-      "noTemplate": "无模板"
+      "noTemplate": "无模板",
+      "loadError": "发生意外错误。请重试或联系支持人员。"
     },
     "new": {
       "title": "新评估 {vendorName}",

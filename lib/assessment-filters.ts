@@ -1,9 +1,9 @@
+import { type AssessmentFilters } from "@/lib/db/assessments";
 import {
   ASSESSMENT_SORTS,
-  type AssessmentFilters,
+  ASSESSMENT_STATUS_LABELS,
   type AssessmentSort,
-} from "@/lib/db/assessments";
-import { ASSESSMENT_STATUS_LABELS } from "@/lib/schemas/assessment";
+} from "@/lib/schemas/assessment";
 import { isValidIsoDateString } from "@/lib/utils";
 
 export const ASSESSMENT_SCOPES = ["all", "mine", "overdue"] as const;

@@ -530,7 +530,8 @@
         "label": "Filtrar evaluaciones por ámbito"
       },
       "questionCount": "{count, plural, one {# pregunta} other {# preguntas}}",
-      "noTemplate": "Sin plantilla"
+      "noTemplate": "Sin plantilla",
+      "loadError": "Se produjo un error inesperado. Inténtalo de nuevo o contacta con soporte."
     },
     "new": {
       "title": "Nueva evaluación para {vendorName}",

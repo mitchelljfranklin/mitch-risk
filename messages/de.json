@@ -530,7 +530,8 @@
         "label": "Bewertungen nach Bereich filtern"
       },
       "questionCount": "{count, plural, one {# Frage} other {# Fragen}}",
-      "noTemplate": "Keine Vorlage"
+      "noTemplate": "Keine Vorlage",
+      "loadError": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut oder wenden Sie sich an den Support."
     },
     "new": {
       "title": "Neue Beurteilung für {vendorName}",

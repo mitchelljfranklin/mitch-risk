@@ -530,7 +530,8 @@
         "label": "Filtra le valutazioni per ambito"
       },
       "questionCount": "{count, plural, one {# domanda} other {# domande}}",
-      "noTemplate": "Nessun modello"
+      "noTemplate": "Nessun modello",
+      "loadError": "Si è verificato un errore imprevisto. Riprova o contatta l'assistenza."
     },
     "new": {
       "title": "Nuova valutazione per {vendorName}",

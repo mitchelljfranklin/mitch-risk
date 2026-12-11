@@ -530,7 +530,8 @@
         "label": "تصفية التقييمات حسب النطاق"
       },
       "questionCount": "{count, plural, =0 {لا أسئلة} other {# سؤال}}",
-      "noTemplate": "لا قالب"
+      "noTemplate": "لا قالب",
+      "loadError": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى أو الاتصال بالدعم."
     },
     "new": {
       "title": "تقييم جديد ل {vendorName}",
