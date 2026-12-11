@@ -1,8 +1,3 @@
-import {
-  type AssessmentListRecord,
-  type AssessmentProgress,
-} from "@/lib/db/assessments";
-
 export type AssessmentRow = {
   id: string;
   title: string;
@@ -18,9 +13,21 @@ export type AssessmentRow = {
   questionCount: number;
 };
 
+type AssessmentRowSource = {
+  id: string;
+  title: string;
+  status: string;
+  score: number | null;
+  dueDate: Date | null;
+  vendorId: string;
+  vendor: { name: string; tier: string | null };
+  template: { name: string; version: number } | null;
+  _count: { questions: number };
+};
+
 export function toAssessmentRows(
-  assessments: AssessmentListRecord[],
-  progressByAssessment: Map<string, AssessmentProgress>,
+  assessments: AssessmentRowSource[],
+  progressByAssessment: Map<string, { percent: number }>,
 ): AssessmentRow[] {
   return assessments.map((assessment) => ({
     id: assessment.id,

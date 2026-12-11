@@ -166,10 +166,6 @@ export async function listAssessments(filters?: AssessmentFilters) {
   return { assessments, totalCount, page, pageSize };
 }
 
-export type AssessmentListRecord = Awaited<
-  ReturnType<typeof listAssessments>
->["assessments"][number];
-
 export function listAssessmentsForExport(filters?: AssessmentFilters) {
   return prisma.assessment.findMany({
     where: buildAssessmentWhere(filters),

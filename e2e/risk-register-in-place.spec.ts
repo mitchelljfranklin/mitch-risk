@@ -28,5 +28,15 @@ test("risk register filters and responsibility mode update without a document re
   await expectDocumentAlive(page);
 
   await page.getByRole("combobox", { name: "Status" }).click();
-  await expect(page.getByRole("option", { name: "Pending" })).toBeVisible();
+  await page.getByRole("option", { name: "Pending" }).click();
+  await expect(page).toHaveURL(/responsibilityStatus=PENDING/);
+  await expectDocumentAlive(page);
+
+  await page
+    .getByRole("combobox", { name: "Filter by responsibility" })
+    .click();
+  await page.getByRole("option", { name: "Findings only" }).click();
+  await expect(page).not.toHaveURL(/responsibility=1/);
+  await expect(page).not.toHaveURL(/responsibilityStatus/);
+  await expectDocumentAlive(page);
 });
