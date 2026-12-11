@@ -19,7 +19,9 @@ test("exports all vendors from the lazy server action", async ({ page }) => {
 
   const path = await download.path();
   if (!path) throw new Error("download path missing");
-  const csv = await readFile(path, "utf8");
+  const raw = await readFile(path, "utf8");
+  expect(raw.startsWith("\uFEFF")).toBe(true);
+  const csv = raw.replace(/^\uFEFF/, "");
   expect(csv.split("\n")[0]).toBe(
     "id,name,externalid,contactname,contactemail,tier,website,notes,servicedescription,datasensitivity,contractrenewaldate,contractvalue,geographicrisk,tags",
   );
@@ -40,7 +42,9 @@ test("exports the current filtered page from the URL", async ({ page }) => {
 
   const path = await download.path();
   if (!path) throw new Error("download path missing");
-  const csv = await readFile(path, "utf8");
+  const raw = await readFile(path, "utf8");
+  expect(raw.startsWith("\uFEFF")).toBe(true);
+  const csv = raw.replace(/^\uFEFF/, "");
   expect(csv).toContain("E2E Vendor");
 
   const { totalCount, pageSize } = await listVendors({ query: "E2E" });

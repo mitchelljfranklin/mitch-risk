@@ -61,11 +61,13 @@ describe("csv-parser", () => {
       expect(rows).toEqual([["a", "", "c"]]);
     });
 
-    it("handles BOM character by treating it as part of the first cell", () => {
+    it("strips a leading UTF-8 BOM", () => {
       const text = "\ufeffname,email\nJohn,john@example.com";
       const rows = parseCsvRows(text);
-      expect(rows.length).toBe(2);
-      expect(rows[0][0]).toBe("\ufeffname");
+      expect(rows).toEqual([
+        ["name", "email"],
+        ["John", "john@example.com"],
+      ]);
     });
 
     it("handles mixed quoted and unquoted fields", () => {

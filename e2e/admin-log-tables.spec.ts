@@ -77,7 +77,9 @@ test("audit rows split entity, details and client and export the same values", a
   const path = await download.path();
   if (!path) throw new Error("download path missing");
 
-  const csv = readFileSync(path, "utf8");
+  const raw = readFileSync(path, "utf8");
+  expect(raw.startsWith("\uFEFF")).toBe(true);
+  const csv = raw.replace(/^\uFEFF/, "");
   const [header, firstRow] = csv.split("\n");
   expect(header).toBe('"Date","User","Action","Entity","Details","Client"');
   expect(firstRow).toContain("Provider:");
@@ -96,7 +98,9 @@ test("all-results audit export uses the same columns", async ({ page }) => {
   const path = await download.path();
   if (!path) throw new Error("download path missing");
 
-  const csv = readFileSync(path, "utf8");
+  const raw = readFileSync(path, "utf8");
+  expect(raw.startsWith("\uFEFF")).toBe(true);
+  const csv = raw.replace(/^\uFEFF/, "");
   expect(csv.split("\n")[0]).toBe(
     '"Date","User","Action","Entity","Details","Client"',
   );

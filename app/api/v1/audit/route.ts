@@ -41,7 +41,8 @@ export async function GET(request: Request) {
     if (format === "csv") {
       const translations = await getTranslations({ locale: "en" });
       const csv = buildAuditCsv(entries, translations);
-      return new Response(csv, {
+      // The BOM keeps Excel from decoding the UTF-8 body as ANSI.
+      return new Response(`\uFEFF${csv}`, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": `attachment; filename="audit-export.csv"`,

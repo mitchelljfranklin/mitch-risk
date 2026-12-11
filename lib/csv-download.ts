@@ -9,5 +9,7 @@ export function downloadText(text: string, filename: string, mimeType: string) {
 }
 
 export function downloadCsv(csv: string, filename: string) {
-  downloadText(csv, filename, "text/csv;charset=utf-8");
+  // Excel on Windows decodes CSV as the ANSI codepage unless a BOM marks the
+  // file as UTF-8, which turns characters like the em dash into mojibake.
+  downloadText(`\uFEFF${csv}`, filename, "text/csv;charset=utf-8");
 }

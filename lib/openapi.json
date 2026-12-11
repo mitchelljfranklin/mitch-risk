@@ -558,7 +558,7 @@
       "get": {
         "tags": ["Audit"],
         "summary": "Query audit log",
-        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Rate-limited to 60/min per API key. 10 results per page. Set `format=csv` to export every matching audit entry (paging is ignored). Exports are capped at 100,000 rows. CSV columns mirror the admin audit table (Date, User, Action, Entity, Details, Client) with human-readable values. CSV headers and labels are always English; use `format=json` for entity identifiers and raw meta.",
+        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Rate-limited to 60/min per API key. 10 results per page. Set `format=csv` to export every matching audit entry (paging is ignored). Exports are capped at 100,000 rows. CSV columns mirror the admin audit table (Date, User, Action, Entity, Details, Client) with human-readable values. CSV headers and labels are always English; use `format=json` for entity identifiers and raw meta. The CSV body is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "listAuditLogs",
         "parameters": [
           {

@@ -338,7 +338,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
             <DropdownMenuItem
               onClick={() => {
                 const blob = new Blob(
-                  [buildAuditCsv(entries, metaTranslations)],
+                  [`\uFEFF${buildAuditCsv(entries, metaTranslations)}`],
                   {
                     type: "text/csv",
                   },
