@@ -34,6 +34,7 @@ import {
   auditFieldTranslationKeys,
 } from "@/lib/audit-changes";
 import { csvEscape } from "@/lib/utils";
+import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { fetchAuditLogsAction } from "./actions";
 import type { Prisma } from "../../../prisma/generated/prisma/client";
@@ -332,6 +333,7 @@ const ACTION_VARIANT: Record<
 
 export function AuditForm({ result, actions, users }: AuditFormProps) {
   const translations = useTranslations("Admin.audit");
+  const adminTranslations = useTranslations("Admin");
   const dateFormatter = useFormatter();
   const searchParams = useSearchParams();
   const initialFilters = {
@@ -344,6 +346,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
   const {
     result: current,
     filters,
+    error: loadError,
     isPending: isLoading,
     refresh,
   } = useServerTable({
@@ -371,6 +374,8 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
     Boolean(filters.userId) ||
     Boolean(filters.fromDate) ||
     Boolean(filters.toDate);
+  const loadErrorMessage = adminTranslations("error.description");
+  useErrorToast(loadError, loadErrorMessage);
 
   function replaceUrl(nextFilters: typeof filters, nextPage: number) {
     const params = new URLSearchParams(window.location.search);

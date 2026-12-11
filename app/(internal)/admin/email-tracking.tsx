@@ -25,6 +25,7 @@ import {
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { retryEmailSendAction, fetchEmailLogsAction } from "./actions";
 
@@ -50,6 +51,7 @@ export function EmailTrackingForm({
   types,
 }: EmailTrackingFormProps) {
   const translations = useTranslations("Admin.emailTracking");
+  const adminTranslations = useTranslations("Admin");
   const searchParams = useSearchParams();
   const initialFilters = {
     status: searchParams.get("status") ?? "",
@@ -62,6 +64,7 @@ export function EmailTrackingForm({
   const {
     result: current,
     filters,
+    error: loadError,
     isPending: isLoading,
     refresh,
   } = useServerTable({
@@ -87,6 +90,8 @@ export function EmailTrackingForm({
     Boolean(filters.recipient) ||
     Boolean(filters.fromDate) ||
     Boolean(filters.toDate);
+  const loadErrorMessage = adminTranslations("error.description");
+  useErrorToast(loadError, loadErrorMessage);
 
   function replaceUrl(nextFilters: typeof filters, nextPage: number) {
     const params = new URLSearchParams(window.location.search);

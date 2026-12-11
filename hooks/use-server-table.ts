@@ -20,6 +20,8 @@ export function useServerTable<TFilters, TResult>({
   const [error, setError] = useState<unknown>(null);
   const [isPending, startTransition] = useTransition();
   const latestRequest = useRef(0);
+  const settledRequest = useRef(0);
+  const serverResult = useRef(initialResult);
   const loadRef = useRef(load);
   const syncUrlRef = useRef(syncUrl);
 
@@ -31,6 +33,14 @@ export function useServerTable<TFilters, TResult>({
     syncUrlRef.current = syncUrl;
   }, [syncUrl]);
 
+  useEffect(() => {
+    if (serverResult.current === initialResult) return;
+    serverResult.current = initialResult;
+
+    if (latestRequest.current !== settledRequest.current) return;
+    setResult(initialResult);
+  }, [initialResult]);
+
   function refresh(nextFilters: TFilters, nextPage: number) {
     const requestId = latestRequest.current + 1;
     latestRequest.current = requestId;
@@ -38,15 +48,18 @@ export function useServerTable<TFilters, TResult>({
     startTransition(async () => {
       try {
         const nextResult = await loadRef.current(nextFilters, nextPage);
-        if (requestId !== latestRequest.current) return;
-
-        setResult(nextResult);
-        setFilters(nextFilters);
-        setError(null);
-        syncUrlRef.current?.(nextFilters, nextPage);
+        if (requestId === latestRequest.current) {
+          setResult(nextResult);
+          setFilters(nextFilters);
+          setError(null);
+          syncUrlRef.current?.(nextFilters, nextPage);
+        }
       } catch (nextError) {
-        if (requestId !== latestRequest.current) return;
-        setError(nextError);
+        if (requestId === latestRequest.current) {
+          setError(nextError);
+        }
+      } finally {
+        settledRequest.current = Math.max(settledRequest.current, requestId);
       }
     });
   }
