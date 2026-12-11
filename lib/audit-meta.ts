@@ -4,6 +4,8 @@ import {
   auditFieldLabel,
   auditFieldTranslationKeys,
 } from "@/lib/audit-changes";
+import { AUDIT_ACTION_LABELS } from "@/lib/db/audit-types";
+import { csvEscape } from "@/lib/utils";
 
 export type AuditMetaTranslator = {
   (key: string, values?: Record<string, string | number>): string;
@@ -37,6 +39,61 @@ export function formatAuditMetaRows(rows: AuditMetaRow[]): string {
     .join("; ");
 }
 
+export function auditActionLabel(
+  action: string,
+  translations: AuditMetaTranslator,
+): string {
+  const key = `Admin.audit.actions.${action}`;
+  return translations.has(key)
+    ? translations(key)
+    : (AUDIT_ACTION_LABELS[action] ?? action);
+}
+
+export type AuditCsvEntry = {
+  action: string;
+  entityType: string | null;
+  entityId: string | null;
+  entityName: string | null;
+  meta: Prisma.JsonValue | null;
+  createdAt: Date;
+  user: { name: string };
+};
+
+function toCsvCell(value: string): string {
+  return csvEscape(value.replace(/\r?\n/g, " "));
+}
+
+export function buildAuditCsv(
+  entries: AuditCsvEntry[],
+  translations: AuditMetaTranslator,
+): string {
+  const header = ["date", "user", "action", "entity", "details", "client"]
+    .map((key) => toCsvCell(translations(`Admin.audit.${key}`)))
+    .join(",");
+  const rows = entries.map((entry) => {
+    const { details, client } = buildAuditMetaSections(
+      entry.meta,
+      translations,
+    );
+    const entity =
+      entry.entityId && entry.entityType
+        ? (entry.entityName ?? translations("Admin.audit.deleted"))
+        : (entry.entityType ?? translations("Admin.audit.emptyValue"));
+
+    return [
+      entry.createdAt.toISOString(),
+      entry.user.name,
+      auditActionLabel(entry.action, translations),
+      entity,
+      formatAuditMetaRows(details) || translations("Admin.audit.emptyValue"),
+      formatAuditMetaRows(client) || translations("Admin.audit.emptyValue"),
+    ]
+      .map(toCsvCell)
+      .join(",");
+  });
+
+  return [header, ...rows].join("\n");
+}
 export function buildAuditMetaSections(
   meta: Prisma.JsonValue | null,
   translations: AuditMetaTranslator,
@@ -48,14 +105,20 @@ export function buildAuditMetaSections(
     return { details, client };
   }
   if (Array.isArray(meta)) {
-    details.push({
-      key: "raw",
-      segments: [{ text: meta.map(String).join(", ") }],
-    });
+    const text = meta.map(String).join(", ");
+    if (text) {
+      details.push({
+        key: "raw",
+        segments: [{ text }],
+      });
+    }
     return { details, client };
   }
   if (!isRecord(meta)) {
-    details.push({ key: "raw", segments: [{ text: String(meta) }] });
+    const text = String(meta);
+    if (text) {
+      details.push({ key: "raw", segments: [{ text }] });
+    }
     return { details, client };
   }
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { Download, SlidersHorizontal } from "lucide-react";
-import { type FormEvent, type ReactNode } from "react";
+import { type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,14 +28,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AUDIT_ACTION_LABELS, type AuditLogResult } from "@/lib/db/audit-types";
-import { type AuditLogEntry } from "@/lib/db/audit-types";
+import { type AuditLogEntry, type AuditLogResult } from "@/lib/db/audit-types";
 import {
+  auditActionLabel,
+  buildAuditCsv,
   buildAuditMetaSections,
-  formatAuditMetaRows,
   type AuditMetaRow,
 } from "@/lib/audit-meta";
-import { csvEscape } from "@/lib/utils";
 import { replaceFilterQuery } from "@/lib/nav";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -177,9 +176,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
   const { entries, totalCount, page, pageSize } = current;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const actionLabel = (action: string) =>
-    translations.has(`actions.${action}`)
-      ? translations(`actions.${action}`)
-      : (AUDIT_ACTION_LABELS[action] ?? action);
+    auditActionLabel(action, metaTranslations);
   const hasFilters =
     Boolean(filters.action) ||
     Boolean(filters.userId) ||
@@ -340,36 +337,12 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                const header = [
-                  translations("date"),
-                  translations("user"),
-                  translations("action"),
-                  translations("entity"),
-                  translations("details"),
-                  translations("client"),
-                ]
-                  .map((value) => csvEscape(value))
-                  .join(",");
-                const rows = entries
-                  .map((log) => {
-                    const described = describeEntry(log);
-                    return [
-                      new Date(log.createdAt).toISOString(),
-                      log.user.name,
-                      actionLabel(log.action),
-                      described.entity,
-                      formatAuditMetaRows(described.details) ||
-                        translations("emptyValue"),
-                      formatAuditMetaRows(described.client) ||
-                        translations("emptyValue"),
-                    ]
-                      .map((value) => csvEscape(value))
-                      .join(",");
-                  })
-                  .join("\n");
-                const blob = new Blob([`${header}\n${rows}`], {
-                  type: "text/csv",
-                });
+                const blob = new Blob(
+                  [buildAuditCsv(entries, metaTranslations)],
+                  {
+                    type: "text/csv",
+                  },
+                );
                 const anchor = document.createElement("a");
                 anchor.href = URL.createObjectURL(blob);
                 anchor.download = "audit-page.csv";

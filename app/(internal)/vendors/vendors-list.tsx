@@ -32,7 +32,6 @@ import {
   type VendorListQuery,
   type VendorListResult,
 } from "./actions";
-import { type VendorRow } from "./vendor-rows";
 import { VendorsTable } from "./vendors-table";
 
 const SEVERITY_DOT_CLASSES: Record<string, string> = {

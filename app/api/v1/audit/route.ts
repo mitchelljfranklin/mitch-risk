@@ -4,8 +4,7 @@ import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTION_LABELS, listAuditLogs } from "@/lib/db/audit";
-import { buildAuditMetaSections, formatAuditMetaRows } from "@/lib/audit-meta";
-import { csvEscape } from "@/lib/utils";
+import { buildAuditCsv } from "@/lib/audit-meta";
 
 export async function GET(request: Request) {
   return runApiHandler(async () => {
@@ -40,40 +39,8 @@ export async function GET(request: Request) {
     const { entries, totalCount } = result;
 
     if (format === "csv") {
-      const translations = await getTranslations();
-      const header = [
-        translations("Admin.audit.date"),
-        translations("Admin.audit.user"),
-        translations("Admin.audit.action"),
-        translations("Admin.audit.entity"),
-        translations("Admin.audit.details"),
-        translations("Admin.audit.client"),
-      ]
-        .map((value) => csvEscape(value))
-        .join(",");
-      const rows = entries.map((log) => {
-        const { details, client } = buildAuditMetaSections(
-          log.meta,
-          translations,
-        );
-        const entity =
-          log.entityId && log.entityType
-            ? (log.entityName ?? translations("Admin.audit.deleted"))
-            : (log.entityType ?? translations("Admin.audit.emptyValue"));
-
-        return [
-          log.createdAt.toISOString(),
-          log.user.name,
-          AUDIT_ACTION_LABELS[log.action] ?? log.action,
-          entity,
-          formatAuditMetaRows(details) ||
-            translations("Admin.audit.emptyValue"),
-          formatAuditMetaRows(client) || translations("Admin.audit.emptyValue"),
-        ]
-          .map((value) => csvEscape(value))
-          .join(",");
-      });
-      const csv = [header, ...rows].join("\n");
+      const translations = await getTranslations({ locale: "en" });
+      const csv = buildAuditCsv(entries, translations);
       return new Response(csv, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
