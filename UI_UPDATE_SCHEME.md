@@ -205,7 +205,7 @@ invent changes just to produce a diff.
 | G10 Documentation | `0f2de26` | `STYLEGUIDE.md` updated for the `SectionCard` header slot and shared status badges; live guide unchanged. |
 | Branch audit | `3574c7c`, `8abc7ef`, `aa17073`, `64809b4`, `e2b8f53` | Full-branch peer review found and fixed remaining leaf-component cards (dashboard charts, timeline, radar, customer-responsibility), non-semantic certification/responsibility/finding status styles, inaccessible tinted-text contrast, ad-hoc audit/email filters and pagination, missing question-form frames, RTL/physical-property gaps, unhelpful combobox validation, loading-skeleton mismatches, the completed-assessment send-back no-op, raw comparison tables, and several label/a11y gaps. |
 | Action icons and toasts | `41b2cf6`, `cc19a53`, `a49f887`, `d9f351d` | Added the shared leading-icon vocabulary to page actions, filters and save buttons; filter buttons now use outline + `SlidersHorizontal`. Rebuilt the Sonner toast as a larger rounded card with a high-contrast success/error surface and semantic icon. Added button and toast examples to `/style-guide` and `STYLEGUIDE.md`, with a style-guide e2e assertion for the new controls and toasts. Follow-up covered retention, SSO, API settings and email-template saves. |
-| Admin log table refresh | `1df0d8f`, `130fbe8` | Moved audit and email-log retention to the bottom of their pages. Filter, page-size and pagination changes now call permission-checked server actions and update only the table/summary, preserving scroll and page chrome; URL state is kept in sync without a document reload. Extracted `hooks/use-server-table.ts` (latest-request guard, pending state, URL sync) and refactored both pages onto it. Added an e2e guard asserting the window survives filter changes. |
+| Admin log table refresh | `1df0d8f`, `130fbe8`, `2e370ac` | Moved audit and email-log retention to the bottom of their pages. Filter, page-size and pagination changes now call permission-checked server actions and update only the table/summary, preserving scroll and page chrome; URL state is kept in sync without a document reload. Extracted `hooks/use-server-table.ts` (stale-response guard, pending state, URL sync, server-refresh adoption) and refactored both pages onto it; load failures surface through `useErrorToast` instead of failing silently. Added an e2e guard asserting manual filter submits, page-size changes and paging never reload the document. |
 | RAG palette | `e2b7c32`, `e650073` | Fixed four-colour semantics; removed RAG pickers; aligned status, tier, severity, charts, cards. |
 | C1 Dashboard | `29d5e53`, `8abc7ef` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge with `VendorTierBadge`, moved generic totals to neutral, and moved charts/timeline onto `SectionCard`. |
 | V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
@@ -275,7 +275,7 @@ invent changes just to produce a diff.
 
 - Completed: G1–G11 shared work; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin; P1–P5 Public and documentation.
 - In progress: none.
-- Next: user peer review.
+- Next: apply the shared server table controller to the Assessments list and Risk register.
 
 ### Final verification
 
@@ -298,6 +298,7 @@ After the trust/portal remediation, a second full-branch review found and resolv
 - **State handling** — fixed the hidden required combobox submit trap, the completed-assessment “send back” no-op, the logo-remove confirmation mutation, and the mismatched loading skeletons.
 - **RBAC** — vendor comparison now requires assessment view, and vendor-list/finding/compare affordances are hidden when that permission is absent.
 - **Docs** — appearance docs and `STYLEGUIDE.md` now describe semantic status/expiry colours and the accessible text-token treatment.
+- **Server tables** — audit and email tracking now refresh in place through `hooks/use-server-table.ts`; retention panels sit below their tables, and `STYLEGUIDE.md` documents the pattern.
 
 Remaining deliberate exceptions: the public trust/portal reading width, the profile/preview reading widths, the style-guide’s deliberate `Card` showcase, the standalone Swagger UI, PDF/email renderers, and the English-only `global-error.tsx`.
 
