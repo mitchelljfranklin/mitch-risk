@@ -184,6 +184,9 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
   Keep the URL in sync with `replaceState`; the hook discards stale responses, adopts a refreshed
   server result when no load is in flight, and exposes an error state that `useErrorToast`
   surfaces.
+- Page size uses `LIST_PAGE_SIZES` / `DEFAULT_LIST_PAGE_SIZE` from `lib/pagination.ts` (default
+  10). Repeat Previous/Next in the filter bar's trailing area so paging is reachable without
+  scrolling; the footer `Pagination` remains. The trailing group wraps on narrow screens.
 - Hide lower-priority columns on small screens; keep the table in an `overflow-x-auto` wrapper.
 - Rows may be clickable for convenience, but the title link or pencil button must also work.
 - Action menus use the ellipsis pattern: pencil for edit, then a dropdown for edit/duplicate/disable/
