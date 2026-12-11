@@ -27,8 +27,12 @@ import {
 } from "@/lib/schemas/vendor";
 import { VENDOR_VIEW_COOKIE, type ListView } from "@/lib/view-preference";
 
-import { fetchVendorsAction, type VendorListFilters } from "./actions";
-import { type VendorFindings, type VendorRow } from "./vendor-rows";
+import {
+  fetchVendorsAction,
+  type VendorListQuery,
+  type VendorListResult,
+} from "./actions";
+import { type VendorRow } from "./vendor-rows";
 import { VendorsTable } from "./vendors-table";
 
 const SEVERITY_DOT_CLASSES: Record<string, string> = {
@@ -38,17 +42,9 @@ const SEVERITY_DOT_CLASSES: Record<string, string> = {
   LOW: "bg-[var(--rag-green)]",
 };
 
-type VendorListResult = {
-  vendors: VendorRow[];
-  findingsByVendor: Record<string, VendorFindings>;
-  totalCount: number;
-  page: number;
-  pageSize: number;
-};
-
 type VendorsListProps = {
   initialResult: VendorListResult;
-  initialFilters: VendorListFilters;
+  initialFilters: VendorListQuery;
   view: ListView;
 };
 
@@ -68,7 +64,7 @@ export function VendorsList({
     isPending,
     refresh,
     getLatestFilters,
-  } = useServerTable<VendorListFilters, VendorListResult>({
+  } = useServerTable<VendorListQuery, VendorListResult>({
     initialResult,
     initialFilters,
     load: (nextFilters, nextPage) =>
@@ -85,7 +81,8 @@ export function VendorsList({
     {
       query: filters.query,
       tier: filters.tier,
-      sort,
+      sort: sort === "name" ? undefined : sort,
+      page: page > 1 ? String(page) : undefined,
     },
     ["query", "tier", "sort", "page"],
   );
@@ -94,7 +91,7 @@ export function VendorsList({
     label: translations(`sorts.${value}`),
   }));
 
-  function syncUrl(nextFilters: VendorListFilters, nextPage: number) {
+  function syncUrl(nextFilters: VendorListQuery, nextPage: number) {
     replaceFilterQuery(
       {
         query: nextFilters.query,
@@ -266,6 +263,7 @@ export function VendorsList({
                                         day: "2-digit",
                                         month: "short",
                                         year: "numeric",
+                                        timeZone: "UTC",
                                       },
                                     ),
                                   })

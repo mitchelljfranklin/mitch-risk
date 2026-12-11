@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+import { listVendors } from "@/lib/db/vendors";
+
 import { signInAsAdmin } from "./helpers";
 
 test("exports all vendors from the lazy server action", async ({ page }) => {
@@ -40,4 +42,8 @@ test("exports the current filtered page from the URL", async ({ page }) => {
   if (!path) throw new Error("download path missing");
   const csv = await readFile(path, "utf8");
   expect(csv).toContain("E2E Vendor");
+
+  const { totalCount, pageSize } = await listVendors({ query: "E2E" });
+  const dataLines = csv.trim().split("\n").slice(1);
+  expect(dataLines).toHaveLength(Math.min(totalCount, pageSize));
 });

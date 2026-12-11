@@ -10,17 +10,29 @@ import {
   type VendorSort,
 } from "@/lib/schemas/vendor";
 
-import { toVendorRows } from "./vendor-rows";
+import {
+  type VendorFindings,
+  type VendorRow,
+  toVendorRows,
+} from "./vendor-rows";
 
-export type VendorListFilters = {
+export type VendorListQuery = {
   query: string;
   tier: string;
   sort: VendorSort;
 };
 
+export type VendorListResult = {
+  vendors: VendorRow[];
+  findingsByVendor: Record<string, VendorFindings>;
+  totalCount: number;
+  page: number;
+  pageSize: number;
+};
+
 export async function fetchVendorsAction(
-  input: VendorListFilters & { page?: number },
-) {
+  input: VendorListQuery & { page?: number },
+): Promise<VendorListResult> {
   const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const tier = (VENDOR_TIERS as readonly string[]).includes(input.tier)
     ? input.tier
