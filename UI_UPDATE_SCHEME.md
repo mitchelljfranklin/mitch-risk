@@ -208,7 +208,7 @@ invent changes just to produce a diff.
 | Admin log table refresh | `1df0d8f`, `130fbe8`, `2e370ac` | Moved audit and email-log retention to the bottom of their pages. Filter, page-size and pagination changes now call permission-checked server actions and update only the table/summary, preserving scroll and page chrome; URL state is kept in sync without a document reload. Extracted `hooks/use-server-table.ts` (stale-response guard, pending state, URL sync, server-refresh adoption) and refactored both pages onto it; load failures surface through `useErrorToast` instead of failing silently. Added an e2e guard asserting manual filter submits, page-size changes and paging never reload the document. |
 | RAG palette | `e2b7c32`, `e650073` | Fixed four-colour semantics; removed RAG pickers; aligned status, tier, severity, charts, cards. |
 | C1 Dashboard | `29d5e53`, `8abc7ef` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge with `VendorTierBadge`, moved generic totals to neutral, and moved charts/timeline onto `SectionCard`. |
-| V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
+| V1 Vendors list | `1f8b92a`, `efb3be1` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. Cards and rows now share one controller: filters, column sort, clear and pagination refresh in place; the export reads the live URL (current page is resolved server-side) and `back=` links follow the applied filters. |
 | AS1 Assessments list | `950f7fa`, `b0a1f6b`, `aa17073`, `79b7187`, `c73a68d`, `a668188` | Peer-reviewed: header/export/new RBAC, global cards and tones, scope/filters/sort, status/progress/score/due cells, responsive table, range pagination, empty/filtered-empty. The overview cards, scope filters, progress query and CSV export are branch work, not a no-code review. Scope, filter, sort and pagination changes now refresh only the list through `useServerTable`; the export reads the live URL, and `back=` links follow the applied filters. Row mapping is unit-tested; same-route navigation, vendor-scope clearing and refresh retention are e2e-guarded. |
 | AS2 New assessment | `b0a1f6b`, `aa17073` | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form with vendor/template/reviewer fields, validation, default reviewer, cancel. Fixed the hidden required combobox trap and self-assessment label association. |
 | AS3 Assessment detail | `4bb895c` | Peer-reviewed: header/status/actions/RBAC, draft send and settings, portal link states, score, findings with severity/status/controls, response review filters, evidence, comments, finalise/reopen, empty states. Switched the header to `AssessmentStatusBadge`, replaced every card shell with `SectionCard`, and aligned the draft editor. i18n new/detail tests passed. |
@@ -275,14 +275,14 @@ invent changes just to produce a diff.
 
 - Completed: G1–G11 shared work; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin; P1–P5 Public and documentation.
 - In progress: none.
-- Next: user peer review, then the vendors list (needs the card/table views to share one controller).
+- Next: user peer review; every paged server list is on the shared controller.
 
 ### Final verification
 
 - `npm run precheck` — typecheck clean, lint 0 errors (12 pre-existing warnings), Prettier clean.
 - `npm run test` — 109 files, 798 tests passed.
 - `npm run build` — production build and standalone asset copy passed.
-- `npx playwright test` — 103 passed, 1 skipped (2.8m), including admin, vendor, assessment, risk-register, template, portal, trust-center, style-guide and in-place table suites.
+- `npx playwright test` — 105 passed, 1 skipped (2.9m), including admin, vendor, assessment, risk-register, template, portal, trust-center, style-guide and in-place list suites.
 - Working tree clean; the branch is pushed and CI-ready.
 
 ### Follow-up audit
@@ -298,7 +298,7 @@ After the trust/portal remediation, a second full-branch review found and resolv
 - **State handling** — fixed the hidden required combobox submit trap, the completed-assessment “send back” no-op, the logo-remove confirmation mutation, and the mismatched loading skeletons.
 - **RBAC** — vendor comparison now requires assessment view, and vendor-list/finding/compare affordances are hidden when that permission is absent.
 - **Docs** — appearance docs and `STYLEGUIDE.md` now describe semantic status/expiry colours and the accessible text-token treatment.
-- **Server tables** — audit, email tracking, the assessments list and the risk register refresh in place through `hooks/use-server-table.ts`; retention panels sit below their tables, and `STYLEGUIDE.md` documents the pattern.
+- **Server tables** — audit, email tracking, the assessments list, the risk register and the vendors list refresh in place through `hooks/use-server-table.ts`; retention panels sit below their tables, and `STYLEGUIDE.md` documents the pattern.
 - **List review (second pass)** — the controller re-adopts the server's filters after a same-route navigation or refresh and composes rapid interactions from the latest requested filters; the four lists share `replaceFilterQuery` for URL writes, and the risk-register loader validates status/severity before querying. E2E guards cover same-route resets, vendor-scope clearing and filter retention across a router refresh.
 
 Remaining deliberate exceptions: the public trust/portal reading width, the profile/preview reading widths, the style-guide’s deliberate `Card` showcase, the standalone Swagger UI, PDF/email renderers, and the English-only `global-error.tsx`.
