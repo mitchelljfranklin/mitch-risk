@@ -19,6 +19,11 @@ import {
 } from "@/lib/assessment-filters";
 import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
 import {
+  DEFAULT_LIST_PAGE_SIZE,
+  LIST_PAGE_SIZES,
+  resolveListPageSize,
+} from "@/lib/pagination";
+import {
   ASSESSMENT_SORTS,
   ASSESSMENT_STATUS_LABELS,
   type AssessmentSort,
@@ -48,6 +53,7 @@ export function AssessmentsList({
 }: AssessmentsListProps) {
   const translations = useTranslations("Assessments.list");
   const commonTranslations = useTranslations("Common");
+  const paginationTranslations = useTranslations("Common.pagination");
   const router = useRouter();
   const {
     result,
@@ -66,6 +72,7 @@ export function AssessmentsList({
   useErrorToast(loadError, translations("loadError"));
 
   const { rows, totalCount, page, pageSize } = result;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const scope = filters.scope;
   const sort = filters.sort ?? "created";
   const hasFilters =
@@ -110,6 +117,10 @@ export function AssessmentsList({
         to: nextFilters.to,
         scope: nextFilters.scope === "all" ? undefined : nextFilters.scope,
         sort: nextFilters.sort === "created" ? undefined : nextFilters.sort,
+        pageSize:
+          nextFilters.pageSize === DEFAULT_LIST_PAGE_SIZE
+            ? undefined
+            : String(nextFilters.pageSize),
       },
       { page: nextPage, remove: ["overdue"] },
     );
@@ -126,6 +137,7 @@ export function AssessmentsList({
         from: String(data.get("from") ?? ""),
         to: String(data.get("to") ?? ""),
         sort: String(data.get("sort") ?? sort) as AssessmentSort,
+        pageSize: resolveListPageSize(data.get("pageSize")?.toString()),
       },
       1,
     );
@@ -200,6 +212,26 @@ export function AssessmentsList({
                 </Button>
               ))}
             </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => refresh(getLatestFilters(), page - 1)}
+              >
+                {paginationTranslations("previous")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => refresh(getLatestFilters(), page + 1)}
+              >
+                {paginationTranslations("next")}
+              </Button>
+            </div>
           </>
         }
       >
@@ -254,6 +286,20 @@ export function AssessmentsList({
             className="w-44"
             ariaLabel={translations("filters.sortAriaLabel")}
             options={sortOptions}
+          />
+        </FilterField>
+        <FilterField label={paginationTranslations("rows")} htmlFor="pageSize">
+          <AutoSubmitSelect
+            name="pageSize"
+            defaultValue={String(filters.pageSize)}
+            key={`pageSize-${filters.pageSize}`}
+            id="pageSize"
+            className="w-24"
+            ariaLabel={paginationTranslations("rows")}
+            options={LIST_PAGE_SIZES.map((size) => ({
+              value: String(size),
+              label: String(size),
+            }))}
           />
         </FilterField>
       </FilterBar>

@@ -19,7 +19,8 @@
       "pageOf": "第 {page} 页，共 {totalPages} 页 · {totalCount} {itemLabel}",
       "previous": "以前的",
       "next": "下一个",
-      "showingRange": "显示 {start}–{end}，共 {totalCount} {itemLabel}"
+      "showingRange": "显示 {start}–{end}，共 {totalCount} {itemLabel}",
+      "rows": "行"
     },
     "viewToggle": {
       "rows": "行视图",

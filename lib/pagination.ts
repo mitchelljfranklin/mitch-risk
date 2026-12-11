@@ -1,3 +1,19 @@
+export const LIST_PAGE_SIZES = [10, 25, 50, 100] as const;
+
+export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
+
+export const DEFAULT_LIST_PAGE_SIZE: ListPageSize = 10;
+
+export function resolveListPageSize(
+  value: string | number | undefined,
+): ListPageSize {
+  const parsed =
+    typeof value === "number" ? value : Number.parseInt(value ?? "", 10);
+  return (LIST_PAGE_SIZES as readonly number[]).includes(parsed)
+    ? (parsed as ListPageSize)
+    : DEFAULT_LIST_PAGE_SIZE;
+}
+
 export function normalisePage(page: number | undefined): number {
   return typeof page === "number" && Number.isFinite(page) && page > 0
     ? Math.trunc(page)

@@ -21,6 +21,7 @@ export async function fetchAssessmentRowsAction(
   const { assessments, totalCount, page, pageSize } = await listAssessments({
     ...filters,
     page: input.page,
+    pageSize: input.pageSize,
   });
   const progressByAssessment = await getAssessmentProgressByIds(
     assessments.map((assessment) => assessment.id),

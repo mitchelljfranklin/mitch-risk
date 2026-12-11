@@ -60,6 +60,24 @@ test("same-route navigation resets the assessment filters", async ({
   );
 });
 
+test("rows selector updates the assessment list in place", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/assessments");
+  await markDocumentAlive(page);
+
+  await expect(page.getByRole("combobox", { name: "Rows" })).toContainText(
+    "10",
+  );
+  await expect(
+    page.locator("form").getByRole("button", { name: "Previous" }),
+  ).toBeDisabled();
+
+  await page.getByRole("combobox", { name: "Rows" }).click();
+  await page.getByRole("option", { name: "25", exact: true }).click();
+  await expect(page).toHaveURL(/pageSize=25/);
+  await expectDocumentAlive(page);
+});
+
 test("clearing a vendor-scoped list returns to all assessments", async ({
   page,
 }) => {

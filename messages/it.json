@@ -19,7 +19,8 @@
       "pageOf": "Pagina {page} di {totalPages} · {totalCount} {itemLabel}",
       "previous": "Precedente",
       "next": "Prossimo",
-      "showingRange": "Visualizzazione da {start} a {end} di {totalCount} {itemLabel}"
+      "showingRange": "Visualizzazione da {start} a {end} di {totalCount} {itemLabel}",
+      "rows": "Righe"
     },
     "viewToggle": {
       "rows": "Visualizzazione riga",

@@ -19,7 +19,8 @@
       "pageOf": "Pagina {page} van {totalPages} · {totalCount} {itemLabel}",
       "previous": "Vorig",
       "next": "Volgende",
-      "showingRange": "Toont {start}–{end} van {totalCount} {itemLabel}"
+      "showingRange": "Toont {start}–{end} van {totalCount} {itemLabel}",
+      "rows": "Rijen"
     },
     "viewToggle": {
       "rows": "Rijweergave",

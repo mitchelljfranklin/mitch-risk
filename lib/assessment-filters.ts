@@ -1,4 +1,5 @@
 import { type AssessmentFilters } from "@/lib/db/assessments";
+import { type ListPageSize } from "@/lib/pagination";
 import {
   ASSESSMENT_SORTS,
   ASSESSMENT_STATUS_LABELS,
@@ -28,6 +29,7 @@ export type AssessmentListFilters = {
   to?: string;
   scope: AssessmentScope;
   sort: AssessmentSort;
+  pageSize: ListPageSize;
 };
 
 export function resolveAssessmentScope(

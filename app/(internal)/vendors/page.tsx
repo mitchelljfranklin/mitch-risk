@@ -11,6 +11,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listVendors } from "@/lib/db/vendors";
 import { getOpenFindingsSummaryByVendor } from "@/lib/db/findings";
+import { resolveListPageSize } from "@/lib/pagination";
 import {
   VENDOR_SORTS,
   VENDOR_TIERS,
@@ -63,6 +64,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     : 1;
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const listPageSize = resolveListPageSize(searchParameters.pageSize);
 
   const {
     vendors,
@@ -74,6 +76,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     tier: tier || undefined,
     sort,
     page,
+    pageSize: listPageSize,
   });
   const findingsByVendor = canViewFindings
     ? await getOpenFindingsSummaryByVendor(vendors.map((vendor) => vendor.id))
@@ -139,6 +142,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
           query: searchParameters.query ?? "",
           tier,
           sort,
+          pageSize: listPageSize,
         }}
         view={view}
       />

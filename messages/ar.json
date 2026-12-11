@@ -19,7 +19,8 @@
       "pageOf": "الصفحة {page} من {totalPages} · {totalCount} {itemLabel}",
       "previous": "سابق",
       "next": "التالي",
-      "showingRange": "عرض {start}–{end} من {totalCount} {itemLabel}"
+      "showingRange": "عرض {start}–{end} من {totalCount} {itemLabel}",
+      "rows": "صفوف"
     },
     "viewToggle": {
       "rows": "عرض الصف",

@@ -23,7 +23,9 @@ export function FilterBar({
     >
       {children}
       {trailing ? (
-        <div className="ms-auto flex items-center gap-2">{trailing}</div>
+        <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+          {trailing}
+        </div>
       ) : null}
     </form>
   );

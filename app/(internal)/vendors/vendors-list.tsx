@@ -21,6 +21,11 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
 import {
+  DEFAULT_LIST_PAGE_SIZE,
+  LIST_PAGE_SIZES,
+  resolveListPageSize,
+} from "@/lib/pagination";
+import {
   VENDOR_SORTS,
   VENDOR_TIERS,
   type VendorSort,
@@ -55,6 +60,7 @@ export function VendorsList({
   const translations = useTranslations("Vendors");
   const listTranslations = useTranslations("Vendors.list");
   const commonTranslations = useTranslations("Common");
+  const paginationTranslations = useTranslations("Common.pagination");
   const dateFormatter = useFormatter();
   const {
     result,
@@ -73,6 +79,7 @@ export function VendorsList({
   useErrorToast(loadError, translations("loadError"));
 
   const { vendors, findingsByVendor, totalCount, page, pageSize } = result;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const sort = filters.sort;
   const hasFilters = Boolean(filters.query) || Boolean(filters.tier);
   const backParam = buildBackParam(
@@ -96,6 +103,10 @@ export function VendorsList({
         query: nextFilters.query,
         tier: nextFilters.tier,
         sort: nextFilters.sort === "name" ? undefined : nextFilters.sort,
+        pageSize:
+          nextFilters.pageSize === DEFAULT_LIST_PAGE_SIZE
+            ? undefined
+            : String(nextFilters.pageSize),
       },
       { page: nextPage },
     );
@@ -109,6 +120,7 @@ export function VendorsList({
         query: String(data.get("query") ?? "").trim(),
         tier: String(data.get("tier") ?? ""),
         sort: String(data.get("sort") ?? sort) as VendorSort,
+        pageSize: resolveListPageSize(data.get("pageSize")?.toString()),
       },
       1,
     );
@@ -119,7 +131,7 @@ export function VendorsList({
   }
 
   function clearFilters() {
-    refresh({ query: "", tier: "", sort: "name" }, 1);
+    refresh({ ...getLatestFilters(), query: "", tier: "", sort: "name" }, 1);
   }
 
   return (
@@ -147,6 +159,26 @@ export function VendorsList({
               cookieName={VENDOR_VIEW_COOKIE}
               ariaLabel={translations("viewAria")}
             />
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => refresh(getLatestFilters(), page - 1)}
+              >
+                {paginationTranslations("previous")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => refresh(getLatestFilters(), page + 1)}
+              >
+                {paginationTranslations("next")}
+              </Button>
+            </div>
           </>
         }
       >
@@ -184,6 +216,20 @@ export function VendorsList({
             className="w-48"
             ariaLabel={translations("sortAria")}
             options={sortOptions}
+          />
+        </FilterField>
+        <FilterField label={paginationTranslations("rows")} htmlFor="pageSize">
+          <AutoSubmitSelect
+            name="pageSize"
+            defaultValue={String(filters.pageSize)}
+            key={`pageSize-${filters.pageSize}`}
+            id="pageSize"
+            className="w-24"
+            ariaLabel={paginationTranslations("rows")}
+            options={LIST_PAGE_SIZES.map((size) => ({
+              value: String(size),
+              label: String(size),
+            }))}
           />
         </FilterField>
       </FilterBar>

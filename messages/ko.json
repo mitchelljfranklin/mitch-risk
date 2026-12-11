@@ -19,7 +19,8 @@
       "pageOf": "{totalPages}페이지 중 {page}페이지 · {totalCount} {itemLabel}",
       "previous": "이전의",
       "next": "다음",
-      "showingRange": "{totalCount} {itemLabel} 중 {start}–{end} 표시"
+      "showingRange": "{totalCount} {itemLabel} 중 {start}–{end} 표시",
+      "rows": "행"
     },
     "viewToggle": {
       "rows": "행 보기",

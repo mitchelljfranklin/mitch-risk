@@ -19,7 +19,8 @@
       "pageOf": "{totalPages} ページ中 {page} ページ · {totalCount} {itemLabel}",
       "previous": "前の",
       "next": "次",
-      "showingRange": "{totalCount} {itemLabel}中 {start}–{end} を表示"
+      "showingRange": "{totalCount} {itemLabel}中 {start}–{end} を表示",
+      "rows": "行"
     },
     "viewToggle": {
       "rows": "行ビュー",

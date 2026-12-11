@@ -26,6 +26,7 @@ function currentPageFilters() {
     query: params.get("query") ?? undefined,
     tier: params.get("tier") ?? undefined,
     sort: params.get("sort") ?? undefined,
+    pageSize: params.get("pageSize") ?? undefined,
     page: Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1,
   };
 }

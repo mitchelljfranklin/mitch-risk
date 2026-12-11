@@ -25,6 +25,7 @@ import {
 } from "@/lib/audit-changes";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField, isValidIsoDateString } from "@/lib/utils";
+import { resolveListPageSize } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
@@ -211,6 +212,7 @@ export async function exportVendorsPageCsvAction(input: {
   query?: string;
   tier?: string;
   sort?: string;
+  pageSize?: string | number;
   page?: number;
 }): Promise<string> {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
@@ -226,6 +228,7 @@ export async function exportVendorsPageCsvAction(input: {
     query: input.query,
     tier,
     sort,
+    pageSize: resolveListPageSize(input.pageSize),
     page: input.page,
   });
   return buildVendorCsv(vendors);

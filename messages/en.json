@@ -19,7 +19,8 @@
       "pageOf": "Page {page} of {totalPages} · {totalCount} {itemLabel}",
       "previous": "Previous",
       "next": "Next",
-      "showingRange": "Showing {start}–{end} of {totalCount} {itemLabel}"
+      "showingRange": "Showing {start}–{end} of {totalCount} {itemLabel}",
+      "rows": "Rows"
     },
     "viewToggle": {
       "rows": "Row view",

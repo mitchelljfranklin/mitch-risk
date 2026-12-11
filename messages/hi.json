@@ -19,7 +19,8 @@
       "pageOf": "पृष्ठ {page} / {totalPages} · {totalCount} {itemLabel}",
       "previous": "पहले का",
       "next": "अगला",
-      "showingRange": "{totalCount} {itemLabel} में से {start}–{end} दिखाए जा रहे हैं"
+      "showingRange": "{totalCount} {itemLabel} में से {start}–{end} दिखाए जा रहे हैं",
+      "rows": "पंक्तियाँ"
     },
     "viewToggle": {
       "rows": "पंक्ति दृश्य",

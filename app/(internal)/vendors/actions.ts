@@ -3,6 +3,7 @@
 import { requirePermission } from "@/lib/auth";
 import { getOpenFindingsSummaryByVendor } from "@/lib/db/findings";
 import { listVendors } from "@/lib/db/vendors";
+import { type ListPageSize } from "@/lib/pagination";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   VENDOR_SORTS,
@@ -20,6 +21,7 @@ export type VendorListQuery = {
   query: string;
   tier: string;
   sort: VendorSort;
+  pageSize: ListPageSize;
 };
 
 export type VendorListResult = {
@@ -45,6 +47,7 @@ export async function fetchVendorsAction(
     tier,
     sort,
     page: input.page,
+    pageSize: input.pageSize,
   });
   const findingsByVendor = hasPermission(
     user.permissions,

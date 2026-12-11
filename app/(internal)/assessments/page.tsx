@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { resolveListPageSize } from "@/lib/pagination";
 import {
   getAssessmentProgressByIds,
   getAssessmentSummary,
@@ -56,6 +57,7 @@ export default async function AssessmentsPage({
   const pageNumber = searchParameters.page
     ? parseInt(searchParameters.page, 10) || 1
     : 1;
+  const listPageSize = resolveListPageSize(searchParameters.pageSize);
   const filters = buildAssessmentFilters(
     { ...searchParameters, scope, sort },
     user.id,
@@ -63,7 +65,7 @@ export default async function AssessmentsPage({
 
   const [{ assessments, totalCount, page, pageSize }, summary] =
     await Promise.all([
-      listAssessments({ ...filters, page: pageNumber }),
+      listAssessments({ ...filters, page: pageNumber, pageSize: listPageSize }),
       getAssessmentSummary(),
     ]);
   const progressByAssessment = await getAssessmentProgressByIds(
@@ -162,6 +164,7 @@ export default async function AssessmentsPage({
           to: filters.toDate,
           scope,
           sort,
+          pageSize: listPageSize,
         }}
       />
     </div>
