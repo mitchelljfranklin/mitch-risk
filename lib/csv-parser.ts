@@ -2,8 +2,10 @@
  * Parses CSV text into raw rows of strings.
  * Handles quoted fields, escaped quotes (""), and CRLF line endings.
  */
+import { CSV_BOM } from "@/lib/utils";
+
 export function parseCsvRows(text: string): string[][] {
-  const source = text.startsWith("\uFEFF") ? text.slice(1) : text;
+  const source = text.startsWith(CSV_BOM) ? text.slice(CSV_BOM.length) : text;
   const rows: string[][] = [];
   let current = "";
   let isInQuotes = false;

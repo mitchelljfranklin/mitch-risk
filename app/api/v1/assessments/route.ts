@@ -5,7 +5,7 @@ import {
   listAssessments,
   listAssessmentsForExport,
 } from "@/lib/db/assessments";
-import { csvEscape } from "@/lib/utils";
+import { CSV_BOM, csvEscape } from "@/lib/utils";
 
 export async function GET(request: Request) {
   return runApiHandler(async () => {
@@ -84,7 +84,7 @@ export async function GET(request: Request) {
           .join(","),
       );
       const csv = [headers.map(csvEscape).join(","), ...csvRows].join("\n");
-      return new Response(csv, {
+      return new Response(`${CSV_BOM}${csv}`, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": "attachment; filename=assessments.csv",

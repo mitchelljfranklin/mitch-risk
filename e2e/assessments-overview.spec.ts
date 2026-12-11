@@ -66,6 +66,17 @@ test("creates an assessment, filters to mine and exports all matches", async ({
     { timeout: 15000 },
   );
 
+  const detailDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Export CSV" }).click();
+  const detailDownload = await detailDownloadPromise;
+  const detailPath = await detailDownload.path();
+  if (!detailPath) {
+    throw new Error("assessment export path missing");
+  }
+  const detailCsv = readFileSync(detailPath, "utf8");
+  expect(detailCsv.startsWith("\uFEFF")).toBe(true);
+  expect(detailCsv).toContain("Assessment:");
+
   await page.goto("/assessments?scope=mine");
   const mineRow = page
     .locator("tbody tr")

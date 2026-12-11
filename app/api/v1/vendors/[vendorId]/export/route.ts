@@ -8,7 +8,7 @@ import {
   CUSTOMER_RESPONSIBILITY_STATUS_LABELS,
 } from "@/lib/schemas/certification";
 import { DATA_SENSITIVITY_LABELS } from "@/lib/schemas/vendor";
-import { csvEscape } from "@/lib/utils";
+import { CSV_BOM, csvEscape } from "@/lib/utils";
 
 export async function GET(
   request: Request,
@@ -158,9 +158,9 @@ function buildVendorCsvResponse(
     ...respRows,
   ].join("\n");
 
-  return new Response(csv, {
+  return new Response(`${CSV_BOM}${csv}`, {
     headers: {
-      "Content-Type": "text/csv",
+      "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${encodeURIComponent(vendor.name.replaceAll(" ", "-") + ".csv")}"`,
     },
   });

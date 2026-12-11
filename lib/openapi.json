@@ -438,7 +438,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Export vendor as CSV",
-        "description": "Downloads a CSV file containing vendor details, assessment summaries, certifications, and customer responsibility actions. Suitable for spreadsheet import or backup.",
+        "description": "Downloads a CSV file containing vendor details, assessment summaries, certifications, and customer responsibility actions. Suitable for spreadsheet import or backup. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "exportVendor",
         "parameters": [
           {
@@ -699,7 +699,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Export assessment as CSV",
-        "description": "Downloads a CSV file containing all responses (with compliance status) and findings for an assessment.",
+        "description": "Downloads a CSV file containing all responses (with compliance status) and findings for an assessment. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "exportAssessmentCsv",
         "parameters": [
           {
@@ -843,7 +843,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "List assessments",
-        "description": "Returns paginated assessment list with optional filters: vendorId, status, fromDate, toDate, query. Supports JSON and CSV output. Set `format=csv` to export every matching assessment (paging is ignored). Exports are capped at 100,000 rows.",
+        "description": "Returns paginated assessment list with optional filters: vendorId, status, fromDate, toDate, query. Supports JSON and CSV output. Set `format=csv` to export every matching assessment (paging is ignored). Exports are capped at 100,000 rows. CSV output is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "listAssessments",
         "parameters": [
           {

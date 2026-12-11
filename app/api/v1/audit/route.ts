@@ -5,6 +5,7 @@ import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTION_LABELS, listAuditLogs } from "@/lib/db/audit";
 import { buildAuditCsv } from "@/lib/audit-meta";
+import { CSV_BOM } from "@/lib/utils";
 
 export async function GET(request: Request) {
   return runApiHandler(async () => {
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
       const translations = await getTranslations({ locale: "en" });
       const csv = buildAuditCsv(entries, translations);
       // The BOM keeps Excel from decoding the UTF-8 body as ANSI.
-      return new Response(`\uFEFF${csv}`, {
+      return new Response(`${CSV_BOM}${csv}`, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": `attachment; filename="audit-export.csv"`,

@@ -96,6 +96,9 @@ describe("GET /v1/assessments", () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toContain("text/csv");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(Array.from(bytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
+    expect(Array.from(bytes.slice(3, 6))).not.toEqual([0xef, 0xbb, 0xbf]);
   });
 
   it("neutralises formula prefixes and newlines in CSV cells", async () => {

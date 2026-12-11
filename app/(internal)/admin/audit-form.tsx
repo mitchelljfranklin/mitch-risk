@@ -36,6 +36,7 @@ import {
   type AuditMetaRow,
 } from "@/lib/audit-meta";
 import { replaceFilterQuery } from "@/lib/nav";
+import { CSV_BOM } from "@/lib/utils";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { fetchAuditLogsAction } from "./actions";
@@ -338,9 +339,9 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
             <DropdownMenuItem
               onClick={() => {
                 const blob = new Blob(
-                  [`\uFEFF${buildAuditCsv(entries, metaTranslations)}`],
+                  [`${CSV_BOM}${buildAuditCsv(entries, metaTranslations)}`],
                   {
-                    type: "text/csv",
+                    type: "text/csv;charset=utf-8",
                   },
                 );
                 const anchor = document.createElement("a");

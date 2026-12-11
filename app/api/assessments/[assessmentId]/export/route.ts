@@ -3,7 +3,7 @@ import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { QUESTION_TYPE_LABELS } from "@/lib/schemas/template";
-import { csvEscape } from "@/lib/utils";
+import { CSV_BOM, csvEscape } from "@/lib/utils";
 
 export async function GET(
   request: Request,
@@ -119,10 +119,10 @@ export async function GET(
 
   const filename = `${assessment.vendor.name.replaceAll(" ", "-")}-assessment.csv`;
 
-  return new Response(rows.join("\n"), {
+  return new Response(`${CSV_BOM}${rows.join("\n")}`, {
     status: 200,
     headers: {
-      "Content-Type": "text/csv",
+      "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${encodeURIComponent(filename)}"`,
     },
   });

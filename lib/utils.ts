@@ -72,6 +72,8 @@ export function formatResponseValue(value: unknown): string {
   return String(value);
 }
 
+export const CSV_BOM = "\uFEFF";
+
 export function csvEscape(value: unknown): string {
   const text = String(value ?? "");
   const guarded =
