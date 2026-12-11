@@ -178,9 +178,12 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
   in sync. Do not remove existing sorting when restyling a table.
 - Keep the filter/pagination state in the URL. Preserve active filters in detail-page back links.
 - For a paged server table that should not reload the page chrome, use `hooks/use-server-table.ts`
-  with a permission-checked server loader and `Pagination`'s `onPageChange`. Keep the URL in sync
-  with `replaceState`; the hook discards stale responses, adopts a refreshed server result when no
-  load is in flight, and exposes an error state that `useErrorToast` surfaces.
+  with a permission-checked server loader and `Pagination`'s `onPageChange`. Route filter submits,
+  column sorts, segmented scope switches and "clear" through the same `refresh` so nothing falls
+  back to a document navigation, and derive detail-page `back=` links from the applied filters.
+  Keep the URL in sync with `replaceState`; the hook discards stale responses, adopts a refreshed
+  server result when no load is in flight, and exposes an error state that `useErrorToast`
+  surfaces.
 - Hide lower-priority columns on small screens; keep the table in an `overflow-x-auto` wrapper.
 - Rows may be clickable for convenience, but the title link or pencil button must also work.
 - Action menus use the ellipsis pattern: pencil for edit, then a dropdown for edit/duplicate/disable/

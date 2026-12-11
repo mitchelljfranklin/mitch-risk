@@ -209,7 +209,7 @@ invent changes just to produce a diff.
 | RAG palette | `e2b7c32`, `e650073` | Fixed four-colour semantics; removed RAG pickers; aligned status, tier, severity, charts, cards. |
 | C1 Dashboard | `29d5e53`, `8abc7ef` | Peer-reviewed: header/actions, distinct stat tones, fixed RAG chart colours, attention rail, highest-risk rows, loading/empty states. Replaced the outline tier badge with `VendorTierBadge`, moved generic totals to neutral, and moved charts/timeline onto `SectionCard`. |
 | V1 Vendors list | `1f8b92a` | Peer-reviewed: header actions/RBAC, filters, view toggle, cards, table, empty/filtered-empty. Fixed the table header/body responsive mismatch, replaced the outline tier badge in table view, mapped severity dots to all four RAG colours, and added range pagination. Targeted vendors/RBAC/visual tests passed. |
-| AS1 Assessments list | `950f7fa`, `b0a1f6b`, `aa17073` | Peer-reviewed: header/export/new RBAC, global cards and tones, scope/filters/sort, status/progress/score/due cells, responsive table, range pagination, empty/filtered-empty. The overview cards, scope filters, progress query and CSV export are branch work, not a no-code review. |
+| AS1 Assessments list | `950f7fa`, `b0a1f6b`, `aa17073`, `79b7187`, `c73a68d` | Peer-reviewed: header/export/new RBAC, global cards and tones, scope/filters/sort, status/progress/score/due cells, responsive table, range pagination, empty/filtered-empty. The overview cards, scope filters, progress query and CSV export are branch work, not a no-code review. Scope, filter, sort and pagination changes now refresh only the list through `useServerTable`; the export reads the live URL, and `back=` links follow the applied filters. Row mapping is unit-tested. |
 | AS2 New assessment | `b0a1f6b`, `aa17073` | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form with vendor/template/reviewer fields, validation, default reviewer, cancel. Fixed the hidden required combobox trap and self-assessment label association. |
 | AS3 Assessment detail | `4bb895c` | Peer-reviewed: header/status/actions/RBAC, draft send and settings, portal link states, score, findings with severity/status/controls, response review filters, evidence, comments, finalise/reopen, empty states. Switched the header to `AssessmentStatusBadge`, replaced every card shell with `SectionCard`, and aligned the draft editor. i18n new/detail tests passed. |
 | T1 Templates list | `c0233ed` | Peer-reviewed: header action order/RBAC, empty state, list cards. Replaced the bare `CardHeader` shell with `SectionCard`, moved Published to the soft success status colour, kept version as an outline badge, and checked dark/RTL. i18n templates test passed. |
@@ -238,7 +238,7 @@ invent changes just to produce a diff.
 | C4 Root redirect | no code change | Peer-reviewed: signed-out to login, signed-in to the first accessible landing; no visual surface. |
 | C5 Profile | `5a19a86` | Peer-reviewed: header, account fields, SSO read-only email, password section, pending/error states, save. Replaced both card shells with `SectionCard`. i18n workspace test passed. |
 | C6 Admin landing | no code change | Peer-reviewed: redirects to the first accessible admin section or the user landing; no visual surface. |
-| R1 Risk register | `4d5dcc3` | Peer-reviewed: header, stat tones, filters, finding/ responsibility views, pagination, empty states, RBAC. Moved risk-accepted to neutral, added range pagination, wrapped responsibility rows in `SectionCard`, and moved finding cards to the shared shell. i18n and viewer RBAC tests passed. |
+| R1 Risk register | `4d5dcc3`, `79b7187` | Peer-reviewed: header, stat tones, filters, finding/ responsibility views, pagination, empty states, RBAC. Moved risk-accepted to neutral, added range pagination, wrapped responsibility rows in `SectionCard`, and moved finding cards to the shared shell. i18n and viewer RBAC tests passed. Filters, sort, pagination and the responsibility mode now refresh in place; bulk selection is limited to visible findings and clears after a successful update. |
 | S1 Self-assessment list | `94fe28a` | Peer-reviewed: header/start action, rows, template/date, score, empty state. Switched the status chip to `AssessmentStatusBadge`. i18n self-assessment test passed. |
 | S2 New self-assessment | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form, template list, not-found guard. i18n self-assessment test passed. |
 | TC1 Trust Center manager | `e007cf1` | Peer-reviewed: header/public link, disabled banner, badges/documents/subprocessors/sections managers, empty states, sheet editors, delete confirmations. Replaced all four card shells with `SectionCard` and moved add actions into the header. Trust-center suite passed. |
@@ -275,14 +275,14 @@ invent changes just to produce a diff.
 
 - Completed: G1–G11 shared work; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin; P1–P5 Public and documentation.
 - In progress: none.
-- Next: apply the shared server table controller to the Assessments list and Risk register.
+- Next: user peer review, then the vendors list (needs the card/table views to share one controller).
 
 ### Final verification
 
 - `npm run precheck` — typecheck clean, lint 0 errors (12 pre-existing warnings), Prettier clean.
-- `npm run test` — 108 files, 797 tests passed.
+- `npm run test` — 109 files, 798 tests passed.
 - `npm run build` — production build and standalone asset copy passed.
-- `npx playwright test` — 97 passed, 1 skipped (4.1m), including admin, vendor, assessment, template, portal, trust-center, style-guide and admin-log table suites.
+- `npx playwright test` — 99 passed, 1 skipped (2.6m), including admin, vendor, assessment, risk-register, template, portal, trust-center, style-guide and in-place table suites.
 - Working tree clean apart from the pre-existing untracked `mockups/roles-redesign.*` files.
 
 ### Follow-up audit
@@ -298,7 +298,7 @@ After the trust/portal remediation, a second full-branch review found and resolv
 - **State handling** — fixed the hidden required combobox submit trap, the completed-assessment “send back” no-op, the logo-remove confirmation mutation, and the mismatched loading skeletons.
 - **RBAC** — vendor comparison now requires assessment view, and vendor-list/finding/compare affordances are hidden when that permission is absent.
 - **Docs** — appearance docs and `STYLEGUIDE.md` now describe semantic status/expiry colours and the accessible text-token treatment.
-- **Server tables** — audit and email tracking now refresh in place through `hooks/use-server-table.ts`; retention panels sit below their tables, and `STYLEGUIDE.md` documents the pattern.
+- **Server tables** — audit, email tracking, the assessments list and the risk register refresh in place through `hooks/use-server-table.ts`; retention panels sit below their tables, and `STYLEGUIDE.md` documents the pattern.
 
 Remaining deliberate exceptions: the public trust/portal reading width, the profile/preview reading widths, the style-guide’s deliberate `Card` showcase, the standalone Swagger UI, PDF/email renderers, and the English-only `global-error.tsx`.
 
