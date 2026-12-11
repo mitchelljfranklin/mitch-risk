@@ -63,6 +63,10 @@ export default async function globalSetup() {
   });
 
   await prisma.vendor.deleteMany({ where: { name: E2E_VENDOR } });
+  // Sweep paging-test vendors left behind if a run was killed before cleanup.
+  await prisma.vendor.deleteMany({
+    where: { name: { startsWith: "E2E Paging " } },
+  });
   await prisma.template.deleteMany({ where: { name: E2E_TEMPLATE } });
 
   await ensureSystemRoles();

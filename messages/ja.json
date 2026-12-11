@@ -20,7 +20,8 @@
       "previous": "前の",
       "next": "次",
       "showingRange": "{totalCount} {itemLabel}中 {start}–{end} を表示",
-      "rows": "行"
+      "rows": "行",
+      "label": "ページナビゲーション"
     },
     "viewToggle": {
       "rows": "行ビュー",

@@ -20,7 +20,8 @@
       "previous": "Précédent",
       "next": "Suivant",
       "showingRange": "Affichage de {start}–{end} sur {totalCount} {itemLabel}",
-      "rows": "Lignes"
+      "rows": "Lignes",
+      "label": "Navigation des pages"
     },
     "viewToggle": {
       "rows": "Vue en ligne",

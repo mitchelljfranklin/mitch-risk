@@ -20,7 +20,8 @@
       "previous": "Vorig",
       "next": "Volgende",
       "showingRange": "Toont {start}–{end} van {totalCount} {itemLabel}",
-      "rows": "Rijen"
+      "rows": "Rijen",
+      "label": "Paginanavigatie"
     },
     "viewToggle": {
       "rows": "Rijweergave",

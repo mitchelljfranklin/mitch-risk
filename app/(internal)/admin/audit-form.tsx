@@ -36,6 +36,7 @@ import {
   type AuditMetaRow,
 } from "@/lib/audit-meta";
 import { replaceFilterQuery } from "@/lib/nav";
+import { LIST_PAGE_SIZES } from "@/lib/pagination";
 import { CSV_BOM } from "@/lib/utils";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -293,12 +294,10 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
             id="auditPageSize"
             className="w-24"
             ariaLabel={translations("pageSizeLabel")}
-            options={[
-              { value: "10", label: "10" },
-              { value: "25", label: "25" },
-              { value: "50", label: "50" },
-              { value: "100", label: "100" },
-            ]}
+            options={LIST_PAGE_SIZES.map((size) => ({
+              value: String(size),
+              label: String(size),
+            }))}
           />
         </FilterField>
         <Button type="submit" variant="outline" size="sm">

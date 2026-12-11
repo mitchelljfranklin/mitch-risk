@@ -56,11 +56,12 @@ test("the row view keeps the applied vendor filters", async ({ page }) => {
 test("rows selector and toolbar paging work without a document reload", async ({
   page,
 }) => {
-  const prefix = `E2E Paging ${Date.now()}`;
+  const timestamp = Date.now();
+  const prefix = `E2E Paging ${timestamp}`;
   await prisma.vendor.createMany({
     data: Array.from({ length: 11 }, (_, index) => ({
       name: `${prefix} ${String(index).padStart(2, "0")}`,
-      contactEmail: `paging-${Date.now()}-${index}@example.com`,
+      contactEmail: `paging-${timestamp}-${index}@example.com`,
     })),
   });
 
@@ -69,7 +70,9 @@ test("rows selector and toolbar paging work without a document reload", async ({
     await page.goto(`/vendors?query=${encodeURIComponent(prefix)}`);
     await markDocumentAlive(page);
 
-    const toolbar = page.locator("form");
+    const toolbar = page
+      .locator("form")
+      .filter({ has: page.getByRole("combobox", { name: "Rows" }) });
     await expect(page.getByRole("combobox", { name: "Rows" })).toContainText(
       "10",
     );
@@ -80,19 +83,26 @@ test("rows selector and toolbar paging work without a document reload", async ({
     await toolbar.getByRole("button", { name: "Next" }).click();
     await expect(page).toHaveURL(/page=2/);
     await expect(page.getByText(`${prefix} 10`)).toBeVisible();
-    await expectDocumentAlive(page);
-
-    await toolbar.getByRole("button", { name: "Previous" }).click();
-    await expect(page).not.toHaveURL(/page=2/);
     await expect(
       toolbar.getByRole("button", { name: "Previous" }),
-    ).toBeDisabled();
+    ).toBeEnabled();
+    await expectDocumentAlive(page);
 
     await page.getByRole("combobox", { name: "Rows" }).click();
     await page.getByRole("option", { name: "25", exact: true }).click();
+    await expect(page).not.toHaveURL(/page=2/);
     await expect(page).toHaveURL(/pageSize=25/);
+    await expect(
+      page.locator('a[href^="/vendors/"][href*="back="]'),
+    ).toHaveCount(11);
     await expect(toolbar.getByRole("button", { name: "Next" })).toBeDisabled();
     await expectDocumentAlive(page);
+
+    const cardHref = await page
+      .locator('a[href^="/vendors/"][href*="back="]')
+      .first()
+      .getAttribute("href");
+    expect(cardHref).toContain("pageSize%3D25");
   } finally {
     await prisma.vendor.deleteMany({ where: { name: { startsWith: prefix } } });
   }

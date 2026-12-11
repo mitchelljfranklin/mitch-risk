@@ -8,10 +8,14 @@ export function resolveListPageSize(
   value: string | number | undefined,
 ): ListPageSize {
   const parsed =
-    typeof value === "number" ? value : Number.parseInt(value ?? "", 10);
+    typeof value === "number" ? value : value ? Number(value) : Number.NaN;
   return (LIST_PAGE_SIZES as readonly number[]).includes(parsed)
     ? (parsed as ListPageSize)
     : DEFAULT_LIST_PAGE_SIZE;
+}
+
+export function serialiseListPageSize(size: ListPageSize): string | undefined {
+  return size === DEFAULT_LIST_PAGE_SIZE ? undefined : String(size);
 }
 
 export function normalisePage(page: number | undefined): number {

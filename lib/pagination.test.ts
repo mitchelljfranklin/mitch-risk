@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { normalisePage, normalisePageSize } from "@/lib/pagination";
+import {
+  LIST_PAGE_SIZES,
+  normalisePage,
+  normalisePageSize,
+  resolveListPageSize,
+  serialiseListPageSize,
+} from "@/lib/pagination";
 
 describe("normalisePage", () => {
   it("defaults invalid and non-positive pages to the first page", () => {
@@ -27,5 +33,32 @@ describe("normalisePageSize", () => {
   it("caps oversized sizes", () => {
     expect(normalisePageSize(500, 25, 100)).toBe(100);
     expect(normalisePageSize(30, 25, 100)).toBe(30);
+  });
+});
+
+describe("resolveListPageSize", () => {
+  it("defaults to 10 for missing, invalid and unsupported values", () => {
+    expect(resolveListPageSize(undefined)).toBe(10);
+    expect(resolveListPageSize("")).toBe(10);
+    expect(resolveListPageSize("37")).toBe(10);
+    expect(resolveListPageSize("abc")).toBe(10);
+    expect(resolveListPageSize("25.9")).toBe(10);
+    expect(resolveListPageSize("25abc")).toBe(10);
+    expect(resolveListPageSize(0)).toBe(10);
+  });
+
+  it("accepts every supported page size as a string or number", () => {
+    for (const size of LIST_PAGE_SIZES) {
+      expect(resolveListPageSize(String(size))).toBe(size);
+      expect(resolveListPageSize(size)).toBe(size);
+    }
+  });
+});
+
+describe("serialiseListPageSize", () => {
+  it("omits the default and stringifies other sizes", () => {
+    expect(serialiseListPageSize(10)).toBeUndefined();
+    expect(serialiseListPageSize(25)).toBe("25");
+    expect(serialiseListPageSize(100)).toBe("100");
   });
 });

@@ -9,6 +9,7 @@ import {
   getAssessmentProgressByIds,
   listAssessments,
 } from "@/lib/db/assessments";
+import { resolveListPageSize } from "@/lib/pagination";
 import { PERMISSIONS } from "@/lib/permissions";
 
 import { toAssessmentRows } from "./assessment-rows";
@@ -21,7 +22,7 @@ export async function fetchAssessmentRowsAction(
   const { assessments, totalCount, page, pageSize } = await listAssessments({
     ...filters,
     page: input.page,
-    pageSize: input.pageSize,
+    pageSize: resolveListPageSize(input.pageSize),
   });
   const progressByAssessment = await getAssessmentProgressByIds(
     assessments.map((assessment) => assessment.id),

@@ -20,7 +20,8 @@
       "previous": "पहले का",
       "next": "अगला",
       "showingRange": "{totalCount} {itemLabel} में से {start}–{end} दिखाए जा रहे हैं",
-      "rows": "पंक्तियाँ"
+      "rows": "पंक्तियाँ",
+      "label": "पृष्ठ नेविगेशन"
     },
     "viewToggle": {
       "rows": "पंक्ति दृश्य",

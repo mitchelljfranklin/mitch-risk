@@ -20,7 +20,8 @@
       "previous": "이전의",
       "next": "다음",
       "showingRange": "{totalCount} {itemLabel} 중 {start}–{end} 표시",
-      "rows": "행"
+      "rows": "행",
+      "label": "페이지 탐색"
     },
     "viewToggle": {
       "rows": "행 보기",

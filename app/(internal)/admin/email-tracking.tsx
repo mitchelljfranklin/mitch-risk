@@ -25,6 +25,7 @@ import {
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
 import { replaceFilterQuery } from "@/lib/nav";
+import { LIST_PAGE_SIZES } from "@/lib/pagination";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -217,12 +218,10 @@ export function EmailTrackingForm({
             id="emailLogPageSize"
             className="w-24"
             ariaLabel={translations("filters.pageSizeAria")}
-            options={[
-              { value: "10", label: "10" },
-              { value: "25", label: "25" },
-              { value: "50", label: "50" },
-              { value: "100", label: "100" },
-            ]}
+            options={LIST_PAGE_SIZES.map((size) => ({
+              value: String(size),
+              label: String(size),
+            }))}
           />
         </FilterField>
         <Button type="submit" variant="outline" size="sm">

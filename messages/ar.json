@@ -20,7 +20,8 @@
       "previous": "سابق",
       "next": "التالي",
       "showingRange": "عرض {start}–{end} من {totalCount} {itemLabel}",
-      "rows": "صفوف"
+      "rows": "صفوف",
+      "label": "التنقل بين الصفحات"
     },
     "viewToggle": {
       "rows": "عرض الصف",

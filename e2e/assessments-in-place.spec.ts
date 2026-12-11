@@ -68,8 +68,11 @@ test("rows selector updates the assessment list in place", async ({ page }) => {
   await expect(page.getByRole("combobox", { name: "Rows" })).toContainText(
     "10",
   );
+  const toolbar = page
+    .locator("form")
+    .filter({ has: page.getByRole("combobox", { name: "Rows" }) });
   await expect(
-    page.locator("form").getByRole("button", { name: "Previous" }),
+    toolbar.getByRole("button", { name: "Previous" }),
   ).toBeDisabled();
 
   await page.getByRole("combobox", { name: "Rows" }).click();

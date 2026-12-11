@@ -20,7 +20,8 @@
       "previous": "Previous",
       "next": "Next",
       "showingRange": "Showing {start}–{end} of {totalCount} {itemLabel}",
-      "rows": "Rows"
+      "rows": "Rows",
+      "label": "Page navigation"
     },
     "viewToggle": {
       "rows": "Row view",

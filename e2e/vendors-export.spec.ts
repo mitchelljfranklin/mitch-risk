@@ -47,7 +47,10 @@ test("exports the current filtered page from the URL", async ({ page }) => {
   const csv = raw.replace(/^\uFEFF/, "");
   expect(csv).toContain("E2E Vendor");
 
-  const { totalCount, pageSize } = await listVendors({ query: "E2E" });
+  const { totalCount, pageSize } = await listVendors({
+    query: "E2E",
+    pageSize: 10,
+  });
   const dataLines = csv.trim().split("\n").slice(1);
   expect(dataLines).toHaveLength(Math.min(totalCount, pageSize));
 });

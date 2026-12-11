@@ -12,6 +12,7 @@ import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { FilterField } from "@/components/filter-field";
+import { ListPager } from "@/components/list-pager";
 import { Pagination } from "@/components/pagination";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
@@ -21,9 +22,9 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
 import {
-  DEFAULT_LIST_PAGE_SIZE,
   LIST_PAGE_SIZES,
   resolveListPageSize,
+  serialiseListPageSize,
 } from "@/lib/pagination";
 import {
   VENDOR_SORTS,
@@ -89,8 +90,9 @@ export function VendorsList({
       tier: filters.tier,
       sort: sort === "name" ? undefined : sort,
       page: page > 1 ? String(page) : undefined,
+      pageSize: serialiseListPageSize(filters.pageSize),
     },
-    ["query", "tier", "sort", "page"],
+    ["query", "tier", "sort", "page", "pageSize"],
   );
   const sortOptions = Object.keys(VENDOR_SORTS).map((value) => ({
     value,
@@ -103,10 +105,7 @@ export function VendorsList({
         query: nextFilters.query,
         tier: nextFilters.tier,
         sort: nextFilters.sort === "name" ? undefined : nextFilters.sort,
-        pageSize:
-          nextFilters.pageSize === DEFAULT_LIST_PAGE_SIZE
-            ? undefined
-            : String(nextFilters.pageSize),
+        pageSize: serialiseListPageSize(nextFilters.pageSize),
       },
       { page: nextPage },
     );
@@ -159,26 +158,12 @@ export function VendorsList({
               cookieName={VENDOR_VIEW_COOKIE}
               ariaLabel={translations("viewAria")}
             />
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => refresh(getLatestFilters(), page - 1)}
-              >
-                {paginationTranslations("previous")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => refresh(getLatestFilters(), page + 1)}
-              >
-                {paginationTranslations("next")}
-              </Button>
-            </div>
+            <ListPager
+              page={page}
+              totalPages={totalPages}
+              disabled={isPending}
+              onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+            />
           </>
         }
       >

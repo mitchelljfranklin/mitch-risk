@@ -11,6 +11,7 @@ import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { FilterField } from "@/components/filter-field";
+import { ListPager } from "@/components/list-pager";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import {
@@ -19,9 +20,9 @@ import {
 } from "@/lib/assessment-filters";
 import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
 import {
-  DEFAULT_LIST_PAGE_SIZE,
   LIST_PAGE_SIZES,
   resolveListPageSize,
+  serialiseListPageSize,
 } from "@/lib/pagination";
 import {
   ASSESSMENT_SORTS,
@@ -103,8 +104,20 @@ export function AssessmentsList({
       to: filters.to,
       scope: scope === "all" ? undefined : scope,
       sort,
+      page: page > 1 ? String(page) : undefined,
+      pageSize: serialiseListPageSize(filters.pageSize),
     },
-    ["query", "status", "vendorId", "from", "to", "scope", "sort"],
+    [
+      "query",
+      "status",
+      "vendorId",
+      "from",
+      "to",
+      "scope",
+      "sort",
+      "page",
+      "pageSize",
+    ],
   );
 
   function syncUrl(nextFilters: AssessmentListFilters, nextPage: number) {
@@ -117,10 +130,7 @@ export function AssessmentsList({
         to: nextFilters.to,
         scope: nextFilters.scope === "all" ? undefined : nextFilters.scope,
         sort: nextFilters.sort === "created" ? undefined : nextFilters.sort,
-        pageSize:
-          nextFilters.pageSize === DEFAULT_LIST_PAGE_SIZE
-            ? undefined
-            : String(nextFilters.pageSize),
+        pageSize: serialiseListPageSize(nextFilters.pageSize),
       },
       { page: nextPage, remove: ["overdue"] },
     );
@@ -212,26 +222,12 @@ export function AssessmentsList({
                 </Button>
               ))}
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => refresh(getLatestFilters(), page - 1)}
-              >
-                {paginationTranslations("previous")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => refresh(getLatestFilters(), page + 1)}
-              >
-                {paginationTranslations("next")}
-              </Button>
-            </div>
+            <ListPager
+              page={page}
+              totalPages={totalPages}
+              disabled={isPending}
+              onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+            />
           </>
         }
       >

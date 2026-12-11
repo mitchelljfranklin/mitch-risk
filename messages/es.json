@@ -20,7 +20,8 @@
       "previous": "Anterior",
       "next": "Siguiente",
       "showingRange": "Mostrando {start}–{end} de {totalCount} {itemLabel}",
-      "rows": "Filas"
+      "rows": "Filas",
+      "label": "Navegación de páginas"
     },
     "viewToggle": {
       "rows": "Vista de filas",
