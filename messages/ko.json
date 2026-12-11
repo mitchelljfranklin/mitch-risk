@@ -1935,7 +1935,6 @@
       "pageSummary": "{totalPages}페이지 중 {page}페이지 ({totalCount, plural, one {#개 항목} other {#개 항목}})",
       "previous": "이전의",
       "next": "다음",
-      "csvHeader": "날짜,사용자,작업,엔티티,ID",
       "success": "감사 보존이 저장되었습니다.",
       "clarificationRequested": "설명이 요청됨",
       "errors": {
@@ -2043,7 +2042,9 @@
         "mediumWeight": "보통 가중치",
         "lowWeight": "낮음 가중치",
         "attachment": "첨부 파일"
-      }
+      },
+      "details": "세부 정보",
+      "client": "클라이언트"
     },
     "health": {
       "metaTitle": "관리자 — 건강",

@@ -1935,7 +1935,6 @@
       "pageSummary": "{totalPages} ページ中 {page} ページ（{totalCount, plural, one {# 件} other {# 件}}）",
       "previous": "前の",
       "next": "次",
-      "csvHeader": "日付、ユーザー、アクション、エンティティ、ID",
       "success": "監査の保持が保存されました。",
       "clarificationRequested": "説明が要求されました",
       "errors": {
@@ -2043,7 +2042,9 @@
         "mediumWeight": "中の重み",
         "lowWeight": "低の重み",
         "attachment": "添付ファイル"
-      }
+      },
+      "details": "詳細",
+      "client": "クライアント"
     },
     "health": {
       "metaTitle": "管理者 — 健康",

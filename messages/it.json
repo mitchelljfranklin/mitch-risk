@@ -1935,7 +1935,6 @@
       "pageSummary": "Pagina {page} di {totalPages} ({totalCount, plural, one {# voce} other {# voci}})",
       "previous": "Precedente",
       "next": "Prossimo",
-      "csvHeader": "Data, Utente, Azione, Entità, ID",
       "success": "Conservazione del controllo salvata.",
       "clarificationRequested": "richiesto chiarimento",
       "errors": {
@@ -2043,7 +2042,9 @@
         "mediumWeight": "Peso medio",
         "lowWeight": "Peso basso",
         "attachment": "Allegato"
-      }
+      },
+      "details": "Dettagli",
+      "client": "Client"
     },
     "health": {
       "metaTitle": "Amministrazione – Salute",

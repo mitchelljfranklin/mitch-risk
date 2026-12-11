@@ -1935,7 +1935,6 @@
       "pageSummary": "الصفحة {page} من {totalPages} ({totalCount, plural, one {# إدخال} other {# إدخالات}})",
       "previous": "سابق",
       "next": "التالي",
-      "csvHeader": "التاريخ، المستخدم، الإجراء، الكيان، المعرف",
       "success": "تم حفظ الاحتفاظ بالتدقيق.",
       "clarificationRequested": "طلب التوضيح",
       "errors": {
@@ -2043,7 +2042,9 @@
         "mediumWeight": "الوزن المتوسط",
         "lowWeight": "الوزن المنخفض",
         "attachment": "مرفق"
-      }
+      },
+      "details": "التفاصيل",
+      "client": "العميل"
     },
     "health": {
       "metaTitle": "الإدارة – الصحة",

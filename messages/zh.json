@@ -1935,7 +1935,6 @@
       "pageSummary": "第 {page} 页，共 {totalPages} 页（{totalCount, plural, one {# 条} other {# 条}}）",
       "previous": "以前的",
       "next": "下一个",
-      "csvHeader": "日期、用户、操作、实体、ID",
       "success": "审计保留已保存。",
       "clarificationRequested": "要求澄清",
       "errors": {
@@ -2043,7 +2042,9 @@
         "mediumWeight": "中权重",
         "lowWeight": "低权重",
         "attachment": "附件"
-      }
+      },
+      "details": "详情",
+      "client": "客户端"
     },
     "health": {
       "metaTitle": "管理员 — 健康",

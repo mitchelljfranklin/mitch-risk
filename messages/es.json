@@ -1935,7 +1935,6 @@
       "pageSummary": "Página {page} de {totalPages} ({totalCount, plural, one {# entrada} other {# entradas}})",
       "previous": "Anterior",
       "next": "Siguiente",
-      "csvHeader": "Fecha,Usuario,Acción,Entidad,ID",
       "success": "Conservación de auditoría guardada.",
       "clarificationRequested": "aclaración solicitada",
       "errors": {
@@ -2043,7 +2042,9 @@
         "mediumWeight": "Peso medio",
         "lowWeight": "Peso bajo",
         "attachment": "Adjunto"
-      }
+      },
+      "details": "Detalles",
+      "client": "Cliente"
     },
     "health": {
       "metaTitle": "Administración — Salud",

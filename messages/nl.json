@@ -1935,7 +1935,6 @@
       "pageSummary": "Pagina {page} van {totalPages} ({totalCount, plural, one {# item} other {# items}})",
       "previous": "Vorig",
       "next": "Volgende",
-      "csvHeader": "Datum, Gebruiker, Actie, Entiteit, ID",
       "success": "Auditretentie opgeslagen.",
       "clarificationRequested": "opheldering gevraagd",
       "errors": {
@@ -2043,7 +2042,9 @@
         "mediumWeight": "Gemiddeld gewicht",
         "lowWeight": "Laag gewicht",
         "attachment": "Bijlage"
-      }
+      },
+      "details": "Details",
+      "client": "Client"
     },
     "health": {
       "metaTitle": "Beheerder — Gezondheid",

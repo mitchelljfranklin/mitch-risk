@@ -558,7 +558,7 @@
       "get": {
         "tags": ["Audit"],
         "summary": "Query audit log",
-        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Rate-limited to 60/min per API key. 10 results per page. Set `format=csv` to export every matching audit entry (paging is ignored). Exports are capped at 100,000 rows.",
+        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Rate-limited to 60/min per API key. 10 results per page. Set `format=csv` to export every matching audit entry (paging is ignored). Exports are capped at 100,000 rows. CSV rows mirror the admin audit table: Date, User, Action, Entity, Details, Client, with human-readable details and client fields.",
         "operationId": "listAuditLogs",
         "parameters": [
           {
@@ -679,7 +679,7 @@
                   "type": "string",
                   "format": "binary"
                 },
-                "example": "ID,Action,User,Entity Type,Entity ID,Entity Name,Meta,Timestamp\ncmr123,SEND_ASSESSMENT,Alex Admin,Assessment,cmr456,Example,{},2026-06-15T10:00:00.000Z"
+                "example": "Date,User,Action,Entity,Details,Client\n2026-06-15T10:00:00.000Z,Alex Admin,Login,Alex Admin,—,Provider: credentials; IP address: 203.0.113.10; Browser: Mozilla/5.0"
               }
             }
           },
@@ -843,7 +843,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "List assessments",
-        "description": "Returns paginated assessment list with optional filters: vendorId, status, fromDate, toDate, query. Supports JSON and CSV output. Set `format=csv` to export every matching assessment (paging is ignored). Exports are capped at 100,000 rows.",
+        "description": "Returns paginated assessment list with optional filters: vendorId, status, fromDate, toDate, query. Supports JSON and CSV output. Set `format=csv` to export every matching assessment (paging is ignored). Exports are capped at 100,000 rows. CSV rows mirror the admin audit table: Date, User, Action, Entity, Details, Client, with human-readable details and client fields.",
         "operationId": "listAssessments",
         "parameters": [
           {

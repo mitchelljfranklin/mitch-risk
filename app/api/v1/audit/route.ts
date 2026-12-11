@@ -1,7 +1,10 @@
+import { getTranslations } from "next-intl/server";
+
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTION_LABELS, listAuditLogs } from "@/lib/db/audit";
+import { buildAuditMetaSections, formatAuditMetaRows } from "@/lib/audit-meta";
 import { csvEscape } from "@/lib/utils";
 
 export async function GET(request: Request) {
@@ -37,32 +40,39 @@ export async function GET(request: Request) {
     const { entries, totalCount } = result;
 
     if (format === "csv") {
+      const translations = await getTranslations();
       const header = [
-        csvEscape("ID"),
-        csvEscape("Action"),
-        csvEscape("User"),
-        csvEscape("Entity Type"),
-        csvEscape("Entity ID"),
-        csvEscape("Entity Name"),
-        csvEscape("Meta"),
-        csvEscape("Timestamp"),
-      ].join(",");
-      const rows = entries.map((log) =>
-        [
-          csvEscape(log.id),
-          csvEscape(AUDIT_ACTION_LABELS[log.action] ?? log.action),
-          csvEscape(log.user.name),
-          csvEscape(log.entityType ?? ""),
-          csvEscape(log.entityId ?? ""),
-          csvEscape(log.entityName ?? ""),
-          csvEscape(
-            log.meta && typeof log.meta === "object"
-              ? JSON.stringify(log.meta)
-              : "",
-          ),
-          csvEscape(log.createdAt.toISOString()),
-        ].join(","),
-      );
+        translations("Admin.audit.date"),
+        translations("Admin.audit.user"),
+        translations("Admin.audit.action"),
+        translations("Admin.audit.entity"),
+        translations("Admin.audit.details"),
+        translations("Admin.audit.client"),
+      ]
+        .map((value) => csvEscape(value))
+        .join(",");
+      const rows = entries.map((log) => {
+        const { details, client } = buildAuditMetaSections(
+          log.meta,
+          translations,
+        );
+        const entity =
+          log.entityId && log.entityType
+            ? (log.entityName ?? translations("Admin.audit.deleted"))
+            : (log.entityType ?? translations("Admin.audit.emptyValue"));
+
+        return [
+          log.createdAt.toISOString(),
+          log.user.name,
+          AUDIT_ACTION_LABELS[log.action] ?? log.action,
+          entity,
+          formatAuditMetaRows(details) ||
+            translations("Admin.audit.emptyValue"),
+          formatAuditMetaRows(client) || translations("Admin.audit.emptyValue"),
+        ]
+          .map((value) => csvEscape(value))
+          .join(",");
+      });
       const csv = [header, ...rows].join("\n");
       return new Response(csv, {
         headers: {

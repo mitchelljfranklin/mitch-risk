@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import {
@@ -47,4 +49,56 @@ test("a router refresh keeps the applied audit filter", async ({ page }) => {
   await expect(page).toHaveURL(/fromDate=2020-01-01/);
   await expect(page.locator("#fromDate")).toHaveValue("2020-01-01");
   await expectDocumentAlive(page);
+});
+
+test("audit rows split entity, details and client and export the same values", async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/audit");
+
+  await expect(
+    page.getByRole("columnheader", { name: "Entity" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Details" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Client" }),
+  ).toBeVisible();
+  await expect(page.getByText(/^Provider:/).first()).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("menuitem", { name: "Current page" }).click();
+
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("audit-page.csv");
+  const path = await download.path();
+  if (!path) throw new Error("download path missing");
+
+  const csv = readFileSync(path, "utf8");
+  const [header, firstRow] = csv.split("\n");
+  expect(header).toBe('"Date","User","Action","Entity","Details","Client"');
+  expect(firstRow).toContain("Provider:");
+});
+
+test("all-results audit export uses the same columns", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/audit");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("menuitem", { name: "All results" }).click();
+
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("audit-export.csv");
+  const path = await download.path();
+  if (!path) throw new Error("download path missing");
+
+  const csv = readFileSync(path, "utf8");
+  expect(csv.split("\n")[0]).toBe(
+    '"Date","User","Action","Entity","Details","Client"',
+  );
+  expect(csv).toContain("Provider:");
 });

@@ -1935,7 +1935,6 @@
       "pageSummary": "Seite {page} von {totalPages} ({totalCount, plural, one {# Eintrag} other {# Einträge}})",
       "previous": "Vorherige",
       "next": "Nächste",
-      "csvHeader": "Datum, Benutzer, Aktion, Entität, ID",
       "success": "Audit-Aufbewahrung gespeichert.",
       "clarificationRequested": "um Klarstellung gebeten",
       "errors": {
@@ -2043,7 +2042,9 @@
         "mediumWeight": "Mittleres Gewicht",
         "lowWeight": "Niedriges Gewicht",
         "attachment": "Anhang"
-      }
+      },
+      "details": "Details",
+      "client": "Client"
     },
     "health": {
       "metaTitle": "Admin – Gesundheit",

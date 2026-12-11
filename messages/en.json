@@ -1935,7 +1935,6 @@
       "pageSummary": "Page {page} of {totalPages} ({totalCount, plural, one {# entry} other {# entries}})",
       "previous": "Previous",
       "next": "Next",
-      "csvHeader": "Date,User,Action,Entity,ID",
       "success": "Audit retention saved.",
       "clarificationRequested": "clarification requested",
       "errors": {
@@ -2043,7 +2042,9 @@
         "mediumWeight": "Medium weight",
         "lowWeight": "Low weight",
         "attachment": "Attachment"
-      }
+      },
+      "details": "Details",
+      "client": "Client"
     },
     "health": {
       "metaTitle": "Admin — Health",
