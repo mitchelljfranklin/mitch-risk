@@ -308,7 +308,7 @@ export function RiskRegisterList({
         className={isPending ? "pointer-events-none opacity-60" : undefined}
       >
         {!showResponsibility && result.mode === "findings" ? (
-          result.findings.length === 0 ? (
+          result.findings.length === 0 && result.totalCount === 0 ? (
             hasFilters ? (
               <p className="text-muted-foreground text-sm">
                 {translations("emptyFiltered")}

@@ -41,3 +41,18 @@ export function normalisePageSize(
   }
   return Math.min(Math.trunc(pageSize), max);
 }
+
+export function lastPageFor(totalCount: number, pageSize: number): number {
+  if (totalCount <= 0 || pageSize <= 0) {
+    return 1;
+  }
+  return Math.max(1, Math.ceil(totalCount / pageSize));
+}
+
+export function clampPageToTotal(
+  page: number,
+  pageSize: number,
+  totalCount: number,
+): number {
+  return Math.min(normalisePage(page), lastPageFor(totalCount, pageSize));
+}

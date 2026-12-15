@@ -164,3 +164,17 @@ test("unsupported page sizes in the URL fall back to the default", async ({
   await page.goto("/admin/email-tracking?emailLogPageSize=37");
   await expect(page.locator("#emailLogPageSize")).toContainText("10");
 });
+
+test("an out-of-range audit page clamps to the last page", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/audit?auditPage=999");
+
+  await expect(page.getByText("No audit entries found.")).toHaveCount(0);
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  const summary = await page
+    .locator("p[aria-live='polite']")
+    .first()
+    .innerText();
+  expect(summary).toMatch(/^Page \d+ of \d+/);
+  expect(summary).not.toContain("Page 999");
+});

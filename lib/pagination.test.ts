@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   LIST_PAGE_SIZES,
+  clampPageToTotal,
   normalisePage,
   normalisePageSize,
   resolveListPageSize,
@@ -24,6 +25,15 @@ describe("normalisePage", () => {
   it("caps oversized pages", () => {
     expect(normalisePage(1e308)).toBe(10_000);
     expect(normalisePage(50_000)).toBe(10_000);
+  });
+});
+
+describe("clampPageToTotal", () => {
+  it("clamps an out-of-range page to the last page", () => {
+    expect(clampPageToTotal(9, 10, 25)).toBe(3);
+    expect(clampPageToTotal(2, 10, 25)).toBe(2);
+    expect(clampPageToTotal(5, 10, 0)).toBe(1);
+    expect(clampPageToTotal(Number.NaN, 10, 25)).toBe(1);
   });
 });
 

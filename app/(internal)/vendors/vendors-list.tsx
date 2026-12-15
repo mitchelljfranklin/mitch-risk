@@ -223,7 +223,7 @@ export function VendorsList({
         aria-busy={isPending}
         className={isPending ? "pointer-events-none opacity-60" : undefined}
       >
-        {vendors.length === 0 ? (
+        {vendors.length === 0 && totalCount === 0 ? (
           hasFilters ? (
             <p className="text-muted-foreground text-sm">
               {translations("noMatches")}

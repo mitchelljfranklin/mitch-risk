@@ -2,7 +2,11 @@ import { type Prisma } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { parseFilterDate } from "@/lib/filter-values";
-import { normalisePage, normalisePageSize } from "@/lib/pagination";
+import {
+  clampPageToTotal,
+  normalisePage,
+  normalisePageSize,
+} from "@/lib/pagination";
 
 import {
   type AuditLogFilters,
@@ -116,23 +120,31 @@ export async function listAuditLogs(
     }
   }
 
-  const page = normalisePage(filters?.page);
+  let page = normalisePage(filters?.page);
   const pageSize = normalisePageSize(
     filters?.pageSize,
     DEFAULT_AUDIT_PAGE_SIZE,
     100000,
   );
-
-  const [rows, totalCount] = await Promise.all([
+  const findPage = (pageNumber: number) =>
     prisma.auditLog.findMany({
       where,
       take: pageSize,
-      skip: (page - 1) * pageSize,
+      skip: (pageNumber - 1) * pageSize,
       orderBy: { createdAt: "desc" },
       include: { user: { select: { id: true, name: true } } },
-    }),
+    });
+
+  const [initialRows, totalCount] = await Promise.all([
+    findPage(page),
     prisma.auditLog.count({ where }),
   ]);
+  let rows = initialRows;
+
+  if (rows.length === 0 && totalCount > 0) {
+    page = clampPageToTotal(page, pageSize, totalCount);
+    rows = await findPage(page);
+  }
 
   const entityNames = await resolveEntityNames(rows);
 

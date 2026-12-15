@@ -17,7 +17,11 @@ import {
 import { refreshVendorScore, scoreAssessment } from "@/lib/db/scoring";
 import { remapConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
-import { normalisePage, normalisePageSize } from "@/lib/pagination";
+import {
+  clampPageToTotal,
+  normalisePage,
+  normalisePageSize,
+} from "@/lib/pagination";
 import { storage } from "@/lib/storage";
 import {
   type AssessmentInput,
@@ -145,23 +149,31 @@ const ASSESSMENT_LIST_INCLUDE = {
 
 export async function listAssessments(filters?: AssessmentFilters) {
   const where = buildAssessmentWhere(filters);
-  const page = normalisePage(filters?.page);
+  let page = normalisePage(filters?.page);
   const pageSize = normalisePageSize(
     filters?.pageSize,
     DEFAULT_ASSESSMENT_PAGE_SIZE,
     1000,
   );
-
-  const [assessments, totalCount] = await Promise.all([
+  const findPage = (pageNumber: number) =>
     prisma.assessment.findMany({
       where,
       orderBy: assessmentOrderBy(filters?.sort),
       take: pageSize,
-      skip: (page - 1) * pageSize,
+      skip: (pageNumber - 1) * pageSize,
       include: ASSESSMENT_LIST_INCLUDE,
-    }),
+    });
+
+  const [initialAssessments, totalCount] = await Promise.all([
+    findPage(page),
     prisma.assessment.count({ where }),
   ]);
+  let assessments = initialAssessments;
+
+  if (assessments.length === 0 && totalCount > 0) {
+    page = clampPageToTotal(page, pageSize, totalCount);
+    assessments = await findPage(page);
+  }
 
   return { assessments, totalCount, page, pageSize };
 }

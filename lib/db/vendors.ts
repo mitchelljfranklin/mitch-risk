@@ -7,7 +7,11 @@ import {
 } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { normalisePage, normalisePageSize } from "@/lib/pagination";
+import {
+  clampPageToTotal,
+  normalisePage,
+  normalisePageSize,
+} from "@/lib/pagination";
 import { storage } from "@/lib/storage";
 import { type VendorInput, type VendorSort } from "@/lib/schemas/vendor";
 
@@ -71,23 +75,31 @@ export async function listVendors(filters?: VendorListFilters) {
     where.externalId = filters.externalId;
   }
 
-  const page = normalisePage(filters?.page);
+  let page = normalisePage(filters?.page);
   const pageSize = normalisePageSize(
     filters?.pageSize,
     DEFAULT_PAGE_SIZE,
     1000,
   );
-
-  const [vendors, totalCount] = await Promise.all([
+  const findPage = (pageNumber: number) =>
     prisma.vendor.findMany({
       where,
       orderBy: vendorOrderBy(filters?.sort),
       take: pageSize,
-      skip: (page - 1) * pageSize,
+      skip: (pageNumber - 1) * pageSize,
       include: { _count: { select: { assessments: true } } },
-    }),
+    });
+
+  const [initialVendors, totalCount] = await Promise.all([
+    findPage(page),
     prisma.vendor.count({ where }),
   ]);
+  let vendors = initialVendors;
+
+  if (vendors.length === 0 && totalCount > 0) {
+    page = clampPageToTotal(page, pageSize, totalCount);
+    vendors = await findPage(page);
+  }
 
   return { vendors, totalCount, page, pageSize };
 }

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { clampPageToTotal } from "@/lib/pagination";
 
 type PaginationProps = {
   page: number;
@@ -32,8 +33,9 @@ export function Pagination({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const start = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
-  const end = Math.min(page * pageSize, totalCount);
+  const currentPage = clampPageToTotal(page, pageSize, totalCount);
+  const start = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const end = Math.min(currentPage * pageSize, totalCount);
 
   function hrefForPage(targetPage: number): string {
     const params = new URLSearchParams(searchParams.toString());
@@ -56,26 +58,26 @@ export function Pagination({
                 itemLabel,
               })
             : translations("pageOf", {
-                page,
+                page: currentPage,
                 totalPages,
                 totalCount,
                 itemLabel,
               })}
       </p>
       <div className="flex items-center gap-2">
-        {page > 1 ? (
+        {currentPage > 1 ? (
           onPageChange ? (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => onPageChange(page - 1)}
+              onClick={() => onPageChange(currentPage - 1)}
             >
               {translations("previous")}
             </Button>
           ) : (
             <Button asChild variant="outline" size="sm">
-              <Link href={hrefForPage(page - 1)} rel="prev">
+              <Link href={hrefForPage(currentPage - 1)} rel="prev">
                 {translations("previous")}
               </Link>
             </Button>
@@ -85,19 +87,19 @@ export function Pagination({
             {translations("previous")}
           </Button>
         )}
-        {page < totalPages ? (
+        {currentPage < totalPages ? (
           onPageChange ? (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => onPageChange(page + 1)}
+              onClick={() => onPageChange(currentPage + 1)}
             >
               {translations("next")}
             </Button>
           ) : (
             <Button asChild variant="outline" size="sm">
-              <Link href={hrefForPage(page + 1)} rel="next">
+              <Link href={hrefForPage(currentPage + 1)} rel="next">
                 {translations("next")}
               </Link>
             </Button>

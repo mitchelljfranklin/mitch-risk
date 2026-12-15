@@ -359,7 +359,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         </DropdownMenu>
       </FilterBar>
 
-      {entries.length === 0 ? (
+      {entries.length === 0 && totalCount === 0 ? (
         <EmptyState compact icon="audit" title={translations("empty")} />
       ) : (
         <>

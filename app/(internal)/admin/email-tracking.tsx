@@ -241,7 +241,7 @@ export function EmailTrackingForm({
         ) : null}
       </FilterBar>
 
-      {entries.length === 0 ? (
+      {entries.length === 0 && totalCount === 0 ? (
         <EmptyState compact icon="email" title={translations("noLogs")} />
       ) : (
         <>

@@ -3,7 +3,11 @@ import { cache } from "react";
 import { Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parseFilterDate } from "@/lib/filter-values";
-import { normalisePage, normalisePageSize } from "@/lib/pagination";
+import {
+  clampPageToTotal,
+  normalisePage,
+  normalisePageSize,
+} from "@/lib/pagination";
 
 import {
   type EmailLogFilters,
@@ -107,19 +111,18 @@ export async function listEmailLogs(
     where.sentAt = sentAt;
   }
 
-  const page = normalisePage(filters?.page);
+  let page = normalisePage(filters?.page);
   const pageSize = normalisePageSize(
     filters?.pageSize,
     DEFAULT_EMAIL_LOG_PAGE_SIZE,
     1000,
   );
-
-  const [entries, totalCount] = await Promise.all([
+  const findPage = (pageNumber: number) =>
     prisma.notificationLog
       .findMany({
         where,
         take: pageSize,
-        skip: (page - 1) * pageSize,
+        skip: (pageNumber - 1) * pageSize,
         orderBy: { sentAt: "desc" },
         select: {
           id: true,
@@ -139,9 +142,18 @@ export async function listEmailLogs(
           ...log,
           assessmentTitle: assessment?.title ?? null,
         })),
-      ),
+      );
+
+  const [initialEntries, totalCount] = await Promise.all([
+    findPage(page),
     prisma.notificationLog.count({ where }),
   ]);
+  let entries = initialEntries;
+
+  if (entries.length === 0 && totalCount > 0) {
+    page = clampPageToTotal(page, pageSize, totalCount);
+    entries = await findPage(page);
+  }
 
   return { entries, totalCount, page, pageSize };
 }

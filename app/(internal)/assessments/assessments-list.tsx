@@ -304,7 +304,7 @@ export function AssessmentsList({
         aria-busy={isPending}
         className={isPending ? "pointer-events-none opacity-60" : undefined}
       >
-        {rows.length === 0 ? (
+        {rows.length === 0 && totalCount === 0 ? (
           hasFilters ? (
             <p className="text-muted-foreground text-sm">
               {translations("emptyFiltered")}
