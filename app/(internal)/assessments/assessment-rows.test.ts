@@ -61,4 +61,25 @@ describe("toAssessmentRows", () => {
       questionCount: 2,
     });
   });
+
+  it("hides the vendor tier when the caller lacks vendors:view", () => {
+    const rows = toAssessmentRows(
+      [
+        {
+          id: "assessment-1",
+          title: "Security review",
+          status: "SENT",
+          score: 82,
+          dueDate: new Date("2026-01-05T00:00:00.000Z"),
+          vendorId: "vendor-1",
+          vendor: { name: "Acme", tier: "HIGH" },
+          template: null,
+          _count: { questions: 1 },
+        },
+      ],
+      new Map(),
+      { includeVendorTier: false },
+    );
+    expect(rows[0].vendorTier).toBeNull();
+  });
 });

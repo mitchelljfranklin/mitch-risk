@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { decryptAccessToken } from "@/lib/tokens";
@@ -54,6 +54,7 @@ export async function createAssessmentAction(
   formData: FormData,
 ): Promise<AssessmentFormState> {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("Assessments.errors");
   const parsed = assessmentSchema.safeParse({
     vendorId: getField(formData, "vendorId"),
@@ -85,7 +86,11 @@ export async function exportAssessmentsCsvAction(
   input: AssessmentFilterInput,
 ): Promise<string> {
   const actor = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
-  const filters = buildAssessmentFilters(input, actor.id);
+  const canViewVendors = hasPermission(
+    actor.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
+  const filters = buildAssessmentFilters(input, actor.id, { canViewVendors });
   const assessments = await listAssessmentsForExport(filters);
   const progressByAssessment = await getAssessmentProgressByIds(
     assessments.map((assessment) => assessment.id),
@@ -94,7 +99,7 @@ export async function exportAssessmentsCsvAction(
     id: assessment.id,
     title: assessment.title,
     vendorName: assessment.vendor.name,
-    vendorTier: assessment.vendor.tier,
+    vendorTier: canViewVendors ? assessment.vendor.tier : null,
     status: assessment.status,
     progressPercent: progressByAssessment.get(assessment.id)?.percent ?? 0,
     score: assessment.score,
@@ -420,6 +425,7 @@ export async function sendBulkAssessmentsAction(
   formData: FormData,
 ): Promise<BulkSendState> {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("BulkSend");
 
   const templateId = getField(formData, "templateId");

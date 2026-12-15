@@ -73,12 +73,14 @@ function resolveDate(value: string | undefined): string | undefined {
 export function buildAssessmentFilters(
   input: AssessmentFilterInput,
   userId: string,
+  options: { canViewVendors?: boolean } = {},
 ): AssessmentFilters {
   const scope = resolveAssessmentScope(input.scope);
+  const canViewVendors = options.canViewVendors ?? true;
   return {
     query: input.query || undefined,
     status: resolveAssessmentStatus(input.status),
-    vendorId: input.vendorId || undefined,
+    vendorId: canViewVendors ? input.vendorId || undefined : undefined,
     fromDate: resolveDate(input.from),
     toDate: resolveDate(input.to),
     overdue: scope === "overdue",

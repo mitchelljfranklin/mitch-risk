@@ -10,7 +10,7 @@ import {
   listAssessments,
 } from "@/lib/db/assessments";
 import { resolveListPageSize } from "@/lib/pagination";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 
 import { toAssessmentRows } from "./assessment-rows";
 
@@ -18,7 +18,11 @@ export async function fetchAssessmentRowsAction(
   input: AssessmentListFilters & { page?: number },
 ) {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
-  const filters = buildAssessmentFilters(input, user.id);
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
+  const filters = buildAssessmentFilters(input, user.id, { canViewVendors });
   const { assessments, totalCount, page, pageSize } = await listAssessments({
     ...filters,
     page: input.page,
@@ -29,7 +33,9 @@ export async function fetchAssessmentRowsAction(
   );
 
   return {
-    rows: toAssessmentRows(assessments, progressByAssessment),
+    rows: toAssessmentRows(assessments, progressByAssessment, {
+      includeVendorTier: canViewVendors,
+    }),
     totalCount,
     page,
     pageSize,

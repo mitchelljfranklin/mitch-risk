@@ -20,6 +20,7 @@ export async function generateMetadata() {
 
 export default async function NewAssessmentPage() {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("Assessments.new");
   const shellTranslations = await getTranslations("Shell.workspace");
 

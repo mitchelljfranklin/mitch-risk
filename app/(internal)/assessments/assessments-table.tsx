@@ -84,6 +84,7 @@ type AssessmentsTableProps = {
   rows: AssessmentRow[];
   backParam: string;
   sort: AssessmentSort;
+  canViewVendors: boolean;
   onSortChange: (sort: AssessmentSort) => void;
   page: number;
   pageSize: number;
@@ -95,6 +96,7 @@ export function AssessmentsTable({
   rows,
   backParam,
   sort,
+  canViewVendors,
   onSortChange,
   page,
   pageSize,
@@ -162,11 +164,8 @@ export function AssessmentsTable({
             ? commonTranslations(`tiers.${assessment.vendorTier}`)
             : assessment.vendorTier
           : null;
-        return (
-          <Link
-            href={`/vendors/${assessment.vendorId}`}
-            className="block max-w-[14rem]"
-          >
+        const vendorSummary = (
+          <>
             <span className="block truncate text-sm font-medium">
               {assessment.vendorName}
             </span>
@@ -175,6 +174,17 @@ export function AssessmentsTable({
                 {tierLabel}
               </span>
             ) : null}
+          </>
+        );
+        if (!canViewVendors) {
+          return <span className="block max-w-[14rem]">{vendorSummary}</span>;
+        }
+        return (
+          <Link
+            href={`/vendors/${assessment.vendorId}`}
+            className="block max-w-[14rem]"
+          >
+            {vendorSummary}
           </Link>
         );
       },

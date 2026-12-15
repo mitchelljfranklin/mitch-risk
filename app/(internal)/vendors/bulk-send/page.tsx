@@ -20,6 +20,7 @@ export async function generateMetadata() {
 
 export default async function BulkSendPage() {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("BulkSend");
   const shellTranslations = await getTranslations("Shell.workspace");
 

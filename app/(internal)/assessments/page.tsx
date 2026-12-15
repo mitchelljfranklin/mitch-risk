@@ -49,6 +49,10 @@ export default async function AssessmentsPage({
   const translations = await getTranslations("Assessments.list");
   const newAssessmentTranslations = await getTranslations("Assessments.new");
   const searchParameters = await searchParams;
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
   const scope = resolveAssessmentScope(
     searchParameters.scope,
     searchParameters.overdue,
@@ -61,6 +65,7 @@ export default async function AssessmentsPage({
   const filters = buildAssessmentFilters(
     { ...searchParameters, scope, sort },
     user.id,
+    { canViewVendors },
   );
 
   const [{ assessments, totalCount, page, pageSize }, summary] =
@@ -72,10 +77,9 @@ export default async function AssessmentsPage({
     assessments.map((assessment) => assessment.id),
   );
 
-  const canCreateAssessment = hasPermission(
-    user.permissions,
-    PERMISSIONS.ASSESSMENTS_CREATE,
-  );
+  const canCreateAssessment =
+    hasPermission(user.permissions, PERMISSIONS.ASSESSMENTS_CREATE) &&
+    canViewVendors;
 
   const filteredVendorName = filters.vendorId
     ? ((await getVendor(filters.vendorId))?.name ?? null)
@@ -151,7 +155,9 @@ export default async function AssessmentsPage({
 
       <AssessmentsList
         initialResult={{
-          rows: toAssessmentRows(assessments, progressByAssessment),
+          rows: toAssessmentRows(assessments, progressByAssessment, {
+            includeVendorTier: canViewVendors,
+          }),
           totalCount,
           page,
           pageSize,
@@ -166,6 +172,7 @@ export default async function AssessmentsPage({
           sort,
           pageSize: listPageSize,
         }}
+        canViewVendors={canViewVendors}
       />
     </div>
   );

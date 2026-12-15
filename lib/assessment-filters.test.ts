@@ -86,4 +86,11 @@ describe("buildAssessmentFilters", () => {
     expect(filters.overdue).toBe(false);
     expect(filters.query).toBeUndefined();
   });
+
+  it("drops the vendor filter when the caller lacks vendors:view", () => {
+    const filters = buildAssessmentFilters({ vendorId: "vendor-1" }, "user-1", {
+      canViewVendors: false,
+    });
+    expect(filters.vendorId).toBeUndefined();
+  });
 });

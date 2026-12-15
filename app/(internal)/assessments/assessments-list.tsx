@@ -44,6 +44,7 @@ type AssessmentListResult = {
 type AssessmentsListProps = {
   initialResult: AssessmentListResult;
   initialFilters: AssessmentListFilters;
+  canViewVendors: boolean;
 };
 
 const ASSESSMENT_SCOPES: AssessmentScope[] = ["all", "mine", "overdue"];
@@ -51,6 +52,7 @@ const ASSESSMENT_SCOPES: AssessmentScope[] = ["all", "mine", "overdue"];
 export function AssessmentsList({
   initialResult,
   initialFilters,
+  canViewVendors,
 }: AssessmentsListProps) {
   const translations = useTranslations("Assessments.list");
   const commonTranslations = useTranslations("Common");
@@ -321,6 +323,7 @@ export function AssessmentsList({
             rows={rows}
             backParam={backParam}
             sort={sort}
+            canViewVendors={canViewVendors}
             onSortChange={changeSort}
             page={page}
             pageSize={pageSize}

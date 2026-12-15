@@ -28,7 +28,9 @@ type AssessmentRowSource = {
 export function toAssessmentRows(
   assessments: AssessmentRowSource[],
   progressByAssessment: Map<string, { percent: number }>,
+  options: { includeVendorTier?: boolean } = {},
 ): AssessmentRow[] {
+  const includeVendorTier = options.includeVendorTier ?? true;
   return assessments.map((assessment) => ({
     id: assessment.id,
     title: assessment.title,
@@ -38,7 +40,7 @@ export function toAssessmentRows(
     dueDate: assessment.dueDate?.toISOString() ?? null,
     vendorId: assessment.vendorId,
     vendorName: assessment.vendor.name,
-    vendorTier: assessment.vendor.tier,
+    vendorTier: includeVendorTier ? assessment.vendor.tier : null,
     templateName: assessment.template?.name ?? null,
     templateVersion: assessment.template?.version ?? null,
     questionCount: assessment._count.questions,

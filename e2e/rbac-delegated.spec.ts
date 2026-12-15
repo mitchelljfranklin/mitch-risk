@@ -201,7 +201,9 @@ test("an assessments-only role cannot see responsibility data", async ({
   const page = await context.newPage();
   try {
     await signIn(page, actor.email, "**/assessments");
-    const vendor = await prisma.vendor.findFirst({ select: { id: true } });
+    const vendor = await prisma.vendor.findFirst({
+      select: { id: true, name: true },
+    });
     if (!vendor) {
       throw new Error("The seeded test database has no vendors.");
     }
@@ -215,6 +217,34 @@ test("an assessments-only role cannot see responsibility data", async ({
     await expect(
       page.getByText("Customer Responsibility", { exact: true }),
     ).toHaveCount(0);
+
+    await page.goto(`/assessments?vendorId=${vendor.id}`);
+    await expect(page.getByText(`Assessments for ${vendor.name}.`)).toHaveCount(
+      0,
+    );
+    await expect(page.getByText("Assessments sent to vendors.")).toBeVisible();
+    await expect(page.locator('tbody a[href^="/vendors/"]')).toHaveCount(0);
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});
+
+test("an assessments-create role without vendors:view cannot open vendor catalogues", async ({
+  browser,
+}) => {
+  const actor = await createActor([
+    PERMISSIONS.ASSESSMENTS_CREATE,
+    PERMISSIONS.PROFILE_VIEW,
+  ]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/self-assessment");
+    await page.goto("/assessments/new");
+    await expect(page).toHaveURL(/\/self-assessment$/);
+    await page.goto("/vendors/bulk-send");
+    await expect(page).toHaveURL(/\/self-assessment$/);
   } finally {
     await context.close();
     await removeActor(actor);
