@@ -231,6 +231,7 @@ function CertificationEditor({
                   {attachment.displayName ?? attachment.fileName} ↗
                 </a>
                 <form action={removeAttachmentAction}>
+                  <input type="hidden" name="vendorId" value={vendorId} />
                   <input
                     type="hidden"
                     name="attachmentId"
