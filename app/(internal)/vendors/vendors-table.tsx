@@ -41,7 +41,7 @@ function sortParamToState(sort: VendorSort): SortingState {
     if (sort === ascending) return [{ id: columnId, desc: false }];
     if (sort === descending) return [{ id: columnId, desc: true }];
   }
-  return [{ id: "name", desc: false }];
+  return [];
 }
 
 function stateToSortParam(state: SortingState): VendorSort {
