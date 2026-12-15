@@ -588,9 +588,6 @@ async function handleGeneralAttachment(
     });
   }
 
-  revalidatePath(`/assessments/${evidence.assessmentId}`);
-  revalidatePath(`/vendors/${vendorId}`);
-
   return { ok: true, message } as const;
 }
 
@@ -666,9 +663,6 @@ async function handleCertificationAttachment(
       });
     }
   });
-
-  revalidatePath(`/assessments/${evidence.assessmentId}`);
-  revalidatePath(`/vendors/${vendorId}`);
 
   return {
     ok: true,
