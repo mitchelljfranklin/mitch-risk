@@ -108,7 +108,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 - Card body padding is **24px**.
 - Card headers use 24px horizontal padding and a tinted band where appropriate.
 - Page sections use 16px internal gaps and 24px between major regions.
-- Default radius is **10px** (`--radius: 0.625rem`). Admins may raise it to **12px** in Appearance.
+- Default radius is **10px** (`--radius: 0.625rem`). Admins may raise it to **16px** in Appearance.
 - The page-header radius is fixed at **18px** (`rounded-header`).
 - Page widths are the shared Constrained (72rem), Wide (96rem), and Full frames. Do not add
   per-page `max-w-*` wrappers.

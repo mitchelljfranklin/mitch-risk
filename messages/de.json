@@ -146,7 +146,7 @@
       },
       "status": {
         "DRAFT": "Entwurf",
-        "SENT": "Gesendet",
+        "SENT": "Warten auf Anbieter",
         "IN_PROGRESS": "Im Gange",
         "SUBMITTED": "Eingereicht",
         "UNDER_REVIEW": "Wird überprüft",
@@ -2637,7 +2637,7 @@
     },
     "statuses": {
       "DRAFT": "Entwurf",
-      "SENT": "Gesendet",
+      "SENT": "Warten auf Anbieter",
       "IN_PROGRESS": "Im Gange",
       "SUBMITTED": "Eingereicht",
       "UNDER_REVIEW": "Wird überprüft",

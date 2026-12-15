@@ -200,7 +200,7 @@ Each axis is one **domain** of the selected framework:
 
 ### Data source
 
-The radar reads the two most recent **completed** assessments (status *not* in Draft / Sent / In Progress) whose questions map to that framework's controls:
+The radar reads the two most recent **completed** assessments (status *not* in Draft / Awaiting vendor / In progress) whose questions map to that framework's controls:
 
 - **Current** — the latest such assessment
 - **Previous** — the one before it (only if it also mapped questions to this framework)

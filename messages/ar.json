@@ -146,7 +146,7 @@
       },
       "status": {
         "DRAFT": "مسودة",
-        "SENT": "مرسل",
+        "SENT": "في انتظار المورد",
         "IN_PROGRESS": "في تَقَدم",
         "SUBMITTED": "مُقَدَّم",
         "UNDER_REVIEW": "قيد المراجعة",
@@ -2637,7 +2637,7 @@
     },
     "statuses": {
       "DRAFT": "مسودة",
-      "SENT": "مرسل",
+      "SENT": "في انتظار المورد",
       "IN_PROGRESS": "في تَقَدم",
       "SUBMITTED": "مُقَدَّم",
       "UNDER_REVIEW": "قيد المراجعة",

@@ -146,7 +146,7 @@
       },
       "status": {
         "DRAFT": "Bozza",
-        "SENT": "Inviato",
+        "SENT": "In attesa del fornitore",
         "IN_PROGRESS": "In corso",
         "SUBMITTED": "Inviato",
         "UNDER_REVIEW": "In corso di revisione",
@@ -2637,7 +2637,7 @@
     },
     "statuses": {
       "DRAFT": "Bozza",
-      "SENT": "Inviato",
+      "SENT": "In attesa del fornitore",
       "IN_PROGRESS": "In corso",
       "SUBMITTED": "Inviato",
       "UNDER_REVIEW": "In corso di revisione",

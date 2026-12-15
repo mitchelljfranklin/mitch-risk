@@ -146,7 +146,7 @@
       },
       "status": {
         "DRAFT": "Brouillon",
-        "SENT": "Envoyé",
+        "SENT": "En attente du fournisseur",
         "IN_PROGRESS": "En cours",
         "SUBMITTED": "Soumis",
         "UNDER_REVIEW": "En cours de révision",
@@ -2637,7 +2637,7 @@
     },
     "statuses": {
       "DRAFT": "Brouillon",
-      "SENT": "Envoyé",
+      "SENT": "En attente du fournisseur",
       "IN_PROGRESS": "En cours",
       "SUBMITTED": "Soumis",
       "UNDER_REVIEW": "En cours de révision",

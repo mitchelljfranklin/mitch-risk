@@ -34,7 +34,7 @@ You can also request clarification, re-open, and resubmit — the same send-back
 The self-assessment landing page shows all your past self-assessments in a list with:
 
 - Assessment title and template
-- Status badge (Draft, Sent, In Progress, Submitted, Under Review, Completed)
+- Status badge (Draft, Awaiting vendor, In progress, Submitted, Under review, Completed)
 - Score badge when a score is available
 
 Click any assessment to jump to its detail page for full review.

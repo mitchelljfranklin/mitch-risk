@@ -101,6 +101,24 @@ describe("message catalogs", () => {
     }
   });
 
+  it("uses the shared awaiting-vendor label across dashboard and PDF catalogs", () => {
+    for (const locale of LOCALES) {
+      const catalog = CATALOGS[locale];
+      const awaitingVendor = readMessage(
+        catalog,
+        "Common.assessmentStatuses.SENT",
+      );
+      expect(
+        readMessage(catalog, "Dashboard.charts.status.SENT"),
+        `${locale}.Dashboard.charts.status.SENT`,
+      ).toBe(awaitingVendor);
+      expect(
+        readMessage(catalog, "Pdf.statuses.SENT"),
+        `${locale}.Pdf.statuses.SENT`,
+      ).toBe(awaitingVendor);
+    }
+  });
+
   it("keeps import field names literal", () => {
     for (const locale of LOCALES) {
       for (const [key, field] of Object.entries(IMPORT_FIELD_LITERALS)) {

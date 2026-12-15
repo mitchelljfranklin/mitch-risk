@@ -245,7 +245,7 @@ export default function StyleGuidePage() {
             <CardHeader>
               <CardTitle className="text-base">Radius</CardTitle>
               <CardDescription>
-                Radius derives from the Appearance setting (10px default, 12px
+                Radius derives from the Appearance setting (10px default, 16px
                 optional). The page header has a fixed 18px radius.
               </CardDescription>
             </CardHeader>

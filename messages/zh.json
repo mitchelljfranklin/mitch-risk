@@ -146,7 +146,7 @@
       },
       "status": {
         "DRAFT": "草稿",
-        "SENT": "发送",
+        "SENT": "等待供应商",
         "IN_PROGRESS": "进行中",
         "SUBMITTED": "已提交",
         "UNDER_REVIEW": "审核中",
@@ -2637,7 +2637,7 @@
     },
     "statuses": {
       "DRAFT": "草稿",
-      "SENT": "发送",
+      "SENT": "等待供应商",
       "IN_PROGRESS": "进行中",
       "SUBMITTED": "已提交",
       "UNDER_REVIEW": "审核中",
