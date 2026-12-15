@@ -246,21 +246,26 @@ export function RiskRegisterList({
             />
           </FilterField>
         ) : null}
-        <FilterField label={translations("filters.vendor")} htmlFor="vendorId">
-          <AutoSubmitSelect
-            name="vendorId"
-            defaultValue={filters.vendorId}
-            key={`vendorId-${filters.vendorId}`}
-            emptyOptionLabel={translations("filters.allVendors")}
-            id="vendorId"
-            className="w-48"
-            ariaLabel={translations("filters.vendorAriaLabel")}
-            options={vendors.map((vendor) => ({
-              value: vendor.id,
-              label: vendor.name,
-            }))}
-          />
-        </FilterField>
+        {canViewVendors ? (
+          <FilterField
+            label={translations("filters.vendor")}
+            htmlFor="vendorId"
+          >
+            <AutoSubmitSelect
+              name="vendorId"
+              defaultValue={filters.vendorId}
+              key={`vendorId-${filters.vendorId}`}
+              emptyOptionLabel={translations("filters.allVendors")}
+              id="vendorId"
+              className="w-48"
+              ariaLabel={translations("filters.vendorAriaLabel")}
+              options={vendors.map((vendor) => ({
+                value: vendor.id,
+                label: vendor.name,
+              }))}
+            />
+          </FilterField>
+        ) : null}
         {!showResponsibility ? (
           <FilterField label={translations("filters.sort")} htmlFor="sort">
             <AutoSubmitSelect

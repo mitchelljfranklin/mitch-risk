@@ -56,7 +56,7 @@ export default async function RiskRegisterPage({
   const initialFilters: RegisterFilters = {
     status: searchParameters.status ?? "",
     severity: searchParameters.severity ?? "",
-    vendorId: searchParameters.vendorId ?? "",
+    vendorId: canViewVendors ? (searchParameters.vendorId ?? "") : "",
     sort,
     responsibility: showResponsibility ? "1" : "",
     responsibilityStatus: searchParameters.responsibilityStatus ?? "",
@@ -65,7 +65,7 @@ export default async function RiskRegisterPage({
   const [initialResult, summary, vendors] = await Promise.all([
     loadRegisterList(initialFilters, pageNumber),
     getFindingSummary(),
-    listVendorOptions(),
+    canViewVendors ? listVendorOptions() : Promise.resolve([]),
   ]);
 
   return (

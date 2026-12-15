@@ -204,6 +204,10 @@ test("an assessments-only role cannot see responsibility data", async ({
     await page.goto("/risk-register?responsibility=1");
 
     await expect(page.locator("#responsibility")).toHaveCount(0);
+    await expect(page.locator("#vendorId")).toHaveCount(0);
+    await expect(
+      page.getByRole("combobox", { name: "Filter findings by vendor" }),
+    ).toHaveCount(0);
     await expect(
       page.getByText("Customer Responsibility", { exact: true }),
     ).toHaveCount(0);

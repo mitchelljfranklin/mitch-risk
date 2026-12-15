@@ -15,11 +15,11 @@ export async function fetchRegisterListAction(
 ): Promise<RegisterResult> {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
 
-  if (
-    filters.responsibility === "1" &&
-    !hasPermission(user.permissions, PERMISSIONS.VENDORS_VIEW)
-  ) {
-    return loadRegisterList({ ...filters, responsibility: "" }, page);
+  if (!hasPermission(user.permissions, PERMISSIONS.VENDORS_VIEW)) {
+    return loadRegisterList(
+      { ...filters, responsibility: "", vendorId: "" },
+      page,
+    );
   }
 
   return loadRegisterList(filters, page);
