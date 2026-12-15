@@ -183,7 +183,9 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
   back to a document navigation, and derive detail-page `back=` links from the applied filters.
   Keep the URL in sync with `replaceState`; the hook discards stale responses, adopts a refreshed
   server result when no load is in flight, and exposes an error state that `useErrorToast`
-  surfaces.
+  surfaces. The trade-off is deliberate: each in-place refresh replaces the current history
+  entry, so browser Back leaves the list instead of replaying every filter change, while the
+  current filter state stays shareable and survives reload.
 - Exception: clearing a vendor-scoped assessment list (`/assessments?vendorId=...`) calls
   `router.push("/assessments")` instead of an in-place `refresh` so the server-rendered page
   subtitle ("Assessments for …") reverts to the general subtitle. It is still a client navigation
