@@ -108,6 +108,14 @@ type EvidenceMap = Record<string, { id: string; fileName: string }[]>;
 
 const AUTOSAVE_DELAY_MS = 800;
 
+function questionLabelId(questionId: string) {
+  return `question-${questionId}-label`;
+}
+
+function questionHelpId(questionId: string) {
+  return `question-${questionId}-help`;
+}
+
 function buildInitialAnswers(initial: PortalInitialAnswer[]): PortalAnswers {
   const answers: PortalAnswers = {};
   for (const item of initial) {
@@ -461,6 +469,9 @@ export function PortalQuestionnaire({
     };
     const disabled = answer.isNotApplicable;
     const { value } = answer;
+    const labelId = questionLabelId(question.id);
+    const helpId = question.helpText ? questionHelpId(question.id) : undefined;
+    const required = question.required || undefined;
 
     if (question.type === "YES_NO") {
       return (
@@ -470,6 +481,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: nextValue })
           }
           disabled={disabled}
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
           className="flex gap-4"
         >
           <div className="flex items-center gap-2">
@@ -492,6 +506,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: nextValue })
           }
           disabled={disabled}
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         >
           {question.options.map((option) => (
             <div key={option} className="flex items-center gap-2">
@@ -511,6 +528,9 @@ export function PortalQuestionnaire({
           onChange={(event) =>
             setAnswer(question.id, { value: event.target.value })
           }
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -528,6 +548,9 @@ export function PortalQuestionnaire({
                 event.target.value === "" ? null : Number(event.target.value),
             })
           }
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -542,6 +565,9 @@ export function PortalQuestionnaire({
           onChange={(event) =>
             setAnswer(question.id, { value: event.target.value })
           }
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -558,6 +584,9 @@ export function PortalQuestionnaire({
             accept={accept}
             disabled={disabled || isUploading}
             onChange={(event) => handleFileUpload(question.id, event)}
+            aria-labelledby={labelId}
+            aria-describedby={helpId}
+            aria-required={required}
           />
           <p className="text-muted-foreground text-xs">
             {translations("maxUpload", {
@@ -594,7 +623,12 @@ export function PortalQuestionnaire({
           }
           disabled={disabled}
         >
-          <SelectTrigger className="max-w-xs">
+          <SelectTrigger
+            className="max-w-xs"
+            aria-labelledby={labelId}
+            aria-describedby={helpId}
+            aria-required={required}
+          >
             <SelectValue placeholder={translations("selectPlaceholder")} />
           </SelectTrigger>
           <SelectContent>
@@ -613,7 +647,12 @@ export function PortalQuestionnaire({
         ? (value as string[])
         : [];
       return (
-        <div className="flex flex-col gap-2">
+        <div
+          className="flex flex-col gap-2"
+          role="group"
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+        >
           {question.options.map((option) => {
             const isChecked = selected.includes(option);
             return (
@@ -645,6 +684,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: Number(nextValue) })
           }
           disabled={disabled}
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
           className="flex gap-3"
         >
           {[1, 2, 3, 4, 5].map((rating) => (
@@ -671,6 +713,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: event.target.value })
           }
           placeholder="https://"
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -686,6 +731,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: event.target.value })
           }
           placeholder="name@example.com"
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -700,8 +748,14 @@ export function PortalQuestionnaire({
             onCheckedChange={(checked) =>
               setAnswer(question.id, { value: checked })
             }
+            aria-labelledby={`${labelId} ${question.id}-checkbox-label`}
+            aria-describedby={helpId}
+            aria-required={required}
           />
-          <Label htmlFor={`${question.id}-checkbox`}>
+          <Label
+            id={`${question.id}-checkbox-label`}
+            htmlFor={`${question.id}-checkbox`}
+          >
             {translations("confirmStatement")}
           </Label>
         </div>
@@ -739,14 +793,20 @@ export function PortalQuestionnaire({
             : ""
         }`}
       >
-        <div className="text-sm font-medium">
+        <div id={questionLabelId(question.id)} className="text-sm font-medium">
           {question.text}
           {question.required ? (
-            <span className="text-destructive"> *</span>
+            <span aria-hidden="true" className="text-destructive">
+              {" "}
+              *
+            </span>
           ) : null}
         </div>
         {question.helpText ? (
-          <div className="text-muted-foreground prose prose-xs dark:prose-invert max-w-none text-xs">
+          <div
+            id={questionHelpId(question.id)}
+            className="text-muted-foreground prose prose-xs dark:prose-invert max-w-none text-xs"
+          >
             <ReactMarkdown>{question.helpText}</ReactMarkdown>
           </div>
         ) : null}
@@ -813,6 +873,7 @@ export function PortalQuestionnaire({
                 <div className="flex items-start gap-2">
                   <Textarea
                     className="min-h-16 text-xs"
+                    aria-label={translations("commentPlaceholder")}
                     placeholder={translations("commentPlaceholder")}
                     value={commentText[question.id] ?? ""}
                     onChange={(event) =>

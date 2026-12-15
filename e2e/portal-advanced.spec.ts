@@ -61,6 +61,66 @@ function buildQuestion(
   };
 }
 
+test("portal question controls expose accessible names", async ({ page }) => {
+  const fixture = await createPortalFixture([
+    buildQuestion({ text: "Do you enforce MFA?", type: "YES_NO" }),
+    buildQuestion({
+      text: "Describe your access policy",
+      type: "FREE_TEXT",
+      helpText: "Summarise the controls in place.",
+    }),
+    buildQuestion({
+      text: "Choose a framework",
+      type: "COMBOBOX",
+      options: ["ISO 27001", "SOC 2"],
+    }),
+    buildQuestion({ text: "Rate your maturity", type: "RATING" }),
+    buildQuestion({ text: "Contact email", type: "EMAIL" }),
+    buildQuestion({ text: "Evidence file", type: "FILE_UPLOAD" }),
+    buildQuestion({
+      text: "Confirm policy published",
+      type: "CHECKBOX",
+    }),
+  ]);
+
+  try {
+    await page.goto(`/portal/${fixture.token}`);
+
+    const mfaGroup = page.getByRole("radiogroup", {
+      name: "Do you enforce MFA?",
+    });
+    await expect(mfaGroup).toBeVisible();
+    await expect(mfaGroup).toHaveAttribute("aria-required", "true");
+
+    const policy = page.getByRole("textbox", {
+      name: "Describe your access policy",
+    });
+    await expect(policy).toBeVisible();
+    await expect(policy).toHaveAttribute("aria-required", "true");
+    await expect(policy).toHaveAccessibleDescription(
+      "Summarise the controls in place.",
+    );
+
+    await expect(
+      page.getByRole("combobox", { name: "Choose a framework" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("radiogroup", { name: "Rate your maturity" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Contact email" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Evidence file")).toBeVisible();
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Confirm policy published I confirm this statement",
+      }),
+    ).toBeVisible();
+  } finally {
+    await deleteVendor(fixture.vendorId);
+  }
+});
+
 test("uploads a multi-megabyte file through the portal", async ({ page }) => {
   const fixture = await createPortalFixture([
     buildQuestion({
