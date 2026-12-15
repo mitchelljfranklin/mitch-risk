@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import {
-  pendingSnapshotMatchesRequest,
+  resolveRefreshFailure,
+  resolveRefreshSuccess,
   serialiseTableFilters,
+  type ServerTablePendingSnapshot,
   type ServerTableSnapshot,
 } from "@/lib/server-table";
 
@@ -32,7 +34,10 @@ export function useServerTable<TFilters, TResult>({
   const settledRequest = useRef(0);
   const serverResult = useRef(initialResult);
   const serverFiltersKey = useRef(serialiseTableFilters(initialFilters));
-  const pendingServer = useRef<ServerSnapshot<TFilters, TResult> | null>(null);
+  const pendingServer = useRef<ServerTablePendingSnapshot<
+    TFilters,
+    TResult
+  > | null>(null);
   const latestFilters = useRef(initialFilters);
   const appliedFilters = useRef(initialFilters);
   const loadRef = useRef(load);
@@ -67,7 +72,10 @@ export function useServerTable<TFilters, TResult>({
     };
 
     if (latestRequest.current !== settledRequest.current) {
-      pendingServer.current = snapshot;
+      pendingServer.current = {
+        ...snapshot,
+        requestId: latestRequest.current,
+      };
       return;
     }
 
@@ -98,33 +106,41 @@ export function useServerTable<TFilters, TResult>({
 
         const pending = pendingServer.current;
         pendingServer.current = null;
-        if (
-          pendingSnapshotMatchesRequest(pending, nextFilters, nextPage) &&
-          pending
-        ) {
-          applyServerSnapshot(pending);
+        const outcome = resolveRefreshSuccess(
+          pending,
+          requestId,
+          nextResult,
+          nextPage,
+        );
+        if (outcome.kind === "server-snapshot") {
+          applyServerSnapshot(outcome.snapshot);
           setError(null);
           return;
         }
 
         latestFilters.current = nextFilters;
         appliedFilters.current = nextFilters;
-        setResult(nextResult);
+        setResult(outcome.result);
         setFilters(nextFilters);
         setError(null);
-        syncUrlRef.current?.(nextFilters, nextPage);
+        syncUrlRef.current?.(nextFilters, outcome.page);
       } catch (nextError) {
         if (requestId !== latestRequest.current) return;
 
         const pending = pendingServer.current;
         pendingServer.current = null;
-        if (pending) {
-          applyServerSnapshot(pending);
+        const outcome = resolveRefreshFailure<TFilters, TResult>(
+          pending,
+          nextError,
+        );
+        if (outcome.kind === "server-snapshot") {
+          applyServerSnapshot(outcome.snapshot);
+          setError(outcome.error);
         } else {
           latestFilters.current = appliedFilters.current;
+          setError(outcome.error);
         }
         setFormResetKey((current) => current + 1);
-        setError(nextError);
       } finally {
         settledRequest.current = Math.max(settledRequest.current, requestId);
       }
