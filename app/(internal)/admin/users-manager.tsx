@@ -51,6 +51,7 @@ import {
   type UserActionState,
 } from "@/lib/actions/users";
 import type { DeletionImpact } from "@/lib/db/users";
+import { avatarToneForName, initialsFor } from "@/lib/admin-avatar";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { cn } from "@/lib/utils";
 
@@ -73,30 +74,6 @@ export type UserView = {
 type RoleOption = { id: string; name: string };
 
 const initialState: UserActionState = undefined;
-
-const AVATAR_TONES = [
-  "bg-primary/10 text-primary-text",
-  "bg-success/10 text-success-text",
-  "bg-warning/10 text-warning-text",
-  "bg-destructive/10 text-destructive-text",
-  "bg-muted text-muted-foreground",
-];
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-  }
-  return (parts[0]?.slice(0, 2) ?? "?").toUpperCase();
-}
-
-function avatarToneFor(name: string): string {
-  let hash = 0;
-  for (const character of name) {
-    hash += character.codePointAt(0) ?? 0;
-  }
-  return AVATAR_TONES[hash % AVATAR_TONES.length];
-}
 
 function DeleteUserDescription({
   name,
@@ -695,7 +672,7 @@ export function UsersManager({
                         <span
                           className={cn(
                             "grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold",
-                            avatarToneFor(user.name),
+                            avatarToneForName(user.name),
                           )}
                         >
                           {initialsFor(user.name)}

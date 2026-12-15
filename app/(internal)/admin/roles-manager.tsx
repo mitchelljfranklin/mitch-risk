@@ -50,6 +50,7 @@ import {
   duplicateRoleAction,
   updateRoleAction,
 } from "@/lib/actions/roles";
+import { avatarToneForName, initialsFor } from "@/lib/admin-avatar";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { cn } from "@/lib/utils";
 
@@ -66,21 +67,6 @@ const initialState: RoleActionState = undefined;
 
 const MAX_VISIBLE_PERMISSION_GROUPS = 3;
 
-const AVATAR_TONES = [
-  "bg-primary/10 text-primary-text",
-  "bg-success/10 text-success-text",
-  "bg-warning/10 text-warning-text",
-  "bg-muted text-muted-foreground",
-];
-
-function roleInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
-  }
-  return (parts[0]?.slice(0, 2) ?? "?").toUpperCase();
-}
-
 function roleAvatarTone(name: string): string {
   if (name === SYSTEM_ROLE_NAMES.ADMIN)
     return "bg-primary/10 text-primary-text";
@@ -89,11 +75,7 @@ function roleAvatarTone(name: string): string {
   if (name === SYSTEM_ROLE_NAMES.VIEWER)
     return "bg-warning/10 text-warning-text";
 
-  let hash = 0;
-  for (const character of name) {
-    hash += character.codePointAt(0) ?? 0;
-  }
-  return AVATAR_TONES[hash % AVATAR_TONES.length];
+  return avatarToneForName(name);
 }
 
 function PermissionSummary({ permissions }: { permissions: string[] }) {
@@ -566,7 +548,7 @@ export function RolesManager({
                             roleAvatarTone(role.name),
                           )}
                         >
-                          {roleInitials(role.name)}
+                          {initialsFor(role.name)}
                         </span>
                         <div className="flex min-w-0 flex-col">
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
