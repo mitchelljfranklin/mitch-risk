@@ -168,6 +168,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
     isPending: isLoading,
     refresh,
     getLatestFilters,
+    formResetKey,
   } = useServerTable({
     initialResult: result,
     initialFilters,
@@ -238,7 +239,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <FilterBar onSubmit={handleFilterSubmit}>
+      <FilterBar key={formResetKey} onSubmit={handleFilterSubmit}>
         <input type="hidden" name="tab" value="audit" />
         <FilterField label={translations("action")} htmlFor="action">
           <AutoSubmitSelect

@@ -58,6 +58,7 @@ export function RiskRegisterList({
     isPending,
     refresh,
     getLatestFilters,
+    formResetKey,
   } = useServerTable<RegisterFilters, RegisterResult>({
     initialResult,
     initialFilters,
@@ -179,6 +180,7 @@ export function RiskRegisterList({
   return (
     <div className="flex flex-col gap-6">
       <FilterBar
+        key={formResetKey}
         onSubmit={handleFilterSubmit}
         trailing={
           <>

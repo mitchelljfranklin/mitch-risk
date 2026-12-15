@@ -26,6 +26,7 @@ export function useServerTable<TFilters, TResult>({
   const [result, setResult] = useState(initialResult);
   const [filters, setFilters] = useState(initialFilters);
   const [error, setError] = useState<unknown>(null);
+  const [formResetKey, setFormResetKey] = useState(0);
   const [isPending, startTransition] = useTransition();
   const latestRequest = useRef(0);
   const settledRequest = useRef(0);
@@ -122,6 +123,7 @@ export function useServerTable<TFilters, TResult>({
         } else {
           latestFilters.current = appliedFilters.current;
         }
+        setFormResetKey((current) => current + 1);
         setError(nextError);
       } finally {
         settledRequest.current = Math.max(settledRequest.current, requestId);
@@ -133,5 +135,13 @@ export function useServerTable<TFilters, TResult>({
     return latestFilters.current;
   }
 
-  return { result, filters, error, isPending, refresh, getLatestFilters };
+  return {
+    result,
+    filters,
+    error,
+    isPending,
+    refresh,
+    getLatestFilters,
+    formResetKey,
+  };
 }

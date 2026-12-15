@@ -120,7 +120,8 @@ test("a failed refresh rolls back the requested filters", async ({ page }) => {
     await route.continue();
   });
 
-  await page.getByLabel("Search").fill("no-such-assessment");
+  const search = page.getByLabel("Search");
+  await search.fill("no-such-assessment");
   await page.getByRole("button", { name: "Filter" }).click();
   await expect(
     page
@@ -130,6 +131,22 @@ test("a failed refresh rolls back the requested filters", async ({ page }) => {
       .first(),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/assessments$/);
+  await expect(search).toHaveValue("");
+
+  failNextAction = true;
+  const status = page.getByRole("combobox", {
+    name: "Filter assessments by status",
+  });
+  await status.click();
+  await page.getByRole("option", { name: "Draft", exact: true }).click();
+  await expect(status).toHaveText("");
+  await expect(page).toHaveURL(/\/assessments$/);
+
+  await page.getByRole("combobox", { name: "Rows" }).click();
+  await page.getByRole("option", { name: "25", exact: true }).click();
+  await expect(page).toHaveURL(/pageSize=25/);
+  await expect(page).not.toHaveURL(/status=/);
+  await expect(page).not.toHaveURL(/query=/);
 
   await page
     .getByRole("group", { name: "Filter assessments by scope" })
@@ -137,4 +154,5 @@ test("a failed refresh rolls back the requested filters", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/scope=mine/);
   await expect(page).not.toHaveURL(/query=/);
+  await expect(page).not.toHaveURL(/status=/);
 });

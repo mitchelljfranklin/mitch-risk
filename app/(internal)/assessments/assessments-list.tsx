@@ -65,6 +65,7 @@ export function AssessmentsList({
     isPending,
     refresh,
     getLatestFilters,
+    formResetKey,
   } = useServerTable<AssessmentListFilters, AssessmentListResult>({
     initialResult,
     initialFilters,
@@ -188,6 +189,7 @@ export function AssessmentsList({
   return (
     <div className="flex flex-col gap-6">
       <FilterBar
+        key={formResetKey}
         onSubmit={handleFilterSubmit}
         trailing={
           <>

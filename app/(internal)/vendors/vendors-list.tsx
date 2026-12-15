@@ -70,6 +70,7 @@ export function VendorsList({
     isPending,
     refresh,
     getLatestFilters,
+    formResetKey,
   } = useServerTable<VendorListQuery, VendorListResult>({
     initialResult,
     initialFilters,
@@ -136,6 +137,7 @@ export function VendorsList({
   return (
     <div className="flex flex-col gap-6">
       <FilterBar
+        key={formResetKey}
         onSubmit={handleFilterSubmit}
         trailing={
           <>

@@ -77,6 +77,7 @@ export function EmailTrackingForm({
     isPending: isLoading,
     refresh,
     getLatestFilters,
+    formResetKey,
   } = useServerTable({
     initialResult: result,
     initialFilters,
@@ -142,7 +143,7 @@ export function EmailTrackingForm({
         </p>
       </div>
 
-      <FilterBar onSubmit={handleFilterSubmit}>
+      <FilterBar key={formResetKey} onSubmit={handleFilterSubmit}>
         <input type="hidden" name="tab" value="email-tracking" />
         <FilterField label={translations("filters.status")} htmlFor="status">
           <AutoSubmitSelect
