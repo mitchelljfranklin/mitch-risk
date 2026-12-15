@@ -192,12 +192,35 @@ test.describe("internal shell", () => {
 
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+    const activeSidebarLink = page.locator(
+      '[data-slot="sidebar-menu-button"][data-active="true"]',
+    );
+    await expect(activeSidebarLink).toHaveAttribute("aria-current", "page");
+
+    const viewport = page.viewportSize();
+    const sidebarContainer = await page
+      .locator('[data-slot="sidebar-container"]')
+      .boundingBox();
+    if (!viewport || !sidebarContainer) {
+      throw new Error("Sidebar metrics unavailable in RTL layout.");
+    }
+    expect(sidebarContainer.x).toBeGreaterThan(viewport.width / 2);
     await expect(
       page.getByRole("heading", {
         level: 1,
         name: "نظرة عامة على مخاطر المورد",
       }),
     ).toBeVisible();
+
+    await page.goto("/assessments");
+    const tableHead = page.locator('[data-slot="table-head"]').first();
+    await expect(tableHead).toHaveClass(/tracking-label/);
+    await expect(tableHead).toHaveClass(/font-subtext/);
+    const labelTracking = await tableHead.evaluate(
+      (element) => getComputedStyle(element).letterSpacing,
+    );
+    expect(labelTracking).toMatch(/^(normal|0px)$/);
 
     const response = await page.request.get("/api/dashboard/report");
     expect(response.status()).toBe(200);

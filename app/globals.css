@@ -63,6 +63,11 @@
   --toast-error-bg: #7f1d1d;
   --toast-error-fg: #fef2f2;
   --toast-error-icon: #fca5a5;
+  --label-tracking: 0.07em;
+}
+
+:root[dir="rtl"] {
+  --label-tracking: 0;
 }
 
 .dark {
@@ -165,7 +170,7 @@
   --font-sans: var(--font-sans);
   --font-subtext: var(--font-geist);
   --font-mono: var(--font-mono);
-  --tracking-label: 0.07em;
+  --tracking-label: var(--label-tracking);
   --rag-green: var(--rag-green);
   --rag-amber: var(--rag-amber);
   --rag-blue: var(--rag-blue);
