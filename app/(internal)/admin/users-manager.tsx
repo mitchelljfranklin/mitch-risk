@@ -245,18 +245,30 @@ function EditUserForm({
   canManage: boolean;
 }) {
   const translations = useTranslations("Admin.users");
+  const adminTranslations = useTranslations("Admin");
   const [deletionImpact, setDeletionImpact] = useState<DeletionImpact | null>(
     null,
   );
   const [loadingImpact, setLoadingImpact] = useState(false);
+  const [impactFailed, setImpactFailed] = useState(false);
 
   const loadImpact = async () => {
     setLoadingImpact(true);
-    const formData = new FormData();
-    formData.set("userId", user.id);
-    const impact = await getUserDeletionImpactAction(formData);
-    setDeletionImpact(impact);
-    setLoadingImpact(false);
+    setImpactFailed(false);
+    try {
+      const formData = new FormData();
+      formData.set("userId", user.id);
+      const impact = await getUserDeletionImpactAction(formData);
+      if (!impact) {
+        setImpactFailed(true);
+        return;
+      }
+      setDeletionImpact(impact);
+    } catch {
+      setImpactFailed(true);
+    } finally {
+      setLoadingImpact(false);
+    }
   };
 
   return (
@@ -399,17 +411,24 @@ function EditUserForm({
               </ConfirmDialog>
             </form>
           ) : (
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              onClick={loadImpact}
-              disabled={loadingImpact}
-            >
-              {loadingImpact
-                ? translations("loading")
-                : translations("deleteUser")}
-            </Button>
+            <div className="flex flex-col items-start gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                onClick={loadImpact}
+                disabled={loadingImpact}
+              >
+                {loadingImpact
+                  ? translations("loading")
+                  : translations("deleteUser")}
+              </Button>
+              {impactFailed ? (
+                <p className="text-destructive-text text-xs" role="alert">
+                  {adminTranslations("error.description")}
+                </p>
+              ) : null}
+            </div>
           )}
         </div>
       ) : null}
@@ -429,6 +448,7 @@ function UserActionsMenu({
   onEdit: () => void;
 }) {
   const translations = useTranslations("Admin.users");
+  const adminTranslations = useTranslations("Admin");
   const [confirmAction, setConfirmAction] = useState<
     "disable" | "delete" | null
   >(null);
@@ -436,6 +456,7 @@ function UserActionsMenu({
     null,
   );
   const [loadingImpact, setLoadingImpact] = useState(false);
+  const [impactFailed, setImpactFailed] = useState(false);
   const enableFormRef = useRef<HTMLFormElement>(null);
   const disableFormRef = useRef<HTMLFormElement>(null);
   const deleteFormRef = useRef<HTMLFormElement>(null);
@@ -443,14 +464,24 @@ function UserActionsMenu({
 
   async function requestDelete() {
     setConfirmAction("delete");
+    setImpactFailed(false);
     if (deletionImpact) return;
 
     setLoadingImpact(true);
-    const formData = new FormData();
-    formData.set("userId", user.id);
-    const impact = await getUserDeletionImpactAction(formData);
-    setDeletionImpact(impact);
-    setLoadingImpact(false);
+    try {
+      const formData = new FormData();
+      formData.set("userId", user.id);
+      const impact = await getUserDeletionImpactAction(formData);
+      if (!impact) {
+        setImpactFailed(true);
+        return;
+      }
+      setDeletionImpact(impact);
+    } catch {
+      setImpactFailed(true);
+    } finally {
+      setLoadingImpact(false);
+    }
   }
 
   return (
@@ -543,6 +574,10 @@ function UserActionsMenu({
                       name={user.name}
                       impact={deletionImpact}
                     />
+                  ) : impactFailed ? (
+                    <span className="text-destructive-text" role="alert">
+                      {adminTranslations("error.description")}
+                    </span>
                   ) : (
                     translations("loading")
                   )
