@@ -162,6 +162,12 @@ test.describe("visual regression guards", () => {
     await signInAsAdmin(page);
     await page.goto("/admin/appearance");
 
+    await expect(
+      page.getByRole("textbox", { name: "Primary colour", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Secondary colour", exact: true }),
+    ).toBeVisible();
     const radius = page.getByLabel("Border radius (px)");
     await radius.fill("14");
     await page

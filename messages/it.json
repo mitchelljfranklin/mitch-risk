@@ -1239,7 +1239,8 @@
         "logoContent": "Il contenuto del file del logo non corrisponde alla sua estensione.",
         "invalidInput": "Immissione non valida."
       },
-      "wide": "Largo"
+      "wide": "Largo",
+      "colorPicker": "Selettore colore"
     },
     "error": {
       "title": "Qualcosa è andato storto",

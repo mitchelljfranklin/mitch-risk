@@ -67,11 +67,12 @@ export function SchedulingForm({
       />
 
       <div className="flex flex-col gap-2">
-        <Label>{translations("reminderLabel")}</Label>
+        <Label htmlFor="reminderDays">{translations("reminderLabel")}</Label>
         <p className="text-muted-foreground text-xs">
           {translations("reminderHint")}
         </p>
         <Input
+          id="reminderDays"
           value={reminderDays}
           onChange={(event) => setReminderDays(event.target.value)}
           placeholder={translations("reminderPlaceholder")}

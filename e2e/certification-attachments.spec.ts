@@ -63,10 +63,21 @@ test("removing a certification attachment deletes it from the editor", async ({
 
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByText("certification-evidence.pdf")).toBeVisible();
+    await expect(
+      sheet.getByRole("checkbox", { name: "Compliance actions required" }),
+    ).toBeVisible();
+    await sheet
+      .getByRole("checkbox", { name: "Compliance actions required" })
+      .click();
+    await expect(
+      sheet.getByRole("combobox", { name: "Select a framework..." }),
+    ).toBeVisible();
     const attachmentRow = sheet
       .locator('a[href^="/api/attachments/"]')
       .locator("..");
-    await attachmentRow.getByRole("button").click();
+    await attachmentRow
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
 
     await expect(sheet.getByText("certification-evidence.pdf")).toHaveCount(0);
     await expect

@@ -54,6 +54,7 @@ function ColorField({
           type="color"
           value={color}
           onChange={(event) => setColor(event.target.value)}
+          aria-label={`${translations("colorPicker")}: ${label}`}
           className="h-9 w-14 cursor-pointer rounded border p-1"
         />
         <Input
@@ -61,6 +62,7 @@ function ColorField({
           name={name}
           value={color}
           onChange={(event) => setColor(event.target.value)}
+          aria-label={label}
           className="w-32 font-mono"
         />
         <Button

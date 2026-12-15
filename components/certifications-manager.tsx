@@ -69,6 +69,7 @@ function CertificationEditor({
   const isNew = target === "new";
   const certification = isNew ? null : target;
   const translations = useTranslations("Vendors.certifications.editor");
+  const certificationTranslations = useTranslations("Vendors.certifications");
   const [state, formAction, isPending] = useActionState(
     saveCertificationAction,
     initialState,
@@ -181,7 +182,10 @@ function CertificationEditor({
                 value={selectedFramework || undefined}
                 onValueChange={setSelectedFramework}
               >
-                <SelectTrigger className="h-7 text-xs">
+                <SelectTrigger
+                  className="h-7 text-xs"
+                  aria-label={translations("selectFramework")}
+                >
                   <SelectValue placeholder={translations("selectFramework")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -242,6 +246,7 @@ function CertificationEditor({
                     variant="ghost"
                     size="sm"
                     className="h-6 w-6 p-0"
+                    aria-label={certificationTranslations("delete")}
                   >
                     <Trash2 className="size-3.5" />
                   </Button>

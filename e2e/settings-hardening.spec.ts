@@ -419,6 +419,7 @@ test.describe("settings hardening regression", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Scheduling" }),
     ).toBeVisible();
+    await expect(page.getByLabel("Reminder offset days")).toBeVisible();
   });
 
   test("scoring tab has no exclude-N/A control and saves cleanly", async ({

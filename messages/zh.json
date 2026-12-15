@@ -1239,7 +1239,8 @@
         "logoContent": "徽标文件内容与其扩展名不匹配。",
         "invalidInput": "输入无效。"
       },
-      "wide": "宽屏"
+      "wide": "宽屏",
+      "colorPicker": "颜色选择器"
     },
     "error": {
       "title": "出了点问题",

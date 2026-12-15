@@ -70,6 +70,16 @@ test("risk register responsibility view hides findings and filters by responsibi
 
     await page.getByRole("combobox", { name: "Status" }).click();
     await expect(page.getByRole("option", { name: "Pending" })).toBeVisible();
+
+    await page.goto(`/risk-register?vendorId=${vendor.id}`);
+    await expect(page.getByText(finding.title)).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Resolution note (optional)" }),
+    ).toBeVisible();
+    await page.getByRole("checkbox", { name: finding.title }).click();
+    await expect(
+      page.getByRole("combobox", { name: "Status", exact: true }),
+    ).toHaveCount(2);
   } finally {
     await prisma.finding.delete({ where: { id: finding.id } });
     await deleteVendor(vendor.id);
@@ -119,6 +129,10 @@ test("removing a responsibility attachment does not submit the update form", asy
 
     await page.getByRole("button", { name: "Expand" }).first().click();
     await expect(page.getByText("responsibility-evidence.pdf")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Status" })).toBeVisible();
+    await expect(page.getByLabel("Assigned to")).toBeVisible();
+    await expect(page.getByLabel("Attachment")).toBeVisible();
+    await expect(page.getByLabel("Notes")).toBeVisible();
 
     const fileRow = page.getByText("responsibility-evidence.pdf").locator("..");
     await fileRow.getByRole("button", { name: "Delete" }).click();

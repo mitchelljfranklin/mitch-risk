@@ -208,6 +208,7 @@ export function BulkSendForm({
         <div className="flex flex-wrap items-center gap-2">
           <Input
             placeholder={translations("filterPlaceholder")}
+            aria-label={translations("filterPlaceholder")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="w-64"

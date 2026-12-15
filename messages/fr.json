@@ -1239,7 +1239,8 @@
         "logoContent": "Le contenu du fichier de logo ne correspond pas à son extension.",
         "invalidInput": "Entrée invalide."
       },
-      "wide": "Large"
+      "wide": "Large",
+      "colorPicker": "Sélecteur de couleur"
     },
     "error": {
       "title": "Quelque chose s'est mal passé",

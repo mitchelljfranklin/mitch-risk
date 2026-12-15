@@ -1239,7 +1239,8 @@
         "logoContent": "Logo file content does not match its extension.",
         "invalidInput": "Invalid input."
       },
-      "wide": "Wide"
+      "wide": "Wide",
+      "colorPicker": "Color picker"
     },
     "error": {
       "title": "Something went wrong",

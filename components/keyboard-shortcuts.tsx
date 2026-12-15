@@ -269,6 +269,7 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
             ref={inputRef}
             type="text"
             placeholder={translations("searchPlaceholder")}
+            aria-label={translations("searchPlaceholder")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="border-none shadow-none focus-visible:ring-0"

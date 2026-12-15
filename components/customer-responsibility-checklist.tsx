@@ -311,13 +311,21 @@ function ActionRow({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <Label className="text-xs">{translations("status")}</Label>
+                <Label
+                  htmlFor={`responsibility-status-${action.id}`}
+                  className="text-xs"
+                >
+                  {translations("status")}
+                </Label>
                 <Select
                   key={action.status}
                   name="status"
                   defaultValue={action.status}
                 >
-                  <SelectTrigger className="h-7 text-xs">
+                  <SelectTrigger
+                    id={`responsibility-status-${action.id}`}
+                    className="h-7 text-xs"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -332,10 +340,14 @@ function ActionRow({
                 </Select>
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-xs">
+                <Label
+                  htmlFor={`responsibility-assigned-${action.id}`}
+                  className="text-xs"
+                >
                   {translations("assignedToLabel")}
                 </Label>
                 <Input
+                  id={`responsibility-assigned-${action.id}`}
                   name="assignedToId"
                   placeholder={translations("assignedToPlaceholder")}
                   defaultValue={action.assignedToName ?? ""}
@@ -345,11 +357,15 @@ function ActionRow({
             </div>
 
             <div className="flex flex-col gap-1">
-              <Label className="flex items-center gap-1 text-xs">
+              <Label
+                htmlFor={`responsibility-attachment-${action.id}`}
+                className="flex items-center gap-1 text-xs"
+              >
                 <Paperclip className="size-3" />
                 {translations("attachment")}
               </Label>
               <input
+                id={`responsibility-attachment-${action.id}`}
                 name="attachmentFile"
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
@@ -358,8 +374,14 @@ function ActionRow({
             </div>
 
             <div className="flex flex-col gap-1">
-              <Label className="text-xs">{translations("notes")}</Label>
+              <Label
+                htmlFor={`responsibility-notes-${action.id}`}
+                className="text-xs"
+              >
+                {translations("notes")}
+              </Label>
               <Textarea
+                id={`responsibility-notes-${action.id}`}
                 name="notes"
                 defaultValue={action.notes ?? ""}
                 rows={2}

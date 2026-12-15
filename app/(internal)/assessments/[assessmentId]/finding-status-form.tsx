@@ -29,6 +29,7 @@ export function FindingStatusForm({
   currentNote,
 }: FindingStatusFormProps) {
   const translations = useTranslations("Assessments.detail.findingStatus");
+  const filterTranslations = useTranslations("Assessments.list.filters");
   const commonTranslations = useTranslations("Common");
 
   return (
@@ -39,7 +40,10 @@ export function FindingStatusForm({
       <input type="hidden" name="findingId" value={findingId} />
       <input type="hidden" name="assessmentId" value={assessmentId} />
       <Select key={currentStatus} name="status" defaultValue={currentStatus}>
-        <SelectTrigger className="h-8 w-40 text-xs">
+        <SelectTrigger
+          className="h-8 w-40 text-xs"
+          aria-label={filterTranslations("status")}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -56,6 +60,7 @@ export function FindingStatusForm({
         name="resolutionNote"
         defaultValue={currentNote}
         placeholder={translations("resolutionNotePlaceholder")}
+        aria-label={translations("resolutionNotePlaceholder")}
         className="h-8 flex-1 text-xs"
       />
       <SubmitButton

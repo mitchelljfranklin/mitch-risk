@@ -1239,7 +1239,8 @@
         "logoContent": "ロゴ ファイルの内容が拡張子と一致しません。",
         "invalidInput": "無効な入力です。"
       },
-      "wide": "ワイド"
+      "wide": "ワイド",
+      "colorPicker": "カラーピッカー"
     },
     "error": {
       "title": "何か問題が発生しました",

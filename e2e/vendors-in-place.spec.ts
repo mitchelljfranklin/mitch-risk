@@ -46,6 +46,19 @@ test("an overlong vendor query resets the input and URL", async ({ page }) => {
   await expect(search).toHaveValue("");
 });
 
+test("bulk-send vendor search has an accessible name", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/vendors/bulk-send");
+
+  await page.getByRole("combobox", { name: "Template" }).click();
+  await page.getByRole("option").first().click();
+  await page.getByRole("button", { name: /Next/ }).click();
+
+  await expect(
+    page.getByRole("textbox", { name: "Filter vendors..." }),
+  ).toBeVisible();
+});
+
 test("the row view keeps the applied vendor filters", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/vendors");

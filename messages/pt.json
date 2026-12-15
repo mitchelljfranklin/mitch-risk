@@ -1239,7 +1239,8 @@
         "logoContent": "O conteúdo do arquivo de logotipo não corresponde à sua extensão.",
         "invalidInput": "Entrada inválida."
       },
-      "wide": "Largo"
+      "wide": "Largo",
+      "colorPicker": "Seletor de cor"
     },
     "error": {
       "title": "Algo deu errado",

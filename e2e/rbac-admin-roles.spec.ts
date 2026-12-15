@@ -67,6 +67,9 @@ test("command palette lists admin sections", async ({ page }) => {
   await page.keyboard.press("Control+k");
   const search = page.getByPlaceholder("Search pages...");
   await expect(search).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Search pages..." }),
+  ).toBeVisible();
   // "Webhooks" was never in the old hardcoded palette list, so this proves
   // the entries are generated from ADMIN_SECTION_GROUPS.
   await search.fill("Webhooks");

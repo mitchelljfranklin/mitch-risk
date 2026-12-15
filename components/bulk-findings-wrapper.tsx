@@ -37,6 +37,7 @@ export function BulkFindingsWrapper({
   canReview,
 }: BulkFindingsWrapperProps) {
   const translations = useTranslations("RiskRegister.bulk");
+  const filterTranslations = useTranslations("RiskRegister.filters");
   const commonTranslations = useTranslations("Common");
   const dateFormatter = useFormatter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -87,7 +88,10 @@ export function BulkFindingsWrapper({
             {translations("selected", { count: selectedCount })}
           </span>
           <Select value={targetStatus} onValueChange={setTargetStatus}>
-            <SelectTrigger className="w-40 text-xs">
+            <SelectTrigger
+              className="w-40 text-xs"
+              aria-label={filterTranslations("status")}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
