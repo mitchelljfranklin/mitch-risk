@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { parseFilterDate } from "@/lib/filter-values";
 import {
+  parseAssessmentApiFilters,
+  parseAssessmentFilterInput,
+  parseAssessmentListFilters,
   parseAuditLogFilters,
   parseEmailLogFilters,
   parseRegisterFilters,
+  parseVendorAssessmentsApiFilters,
+  parseVendorListFilters,
 } from "@/lib/schemas/list-filters";
 
 describe("parseFilterDate", () => {
@@ -80,6 +85,169 @@ describe("parseEmailLogFilters", () => {
     expect(invalid.fromDate).toBe("");
     expect(invalid.page).toBe(1);
     expect(invalid.pageSize).toBe(10);
+  });
+
+  it("sanitises overlong recipients consistently", () => {
+    const parsed = parseEmailLogFilters({
+      recipient: "x".repeat(201),
+    });
+    expect(parsed.recipient).toBe("");
+  });
+});
+
+describe("parseAssessmentFilterInput", () => {
+  it("sanitises malformed values and falls back safely for non-objects", () => {
+    const parsed = parseAssessmentFilterInput({
+      query: "x".repeat(201),
+      status: "BOGUS",
+      vendorId: "v".repeat(101),
+      from: "2026-02-31",
+      to: "2026-06-01",
+      scope: "sideways",
+      sort: "sideways",
+    });
+
+    expect(parsed).toEqual({
+      query: undefined,
+      status: undefined,
+      vendorId: undefined,
+      from: undefined,
+      to: "2026-06-01",
+      scope: "all",
+      sort: "created",
+    });
+
+    expect(parseAssessmentFilterInput(null)).toEqual({
+      query: undefined,
+      status: undefined,
+      vendorId: undefined,
+      from: undefined,
+      to: undefined,
+      scope: "all",
+      sort: "created",
+    });
+  });
+
+  it("keeps valid assessment filter values", () => {
+    expect(
+      parseAssessmentFilterInput({
+        query: "  Security  ",
+        status: "IN_PROGRESS",
+        vendorId: "  vendor-1  ",
+        from: "2026-01-01",
+        to: "2026-01-31",
+        scope: "overdue",
+        sort: "due-asc",
+      }),
+    ).toEqual({
+      query: "Security",
+      status: "IN_PROGRESS",
+      vendorId: "vendor-1",
+      from: "2026-01-01",
+      to: "2026-01-31",
+      scope: "overdue",
+      sort: "due-asc",
+    });
+  });
+});
+
+describe("parseAssessmentListFilters", () => {
+  it("clamps page and page size for internal list actions", () => {
+    const parsed = parseAssessmentListFilters({
+      page: "999999999",
+      pageSize: "37",
+    });
+    expect(parsed.page).toBe(10_000);
+    expect(parsed.pageSize).toBe(10);
+    expect(parseAssessmentListFilters(null).page).toBe(1);
+  });
+});
+
+describe("parseAssessmentApiFilters", () => {
+  it("sanitises status, dates, vendor id, and paging for the public API", () => {
+    const parsed = parseAssessmentApiFilters({
+      query: "  audit  ",
+      status: "BOGUS",
+      vendorId: "x".repeat(101),
+      fromDate: "not-a-date",
+      toDate: "2026-06-01",
+      overdue: "true",
+      page: "999999999",
+    });
+
+    expect(parsed).toEqual({
+      query: "audit",
+      status: undefined,
+      vendorId: undefined,
+      fromDate: undefined,
+      toDate: "2026-06-01",
+      overdue: true,
+      page: 10_000,
+    });
+    expect(parseAssessmentApiFilters(null)).toEqual({
+      query: undefined,
+      status: undefined,
+      vendorId: undefined,
+      fromDate: undefined,
+      toDate: undefined,
+      overdue: undefined,
+      page: 1,
+    });
+  });
+});
+
+describe("parseVendorAssessmentsApiFilters", () => {
+  it("sanitises vendor assessment status and page", () => {
+    expect(
+      parseVendorAssessmentsApiFilters({
+        status: "UNDER_REVIEW",
+        page: "2",
+      }),
+    ).toEqual({ status: "UNDER_REVIEW", page: 2 });
+    expect(
+      parseVendorAssessmentsApiFilters({ status: "BOGUS", page: "-3" }),
+    ).toEqual({ status: undefined, page: 1 });
+  });
+});
+
+describe("parseVendorListFilters", () => {
+  it("sanitises vendor list values and falls back safely", () => {
+    const parsed = parseVendorListFilters({
+      query: "  acme  ",
+      tier: "HIGH",
+      sort: "score-desc",
+      pageSize: "25",
+      page: "2",
+    });
+    expect(parsed).toEqual({
+      query: "acme",
+      tier: "HIGH",
+      sort: "score-desc",
+      pageSize: 25,
+      page: 2,
+    });
+
+    const invalid = parseVendorListFilters({
+      query: 123,
+      tier: "EXTREME",
+      sort: "__proto__",
+      pageSize: "37",
+      page: "nope",
+    });
+    expect(invalid).toEqual({
+      query: "",
+      tier: "",
+      sort: "name",
+      pageSize: 10,
+      page: 1,
+    });
+    expect(parseVendorListFilters(null)).toEqual({
+      query: "",
+      tier: "",
+      sort: "name",
+      pageSize: 10,
+      page: 1,
+    });
   });
 });
 

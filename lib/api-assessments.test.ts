@@ -88,6 +88,33 @@ describe("GET /v1/assessments", () => {
     expect(body.entries[0].title).toBe("Test Assessment");
   });
 
+  it("sanitises invalid list filters before querying", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_VIEW]));
+    mockedList.mockResolvedValueOnce({
+      assessments: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 10,
+    });
+    const response = await listAssessmentsHandler(
+      new Request(
+        "http://localhost/api/v1/assessments?status=BOGUS&fromDate=2026-02-31&toDate=2026-06-01&vendorId=" +
+          "v".repeat(101) +
+          "&overdue=true&page=3",
+      ),
+    );
+    expect(response.status).toBe(200);
+    expect(mockedList).toHaveBeenLastCalledWith({
+      query: undefined,
+      status: undefined,
+      vendorId: undefined,
+      fromDate: undefined,
+      toDate: "2026-06-01",
+      overdue: true,
+      page: 3,
+    });
+  });
+
   it("returns CSV when format=csv", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_VIEW]));
     mockedListExport.mockResolvedValueOnce([]);
@@ -152,5 +179,31 @@ describe("GET /v1/vendors/{vendorId}/assessments", () => {
       { params: Promise.resolve({ vendorId: "v1" }) },
     );
     expect(response.status).toBe(404);
+  });
+
+  it("sanitises the status and page filters", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
+    mockedGetVendor.mockResolvedValueOnce({
+      id: "v1",
+      name: "Vendor",
+    } as any);
+    mockedList.mockResolvedValueOnce({
+      assessments: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 10,
+    });
+    const response = await vendorAssessmentHandler(
+      new Request(
+        "http://localhost/api/v1/vendors/v1/assessments?status=BOGUS&page=-5",
+      ),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(200);
+    expect(mockedList).toHaveBeenLastCalledWith({
+      vendorId: "v1",
+      status: undefined,
+      page: 1,
+    });
   });
 });

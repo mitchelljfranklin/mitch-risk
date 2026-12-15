@@ -1032,7 +1032,15 @@
             "required": false,
             "description": "Filter by assessment status",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "SENT",
+                "IN_PROGRESS",
+                "SUBMITTED",
+                "UNDER_REVIEW",
+                "COMPLETED"
+              ]
             }
           }
         ],

@@ -1,13 +1,27 @@
 import { z } from "zod";
 
-import { normalisePage, resolveListPageSize } from "@/lib/pagination";
 import {
+  normalisePage,
+  resolveListPageSize,
+  type ListPageSize,
+} from "@/lib/pagination";
+import {
+  ASSESSMENT_SCOPES,
+  ASSESSMENT_SORTS,
+  ASSESSMENT_STATUSES,
   FINDING_SORTS,
   FINDING_STATUSES,
+  type AssessmentScope,
+  type AssessmentSort,
   type FindingSort,
 } from "@/lib/schemas/assessment";
 import { CUSTOMER_RESPONSIBILITY_STATUSES } from "@/lib/schemas/certification";
 import { RISK_WEIGHTS } from "@/lib/schemas/template";
+import {
+  VENDOR_SORTS,
+  VENDOR_TIERS,
+  type VendorSort,
+} from "@/lib/schemas/vendor";
 import { isValidIsoDateString } from "@/lib/utils";
 
 export const EMAIL_LOG_STATUSES = ["SENT", "FAILED"] as const;
@@ -101,6 +115,174 @@ function choice<T extends string>(allowed: readonly T[], fallback: T) {
       }
       return fallback;
     });
+}
+
+function booleanFlagValue() {
+  return z
+    .unknown()
+    .optional()
+    .transform((value) =>
+      value === "true" || value === true ? true : undefined,
+    );
+}
+
+const ASSESSMENT_FILTER_FIELDS = {
+  query: boundedText(200),
+  status: choice(["", ...ASSESSMENT_STATUSES] as const, ""),
+  vendorId: boundedText(100),
+  from: dateOnlyValue(),
+  to: dateOnlyValue(),
+  scope: choice(ASSESSMENT_SCOPES, "all"),
+  sort: choice(ASSESSMENT_SORTS, "created"),
+} as const;
+
+type AssessmentFilterShapeOutput = {
+  query: string;
+  status: string;
+  vendorId: string;
+  from: string;
+  to: string;
+  scope: AssessmentScope;
+  sort: AssessmentSort;
+};
+
+function toAssessmentFilterValues(
+  parsed: AssessmentFilterShapeOutput,
+): AssessmentFilterValues {
+  return {
+    query: parsed.query || undefined,
+    status: parsed.status || undefined,
+    vendorId: parsed.vendorId || undefined,
+    from: parsed.from || undefined,
+    to: parsed.to || undefined,
+    scope: parsed.scope,
+    sort: parsed.sort,
+  };
+}
+
+export type AssessmentFilterValues = {
+  query?: string;
+  status?: string;
+  vendorId?: string;
+  from?: string;
+  to?: string;
+  scope: AssessmentScope;
+  sort: AssessmentSort;
+};
+
+const assessmentFilterShape = z.object(ASSESSMENT_FILTER_FIELDS);
+
+export function parseAssessmentFilterInput(
+  input: unknown,
+): AssessmentFilterValues {
+  const parsed = assessmentFilterShape.parse(asRecord(input));
+  return toAssessmentFilterValues(parsed);
+}
+
+const assessmentListFilterShape = z.object({
+  ...ASSESSMENT_FILTER_FIELDS,
+  pageSize: allowListPageSizeValue(),
+  page: pageValue(),
+});
+
+export type AssessmentListFilterValues = AssessmentFilterValues & {
+  pageSize: ListPageSize;
+  page: number;
+};
+
+export function parseAssessmentListFilters(
+  input: unknown,
+): AssessmentListFilterValues {
+  const parsed = assessmentListFilterShape.parse(asRecord(input));
+  return {
+    ...toAssessmentFilterValues(parsed),
+    pageSize: parsed.pageSize,
+    page: parsed.page,
+  };
+}
+
+const assessmentApiFilterShape = z.object({
+  query: boundedText(200),
+  status: choice(["", ...ASSESSMENT_STATUSES] as const, ""),
+  vendorId: boundedText(100),
+  fromDate: dateOnlyValue(),
+  toDate: dateOnlyValue(),
+  overdue: booleanFlagValue(),
+  page: pageValue(),
+});
+
+export type AssessmentApiFilterValues = {
+  query?: string;
+  status?: string;
+  vendorId?: string;
+  fromDate?: string;
+  toDate?: string;
+  overdue?: boolean;
+  page: number;
+};
+
+export function parseAssessmentApiFilters(
+  input: unknown,
+): AssessmentApiFilterValues {
+  const parsed = assessmentApiFilterShape.parse(asRecord(input));
+  return {
+    query: parsed.query || undefined,
+    status: parsed.status || undefined,
+    vendorId: parsed.vendorId || undefined,
+    fromDate: parsed.fromDate || undefined,
+    toDate: parsed.toDate || undefined,
+    overdue: parsed.overdue,
+    page: parsed.page,
+  };
+}
+
+const vendorAssessmentsApiFilterShape = z.object({
+  status: choice(["", ...ASSESSMENT_STATUSES] as const, ""),
+  page: pageValue(),
+});
+
+export type VendorAssessmentsApiFilterValues = {
+  status?: string;
+  page: number;
+};
+
+export function parseVendorAssessmentsApiFilters(
+  input: unknown,
+): VendorAssessmentsApiFilterValues {
+  const parsed = vendorAssessmentsApiFilterShape.parse(asRecord(input));
+  return {
+    status: parsed.status || undefined,
+    page: parsed.page,
+  };
+}
+
+const VENDOR_SORT_VALUES = Object.keys(VENDOR_SORTS) as VendorSort[];
+
+const vendorListFilterShape = z.object({
+  query: boundedText(200),
+  tier: choice(["", ...VENDOR_TIERS] as const, ""),
+  sort: choice(VENDOR_SORT_VALUES, "name"),
+  pageSize: allowListPageSizeValue(),
+  page: pageValue(),
+});
+
+export type VendorListFilterValues = {
+  query: string;
+  tier: string;
+  sort: VendorSort;
+  pageSize: ListPageSize;
+  page: number;
+};
+
+export function parseVendorListFilters(input: unknown): VendorListFilterValues {
+  const parsed = vendorListFilterShape.parse(asRecord(input));
+  return {
+    query: parsed.query,
+    tier: parsed.tier,
+    sort: parsed.sort,
+    pageSize: parsed.pageSize,
+    page: parsed.page,
+  };
 }
 
 const auditLogFilterShape = z.object({

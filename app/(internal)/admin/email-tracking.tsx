@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useActionState } from "react";
+import { type FormEvent, useActionState, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -26,11 +26,8 @@ import {
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
 import { replaceFilterQuery } from "@/lib/nav";
-import {
-  LIST_PAGE_SIZES,
-  resolveListPageSize,
-  serialiseListPageSize,
-} from "@/lib/pagination";
+import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
+import { parseEmailLogFilters } from "@/lib/schemas/list-filters";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -60,15 +57,22 @@ export function EmailTrackingForm({
   const translations = useTranslations("Admin.emailTracking");
   const adminTranslations = useTranslations("Admin");
   const searchParams = useSearchParams();
+  const [inputResetKey, setInputResetKey] = useState(0);
+  const safeInitialFilters = parseEmailLogFilters({
+    status: searchParams.get("status"),
+    type: searchParams.get("type"),
+    recipient: searchParams.get("recipient"),
+    fromDate: searchParams.get("fromDate"),
+    toDate: searchParams.get("toDate"),
+    pageSize: searchParams.get("emailLogPageSize") ?? result.pageSize,
+  });
   const initialFilters = {
-    status: searchParams.get("status") ?? "",
-    type: searchParams.get("type") ?? "",
-    recipient: searchParams.get("recipient") ?? "",
-    fromDate: searchParams.get("fromDate") ?? "",
-    toDate: searchParams.get("toDate") ?? "",
-    pageSize: resolveListPageSize(
-      searchParams.get("emailLogPageSize") ?? result.pageSize,
-    ),
+    status: safeInitialFilters.status,
+    type: safeInitialFilters.type,
+    recipient: safeInitialFilters.recipient,
+    fromDate: safeInitialFilters.fromDate,
+    toDate: safeInitialFilters.toDate,
+    pageSize: safeInitialFilters.pageSize,
   };
   const {
     result: current,
@@ -121,15 +125,36 @@ export function EmailTrackingForm({
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const pageSizeValue = Number(data.get("emailLogPageSize"));
+    const rawFilters = {
+      status: String(data.get("status") ?? ""),
+      type: String(data.get("type") ?? ""),
+      recipient: String(data.get("recipient") ?? ""),
+      fromDate: String(data.get("fromDate") ?? ""),
+      toDate: String(data.get("toDate") ?? ""),
+      pageSize: Number(data.get("emailLogPageSize")),
+    };
+    const safeFilters = parseEmailLogFilters({
+      ...rawFilters,
+      page: 1,
+    });
+    const filtersChanged =
+      safeFilters.status !== rawFilters.status ||
+      safeFilters.type !== rawFilters.type ||
+      safeFilters.recipient !== rawFilters.recipient ||
+      safeFilters.fromDate !== rawFilters.fromDate ||
+      safeFilters.toDate !== rawFilters.toDate ||
+      safeFilters.pageSize !== rawFilters.pageSize;
+    if (filtersChanged) {
+      setInputResetKey((current) => current + 1);
+    }
     refresh(
       {
-        status: String(data.get("status") ?? ""),
-        type: String(data.get("type") ?? ""),
-        recipient: String(data.get("recipient") ?? ""),
-        fromDate: String(data.get("fromDate") ?? ""),
-        toDate: String(data.get("toDate") ?? ""),
-        pageSize: resolveListPageSize(pageSizeValue),
+        status: safeFilters.status,
+        type: safeFilters.type,
+        recipient: safeFilters.recipient,
+        fromDate: safeFilters.fromDate,
+        toDate: safeFilters.toDate,
+        pageSize: safeFilters.pageSize,
       },
       1,
     );
@@ -143,7 +168,10 @@ export function EmailTrackingForm({
         </p>
       </div>
 
-      <FilterBar key={formResetKey} onSubmit={handleFilterSubmit}>
+      <FilterBar
+        key={`${formResetKey}:${inputResetKey}`}
+        onSubmit={handleFilterSubmit}
+      >
         <input type="hidden" name="tab" value="email-tracking" />
         <FilterField label={translations("filters.status")} htmlFor="status">
           <AutoSubmitSelect

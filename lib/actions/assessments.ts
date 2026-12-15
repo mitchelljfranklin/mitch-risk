@@ -37,10 +37,7 @@ import {
   assessmentValidationErrorKey,
   updateAssessmentSchema,
 } from "@/lib/schemas/assessment";
-import {
-  buildAssessmentFilters,
-  type AssessmentFilterInput,
-} from "@/lib/assessment-filters";
+import { buildAssessmentFilters } from "@/lib/assessment-filters";
 import {
   buildAssessmentCsv,
   type AssessmentCsvRow,
@@ -83,7 +80,7 @@ export async function createAssessmentAction(
 }
 
 export async function exportAssessmentsCsvAction(
-  input: AssessmentFilterInput,
+  input: unknown,
 ): Promise<string> {
   const actor = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const canViewVendors = hasPermission(

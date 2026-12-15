@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, SlidersHorizontal } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -21,11 +21,8 @@ import { ViewToggle } from "@/components/view-toggle";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
-import {
-  LIST_PAGE_SIZES,
-  resolveListPageSize,
-  serialiseListPageSize,
-} from "@/lib/pagination";
+import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
+import { parseVendorListFilters } from "@/lib/schemas/list-filters";
 import {
   VENDOR_SORTS,
   VENDOR_TIERS,
@@ -63,6 +60,7 @@ export function VendorsList({
   const commonTranslations = useTranslations("Common");
   const paginationTranslations = useTranslations("Common.pagination");
   const dateFormatter = useFormatter();
+  const [inputResetKey, setInputResetKey] = useState(0);
   const {
     result,
     filters,
@@ -115,12 +113,30 @@ export function VendorsList({
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const rawFilters = {
+      query: String(data.get("query") ?? ""),
+      tier: String(data.get("tier") ?? ""),
+      sort: String(data.get("sort") ?? sort),
+      pageSize: Number(data.get("pageSize")),
+    };
+    const safeFilters = parseVendorListFilters({
+      ...rawFilters,
+      page: 1,
+    });
+    const filtersChanged =
+      safeFilters.query !== rawFilters.query ||
+      safeFilters.tier !== rawFilters.tier ||
+      safeFilters.sort !== rawFilters.sort ||
+      safeFilters.pageSize !== rawFilters.pageSize;
+    if (filtersChanged) {
+      setInputResetKey((current) => current + 1);
+    }
     refresh(
       {
-        query: String(data.get("query") ?? "").trim(),
-        tier: String(data.get("tier") ?? ""),
-        sort: String(data.get("sort") ?? sort) as VendorSort,
-        pageSize: resolveListPageSize(data.get("pageSize")?.toString()),
+        query: safeFilters.query,
+        tier: safeFilters.tier,
+        sort: safeFilters.sort,
+        pageSize: safeFilters.pageSize,
       },
       1,
     );
@@ -137,7 +153,7 @@ export function VendorsList({
   return (
     <div className="flex flex-col gap-6">
       <FilterBar
-        key={formResetKey}
+        key={`${formResetKey}:${inputResetKey}`}
         onSubmit={handleFilterSubmit}
         trailing={
           <>

@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -19,16 +19,13 @@ import {
   type AssessmentScope,
 } from "@/lib/assessment-filters";
 import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
-import {
-  LIST_PAGE_SIZES,
-  resolveListPageSize,
-  serialiseListPageSize,
-} from "@/lib/pagination";
+import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
 import {
   ASSESSMENT_SORTS,
   ASSESSMENT_STATUS_LABELS,
   type AssessmentSort,
 } from "@/lib/schemas/assessment";
+import { parseAssessmentListFilters } from "@/lib/schemas/list-filters";
 
 import { fetchAssessmentRowsAction } from "./actions";
 import { type AssessmentRow } from "./assessment-rows";
@@ -58,6 +55,7 @@ export function AssessmentsList({
   const commonTranslations = useTranslations("Common");
   const paginationTranslations = useTranslations("Common.pagination");
   const router = useRouter();
+  const [inputResetKey, setInputResetKey] = useState(0);
   const {
     result,
     filters,
@@ -142,15 +140,41 @@ export function AssessmentsList({
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const latest = getLatestFilters();
+    const rawFilters = {
+      query: String(data.get("query") ?? ""),
+      status: String(data.get("status") ?? ""),
+      from: String(data.get("from") ?? ""),
+      to: String(data.get("to") ?? ""),
+      sort: String(data.get("sort") ?? sort),
+      pageSize: Number(data.get("pageSize")),
+    };
+    const safeFilters = parseAssessmentListFilters({
+      ...rawFilters,
+      vendorId: latest.vendorId,
+      scope: latest.scope,
+      page: 1,
+    });
+    const filtersChanged =
+      (safeFilters.query ?? "") !== rawFilters.query ||
+      (safeFilters.status ?? "") !== rawFilters.status ||
+      (safeFilters.from ?? "") !== rawFilters.from ||
+      (safeFilters.to ?? "") !== rawFilters.to ||
+      safeFilters.sort !== rawFilters.sort ||
+      safeFilters.pageSize !== rawFilters.pageSize;
+    if (filtersChanged) {
+      setInputResetKey((current) => current + 1);
+    }
     refresh(
       {
-        ...getLatestFilters(),
-        query: String(data.get("query") ?? "").trim(),
-        status: String(data.get("status") ?? ""),
-        from: String(data.get("from") ?? ""),
-        to: String(data.get("to") ?? ""),
-        sort: String(data.get("sort") ?? sort) as AssessmentSort,
-        pageSize: resolveListPageSize(data.get("pageSize")?.toString()),
+        query: safeFilters.query,
+        status: safeFilters.status,
+        vendorId: safeFilters.vendorId,
+        from: safeFilters.from,
+        to: safeFilters.to,
+        scope: safeFilters.scope,
+        sort: safeFilters.sort,
+        pageSize: safeFilters.pageSize,
       },
       1,
     );
@@ -189,7 +213,7 @@ export function AssessmentsList({
   return (
     <div className="flex flex-col gap-6">
       <FilterBar
-        key={formResetKey}
+        key={`${formResetKey}:${inputResetKey}`}
         onSubmit={handleFilterSubmit}
         trailing={
           <>

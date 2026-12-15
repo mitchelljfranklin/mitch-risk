@@ -3,6 +3,7 @@ import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getVendor } from "@/lib/db/vendors";
 import { listAssessments } from "@/lib/db/assessments";
+import { parseVendorAssessmentsApiFilters } from "@/lib/schemas/list-filters";
 
 export async function GET(
   request: Request,
@@ -19,11 +20,15 @@ export async function GET(
     if (!vendor) return apiError("Not found", 404);
 
     const { searchParams } = new URL(request.url);
+    const safeFilters = parseVendorAssessmentsApiFilters({
+      status: searchParams.get("status"),
+      page: searchParams.get("page"),
+    });
 
     const { assessments, totalCount, page, pageSize } = await listAssessments({
       vendorId,
-      status: searchParams.get("status") ?? undefined,
-      page: parseInt(searchParams.get("page") ?? "1", 10) || 1,
+      status: safeFilters.status,
+      page: safeFilters.page,
     });
 
     return Response.json({

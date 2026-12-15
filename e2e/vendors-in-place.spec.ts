@@ -34,6 +34,18 @@ test("vendor list filters, sorting and clearing update without a document reload
   await expectDocumentAlive(page);
 });
 
+test("an overlong vendor query resets the input and URL", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/vendors");
+
+  const search = page.getByLabel("Search");
+  await search.fill("x".repeat(201));
+  await page.getByRole("button", { name: "Filter" }).click();
+
+  await expect(page).toHaveURL(/\/vendors$/);
+  await expect(search).toHaveValue("");
+});
+
 test("the row view keeps the applied vendor filters", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/vendors");

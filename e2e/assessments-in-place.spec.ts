@@ -38,6 +38,20 @@ test("assessment list filters, sorting and scope update without a document reloa
   await expectDocumentAlive(page);
 });
 
+test("an overlong assessment query resets the input and URL", async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.goto("/assessments");
+
+  const search = page.getByLabel("Search");
+  await search.fill("x".repeat(201));
+  await page.getByRole("button", { name: "Filter" }).click();
+
+  await expect(page).toHaveURL(/\/assessments$/);
+  await expect(search).toHaveValue("");
+});
+
 test("same-route navigation resets the assessment filters", async ({
   page,
 }) => {

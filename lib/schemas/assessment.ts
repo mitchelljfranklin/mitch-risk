@@ -67,6 +67,15 @@ export const updateAssessmentSchema = z.object({
   dueDate: assessmentDueDateSchema,
 });
 
+export const ASSESSMENT_STATUSES = [
+  "DRAFT",
+  "SENT",
+  "IN_PROGRESS",
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "COMPLETED",
+] as const;
+
 export const ASSESSMENT_STATUS_LABELS: Record<string, string> = {
   DRAFT: "Draft",
   SENT: "Awaiting vendor",
@@ -75,6 +84,10 @@ export const ASSESSMENT_STATUS_LABELS: Record<string, string> = {
   UNDER_REVIEW: "Under review",
   COMPLETED: "Completed",
 };
+
+export const ASSESSMENT_SCOPES = ["all", "mine", "overdue"] as const;
+
+export type AssessmentScope = (typeof ASSESSMENT_SCOPES)[number];
 
 export const ASSESSMENT_SORTS = [
   "created",

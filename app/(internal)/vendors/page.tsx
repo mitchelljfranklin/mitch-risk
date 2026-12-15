@@ -11,12 +11,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listVendors } from "@/lib/db/vendors";
 import { getOpenFindingsSummaryByVendor } from "@/lib/db/findings";
-import { resolveListPageSize } from "@/lib/pagination";
-import {
-  VENDOR_SORTS,
-  VENDOR_TIERS,
-  type VendorSort,
-} from "@/lib/schemas/vendor";
+import { parseVendorListFilters } from "@/lib/schemas/list-filters";
 import { parseListView, VENDOR_VIEW_COOKIE } from "@/lib/view-preference";
 
 import { VendorsList } from "./vendors-list";
@@ -50,21 +45,13 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
   );
 
   const searchParameters = await searchParams;
-  const requestedSort = searchParameters.sort;
-  const sort: VendorSort =
-    requestedSort && Object.hasOwn(VENDOR_SORTS, requestedSort)
-      ? (requestedSort as VendorSort)
-      : "name";
-  const requestedTier = searchParameters.tier ?? "";
-  const tier = (VENDOR_TIERS as readonly string[]).includes(requestedTier)
-    ? requestedTier
-    : "";
-  const requestedPage = searchParameters.page
-    ? Number.parseInt(searchParameters.page, 10)
-    : 1;
-  const page =
-    Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const listPageSize = resolveListPageSize(searchParameters.pageSize);
+  const safeFilters = parseVendorListFilters({
+    query: searchParameters.query,
+    tier: searchParameters.tier,
+    sort: searchParameters.sort,
+    pageSize: searchParameters.pageSize,
+    page: searchParameters.page,
+  });
 
   const {
     vendors,
@@ -72,11 +59,11 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     page: resolvedPage,
     pageSize,
   } = await listVendors({
-    query: searchParameters.query,
-    tier: tier || undefined,
-    sort,
-    page,
-    pageSize: listPageSize,
+    query: safeFilters.query || undefined,
+    tier: safeFilters.tier || undefined,
+    sort: safeFilters.sort,
+    page: safeFilters.page,
+    pageSize: safeFilters.pageSize,
   });
   const findingsByVendor = canViewFindings
     ? await getOpenFindingsSummaryByVendor(vendors.map((vendor) => vendor.id))
@@ -139,10 +126,10 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
           pageSize,
         }}
         initialFilters={{
-          query: searchParameters.query ?? "",
-          tier,
-          sort,
-          pageSize: listPageSize,
+          query: safeFilters.query,
+          tier: safeFilters.tier,
+          sort: safeFilters.sort,
+          pageSize: safeFilters.pageSize,
         }}
         view={view}
       />

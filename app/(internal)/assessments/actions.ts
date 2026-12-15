@@ -1,32 +1,30 @@
 "use server";
 
 import { requirePermission } from "@/lib/auth";
-import {
-  buildAssessmentFilters,
-  type AssessmentListFilters,
-} from "@/lib/assessment-filters";
+import { buildAssessmentFilters } from "@/lib/assessment-filters";
 import {
   getAssessmentProgressByIds,
   listAssessments,
 } from "@/lib/db/assessments";
-import { resolveListPageSize } from "@/lib/pagination";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { parseAssessmentListFilters } from "@/lib/schemas/list-filters";
 
 import { toAssessmentRows } from "./assessment-rows";
 
-export async function fetchAssessmentRowsAction(
-  input: AssessmentListFilters & { page?: number },
-) {
+export async function fetchAssessmentRowsAction(input: unknown) {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const canViewVendors = hasPermission(
     user.permissions,
     PERMISSIONS.VENDORS_VIEW,
   );
-  const filters = buildAssessmentFilters(input, user.id, { canViewVendors });
+  const safeInput = parseAssessmentListFilters(input);
+  const filters = buildAssessmentFilters(safeInput, user.id, {
+    canViewVendors,
+  });
   const { assessments, totalCount, page, pageSize } = await listAssessments({
     ...filters,
-    page: input.page,
-    pageSize: resolveListPageSize(input.pageSize),
+    page: safeInput.page,
+    pageSize: safeInput.pageSize,
   });
   const progressByAssessment = await getAssessmentProgressByIds(
     assessments.map((assessment) => assessment.id),

@@ -137,6 +137,20 @@ test("clearing admin log filters resets the controls", async ({ page }) => {
   await expect(page.locator("#recipient")).toHaveValue("");
 });
 
+test("an overlong recipient filter is sanitised on the client and server", async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/email-tracking");
+
+  const recipient = page.getByLabel("Recipient", { exact: true });
+  await recipient.fill("x".repeat(201));
+  await page.getByRole("button", { name: "Filter" }).click();
+
+  await expect(page).toHaveURL(/\/admin\/email-tracking$/);
+  await expect(recipient).toHaveValue("");
+});
+
 test("deep-linked page size survives an in-place filter", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/admin/audit?auditPageSize=25");

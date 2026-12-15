@@ -5,6 +5,7 @@ import {
   listAssessments,
   listAssessmentsForExport,
 } from "@/lib/db/assessments";
+import { parseAssessmentApiFilters } from "@/lib/schemas/list-filters";
 import { CSV_BOM, csvEscape } from "@/lib/utils";
 
 export async function GET(request: Request) {
@@ -16,14 +17,15 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
 
-    const filters = {
-      query: searchParams.get("query") ?? undefined,
-      status: searchParams.get("status") ?? undefined,
-      vendorId: searchParams.get("vendorId") ?? undefined,
-      fromDate: searchParams.get("fromDate") ?? undefined,
-      toDate: searchParams.get("toDate") ?? undefined,
-      overdue: searchParams.get("overdue") === "true" ? true : undefined,
-    };
+    const { page: requestedPage, ...filters } = parseAssessmentApiFilters({
+      query: searchParams.get("query"),
+      status: searchParams.get("status"),
+      vendorId: searchParams.get("vendorId"),
+      fromDate: searchParams.get("fromDate"),
+      toDate: searchParams.get("toDate"),
+      overdue: searchParams.get("overdue"),
+      page: searchParams.get("page"),
+    });
     const format = searchParams.get("format") ?? "json";
     const isCsv = format === "csv";
 
@@ -39,7 +41,7 @@ export async function GET(request: Request) {
     } else {
       const result = await listAssessments({
         ...filters,
-        page: parseInt(searchParams.get("page") ?? "1", 10) || 1,
+        page: requestedPage,
       });
       assessments = result.assessments;
       page = result.page;

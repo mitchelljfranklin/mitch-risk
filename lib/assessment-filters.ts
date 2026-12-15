@@ -1,15 +1,16 @@
 import { type AssessmentFilters } from "@/lib/db/assessments";
 import { type ListPageSize } from "@/lib/pagination";
 import {
+  ASSESSMENT_SCOPES,
   ASSESSMENT_SORTS,
   ASSESSMENT_STATUS_LABELS,
+  type AssessmentScope,
   type AssessmentSort,
 } from "@/lib/schemas/assessment";
+import { parseAssessmentFilterInput } from "@/lib/schemas/list-filters";
 import { isValidIsoDateString } from "@/lib/utils";
 
-export const ASSESSMENT_SCOPES = ["all", "mine", "overdue"] as const;
-
-export type AssessmentScope = (typeof ASSESSMENT_SCOPES)[number];
+export { ASSESSMENT_SCOPES, type AssessmentScope };
 
 export type AssessmentFilterInput = {
   query?: string;
@@ -71,20 +72,21 @@ function resolveDate(value: string | undefined): string | undefined {
 }
 
 export function buildAssessmentFilters(
-  input: AssessmentFilterInput,
+  input: unknown,
   userId: string,
   options: { canViewVendors?: boolean } = {},
 ): AssessmentFilters {
-  const scope = resolveAssessmentScope(input.scope);
+  const safeInput = parseAssessmentFilterInput(input);
+  const scope = resolveAssessmentScope(safeInput.scope);
   const canViewVendors = options.canViewVendors ?? true;
   return {
-    query: input.query || undefined,
-    status: resolveAssessmentStatus(input.status),
-    vendorId: canViewVendors ? input.vendorId || undefined : undefined,
-    fromDate: resolveDate(input.from),
-    toDate: resolveDate(input.to),
+    query: safeInput.query,
+    status: resolveAssessmentStatus(safeInput.status),
+    vendorId: canViewVendors ? safeInput.vendorId : undefined,
+    fromDate: resolveDate(safeInput.from),
+    toDate: resolveDate(safeInput.to),
     overdue: scope === "overdue",
     reviewerId: scope === "mine" ? userId : undefined,
-    sort: resolveAssessmentSort(input.sort),
+    sort: resolveAssessmentSort(safeInput.sort),
   };
 }

@@ -25,7 +25,6 @@ import {
 } from "@/lib/audit-changes";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField, isValidIsoDateString } from "@/lib/utils";
-import { resolveListPageSize } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
@@ -37,13 +36,11 @@ import {
 import { parseCsvWithHeaders } from "@/lib/csv-parser";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
 import { buildVendorCsv } from "@/lib/vendor-csv";
+import { parseVendorListFilters } from "@/lib/schemas/list-filters";
 import {
-  VENDOR_SORTS,
-  VENDOR_TIERS,
   vendorSchema,
   vendorCsvRowSchema,
   type VendorInput,
-  type VendorSort,
 } from "@/lib/schemas/vendor";
 
 export type VendorFormState =
@@ -208,28 +205,17 @@ export async function exportAllVendorsCsvAction(): Promise<string> {
   return buildVendorCsv(vendors);
 }
 
-export async function exportVendorsPageCsvAction(input: {
-  query?: string;
-  tier?: string;
-  sort?: string;
-  pageSize?: string | number;
-  page?: number;
-}): Promise<string> {
+export async function exportVendorsPageCsvAction(
+  input: unknown,
+): Promise<string> {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
-  const sort: VendorSort =
-    input.sort && Object.hasOwn(VENDOR_SORTS, input.sort)
-      ? (input.sort as VendorSort)
-      : "name";
-  const tier =
-    input.tier && (VENDOR_TIERS as readonly string[]).includes(input.tier)
-      ? input.tier
-      : undefined;
+  const safeInput = parseVendorListFilters(input);
   const { vendors } = await listVendors({
-    query: input.query,
-    tier,
-    sort,
-    pageSize: resolveListPageSize(input.pageSize),
-    page: input.page,
+    query: safeInput.query || undefined,
+    tier: safeInput.tier || undefined,
+    sort: safeInput.sort,
+    pageSize: safeInput.pageSize,
+    page: safeInput.page,
   });
   return buildVendorCsv(vendors);
 }
