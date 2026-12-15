@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useFormatter } from "next-intl";
+import { Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 
 import { SparklineSvg } from "@/components/sparkline";
 import { cn } from "@/lib/utils";
@@ -9,12 +10,23 @@ import { cn } from "@/lib/utils";
 type StatTone =
   "neutral" | "accent" | "success" | "warning" | "danger" | "info";
 type StatTrend = "up" | "down" | "stable";
+type TrendPolarity = "positive-up" | "positive-down" | "neutral";
 
-const TREND_CONFIG: Record<StatTrend, { icon: string; color: string }> = {
-  up: { icon: "↑", color: "text-[var(--rag-green-text)]" },
-  down: { icon: "↓", color: "text-[var(--rag-red-text)]" },
-  stable: { icon: "→", color: "text-muted-foreground" },
+const TREND_ICONS: Record<StatTrend, LucideIcon> = {
+  up: TrendingUp,
+  down: TrendingDown,
+  stable: Minus,
 };
+
+function trendColorClass(trend: StatTrend, polarity: TrendPolarity): string {
+  if (trend === "stable" || polarity === "neutral") {
+    return "text-muted-foreground";
+  }
+  const isPositive =
+    (trend === "up" && polarity === "positive-up") ||
+    (trend === "down" && polarity === "positive-down");
+  return isPositive ? "text-success-text" : "text-destructive-text";
+}
 
 const TONE_CLASSES: Record<StatTone, string> = {
   neutral: "bg-muted text-muted-foreground",
@@ -33,8 +45,16 @@ function useCountUp(end: number, durationMs = 800) {
       return;
     }
 
-    const start = performance.now();
     let frame: number;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      frame = requestAnimationFrame(() => setValue(end));
+      return () => cancelAnimationFrame(frame);
+    }
+
+    const start = performance.now();
 
     function tick(now: number) {
       const elapsed = now - start;
@@ -59,6 +79,7 @@ type StatCardProps = {
   suffix?: string;
   format?: "number" | "percent";
   trend?: StatTrend;
+  trendPolarity?: TrendPolarity;
   sparklineData?: number[];
   icon?: ReactNode;
   tone?: StatTone;
@@ -71,6 +92,7 @@ export function StatCard({
   suffix,
   format = "number",
   trend,
+  trendPolarity = "positive-up",
   sparklineData,
   icon,
   tone = "neutral",
@@ -78,7 +100,8 @@ export function StatCard({
 }: StatCardProps) {
   const formatter = useFormatter();
   const animated = useCountUp(value);
-  const trendConfig = trend ? TREND_CONFIG[trend] : null;
+  const TrendIcon = trend ? TREND_ICONS[trend] : null;
+  const trendTone = trend ? trendColorClass(trend, trendPolarity) : "";
 
   const formattedValue =
     format === "percent"
@@ -104,10 +127,11 @@ export function StatCard({
       <div className="min-w-0 flex-1">
         <p className="font-subtext text-2xl leading-tight font-bold tabular-nums">
           {display}
-          {trendConfig ? (
-            <span className={cn("ms-1 text-sm", trendConfig.color)}>
-              {trendConfig.icon}
-            </span>
+          {TrendIcon ? (
+            <TrendIcon
+              aria-hidden="true"
+              className={cn("ms-1 inline size-4 align-middle", trendTone)}
+            />
           ) : null}
         </p>
         <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
@@ -129,6 +153,7 @@ type ScoreStatCardProps = {
   label: string;
   score: number | null;
   trend?: StatTrend;
+  trendPolarity?: TrendPolarity;
   sparklineData?: number[];
   icon?: ReactNode;
   tone?: StatTone;
@@ -138,6 +163,7 @@ export function ScoreStatCard({
   label,
   score,
   trend,
+  trendPolarity = "positive-up",
   sparklineData,
   icon,
   tone = "neutral",
@@ -145,6 +171,8 @@ export function ScoreStatCard({
   const formatter = useFormatter();
   const numericScore = score !== null ? Math.round(score * 100) : 0;
   const animated = useCountUp(numericScore);
+  const TrendIcon = trend ? TREND_ICONS[trend] : null;
+  const trendTone = trend ? trendColorClass(trend, trendPolarity) : "";
 
   const colorClass =
     score !== null
@@ -154,7 +182,6 @@ export function ScoreStatCard({
           ? "text-[var(--rag-amber-text)]"
           : "text-[var(--rag-red-text)]"
       : "text-muted-foreground";
-  const trendConfig = trend ? TREND_CONFIG[trend] : null;
 
   return (
     <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
@@ -181,10 +208,11 @@ export function ScoreStatCard({
                 maximumFractionDigits: 0,
               })
             : "—"}
-          {trendConfig ? (
-            <span className={cn("ms-1 text-sm", trendConfig.color)}>
-              {trendConfig.icon}
-            </span>
+          {TrendIcon ? (
+            <TrendIcon
+              aria-hidden="true"
+              className={cn("ms-1 inline size-4 align-middle", trendTone)}
+            />
           ) : null}
         </p>
         <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">

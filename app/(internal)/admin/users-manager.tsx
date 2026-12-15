@@ -625,7 +625,7 @@ export function UsersManager({
           {users.length === 0 ? translations("empty") : translations("noMatch")}
         </p>
       ) : (
-        <TableFrame>
+        <TableFrame embedded>
           <Table>
             <TableHeader>
               <TableRow>

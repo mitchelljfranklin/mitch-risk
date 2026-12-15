@@ -33,6 +33,29 @@ test("admin log filters update without a document reload", async ({ page }) => {
   await expectDocumentAlive(page);
 });
 
+test("admin log tables hide lower-priority columns on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAsAdmin(page);
+
+  await page.goto("/admin/audit");
+  await expect(
+    page.getByRole("columnheader", { name: "Action" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Details" }),
+  ).toBeHidden();
+
+  await page.goto("/admin/email-tracking");
+  await expect(
+    page.getByRole("columnheader", { name: "Status" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Sent by" }),
+  ).toBeHidden();
+});
+
 test("a router refresh keeps the applied audit filter", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/admin/audit");

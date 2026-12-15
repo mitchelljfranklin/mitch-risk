@@ -125,6 +125,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `SettingsSection` | `components/settings-section.tsx` | Admin sections with the tinted head band and icon |
 | `FilterBar` / `FilterField` | `components/filter-bar.tsx`, `filter-field.tsx` | List filters, Apply/Clear, scope controls |
 | `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
+| `TableFrame` | `components/data-table-shell.tsx` | Bordered scrollable table frame; use `embedded` inside `SettingsSection` |
 | `StatCard` / `ScoreStatCard` | `components/stat-card.tsx` | Summary value, label, note, optional trend |
 | `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states |
 | `Pagination` | `components/pagination.tsx` | Page navigation; use `showRange` for “Showing X–Y of Z” |
@@ -173,6 +174,7 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
 ## 4. Tables and list interactions
 
 - Use `DataTableShell` and the shadcn `Table` primitives.
+- Use `TableFrame` for a standalone table; pass `embedded` to `TableFrame` and `FilterBar` when they sit inside a `SettingsSection` so admin sections do not nest cards.
 - Table headers are uppercase and use `tracking-label`.
 - Sortable headers use `DataTableColumnHeader`; keep the URL `sort` parameter and the sort select
   in sync. Do not remove existing sorting when restyling a table.

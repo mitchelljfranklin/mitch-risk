@@ -496,7 +496,7 @@ export function RolesManager({
           {translations("noMatch")}
         </p>
       ) : (
-        <TableFrame>
+        <TableFrame embedded>
           <Table className="xl:table-fixed">
             <TableHeader>
               <TableRow>

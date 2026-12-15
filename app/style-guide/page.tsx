@@ -25,6 +25,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
 import { SettingsSection } from "@/components/settings-section";
+import { TableFrame } from "@/components/data-table-shell";
 import { StatCard } from "@/components/stat-card";
 import { StyleGuideInteractions } from "@/components/style-guide-interactions";
 import { StyleGuideTable } from "@/components/style-guide-table";
@@ -705,6 +706,30 @@ export default function StyleGuidePage() {
             </Select>
           </FilterField>
         </FilterBar>
+
+        <div className="flex flex-col gap-2">
+          <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
+            TableFrame
+          </p>
+          <TableFrame>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow>
+                  <TableCell>Example row</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">Active</Badge>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </TableFrame>
+        </div>
       </section>
 
       <section id="accessibility" className="flex scroll-mt-6 flex-col gap-4">

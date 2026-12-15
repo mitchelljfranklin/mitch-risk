@@ -170,6 +170,7 @@ export function EmailTrackingForm({
 
       <FilterBar
         key={`${formResetKey}:${inputResetKey}`}
+        embedded
         onSubmit={handleFilterSubmit}
       >
         <input type="hidden" name="tab" value="email-tracking" />
@@ -275,18 +276,30 @@ export function EmailTrackingForm({
         <EmptyState compact icon="email" title={translations("noLogs")} />
       ) : (
         <>
-          <TableFrame busy={isLoading}>
+          <TableFrame busy={isLoading} embedded>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{translations("table.date")}</TableHead>
-                  <TableHead>{translations("table.recipient")}</TableHead>
-                  <TableHead>{translations("table.subject")}</TableHead>
-                  <TableHead>{translations("table.type")}</TableHead>
+                  <TableHead className="hidden md:table-cell">
+                    {translations("table.recipient")}
+                  </TableHead>
+                  <TableHead className="hidden lg:table-cell">
+                    {translations("table.subject")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("table.type")}
+                  </TableHead>
                   <TableHead>{translations("table.status")}</TableHead>
-                  <TableHead>{translations("table.detail")}</TableHead>
-                  <TableHead>{translations("table.assessment")}</TableHead>
-                  <TableHead>{translations("table.sentBy")}</TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("table.detail")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("table.assessment")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("table.sentBy")}
+                  </TableHead>
                   <TableHead />
                 </TableRow>
               </TableHeader>
@@ -336,14 +349,16 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
           minute: "2-digit",
         })}
       </TableCell>
-      <TableCell className="font-mono text-xs">{log.sentTo}</TableCell>
+      <TableCell className="hidden font-mono text-xs md:table-cell">
+        {log.sentTo}
+      </TableCell>
       <TableCell
-        className="text-muted-foreground max-w-48 truncate text-xs"
+        className="text-muted-foreground hidden max-w-48 truncate text-xs lg:table-cell"
         title={log.subject}
       >
         {log.subject}
       </TableCell>
-      <TableCell className="p-3">
+      <TableCell className="hidden p-3 xl:table-cell">
         <Badge
           variant={TYPE_VARIANT[log.type] ?? "outline"}
           className="text-xs"
@@ -369,7 +384,7 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
             : log.status}
         </Badge>
       </TableCell>
-      <TableCell className="text-muted-foreground max-w-36 truncate text-xs">
+      <TableCell className="text-muted-foreground hidden max-w-36 truncate text-xs xl:table-cell">
         {log.status === "FAILED" && log.errorMessage ? (
           <span title={log.errorMessage}>{log.errorMessage}</span>
         ) : log.status === "SENT" ? (
@@ -378,7 +393,7 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
           "—"
         )}
       </TableCell>
-      <TableCell className="text-xs">
+      <TableCell className="hidden text-xs xl:table-cell">
         {log.assessmentId && log.assessmentTitle ? (
           <a
             href={`/assessments/${log.assessmentId}`}
@@ -390,7 +405,7 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell className="text-muted-foreground text-xs">
+      <TableCell className="text-muted-foreground hidden text-xs xl:table-cell">
         {log.sentBy?.name ?? translations("system")}
       </TableCell>
       <TableCell>

@@ -5,18 +5,23 @@ import { cn } from "@/lib/utils";
 type FilterBarProps = {
   children: ReactNode;
   trailing?: ReactNode;
+  embedded?: boolean;
 } & ComponentProps<"form">;
 
 export function FilterBar({
   children,
   trailing,
+  embedded = false,
   className,
   ...props
 }: FilterBarProps) {
   return (
     <form
       className={cn(
-        "border-border/60 bg-card flex flex-wrap items-end gap-3 rounded-xl border p-4 shadow-sm",
+        "flex flex-wrap items-end gap-3",
+        embedded
+          ? "p-0"
+          : "border-border/60 bg-card rounded-xl border p-4 shadow-sm",
         className,
       )}
       {...props}

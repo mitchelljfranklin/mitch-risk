@@ -173,7 +173,7 @@ export default async function TemplateBuilderPage({
                   })}
                   formId={`delete-template-${template.id}`}
                 >
-                  <Button type="button" variant="outline">
+                  <Button type="button" variant="destructive">
                     <Trash2 aria-hidden="true" className="size-4" />
                     {translations("actions.delete")}
                   </Button>

@@ -200,6 +200,7 @@ export default async function DashboardPage() {
               label={translations("stats.vendors")}
               value={dashboardData.vendorCount}
               trend={vendorTrend}
+              trendPolarity="neutral"
               icon={<Building2 className="size-4" />}
             />
             <ScoreStatCard
@@ -213,6 +214,7 @@ export default async function DashboardPage() {
               label={translations("stats.openFindings")}
               value={dashboardData.openFindings}
               trend={findingTrend}
+              trendPolarity="positive-down"
               icon={<AlertTriangle className="size-4" />}
               tone="danger"
             />

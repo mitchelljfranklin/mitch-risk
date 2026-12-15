@@ -357,7 +357,7 @@ export default async function VendorDetailPage({
                   })}
                   formId={`delete-vendor-${vendor.id}`}
                 >
-                  <Button type="button" variant="outline">
+                  <Button type="button" variant="destructive">
                     <Trash2 aria-hidden="true" className="size-4" />
                     {translations("delete")}
                   </Button>

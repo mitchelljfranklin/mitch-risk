@@ -54,6 +54,7 @@ test.describe("visual regression guards", () => {
     await signInAsAdmin(page);
 
     const paths = [
+      "/profile",
       "/vendors/new",
       "/vendors/import",
       "/templates/new",
@@ -62,6 +63,7 @@ test.describe("visual regression guards", () => {
       `/vendors/${vendor.id}/assessments/new`,
       "/self-assessment/new",
       `/templates/${template.id}/sections/${sectionId}/questions/new`,
+      `/templates/${template.id}/preview`,
     ];
 
     for (const path of paths) {

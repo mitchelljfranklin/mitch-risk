@@ -358,7 +358,7 @@ export default async function AssessmentDetailPage({
                   })}
                   formId={`delete-assessment-${assessment.id}`}
                 >
-                  <Button type="button" variant="outline">
+                  <Button type="button" variant="destructive">
                     <Trash2 aria-hidden="true" className="size-4" />
                     {translations("actions.delete")}
                   </Button>

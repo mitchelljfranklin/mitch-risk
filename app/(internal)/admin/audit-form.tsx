@@ -239,7 +239,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <FilterBar key={formResetKey} onSubmit={handleFilterSubmit}>
+      <FilterBar key={formResetKey} embedded onSubmit={handleFilterSubmit}>
         <input type="hidden" name="tab" value="audit" />
         <FilterField label={translations("action")} htmlFor="action">
           <AutoSubmitSelect
@@ -358,16 +358,24 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         <EmptyState compact icon="audit" title={translations("empty")} />
       ) : (
         <>
-          <TableFrame busy={isLoading}>
+          <TableFrame busy={isLoading} embedded>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{translations("date")}</TableHead>
-                  <TableHead>{translations("user")}</TableHead>
+                  <TableHead className="hidden lg:table-cell">
+                    {translations("user")}
+                  </TableHead>
                   <TableHead>{translations("action")}</TableHead>
-                  <TableHead>{translations("entity")}</TableHead>
-                  <TableHead>{translations("details")}</TableHead>
-                  <TableHead>{translations("client")}</TableHead>
+                  <TableHead className="hidden md:table-cell">
+                    {translations("entity")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("details")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("client")}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -389,7 +397,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
                           minute: "2-digit",
                         })}
                       </TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="hidden font-medium lg:table-cell">
                         {log.user.name}
                       </TableCell>
                       <TableCell>
@@ -400,7 +408,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
                           {actionLabel(log.action)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-xs">
+                      <TableCell className="text-muted-foreground hidden text-xs md:table-cell">
                         {entityHref ? (
                           <Link
                             href={entityHref}
@@ -412,13 +420,13 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
                           <span>{described.entity}</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-xs">
+                      <TableCell className="text-muted-foreground hidden text-xs xl:table-cell">
                         <AuditMetaCell
                           rows={described.details}
                           emptyLabel={translations("emptyValue")}
                         />
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-xs">
+                      <TableCell className="text-muted-foreground hidden text-xs xl:table-cell">
                         <AuditMetaCell
                           rows={described.client}
                           emptyLabel={translations("emptyValue")}

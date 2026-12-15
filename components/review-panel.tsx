@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Save } from "lucide-react";
 import {
   Select,
@@ -88,12 +89,12 @@ function CommentComposer({
       {parentId ? (
         <input type="hidden" name="parentId" value={parentId} />
       ) : null}
-      <input
+      <Input
         name="body"
         aria-label={translations("commentPlaceholder")}
         placeholder={placeholder}
         required
-        className="border-input bg-background h-8 flex-1 rounded-md border px-2 text-xs"
+        className="h-8 flex-1 text-xs"
       />
       <Select name="visibility" defaultValue="INTERNAL">
         <SelectTrigger

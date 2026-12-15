@@ -36,19 +36,22 @@ export function DataTableShell({
 type TableFrameProps = {
   children: ReactNode;
   busy?: boolean;
+  embedded?: boolean;
   className?: string;
 };
 
 export function TableFrame({
   children,
   busy = false,
+  embedded = false,
   className,
 }: TableFrameProps) {
   return (
     <div
       aria-busy={busy || undefined}
       className={cn(
-        "border-border/60 overflow-x-auto rounded-xl border",
+        "overflow-x-auto",
+        embedded ? undefined : "border-border/60 rounded-xl border",
         busy && "pointer-events-none opacity-60",
         className,
       )}

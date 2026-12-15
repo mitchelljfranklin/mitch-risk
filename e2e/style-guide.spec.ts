@@ -66,6 +66,8 @@ test.describe("shared composites", () => {
     await page.getByRole("button", { name: "Show error toast" }).click();
     await expect(page.getByText("Something went wrong").first()).toBeVisible();
     await expect(page.locator("table").first()).toBeVisible();
+    await expect(page.getByText("TableFrame", { exact: true })).toBeVisible();
+    await expect(page.getByText("Example row")).toBeVisible();
     await expect(page.getByText("No vendors yet")).toBeVisible();
   });
 
