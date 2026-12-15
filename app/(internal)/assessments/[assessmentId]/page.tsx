@@ -714,7 +714,7 @@ export default async function AssessmentDetailPage({
                           href={`/api/files/${item.id}?inline=true`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary text-xs hover:underline"
+                          className="text-primary-text text-xs hover:underline"
                         >
                           {isPdf
                             ? translations("responses.viewPdf", {

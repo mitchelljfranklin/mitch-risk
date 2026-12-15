@@ -412,7 +412,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
                         {entityHref ? (
                           <Link
                             href={entityHref}
-                            className="text-primary hover:underline"
+                            className="text-primary-text hover:underline"
                           >
                             {described.entity}
                           </Link>

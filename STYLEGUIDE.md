@@ -57,7 +57,7 @@ Use CSS-variable tokens. The main roles are:
 - `background`, `foreground`
 - `card`, `card-foreground`
 - `popover`, `popover-foreground`
-- `primary`, `primary-foreground`
+- `primary`, `primary-foreground`, `primary-text`
 - `secondary`, `secondary-foreground`
 - `muted`, `muted-foreground`
 - `accent`, `accent-foreground`
@@ -72,13 +72,13 @@ Rules:
 - UI chrome uses semantic tokens. Do not use RAG for buttons, navigation, or generic status.
 - RAG is allowed for score, compliance, severity, and risk indicators.
 - Tinted badges use the semantic or RAG colour as text on a low-opacity tint. Small tinted labels
-  use the `*-text` tokens (`--success-text`, `--warning-text`, `--info-text`, `--rag-*-text`) so
-  the text clears AA contrast; bars, accents and solid fills use the base RAG/semantic tokens.
-  Do not assume a custom primary provides enough contrast; check it against the tint. The default
-  palette is tuned for this treatment.
-- The admin-chosen primary replaces primary buttons, focus rings, the active sidebar icon, and
-  the active sidebar ring. Test white-on-primary contrast against the saved accent. The default
-  indigo passes; some custom accents do not.
+  use the `*-text` tokens (`--primary-text`, `--success-text`, `--warning-text`, `--info-text`,
+  `--rag-*-text`) so the text clears AA contrast; bars, accents and solid fills use the base
+  RAG/semantic tokens. Do not use `text-primary` for text on a primary tint or as a link colour;
+  use `text-primary-text`. The default palette is hand-tuned for this treatment.
+- The admin-chosen primary replaces primary buttons, focus rings, the active sidebar icon, the
+  active sidebar ring, and primary-tinted labels/links through a derived `--primary-text` that
+  clears AA on the worst-case light/dark surface. The default indigo tokens are hand-tuned for AA.
 - Scores and progress must show a readable number or label next to the colour.
 
 ### RAG palette (fixed)

@@ -354,7 +354,7 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
         {log.assessmentId && log.assessmentTitle ? (
           <a
             href={`/assessments/${log.assessmentId}`}
-            className="text-primary hover:underline"
+            className="text-primary-text hover:underline"
           >
             {log.assessmentTitle}
           </a>

@@ -17,7 +17,7 @@ const TREND_CONFIG: Record<StatTrend, { icon: string; color: string }> = {
 
 const TONE_CLASSES: Record<StatTone, string> = {
   neutral: "bg-muted text-muted-foreground",
-  accent: "bg-primary/10 text-primary",
+  accent: "bg-primary/10 text-primary-text",
   success: "bg-success/10 text-success-text",
   warning: "bg-warning/10 text-warning-text",
   danger: "bg-destructive/10 text-destructive-text",
@@ -113,7 +113,7 @@ export function StatCard({
         {sparklineData && sparklineData.length > 1 ? (
           <SparklineSvg
             data={sparklineData}
-            className="text-primary/40 mt-2 h-6 w-full"
+            className="text-primary-text/40 mt-2 h-6 w-full"
           />
         ) : null}
       </div>
@@ -183,7 +183,7 @@ export function ScoreStatCard({
         {sparklineData && sparklineData.length > 1 ? (
           <SparklineSvg
             data={sparklineData}
-            className="text-primary/40 mt-2 h-6 w-full"
+            className="text-primary-text/40 mt-2 h-6 w-full"
           />
         ) : null}
       </div>

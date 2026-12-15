@@ -25,7 +25,7 @@ const ICONS: Record<TimelineEvent["type"], LucideIcon> = {
 };
 
 const ICON_COLORS: Record<TimelineEvent["type"], string> = {
-  assessment: "text-primary",
+  assessment: "text-primary-text",
   finding: "text-[var(--rag-red-text)]",
   certification: "text-[var(--rag-green-text)]",
 };
@@ -69,7 +69,7 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
                 {event.link ? (
                   <Link
                     href={event.link}
-                    className="hover:text-primary hover:underline"
+                    className="hover:text-primary-text hover:underline"
                   >
                     {event.description}
                   </Link>

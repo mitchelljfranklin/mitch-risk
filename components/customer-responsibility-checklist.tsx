@@ -279,7 +279,7 @@ function ActionRow({
                     href={`/api/attachments/${attachment.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary truncate text-xs hover:underline"
+                    className="text-primary-text truncate text-xs hover:underline"
                   >
                     {attachment.displayName ?? attachment.fileName}
                   </a>

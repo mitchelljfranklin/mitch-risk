@@ -226,7 +226,7 @@ function CertificationEditor({
                   href={`/api/attachments/${attachment.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary truncate text-xs hover:underline"
+                  className="text-primary-text truncate text-xs hover:underline"
                 >
                   {attachment.displayName ?? attachment.fileName} ↗
                 </a>
@@ -339,7 +339,7 @@ export function CertificationsManager({
                       href={`/api/attachments/${attachment.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-primary mt-0.5 text-xs hover:underline"
+                      className="text-primary-text mt-0.5 text-xs hover:underline"
                     >
                       {attachment.fileName} ↗
                     </a>

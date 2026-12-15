@@ -83,7 +83,7 @@ type RoleOption = { id: string; name: string };
 const initialState: UserActionState = undefined;
 
 const AVATAR_TONES = [
-  "bg-primary/10 text-primary",
+  "bg-primary/10 text-primary-text",
   "bg-success/10 text-success-text",
   "bg-warning/10 text-warning-text",
   "bg-destructive/10 text-destructive-text",
@@ -667,7 +667,7 @@ export function UsersManager({
                   status === "active"
                     ? "bg-success/10 text-success-text"
                     : status === "invited"
-                      ? "bg-primary/10 text-primary"
+                      ? "bg-primary/10 text-primary-text"
                       : "bg-muted text-muted-foreground";
 
                 const lastActiveLabel = user.lastActiveLabel;

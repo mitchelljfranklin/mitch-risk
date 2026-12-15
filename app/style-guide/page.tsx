@@ -427,7 +427,7 @@ export default function StyleGuidePage() {
               >
                 Custom
               </Badge>
-              <span className="bg-primary/10 text-primary grid size-8 place-items-center rounded-full text-xs font-semibold">
+              <span className="bg-primary/10 text-primary-text grid size-8 place-items-center rounded-full text-xs font-semibold">
                 AD
               </span>
               <span className="bg-success/10 text-success-text grid size-8 place-items-center rounded-full text-xs font-semibold">

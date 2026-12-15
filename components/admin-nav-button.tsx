@@ -30,7 +30,7 @@ export function AdminNavButton({
       <Link
         href="/admin"
         className={
-          isActive ? "border-primary text-primary relative" : "relative"
+          isActive ? "border-primary text-primary-text relative" : "relative"
         }
       >
         <Settings className="size-4" />

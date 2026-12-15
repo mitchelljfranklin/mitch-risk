@@ -84,7 +84,7 @@ export default async function TrustCenterPublicPage() {
           </h1>
           {settings.intro ? (
             <div
-              className="text-muted-foreground [&_a]:text-primary text-sm [&_a]:underline [&_p]:my-2"
+              className="text-muted-foreground [&_a]:text-primary-text text-sm [&_a]:underline [&_p]:my-2"
               dangerouslySetInnerHTML={{
                 __html: renderMarkdown(settings.intro),
               }}
@@ -153,7 +153,7 @@ export default async function TrustCenterPublicPage() {
                           href={badge.externalUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary text-xs hover:underline"
+                          className="text-primary-text text-xs hover:underline"
                         >
                           {translations("verify")}
                         </a>
@@ -197,7 +197,7 @@ export default async function TrustCenterPublicPage() {
                   {document.file ? (
                     <a
                       href={`/api/trust/documents/${document.id}`}
-                      className="text-primary shrink-0 text-sm hover:underline"
+                      className="text-primary-text shrink-0 text-sm hover:underline"
                       download={document.file.fileName}
                     >
                       {translations("download")}
@@ -237,7 +237,7 @@ export default async function TrustCenterPublicPage() {
                             href={subprocessor.websiteUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary hover:underline"
+                            className="text-primary-text hover:underline"
                           >
                             {subprocessor.name}
                           </a>
@@ -262,7 +262,7 @@ export default async function TrustCenterPublicPage() {
         {sections.map((section) => (
           <SectionCard key={section.id} title={section.title}>
             <div
-              className="[&_a]:text-primary text-sm [&_a]:underline [&_li]:ms-4 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc"
+              className="[&_a]:text-primary-text text-sm [&_a]:underline [&_li]:ms-4 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc"
               dangerouslySetInnerHTML={{
                 __html: renderMarkdown(section.body),
               }}
@@ -275,7 +275,7 @@ export default async function TrustCenterPublicPage() {
             {translations("contactPrompt")}{" "}
             <a
               href={`mailto:${contactEmail}`}
-              className="text-primary hover:underline"
+              className="text-primary-text hover:underline"
             >
               {contactEmail}
             </a>

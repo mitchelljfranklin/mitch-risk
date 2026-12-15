@@ -87,7 +87,7 @@ export default async function FrameworksPage({
               title={
                 <Link
                   href={`/frameworks/${framework.id}`}
-                  className="hover:text-primary block truncate"
+                  className="hover:text-primary-text block truncate"
                 >
                   {framework.name}
                 </Link>
@@ -96,7 +96,7 @@ export default async function FrameworksPage({
                 framework.description ? (
                   <Link
                     href={`/frameworks/${framework.id}`}
-                    className="hover:text-primary line-clamp-2"
+                    className="hover:text-primary-text line-clamp-2"
                   >
                     {framework.description}
                   </Link>

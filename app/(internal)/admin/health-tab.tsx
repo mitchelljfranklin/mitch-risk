@@ -141,7 +141,7 @@ export async function HealthTab() {
               href={updateState.releaseUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary text-xs hover:underline"
+              className="text-primary-text text-xs hover:underline"
             >
               {translations("updatesReleaseNotes")}
             </Link>

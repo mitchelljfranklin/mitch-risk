@@ -157,8 +157,115 @@ export function relativeLuminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+const DARK_FOREGROUND = "oklch(0.205 0 0)";
+const LIGHT_FOREGROUND = "oklch(0.985 0 0)";
+const DARK_FOREGROUND_LUMINANCE = 0.205 ** 3;
+const LIGHT_FOREGROUND_LUMINANCE = 0.985 ** 3;
+const MIN_TEXT_CONTRAST = 4.5;
+const LIGHT_TINT_SURFACE = "#f1f5f9";
+const DARK_TINT_SURFACE = "#1c1c21";
+
+function contrastFromLuminance(
+  firstLuminance: number,
+  secondLuminance: number,
+): number {
+  const lighter = Math.max(firstLuminance, secondLuminance);
+  const darker = Math.min(firstLuminance, secondLuminance);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export function contrastRatio(firstHex: string, secondHex: string): number {
+  return contrastFromLuminance(
+    relativeLuminance(firstHex),
+    relativeLuminance(secondHex),
+  );
+}
+
 export function foregroundFor(hex: string): string {
-  return relativeLuminance(hex) > 0.4 ? "oklch(0.205 0 0)" : "oklch(0.985 0 0)";
+  const backgroundLuminance = relativeLuminance(hex);
+  const darkContrast = contrastFromLuminance(
+    backgroundLuminance,
+    DARK_FOREGROUND_LUMINANCE,
+  );
+  const lightContrast = contrastFromLuminance(
+    backgroundLuminance,
+    LIGHT_FOREGROUND_LUMINANCE,
+  );
+  return darkContrast >= lightContrast ? DARK_FOREGROUND : LIGHT_FOREGROUND;
+}
+
+function mixHex(
+  foregroundHex: string,
+  backgroundHex: string,
+  foregroundAlpha: number,
+): string {
+  const foreground = hexToRgb(foregroundHex);
+  const background = hexToRgb(backgroundHex);
+  if (!foreground || !background) {
+    return backgroundHex;
+  }
+  return rgbToHex(
+    Math.round(
+      foreground[0] * foregroundAlpha + background[0] * (1 - foregroundAlpha),
+    ),
+    Math.round(
+      foreground[1] * foregroundAlpha + background[1] * (1 - foregroundAlpha),
+    ),
+    Math.round(
+      foreground[2] * foregroundAlpha + background[2] * (1 - foregroundAlpha),
+    ),
+  );
+}
+
+export function textColorForTint(
+  hex: string,
+  backgroundHex: string,
+  direction: "darken" | "lighten",
+): string {
+  const rgb = hexToRgb(hex);
+  if (!rgb || !hexToRgb(backgroundHex)) {
+    return hex;
+  }
+  const tint = mixHex(hex, backgroundHex, 0.1);
+  if (contrastRatio(hex, tint) >= MIN_TEXT_CONTRAST) {
+    return hex;
+  }
+
+  const baseColor = rgbToOklch(rgb[0], rgb[1], rgb[2]);
+  let low = direction === "darken" ? 0 : baseColor.lightness;
+  let high = direction === "darken" ? baseColor.lightness : 1;
+
+  for (let iteration = 0; iteration < 32; iteration += 1) {
+    const middle = (low + high) / 2;
+    const candidate = oklchToHex({ ...baseColor, lightness: middle });
+    const passes = contrastRatio(candidate, tint) >= MIN_TEXT_CONTRAST;
+    if (direction === "darken") {
+      if (passes) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    } else if (passes) {
+      high = middle;
+    } else {
+      low = middle;
+    }
+  }
+
+  let lightness = direction === "darken" ? low : high;
+  let candidate = oklchToHex({ ...baseColor, lightness });
+  while (
+    contrastRatio(candidate, tint) < MIN_TEXT_CONTRAST &&
+    lightness > 0 &&
+    lightness < 1
+  ) {
+    lightness =
+      direction === "darken"
+        ? Math.max(0, lightness - 0.004)
+        : Math.min(1, lightness + 0.004);
+    candidate = oklchToHex({ ...baseColor, lightness });
+  }
+  return candidate;
 }
 
 export async function ThemeTokens() {
@@ -188,6 +295,9 @@ export async function ThemeTokens() {
     const darkAccent = accentForDarkBackground(primaryHex);
     lightTokens.push(`--primary: ${primaryHex};`);
     lightTokens.push(`--primary-foreground: ${foregroundFor(primaryHex)};`);
+    lightTokens.push(
+      `--primary-text: ${textColorForTint(primaryHex, LIGHT_TINT_SURFACE, "darken")};`,
+    );
     lightTokens.push(`--ring: ${primaryHex};`);
     lightTokens.push(`--sidebar-primary: ${primaryHex};`);
     lightTokens.push(`--sidebar-ring: ${primaryHex};`);
@@ -197,6 +307,9 @@ export async function ThemeTokens() {
 
     darkTokens.push(`--primary: ${darkAccent};`);
     darkTokens.push(`--primary-foreground: ${foregroundFor(darkAccent)};`);
+    darkTokens.push(
+      `--primary-text: ${textColorForTint(darkAccent, DARK_TINT_SURFACE, "lighten")};`,
+    );
     darkTokens.push(`--ring: ${darkAccent};`);
     darkTokens.push(`--sidebar-primary: ${darkAccent};`);
     darkTokens.push(`--sidebar-ring: ${darkAccent};`);

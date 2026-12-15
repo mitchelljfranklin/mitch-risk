@@ -133,7 +133,7 @@ export const SEVERITY_ACCENT: Record<string, string> = {
 export const ASSESSMENT_STATUS_STYLES: Record<string, string> = {
   DRAFT: "bg-muted text-muted-foreground",
   SENT: "bg-warning/10 text-warning-text",
-  IN_PROGRESS: "bg-primary/10 text-primary",
+  IN_PROGRESS: "bg-primary/10 text-primary-text",
   SUBMITTED: "bg-info/10 text-info-text",
   UNDER_REVIEW: "bg-muted text-muted-foreground",
   COMPLETED: "bg-success/10 text-success-text",

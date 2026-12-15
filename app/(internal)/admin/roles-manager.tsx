@@ -74,7 +74,7 @@ const initialState: RoleActionState = undefined;
 const MAX_VISIBLE_PERMISSION_GROUPS = 3;
 
 const AVATAR_TONES = [
-  "bg-primary/10 text-primary",
+  "bg-primary/10 text-primary-text",
   "bg-success/10 text-success-text",
   "bg-warning/10 text-warning-text",
   "bg-muted text-muted-foreground",
@@ -89,7 +89,7 @@ function roleInitials(name: string): string {
 }
 
 function roleAvatarTone(name: string): string {
-  if (name === SYSTEM_ROLE_NAMES.ADMIN) return "bg-primary/10 text-primary";
+  if (name === SYSTEM_ROLE_NAMES.ADMIN) return "bg-primary/10 text-primary-text";
   if (name === SYSTEM_ROLE_NAMES.REVIEWER)
     return "bg-success/10 text-success-text";
   if (name === SYSTEM_ROLE_NAMES.VIEWER)

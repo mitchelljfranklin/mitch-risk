@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   accentForDarkBackground,
+  contrastRatio,
   foregroundFor,
   relativeLuminance,
+  textColorForTint,
 } from "@/lib/theme-tokens";
 
 function hexChannels(hex: string): [number, number, number] {
@@ -14,9 +16,19 @@ function hexChannels(hex: string): [number, number, number] {
   ];
 }
 
-// The luminance threshold decides whether brand-coloured buttons get dark or
-// light text. Getting it wrong produces invisible foregrounds - the exact
-// bug class this token layer exists to prevent.
+function tintOver(foregroundHex: string, backgroundHex: string): string {
+  const foreground = hexChannels(foregroundHex);
+  const background = hexChannels(backgroundHex);
+  const blended = foreground.map((channel, index) =>
+    Math.round(channel * 0.1 + background[index] * 0.9),
+  );
+  return `#${blended
+    .map((channel) => channel.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+// Pick button text in the higher-contrast foreground candidate so brand colours
+// never end up with an unreadable label.
 describe("relativeLuminance", () => {
   it("returns 0 for black and malformed input", () => {
     expect(relativeLuminance("#000000")).toBe(0);
@@ -79,25 +91,21 @@ describe("accentForDarkBackground", () => {
   });
 });
 
-describe("foregroundFor threshold", () => {
-  it("picks dark text above the 0.4 boundary", () => {
+describe("foregroundFor", () => {
+  it("picks the candidate with the higher WCAG contrast ratio", () => {
+    // #808080: the dark candidate has the higher contrast ratio, so it wins
+    // even on a mid-grey where the light candidate is visibly weaker.
+    expect(foregroundFor("#808080")).toBe("oklch(0.205 0 0)");
+    expect(foregroundFor("#7a7a7a")).toBe("oklch(0.205 0 0)");
+    expect(foregroundFor("#777777")).toBe("oklch(0.985 0 0)");
+  });
+
+  it("picks dark text on light backgrounds and light text on dark ones", () => {
     expect(foregroundFor("#ffffff")).toBe("oklch(0.205 0 0)");
     // Pale yellow (#ffff88) is bright: its L ≈ 0.92.
     expect(foregroundFor("#ffff88")).toBe("oklch(0.205 0 0)");
-  });
-
-  it("picks light text at and below the boundary", () => {
-    expect(foregroundFor("#000000")).toBe("oklch(0.985 0 0)");
-    // Mid-grey (~0.21) sits under 0.4.
-    expect(foregroundFor("#808080")).toBe("oklch(0.985 0 0)");
-  });
-
-  it("straddles the exact 0.4 cut-off on adjacent values", () => {
-    // Light grey (>= ~0.5 luminance) flips to dark text; a darker grey does
-    // not. The pair brackets the decision without depending on floating
-    // point precision at exactly 0.4.
     expect(foregroundFor("#c8c8c8")).toBe("oklch(0.205 0 0)");
-    expect(foregroundFor("#7a7a7a")).toBe("oklch(0.985 0 0)");
+    expect(foregroundFor("#000000")).toBe("oklch(0.985 0 0)");
   });
 
   it("never picks an invisible foreground for saturated brand colours", () => {
@@ -105,5 +113,45 @@ describe("foregroundFor threshold", () => {
       const fg = foregroundFor(hex);
       expect(["oklch(0.205 0 0)", "oklch(0.985 0 0)"]).toContain(fg);
     }
+  });
+});
+
+describe("contrastRatio", () => {
+  it("computes the WCAG contrast ratio", () => {
+    expect(contrastRatio("#ffffff", "#000000")).toBeCloseTo(21, 0);
+    expect(contrastRatio("#ffffff", "#4f46e5")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#ffffff", "#5b5fe8")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#92400e", "#fef5e9")).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("textColorForTint", () => {
+  it("darkens a light brand until it clears AA on its worst-case light tint", () => {
+    const adjusted = textColorForTint("#0ea5e9", "#f1f5f9", "darken");
+    expect(adjusted).not.toBe("#0ea5e9");
+    expect(relativeLuminance(adjusted)).toBeLessThan(
+      relativeLuminance("#0ea5e9"),
+    );
+    expect(
+      contrastRatio(adjusted, tintOver("#0ea5e9", "#f1f5f9")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("lightens a dark brand until it clears AA on its worst-case dark tint", () => {
+    const darkAccent = accentForDarkBackground("#4f46e5");
+    const adjusted = textColorForTint(darkAccent, "#1c1c21", "lighten");
+    expect(relativeLuminance(adjusted)).toBeGreaterThan(
+      relativeLuminance(darkAccent),
+    );
+    expect(
+      contrastRatio(adjusted, tintOver(darkAccent, "#1c1c21")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("clears AA for saturated colours whose darker candidate is gamut-clipped", () => {
+    const adjusted = textColorForTint("#d2000f", "#f1f5f9", "darken");
+    expect(
+      contrastRatio(adjusted, tintOver("#d2000f", "#f1f5f9")),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 });

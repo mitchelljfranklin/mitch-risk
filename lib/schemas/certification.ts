@@ -86,7 +86,7 @@ export const CUSTOMER_RESPONSIBILITY_STATUS_STYLES: Record<
   string
 > = {
   PENDING: "bg-warning/10 text-warning-text",
-  IN_PROGRESS: "bg-primary/10 text-primary",
+  IN_PROGRESS: "bg-primary/10 text-primary-text",
   COMPLETED: "bg-success/10 text-success-text",
   NOT_APPLICABLE: "bg-muted text-muted-foreground",
 };

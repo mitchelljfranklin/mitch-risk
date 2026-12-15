@@ -185,7 +185,7 @@ export default async function DashboardPage() {
             <div className="pb-8 text-center">
               <Link
                 href="/vendors/new"
-                className="text-primary text-sm hover:underline"
+                className="text-primary-text text-sm hover:underline"
               >
                 {translations("addVendor")}
               </Link>
@@ -272,7 +272,7 @@ export default async function DashboardPage() {
                     ))}
                   <Link
                     href="/risk-register"
-                    className="text-muted-foreground hover:text-primary mt-1 inline-block text-xs"
+                    className="text-muted-foreground hover:text-primary-text mt-1 inline-block text-xs"
                   >
                     {translations("viewRiskRegister")}
                   </Link>
@@ -286,7 +286,7 @@ export default async function DashboardPage() {
               actions={
                 <Link
                   href="/vendors"
-                  className="text-muted-foreground hover:text-primary text-xs font-normal"
+                  className="text-muted-foreground hover:text-primary-text text-xs font-normal"
                 >
                   {translations("viewAllVendors")}
                 </Link>

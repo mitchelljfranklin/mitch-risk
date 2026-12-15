@@ -451,7 +451,7 @@ export default async function VendorDetailPage({
                         href={vendor.website}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-primary truncate text-sm hover:underline"
+                        className="text-primary-text truncate text-sm hover:underline"
                       >
                         {vendor.website}
                       </a>
@@ -493,7 +493,7 @@ export default async function VendorDetailPage({
                             href={`/api/attachments/${attachment.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary text-sm hover:underline"
+                            className="text-primary-text text-sm hover:underline"
                           >
                             {attachment.displayName ?? attachment.fileName} ↗
                           </a>

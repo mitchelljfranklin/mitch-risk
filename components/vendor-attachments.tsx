@@ -88,7 +88,7 @@ export function VendorAttachments({
                   href={`/api/attachments/${attachment.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary truncate text-sm hover:underline"
+                  className="text-primary-text truncate text-sm hover:underline"
                 >
                   {attachment.displayName ?? attachment.fileName} ↗
                 </a>
