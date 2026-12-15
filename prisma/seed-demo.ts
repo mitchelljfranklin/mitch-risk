@@ -487,7 +487,7 @@ async function main() {
         if (statusRoll < 0.4) {
           await prisma.assessment.update({
             where: { id: assessment.id },
-            data: { status: "COMPLETED" },
+            data: { status: "COMPLETED", completedAt: new Date() },
           });
         } else if (statusRoll < 0.7) {
           await prisma.assessment.update({
