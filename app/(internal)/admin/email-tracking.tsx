@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import { TableFrame } from "@/components/data-table-shell";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { FilterField } from "@/components/filter-field";
@@ -245,10 +246,7 @@ export function EmailTrackingForm({
         <EmptyState compact icon="email" title={translations("noLogs")} />
       ) : (
         <>
-          <div
-            aria-busy={isLoading}
-            className={`border-border/60 overflow-x-auto rounded-xl border ${isLoading ? "pointer-events-none opacity-60" : ""}`}
-          >
+          <TableFrame busy={isLoading}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -269,7 +267,7 @@ export function EmailTrackingForm({
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </TableFrame>
           <Pagination
             page={page}
             pageSize={pageSize}

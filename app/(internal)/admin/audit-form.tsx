@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import { TableFrame } from "@/components/data-table-shell";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { FilterField } from "@/components/filter-field";
@@ -35,13 +36,13 @@ import {
   buildAuditMetaSections,
   type AuditMetaRow,
 } from "@/lib/audit-meta";
+import { downloadCsv } from "@/lib/csv-download";
 import { replaceFilterQuery } from "@/lib/nav";
 import {
   LIST_PAGE_SIZES,
   resolveListPageSize,
   serialiseListPageSize,
 } from "@/lib/pagination";
-import { CSV_BOM } from "@/lib/utils";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { fetchAuditLogsAction } from "./actions";
@@ -339,19 +340,12 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
               {translations("allResults")}
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => {
-                const blob = new Blob(
-                  [`${CSV_BOM}${buildAuditCsv(entries, metaTranslations)}`],
-                  {
-                    type: "text/csv;charset=utf-8",
-                  },
-                );
-                const anchor = document.createElement("a");
-                anchor.href = URL.createObjectURL(blob);
-                anchor.download = "audit-page.csv";
-                anchor.click();
-                URL.revokeObjectURL(anchor.href);
-              }}
+              onClick={() =>
+                downloadCsv(
+                  buildAuditCsv(entries, metaTranslations),
+                  "audit-page.csv",
+                )
+              }
             >
               {translations("currentPage")}
             </DropdownMenuItem>
@@ -363,10 +357,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         <EmptyState compact icon="audit" title={translations("empty")} />
       ) : (
         <>
-          <div
-            aria-busy={isLoading}
-            className={`border-border/60 overflow-x-auto rounded-xl border ${isLoading ? "pointer-events-none opacity-60" : ""}`}
-          >
+          <TableFrame busy={isLoading}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -437,7 +428,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
                 })}
               </TableBody>
             </Table>
-          </div>
+          </TableFrame>
           <Pagination
             page={page}
             pageSize={pageSize}

@@ -10,15 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { TableFrame } from "@/components/data-table-shell";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -89,7 +82,8 @@ function roleInitials(name: string): string {
 }
 
 function roleAvatarTone(name: string): string {
-  if (name === SYSTEM_ROLE_NAMES.ADMIN) return "bg-primary/10 text-primary-text";
+  if (name === SYSTEM_ROLE_NAMES.ADMIN)
+    return "bg-primary/10 text-primary-text";
   if (name === SYSTEM_ROLE_NAMES.REVIEWER)
     return "bg-success/10 text-success-text";
   if (name === SYSTEM_ROLE_NAMES.VIEWER)
@@ -455,31 +449,17 @@ function RoleActionsMenu({
           >
             <input type="hidden" name="roleId" value={role.id} />
           </form>
-          <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-            <AlertDialogContent onClick={(event) => event.stopPropagation()}>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {translations("deleteTitle")}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {translations("deleteDescription", { name: role.name })}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{translations("cancel")}</AlertDialogCancel>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  onClick={() => {
-                    deleteFormRef.current?.requestSubmit();
-                    setDeleteOpen(false);
-                  }}
-                >
-                  {translations("delete")}
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <ConfirmDialog
+            title={translations("deleteTitle")}
+            description={translations("deleteDescription", { name: role.name })}
+            confirmLabel={translations("delete")}
+            open={deleteOpen}
+            onOpenChange={setDeleteOpen}
+            onConfirm={() => {
+              deleteFormRef.current?.requestSubmit();
+              setDeleteOpen(false);
+            }}
+          />
         </>
       ) : null}
     </>
@@ -534,7 +514,7 @@ export function RolesManager({
           {translations("noMatch")}
         </p>
       ) : (
-        <div className="border-border/60 overflow-x-auto rounded-lg border">
+        <TableFrame>
           <Table className="xl:table-fixed">
             <TableHeader>
               <TableRow>
@@ -674,7 +654,7 @@ export function RolesManager({
               })}
             </TableBody>
           </Table>
-        </div>
+        </TableFrame>
       )}
 
       <Sheet

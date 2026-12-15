@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { SectionCard } from "@/components/section-card";
+import { cn } from "@/lib/utils";
 
 type DataTableShellProps = {
   title?: ReactNode;
@@ -29,5 +30,30 @@ export function DataTableShell({
         <div className="border-border/60 border-t px-6 py-4">{footer}</div>
       ) : null}
     </SectionCard>
+  );
+}
+
+type TableFrameProps = {
+  children: ReactNode;
+  busy?: boolean;
+  className?: string;
+};
+
+export function TableFrame({
+  children,
+  busy = false,
+  className,
+}: TableFrameProps) {
+  return (
+    <div
+      aria-busy={busy || undefined}
+      className={cn(
+        "border-border/60 overflow-x-auto rounded-xl border",
+        busy && "pointer-events-none opacity-60",
+        className,
+      )}
+    >
+      {children}
+    </div>
   );
 }

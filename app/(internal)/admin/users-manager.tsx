@@ -9,17 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { TableFrame } from "@/components/data-table-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -553,68 +545,49 @@ function UserActionsMenu({
         <input type="hidden" name="userId" value={user.id} />
       </form>
 
-      <AlertDialog
+      <ConfirmDialog
+        title={
+          confirmAction === "delete"
+            ? translations("deleteTitle")
+            : translations("disableTitle")
+        }
+        description={
+          confirmAction === "delete" ? (
+            deletionImpact ? (
+              <DeleteUserDescription name={user.name} impact={deletionImpact} />
+            ) : impactFailed ? (
+              <span className="text-destructive-text" role="alert">
+                {adminTranslations("error.description")}
+              </span>
+            ) : (
+              translations("loading")
+            )
+          ) : (
+            translations("disableDescription", { name: user.name })
+          )
+        }
+        confirmLabel={
+          confirmAction === "delete"
+            ? translations("delete")
+            : translations("disable")
+        }
+        variant={confirmAction === "delete" ? "destructive" : "default"}
+        confirmDisabled={
+          confirmAction === "delete" && (!deletionImpact || loadingImpact)
+        }
         open={confirmAction !== null}
         onOpenChange={(open) => {
           if (!open) setConfirmAction(null);
         }}
-      >
-        <AlertDialogContent onClick={(event) => event.stopPropagation()}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {confirmAction === "delete"
-                ? translations("deleteTitle")
-                : translations("disableTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div>
-                {confirmAction === "delete" ? (
-                  deletionImpact ? (
-                    <DeleteUserDescription
-                      name={user.name}
-                      impact={deletionImpact}
-                    />
-                  ) : impactFailed ? (
-                    <span className="text-destructive-text" role="alert">
-                      {adminTranslations("error.description")}
-                    </span>
-                  ) : (
-                    translations("loading")
-                  )
-                ) : (
-                  translations("disableDescription", { name: user.name })
-                )}
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{translations("cancel")}</AlertDialogCancel>
-            {confirmAction === "delete" ? (
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={!deletionImpact || loadingImpact}
-                onClick={() => {
-                  deleteFormRef.current?.requestSubmit();
-                  setConfirmAction(null);
-                }}
-              >
-                {translations("delete")}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                onClick={() => {
-                  disableFormRef.current?.requestSubmit();
-                  setConfirmAction(null);
-                }}
-              >
-                {translations("disable")}
-              </Button>
-            )}
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onConfirm={() => {
+          if (confirmAction === "delete") {
+            deleteFormRef.current?.requestSubmit();
+          } else if (confirmAction === "disable") {
+            disableFormRef.current?.requestSubmit();
+          }
+          setConfirmAction(null);
+        }}
+      />
     </>
   );
 }
@@ -675,7 +648,7 @@ export function UsersManager({
           {users.length === 0 ? translations("empty") : translations("noMatch")}
         </p>
       ) : (
-        <div className="border-border/60 overflow-x-auto rounded-lg border">
+        <TableFrame>
           <Table>
             <TableHeader>
               <TableRow>
@@ -783,7 +756,7 @@ export function UsersManager({
               })}
             </TableBody>
           </Table>
-        </div>
+        </TableFrame>
       )}
 
       <Sheet
