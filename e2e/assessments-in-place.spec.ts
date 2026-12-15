@@ -105,3 +105,36 @@ test("clearing a vendor-scoped list returns to all assessments", async ({
   );
   await expect(page.getByText("Assessments sent to vendors.")).toBeVisible();
 });
+
+test("a failed refresh rolls back the requested filters", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/assessments");
+
+  let failNextAction = true;
+  await page.route("**/assessments", async (route) => {
+    if (route.request().method() === "POST" && failNextAction) {
+      failNextAction = false;
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.getByLabel("Search").fill("no-such-assessment");
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(
+    page
+      .getByText(
+        "An unexpected error occurred. Please try again or contact support.",
+      )
+      .first(),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/assessments$/);
+
+  await page
+    .getByRole("group", { name: "Filter assessments by scope" })
+    .getByRole("button", { name: "Mine" })
+    .click();
+  await expect(page).toHaveURL(/scope=mine/);
+  await expect(page).not.toHaveURL(/query=/);
+});

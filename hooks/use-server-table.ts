@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import {
+  pendingSnapshotMatchesRequest,
+  serialiseTableFilters,
+  type ServerTableSnapshot,
+} from "@/lib/server-table";
+
 type UseServerTableOptions<TFilters, TResult> = {
   initialResult: TResult;
   initialFilters: TFilters;
@@ -9,23 +15,7 @@ type UseServerTableOptions<TFilters, TResult> = {
   syncUrl?: (filters: TFilters, page: number) => void;
 };
 
-type ServerSnapshot<TFilters, TResult> = {
-  result: TResult;
-  filters: TFilters;
-  filtersKey: string;
-};
-
-function serialiseFilters(filters: unknown): string {
-  return JSON.stringify(filters);
-}
-
-function resultPageOf(result: unknown): number | undefined {
-  if (typeof result !== "object" || result === null || !("page" in result)) {
-    return undefined;
-  }
-  const page = (result as { page?: unknown }).page;
-  return typeof page === "number" ? page : undefined;
-}
+type ServerSnapshot<TFilters, TResult> = ServerTableSnapshot<TFilters, TResult>;
 
 export function useServerTable<TFilters, TResult>({
   initialResult,
@@ -40,7 +30,7 @@ export function useServerTable<TFilters, TResult>({
   const latestRequest = useRef(0);
   const settledRequest = useRef(0);
   const serverResult = useRef(initialResult);
-  const serverFiltersKey = useRef(serialiseFilters(initialFilters));
+  const serverFiltersKey = useRef(serialiseTableFilters(initialFilters));
   const pendingServer = useRef<ServerSnapshot<TFilters, TResult> | null>(null);
   const latestFilters = useRef(initialFilters);
   const appliedFilters = useRef(initialFilters);
@@ -55,7 +45,7 @@ export function useServerTable<TFilters, TResult>({
     syncUrlRef.current = syncUrl;
   }, [syncUrl]);
 
-  const initialFiltersKey = serialiseFilters(initialFilters);
+  const initialFiltersKey = serialiseTableFilters(initialFilters);
 
   useEffect(() => {
     const resultChanged = serverResult.current !== initialResult;
@@ -66,7 +56,7 @@ export function useServerTable<TFilters, TResult>({
     serverFiltersKey.current = initialFiltersKey;
 
     const filtersMatchLatest =
-      initialFiltersKey === serialiseFilters(latestFilters.current);
+      initialFiltersKey === serialiseTableFilters(latestFilters.current);
     if (!resultChanged && filtersMatchLatest) return;
 
     const snapshot: ServerSnapshot<TFilters, TResult> = {
@@ -107,11 +97,9 @@ export function useServerTable<TFilters, TResult>({
 
         const pending = pendingServer.current;
         pendingServer.current = null;
-        const pendingPage = pending ? resultPageOf(pending.result) : undefined;
         if (
-          pending &&
-          pending.filtersKey === serialiseFilters(nextFilters) &&
-          (pendingPage === undefined || pendingPage === nextPage)
+          pendingSnapshotMatchesRequest(pending, nextFilters, nextPage) &&
+          pending
         ) {
           applyServerSnapshot(pending);
           setError(null);

@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildBackParam,
   buildFilterQueryString,
+  replaceFilterQuery,
   resolveBackHref,
   resolveTab,
 } from "@/lib/nav";
@@ -106,5 +107,63 @@ describe("buildFilterQueryString", () => {
     expect(buildFilterQueryString({ recipient: "a@b.com" })).toBe(
       `recipient=${encodeURIComponent("a@b.com")}`,
     );
+  });
+});
+
+describe("replaceFilterQuery", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function mockWindow(search: string, pathname = "/assessments") {
+    const replaceState = vi.fn();
+    vi.stubGlobal("window", {
+      location: { search, pathname },
+      history: { replaceState },
+    });
+    return replaceState;
+  }
+
+  it("sets values, deletes empty ones and removes listed params", () => {
+    const replaceState = mockWindow("?query=old&keep=1&overdue=1&status=OPEN");
+    replaceFilterQuery(
+      { query: "new", status: "", sort: undefined },
+      { page: 2, remove: ["overdue"] },
+    );
+
+    expect(replaceState).toHaveBeenCalledWith(
+      null,
+      "",
+      "/assessments?query=new&keep=1&page=2",
+    );
+  });
+
+  it("drops the default page and honours a custom page param", () => {
+    const replaceState = mockWindow("?auditPage=4", "/admin/audit");
+    replaceFilterQuery(
+      { action: "LOGIN" },
+      { page: 1, pageParam: "auditPage" },
+    );
+    expect(replaceState).toHaveBeenLastCalledWith(
+      null,
+      "",
+      "/admin/audit?action=LOGIN",
+    );
+
+    replaceFilterQuery(
+      { action: "LOGIN" },
+      { page: 3, pageParam: "auditPage" },
+    );
+    expect(replaceState).toHaveBeenLastCalledWith(
+      null,
+      "",
+      "/admin/audit?auditPage=3&action=LOGIN",
+    );
+  });
+
+  it("writes a bare pathname when all filters are empty", () => {
+    const replaceState = mockWindow("?status=OPEN");
+    replaceFilterQuery({ status: "" });
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/assessments");
   });
 });

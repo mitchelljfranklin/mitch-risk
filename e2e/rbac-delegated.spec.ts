@@ -201,7 +201,11 @@ test("an assessments-only role cannot see responsibility data", async ({
   const page = await context.newPage();
   try {
     await signIn(page, actor.email, "**/assessments");
-    await page.goto("/risk-register?responsibility=1");
+    const vendor = await prisma.vendor.findFirst({ select: { id: true } });
+    if (!vendor) {
+      throw new Error("The seeded test database has no vendors.");
+    }
+    await page.goto(`/risk-register?responsibility=1&vendorId=${vendor.id}`);
 
     await expect(page.locator("#responsibility")).toHaveCount(0);
     await expect(page.locator("#vendorId")).toHaveCount(0);
