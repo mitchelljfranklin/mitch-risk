@@ -153,3 +153,14 @@ test("deep-linked page size survives an in-place filter", async ({ page }) => {
   await expect(page).toHaveURL(/recipient=nobody%40example.com/);
   await expect(page).toHaveURL(/emailLogPageSize=25/);
 });
+
+test("unsupported page sizes in the URL fall back to the default", async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/audit?auditPageSize=37");
+  await expect(page.locator("#auditPageSize")).toContainText("10");
+
+  await page.goto("/admin/email-tracking?emailLogPageSize=37");
+  await expect(page.locator("#emailLogPageSize")).toContainText("10");
+});

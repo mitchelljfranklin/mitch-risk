@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getEmailLogRetention } from "@/lib/settings";
 import { listEmailLogs } from "@/lib/db/notifications";
+import { normalisePage, resolveListPageSize } from "@/lib/pagination";
 import { EmailTrackingForm } from "../email-tracking";
 import { RetentionForm } from "../retention-form";
 import { saveEmailLogRetentionSettings } from "../actions";
@@ -33,12 +34,8 @@ export default async function AdminEmailTrackingPage({
       recipient: searchParameters.recipient,
       fromDate: searchParameters.fromDate,
       toDate: searchParameters.toDate,
-      page: searchParameters.emailLogPage
-        ? parseInt(searchParameters.emailLogPage)
-        : 1,
-      pageSize: searchParameters.emailLogPageSize
-        ? parseInt(searchParameters.emailLogPageSize)
-        : undefined,
+      page: normalisePage(Number(searchParameters.emailLogPage)),
+      pageSize: resolveListPageSize(searchParameters.emailLogPageSize),
     }),
     getEmailLogRetention(),
   ]);

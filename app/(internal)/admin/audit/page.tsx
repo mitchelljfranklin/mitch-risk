@@ -7,6 +7,7 @@ import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAuditRetention } from "@/lib/settings";
 import { listAuditLogs, listAuditActions } from "@/lib/db/audit";
 import { listStaffAccounts } from "@/lib/db/users";
+import { normalisePage, resolveListPageSize } from "@/lib/pagination";
 import { AuditForm } from "../audit-form";
 import { RetentionForm } from "../retention-form";
 import { saveAuditRetentionSettings } from "../actions";
@@ -34,8 +35,8 @@ export default async function AdminAuditPage({
         userId: sp.userId,
         fromDate: sp.fromDate,
         toDate: sp.toDate,
-        page: sp.auditPage ? parseInt(sp.auditPage) : 1,
-        pageSize: sp.auditPageSize ? parseInt(sp.auditPageSize) : undefined,
+        page: normalisePage(Number(sp.auditPage)),
+        pageSize: resolveListPageSize(sp.auditPageSize),
       }),
       listAuditActions(),
       listStaffAccounts(),
