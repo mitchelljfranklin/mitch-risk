@@ -7,7 +7,7 @@ import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAuditRetention } from "@/lib/settings";
 import { listAuditLogs, listAuditActions } from "@/lib/db/audit";
 import { listStaffAccounts } from "@/lib/db/users";
-import { normalisePage, resolveListPageSize } from "@/lib/pagination";
+import { parseAuditLogFilters } from "@/lib/schemas/list-filters";
 import { AuditForm } from "../audit-form";
 import { RetentionForm } from "../retention-form";
 import { saveAuditRetentionSettings } from "../actions";
@@ -27,16 +27,24 @@ export default async function AdminAuditPage({
   const user = await requirePermission(PERMISSIONS.AUDIT_VIEW);
   const translations = await getTranslations("Admin.audit");
   const sp = await searchParams;
+  const safeFilters = parseAuditLogFilters({
+    action: sp.action,
+    userId: sp.userId,
+    fromDate: sp.fromDate,
+    toDate: sp.toDate,
+    page: sp.auditPage,
+    pageSize: sp.auditPageSize,
+  });
 
   const [auditLogs, actions, staffAccounts, auditRetention] = await Promise.all(
     [
       listAuditLogs({
-        action: sp.action,
-        userId: sp.userId,
-        fromDate: sp.fromDate,
-        toDate: sp.toDate,
-        page: normalisePage(Number(sp.auditPage)),
-        pageSize: resolveListPageSize(sp.auditPageSize),
+        action: safeFilters.action || undefined,
+        userId: safeFilters.userId || undefined,
+        fromDate: safeFilters.fromDate || undefined,
+        toDate: safeFilters.toDate || undefined,
+        page: safeFilters.page,
+        pageSize: safeFilters.pageSize,
       }),
       listAuditActions(),
       listStaffAccounts(),

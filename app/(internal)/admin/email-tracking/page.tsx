@@ -6,7 +6,11 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getEmailLogRetention } from "@/lib/settings";
 import { listEmailLogs } from "@/lib/db/notifications";
-import { normalisePage, resolveListPageSize } from "@/lib/pagination";
+import {
+  EMAIL_LOG_STATUSES,
+  EMAIL_LOG_TYPES,
+  parseEmailLogFilters,
+} from "@/lib/schemas/list-filters";
 import { EmailTrackingForm } from "../email-tracking";
 import { RetentionForm } from "../retention-form";
 import { saveEmailLogRetentionSettings } from "../actions";
@@ -26,30 +30,31 @@ export default async function AdminEmailTrackingPage({
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.emailTracking");
   const searchParameters = await searchParams;
+  const safeFilters = parseEmailLogFilters({
+    status: searchParameters.status,
+    type: searchParameters.type,
+    recipient: searchParameters.recipient,
+    fromDate: searchParameters.fromDate,
+    toDate: searchParameters.toDate,
+    page: searchParameters.emailLogPage,
+    pageSize: searchParameters.emailLogPageSize,
+  });
 
   const [emailLogs, emailLogRetention] = await Promise.all([
     listEmailLogs({
-      status: searchParameters.status,
-      type: searchParameters.type,
-      recipient: searchParameters.recipient,
-      fromDate: searchParameters.fromDate,
-      toDate: searchParameters.toDate,
-      page: normalisePage(Number(searchParameters.emailLogPage)),
-      pageSize: resolveListPageSize(searchParameters.emailLogPageSize),
+      status: safeFilters.status || undefined,
+      type: safeFilters.type || undefined,
+      recipient: safeFilters.recipient || undefined,
+      fromDate: safeFilters.fromDate || undefined,
+      toDate: safeFilters.toDate || undefined,
+      page: safeFilters.page,
+      pageSize: safeFilters.pageSize,
     }),
     getEmailLogRetention(),
   ]);
 
-  const emailLogStatuses = ["SENT", "FAILED"];
-  const emailLogTypes = [
-    "INVITE",
-    "REMINDER",
-    "ESCALATION",
-    "SUBMISSION",
-    "CLARIFICATION",
-    "RESET",
-    "TEST",
-  ];
+  const emailLogStatuses = [...EMAIL_LOG_STATUSES];
+  const emailLogTypes = [...EMAIL_LOG_TYPES];
 
   return (
     <div className="flex flex-col gap-6">

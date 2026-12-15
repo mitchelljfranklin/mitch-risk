@@ -64,6 +64,13 @@ export const CERTIFICATION_STATUS_STYLES: Record<CertificationStatus, string> =
 export type CustomerResponsibilityStatus =
   "PENDING" | "IN_PROGRESS" | "COMPLETED" | "NOT_APPLICABLE";
 
+export const CUSTOMER_RESPONSIBILITY_STATUSES = [
+  "PENDING",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "NOT_APPLICABLE",
+] as const satisfies readonly CustomerResponsibilityStatus[];
+
 export const CUSTOMER_RESPONSIBILITY_STATUS_LABELS: Record<
   CustomerResponsibilityStatus,
   string

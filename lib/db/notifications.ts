@@ -2,6 +2,7 @@ import { cache } from "react";
 
 import { Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { parseFilterDate } from "@/lib/filter-values";
 import { normalisePage, normalisePageSize } from "@/lib/pagination";
 
 import {
@@ -91,15 +92,17 @@ export async function listEmailLogs(
     where.sentTo = { contains: filters.recipient, mode: "insensitive" };
   }
 
-  if (filters?.fromDate || filters?.toDate) {
+  const fromDate = parseFilterDate(filters?.fromDate);
+  const toDate = parseFilterDate(filters?.toDate);
+  if (fromDate || toDate) {
     const sentAt: Record<string, Date> = {};
-    if (filters?.fromDate) {
-      sentAt.gte = new Date(filters.fromDate);
+    if (fromDate) {
+      sentAt.gte = fromDate;
     }
-    if (filters?.toDate) {
-      const toDate = new Date(filters.toDate);
-      toDate.setHours(23, 59, 59, 999);
-      sentAt.lte = toDate;
+    if (toDate) {
+      const endOfDay = new Date(toDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      sentAt.lte = endOfDay;
     }
     where.sentAt = sentAt;
   }

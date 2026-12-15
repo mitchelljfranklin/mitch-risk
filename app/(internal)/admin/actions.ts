@@ -10,6 +10,10 @@ import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS, listAuditLogs } from "@/lib/db/audit";
 import { listEmailLogs } from "@/lib/db/notifications";
 import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
+import {
+  parseAuditLogFilters,
+  parseEmailLogFilters,
+} from "@/lib/schemas/list-filters";
 import { getField } from "@/lib/utils";
 import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 import type {
@@ -1494,7 +1498,15 @@ export async function fetchAuditLogsAction(filters: {
   pageSize?: number;
 }) {
   await requirePermission(PERMISSIONS.AUDIT_VIEW);
-  return listAuditLogs(filters);
+  const safeFilters = parseAuditLogFilters(filters);
+  return listAuditLogs({
+    action: safeFilters.action || undefined,
+    userId: safeFilters.userId || undefined,
+    fromDate: safeFilters.fromDate || undefined,
+    toDate: safeFilters.toDate || undefined,
+    page: safeFilters.page,
+    pageSize: safeFilters.pageSize,
+  });
 }
 
 export async function fetchEmailLogsAction(filters: {
@@ -1507,5 +1519,14 @@ export async function fetchEmailLogsAction(filters: {
   pageSize?: number;
 }) {
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
-  return listEmailLogs(filters);
+  const safeFilters = parseEmailLogFilters(filters);
+  return listEmailLogs({
+    status: safeFilters.status || undefined,
+    type: safeFilters.type || undefined,
+    recipient: safeFilters.recipient || undefined,
+    fromDate: safeFilters.fromDate || undefined,
+    toDate: safeFilters.toDate || undefined,
+    page: safeFilters.page,
+    pageSize: safeFilters.pageSize,
+  });
 }

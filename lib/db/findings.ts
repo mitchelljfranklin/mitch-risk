@@ -6,7 +6,12 @@ import {
 
 import { prisma } from "@/lib/prisma";
 import { normalisePage } from "@/lib/pagination";
-import { type FindingSort } from "@/lib/schemas/assessment";
+import {
+  FINDING_SORTS,
+  FINDING_STATUSES,
+  type FindingSort,
+} from "@/lib/schemas/assessment";
+import { RISK_WEIGHTS } from "@/lib/schemas/template";
 
 export function getFinding(id: string) {
   return prisma.finding.findUnique({ where: { id } });
@@ -61,21 +66,31 @@ export async function listFindings(filters: FindingFilters = {}): Promise<{
   pageSize: number;
 }> {
   const where: Prisma.FindingWhereInput = {};
-  if (filters.status) {
+  if (
+    filters.status &&
+    (FINDING_STATUSES as readonly string[]).includes(filters.status)
+  ) {
     where.status = filters.status as FindingStatus;
   }
-  if (filters.severity) {
+  if (
+    filters.severity &&
+    (RISK_WEIGHTS as readonly string[]).includes(filters.severity)
+  ) {
     where.severity = filters.severity as RiskWeight;
   }
   if (filters.vendorId) {
     where.assessment = { vendorId: filters.vendorId };
   }
 
+  const sort =
+    filters.sort && (FINDING_SORTS as readonly string[]).includes(filters.sort)
+      ? filters.sort
+      : "priority";
   const page = normalisePage(filters.page);
   const [rows, totalCount] = await Promise.all([
     prisma.finding.findMany({
       where,
-      orderBy: buildFindingOrderBy(filters.sort ?? "priority"),
+      orderBy: buildFindingOrderBy(sort),
       take: FINDINGS_PAGE_SIZE,
       skip: (page - 1) * FINDINGS_PAGE_SIZE,
       select: {

@@ -2,6 +2,8 @@
 
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { normalisePage } from "@/lib/pagination";
+import { parseRegisterFilters } from "@/lib/schemas/list-filters";
 
 import {
   loadRegisterList,
@@ -14,13 +16,20 @@ export async function fetchRegisterListAction(
   page: number,
 ): Promise<RegisterResult> {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
+  const safeFilters = parseRegisterFilters(filters);
+  const safePage = normalisePage(page);
 
   if (!hasPermission(user.permissions, PERMISSIONS.VENDORS_VIEW)) {
     return loadRegisterList(
-      { ...filters, responsibility: "", vendorId: "" },
-      page,
+      {
+        ...safeFilters,
+        responsibility: "",
+        responsibilityStatus: "",
+        vendorId: "",
+      },
+      safePage,
     );
   }
 
-  return loadRegisterList(filters, page);
+  return loadRegisterList(safeFilters, safePage);
 }

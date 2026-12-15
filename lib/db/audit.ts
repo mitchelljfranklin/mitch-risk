@@ -1,6 +1,7 @@
 import { type Prisma } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { parseFilterDate } from "@/lib/filter-values";
 import { normalisePage, normalisePageSize } from "@/lib/pagination";
 
 import {
@@ -96,20 +97,22 @@ export async function listAuditLogs(
     where.userId = filters.userId;
   }
 
-  if (filters?.fromDate) {
+  const fromDate = parseFilterDate(filters?.fromDate);
+  if (fromDate) {
     where.createdAt = {
       ...((where.createdAt as Prisma.DateTimeFilter) ?? {}),
-      gte: new Date(filters.fromDate),
+      gte: fromDate,
     };
   }
 
-  if (filters?.toDate) {
-    const toDate = new Date(filters.toDate);
-    toDate.setHours(23, 59, 59, 999);
+  const toDate = parseFilterDate(filters?.toDate);
+  if (toDate) {
+    const endOfDay = new Date(toDate);
+    endOfDay.setHours(23, 59, 59, 999);
     if (!where.createdAt) {
-      where.createdAt = { lte: toDate };
+      where.createdAt = { lte: endOfDay };
     } else {
-      (where.createdAt as Prisma.DateTimeFilter).lte = toDate;
+      (where.createdAt as Prisma.DateTimeFilter).lte = endOfDay;
     }
   }
 

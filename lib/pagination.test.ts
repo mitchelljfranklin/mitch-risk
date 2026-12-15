@@ -20,6 +20,11 @@ describe("normalisePage", () => {
     expect(normalisePage(2)).toBe(2);
     expect(normalisePage(2.9)).toBe(2);
   });
+
+  it("caps oversized pages", () => {
+    expect(normalisePage(1e308)).toBe(10_000);
+    expect(normalisePage(50_000)).toBe(10_000);
+  });
 });
 
 describe("normalisePageSize", () => {

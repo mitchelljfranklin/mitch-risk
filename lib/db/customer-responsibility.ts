@@ -1,5 +1,6 @@
 import { type Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { CUSTOMER_RESPONSIBILITY_STATUSES } from "@/lib/schemas/certification";
 
 type ResponsibilityTx = Prisma.TransactionClient;
 
@@ -323,15 +324,15 @@ export async function listAllResponsibilityActions(
   vendorId?: string,
   status?: string,
 ): Promise<ResponsibilityActionWithVendor[]> {
+  const validStatus =
+    status &&
+    (CUSTOMER_RESPONSIBILITY_STATUSES as readonly string[]).includes(status)
+      ? (status as (typeof CUSTOMER_RESPONSIBILITY_STATUSES)[number])
+      : undefined;
   return prisma.customerResponsibilityAction.findMany({
     where: {
       ...(vendorId ? { vendorId } : {}),
-      ...(status
-        ? {
-            status: status as
-              "PENDING" | "IN_PROGRESS" | "COMPLETED" | "NOT_APPLICABLE",
-          }
-        : {}),
+      ...(validStatus ? { status: validStatus } : {}),
     },
     orderBy: { createdAt: "asc" },
     select: {

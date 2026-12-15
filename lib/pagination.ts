@@ -18,10 +18,13 @@ export function serialiseListPageSize(size: ListPageSize): string | undefined {
   return size === DEFAULT_LIST_PAGE_SIZE ? undefined : String(size);
 }
 
+export const MAX_LIST_PAGE = 10_000;
+
 export function normalisePage(page: number | undefined): number {
-  return typeof page === "number" && Number.isFinite(page) && page > 0
-    ? Math.trunc(page)
-    : 1;
+  if (typeof page !== "number" || !Number.isFinite(page) || page <= 0) {
+    return 1;
+  }
+  return Math.min(Math.trunc(page), MAX_LIST_PAGE);
 }
 
 export function normalisePageSize(

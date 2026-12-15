@@ -3,17 +3,13 @@ import {
   type ResponsibilityActionWithVendor,
 } from "@/lib/db/customer-responsibility";
 import { listFindings, type RegisterFinding } from "@/lib/db/findings";
-import { FINDING_STATUSES, type FindingSort } from "@/lib/schemas/assessment";
-import { RISK_WEIGHTS } from "@/lib/schemas/template";
+import { normalisePage } from "@/lib/pagination";
+import {
+  parseRegisterFilters,
+  type RegisterFilters,
+} from "@/lib/schemas/list-filters";
 
-export type RegisterFilters = {
-  status: string;
-  severity: string;
-  vendorId: string;
-  sort: FindingSort;
-  responsibility: string;
-  responsibilityStatus: string;
-};
+export type { RegisterFilters } from "@/lib/schemas/list-filters";
 
 export type RegisterResult =
   | {
@@ -32,31 +28,23 @@ export async function loadRegisterList(
   filters: RegisterFilters,
   page: number,
 ): Promise<RegisterResult> {
-  if (filters.responsibility === "1") {
+  const parsedFilters = parseRegisterFilters(filters);
+  const safePage = normalisePage(page);
+
+  if (parsedFilters.responsibility === "1") {
     const actions = await listAllResponsibilityActions(
-      filters.vendorId || undefined,
-      filters.responsibilityStatus || undefined,
+      parsedFilters.vendorId || undefined,
+      parsedFilters.responsibilityStatus || undefined,
     );
     return { mode: "responsibility", actions };
   }
 
-  const status = (FINDING_STATUSES as readonly string[]).includes(
-    filters.status,
-  )
-    ? filters.status
-    : undefined;
-  const severity = (RISK_WEIGHTS as readonly string[]).includes(
-    filters.severity,
-  )
-    ? filters.severity
-    : undefined;
-
   const result = await listFindings({
-    status,
-    severity,
-    vendorId: filters.vendorId || undefined,
-    sort: filters.sort,
-    page,
+    status: parsedFilters.status || undefined,
+    severity: parsedFilters.severity || undefined,
+    vendorId: parsedFilters.vendorId || undefined,
+    sort: parsedFilters.sort,
+    page: safePage,
   });
 
   return { mode: "findings", ...result };

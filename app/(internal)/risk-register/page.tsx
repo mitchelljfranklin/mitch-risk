@@ -12,7 +12,8 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getFindingSummary } from "@/lib/db/findings";
 import { listVendorOptions } from "@/lib/db/vendors";
-import { FINDING_SORTS, type FindingSort } from "@/lib/schemas/assessment";
+import { normalisePage } from "@/lib/pagination";
+import { parseRegisterFilters } from "@/lib/schemas/list-filters";
 
 import { loadRegisterList, type RegisterFilters } from "./register-data";
 import { RiskRegisterList } from "./risk-register-list";
@@ -43,24 +44,20 @@ export default async function RiskRegisterPage({
   const translations = await getTranslations("RiskRegister");
 
   const searchParameters = await searchParams;
-  const requestedSort = searchParameters.sort;
-  const sort: FindingSort = FINDING_SORTS.includes(requestedSort as FindingSort)
-    ? (requestedSort as FindingSort)
-    : "priority";
-  const pageNumber = searchParameters.page
-    ? parseInt(searchParameters.page, 10) || 1
-    : 1;
+  const pageNumber = normalisePage(Number(searchParameters.page));
   const showResponsibility =
     searchParameters.responsibility === "1" && canViewVendors;
 
-  const initialFilters: RegisterFilters = {
-    status: searchParameters.status ?? "",
-    severity: searchParameters.severity ?? "",
-    vendorId: canViewVendors ? (searchParameters.vendorId ?? "") : "",
-    sort,
+  const initialFilters: RegisterFilters = parseRegisterFilters({
+    status: searchParameters.status,
+    severity: searchParameters.severity,
+    vendorId: canViewVendors ? searchParameters.vendorId : "",
+    sort: searchParameters.sort,
     responsibility: showResponsibility ? "1" : "",
-    responsibilityStatus: searchParameters.responsibilityStatus ?? "",
-  };
+    responsibilityStatus: showResponsibility
+      ? searchParameters.responsibilityStatus
+      : "",
+  });
 
   const [initialResult, summary, vendors] = await Promise.all([
     loadRegisterList(initialFilters, pageNumber),
