@@ -792,6 +792,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | H-26 | 2026-12 | 2026-12 | Strix source + live | SSO-only mode was UI-only and SSO linking trusted unverified email claims | Local password bypass and account takeover through a permissive IdP | Fixed | Credentials callback rejects password login in SSO-only mode; Google/OIDC require `email_verified`; Entra requires a domain and never auto-links existing local accounts |
 | H-27 | 2026-12 | 2026-12 | Strix source + live | The vendor bearer link was rendered to every `assessments:view` holder, including Viewer | A read-only user could act as the vendor without authentication | Fixed | Portal link is rendered only to `assessments:edit` |
 | H-28 | 2026-12 | 2026-12 | Strix source | API-key creation accepted permissions outside the creator's set | A low-privileged `api:manage` holder could mint privileged keys | Fixed | `resolveApiKeyPermissions()` contains the requested set; full access means the creator's set |
+| H-29 | 2026-12 | 2026-12 | Internal review | Risk-register vendor filter exposed vendor options and filtering to roles without `vendors:view` | Assessment-view-only users could enumerate vendor names and filter findings by vendor | Fixed | Vendor options/filter hidden without `vendors:view`; page and server action strip `vendorId` and responsibility mode; RBAC e2e covers a crafted URL |
 
 ### Medium Severity
 
@@ -837,6 +838,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-38 | 2026-12 | - | Strix source | Vendor `Not Applicable` answers remove questions from review and scoring | A vendor can bypass an unresolved clarification and inflate compliance | Accepted | Documented product decision; revisit if N/A must not close required questions |
 | M-39 | 2026-12 | - | Strix source | `settings:manage` can configure SSO/SMTP and take over accounts | The permission is effectively administrative | Accepted | Treat `settings:manage` as an admin-tier grant; a finer permission split is a future design change |
 | M-40 | 2026-12 | - | Internal review | Next buffers proxy request bodies up to 105 MB to support large uploads | Unauthenticated clients could force large memory allocations before route-level rate limits | Accepted | Cap request bodies and rate-limit at the reverse proxy; uploads remain token-gated; lower `maxUploadMb` where 100 MB is not needed |
+| M-41 | 2026-12 | 2026-12 | Internal review | Admin log and risk-register list filters/actions accepted unvalidated dates, status/severity/sort, responsibility status, inherited object keys (e.g. `toString`), and unbounded page/page-size values | Malformed input could trigger Prisma validation errors (500) or bypass page-size allowlists | Fixed | Zod filter schemas and DB-loader guards validate dates, text and enums, reject inherited keys, restrict admin page sizes to the allowlist, and bound and clamp pages |
 
 ### Low Severity
 
@@ -880,6 +882,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | 2026-07 | Internal deep code audit | Initial Critical/High/Medium/Low register; most items fixed in the same period |
 | 2026-08 | External full-solution review | Ten findings (AR-1 to AR-10) covering portal auth, Server Actions, upload validation, file lifecycle, headers, rate limits, API docs, and health disclosure |
 | 2026-12 | Strix source and authenticated live reruns | Source and live scans across four hardening batches; all Critical/High findings remediated, remaining items accepted or deferred above |
+| 2026-12 | Combined three-reviewer peer review of `ui-refresh` | UI/API consistency, accessibility, RTL, CSV metadata, pagination and validation findings fixed; security-relevant items recorded as H-29 and M-41 |
 | 2026-12 | ZAP 2.17.0 | No exploitable application-layer findings; all alerts were framework false positives |
 
 ### Penetration Test False Positives (ZAP 2.17.0 - 8 July 2026)
