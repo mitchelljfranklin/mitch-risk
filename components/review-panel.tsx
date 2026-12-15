@@ -95,12 +95,11 @@ function CommentComposer({
         required
         className="border-input bg-background h-8 flex-1 rounded-md border px-2 text-xs"
       />
-      <Select
-        name="visibility"
-        defaultValue="INTERNAL"
-        aria-label={translations("comment")}
-      >
-        <SelectTrigger className="h-8 w-24 text-xs">
+      <Select name="visibility" defaultValue="INTERNAL">
+        <SelectTrigger
+          className="h-8 w-24 text-xs"
+          aria-label={translations("comment")}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -218,12 +217,11 @@ export function ReviewPanel({
             <form action={reviewAction} className="flex items-end gap-2">
               <input type="hidden" name="assessmentId" value={assessmentId} />
               <input type="hidden" name="responseId" value={responseId} />
-              <Select
-                name="decision"
-                required
-                aria-label={translations("reviewPlaceholder")}
-              >
-                <SelectTrigger className="h-8 w-48 text-xs">
+              <Select name="decision" required>
+                <SelectTrigger
+                  className="h-8 w-48 text-xs"
+                  aria-label={translations("reviewPlaceholder")}
+                >
                   <SelectValue
                     placeholder={translations("reviewPlaceholder")}
                   />
