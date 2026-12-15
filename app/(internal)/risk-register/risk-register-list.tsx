@@ -323,6 +323,7 @@ export function RiskRegisterList({
           ) : (
             <div className="flex flex-col gap-3">
               <BulkFindingsWrapper
+                key={`${result.page}-${filters.status}-${filters.severity}-${filters.vendorId}-${filters.sort}`}
                 findings={result.findings}
                 canReview={canReview}
               />
