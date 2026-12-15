@@ -56,4 +56,6 @@ curl -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   --output audit-log.csv
 ```
 
+The CSV export has six English-labelled columns — Date, User, Action, Entity, Details and Client — matching the admin audit table. It is a human-readable summary, not a lossless copy of the data: entity IDs, the raw metadata JSON object and metadata fields without a dedicated display row are omitted. Role permission changes include the full permission-key list in the Details column. Use the JSON response (omit `format=csv`) when you need entity IDs, the raw `action` code or the complete metadata JSON. The API CSV is always in English regardless of the instance language.
+
 > Full request/response schemas are available in the Swagger UI at `/docs` on your running instance.

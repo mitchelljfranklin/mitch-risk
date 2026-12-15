@@ -39,6 +39,15 @@ export function formatAuditMetaRows(rows: AuditMetaRow[]): string {
     .join("; ");
 }
 
+function formatAuditMetaRowsForCsv(rows: AuditMetaRow[]): string {
+  return rows
+    .map((row) => {
+      const text = row.segments.map((segment) => segment.text).join("");
+      return row.title ? `${text} (${row.title})` : text;
+    })
+    .join("; ");
+}
+
 export function auditActionLabel(
   action: string,
   translations: AuditMetaTranslator,
@@ -85,8 +94,10 @@ export function buildAuditCsv(
       entry.user.name,
       auditActionLabel(entry.action, translations),
       entity,
-      formatAuditMetaRows(details) || translations("Admin.audit.emptyValue"),
-      formatAuditMetaRows(client) || translations("Admin.audit.emptyValue"),
+      formatAuditMetaRowsForCsv(details) ||
+        translations("Admin.audit.emptyValue"),
+      formatAuditMetaRowsForCsv(client) ||
+        translations("Admin.audit.emptyValue"),
     ]
       .map(toCsvCell)
       .join(",");

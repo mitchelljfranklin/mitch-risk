@@ -217,4 +217,26 @@ describe("buildAuditCsv", () => {
     expect(csv).toContain("line one line two");
     expect(csv).toContain(`"'=cmd"`);
   });
+
+  it("includes the full permission keys for role changes", () => {
+    const csv = buildAuditCsv(
+      [
+        {
+          ...loginEntry,
+          action: "UPDATE_ROLE",
+          entityType: "Role",
+          entityId: "role-1",
+          entityName: "Reviewer",
+          meta: {
+            addedPermissions: ["vendors:view", "vendors:create"],
+            removedPermissions: ["users:manage"],
+          },
+        },
+      ],
+      translator,
+    );
+
+    expect(csv).toContain("Added 2 permissions (vendors:view, vendors:create)");
+    expect(csv).toContain("Removed 1 permissions (users:manage)");
+  });
 });
