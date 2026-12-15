@@ -49,7 +49,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         />
       </div>
       {state?.ok ? (
-        <p className="text-sm text-[var(--success)]" role="alert">
+        <p className="text-success-text text-sm" role="alert">
           {state.message}
         </p>
       ) : null}

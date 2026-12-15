@@ -58,7 +58,7 @@ function VisibilityBadge({ visibility }: { visibility: string }) {
     );
   }
   return (
-    <span className="text-muted-foreground/50 rounded border px-1 text-xs">
+    <span className="text-muted-foreground rounded border px-1 text-xs">
       {translations("internal")}
     </span>
   );
@@ -264,7 +264,7 @@ export function ReviewPanel({
             <div key={comment.id} className="border-muted border-s-2 ps-3">
               <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
                 {comment.authorName}{" "}
-                <span className="text-muted-foreground/50">
+                <span className="text-muted-foreground">
                   ·{" "}
                   {dateFormatter.dateTime(new Date(comment.createdAt), {
                     day: "2-digit",
@@ -282,7 +282,7 @@ export function ReviewPanel({
                 >
                   <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
                     {reply.authorName}{" "}
-                    <span className="text-muted-foreground/50">
+                    <span className="text-muted-foreground">
                       ·{" "}
                       {dateFormatter.dateTime(new Date(reply.createdAt), {
                         day: "2-digit",

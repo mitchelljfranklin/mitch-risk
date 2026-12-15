@@ -77,7 +77,7 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
                   event.description
                 )}
               </span>
-              <span className="text-muted-foreground/60 text-xs">
+              <span className="text-muted-foreground text-xs">
                 {dateFormatter.dateTime(event.createdAt, {
                   day: "2-digit",
                   month: "short",
