@@ -43,6 +43,7 @@ export function useServerTable<TFilters, TResult>({
   const serverFiltersKey = useRef(serialiseFilters(initialFilters));
   const pendingServer = useRef<ServerSnapshot<TFilters, TResult> | null>(null);
   const latestFilters = useRef(initialFilters);
+  const appliedFilters = useRef(initialFilters);
   const loadRef = useRef(load);
   const syncUrlRef = useRef(syncUrl);
 
@@ -81,6 +82,7 @@ export function useServerTable<TFilters, TResult>({
 
     pendingServer.current = null;
     latestFilters.current = initialFilters;
+    appliedFilters.current = initialFilters;
     setResult(initialResult);
     setFilters(initialFilters);
     setError(null);
@@ -88,6 +90,7 @@ export function useServerTable<TFilters, TResult>({
 
   function applyServerSnapshot(snapshot: ServerSnapshot<TFilters, TResult>) {
     latestFilters.current = snapshot.filters;
+    appliedFilters.current = snapshot.filters;
     setResult(snapshot.result);
     setFilters(snapshot.filters);
   }
@@ -115,6 +118,8 @@ export function useServerTable<TFilters, TResult>({
           return;
         }
 
+        latestFilters.current = nextFilters;
+        appliedFilters.current = nextFilters;
         setResult(nextResult);
         setFilters(nextFilters);
         setError(null);
@@ -126,6 +131,8 @@ export function useServerTable<TFilters, TResult>({
         pendingServer.current = null;
         if (pending) {
           applyServerSnapshot(pending);
+        } else {
+          latestFilters.current = appliedFilters.current;
         }
         setError(nextError);
       } finally {
