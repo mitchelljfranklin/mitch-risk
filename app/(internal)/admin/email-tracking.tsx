@@ -25,7 +25,11 @@ import {
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
 import { replaceFilterQuery } from "@/lib/nav";
-import { LIST_PAGE_SIZES, resolveListPageSize } from "@/lib/pagination";
+import {
+  LIST_PAGE_SIZES,
+  resolveListPageSize,
+  serialiseListPageSize,
+} from "@/lib/pagination";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -106,10 +110,7 @@ export function EmailTrackingForm({
         recipient: nextFilters.recipient,
         fromDate: nextFilters.fromDate,
         toDate: nextFilters.toDate,
-        emailLogPageSize:
-          nextFilters.pageSize !== result.pageSize
-            ? String(nextFilters.pageSize)
-            : undefined,
+        emailLogPageSize: serialiseListPageSize(nextFilters.pageSize),
       },
       { page: nextPage, pageParam: "emailLogPage" },
     );

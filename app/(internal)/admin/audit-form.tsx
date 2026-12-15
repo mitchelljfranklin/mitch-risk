@@ -36,7 +36,11 @@ import {
   type AuditMetaRow,
 } from "@/lib/audit-meta";
 import { replaceFilterQuery } from "@/lib/nav";
-import { LIST_PAGE_SIZES, resolveListPageSize } from "@/lib/pagination";
+import {
+  LIST_PAGE_SIZES,
+  resolveListPageSize,
+  serialiseListPageSize,
+} from "@/lib/pagination";
 import { CSV_BOM } from "@/lib/utils";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -209,10 +213,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         userId: nextFilters.userId,
         fromDate: nextFilters.fromDate,
         toDate: nextFilters.toDate,
-        auditPageSize:
-          nextFilters.pageSize !== result.pageSize
-            ? String(nextFilters.pageSize)
-            : undefined,
+        auditPageSize: serialiseListPageSize(nextFilters.pageSize),
       },
       { page: nextPage, pageParam: "auditPage" },
     );

@@ -136,3 +136,20 @@ test("clearing admin log filters resets the controls", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/email-tracking$/);
   await expect(page.locator("#recipient")).toHaveValue("");
 });
+
+test("deep-linked page size survives an in-place filter", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/audit?auditPageSize=25");
+  await page.getByLabel("From", { exact: true }).fill("2020-01-01");
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page).toHaveURL(/fromDate=2020-01-01/);
+  await expect(page).toHaveURL(/auditPageSize=25/);
+
+  await page.goto("/admin/email-tracking?emailLogPageSize=25");
+  await page
+    .getByLabel("Recipient", { exact: true })
+    .fill("nobody@example.com");
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page).toHaveURL(/recipient=nobody%40example.com/);
+  await expect(page).toHaveURL(/emailLogPageSize=25/);
+});
