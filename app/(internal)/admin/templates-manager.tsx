@@ -97,7 +97,7 @@ function TemplateEditorSheet({
           />
         </div>
         <div className="grid gap-2">
-          <Label>{translations("body")}</Label>
+          <Label htmlFor="template-body">{translations("body")}</Label>
           <input type="hidden" name="body" value={liveBody} />
           <MDEditor
             value={liveBody}
@@ -105,6 +105,7 @@ function TemplateEditorSheet({
             preview="edit"
             height={300}
             visibleDragbar={false}
+            textareaProps={{ id: "template-body" }}
             extraCommands={[commands.codeEdit, commands.codePreview]}
             commandsFilter={(cmd) => {
               const name = cmd.name ?? "";
