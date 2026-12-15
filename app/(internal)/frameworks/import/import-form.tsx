@@ -49,6 +49,7 @@ const initialState: FrameworkImportState = { ok: false, message: "" };
 export function FrameworkImportForm() {
   const router = useRouter();
   const translations = useTranslations("Frameworks.import");
+  const commonTranslations = useTranslations("Common");
   const [state, formAction, pending] = useActionState(
     importFrameworkAction,
     initialState,
@@ -98,7 +99,10 @@ export function FrameworkImportForm() {
 
   return (
     <Stepper defaultValue="setup" className="flex flex-col gap-6">
-      <StepperList className="mx-auto flex w-fit items-center gap-2">
+      <StepperList
+        aria-label={commonTranslations("progressSteps")}
+        className="mx-auto flex w-fit items-center gap-2"
+      >
         <StepperItem value="setup" defaultTrigger={false}>
           <StepperTrigger className="flex flex-col items-center gap-1">
             <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />

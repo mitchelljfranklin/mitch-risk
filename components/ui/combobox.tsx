@@ -24,8 +24,8 @@ type Option = { id: string; label: string };
 type ComboboxProps = {
   name: string;
   options: Option[];
-  placeholder?: string;
-  emptyText?: string;
+  placeholder: string;
+  emptyText: string;
   value?: string;
   required?: boolean;
   className?: string;
@@ -35,8 +35,8 @@ type ComboboxProps = {
 export function Combobox({
   name,
   options,
-  placeholder = "Search...",
-  emptyText = "No results found.",
+  placeholder,
+  emptyText,
   value: defaultValue,
   required,
   className,

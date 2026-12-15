@@ -13,7 +13,7 @@ type PaginationProps = {
   pageSize: number;
   totalCount: number;
   pageParam?: string;
-  itemLabel?: string;
+  itemLabel: string;
   showRange?: boolean;
   summary?: ReactNode;
   onPageChange?: (page: number) => void;
@@ -24,7 +24,7 @@ export function Pagination({
   pageSize,
   totalCount,
   pageParam = "page",
-  itemLabel = "items",
+  itemLabel,
   showRange = false,
   summary,
   onPageChange,

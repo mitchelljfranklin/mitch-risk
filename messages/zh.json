@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "搜索…"
-    }
+    },
+    "progressSteps": "进度步骤"
   },
   "Metadata": {
     "description": "白标第三方供应商风险管理解决方案"
@@ -103,10 +104,6 @@
       "allClear": "一切都清楚了——现在没有什么需要注意的。",
       "titleWithCount": "需要注意（{count})",
       "unreviewed": "未经审查",
-      "clarification": "澄清",
-      "clarifications": "澄清",
-      "failedEmail": "电子邮件发送失败（24 小时）",
-      "failedEmails": "失败的电子邮件（24 小时）",
       "groups": {
         "overdue": "逾期评估",
         "belowThreshold": "低于分数阈值",
@@ -117,7 +114,9 @@
       "belowThreshold": "以下 {percent}％ 临界点",
       "contractRenewal": "续约",
       "daysOverdue": "{days}d 逾期",
-      "inDays": "在 {days}d"
+      "inDays": "在 {days}d",
+      "clarificationCount": "{count, plural, one {# 澄清} other {# 澄清}}",
+      "failedEmailCount": "{count, plural, one {# 电子邮件发送失败（24 小时）} other {# 失败的电子邮件（24 小时）}}"
     },
     "charts": {
       "portfolioHealth": "投资组合健康",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "遵守",
       "PRIVACY": "隐私",
       "OTHER": "其他"
-    }
+    },
+    "badgeAlt": "{title} 徽章",
+    "logoAlt": "{name} 徽标"
   },
   "Portal": {
     "metaTitle": "供应商调查问卷",

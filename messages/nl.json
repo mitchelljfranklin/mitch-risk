@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "Zoekopdracht…"
-    }
+    },
+    "progressSteps": "Voortgangsstappen"
   },
   "Metadata": {
     "description": "Whitelabel-oplossing voor risicobeheer van externe leveranciers"
@@ -103,10 +104,6 @@
       "allClear": "Alles duidelijk: niets heeft op dit moment aandacht nodig.",
       "titleWithCount": "Heeft aandacht nodig ({count})",
       "unreviewed": "niet beoordeeld",
-      "clarification": "verduidelijking",
-      "clarifications": "verduidelijkingen",
-      "failedEmail": "mislukte e-mail (24 uur)",
-      "failedEmails": "mislukte e-mails (24 uur)",
       "groups": {
         "overdue": "Achterstallige beoordelingen",
         "belowThreshold": "Onder de scoredrempel",
@@ -117,7 +114,9 @@
       "belowThreshold": "onderstaand {percent}% drempelwaarde",
       "contractRenewal": "Contractverlenging",
       "daysOverdue": "{days}d te laat",
-      "inDays": "in {days}D"
+      "inDays": "in {days}D",
+      "clarificationCount": "{count, plural, one {# verduidelijking} other {# verduidelijkingen}}",
+      "failedEmailCount": "{count, plural, one {# mislukte e-mail (24 uur)} other {# mislukte e-mails (24 uur)}}"
     },
     "charts": {
       "portfolioHealth": "Portefeuille gezondheid",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "Naleving",
       "PRIVACY": "Privacy",
       "OTHER": "Ander"
-    }
+    },
+    "badgeAlt": "Badge {title}",
+    "logoAlt": "Logo van {name}"
   },
   "Portal": {
     "metaTitle": "Vragenlijst leverancier",

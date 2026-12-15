@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "検索…"
-    }
+    },
+    "progressSteps": "進行状況のステップ"
   },
   "Metadata": {
     "description": "ホワイトラベルのサードパーティベンダーのリスク管理ソリューション"
@@ -103,10 +104,6 @@
       "allClear": "すべて明確です。現時点で注意を必要とするものは何もありません。",
       "titleWithCount": "注意が必要です ({count})",
       "unreviewed": "未レビュー",
-      "clarification": "clarification",
-      "clarifications": "clarifications",
-      "failedEmail": "失敗したメール (24 時間)",
-      "failedEmails": "失敗したメール (24 時間)",
       "groups": {
         "overdue": "期限超過の評価",
         "belowThreshold": "スコアしきい値未満",
@@ -117,7 +114,9 @@
       "belowThreshold": "下に {percent}％ しきい値",
       "contractRenewal": "Contract renewal",
       "daysOverdue": "{days}延滞",
-      "inDays": "で {days}d"
+      "inDays": "で {days}d",
+      "clarificationCount": "{count, plural, other {# 件の説明要請}}",
+      "failedEmailCount": "{count, plural, one {# 失敗したメール (24 時間)} other {# 失敗したメール (24 時間)}}"
     },
     "charts": {
       "portfolioHealth": "Portfolio health",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "コンプライアンス",
       "PRIVACY": "プライバシー",
       "OTHER": "他の"
-    }
+    },
+    "badgeAlt": "{title} バッジ",
+    "logoAlt": "{name} のロゴ"
   },
   "Portal": {
     "metaTitle": "ベンダーアンケート",

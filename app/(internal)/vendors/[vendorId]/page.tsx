@@ -43,7 +43,7 @@ import {
   FINDING_STATUS_STYLES,
   SEVERITY_STYLES,
 } from "@/lib/schemas/assessment";
-import { cn, formatPercent } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const MAX_VENDOR_ASSESSMENTS = 10;
 
@@ -522,7 +522,10 @@ export default async function VendorDetailPage({
                       {translations("riskProfile.inherent")}
                     </span>
                     <Badge variant="secondary" className="text-xs">
-                      {formatPercent(computeInherentRisk(vendor) ?? 0)}
+                      {dateFormatter.number(computeInherentRisk(vendor) ?? 0, {
+                        style: "percent",
+                        maximumFractionDigits: 0,
+                      })}
                     </Badge>
                   </div>
                   {profile != null && profile.overallScore != null ? (
@@ -574,11 +577,21 @@ export default async function VendorDetailPage({
                             <div
                               key={item.id}
                               className="flex flex-1 flex-col items-center gap-1"
-                              title={`${item.title}: ${item.score !== null ? formatPercent(item.score) : "—"}`}
+                              title={`${item.title}: ${
+                                item.score !== null
+                                  ? dateFormatter.number(item.score, {
+                                      style: "percent",
+                                      maximumFractionDigits: 0,
+                                    })
+                                  : "—"
+                              }`}
                             >
                               <span className="text-muted-foreground text-xs">
                                 {item.score !== null
-                                  ? formatPercent(item.score)
+                                  ? dateFormatter.number(item.score, {
+                                      style: "percent",
+                                      maximumFractionDigits: 0,
+                                    })
                                   : "—"}
                               </span>
                               <div
@@ -666,7 +679,10 @@ export default async function VendorDetailPage({
                           <div className="flex items-center justify-between text-sm">
                             <span>{item.domain}</span>
                             <span className="text-muted-foreground">
-                              {ratioPercent}%
+                              {dateFormatter.number(item.complianceRatio, {
+                                style: "percent",
+                                maximumFractionDigits: 0,
+                              })}
                             </span>
                           </div>
                           <ProgressBar

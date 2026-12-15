@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "찾다…"
-    }
+    },
+    "progressSteps": "진행 단계"
   },
   "Metadata": {
     "description": "화이트 라벨 타사 공급업체 위험 관리 솔루션"
@@ -103,10 +104,6 @@
       "allClear": "모든 것이 명확합니다. 지금은 주의가 필요한 것이 없습니다.",
       "titleWithCount": "주의가 필요합니다({count})",
       "unreviewed": "검토되지 않은",
-      "clarification": "설명",
-      "clarifications": "설명",
-      "failedEmail": "실패한 이메일(24시간)",
-      "failedEmails": "실패한 이메일(24시간)",
       "groups": {
         "overdue": "기한이 지난 평가",
         "belowThreshold": "점수 기준점 미만",
@@ -117,7 +114,9 @@
       "belowThreshold": "아래에 {percent}% 한계점",
       "contractRenewal": "계약갱신",
       "daysOverdue": "{days}d 연체",
-      "inDays": "~에 {days}디"
+      "inDays": "~에 {days}디",
+      "clarificationCount": "{count, plural, one {# 설명} other {# 설명}}",
+      "failedEmailCount": "{count, plural, one {# 실패한 이메일(24시간)} other {# 실패한 이메일(24시간)}}"
     },
     "charts": {
       "portfolioHealth": "포트폴리오 상태",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "규정 준수",
       "PRIVACY": "은둔",
       "OTHER": "다른"
-    }
+    },
+    "badgeAlt": "{title} 배지",
+    "logoAlt": "{name} 로고"
   },
   "Portal": {
     "metaTitle": "공급업체 설문지",

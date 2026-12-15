@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "Procurar…"
-    }
+    },
+    "progressSteps": "Etapas do progresso"
   },
   "Metadata": {
     "description": "Solução de gerenciamento de riscos de fornecedores terceirizados de marca branca"
@@ -103,10 +104,6 @@
       "allClear": "Tudo claro – nada precisa de atenção agora.",
       "titleWithCount": "Precisa de atenção ({count})",
       "unreviewed": "não revisado",
-      "clarification": "esclarecimento",
-      "clarifications": "esclarecimentos",
-      "failedEmail": "e-mail com falha (24h)",
-      "failedEmails": "e-mails falhados (24h)",
       "groups": {
         "overdue": "Avaliações atrasadas",
         "belowThreshold": "Abaixo do limite de pontuação",
@@ -117,7 +114,9 @@
       "belowThreshold": "abaixo {percent}% limite",
       "contractRenewal": "Renovação de contrato",
       "daysOverdue": "{days}atrasado",
-      "inDays": "em {days}d"
+      "inDays": "em {days}d",
+      "clarificationCount": "{count, plural, one {# esclarecimento} other {# esclarecimentos}}",
+      "failedEmailCount": "{count, plural, one {# e-mail com falha (24h)} other {# e-mails falhados (24h)}}"
     },
     "charts": {
       "portfolioHealth": "Saúde do portfólio",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "Conformidade",
       "PRIVACY": "Privacidade",
       "OTHER": "Outro"
-    }
+    },
+    "badgeAlt": "Selo {title}",
+    "logoAlt": "Logotipo de {name}"
   },
   "Portal": {
     "metaTitle": "Questionário do fornecedor",

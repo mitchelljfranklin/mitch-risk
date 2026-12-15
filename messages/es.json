@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "Buscar…"
-    }
+    },
+    "progressSteps": "Pasos del progreso"
   },
   "Metadata": {
     "description": "Solución white-label para la gestión del riesgo de terceros"
@@ -103,10 +104,6 @@
       "allClear": "Todo en orden: no hay nada que requiera atención ahora mismo.",
       "titleWithCount": "Requieren atención ({count})",
       "unreviewed": "sin revisar",
-      "clarification": "aclaración",
-      "clarifications": "aclaraciones",
-      "failedEmail": "correo fallido (24 h)",
-      "failedEmails": "correos fallidos (24 h)",
       "groups": {
         "overdue": "Evaluaciones vencidas",
         "belowThreshold": "Por debajo del umbral",
@@ -117,7 +114,9 @@
       "belowThreshold": "por debajo del umbral del {percent}%",
       "contractRenewal": "Renovación del contrato",
       "daysOverdue": "{days} d de retraso",
-      "inDays": "en {days} d"
+      "inDays": "en {days} d",
+      "clarificationCount": "{count, plural, one {# aclaración} other {# aclaraciones}}",
+      "failedEmailCount": "{count, plural, one {# correo fallido (24 h)} other {# correos fallidos (24 h)}}"
     },
     "charts": {
       "portfolioHealth": "Salud de la cartera",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "Cumplimiento",
       "PRIVACY": "Privacidad",
       "OTHER": "Otro"
-    }
+    },
+    "badgeAlt": "Insignia {title}",
+    "logoAlt": "Logotipo de {name}"
   },
   "Portal": {
     "metaTitle": "Cuestionario para proveedores",

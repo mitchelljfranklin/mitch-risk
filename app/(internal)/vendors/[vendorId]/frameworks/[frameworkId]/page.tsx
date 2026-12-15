@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Download, Library } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,6 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { getVendorDomainRadar, getVendorHeatmap } from "@/lib/db/compliance";
 import { getFramework } from "@/lib/db/frameworks";
 import { getVendor } from "@/lib/db/vendors";
-import { formatPercent } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +44,7 @@ export default async function VendorHeatmapPage({
 }: HeatmapPageProps) {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("Frameworks.heatmap");
+  const formatter = await getFormatter();
   const { vendorId, frameworkId } = await params;
   const searchParameters = await searchParams;
   const returnTab = searchParameters.tab ?? "";
@@ -147,7 +147,10 @@ export default async function VendorHeatmapPage({
                     <span className="text-muted-foreground shrink-0 text-xs">
                       {control.rag === "none"
                         ? "—"
-                        : formatPercent(control.complianceRatio)}
+                        : formatter.number(control.complianceRatio, {
+                            style: "percent",
+                            maximumFractionDigits: 0,
+                          })}
                     </span>
                   </div>
                 ))}

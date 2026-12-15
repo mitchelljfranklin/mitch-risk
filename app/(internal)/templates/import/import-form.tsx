@@ -95,6 +95,7 @@ const initialState: TemplateImportState = undefined;
 export function ImportTemplateForm() {
   const router = useRouter();
   const translations = useTranslations("Templates.import");
+  const commonTranslations = useTranslations("Common");
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, isPending] = useActionState(
     (previous: TemplateImportState, data: FormData) => {
@@ -177,7 +178,10 @@ export function ImportTemplateForm() {
 
   return (
     <Stepper defaultValue="upload" className="flex flex-col gap-6">
-      <StepperList className="mx-auto flex w-fit items-center gap-2">
+      <StepperList
+        aria-label={commonTranslations("progressSteps")}
+        className="mx-auto flex w-fit items-center gap-2"
+      >
         <StepperItem value="upload" defaultTrigger={false}>
           <StepperTrigger className="flex flex-col items-center gap-1">
             <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />

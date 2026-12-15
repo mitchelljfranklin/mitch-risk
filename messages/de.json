@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "Suchen…"
-    }
+    },
+    "progressSteps": "Fortschrittsschritte"
   },
   "Metadata": {
     "description": "White-Label-Risikomanagementlösung von Drittanbietern"
@@ -103,10 +104,6 @@
       "allClear": "Alles klar – im Moment bedarf nichts Ihrer Aufmerksamkeit.",
       "titleWithCount": "Benötigt Aufmerksamkeit ({count})",
       "unreviewed": "unrezensiert",
-      "clarification": "Klärung",
-      "clarifications": "Klarstellungen",
-      "failedEmail": "E-Mail fehlgeschlagen (24 Stunden)",
-      "failedEmails": "Fehlgeschlagene E-Mails (24 Stunden)",
       "groups": {
         "overdue": "Überfällige Beurteilungen",
         "belowThreshold": "Unterhalb der Punkteschwelle",
@@ -117,7 +114,9 @@
       "belowThreshold": "unten {percent}% Schwelle",
       "contractRenewal": "Vertragsverlängerung",
       "daysOverdue": "{days}d überfällig",
-      "inDays": "In {days}D"
+      "inDays": "In {days}D",
+      "clarificationCount": "{count, plural, one {# Klärung} other {# Klarstellungen}}",
+      "failedEmailCount": "{count, plural, one {# E-Mail fehlgeschlagen (24 Stunden)} other {# Fehlgeschlagene E-Mails (24 Stunden)}}"
     },
     "charts": {
       "portfolioHealth": "Portfoliogesundheit",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "Einhaltung",
       "PRIVACY": "Privatsphäre",
       "OTHER": "Andere"
-    }
+    },
+    "badgeAlt": "Abzeichen {title}",
+    "logoAlt": "Logo von {name}"
   },
   "Portal": {
     "metaTitle": "Lieferantenfragebogen",

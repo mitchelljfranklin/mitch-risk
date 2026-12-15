@@ -435,6 +435,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
             pageSize={pageSize}
             totalCount={totalCount}
             pageParam="auditPage"
+            itemLabel={translations("rows")}
             summary={translations("pageSummary", {
               page,
               totalPages,

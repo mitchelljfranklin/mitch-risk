@@ -195,7 +195,7 @@ export function PortalQuestionnaire({
   const [saveStatus, setSaveStatus] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
-  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadingQuestion, setUploadingQuestion] = useState<string | null>(
@@ -293,10 +293,7 @@ export function PortalQuestionnaire({
     const result = await saveProgressAction(token, payload);
     if (result.ok) {
       setSaveStatus("saved");
-      const now = new Date();
-      setLastSavedAt(
-        `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`,
-      );
+      setLastSavedAt(new Date());
     } else {
       setSaveStatus("error");
     }
@@ -1024,15 +1021,25 @@ export function PortalQuestionnaire({
     expiryMessage = translations("expiry.minutes", { minutes: expiry.value });
   }
 
+  const formattedLastSavedAt = lastSavedAt
+    ? dateFormatter.dateTime(lastSavedAt, {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
   let saveStatusMessage = "";
   if (saveStatus === "saving") {
     saveStatusMessage = translations("saving");
   } else if (saveStatus === "error") {
     saveStatusMessage = translations("saveFailed");
-  } else if (saveStatus === "saved" && lastSavedAt) {
-    saveStatusMessage = translations("savedAt", { time: lastSavedAt });
-  } else if (lastSavedAt) {
-    saveStatusMessage = translations("lastSavedAt", { time: lastSavedAt });
+  } else if (saveStatus === "saved" && formattedLastSavedAt) {
+    saveStatusMessage = translations("savedAt", {
+      time: formattedLastSavedAt,
+    });
+  } else if (formattedLastSavedAt) {
+    saveStatusMessage = translations("lastSavedAt", {
+      time: formattedLastSavedAt,
+    });
   }
 
   return (

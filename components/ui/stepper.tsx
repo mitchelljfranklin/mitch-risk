@@ -751,7 +751,7 @@ function Stepper({
 
 function StepperList({
   className,
-  "aria-label": ariaLabel = "Progress steps",
+  "aria-label": ariaLabel,
   children,
   ...props
 }: StepperListProps) {

@@ -244,11 +244,10 @@ export function AttentionGroups({
                 href="/assessments"
                 className="bg-muted hover:bg-accent inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-colors"
               >
-                <span className="font-medium">{clarificationCount}</span>
-                <span className="text-muted-foreground">
-                  {clarificationCount === 1
-                    ? translations("attention.clarification")
-                    : translations("attention.clarifications")}
+                <span className="font-medium">
+                  {translations("attention.clarificationCount", {
+                    count: clarificationCount,
+                  })}
                 </span>
               </Link>
             ) : null}
@@ -257,11 +256,10 @@ export function AttentionGroups({
                 href="/admin/email-tracking?status=FAILED"
                 className="bg-muted hover:bg-accent inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-colors"
               >
-                <span className="font-medium">{failedEmailCount}</span>
-                <span className="text-muted-foreground">
-                  {failedEmailCount === 1
-                    ? translations("attention.failedEmail")
-                    : translations("attention.failedEmails")}
+                <span className="font-medium">
+                  {translations("attention.failedEmailCount", {
+                    count: failedEmailCount,
+                  })}
                 </span>
               </Link>
             ) : null}

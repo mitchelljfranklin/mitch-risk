@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "Ricerca…"
-    }
+    },
+    "progressSteps": "Passaggi di avanzamento"
   },
   "Metadata": {
     "description": "Soluzione di gestione del rischio di fornitori terzi white label"
@@ -103,10 +104,6 @@
       "allClear": "Tutto chiaro: niente ha bisogno di attenzione in questo momento.",
       "titleWithCount": "Ha bisogno di attenzione ({count})",
       "unreviewed": "non revisionato",
-      "clarification": "chiarimento",
-      "clarifications": "chiarimenti",
-      "failedEmail": "e-mail non riuscita (24 ore)",
-      "failedEmails": "e-mail non riuscite (24 ore)",
       "groups": {
         "overdue": "Valutazioni scadute",
         "belowThreshold": "Sotto la soglia del punteggio",
@@ -117,7 +114,9 @@
       "belowThreshold": "sotto {percent}% soglia",
       "contractRenewal": "Rinnovo contrattuale",
       "daysOverdue": "{days}d in ritardo",
-      "inDays": "In {days}D"
+      "inDays": "In {days}D",
+      "clarificationCount": "{count, plural, one {# chiarimento} other {# chiarimenti}}",
+      "failedEmailCount": "{count, plural, one {# e-mail non riuscita (24 ore)} other {# e-mail non riuscite (24 ore)}}"
     },
     "charts": {
       "portfolioHealth": "Salute del portafoglio",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "Conformità",
       "PRIVACY": "Privacy",
       "OTHER": "Altro"
-    }
+    },
+    "badgeAlt": "Badge {title}",
+    "logoAlt": "Logo di {name}"
   },
   "Portal": {
     "metaTitle": "Questionario del fornitore",

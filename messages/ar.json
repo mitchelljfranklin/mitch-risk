@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "يبحث…"
-    }
+    },
+    "progressSteps": "خطوات التقدم"
   },
   "Metadata": {
     "description": "حل إدارة مخاطر موردي الطرف الثالث ذو العلامة البيضاء"
@@ -103,10 +104,6 @@
       "allClear": "كل شيء واضح، لا شيء يحتاج إلى الاهتمام الآن.",
       "titleWithCount": "يحتاج إلى الاهتمام ({count})",
       "unreviewed": "لم تتم مراجعته",
-      "clarification": "إيضاح",
-      "clarifications": "توضيحات",
-      "failedEmail": "البريد الإلكتروني الفاشل (24 ساعة)",
-      "failedEmails": "رسائل البريد الإلكتروني الفاشلة (24 ساعة)",
       "groups": {
         "overdue": "التقييمات المتأخرة",
         "belowThreshold": "تحت عتبة النتيجة",
@@ -117,7 +114,9 @@
       "belowThreshold": "أقل {percent}٪ عتبة",
       "contractRenewal": "تجديد العقد",
       "daysOverdue": "{days}د متأخرة",
-      "inDays": "في {days}د"
+      "inDays": "في {days}د",
+      "clarificationCount": "{count, plural, one {# إيضاح} other {# توضيحات}}",
+      "failedEmailCount": "{count, plural, one {# البريد الإلكتروني الفاشل (24 ساعة)} other {# رسائل البريد الإلكتروني الفاشلة (24 ساعة)}}"
     },
     "charts": {
       "portfolioHealth": "صحة المحفظة",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "امتثال",
       "PRIVACY": "خصوصية",
       "OTHER": "آخر"
-    }
+    },
+    "badgeAlt": "شارة {title}",
+    "logoAlt": "شعار {name}"
   },
   "Portal": {
     "metaTitle": "استبيان المورد",

@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "Rechercher…"
-    }
+    },
+    "progressSteps": "Étapes de progression"
   },
   "Metadata": {
     "description": "Solution de gestion des risques liés aux fournisseurs tiers en marque blanche"
@@ -103,10 +104,6 @@
       "allClear": "Tout est clair – rien ne nécessite d’attention pour le moment.",
       "titleWithCount": "A besoin d'attention ({count})",
       "unreviewed": "non révisé",
-      "clarification": "clarification",
-      "clarifications": "précisions",
-      "failedEmail": "email échoué (24h)",
-      "failedEmails": "emails échoués (24h)",
       "groups": {
         "overdue": "Évaluations en retard",
         "belowThreshold": "En dessous du seuil de score",
@@ -117,7 +114,9 @@
       "belowThreshold": "ci-dessous {percent}% seuil",
       "contractRenewal": "Renouvellement du contrat",
       "daysOverdue": "{days}d en retard",
-      "inDays": "dans {days}d"
+      "inDays": "dans {days}d",
+      "clarificationCount": "{count, plural, one {# clarification} other {# précisions}}",
+      "failedEmailCount": "{count, plural, one {# email échoué (24h)} other {# emails échoués (24h)}}"
     },
     "charts": {
       "portfolioHealth": "Santé du portefeuille",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "Conformité",
       "PRIVACY": "Confidentialité",
       "OTHER": "Autre"
-    }
+    },
+    "badgeAlt": "Badge {title}",
+    "logoAlt": "Logo de {name}"
   },
   "Portal": {
     "metaTitle": "Questionnaire fournisseur",

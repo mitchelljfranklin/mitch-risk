@@ -60,6 +60,7 @@ export function BulkSendForm({
   reviewers,
 }: BulkSendFormProps) {
   const translations = useTranslations("BulkSend");
+  const commonTranslations = useTranslations("Common");
   const tierTranslations = useTranslations("Common.tiers");
   const [state, formAction, isPending] = useActionState(
     sendBulkAssessmentsAction,
@@ -112,7 +113,10 @@ export function BulkSendForm({
 
   return (
     <Stepper defaultValue="configure" className="flex flex-col gap-6">
-      <StepperList className="mx-auto flex w-fit items-center gap-2">
+      <StepperList
+        aria-label={commonTranslations("progressSteps")}
+        className="mx-auto flex w-fit items-center gap-2"
+      >
         <StepperItem value="configure" defaultTrigger={false}>
           <StepperTrigger className="flex flex-col items-center gap-1">
             <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />

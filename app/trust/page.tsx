@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { getClientIp } from "@/lib/client-ip";
 import { renderSafeMarkdown } from "@/lib/markdown";
@@ -47,6 +47,7 @@ export default async function TrustCenterPublicPage() {
   if (!rateLimit("trust-page", clientIp, settings.pageLoadsPerMin)) notFound();
 
   const translations = await getTranslations("Trust");
+  const formatter = await getFormatter();
   const [organization, appearance, badges, documents, subprocessors, sections] =
     await Promise.all([
       getOrganizationSettings(),
@@ -111,7 +112,7 @@ export default async function TrustCenterPublicPage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={`/api/trust/badges/${badge.id}/image?v=${badge.imageKey}`}
-                        alt={`${badge.title} badge`}
+                        alt={translations("badgeAlt", { title: badge.title })}
                         className="size-12 shrink-0 object-contain"
                       />
                     ) : (
@@ -190,7 +191,15 @@ export default async function TrustCenterPublicPage() {
                             document.category
                           ] ?? document.category)}
                       {document.file
-                        ? ` · ${(document.file.sizeBytes / 1024).toFixed(0)} KB`
+                        ? ` · ${formatter.number(
+                            document.file.sizeBytes / 1024,
+                            {
+                              style: "unit",
+                              unit: "kilobyte",
+                              unitDisplay: "short",
+                              maximumFractionDigits: 0,
+                            },
+                          )}`
                         : ""}
                     </p>
                   </div>
@@ -228,7 +237,9 @@ export default async function TrustCenterPublicPage() {
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={`/api/trust/subprocessors/${subprocessor.id}/image?v=${subprocessor.logoKey}`}
-                            alt={`${subprocessor.name} logo`}
+                            alt={translations("logoAlt", {
+                              name: subprocessor.name,
+                            })}
                             className="size-6 shrink-0 object-contain"
                           />
                         ) : null}

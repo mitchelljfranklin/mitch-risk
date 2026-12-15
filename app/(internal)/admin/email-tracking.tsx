@@ -302,6 +302,7 @@ export function EmailTrackingForm({
             pageSize={pageSize}
             totalCount={totalCount}
             pageParam="emailLogPage"
+            itemLabel={translations("filters.rows")}
             summary={translations("pagination", {
               page,
               totalPages,

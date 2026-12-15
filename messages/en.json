@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "Search…"
-    }
+    },
+    "progressSteps": "Progress steps"
   },
   "Metadata": {
     "description": "White-label third party vendor risk management solution"
@@ -103,10 +104,6 @@
       "allClear": "All clear — nothing needs attention right now.",
       "titleWithCount": "Needs attention ({count})",
       "unreviewed": "unreviewed",
-      "clarification": "clarification",
-      "clarifications": "clarifications",
-      "failedEmail": "failed email (24h)",
-      "failedEmails": "failed emails (24h)",
       "groups": {
         "overdue": "Overdue assessments",
         "belowThreshold": "Below score threshold",
@@ -117,7 +114,9 @@
       "belowThreshold": "below {percent}% threshold",
       "contractRenewal": "Contract renewal",
       "daysOverdue": "{days}d overdue",
-      "inDays": "in {days}d"
+      "inDays": "in {days}d",
+      "clarificationCount": "{count, plural, one {# clarification} other {# clarifications}}",
+      "failedEmailCount": "{count, plural, one {# failed email (24h)} other {# failed emails (24h)}}"
     },
     "charts": {
       "portfolioHealth": "Portfolio health",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "Compliance",
       "PRIVACY": "Privacy",
       "OTHER": "Other"
-    }
+    },
+    "badgeAlt": "{title} badge",
+    "logoAlt": "{name} logo"
   },
   "Portal": {
     "metaTitle": "Vendor questionnaire",

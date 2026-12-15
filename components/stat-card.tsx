@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useFormatter } from "next-intl";
 
 import { SparklineSvg } from "@/components/sparkline";
 import { cn } from "@/lib/utils";
@@ -75,15 +76,18 @@ export function StatCard({
   tone = "neutral",
   note,
 }: StatCardProps) {
+  const formatter = useFormatter();
   const animated = useCountUp(value);
   const trendConfig = trend ? TREND_CONFIG[trend] : null;
 
-  const display =
+  const formattedValue =
     format === "percent"
-      ? `${animated}%`
-      : suffix
-        ? `${animated} ${suffix}`
-        : String(animated);
+      ? formatter.number(animated / 100, {
+          style: "percent",
+          maximumFractionDigits: 0,
+        })
+      : formatter.number(animated);
+  const display = suffix ? `${formattedValue} ${suffix}` : formattedValue;
 
   return (
     <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
@@ -138,6 +142,7 @@ export function ScoreStatCard({
   icon,
   tone = "neutral",
 }: ScoreStatCardProps) {
+  const formatter = useFormatter();
   const numericScore = score !== null ? Math.round(score * 100) : 0;
   const animated = useCountUp(numericScore);
 
@@ -170,7 +175,12 @@ export function ScoreStatCard({
             colorClass,
           )}
         >
-          {score !== null ? `${animated}%` : "—"}
+          {score !== null
+            ? formatter.number(animated / 100, {
+                style: "percent",
+                maximumFractionDigits: 0,
+              })
+            : "—"}
           {trendConfig ? (
             <span className={cn("ms-1 text-sm", trendConfig.color)}>
               {trendConfig.icon}

@@ -1088,6 +1088,12 @@ test.describe("internal shell", () => {
     ).toBeVisible();
 
     await page.goto("/vendors/bulk-send");
+    const stepperList = page.locator('ol[data-slot="stepper-list"]');
+    await expect(stepperList).toHaveAttribute("aria-label", /.+/);
+    await expect(stepperList).not.toHaveAttribute(
+      "aria-label",
+      "Progress steps",
+    );
 
     await expect(
       page.getByRole("heading", { level: 1, name: "Envío masivo" }),

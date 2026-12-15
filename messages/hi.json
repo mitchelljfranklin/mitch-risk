@@ -70,7 +70,8 @@
     },
     "search": {
       "placeholder": "खोजना…"
-    }
+    },
+    "progressSteps": "प्रगति चरण"
   },
   "Metadata": {
     "description": "व्हाइट-लेबल तृतीय पक्ष विक्रेता जोखिम प्रबंधन समाधान"
@@ -103,10 +104,6 @@
       "allClear": "सब कुछ स्पष्ट - अभी किसी भी चीज़ पर ध्यान देने की आवश्यकता नहीं है।",
       "titleWithCount": "ध्यान देने की जरूरत है ({count})",
       "unreviewed": "समीक्षा न किए गए",
-      "clarification": "स्पष्टीकरण",
-      "clarifications": "स्पष्टीकरण",
-      "failedEmail": "विफल ईमेल (24 घंटे)",
-      "failedEmails": "विफल ईमेल (24 घंटे)",
       "groups": {
         "overdue": "अतिदेय मूल्यांकन",
         "belowThreshold": "स्कोर सीमा से नीचे",
@@ -117,7 +114,9 @@
       "belowThreshold": "नीचे {percent}% सीमा",
       "contractRenewal": "संविदा नवीनीकरण",
       "daysOverdue": "{days}घ अतिदेय",
-      "inDays": "में {days}डी"
+      "inDays": "में {days}डी",
+      "clarificationCount": "{count, plural, one {# स्पष्टीकरण} other {# स्पष्टीकरण}}",
+      "failedEmailCount": "{count, plural, one {# विफल ईमेल (24 घंटे)} other {# विफल ईमेल (24 घंटे)}}"
     },
     "charts": {
       "portfolioHealth": "पोर्टफोलियो स्वास्थ्य",
@@ -2501,7 +2500,9 @@
       "COMPLIANCE": "अनुपालन",
       "PRIVACY": "गोपनीयता",
       "OTHER": "अन्य"
-    }
+    },
+    "badgeAlt": "{title} बैज",
+    "logoAlt": "{name} का लोगो"
   },
   "Portal": {
     "metaTitle": "विक्रेता प्रश्नावली",
