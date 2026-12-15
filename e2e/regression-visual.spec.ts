@@ -5,6 +5,8 @@ import {
   getAppearanceSettings,
   updateAppearanceSettings,
 } from "@/lib/settings";
+import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
 
 import { signInAsAdmin } from "./helpers";
 
@@ -156,6 +158,48 @@ test.describe("visual regression guards", () => {
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(pageOverflow).toBeLessThanOrEqual(1);
+  });
+
+  test("removing the brand logo requires confirmation", async ({ page }) => {
+    const original = await getAppearanceSettings();
+    const logoKey = toManagedStorageKey(`e2e-logo-${Date.now()}.png`);
+    const minimalPng = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    );
+
+    try {
+      await storage.save(logoKey, minimalPng);
+      await updateAppearanceSettings({ ...original, logoKey });
+
+      await signInAsAdmin(page);
+      await page.goto("/admin/appearance");
+
+      const currentLogo = page.getByAltText("Current logo");
+      await expect(currentLogo).toBeVisible();
+      const removeButton = page.getByRole("button", { name: "Remove logo" });
+      await removeButton.click();
+      const confirmDialog = page.getByRole("alertdialog");
+      await expect(confirmDialog).toBeVisible();
+      await confirmDialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(confirmDialog).toBeHidden();
+      await expect(currentLogo).toBeVisible();
+
+      await removeButton.click();
+      await expect(confirmDialog).toBeVisible();
+      await confirmDialog
+        .getByRole("button", { name: "Remove", exact: true })
+        .click();
+      await expect(page.getByText("Appearance settings saved.")).toBeVisible({
+        timeout: 30000,
+      });
+      await expect(currentLogo).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByAltText("Current logo")).toHaveCount(0);
+    } finally {
+      await updateAppearanceSettings(original);
+      await storage.delete(logoKey).catch(() => undefined);
+    }
   });
 
   test("appearance controls reflect saved values without a reload", async ({

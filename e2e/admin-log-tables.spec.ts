@@ -2,11 +2,17 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
+import { prisma } from "@/lib/prisma";
+
 import {
   expectDocumentAlive,
   markDocumentAlive,
   signInAsAdmin,
 } from "./helpers";
+
+test.afterAll(async () => {
+  await prisma.$disconnect();
+});
 
 test("admin log filters update without a document reload", async ({ page }) => {
   await signInAsAdmin(page);
@@ -31,6 +37,71 @@ test("admin log filters update without a document reload", async ({ page }) => {
   await page.getByRole("option", { name: "25", exact: true }).click();
   await expect(page).toHaveURL(/emailLogPageSize=25/);
   await expectDocumentAlive(page);
+});
+
+test("admin log paging updates in place without a document reload", async ({
+  page,
+}) => {
+  const timestamp = Date.now();
+  const auditPrefix = `e2e-audit-paging-${timestamp}`;
+  const emailPrefix = `e2e-email-paging-${timestamp}`;
+  const now = Date.now();
+  await prisma.auditLog.createMany({
+    data: Array.from({ length: 12 }, (_, index) => ({
+      action: "LOGIN",
+      entityType: "User",
+      entityId: `${auditPrefix}-${index}`,
+      entityName: `${auditPrefix} ${index}`,
+      createdAt: new Date(now - index * 1000),
+    })),
+  });
+  await prisma.notificationLog.createMany({
+    data: Array.from({ length: 12 }, (_, index) => ({
+      type: "INVITE",
+      sentTo: `${emailPrefix}-${index}@example.test`,
+      subject: `Paging message ${index}`,
+      status: "SENT",
+      sentAt: new Date(now - index * 1000),
+    })),
+  });
+
+  try {
+    await signInAsAdmin(page);
+
+    await page.goto("/admin/audit");
+    await markDocumentAlive(page);
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page).toHaveURL(/auditPage=2/);
+    await expectDocumentAlive(page);
+    await expect(page.locator("p[aria-live='polite']").first()).toHaveText(
+      /^Page 2 of/,
+    );
+
+    await page.getByRole("button", { name: "Previous" }).click();
+    await expect(page).not.toHaveURL(/auditPage=2/);
+    await expectDocumentAlive(page);
+
+    await page.goto(
+      `/admin/email-tracking?recipient=${encodeURIComponent(emailPrefix)}`,
+    );
+    await markDocumentAlive(page);
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page).toHaveURL(/emailLogPage=2/);
+    await expectDocumentAlive(page);
+    await expect(page.getByText("Paging message 10")).toBeVisible();
+
+    await page.getByRole("button", { name: "Previous" }).click();
+    await expect(page).not.toHaveURL(/emailLogPage=2/);
+    await expectDocumentAlive(page);
+    await expect(page.getByText("Paging message 0")).toBeVisible();
+  } finally {
+    await prisma.auditLog.deleteMany({
+      where: { entityId: { startsWith: auditPrefix } },
+    });
+    await prisma.notificationLog.deleteMany({
+      where: { sentTo: { startsWith: emailPrefix } },
+    });
+  }
 });
 
 test("admin log tables hide lower-priority columns on mobile", async ({

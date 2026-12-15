@@ -7,7 +7,6 @@ const sidebar = [
     items: [
       { text: "Introduction", link: "/welcome/introduction" },
       { text: "Features", link: "/welcome/features" },
-      { text: "Screenshots", link: "/welcome/screenshots" },
       { text: "Quick Start", link: "/quick-start" },
     ],
   },
