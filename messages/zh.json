@@ -480,7 +480,6 @@
         "to": "到",
         "sort": "种类",
         "sortAriaLabel": "对评估进行排序",
-        "overdueOnly": "仅限逾期",
         "apply": "筛选",
         "clear": "清除"
       },
@@ -501,7 +500,6 @@
       "emptyDescription": "创建评估并向供应商发送其链接以完成评估。",
       "items": "评估",
       "columns": {
-        "assessmentVendor": "评估·供应商",
         "score": "分数",
         "status": "地位",
         "due": "到期的",

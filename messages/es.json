@@ -480,7 +480,6 @@
         "to": "Hasta",
         "sort": "Ordenar",
         "sortAriaLabel": "Ordenar evaluaciones",
-        "overdueOnly": "Solo vencidas",
         "apply": "Filtrar",
         "clear": "Limpiar"
       },
@@ -501,7 +500,6 @@
       "emptyDescription": "Crea una evaluación y envía al proveedor su enlace para completarla.",
       "items": "evaluaciones",
       "columns": {
-        "assessmentVendor": "Evaluación · Proveedor",
         "score": "Puntuación",
         "status": "Estado",
         "due": "Vencimiento",

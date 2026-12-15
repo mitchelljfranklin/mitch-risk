@@ -480,7 +480,6 @@
         "to": "에게",
         "sort": "종류",
         "sortAriaLabel": "평가 정렬",
-        "overdueOnly": "연체만 가능",
         "apply": "필터",
         "clear": "분명한"
       },
@@ -501,7 +500,6 @@
       "emptyDescription": "평가를 작성하고 공급업체에 링크를 보내 완료하세요.",
       "items": "평가",
       "columns": {
-        "assessmentVendor": "평가 · 공급업체",
         "score": "점수",
         "status": "상태",
         "due": "로 인한",

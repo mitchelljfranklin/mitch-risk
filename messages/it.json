@@ -480,7 +480,6 @@
         "to": "A",
         "sort": "Ordinare",
         "sortAriaLabel": "Ordina le valutazioni",
-        "overdueOnly": "Solo in ritardo",
         "apply": "Filtro",
         "clear": "Chiaro"
       },
@@ -501,7 +500,6 @@
       "emptyDescription": "Crea una valutazione e invia al fornitore il collegamento per completarla.",
       "items": "valutazioni",
       "columns": {
-        "assessmentVendor": "Valutazione · Fornitore",
         "score": "Punto",
         "status": "Stato",
         "due": "Dovuto",

@@ -480,7 +480,6 @@
         "to": "To",
         "sort": "Sort",
         "sortAriaLabel": "Sort assessments",
-        "overdueOnly": "Overdue only",
         "apply": "Filter",
         "clear": "Clear"
       },
@@ -501,7 +500,6 @@
       "emptyDescription": "Create an assessment and send the vendor its link to complete it.",
       "items": "assessments",
       "columns": {
-        "assessmentVendor": "Assessment · Vendor",
         "score": "Score",
         "status": "Status",
         "due": "Due",

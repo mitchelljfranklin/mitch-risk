@@ -480,7 +480,6 @@
         "to": "À",
         "sort": "Trier",
         "sortAriaLabel": "Trier les évaluations",
-        "overdueOnly": "En retard seulement",
         "apply": "Filtre",
         "clear": "Clair"
       },
@@ -501,7 +500,6 @@
       "emptyDescription": "Créez une évaluation et envoyez au fournisseur son lien pour la compléter.",
       "items": "évaluations",
       "columns": {
-        "assessmentVendor": "Évaluation · Fournisseur",
         "score": "Score",
         "status": "Statut",
         "due": "Exigible",
