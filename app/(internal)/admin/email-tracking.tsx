@@ -25,7 +25,7 @@ import {
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
 import { replaceFilterQuery } from "@/lib/nav";
-import { LIST_PAGE_SIZES } from "@/lib/pagination";
+import { LIST_PAGE_SIZES, resolveListPageSize } from "@/lib/pagination";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -61,7 +61,9 @@ export function EmailTrackingForm({
     recipient: searchParams.get("recipient") ?? "",
     fromDate: searchParams.get("fromDate") ?? "",
     toDate: searchParams.get("toDate") ?? "",
-    pageSize: result.pageSize,
+    pageSize: resolveListPageSize(
+      searchParams.get("emailLogPageSize") ?? result.pageSize,
+    ),
   };
   const {
     result: current,
@@ -124,10 +126,7 @@ export function EmailTrackingForm({
         recipient: String(data.get("recipient") ?? ""),
         fromDate: String(data.get("fromDate") ?? ""),
         toDate: String(data.get("toDate") ?? ""),
-        pageSize:
-          Number.isFinite(pageSizeValue) && pageSizeValue > 0
-            ? pageSizeValue
-            : result.pageSize,
+        pageSize: resolveListPageSize(pageSizeValue),
       },
       1,
     );
@@ -146,8 +145,8 @@ export function EmailTrackingForm({
         <FilterField label={translations("filters.status")} htmlFor="status">
           <AutoSubmitSelect
             name="status"
-            defaultValue={searchParams.get("status") ?? ""}
-            key={`status-${searchParams.get("status") ?? ""}`}
+            defaultValue={filters.status}
+            key={`status-${filters.status}`}
             emptyOptionLabel={translations("filters.allStatuses")}
             id="status"
             className="w-32"
@@ -163,8 +162,8 @@ export function EmailTrackingForm({
         <FilterField label={translations("filters.type")} htmlFor="type">
           <AutoSubmitSelect
             name="type"
-            defaultValue={searchParams.get("type") ?? ""}
-            key={`type-${searchParams.get("type") ?? ""}`}
+            defaultValue={filters.type}
+            key={`type-${filters.type}`}
             emptyOptionLabel={translations("filters.allTypes")}
             id="type"
             className="w-40"
@@ -182,30 +181,33 @@ export function EmailTrackingForm({
           htmlFor="recipient"
         >
           <Input
+            key={`recipient-${filters.recipient}`}
             id="recipient"
             name="recipient"
             type="text"
             placeholder={translations("filters.recipientPlaceholder")}
             className="w-48"
-            defaultValue={searchParams.get("recipient") ?? ""}
+            defaultValue={filters.recipient}
           />
         </FilterField>
         <FilterField label={translations("filters.from")} htmlFor="fromDate">
           <Input
+            key={`fromDate-${filters.fromDate}`}
             id="fromDate"
             name="fromDate"
             type="date"
             className="w-36"
-            defaultValue={searchParams.get("fromDate") ?? ""}
+            defaultValue={filters.fromDate}
           />
         </FilterField>
         <FilterField label={translations("filters.to")} htmlFor="toDate">
           <Input
+            key={`toDate-${filters.toDate}`}
             id="toDate"
             name="toDate"
             type="date"
             className="w-36"
-            defaultValue={searchParams.get("toDate") ?? ""}
+            defaultValue={filters.toDate}
           />
         </FilterField>
         <FilterField
@@ -214,7 +216,8 @@ export function EmailTrackingForm({
         >
           <AutoSubmitSelect
             name="emailLogPageSize"
-            defaultValue={String(pageSize)}
+            defaultValue={String(filters.pageSize)}
+            key={`emailLogPageSize-${filters.pageSize}`}
             id="emailLogPageSize"
             className="w-24"
             ariaLabel={translations("filters.pageSizeAria")}

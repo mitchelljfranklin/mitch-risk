@@ -106,3 +106,33 @@ test("all-results audit export uses the same columns", async ({ page }) => {
   );
   expect(csv).toContain("Provider:");
 });
+
+test("clearing admin log filters resets the controls", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/audit");
+
+  await page.getByRole("combobox", { name: "Audit log page size" }).click();
+  await page.getByRole("option", { name: "25", exact: true }).click();
+  await expect(page).toHaveURL(/auditPageSize=25/);
+  await page.getByLabel("From", { exact: true }).fill("2020-01-01");
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page).toHaveURL(/fromDate=2020-01-01/);
+  await expect(page).toHaveURL(/auditPageSize=25/);
+  await expect(page.locator("#auditPageSize")).toContainText("25");
+
+  await page.getByRole("link", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/admin\/audit$/);
+  await expect(page.locator("#fromDate")).toHaveValue("");
+  await expect(page.locator("#auditPageSize")).toContainText("10");
+
+  await page.goto("/admin/email-tracking");
+  await page
+    .getByLabel("Recipient", { exact: true })
+    .fill("nobody@example.com");
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page).toHaveURL(/recipient=nobody%40example.com/);
+
+  await page.getByRole("link", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/admin\/email-tracking$/);
+  await expect(page.locator("#recipient")).toHaveValue("");
+});

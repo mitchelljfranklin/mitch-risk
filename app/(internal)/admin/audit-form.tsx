@@ -36,7 +36,7 @@ import {
   type AuditMetaRow,
 } from "@/lib/audit-meta";
 import { replaceFilterQuery } from "@/lib/nav";
-import { LIST_PAGE_SIZES } from "@/lib/pagination";
+import { LIST_PAGE_SIZES, resolveListPageSize } from "@/lib/pagination";
 import { CSV_BOM } from "@/lib/utils";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -152,7 +152,9 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
     userId: searchParams.get("userId") ?? "",
     fromDate: searchParams.get("fromDate") ?? "",
     toDate: searchParams.get("toDate") ?? "",
-    pageSize: result.pageSize,
+    pageSize: resolveListPageSize(
+      searchParams.get("auditPageSize") ?? result.pageSize,
+    ),
   };
   const {
     result: current,
@@ -226,10 +228,7 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         userId: String(data.get("userId") ?? ""),
         fromDate: String(data.get("fromDate") ?? ""),
         toDate: String(data.get("toDate") ?? ""),
-        pageSize:
-          Number.isFinite(pageSizeValue) && pageSizeValue > 0
-            ? pageSizeValue
-            : result.pageSize,
+        pageSize: resolveListPageSize(pageSizeValue),
       },
       1,
     );
@@ -242,8 +241,8 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         <FilterField label={translations("action")} htmlFor="action">
           <AutoSubmitSelect
             name="action"
-            defaultValue={searchParams.get("action") ?? ""}
-            key={`action-${searchParams.get("action") ?? ""}`}
+            defaultValue={filters.action}
+            key={`action-${filters.action}`}
             emptyOptionLabel={translations("allActions")}
             id="action"
             className="w-44"
@@ -257,8 +256,8 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         <FilterField label={translations("user")} htmlFor="userId">
           <AutoSubmitSelect
             name="userId"
-            defaultValue={searchParams.get("userId") ?? ""}
-            key={`userId-${searchParams.get("userId") ?? ""}`}
+            defaultValue={filters.userId}
+            key={`userId-${filters.userId}`}
             emptyOptionLabel={translations("allUsers")}
             id="userId"
             className="w-44"
@@ -271,26 +270,29 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
         </FilterField>
         <FilterField label={translations("from")} htmlFor="fromDate">
           <Input
+            key={`fromDate-${filters.fromDate}`}
             id="fromDate"
             name="fromDate"
             type="date"
             className="w-36"
-            defaultValue={searchParams.get("fromDate") ?? ""}
+            defaultValue={filters.fromDate}
           />
         </FilterField>
         <FilterField label={translations("to")} htmlFor="toDate">
           <Input
+            key={`toDate-${filters.toDate}`}
             id="toDate"
             name="toDate"
             type="date"
             className="w-36"
-            defaultValue={searchParams.get("toDate") ?? ""}
+            defaultValue={filters.toDate}
           />
         </FilterField>
         <FilterField label={translations("rows")} htmlFor="auditPageSize">
           <AutoSubmitSelect
             name="auditPageSize"
-            defaultValue={String(pageSize)}
+            defaultValue={String(filters.pageSize)}
+            key={`auditPageSize-${filters.pageSize}`}
             id="auditPageSize"
             className="w-24"
             ariaLabel={translations("pageSizeLabel")}

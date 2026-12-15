@@ -49,6 +49,17 @@ export function useServerTable<TFilters, TResult>({
     setFilters(serverFilters.current);
   }, [initialResult]);
 
+  const initialFiltersKey = JSON.stringify(initialFilters);
+
+  useEffect(() => {
+    if (latestRequest.current !== settledRequest.current) return;
+    if (initialFiltersKey === JSON.stringify(latestFilters.current)) return;
+    serverResult.current = initialResult;
+    latestFilters.current = serverFilters.current;
+    setResult(initialResult);
+    setFilters(serverFilters.current);
+  }, [initialFiltersKey, initialResult]);
+
   function refresh(nextFilters: TFilters, nextPage: number) {
     const requestId = latestRequest.current + 1;
     latestRequest.current = requestId;
