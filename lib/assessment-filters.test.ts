@@ -72,6 +72,13 @@ describe("buildAssessmentFilters", () => {
     expect(filters.toDate).toBeUndefined();
   });
 
+  it("drops inherited object property names used as statuses", () => {
+    for (const status of ["toString", "constructor", "__proto__"]) {
+      const filters = buildAssessmentFilters({ status }, "user-1");
+      expect(filters.status).toBeUndefined();
+    }
+  });
+
   it("defaults to the newest-first sort and no scope filters", () => {
     const filters = buildAssessmentFilters({}, "user-1");
     expect(filters.sort).toBe("created");

@@ -57,7 +57,7 @@ export function resolveAssessmentSort(
 function resolveAssessmentStatus(
   value: string | undefined,
 ): string | undefined {
-  if (value && value in ASSESSMENT_STATUS_LABELS) {
+  if (value && Object.hasOwn(ASSESSMENT_STATUS_LABELS, value)) {
     return value;
   }
   return undefined;
