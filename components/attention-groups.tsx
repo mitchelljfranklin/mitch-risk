@@ -276,6 +276,10 @@ export function AttentionGroups({
             <div key={group.key}>
               <button
                 type="button"
+                aria-expanded={isExpanded}
+                aria-controls={
+                  isExpanded ? `attention-group-${group.key}` : undefined
+                }
                 onClick={() => toggle(group.key)}
                 className="hover:bg-accent/40 flex w-full items-center gap-2 rounded-md p-2 text-start transition-colors"
               >
@@ -301,7 +305,10 @@ export function AttentionGroups({
                 </Badge>
               </button>
               {isExpanded ? (
-                <div className="ms-6 flex flex-col divide-y rounded-md border">
+                <div
+                  id={`attention-group-${group.key}`}
+                  className="ms-6 flex flex-col divide-y rounded-md border"
+                >
                   {renderGroupEntries(group.key)}
                 </div>
               ) : null}

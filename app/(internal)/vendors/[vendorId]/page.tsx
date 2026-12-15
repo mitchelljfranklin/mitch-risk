@@ -671,6 +671,7 @@ export default async function VendorDetailPage({
                           </div>
                           <ProgressBar
                             value={ratioPercent}
+                            label={`${framework.frameworkName} ${item.domain}`}
                             className={cn(
                               ratioPercent >= 85
                                 ? "bg-[var(--rag-green)]"

@@ -495,6 +495,7 @@ export default async function AssessmentDetailPage({
             <div>
               <ProgressBar
                 value={Math.round(assessment.score * 100)}
+                label={translations("score.title")}
                 className={scoreBarClass(assessment.score)}
               />
             </div>
@@ -627,6 +628,7 @@ export default async function AssessmentDetailPage({
                   value={Math.round(
                     (reviewCounts.approved / reviewCounts.total) * 100,
                   )}
+                  label={translations("responses.title")}
                   className="bg-success"
                 />
                 <div className="flex flex-wrap gap-1.5">

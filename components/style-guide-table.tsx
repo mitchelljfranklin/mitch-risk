@@ -12,7 +12,10 @@ import {
 } from "@tanstack/react-table";
 
 import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
-import { DataTableColumnHeader } from "@/components/data-table-column-header";
+import {
+  ariaSortForColumn,
+  DataTableColumnHeader,
+} from "@/components/data-table-column-header";
 import { DataTableShell } from "@/components/data-table-shell";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
@@ -128,6 +131,7 @@ export function StyleGuideTable() {
           <div className="flex-1">
             <ProgressBar
               value={row.original.progress}
+              label="Progress"
               tone={progressTone(row.original.status)}
             />
           </div>
@@ -190,7 +194,10 @@ export function StyleGuideTable() {
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead
+                    key={header.id}
+                    aria-sort={ariaSortForColumn(header.column)}
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(

@@ -273,7 +273,9 @@
       "removeAria": "Anhang entfernen",
       "dropHint": "Legen Sie eine Datei ab oder klicken Sie zum Durchsuchen",
       "uploading": "Hochladen…",
-      "upload": "Hochladen"
+      "upload": "Hochladen",
+      "deleteTitle": "Anhang entfernen?",
+      "deleteDescription": "„{name}“ wird dauerhaft entfernt."
     },
     "export": {
       "button": "CSV exportieren",

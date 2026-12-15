@@ -84,6 +84,21 @@ test("the Admin role is locked but can still be duplicated", async ({
   await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
 });
 
+test("keyboard opens the custom role editor from a focused row", async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/roles");
+
+  const row = page.locator("tbody tr").filter({ hasText: ROLE_NAME }).first();
+  await expect(row).toBeVisible({ timeout: 15000 });
+  await row.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("system roles offer duplicate but not delete", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/admin/roles");

@@ -19,7 +19,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DataTableColumnHeader } from "@/components/data-table-column-header";
+import {
+  ariaSortForColumn,
+  DataTableColumnHeader,
+} from "@/components/data-table-column-header";
 import { DataTableShell } from "@/components/data-table-shell";
 import { Pagination } from "@/components/pagination";
 import { ScoreBadge } from "@/components/score-badge";
@@ -175,6 +178,7 @@ export function VendorsTable({
                       ? undefined
                       : "hidden md:table-cell"
                   }
+                  aria-sort={ariaSortForColumn(header.column)}
                 >
                   {header.isPlaceholder
                     ? null

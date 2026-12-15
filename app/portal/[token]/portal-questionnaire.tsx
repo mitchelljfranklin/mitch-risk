@@ -1084,6 +1084,10 @@ export function PortalQuestionnaire({
       <div className="bg-background/95 sticky top-0 z-20 -mx-6 flex items-center gap-3 border-b px-6 py-2.5 backdrop-blur-sm">
         <ProgressBar
           className="bg-primary"
+          label={translations("reviewAnswered", {
+            answered: answeredCount,
+            total: totalQuestions,
+          })}
           value={
             totalQuestions > 0 ? (answeredCount / totalQuestions) * 100 : 0
           }

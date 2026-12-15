@@ -660,11 +660,19 @@ export function UsersManager({
                 return (
                   <TableRow
                     key={user.id}
-                    className="cursor-pointer"
+                    tabIndex={0}
+                    className="focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:outline-none"
                     onClick={(event) => {
                       if (!(event.target instanceof Node)) return;
                       if (!event.currentTarget.contains(event.target)) return;
                       setEditing(user);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setEditing(user);
+                      }
                     }}
                   >
                     <TableCell className="w-full max-w-0">

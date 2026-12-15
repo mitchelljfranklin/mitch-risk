@@ -159,6 +159,13 @@ export function DashboardCharts({
         <SectionCard title={translations("portfolioHealth")}>
           <ChartContainer
             config={donutConfig}
+            role="img"
+            aria-label={`${translations("portfolioHealth")}: ${donutData
+              .map(
+                (datum) =>
+                  `${donutConfig[datum.name as keyof typeof donutConfig]?.label ?? datum.name} ${datum.value}`,
+              )
+              .join(", ")}`}
             className="mx-auto aspect-square max-h-[250px]"
           >
             <PieChart>
@@ -226,7 +233,13 @@ export function DashboardCharts({
 
       {hasSeverity ? (
         <SectionCard title={translations("openFindingsBySeverity")}>
-          <ChartContainer config={severityConfig}>
+          <ChartContainer
+            config={severityConfig}
+            role="img"
+            aria-label={`${translations("openFindingsBySeverity")}: ${severityData
+              .map((datum) => `${datum.name} ${datum.value}`)
+              .join(", ")}`}
+          >
             <BarChart
               data={severityData}
               layout="vertical"
@@ -256,6 +269,10 @@ export function DashboardCharts({
         <SectionCard title={translations("assessmentStatus")}>
           <ChartContainer
             config={{ value: { label: translations("assessments") } }}
+            role="img"
+            aria-label={`${translations("assessmentStatus")}: ${statusDonutData
+              .map((datum) => `${datum.name} ${datum.value}`)
+              .join(", ")}`}
           >
             <BarChart
               data={statusDonutData}
@@ -284,7 +301,16 @@ export function DashboardCharts({
 
       {hasTier ? (
         <SectionCard title={translations("riskByTier")}>
-          <ChartContainer config={tierConfig}>
+          <ChartContainer
+            config={tierConfig}
+            role="img"
+            aria-label={`${translations("riskByTier")}: ${tierData
+              .map(
+                (row) =>
+                  `${row.tier} ${tierConfig.green.label} ${row.green}, ${tierConfig.amber.label} ${row.amber}, ${tierConfig.red.label} ${row.red}, ${tierConfig.unscored.label} ${row.unscored}`,
+              )
+              .join("; ")}`}
+          >
             <BarChart
               data={tierData}
               layout="vertical"

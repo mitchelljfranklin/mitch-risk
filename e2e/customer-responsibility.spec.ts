@@ -127,17 +127,38 @@ test("removing a responsibility attachment does not submit the update form", asy
     await page.goto(`/vendors/${vendor.id}`);
     await expect(page.getByText("E2E responsibility control")).toBeVisible();
 
-    await page.getByRole("button", { name: "Expand" }).first().click();
+    await expect(page.getByRole("progressbar").first()).toHaveAttribute(
+      "aria-valuenow",
+      /\d+/,
+    );
+    const expandButton = page.getByRole("button", { name: "Expand" }).first();
+    await expect(expandButton).toHaveAttribute("aria-expanded", "false");
+    await expandButton.click();
     await expect(page.getByText("responsibility-evidence.pdf")).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Status" })).toBeVisible();
     await expect(page.getByLabel("Assigned to")).toBeVisible();
     await expect(page.getByLabel("Attachment")).toBeVisible();
     await expect(page.getByLabel("Notes")).toBeVisible();
 
-    const fileRow = page.getByText("responsibility-evidence.pdf").locator("..");
-    await fileRow.getByRole("button", { name: "Delete" }).click();
+    const fileLink = page
+      .locator('a[href^="/api/attachments/"]')
+      .filter({ hasText: "responsibility-evidence.pdf" });
+    const fileRow = fileLink.locator("..");
+    const deleteButton = fileRow.getByRole("button", { name: "Delete" });
+    await deleteButton.click();
+    const confirmDialog = page.getByRole("alertdialog");
+    await expect(confirmDialog).toBeVisible();
+    await confirmDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirmDialog).toBeHidden();
+    await expect(fileLink).toBeVisible();
 
-    await expect(page.getByText("responsibility-evidence.pdf")).toHaveCount(0);
+    await deleteButton.click();
+    await expect(confirmDialog).toBeVisible();
+    await confirmDialog
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
+
+    await expect(fileLink).toHaveCount(0);
     await expect(page.getByText("E2E responsibility control")).toBeVisible();
   } finally {
     await deleteVendor(vendor.id);

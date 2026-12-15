@@ -273,7 +273,9 @@
       "removeAria": "Remove attachment",
       "dropHint": "Drop a file or click to browse",
       "uploading": "Uploading…",
-      "upload": "Upload"
+      "upload": "Upload",
+      "deleteTitle": "Remove attachment?",
+      "deleteDescription": "\"{name}\" will be permanently removed."
     },
     "export": {
       "button": "Export CSV",

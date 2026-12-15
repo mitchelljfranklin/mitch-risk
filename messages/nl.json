@@ -273,7 +273,9 @@
       "removeAria": "Bijlage verwijderen",
       "dropHint": "Zet een bestand neer of klik om te bladeren",
       "uploading": "Uploaden…",
-      "upload": "Uploaden"
+      "upload": "Uploaden",
+      "deleteTitle": "Bijlage verwijderen?",
+      "deleteDescription": "\"{name}\" wordt permanent verwijderd."
     },
     "export": {
       "button": "CSV exporteren",

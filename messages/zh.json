@@ -273,7 +273,9 @@
       "removeAria": "删除附件",
       "dropHint": "拖放文件或单击浏览",
       "uploading": "正在上传...",
-      "upload": "上传"
+      "upload": "上传",
+      "deleteTitle": "删除附件？",
+      "deleteDescription": "“{name}”将被永久删除。"
     },
     "export": {
       "button": "导出 CSV",

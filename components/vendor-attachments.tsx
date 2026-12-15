@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { SubmitButton } from "@/components/ui/submit-button";
 import {
   addVendorAttachmentAction,
   removeVendorAttachmentAction,
@@ -43,6 +43,7 @@ export function VendorAttachments({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputId = useId();
 
   async function submitUpload(formData: FormData) {
     setUploadError(null);
@@ -101,22 +102,34 @@ export function VendorAttachments({
                   })}
                 </span>
               </div>
-              <form action={removeVendorAttachmentAction} className="shrink-0">
+              <form
+                id={`remove-vendor-attachment-${attachment.id}`}
+                action={removeVendorAttachmentAction}
+                className="shrink-0"
+              >
                 <input type="hidden" name="vendorId" value={vendorId} />
                 <input
                   type="hidden"
                   name="attachmentId"
                   value={attachment.id}
                 />
-                <SubmitButton
-                  type="submit"
-                  variant="ghost"
-                  size="sm"
-                  className="h-auto p-1"
-                  aria-label={translations("removeAria")}
+                <ConfirmDialog
+                  title={translations("deleteTitle")}
+                  description={translations("deleteDescription", {
+                    name: attachment.displayName ?? attachment.fileName,
+                  })}
+                  formId={`remove-vendor-attachment-${attachment.id}`}
                 >
-                  <Trash2 className="size-3.5" />
-                </SubmitButton>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto p-1"
+                    aria-label={translations("removeAria")}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </ConfirmDialog>
               </form>
             </div>
           ))}
@@ -134,21 +147,14 @@ export function VendorAttachments({
 
       <form action={submitUpload} className="flex flex-col gap-2">
         <input type="hidden" name="vendorId" value={vendorId} />
-        <div
-          role="button"
-          tabIndex={0}
+        <label
+          htmlFor={fileInputId}
           onDragEnter={handleDrag}
           onDragOver={handleDrag}
           onDragLeave={handleDrag}
           onDrop={handleDrop}
-          onClick={() => inputRef.current?.click()}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              inputRef.current?.click();
-            }
-          }}
           className={cn(
-            "flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed p-4 transition-colors",
+            "has-[input:focus-visible]:ring-ring/50 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed p-4 transition-colors has-[input:focus-visible]:ring-[3px]",
             dragActive
               ? "border-primary bg-primary/5"
               : "border-muted-foreground/25 hover:border-muted-foreground/50",
@@ -160,14 +166,14 @@ export function VendorAttachments({
           </span>
           <Input
             ref={inputRef}
-            id="vendor-file"
+            id={fileInputId}
             name="attachmentFile"
             type="file"
             accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
             required
-            className="hidden"
+            className="sr-only"
           />
-        </div>
+        </label>
 
         {uploadError ? (
           <p className="text-destructive text-xs" role="alert">

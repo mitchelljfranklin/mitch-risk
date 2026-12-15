@@ -273,7 +273,9 @@
       "removeAria": "添付ファイルを削除する",
       "dropHint": "ファイルをドロップするか、クリックして参照します",
       "uploading": "アップロード中…",
-      "upload": "アップロード"
+      "upload": "アップロード",
+      "deleteTitle": "添付ファイルを削除しますか？",
+      "deleteDescription": "「{name}」は完全に削除されます。"
     },
     "export": {
       "button": "CSVのエクスポート",

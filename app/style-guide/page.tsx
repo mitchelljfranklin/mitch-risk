@@ -452,7 +452,7 @@ export default function StyleGuidePage() {
             <div className="flex flex-col gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <div className="flex-1">
-                  <ProgressBar value={64} tone="accent" />
+                  <ProgressBar value={64} label="Progress" tone="accent" />
                 </div>
                 <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
                   64%
@@ -460,7 +460,7 @@ export default function StyleGuidePage() {
               </div>
               <div className="flex min-w-0 items-center gap-2">
                 <div className="flex-1">
-                  <ProgressBar value={25} tone="warning" />
+                  <ProgressBar value={25} label="Progress" tone="warning" />
                 </div>
                 <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
                   25%
@@ -468,7 +468,7 @@ export default function StyleGuidePage() {
               </div>
               <div className="flex min-w-0 items-center gap-2">
                 <div className="flex-1">
-                  <ProgressBar value={100} tone="success" />
+                  <ProgressBar value={100} label="Progress" tone="success" />
                 </div>
                 <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
                   100%

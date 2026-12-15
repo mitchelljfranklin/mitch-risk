@@ -526,7 +526,12 @@ export function RolesManager({
                 return (
                   <TableRow
                     key={role.id}
-                    className={editable ? "cursor-pointer" : undefined}
+                    tabIndex={editable ? 0 : undefined}
+                    className={
+                      editable
+                        ? "focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:outline-none"
+                        : undefined
+                    }
                     onClick={
                       editable
                         ? (event) => {
@@ -535,6 +540,17 @@ export function RolesManager({
                               return;
                             }
                             setEditing(role);
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      editable
+                        ? (event) => {
+                            if (event.target !== event.currentTarget) return;
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              setEditing(role);
+                            }
                           }
                         : undefined
                     }

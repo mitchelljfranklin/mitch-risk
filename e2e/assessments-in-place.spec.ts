@@ -15,9 +15,22 @@ test("assessment list filters, sorting and scope update without a document reloa
   await page.goto("/assessments");
   await markDocumentAlive(page);
 
+  const assessmentHeader = page.getByRole("columnheader", {
+    name: "Assessment",
+  });
+  await expect(assessmentHeader).toHaveAttribute("scope", "col");
+  await expect(assessmentHeader).toHaveAttribute("aria-sort", "descending");
+  const dueHeader = page.getByRole("columnheader", { name: "Due" });
+  await expect(dueHeader).toHaveAttribute("aria-sort", "none");
+  await expect(page.getByRole("progressbar").first()).toHaveAttribute(
+    "aria-valuenow",
+    /\d+/,
+  );
+
   await page.getByRole("button", { name: "Due", exact: true }).click();
   await expect(page).toHaveURL(/sort=due/);
   await expectDocumentAlive(page);
+  await expect(dueHeader).toHaveAttribute("aria-sort", "ascending");
   await expect(
     page.getByRole("combobox", { name: "Sort assessments" }),
   ).toContainText(/due/i);

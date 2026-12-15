@@ -60,6 +60,10 @@ test("dashboard stat cards render real (non-zero) counts", async ({ page }) => {
   // stay at the count-up starting value of 0.
   const value = label.locator("xpath=preceding-sibling::p[1]");
   await expect(value).not.toHaveText(/^0$/);
+
+  const timelineChart = page.locator('[data-slot="chart"][role="img"]').first();
+  await expect(timelineChart).toBeVisible();
+  await expect(timelineChart).toHaveAttribute("aria-label", /.+/);
 });
 
 test("command palette lists admin sections", async ({ page }) => {

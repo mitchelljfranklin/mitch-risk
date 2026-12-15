@@ -273,7 +273,9 @@
       "removeAria": "Eliminar archivo adjunto",
       "dropHint": "Suelta un archivo o haz clic para buscarlo",
       "uploading": "Subiendo…",
-      "upload": "Subir"
+      "upload": "Subir",
+      "deleteTitle": "¿Quitar archivo adjunto?",
+      "deleteDescription": "\"{name}\" se eliminará de forma permanente."
     },
     "export": {
       "button": "Exportar CSV",

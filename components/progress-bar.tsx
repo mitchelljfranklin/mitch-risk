@@ -15,24 +15,34 @@ const TONE_CLASSES: Record<ProgressBarTone, string> = {
 type ProgressBarProps = {
   value: number;
   tone?: ProgressBarTone;
+  label?: string;
   className?: string;
 };
 
 export function ProgressBar({
   value,
   tone = "accent",
+  label,
   className,
 }: ProgressBarProps) {
   const clampedValue = Math.min(100, Math.max(0, value));
+  const roundedValue = Math.round(clampedValue);
   return (
-    <div className="bg-muted h-2 w-full rounded-full">
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={roundedValue}
+      className="bg-muted h-2 w-full rounded-full"
+    >
       <div
         className={cn(
           "h-full rounded-full transition-all",
           TONE_CLASSES[tone],
           className,
         )}
-        style={{ width: `${Math.round(clampedValue)}%` }}
+        style={{ width: `${roundedValue}%` }}
       />
     </div>
   );

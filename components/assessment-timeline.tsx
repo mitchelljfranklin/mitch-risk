@@ -98,6 +98,14 @@ export function AssessmentTimeline({ days }: { days: Day[] }) {
     >
       <ChartContainer
         config={chartConfig}
+        role="img"
+        aria-label={`${translations("title")}: ${
+          filteredData.length > 0
+            ? filteredData
+                .map((day) => `${formatChartDate(day.date)} ${day.count}`)
+                .join(", ")
+            : translations("noActivity")
+        }`}
         className="aspect-auto h-[200px] w-full"
       >
         <AreaChart data={filteredData}>

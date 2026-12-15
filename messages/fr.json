@@ -273,7 +273,9 @@
       "removeAria": "Supprimer la pièce jointe",
       "dropHint": "Déposez un fichier ou cliquez pour parcourir",
       "uploading": "Téléchargement…",
-      "upload": "Télécharger"
+      "upload": "Télécharger",
+      "deleteTitle": "Supprimer la pièce jointe ?",
+      "deleteDescription": "« {name} » sera définitivement supprimé."
     },
     "export": {
       "button": "Exporter au format CSV",

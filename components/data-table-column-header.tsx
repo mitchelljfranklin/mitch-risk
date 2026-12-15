@@ -16,6 +16,22 @@ type DataTableColumnHeaderProps<TData extends RowData, TValue> = {
   className?: string;
 };
 
+export function ariaSortForColumn<TData extends RowData, TValue>(
+  column: Column<StockFeatures, TData, TValue>,
+): "ascending" | "descending" | "none" | undefined {
+  if (!column.getCanSort()) {
+    return undefined;
+  }
+  const sortDirection = column.getIsSorted();
+  if (sortDirection === "asc") {
+    return "ascending";
+  }
+  if (sortDirection === "desc") {
+    return "descending";
+  }
+  return "none";
+}
+
 export function DataTableColumnHeader<TData extends RowData, TValue>({
   column,
   title,
@@ -34,11 +50,14 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
     >
       <span>{title}</span>
       {column.getIsSorted() === "desc" ? (
-        <ArrowDown className="ms-1 size-3.5" />
+        <ArrowDown aria-hidden="true" className="ms-1 size-3.5" />
       ) : column.getIsSorted() === "asc" ? (
-        <ArrowUp className="ms-1 size-3.5" />
+        <ArrowUp aria-hidden="true" className="ms-1 size-3.5" />
       ) : (
-        <ChevronsUpDown className="text-muted-foreground ms-1 size-3.5 opacity-50" />
+        <ChevronsUpDown
+          aria-hidden="true"
+          className="text-muted-foreground ms-1 size-3.5 opacity-50"
+        />
       )}
     </Button>
   );

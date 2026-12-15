@@ -273,7 +273,9 @@
       "removeAria": "إزالة المرفق",
       "dropHint": "قم بإسقاط ملف أو انقر للتصفح",
       "uploading": "جارٍ التحميل…",
-      "upload": "رفع"
+      "upload": "رفع",
+      "deleteTitle": "إزالة المرفق؟",
+      "deleteDescription": "ستتم إزالة \"{name}\" نهائيًا."
     },
     "export": {
       "button": "تصدير CSV",

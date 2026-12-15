@@ -21,7 +21,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
-import { DataTableColumnHeader } from "@/components/data-table-column-header";
+import {
+  ariaSortForColumn,
+  DataTableColumnHeader,
+} from "@/components/data-table-column-header";
 import { DataTableShell } from "@/components/data-table-shell";
 import { Pagination } from "@/components/pagination";
 import { ProgressBar } from "@/components/progress-bar";
@@ -232,6 +235,7 @@ export function AssessmentsTable({
             <div className="flex-1">
               <ProgressBar
                 value={assessment.progress}
+                label={translations("columns.progress")}
                 tone={progressTone(assessment.status)}
               />
             </div>
@@ -318,6 +322,7 @@ export function AssessmentsTable({
                 <TableHead
                   key={header.id}
                   className={COLUMN_CELL_CLASSES[header.column.id] ?? ""}
+                  aria-sort={ariaSortForColumn(header.column)}
                 >
                   {header.isPlaceholder
                     ? null

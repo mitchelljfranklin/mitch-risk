@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
@@ -129,6 +129,7 @@ export function ReviewPanel({
   const translations = useTranslations("Assessments.detail.review");
   const dateFormatter = useFormatter();
   const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
 
   function decisionLabel(decision: string): string {
     if (decision === "APPROVED") {
@@ -193,6 +194,8 @@ export function ReviewPanel({
             type="button"
             variant="ghost"
             size="sm"
+            aria-expanded={expanded}
+            aria-controls={expanded ? panelId : undefined}
             className="h-6 px-1.5 text-xs"
             onClick={() => setExpanded((prev) => !prev)}
           >
@@ -212,7 +215,7 @@ export function ReviewPanel({
       </div>
 
       {expanded ? (
-        <div className="flex flex-col gap-2">
+        <div id={panelId} className="flex flex-col gap-2">
           {isReviewable && canReview && responseId ? (
             <form action={reviewAction} className="flex items-end gap-2">
               <input type="hidden" name="assessmentId" value={assessmentId} />

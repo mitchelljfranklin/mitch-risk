@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProgressBar } from "@/components/progress-bar";
@@ -96,6 +97,7 @@ function ChecklistCard({
   attachments?: Map<string, AttachmentView[]>;
 }) {
   const [expanded, setExpanded] = useState(true);
+  const contentId = useId();
   const translations = useTranslations("Vendors.customerResponsibility");
   const total = group.actions.length;
   const completed = group.actions.filter(
@@ -124,6 +126,8 @@ function ChecklistCard({
                 type="button"
                 variant="ghost"
                 size="sm"
+                aria-expanded={expanded}
+                aria-controls={expanded ? contentId : undefined}
                 className="h-6 shrink-0 px-1.5 text-xs"
                 onClick={() => setExpanded((prev) => !prev)}
               >
@@ -146,6 +150,11 @@ function ChecklistCard({
           </div>
           <ProgressBar
             value={percent}
+            label={translations("progress", {
+              completed,
+              total,
+              percent,
+            })}
             className={
               percent >= 100
                 ? "bg-[var(--rag-green)]"
@@ -158,7 +167,7 @@ function ChecklistCard({
       }
     >
       {expanded ? (
-        <div className="px-6 pt-3 pb-6">
+        <div id={contentId} className="px-6 pt-3 pb-6">
           {total === 0 ? (
             <p className="text-muted-foreground text-sm">
               {translations("empty")}
@@ -194,7 +203,9 @@ function ActionRow({
   existingAttachments: AttachmentView[];
 }) {
   const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
   const translations = useTranslations("Vendors.customerResponsibility");
+  const attachmentTranslations = useTranslations("Vendors.attachments");
   const commonTranslations = useTranslations("Common");
   const [state, formAction, isPending] = useActionState(
     updateResponsibilityAction,
@@ -244,6 +255,8 @@ function ActionRow({
               type="button"
               variant="ghost"
               size="sm"
+              aria-expanded={expanded}
+              aria-controls={expanded ? detailsId : undefined}
               className="h-6 shrink-0 px-1.5 text-xs"
               onClick={() => setExpanded((prev) => !prev)}
             >
@@ -264,7 +277,7 @@ function ActionRow({
       </div>
 
       {expanded ? (
-        <div className="mt-3 flex flex-col gap-3">
+        <div id={detailsId} className="mt-3 flex flex-col gap-3">
           {existingAttachments.length > 0 ? (
             <div className="flex flex-col gap-1">
               <span className="text-muted-foreground text-xs">
@@ -283,22 +296,33 @@ function ActionRow({
                   >
                     {attachment.displayName ?? attachment.fileName}
                   </a>
-                  <form action={removeResponsibilityAttachment}>
+                  <form
+                    id={`remove-responsibility-attachment-${attachment.id}`}
+                    action={removeResponsibilityAttachment}
+                  >
                     <input
                       type="hidden"
                       name="attachmentId"
                       value={attachment.id}
                     />
                     <input type="hidden" name="vendorId" value={vendorId} />
-                    <Button
-                      type="submit"
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 w-6 p-0"
-                      aria-label={commonTranslations("delete")}
+                    <ConfirmDialog
+                      title={attachmentTranslations("deleteTitle")}
+                      description={attachmentTranslations("deleteDescription", {
+                        name: attachment.displayName ?? attachment.fileName,
+                      })}
+                      formId={`remove-responsibility-attachment-${attachment.id}`}
                     >
-                      <Trash2 className="size-3" />
-                    </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0"
+                        aria-label={commonTranslations("delete")}
+                      >
+                        <Trash2 className="size-3" />
+                      </Button>
+                    </ConfirmDialog>
                   </form>
                 </div>
               ))}

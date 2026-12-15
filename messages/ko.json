@@ -273,7 +273,9 @@
       "removeAria": "첨부파일 삭제",
       "dropHint": "파일을 삭제하거나 클릭하여 찾아보세요.",
       "uploading": "업로드 중…",
-      "upload": "업로드"
+      "upload": "업로드",
+      "deleteTitle": "첨부 파일을 제거할까요?",
+      "deleteDescription": "\"{name}\"이(가) 영구적으로 삭제됩니다."
     },
     "export": {
       "button": "CSV 내보내기",

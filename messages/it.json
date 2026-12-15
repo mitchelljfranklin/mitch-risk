@@ -273,7 +273,9 @@
       "removeAria": "Rimuovi l'allegato",
       "dropHint": "Rilascia un file o fai clic per sfogliarlo",
       "uploading": "Caricamento…",
-      "upload": "Caricamento"
+      "upload": "Caricamento",
+      "deleteTitle": "Rimuovere l'allegato?",
+      "deleteDescription": "\"{name}\" verrà rimosso definitivamente."
     },
     "export": {
       "button": "Esporta CSV",

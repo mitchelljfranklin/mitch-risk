@@ -68,6 +68,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
+      scope="col"
       data-slot="table-head"
       className={cn(
         "text-muted-foreground bg-muted/50 font-subtext tracking-label h-10 px-4 text-start align-middle text-sm font-semibold whitespace-nowrap uppercase [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -47,6 +48,9 @@ export function EvidencePreview({
             <SheetTitle className="truncate text-sm font-medium">
               {fileName}
             </SheetTitle>
+            <SheetDescription className="sr-only">
+              {translations("preview", { fileName })}
+            </SheetDescription>
           </SheetHeader>
           <div className="h-[calc(100vh-10rem)] w-full px-6 pb-6">
             {isImage ? (
