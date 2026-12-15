@@ -65,7 +65,9 @@ test("custom role actions menu edits, duplicates and deletes", async ({
   await expect(row).toBeVisible();
 });
 
-test("the Admin role is locked and has no actions menu", async ({ page }) => {
+test("the Admin role is locked but can still be duplicated", async ({
+  page,
+}) => {
   await signInAsAdmin(page);
   await page.goto("/admin/roles");
 
@@ -75,9 +77,11 @@ test("the Admin role is locked and has no actions menu", async ({ page }) => {
     .first();
   await expect(adminRow).toBeVisible({ timeout: 15000 });
   await expect(adminRow.getByText("Locked", { exact: true })).toBeVisible();
-  await expect(
-    adminRow.getByRole("button", { name: "More actions" }),
-  ).toHaveCount(0);
+
+  await adminRow.getByRole("button", { name: "More actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Edit" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
 });
 
 test("system roles offer duplicate but not delete", async ({ page }) => {

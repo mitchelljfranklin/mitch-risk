@@ -632,10 +632,18 @@ export function RolesManager({
                     </TableCell>
                     <TableCell className="text-end">
                       {isAdmin ? (
-                        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
-                          <Lock aria-hidden="true" className="size-3.5" />
-                          {translations("locked")}
-                        </span>
+                        <div className="flex items-center justify-end gap-1">
+                          <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
+                            <Lock aria-hidden="true" className="size-3.5" />
+                            {translations("locked")}
+                          </span>
+                          <RoleActionsMenu
+                            role={role}
+                            editable={false}
+                            duplicable={duplicable}
+                            onEdit={() => setEditing(role)}
+                          />
+                        </div>
                       ) : (
                         <div className="flex items-center justify-end gap-1">
                           {editable ? (
