@@ -756,7 +756,7 @@ export function PortalQuestionnaire({
             return null;
           }
           return (
-            <div className="border-warning/40 bg-warning/10 rounded-lg border-l-2 p-3 text-sm">
+            <div className="border-warning/40 bg-warning/10 rounded-lg border-s-2 p-3 text-sm">
               <p className="text-warning-text text-xs font-medium">
                 {translations("clarification")}
               </p>
@@ -1095,7 +1095,7 @@ export function PortalQuestionnaire({
           <div className="flex flex-col items-end gap-1">
             {continueWarned && currentMissingCount > 0 ? (
               <p
-                className="text-destructive max-w-sm text-right text-xs"
+                className="text-destructive max-w-sm text-end text-xs"
                 role="alert"
               >
                 {translations("continueWarning", {

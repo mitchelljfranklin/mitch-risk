@@ -85,7 +85,7 @@ export function Combobox({
                   >
                     <Check
                       className={cn(
-                        "ms-2 size-4",
+                        "me-2 size-4",
                         selectedId === option.id ? "opacity-100" : "opacity-0",
                       )}
                     />
