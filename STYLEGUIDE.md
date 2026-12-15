@@ -374,7 +374,6 @@ Before handing back a UI change:
 ## 13. Governance
 
 - The live page is `/style-guide`; the review reference is this file.
-- Mockups in `mockups/` are visual reference only. Do not import or copy their source into the app.
 - Do not generate screenshots for this guide. The user manages site images separately.
 - `UIRevamp.md` is the historical plan for the initial visual pass, not the current reference.
 - When a decision in this guide changes, update the live page, this file, and the relevant tests in

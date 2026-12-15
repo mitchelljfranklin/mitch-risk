@@ -4,15 +4,13 @@ Status: historical execution plan for the initial visual pass
 Current visual reference: `STYLEGUIDE.md` and the live `/style-guide` page
 Scope: presentation layer only
 Estimated effort: 15-20 developer days (one developer, excluding review wait time), split into three sign-off milestones
-Reference: `mockups/` root pages and `mockups/pages/` source fragments
 First pilot pages: dashboard, vendors, risk register, vendor detail, admin general, admin users, admin appearance
 
 > This document records the initial revamp plan and its batches. Some non-goals have since been
 > implemented (for example, the assessment cards and scope filters). Use `STYLEGUIDE.md` for the
 > current visual, component, and review reference.
 
-The mockups are visual reference only. Do not import them, copy their HTML into the app, or ship
-them. The app implementation is React + Tailwind + shadcn primitives.
+The original design mockups are not shipped in this repository. The app implementation is React + Tailwind + shadcn primitives.
 
 ---
 
@@ -582,7 +580,7 @@ Goal: prove the starting point is green and capture before images.
 
 Steps:
 
-1. Read `AGENTS.md`, this document, and the mockups.
+1. Read `AGENTS.md` and this document.
 2. Create a branch: `git checkout -b ui-revamp`.
 3. If the working tree already contains unrelated in-progress changes (a version bump, vendor-form
    work, etc.), branch from the intended base commit and keep those changes out of the revamp
@@ -982,15 +980,15 @@ If any decision changes, update this document before executing the affected batc
 
 ## Appendix A - Mockup to app mapping
 
-| Mockup | App page | Keep in the app | Do not copy |
+| Original mockup | App page | Keep in the app | Do not copy |
 | --- | --- | --- | --- |
-| `mockups/dashboard.html` | `app/(internal)/dashboard/page.tsx` | Stat tiles, SectionCard, chart card shell, compact table | Sample data, the extra review/coverage cards unless data exists |
-| `mockups/vendors.html` | `app/(internal)/vendors/page.tsx` | PageHeader, FilterBar, card/table styling, RAG donut | Stat strip, new-vendor sheet |
-| `mockups/vendor-detail.html` | `app/(internal)/vendors/[vendorId]/page.tsx` | PageHeader with meta, SectionCard, progress rows, profile rows, timeline | Single-page layout; keep URL tabs |
-| `mockups/assessments.html` | `app/(internal)/assessments/page.tsx` | FilterBar, table shell, status pills, progress cells | Stat cards unless a summary query is added |
-| `mockups/findings.html` | `app/(internal)/risk-register/page.tsx` | Stat tiles, FilterBar, table, severity pills | Risk matrix, framework bars (no data) |
-| `mockups/admin-general.html` | `app/(internal)/admin/general/page.tsx` | PageHeader, SettingsSection, save bar, side notes | "Where this appears"/"Current instance" cards |
-| `mockups/admin-users.html` | `app/(internal)/admin/users/page.tsx` | PageHeader, table styling, status pills | Invite sheet; keep UsersManager flow |
+| Dashboard | `app/(internal)/dashboard/page.tsx` | Stat tiles, SectionCard, chart card shell, compact table | Sample data, the extra review/coverage cards unless data exists |
+| Vendors | `app/(internal)/vendors/page.tsx` | PageHeader, FilterBar, card/table styling, RAG donut | Stat strip, new-vendor sheet |
+| Vendor detail | `app/(internal)/vendors/[vendorId]/page.tsx` | PageHeader with meta, SectionCard, progress rows, profile rows, timeline | Single-page layout; keep URL tabs |
+| Assessments | `app/(internal)/assessments/page.tsx` | FilterBar, table shell, status pills, progress cells | Stat cards unless a summary query is added |
+| Findings | `app/(internal)/risk-register/page.tsx` | Stat tiles, FilterBar, table, severity pills | Risk matrix, framework bars (no data) |
+| Admin general | `app/(internal)/admin/general/page.tsx` | PageHeader, SettingsSection, save bar, side notes | "Where this appears"/"Current instance" cards |
+| Admin users | `app/(internal)/admin/users/page.tsx` | PageHeader, table styling, status pills | Invite sheet; keep UsersManager flow |
 
 ## Appendix B - Quick command checklist
 

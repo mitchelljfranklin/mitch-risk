@@ -46,7 +46,7 @@ The choice is stored in the `NEXT_LOCALE` cookie for one year and applies to all
 - Built-in email defaults
 - Assessment, framework, and portfolio PDFs
 
-The REST API, OpenAPI/Swagger documentation, and audit CSV exports remain in English because they are consumed by machines and external integrations. Custom email templates are sent exactly as written; only the built-in defaults are localized.
+The REST API, OpenAPI/Swagger documentation, and the API audit CSV export remain in English because they are consumed by machines and external integrations. The Admin audit screen's **Current page** CSV export follows the user's interface locale, while **All results** uses the API export and stays in English. Custom email templates are sent exactly as written; only the built-in defaults are localized.
 
 ## For developers
 
@@ -224,7 +224,7 @@ rendered. Avoid `<`/`>` in message text; use `[id]` or the rich-text API instead
 - `app/global-error.tsx` stays English because it renders outside the locale provider.
 - Swagger UI is a third-party English bundle; the surrounding `/docs` page chrome is translated.
 - The developer-only `/style-guide` page is not translated.
-- The REST API, OpenAPI spec, and audit CSV exports remain English.
+- The REST API, OpenAPI spec, and API audit CSV export remain English; the Admin audit screen's Current page CSV export follows the UI locale while All results stays English.
 - Emails use the organisation default rather than the recipient's browser preference.
 - The bundled PDF fonts add roughly 38 MB to the repository and container image. Arabic/Hindi complex-script shaping is best-effort.
-- The UI font (Geist) is Latin-subset; CJK, Arabic, and Devanagari glyphs rely on operating-system fallback fonts.
+- The UI font (Poppins) covers Latin and Devanagari and the subtext font (Geist) is Latin-subset; CJK and Arabic glyphs rely on operating-system fallback fonts.

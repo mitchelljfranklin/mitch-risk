@@ -66,7 +66,7 @@ The result shows counts of assessments sent, skipped (vendors with no contact em
 
 ## Assessment List
 
-The assessments list shows all assessments in a table with columns for assessment/vendor, score, status, and due date. **Click any column header** to sort the table — click again to reverse the order. The sort dropdown provides the same sort options (creation date, score, status, due date, vendor name). The selected sort is reflected in the URL for shareable links.
+The assessments list shows all assessments in a table with columns for assessment, vendor, status, progress, score, and due date. Use the filter bar to search by title or vendor, filter by status or a date range, switch scope between **All**, **Mine**, and **Overdue**, and choose the rows per page. **Click a sortable column header** to sort the table — click again to reverse the order. The sort dropdown provides the same options (creation date, score, status, due date, vendor name). Filters, sort, scope, and pagination update the list in place and are reflected in the URL for shareable links.
 
 ## Portal Access
 

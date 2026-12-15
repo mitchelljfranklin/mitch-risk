@@ -23,7 +23,7 @@ Query the audit log with pagination, filtering, and CSV export.
 
 Common action filters include: `LOGIN`, `CREATE_VENDOR`, `UPDATE_VENDOR`, `DELETE_VENDOR`, `CREATE_ASSESSMENT`, `DELETE_ASSESSMENT`, `SEND_ASSESSMENT`, `REVIEW_DECISION`, `FINALIZE_ASSESSMENT`, `CREATE_TEMPLATE`, `UPDATE_TEMPLATE`, `DELETE_TEMPLATE`, `CREATE_USER`, `DISABLE_USER`, `ENABLE_USER`, `CHANGE_ROLE`, `RESET_PASSWORD`, `DELETE_USER`, `UPDATE_SETTINGS`, `CREATE_API_KEY`, `REVOKE_API_KEY`, `DELETE_API_KEY`, `CREATE_ROLE`, `UPDATE_ROLE`, `DELETE_ROLE`, `IMPORT_FRAMEWORK`, `ADD_COMMENT`, `UPDATE_FINDING`, and more.
 
-Each audit entry includes the user, action, entity type, entity ID, timestamp, and optional metadata JSON. Metadata records non-sensitive context: changed field names and safe before/after values for entity edits (passwords, secrets and attachments are recorded by field name only, and role permission changes list permission keys); changed keys for settings edits; and the client IP address, browser user agent, and identity provider for `LOGIN`.
+In the JSON response, each audit entry includes the user, action, entity type, entity ID, timestamp, and optional metadata JSON. Metadata records non-sensitive context: changed field names and safe before/after values for entity edits (passwords, secrets and attachments are recorded by field name only, and role permission changes list permission keys); changed keys for settings edits; and the client IP address, browser user agent, and identity provider for `LOGIN`.
 
 ## Examples
 
@@ -56,6 +56,6 @@ curl -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   --output audit-log.csv
 ```
 
-The CSV export has six English-labelled columns — Date, User, Action, Entity, Details and Client — matching the admin audit table. It is a human-readable summary, not a lossless copy of the data: entity IDs, the raw metadata JSON object and metadata fields without a dedicated display row are omitted. Role permission changes include the full permission-key list in the Details column. Use the JSON response (omit `format=csv`) when you need entity IDs, the raw `action` code or the complete metadata JSON. The API CSV is always in English regardless of the instance language.
+The CSV export has six English-labelled columns — Date, User, Action, Entity, Details and Client — matching the admin audit table. It is a human-readable summary, not a lossless copy of the data: entity IDs, the raw metadata JSON object and metadata fields without a dedicated display row are omitted. Role permission changes include the full permission-key list in the Details column. Use the JSON response (omit `format=csv`) when you need entity IDs, the raw `action` code or the complete metadata JSON. The API CSV is always in English regardless of the instance language; the Admin audit screen's **Current page** CSV export follows the user's interface locale, while its **All results** export uses this API endpoint and stays in English.
 
 > Full request/response schemas are available in the Swagger UI at `/docs` on your running instance.
