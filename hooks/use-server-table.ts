@@ -9,6 +9,24 @@ type UseServerTableOptions<TFilters, TResult> = {
   syncUrl?: (filters: TFilters, page: number) => void;
 };
 
+type ServerSnapshot<TFilters, TResult> = {
+  result: TResult;
+  filters: TFilters;
+  filtersKey: string;
+};
+
+function serialiseFilters(filters: unknown): string {
+  return JSON.stringify(filters);
+}
+
+function resultPageOf(result: unknown): number | undefined {
+  if (typeof result !== "object" || result === null || !("page" in result)) {
+    return undefined;
+  }
+  const page = (result as { page?: unknown }).page;
+  return typeof page === "number" ? page : undefined;
+}
+
 export function useServerTable<TFilters, TResult>({
   initialResult,
   initialFilters,
@@ -22,7 +40,8 @@ export function useServerTable<TFilters, TResult>({
   const latestRequest = useRef(0);
   const settledRequest = useRef(0);
   const serverResult = useRef(initialResult);
-  const serverFilters = useRef(initialFilters);
+  const serverFiltersKey = useRef(serialiseFilters(initialFilters));
+  const pendingServer = useRef<ServerSnapshot<TFilters, TResult> | null>(null);
   const latestFilters = useRef(initialFilters);
   const loadRef = useRef(load);
   const syncUrlRef = useRef(syncUrl);
@@ -35,30 +54,43 @@ export function useServerTable<TFilters, TResult>({
     syncUrlRef.current = syncUrl;
   }, [syncUrl]);
 
-  useEffect(() => {
-    serverFilters.current = initialFilters;
-  }, [initialFilters]);
+  const initialFiltersKey = serialiseFilters(initialFilters);
 
   useEffect(() => {
-    if (serverResult.current === initialResult) return;
+    const resultChanged = serverResult.current !== initialResult;
+    const filtersChanged = serverFiltersKey.current !== initialFiltersKey;
+    if (!resultChanged && !filtersChanged) return;
+
     serverResult.current = initialResult;
+    serverFiltersKey.current = initialFiltersKey;
 
-    if (latestRequest.current !== settledRequest.current) return;
-    latestFilters.current = serverFilters.current;
+    const filtersMatchLatest =
+      initialFiltersKey === serialiseFilters(latestFilters.current);
+    if (!resultChanged && filtersMatchLatest) return;
+
+    const snapshot: ServerSnapshot<TFilters, TResult> = {
+      result: initialResult,
+      filters: initialFilters,
+      filtersKey: initialFiltersKey,
+    };
+
+    if (latestRequest.current !== settledRequest.current) {
+      pendingServer.current = snapshot;
+      return;
+    }
+
+    pendingServer.current = null;
+    latestFilters.current = initialFilters;
     setResult(initialResult);
-    setFilters(serverFilters.current);
-  }, [initialResult]);
+    setFilters(initialFilters);
+    setError(null);
+  }, [initialResult, initialFilters, initialFiltersKey]);
 
-  const initialFiltersKey = JSON.stringify(initialFilters);
-
-  useEffect(() => {
-    if (latestRequest.current !== settledRequest.current) return;
-    if (initialFiltersKey === JSON.stringify(latestFilters.current)) return;
-    serverResult.current = initialResult;
-    latestFilters.current = serverFilters.current;
-    setResult(initialResult);
-    setFilters(serverFilters.current);
-  }, [initialFiltersKey, initialResult]);
+  function applyServerSnapshot(snapshot: ServerSnapshot<TFilters, TResult>) {
+    latestFilters.current = snapshot.filters;
+    setResult(snapshot.result);
+    setFilters(snapshot.filters);
+  }
 
   function refresh(nextFilters: TFilters, nextPage: number) {
     const requestId = latestRequest.current + 1;
@@ -68,16 +100,34 @@ export function useServerTable<TFilters, TResult>({
     startTransition(async () => {
       try {
         const nextResult = await loadRef.current(nextFilters, nextPage);
-        if (requestId === latestRequest.current) {
-          setResult(nextResult);
-          setFilters(nextFilters);
+        if (requestId !== latestRequest.current) return;
+
+        const pending = pendingServer.current;
+        pendingServer.current = null;
+        const pendingPage = pending ? resultPageOf(pending.result) : undefined;
+        if (
+          pending &&
+          pending.filtersKey === serialiseFilters(nextFilters) &&
+          (pendingPage === undefined || pendingPage === nextPage)
+        ) {
+          applyServerSnapshot(pending);
           setError(null);
-          syncUrlRef.current?.(nextFilters, nextPage);
+          return;
         }
+
+        setResult(nextResult);
+        setFilters(nextFilters);
+        setError(null);
+        syncUrlRef.current?.(nextFilters, nextPage);
       } catch (nextError) {
-        if (requestId === latestRequest.current) {
-          setError(nextError);
+        if (requestId !== latestRequest.current) return;
+
+        const pending = pendingServer.current;
+        pendingServer.current = null;
+        if (pending) {
+          applyServerSnapshot(pending);
         }
+        setError(nextError);
       } finally {
         settledRequest.current = Math.max(settledRequest.current, requestId);
       }
