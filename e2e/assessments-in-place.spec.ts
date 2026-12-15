@@ -94,10 +94,12 @@ test("clearing a vendor-scoped list returns to all assessments", async ({
 
   await signInAsAdmin(page);
   await page.goto(`/assessments?vendorId=${vendor.id}`);
+  await markDocumentAlive(page);
   await expect(page.getByText(`Assessments for ${vendor.name}.`)).toBeVisible();
 
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page).toHaveURL(/\/assessments$/);
+  await expectDocumentAlive(page);
   await expect(page.getByText(`Assessments for ${vendor.name}.`)).toHaveCount(
     0,
   );

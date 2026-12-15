@@ -184,6 +184,10 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
   Keep the URL in sync with `replaceState`; the hook discards stale responses, adopts a refreshed
   server result when no load is in flight, and exposes an error state that `useErrorToast`
   surfaces.
+- Exception: clearing a vendor-scoped assessment list (`/assessments?vendorId=...`) calls
+  `router.push("/assessments")` instead of an in-place `refresh` so the server-rendered page
+  subtitle ("Assessments for …") reverts to the general subtitle. It is still a client navigation
+  (no document reload), and `e2e/assessments-in-place.spec.ts` asserts the subtitle swap.
 - Page size uses `LIST_PAGE_SIZES` / `DEFAULT_LIST_PAGE_SIZE` from `lib/pagination.ts` (default
   10), with `serialiseListPageSize` deciding when the URL keeps the value. The assessments and
   vendors lists repeat Previous/Next in the filter bar's trailing area via `ListPager` so paging is
