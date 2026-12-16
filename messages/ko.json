@@ -133,9 +133,9 @@
         "unscored": "점수가 매겨지지 않은"
       },
       "rag": {
-        "green": "녹색(≥85%)",
-        "amber": "호박색(60~84%)",
-        "red": "빨간색(<60%)",
+        "green": "녹색",
+        "amber": "호박색",
+        "red": "빨간색",
         "unscored": "점수가 매겨지지 않은"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "지난 7일"
         },
         "assessments": "평가"
-      }
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "아직 평가가 없습니다.",
+      "ragThresholds": "임계값: 녹색 ≥ {green}%, 호박색 ≥ {amber}%"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "발견 항목 열기",
       "needsAttention": "주의가 필요함",
       "scoreDistribution": "점수 분포",
-      "green": "녹색(≥85%)",
-      "amber": "호박색(60~84%)",
-      "red": "빨간색(<60%)",
+      "green": "녹색(≥{green}%)",
+      "amber": "호박색(≥{amber}%)",
+      "red": "빨간색(<{amber}%)",
       "unscored": "점수가 매겨지지 않은",
       "vendorsByTier": "계층별 공급업체",
       "assessmentsByStatus": "상태별 평가",
@@ -2858,6 +2861,27 @@
       "today": "오늘",
       "inDays": "{count, plural, one {#일 후} other {#일 후}}",
       "daysOverdue": "{count, plural, one {#일 초과} other {#일 초과}}"
-    }
+    },
+    "summary": {
+      "vendors": "공급업체",
+      "averageScore": "평균 점수",
+      "openFindings": "미해결 발견 사항",
+      "needsAttention": "조치 필요",
+      "criticalOpen": "{count, plural, one {심각 #건} other {심각 #건}}",
+      "overdue": "{count, plural, one {기한 초과 #건} other {기한 초과 #건}}"
+    },
+    "coverage": {
+      "title": "범위",
+      "description": "공급업체 포트폴리오의 평가 범위",
+      "assessed": "최근 12개월 내 평가됨",
+      "stale": "최근 12개월 내 평가되지 않음",
+      "neverAssessed": "평가된 적 없음",
+      "mapped": "프레임워크에 매핑됨",
+      "ofTotal": "{total}개 중 {covered}개",
+      "rowLabel": "{label}: {total}개 공급업체 중 {covered}개",
+      "viewVendors": "공급업체 보기",
+      "empty": "아직 모니터링 중인 공급업체가 없습니다."
+    },
+    "topControlsEmpty": "현재 평가에 매핑된 비준수 통제가 없습니다."
   }
 }

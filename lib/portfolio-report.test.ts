@@ -37,12 +37,15 @@ function dashboardFixture() {
   };
 }
 
+const DEFAULT_THRESHOLDS = { greenPercent: 85, amberPercent: 60 };
+
 describe("buildPortfolioPdfData", () => {
   it("maps per-vendor assessment counts straight from the dashboard data", () => {
     const data = buildPortfolioPdfData(
       dashboardFixture(),
       "Acme",
       "2026-08-26",
+      DEFAULT_THRESHOLDS,
     );
 
     expect(data.organizationName).toBe("Acme");
@@ -65,6 +68,7 @@ describe("buildPortfolioPdfData", () => {
       dashboardFixture(),
       "Acme",
       "2026-08-26",
+      DEFAULT_THRESHOLDS,
     );
 
     expect(data.topControls).toEqual([
@@ -74,5 +78,19 @@ describe("buildPortfolioPdfData", () => {
         vendorCount: 2,
       },
     ]);
+  });
+
+  it("carries configured RAG thresholds into PDF data", () => {
+    const data = buildPortfolioPdfData(
+      dashboardFixture(),
+      "Acme",
+      "2026-08-26",
+      { greenPercent: 90, amberPercent: 70 },
+    );
+
+    expect(data.ragThresholds).toEqual({
+      greenPercent: 90,
+      amberPercent: 70,
+    });
   });
 });

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-type ProgressBarTone =
+export type ProgressBarTone =
   "accent" | "success" | "warning" | "danger" | "muted" | "info";
 
 const TONE_CLASSES: Record<ProgressBarTone, string> = {
@@ -44,6 +44,50 @@ export function ProgressBar({
         )}
         style={{ width: `${roundedValue}%` }}
       />
+    </div>
+  );
+}
+
+export type StackedProgressSegment = {
+  key: string;
+  value: number;
+  className: string;
+};
+
+type StackedProgressBarProps = {
+  segments: StackedProgressSegment[];
+  label: string;
+  className?: string;
+};
+
+export function StackedProgressBar({
+  segments,
+  label,
+  className,
+}: StackedProgressBarProps) {
+  const positiveSegments = segments.filter((segment) => segment.value > 0);
+  const total = positiveSegments.reduce(
+    (sum, segment) => sum + segment.value,
+    0,
+  );
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className={cn(
+        "bg-muted flex h-2 w-full overflow-hidden rounded-full",
+        className,
+      )}
+    >
+      {total > 0
+        ? positiveSegments.map((segment) => (
+            <div
+              key={segment.key}
+              className={cn("h-full transition-all", segment.className)}
+              style={{ width: `${(segment.value / total) * 100}%` }}
+            />
+          ))
+        : null}
     </div>
   );
 }

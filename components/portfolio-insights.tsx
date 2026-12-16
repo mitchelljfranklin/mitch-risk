@@ -30,36 +30,40 @@ export async function TopDeficientControlsCard({
   totalVendors: number;
 }) {
   const translations = await getTranslations("Dashboard");
-  if (controls.length === 0) {
-    return null;
-  }
+  const portfolioTranslations = await getTranslations("PortfolioOverview");
 
   return (
     <SectionCard title={translations("topControls")}>
-      <div className="flex flex-col gap-2">
-        {controls.slice(0, 5).map((control) => (
-          <div
-            key={control.code}
-            className="flex items-center gap-2 rounded-md border p-2"
+      {controls.length === 0 ? (
+        <p className="text-muted-foreground text-sm">
+          {portfolioTranslations("topControlsEmpty")}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {controls.slice(0, 5).map((control) => (
+            <div
+              key={control.code}
+              className="flex items-center gap-2 rounded-md border p-2"
+            >
+              <Badge variant="outline" className="shrink-0 font-mono text-xs">
+                {control.code}
+              </Badge>
+              <span className="min-w-0 flex-1 truncate text-xs">
+                {control.title}
+              </span>
+              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                {control.vendorCount}/{totalVendors}
+              </span>
+            </div>
+          ))}
+          <Link
+            href="/risk-register"
+            className="text-muted-foreground hover:text-primary-text mt-1 inline-block text-xs"
           >
-            <Badge variant="outline" className="shrink-0 font-mono text-xs">
-              {control.code}
-            </Badge>
-            <span className="min-w-0 flex-1 truncate text-xs">
-              {control.title}
-            </span>
-            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-              {control.vendorCount}/{totalVendors}
-            </span>
-          </div>
-        ))}
-        <Link
-          href="/risk-register"
-          className="text-muted-foreground hover:text-primary-text mt-1 inline-block text-xs"
-        >
-          {translations("viewRiskRegister")}
-        </Link>
-      </div>
+            {translations("viewRiskRegister")}
+          </Link>
+        </div>
+      )}
     </SectionCard>
   );
 }

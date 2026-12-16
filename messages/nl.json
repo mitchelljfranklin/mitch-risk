@@ -127,15 +127,15 @@
       "assessments": "Beoordelingen",
       "openFindings": "Bevindingen openen",
       "ragShort": {
-        "green": "Groente",
+        "green": "Groen",
         "amber": "Amber",
         "red": "Rood",
         "unscored": "Ongescoord"
       },
       "rag": {
-        "green": "Groen (≥85%)",
-        "amber": "Amberkleurig (60–84%)",
-        "red": "Rood (<60%)",
+        "green": "Groen",
+        "amber": "Amber",
+        "red": "Rood",
         "unscored": "Ongescoord"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "Laatste 7 dagen"
         },
         "assessments": "Beoordelingen"
-      }
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "Nog geen beoordelingen.",
+      "ragThresholds": "Drempels: groen ≥ {green}%, amber ≥ {amber}%"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "Bevindingen openen",
       "needsAttention": "Heeft aandacht nodig",
       "scoreDistribution": "Scoreverdeling",
-      "green": "Groen (≥85%)",
-      "amber": "Amberkleurig (60–84%)",
-      "red": "Rood (<60%)",
+      "green": "Groen (≥{green}%)",
+      "amber": "Amberkleurig (≥{amber}%)",
+      "red": "Rood (<{amber}%)",
       "unscored": "Ongescoord",
       "vendorsByTier": "Leveranciers per niveau",
       "assessmentsByStatus": "Beoordelingen op status",
@@ -2858,6 +2861,27 @@
       "today": "Vandaag",
       "inDays": "{count, plural, one {over # dag} other {over # dagen}}",
       "daysOverdue": "{count, plural, one {# dag te laat} other {# dagen te laat}}"
-    }
+    },
+    "summary": {
+      "vendors": "Leveranciers",
+      "averageScore": "Gemiddelde score",
+      "openFindings": "Open bevindingen",
+      "needsAttention": "Aandacht nodig",
+      "criticalOpen": "{count, plural, one {# kritiek} other {# kritiek}}",
+      "overdue": "{count, plural, one {# achterstallig} other {# achterstallig}}"
+    },
+    "coverage": {
+      "title": "Dekking",
+      "description": "Beoordelingsdekking binnen het leveranciersportfolio",
+      "assessed": "Beoordeeld in de afgelopen 12 maanden",
+      "stale": "Niet beoordeeld in de afgelopen 12 maanden",
+      "neverAssessed": "Nooit beoordeeld",
+      "mapped": "Gekoppeld aan een framework",
+      "ofTotal": "{covered} van {total}",
+      "rowLabel": "{label}: {covered} van {total, plural, one {# leverancier} other {# leveranciers}}",
+      "viewVendors": "Leveranciers bekijken",
+      "empty": "Er worden nog geen leveranciers gemonitord."
+    },
+    "topControlsEmpty": "Geen gekoppelde niet-conforme controles in de huidige beoordelingen."
   }
 }

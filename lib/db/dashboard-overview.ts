@@ -67,8 +67,22 @@ export type DashboardUpcomingReview = {
 export type DashboardCoverage = {
   totalVendors: number;
   assessedInLast12Months: number;
+  notAssessedInLast12Months: number;
   neverAssessed: number;
   mappedToFramework: number;
+};
+
+type CoverageVendor = {
+  lastAssessedAt: Date | null;
+};
+
+type CoverageScoredAssessment = {
+  id: string;
+  vendorId: string;
+  submittedAt: Date | null;
+  completedAt: Date | null;
+  createdAt: Date;
+  questions: { controlIds: string[] }[];
 };
 
 export type DashboardVendorSummary = {
@@ -136,6 +150,98 @@ export async function listRecentAssessmentActivityDates(
   return assessments.map((assessment) => assessment.createdAt);
 }
 
+function countMappedVendors(
+  scoredAssessments: CoverageScoredAssessment[],
+): number {
+  const latestScoredAssessmentByVendor = new Map<
+    string,
+    {
+      assessmentId: string;
+      timestamp: Date;
+      mappedToFramework: boolean;
+    }
+  >();
+  for (const assessment of scoredAssessments) {
+    const timestamp =
+      assessment.submittedAt ?? assessment.completedAt ?? assessment.createdAt;
+    const existing = latestScoredAssessmentByVendor.get(assessment.vendorId);
+    const isLater =
+      !existing ||
+      timestamp.getTime() > existing.timestamp.getTime() ||
+      (timestamp.getTime() === existing.timestamp.getTime() &&
+        assessment.id.localeCompare(existing.assessmentId) > 0);
+    if (isLater) {
+      latestScoredAssessmentByVendor.set(assessment.vendorId, {
+        assessmentId: assessment.id,
+        timestamp,
+        mappedToFramework: assessment.questions.some(
+          (question) => question.controlIds.length > 0,
+        ),
+      });
+    }
+  }
+  let mappedToFramework = 0;
+  for (const assessment of latestScoredAssessmentByVendor.values()) {
+    if (assessment.mappedToFramework) {
+      mappedToFramework += 1;
+    }
+  }
+  return mappedToFramework;
+}
+
+function computeCoverage(
+  vendors: CoverageVendor[],
+  scoredAssessments: CoverageScoredAssessment[],
+  now: Date,
+): DashboardCoverage {
+  const twelveMonthsAgo = subtractUtcMonthsClamped(now, 12);
+  let assessedInLast12Months = 0;
+  let notAssessedInLast12Months = 0;
+  let neverAssessed = 0;
+  for (const vendor of vendors) {
+    if (vendor.lastAssessedAt === null) {
+      neverAssessed += 1;
+      continue;
+    }
+    if (vendor.lastAssessedAt >= twelveMonthsAgo) {
+      assessedInLast12Months += 1;
+    } else {
+      notAssessedInLast12Months += 1;
+    }
+  }
+  return {
+    totalVendors: vendors.length,
+    assessedInLast12Months,
+    notAssessedInLast12Months,
+    neverAssessed,
+    mappedToFramework: countMappedVendors(scoredAssessments),
+  };
+}
+
+export async function getPortfolioCoverage(
+  options: { now?: Date } = {},
+): Promise<DashboardCoverage> {
+  const now = options.now ?? new Date();
+  const [vendors, scoredAssessments] = await Promise.all([
+    prisma.vendor.findMany({ select: { lastAssessedAt: true } }),
+    prisma.assessment.findMany({
+      where: {
+        status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
+        score: { not: null },
+      },
+      select: {
+        id: true,
+        vendorId: true,
+        submittedAt: true,
+        completedAt: true,
+        createdAt: true,
+        questions: { select: { controlIds: true } },
+      },
+    }),
+  ]);
+  return computeCoverage(vendors, scoredAssessments, now);
+}
+
 export async function getDashboardOverviewData(
   options: { now?: Date } = {},
 ): Promise<DashboardOverviewData> {
@@ -147,7 +253,6 @@ export async function getDashboardOverviewData(
   const monthStarts = lastTwelveUtcMonthStarts(now);
   const trendStart = monthStarts[0]!;
   const trendEnd = addUtcMonths(monthStarts[monthStarts.length - 1]!, 1);
-  const twelveMonthsAgo = subtractUtcMonthsClamped(now, 12);
   const todayStart = startOfUtcDay(now);
   const upcomingHorizon = new Date(todayStart);
   upcomingHorizon.setUTCDate(
@@ -349,40 +454,6 @@ export async function getDashboardOverviewData(
     .sort((first, second) => first.date.getTime() - second.date.getTime())
     .slice(0, UPCOMING_REVIEW_LIMIT);
 
-  const latestScoredAssessmentByVendor = new Map<
-    string,
-    {
-      assessmentId: string;
-      timestamp: Date;
-      mappedToFramework: boolean;
-    }
-  >();
-  for (const assessment of scoredAssessmentsForCoverage) {
-    const timestamp =
-      assessment.submittedAt ?? assessment.completedAt ?? assessment.createdAt;
-    const existing = latestScoredAssessmentByVendor.get(assessment.vendorId);
-    const isLater =
-      !existing ||
-      timestamp.getTime() > existing.timestamp.getTime() ||
-      (timestamp.getTime() === existing.timestamp.getTime() &&
-        assessment.id.localeCompare(existing.assessmentId) > 0);
-    if (isLater) {
-      latestScoredAssessmentByVendor.set(assessment.vendorId, {
-        assessmentId: assessment.id,
-        timestamp,
-        mappedToFramework: assessment.questions.some(
-          (question) => question.controlIds.length > 0,
-        ),
-      });
-    }
-  }
-  let mappedToFramework = 0;
-  for (const assessment of latestScoredAssessmentByVendor.values()) {
-    if (assessment.mappedToFramework) {
-      mappedToFramework += 1;
-    }
-  }
-
   const openBySeverity: Record<RiskWeight, number> = {
     CRITICAL: 0,
     HIGH: 0,
@@ -416,16 +487,6 @@ export async function getDashboardOverviewData(
     findingsTrend: computeFindingTrend(findingSamples, monthStarts),
     recentAssessments,
     upcomingReviews,
-    coverage: {
-      totalVendors: vendors.length,
-      assessedInLast12Months: vendors.filter(
-        (vendor) =>
-          vendor.lastAssessedAt !== null &&
-          vendor.lastAssessedAt >= twelveMonthsAgo,
-      ).length,
-      neverAssessed: vendors.filter((vendor) => vendor.lastAssessedAt === null)
-        .length,
-      mappedToFramework,
-    },
+    coverage: computeCoverage(vendors, scoredAssessmentsForCoverage, now),
   };
 }

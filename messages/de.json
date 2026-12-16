@@ -133,9 +133,9 @@
         "unscored": "Ohne Wertung"
       },
       "rag": {
-        "green": "Grün (≥85 %)",
-        "amber": "Bernstein (60–84 %)",
-        "red": "Rot (<60 %)",
+        "green": "Grün",
+        "amber": "Bernstein",
+        "red": "Rot",
         "unscored": "Ohne Wertung"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "Letzte 7 Tage"
         },
         "assessments": "Beurteilungen"
-      }
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "Noch keine Bewertungen.",
+      "ragThresholds": "Schwellenwerte: Grün ≥ {green} %, Bernstein ≥ {amber} %"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "Offene Befunde",
       "needsAttention": "Braucht Aufmerksamkeit",
       "scoreDistribution": "Punkteverteilung",
-      "green": "Grün (≥85 %)",
-      "amber": "Bernstein (60–84 %)",
-      "red": "Rot (<60 %)",
+      "green": "Grün (≥{green} %)",
+      "amber": "Bernstein (≥{amber} %)",
+      "red": "Rot (<{amber} %)",
       "unscored": "Ohne Wertung",
       "vendorsByTier": "Anbieter nach Stufe",
       "assessmentsByStatus": "Bewertungen nach Status",
@@ -2858,6 +2861,27 @@
       "today": "Heute",
       "inDays": "{count, plural, one {in # Tag} other {in # Tagen}}",
       "daysOverdue": "{count, plural, one {# Tag überfällig} other {# Tage überfällig}}"
-    }
+    },
+    "summary": {
+      "vendors": "Anbieter",
+      "averageScore": "Durchschnittliche Bewertung",
+      "openFindings": "Offene Feststellungen",
+      "needsAttention": "Handlungsbedarf",
+      "criticalOpen": "{count, plural, one {# kritisch} other {# kritisch}}",
+      "overdue": "{count, plural, one {# überfällig} other {# überfällig}}"
+    },
+    "coverage": {
+      "title": "Abdeckung",
+      "description": "Bewertungsabdeckung im Anbieterportfolio",
+      "assessed": "In den letzten 12 Monaten bewertet",
+      "stale": "In den letzten 12 Monaten nicht bewertet",
+      "neverAssessed": "Nie bewertet",
+      "mapped": "Einem Framework zugeordnet",
+      "ofTotal": "{covered} von {total}",
+      "rowLabel": "{label}: {covered} von {total, plural, one {# Anbieter} other {# Anbietern}}",
+      "viewVendors": "Anbieter anzeigen",
+      "empty": "Es werden noch keine Anbieter überwacht."
+    },
+    "topControlsEmpty": "Keine zugeordneten nicht konformen Kontrollen in den aktuellen Bewertungen."
   }
 }

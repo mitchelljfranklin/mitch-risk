@@ -17,6 +17,7 @@ import {
 import {
   getDashboardOverviewData,
   getDashboardVendorSummary,
+  getPortfolioCoverage,
   listRecentAssessmentActivityDates,
 } from "@/lib/db/dashboard-overview";
 import { prisma } from "@/lib/prisma";
@@ -634,7 +635,9 @@ describe("getDashboardOverviewData (integration)", () => {
     ]);
   });
 
-  it("computes coverage from last assessment activity and latest scored mapping", () => {
+  it("computes coverage from last assessment activity and latest scored mapping", async () => {
+    const portfolioCoverage = await getPortfolioCoverage({ now: NOW });
+    expect(portfolioCoverage).toEqual(result.coverage);
     expect(result.coverage.totalVendors - baseline.coverage.totalVendors).toBe(
       4,
     );
@@ -642,6 +645,10 @@ describe("getDashboardOverviewData (integration)", () => {
       result.coverage.assessedInLast12Months -
         baseline.coverage.assessedInLast12Months,
     ).toBe(2);
+    expect(
+      result.coverage.notAssessedInLast12Months -
+        baseline.coverage.notAssessedInLast12Months,
+    ).toBe(1);
     expect(
       result.coverage.neverAssessed - baseline.coverage.neverAssessed,
     ).toBe(1);
@@ -670,6 +677,10 @@ describe("getDashboardOverviewData (integration)", () => {
     expect(
       cutoffResult.coverage.assessedInLast12Months -
         result.coverage.assessedInLast12Months,
+    ).toBe(1);
+    expect(
+      cutoffResult.coverage.notAssessedInLast12Months -
+        result.coverage.notAssessedInLast12Months,
     ).toBe(1);
     expect(
       cutoffResult.coverage.neverAssessed - result.coverage.neverAssessed,

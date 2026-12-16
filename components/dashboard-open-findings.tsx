@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { type RiskWeight } from "../prisma/generated/prisma/client";
 
-import { ProgressBar } from "@/components/progress-bar";
+import { BarBreakdown } from "@/components/bar-breakdown";
 import { SectionCard } from "@/components/section-card";
 
 type OpenFindingsCardProps = {
@@ -30,6 +30,21 @@ export async function OpenFindingsCard({
     (sum, row) => sum + findingsBySeverity[row.severity],
     0,
   );
+  const items = SEVERITY_ROWS.map((row) => {
+    const count = findingsBySeverity[row.severity];
+    const severityLabel = severityTranslations(row.severity);
+    return {
+      key: row.severity,
+      label: severityLabel,
+      count,
+      value: totalOpen > 0 ? (count / totalOpen) * 100 : 0,
+      tone: row.tone,
+      accessibleLabel: translations("severityLabel", {
+        severity: severityLabel,
+        count,
+      }),
+    };
+  });
 
   return (
     <SectionCard
@@ -47,31 +62,7 @@ export async function OpenFindingsCard({
       {totalOpen === 0 ? (
         <p className="text-muted-foreground text-sm">{translations("empty")}</p>
       ) : (
-        <div className="flex flex-col gap-4">
-          {SEVERITY_ROWS.map((row) => {
-            const count = findingsBySeverity[row.severity];
-            const severityLabel = severityTranslations(row.severity);
-            const percentage = totalOpen > 0 ? (count / totalOpen) * 100 : 0;
-            return (
-              <div key={row.severity} className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-medium">{severityLabel}</span>
-                  <span className="text-muted-foreground font-subtext text-xs tabular-nums">
-                    {count}
-                  </span>
-                </div>
-                <ProgressBar
-                  value={percentage}
-                  tone={row.tone}
-                  label={translations("severityLabel", {
-                    severity: severityLabel,
-                    count,
-                  })}
-                />
-              </div>
-            );
-          })}
-        </div>
+        <BarBreakdown items={items} />
       )}
     </SectionCard>
   );

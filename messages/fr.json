@@ -133,9 +133,9 @@
         "unscored": "Non marqué"
       },
       "rag": {
-        "green": "Vert (≥85%)",
-        "amber": "Ambre (60 à 84 %)",
-        "red": "Rouge (<60%)",
+        "green": "Vert",
+        "amber": "Ambre",
+        "red": "Rouge",
         "unscored": "Non marqué"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "7 derniers jours"
         },
         "assessments": "Évaluations"
-      }
+      },
+      "breakdownLabel": "{label} : {count}",
+      "noAssessments": "Aucune évaluation pour l'instant.",
+      "ragThresholds": "Seuils : vert ≥ {green}%, ambre ≥ {amber}%"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "Résultats ouverts",
       "needsAttention": "A besoin d'attention",
       "scoreDistribution": "Répartition des scores",
-      "green": "Vert (≥85%)",
-      "amber": "Ambre (60 à 84 %)",
-      "red": "Rouge (<60%)",
+      "green": "Vert (≥{green}%)",
+      "amber": "Ambre (≥{amber}%)",
+      "red": "Rouge (<{amber}%)",
       "unscored": "Non marqué",
       "vendorsByTier": "Fournisseurs par niveau",
       "assessmentsByStatus": "Évaluations par statut",
@@ -2858,6 +2861,27 @@
       "today": "Aujourd'hui",
       "inDays": "{count, plural, one {dans # jour} other {dans # jours}}",
       "daysOverdue": "{count, plural, one {# jour de retard} other {# jours de retard}}"
-    }
+    },
+    "summary": {
+      "vendors": "Fournisseurs",
+      "averageScore": "Score moyen",
+      "openFindings": "Constats ouverts",
+      "needsAttention": "À traiter",
+      "criticalOpen": "{count, plural, one {# critique} other {# critiques}}",
+      "overdue": "{count, plural, one {# en retard} other {# en retard}}"
+    },
+    "coverage": {
+      "title": "Couverture",
+      "description": "Couverture des évaluations sur le portefeuille fournisseurs",
+      "assessed": "Évalués au cours des 12 derniers mois",
+      "stale": "Non évalués au cours des 12 derniers mois",
+      "neverAssessed": "Jamais évalués",
+      "mapped": "Associés à un référentiel",
+      "ofTotal": "{covered} sur {total}",
+      "rowLabel": "{label} : {covered} sur {total, plural, one {# fournisseur} other {# fournisseurs}}",
+      "viewVendors": "Voir les fournisseurs",
+      "empty": "Aucun fournisseur suivi pour l'instant."
+    },
+    "topControlsEmpty": "Aucun contrôle non conforme associé dans les évaluations actuelles."
   }
 }

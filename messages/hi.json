@@ -133,9 +133,9 @@
         "unscored": "स्कोर नहीं किया गया"
       },
       "rag": {
-        "green": "हरा (≥85%)",
-        "amber": "एम्बर (60-84%)",
-        "red": "लाल (<60%)",
+        "green": "हरा",
+        "amber": "अंबर",
+        "red": "लाल",
         "unscored": "स्कोर नहीं किया गया"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "पिछले 7 दिन"
         },
         "assessments": "आकलन"
-      }
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "अभी कोई मूल्यांकन नहीं है।",
+      "ragThresholds": "सीमाएँ: हरा ≥ {green}%, अंबर ≥ {amber}%"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "खुले निष्कर्ष",
       "needsAttention": "ध्यान देने की जरूरत है",
       "scoreDistribution": "स्कोर वितरण",
-      "green": "हरा (≥85%)",
-      "amber": "एम्बर (60-84%)",
-      "red": "लाल (<60%)",
+      "green": "हरा (≥{green}%)",
+      "amber": "एम्बर (≥{amber}%)",
+      "red": "लाल (<{amber}%)",
       "unscored": "स्कोर नहीं किया गया",
       "vendorsByTier": "स्तर के अनुसार विक्रेता",
       "assessmentsByStatus": "स्थिति के अनुसार आकलन",
@@ -2858,6 +2861,27 @@
       "today": "आज",
       "inDays": "{count, plural, one {# दिन में} other {# दिनों में}}",
       "daysOverdue": "{count, plural, one {# दिन अतिदेय} other {# दिन अतिदेय}}"
-    }
+    },
+    "summary": {
+      "vendors": "विक्रेता",
+      "averageScore": "औसत स्कोर",
+      "openFindings": "खुली खामियाँ",
+      "needsAttention": "ध्यान चाहिए",
+      "criticalOpen": "{count, plural, one {# गंभीर} other {# गंभीर}}",
+      "overdue": "{count, plural, one {# अतिदेय} other {# अतिदेय}}"
+    },
+    "coverage": {
+      "title": "कवरेज",
+      "description": "विक्रेता पोर्टफोलियो में मूल्यांकन कवरेज",
+      "assessed": "पिछले 12 महीनों में मूल्यांकित",
+      "stale": "पिछले 12 महीनों में मूल्यांकित नहीं",
+      "neverAssessed": "कभी मूल्यांकित नहीं",
+      "mapped": "किसी फ्रेमवर्क से जुड़ा",
+      "ofTotal": "{total} में से {covered}",
+      "rowLabel": "{label}: {total, plural, one {# विक्रेता} other {# विक्रेताओं}} में से {covered}",
+      "viewVendors": "विक्रेता देखें",
+      "empty": "अभी कोई विक्रेता निगरानी में नहीं है।"
+    },
+    "topControlsEmpty": "वर्तमान मूल्यांकनों में कोई मैप किया गया गैर-अनुरूप नियंत्रण नहीं है।"
   }
 }

@@ -34,6 +34,10 @@ type PortfolioPdfData = {
     red: number;
     unscored: number;
   };
+  ragThresholds: {
+    greenPercent: number;
+    amberPercent: number;
+  };
   vendorsByTier: Record<string, number>;
   assessmentStatusCounts: Record<string, number>;
   vendors: {
@@ -57,10 +61,14 @@ const TIER_LABELS: Record<string, string> = {
   LOW: "Low",
 };
 
-function scoreColor(score: number | null): string {
+function scoreColor(
+  score: number | null,
+  ragThresholds: { greenPercent: number; amberPercent: number },
+): string {
   if (score === null) return "#6b7280";
-  if (score >= 0.85) return "#16a34a";
-  if (score >= 0.6) return "#d97706";
+  const percent = score * 100;
+  if (percent >= ragThresholds.greenPercent) return "#16a34a";
+  if (percent >= ragThresholds.amberPercent) return "#d97706";
   return "#dc2626";
 }
 
@@ -172,7 +180,10 @@ function StatsSummary({
           {translations("portfolio.averageScore")}
         </Text>
         <Text
-          style={[styles.statValue, { color: scoreColor(data.averageScore) }]}
+          style={[
+            styles.statValue,
+            { color: scoreColor(data.averageScore, data.ragThresholds) },
+          ]}
         >
           {data.averageScore !== null ? formatPercent(data.averageScore) : "—"}
         </Text>
@@ -215,7 +226,11 @@ function ScoreDistribution({
   return (
     <View>
       <View style={styles.distRow}>
-        <Text style={styles.distLabel}>{translations("portfolio.green")}</Text>
+        <Text style={styles.distLabel}>
+          {translations("portfolio.green", {
+            green: data.ragThresholds.greenPercent,
+          })}
+        </Text>
         <View
           style={[
             styles.distBar,
@@ -228,7 +243,11 @@ function ScoreDistribution({
         <Text style={styles.distValue}>{distribution.green}</Text>
       </View>
       <View style={styles.distRow}>
-        <Text style={styles.distLabel}>{translations("portfolio.amber")}</Text>
+        <Text style={styles.distLabel}>
+          {translations("portfolio.amber", {
+            amber: data.ragThresholds.amberPercent,
+          })}
+        </Text>
         <View
           style={[
             styles.distBar,
@@ -241,7 +260,11 @@ function ScoreDistribution({
         <Text style={styles.distValue}>{distribution.amber}</Text>
       </View>
       <View style={styles.distRow}>
-        <Text style={styles.distLabel}>{translations("portfolio.red")}</Text>
+        <Text style={styles.distLabel}>
+          {translations("portfolio.red", {
+            amber: data.ragThresholds.amberPercent,
+          })}
+        </Text>
         <View
           style={[
             styles.distBar,
@@ -325,7 +348,7 @@ function VendorsTable({
           <Text
             style={[
               styles.colScore,
-              { color: scoreColor(vendor.overallScore) },
+              { color: scoreColor(vendor.overallScore, data.ragThresholds) },
             ]}
           >
             {vendor.overallScore !== null
@@ -554,6 +577,10 @@ export function buildPortfolioPdfData(
   dashboard: PortfolioDashboardInput,
   organizationName: string,
   generatedDate: string,
+  ragThresholds: {
+    greenPercent: number;
+    amberPercent: number;
+  },
 ): PortfolioPdfData {
   return {
     organizationName,
@@ -563,6 +590,7 @@ export function buildPortfolioPdfData(
     openFindings: dashboard.openFindings,
     needsAttention: dashboard.needsAttention,
     scoreDistribution: dashboard.scoreDistribution,
+    ragThresholds,
     vendorsByTier: dashboard.vendorsByTier,
     assessmentStatusCounts: dashboard.assessmentStatusCounts,
     vendors: dashboard.vendors.map((vendor) => ({
@@ -596,15 +624,20 @@ export async function generatePortfolioPdf(): Promise<Buffer> {
     dateTime: (value, options) => formatter.dateTime(value, options),
   };
   const { getDashboardData } = await import("@/lib/db/compliance");
-  const { getOrganizationSettings } = await import("@/lib/settings");
+  const { getOrganizationSettings, getScoringSettings } =
+    await import("@/lib/settings");
 
-  const [dashboard, organization] = await Promise.all([
+  const [dashboard, organization, scoring] = await Promise.all([
     getDashboardData(),
     getOrganizationSettings(),
+    getScoringSettings(),
   ]);
 
   const today = new Date().toISOString().slice(0, 10);
-  const data = buildPortfolioPdfData(dashboard, organization.name, today);
+  const data = buildPortfolioPdfData(dashboard, organization.name, today, {
+    greenPercent: Math.round(scoring.ragThresholds.green * 100),
+    amberPercent: Math.round(scoring.ragThresholds.amber * 100),
+  });
 
   return renderToBuffer(
     <PortfolioPdfDocument

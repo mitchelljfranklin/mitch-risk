@@ -133,9 +133,9 @@
         "unscored": "غير مسجل"
       },
       "rag": {
-        "green": "أخضر (≥85%)",
-        "amber": "العنبر (60-84%)",
-        "red": "أحمر (<60%)",
+        "green": "أخضر",
+        "amber": "العنبر",
+        "red": "أحمر",
         "unscored": "غير مسجل"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "آخر 7 أيام"
         },
         "assessments": "التقييمات"
-      }
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "لا توجد تقييمات بعد.",
+      "ragThresholds": "الحدود: أخضر ≥ {green}%، العنبر ≥ {amber}%"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "النتائج المفتوحة",
       "needsAttention": "يحتاج إلى اهتمام",
       "scoreDistribution": "توزيع النتيجة",
-      "green": "أخضر (≥85%)",
-      "amber": "العنبر (60-84%)",
-      "red": "أحمر (<60%)",
+      "green": "أخضر (≥{green}%)",
+      "amber": "العنبر (≥{amber}%)",
+      "red": "أحمر (<{amber}%)",
       "unscored": "غير مسجل",
       "vendorsByTier": "الموردين حسب الطبقة",
       "assessmentsByStatus": "التقييمات حسب الحالة",
@@ -2858,6 +2861,27 @@
       "today": "اليوم",
       "inDays": "{count, plural, zero {خلال # يوم} one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
       "daysOverdue": "{count, plural, zero {متأخر # يوم} one {متأخر يوم واحد} two {متأخر يومين} few {متأخر # أيام} many {متأخر # يومًا} other {متأخر # يوم}}"
-    }
+    },
+    "summary": {
+      "vendors": "الموردون",
+      "averageScore": "متوسط الدرجة",
+      "openFindings": "النتائج المفتوحة",
+      "needsAttention": "يحتاج إلى انتباه",
+      "criticalOpen": "{count, plural, one {# حرجة} other {# حرجة}}",
+      "overdue": "{count, plural, one {# متأخرة} other {# متأخرة}}"
+    },
+    "coverage": {
+      "title": "التغطية",
+      "description": "تغطية التقييمات عبر محفظة الموردين",
+      "assessed": "تم تقييمهم خلال الأشهر الـ12 الماضية",
+      "stale": "لم يتم تقييمهم خلال الأشهر الـ12 الماضية",
+      "neverAssessed": "لم يتم تقييمهم مطلقًا",
+      "mapped": "مرتبطون بإطار عمل",
+      "ofTotal": "{covered} من {total}",
+      "rowLabel": "{label}: {covered} من {total, plural, one {# مورد} other {# مورد}}",
+      "viewVendors": "عرض الموردين",
+      "empty": "لا تتم مراقبة أي موردين بعد."
+    },
+    "topControlsEmpty": "لا توجد ضوابط غير ممتثلة مرتبطة بالتقييمات الحالية."
   }
 }

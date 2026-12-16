@@ -1704,7 +1704,7 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  │  AssessmentTimeline    ScrollToTop                    │ │
 │  │  AttachEvidenceButton  AutoSubmitSelect   Breadcrumbs    │ │
 │  │  CertificationsMngr    ConfirmDialog      ControlPills   │ │
-│  │  ControlMultiSelect    CopyLink           DashboardCharts│ │
+│  │  ControlMultiSelect    CopyLink           BarBreakdown   │ │
 │  │  ComplianceRadar                                         │ │
 │  │  EmptyState            FlashToast         Pagination     │ │
 │  │  ProgressBar           QuestionForm       ReviewPanel    │ │

@@ -133,9 +133,9 @@
         "unscored": "得点なし"
       },
       "rag": {
-        "green": "緑 (≥85%)",
-        "amber": "琥珀 (60–84%)",
-        "red": "赤 (<60%)",
+        "green": "緑",
+        "amber": "アンバー",
+        "red": "赤",
         "unscored": "得点なし"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "過去 7 日間"
         },
         "assessments": "評価"
-      }
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "まだ評価はありません。",
+      "ragThresholds": "しきい値: 緑 ≥ {green}%、アンバー ≥ {amber}%"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "未解決の調査結果",
       "needsAttention": "注意が必要です",
       "scoreDistribution": "スコア分布",
-      "green": "緑 (≥85%)",
-      "amber": "琥珀 (60–84%)",
-      "red": "赤 (<60%)",
+      "green": "緑 (≥{green}%)",
+      "amber": "琥珀 (≥{amber}%)",
+      "red": "赤 (<{amber}%)",
       "unscored": "得点なし",
       "vendorsByTier": "層ごとのベンダー",
       "assessmentsByStatus": "ステータス別の評価",
@@ -2858,6 +2861,27 @@
       "today": "今日",
       "inDays": "{count, plural, one {#日後} other {#日後}}",
       "daysOverdue": "{count, plural, one {#日超過} other {#日超過}}"
-    }
+    },
+    "summary": {
+      "vendors": "ベンダー",
+      "averageScore": "平均スコア",
+      "openFindings": "未解決の指摘",
+      "needsAttention": "要対応",
+      "criticalOpen": "{count, plural, one {重大 #件} other {重大 #件}}",
+      "overdue": "{count, plural, one {期限超過 #件} other {期限超過 #件}}"
+    },
+    "coverage": {
+      "title": "カバレッジ",
+      "description": "ベンダーポートフォリオの評価カバレッジ",
+      "assessed": "過去12か月間に評価済み",
+      "stale": "過去12か月間に未評価",
+      "neverAssessed": "未評価",
+      "mapped": "フレームワークにマッピング済み",
+      "ofTotal": "{total}件中{covered}件",
+      "rowLabel": "{label}: {total}ベンダー中{covered}件",
+      "viewVendors": "ベンダーを表示",
+      "empty": "監視中のベンダーはまだありません。"
+    },
+    "topControlsEmpty": "現在の評価にマッピングされた非準拠コントロールはありません。"
   }
 }

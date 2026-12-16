@@ -127,15 +127,15 @@
       "assessments": "评估",
       "openFindings": "开放调查结果",
       "ragShort": {
-        "green": "绿色的",
+        "green": "绿色",
         "amber": "琥珀色",
-        "red": "红色的",
+        "red": "红色",
         "unscored": "未计分"
       },
       "rag": {
-        "green": "绿色（≥85%）",
-        "amber": "琥珀色 (60–84%)",
-        "red": "红色（<60%）",
+        "green": "绿色",
+        "amber": "琥珀色",
+        "red": "红色",
         "unscored": "未计分"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "过去 7 天"
         },
         "assessments": "评估"
-      }
+      },
+      "breakdownLabel": "{label}：{count}",
+      "noAssessments": "尚无评估。",
+      "ragThresholds": "阈值：绿色 ≥ {green}%，琥珀色 ≥ {amber}%"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "开放调查结果",
       "needsAttention": "需要注意",
       "scoreDistribution": "分数分布",
-      "green": "绿色（≥85%）",
-      "amber": "琥珀色 (60–84%)",
-      "red": "红色（<60%）",
+      "green": "绿色（≥{green}%）",
+      "amber": "琥珀色（≥{amber}%）",
+      "red": "红色（<{amber}%）",
       "unscored": "未计分",
       "vendorsByTier": "按级别划分的供应商",
       "assessmentsByStatus": "按状态评估",
@@ -2858,6 +2861,27 @@
       "today": "今天",
       "inDays": "{count, plural, one {# 天后} other {# 天后}}",
       "daysOverdue": "{count, plural, one {逾期 # 天} other {逾期 # 天}}"
-    }
+    },
+    "summary": {
+      "vendors": "供应商",
+      "averageScore": "平均得分",
+      "openFindings": "未关闭发现",
+      "needsAttention": "需关注",
+      "criticalOpen": "{count, plural, one {# 项严重} other {# 项严重}}",
+      "overdue": "{count, plural, one {# 项逾期} other {# 项逾期}}"
+    },
+    "coverage": {
+      "title": "覆盖率",
+      "description": "供应商组合的评估覆盖率",
+      "assessed": "过去 12 个月内已评估",
+      "stale": "过去 12 个月内未评估",
+      "neverAssessed": "从未评估",
+      "mapped": "已映射到框架",
+      "ofTotal": "{total} 家中的 {covered} 家",
+      "rowLabel": "{label}：{total} 家供应商中的 {covered} 家",
+      "viewVendors": "查看供应商",
+      "empty": "尚未监控任何供应商。"
+    },
+    "topControlsEmpty": "当前评估中没有映射的不合规控制项。"
   }
 }

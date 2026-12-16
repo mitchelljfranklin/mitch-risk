@@ -200,9 +200,9 @@
         "unscored": "Unscored"
       },
       "rag": {
-        "green": "Green (≥85%)",
-        "amber": "Amber (60–84%)",
-        "red": "Red (<60%)",
+        "green": "Green",
+        "amber": "Amber",
+        "red": "Red",
         "unscored": "Unscored"
       },
       "severity": {
@@ -237,7 +237,10 @@
           "7d": "Last 7 days"
         },
         "assessments": "Assessments"
-      }
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "No assessments yet.",
+      "ragThresholds": "Thresholds: Green ≥ {green}%, Amber ≥ {amber}%"
     }
   },
   "Vendors": {
@@ -2755,9 +2758,9 @@
       "openFindings": "Open findings",
       "needsAttention": "Needs attention",
       "scoreDistribution": "Score distribution",
-      "green": "Green (≥85%)",
-      "amber": "Amber (60–84%)",
-      "red": "Red (<60%)",
+      "green": "Green (≥{green}%)",
+      "amber": "Amber (≥{amber}%)",
+      "red": "Red (<{amber}%)",
       "unscored": "Unscored",
       "vendorsByTier": "Vendors by tier",
       "assessmentsByStatus": "Assessments by status",
@@ -2858,6 +2861,27 @@
       "today": "Today",
       "inDays": "{count, plural, one {in # day} other {in # days}}",
       "daysOverdue": "{count, plural, one {# day overdue} other {# days overdue}}"
-    }
+    },
+    "summary": {
+      "vendors": "Vendors",
+      "averageScore": "Average score",
+      "openFindings": "Open findings",
+      "needsAttention": "Needs attention",
+      "criticalOpen": "{count, plural, one {# critical} other {# critical}}",
+      "overdue": "{count, plural, one {# overdue} other {# overdue}}"
+    },
+    "coverage": {
+      "title": "Coverage",
+      "description": "Assessment coverage across the vendor portfolio",
+      "assessed": "Assessed in last 12 months",
+      "stale": "Not assessed in last 12 months",
+      "neverAssessed": "Never assessed",
+      "mapped": "Mapped to a framework",
+      "ofTotal": "{covered} of {total}",
+      "rowLabel": "{label}: {covered} of {total, plural, one {# vendor} other {# vendors}}",
+      "viewVendors": "View vendors",
+      "empty": "No vendors are being tracked yet."
+    },
+    "topControlsEmpty": "No mapped non-compliant controls in the current assessments."
   }
 }

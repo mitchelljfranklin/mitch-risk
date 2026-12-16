@@ -1,36 +1,50 @@
 import type { Metadata } from "next";
 import dynamicImport from "next/dynamic";
-import { Download, PieChart } from "lucide-react";
+import {
+  AlertTriangle,
+  Building2,
+  Download,
+  Gauge,
+  PieChart,
+  ShieldAlert,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { AttentionGroups } from "@/components/attention-groups";
+import {
+  AssessmentStatusCard,
+  OpenFindingsBySeverityCard,
+  RiskByTierCard,
+} from "@/components/portfolio-breakdown-cards";
+import { PortfolioCoverageCard } from "@/components/portfolio-coverage-card";
 import {
   HighestRiskVendorsCard,
   TopDeficientControlsCard,
 } from "@/components/portfolio-insights";
 import { PortfolioObligationsCard } from "@/components/portfolio-obligations-card";
 import { PageHeader } from "@/components/page-header";
+import { StatCard } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getDashboardData } from "@/lib/db/compliance";
+import {
+  getPortfolioCoverage,
+  type DashboardCoverage,
+} from "@/lib/db/dashboard-overview";
 import { listUpcomingKeyDates } from "@/lib/db/dashboard";
 import { getFindingSummary } from "@/lib/db/findings";
 import { getNotificationCounts } from "@/lib/db/notifications";
+import { getScoringSettings } from "@/lib/settings";
 
-const PortfolioCharts = dynamicImport(
+const PortfolioHealthCard = dynamicImport(
   () =>
-    import("@/components/dashboard-charts").then((module) => ({
-      default: module.DashboardCharts,
+    import("@/components/portfolio-health-card").then((module) => ({
+      default: module.PortfolioHealthCard,
     })),
   {
-    loading: () => (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-[300px] w-full rounded-lg" />
-        <Skeleton className="h-[300px] w-full rounded-lg" />
-      </div>
-    ),
+    loading: () => <Skeleton className="h-[320px] w-full rounded-lg" />,
   },
 );
 
@@ -59,6 +73,8 @@ export default async function PortfolioOverviewPage() {
     findingSummary,
     upcomingReassessments,
     notificationCounts,
+    scoringSettings,
+    coverage,
   ] = await Promise.all([
     listUpcomingKeyDates(60, 20, ["Certification", "Contract"]),
     canViewAssessments ? getDashboardData() : Promise.resolve(null),
@@ -67,6 +83,10 @@ export default async function PortfolioOverviewPage() {
       ? listUpcomingKeyDates(60, 10, ["Reassessment"])
       : Promise.resolve([]),
     canViewAssessments ? getNotificationCounts() : Promise.resolve(null),
+    canViewAssessments ? getScoringSettings() : Promise.resolve(null),
+    canViewAssessments
+      ? getPortfolioCoverage()
+      : Promise.resolve<DashboardCoverage | null>(null),
   ]);
 
   return (
@@ -89,38 +109,108 @@ export default async function PortfolioOverviewPage() {
         }
       />
 
-      {dashboardData && findingSummary && notificationCounts ? (
+      {dashboardData &&
+      findingSummary &&
+      notificationCounts &&
+      scoringSettings &&
+      coverage ? (
         <>
-          <AttentionGroups
-            overdueGroups={dashboardData.attentionGroups.overdue}
-            belowThresholdGroups={dashboardData.attentionGroups.belowThreshold}
-            keyDates={upcomingReassessments}
-            amberThreshold={dashboardData.attentionGroups.amberThreshold}
-            unreviewedCount={notificationCounts.unreviewedSubmissions}
-            clarificationCount={notificationCounts.clarificationsAwaitingVendor}
-            failedEmailCount={
-              canManageSettings ? notificationCounts.failedEmails : 0
-            }
-          />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label={translations("summary.vendors")}
+              value={dashboardData.vendorCount}
+              icon={<Building2 className="size-4" />}
+            />
+            <StatCard
+              label={translations("summary.averageScore")}
+              value={
+                dashboardData.averageScore === null
+                  ? null
+                  : Math.round(dashboardData.averageScore * 100)
+              }
+              format="percent"
+              icon={<Gauge className="size-4" />}
+              tone="accent"
+            />
+            <StatCard
+              label={translations("summary.openFindings")}
+              value={dashboardData.openFindings}
+              note={translations("summary.criticalOpen", {
+                count: findingSummary.openBySeverity.CRITICAL,
+              })}
+              icon={<AlertTriangle className="size-4" />}
+              tone="danger"
+            />
+            <StatCard
+              label={translations("summary.needsAttention")}
+              value={dashboardData.needsAttention}
+              note={translations("summary.overdue", {
+                count: dashboardData.assessmentStatusCounts.OVERDUE ?? 0,
+              })}
+              icon={<ShieldAlert className="size-4" />}
+              tone="warning"
+            />
+          </div>
 
-          <PortfolioCharts
-            scoreDistribution={dashboardData.scoreDistribution}
-            findingsBySeverity={findingSummary.openBySeverity}
-            riskByTier={dashboardData.riskByTier}
-            assessmentStatusCounts={dashboardData.assessmentStatusCounts}
-          />
+          <div className="grid gap-4 xl:grid-cols-3">
+            <div className="min-w-0 xl:col-span-2">
+              <AttentionGroups
+                overdueGroups={dashboardData.attentionGroups.overdue}
+                belowThresholdGroups={
+                  dashboardData.attentionGroups.belowThreshold
+                }
+                keyDates={upcomingReassessments}
+                amberThreshold={dashboardData.attentionGroups.amberThreshold}
+                unreviewedCount={notificationCounts.unreviewedSubmissions}
+                clarificationCount={
+                  notificationCounts.clarificationsAwaitingVendor
+                }
+                failedEmailCount={
+                  canManageSettings ? notificationCounts.failedEmails : 0
+                }
+              />
+            </div>
+            <div className="min-w-0">
+              <PortfolioObligationsCard items={obligations} />
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <PortfolioHealthCard
+              scoreDistribution={dashboardData.scoreDistribution}
+              ragThresholds={{
+                greenPercent: Math.round(
+                  scoringSettings.ragThresholds.green * 100,
+                ),
+                amberPercent: Math.round(
+                  scoringSettings.ragThresholds.amber * 100,
+                ),
+              }}
+            />
+            <RiskByTierCard riskByTier={dashboardData.riskByTier} />
+            <PortfolioCoverageCard coverage={coverage} />
+          </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
+            <OpenFindingsBySeverityCard
+              findingsBySeverity={findingSummary.openBySeverity}
+            />
+            <AssessmentStatusCard
+              assessmentStatusCounts={dashboardData.assessmentStatusCounts}
+            />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <HighestRiskVendorsCard vendors={dashboardData.vendors} />
             <TopDeficientControlsCard
               controls={dashboardData.topDeficientControls}
               totalVendors={dashboardData.vendorCount}
             />
-            <HighestRiskVendorsCard vendors={dashboardData.vendors} />
           </div>
         </>
-      ) : null}
-
-      <PortfolioObligationsCard items={obligations} />
+      ) : (
+        <PortfolioObligationsCard items={obligations} />
+      )}
     </div>
   );
 }

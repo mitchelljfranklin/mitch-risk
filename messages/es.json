@@ -133,9 +133,9 @@
         "unscored": "Sin puntuar"
       },
       "rag": {
-        "green": "Verde (≥85%)",
-        "amber": "Ámbar (60–84%)",
-        "red": "Rojo (<60%)",
+        "green": "Verde",
+        "amber": "Ámbar",
+        "red": "Rojo",
         "unscored": "Sin puntuar"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "Últimos 7 días"
         },
         "assessments": "Evaluaciones"
-      }
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "Aún no hay evaluaciones.",
+      "ragThresholds": "Umbrales: verde ≥ {green}%, ámbar ≥ {amber}%"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "Hallazgos abiertos",
       "needsAttention": "Requieren atención",
       "scoreDistribution": "Distribución de puntuaciones",
-      "green": "Verde (≥85%)",
-      "amber": "Ámbar (60–84%)",
-      "red": "Rojo (<60%)",
+      "green": "Verde (≥{green}%)",
+      "amber": "Ámbar (≥{amber}%)",
+      "red": "Rojo (<{amber}%)",
       "unscored": "Sin puntuar",
       "vendorsByTier": "Proveedores por nivel",
       "assessmentsByStatus": "Evaluaciones por estado",
@@ -2858,6 +2861,27 @@
       "today": "Hoy",
       "inDays": "{count, plural, one {en # día} other {en # días}}",
       "daysOverdue": "{count, plural, one {# día de retraso} other {# días de retraso}}"
-    }
+    },
+    "summary": {
+      "vendors": "Proveedores",
+      "averageScore": "Puntuación media",
+      "openFindings": "Hallazgos abiertos",
+      "needsAttention": "Requiere atención",
+      "criticalOpen": "{count, plural, one {# crítico} other {# críticos}}",
+      "overdue": "{count, plural, one {# vencido} other {# vencidos}}"
+    },
+    "coverage": {
+      "title": "Cobertura",
+      "description": "Cobertura de evaluaciones en la cartera de proveedores",
+      "assessed": "Evaluados en los últimos 12 meses",
+      "stale": "No evaluados en los últimos 12 meses",
+      "neverAssessed": "Nunca evaluados",
+      "mapped": "Asociados a un marco",
+      "ofTotal": "{covered} de {total}",
+      "rowLabel": "{label}: {covered} de {total, plural, one {# proveedor} other {# proveedores}}",
+      "viewVendors": "Ver proveedores",
+      "empty": "Todavía no se están monitorizando proveedores."
+    },
+    "topControlsEmpty": "No hay controles no conformes asociados en las evaluaciones actuales."
   }
 }

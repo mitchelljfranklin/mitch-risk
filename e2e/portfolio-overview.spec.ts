@@ -24,6 +24,39 @@ test.describe("Portfolio overview", () => {
     page,
   }) => {
     const failedLog = await createFailedEmailLog();
+    const now = new Date();
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `E2E Portfolio Vendor ${Date.now()}`,
+        contactEmail: "e2e-portfolio-vendor@example.test",
+        tier: "HIGH",
+        overallScore: 0.8,
+        lastAssessedAt: now,
+      },
+      select: { id: true },
+    });
+    const assessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "E2E Portfolio Assessment",
+        status: "COMPLETED",
+        score: 0.8,
+        sentAt: now,
+        submittedAt: now,
+        completedAt: now,
+      },
+      select: { id: true },
+    });
+    await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "CRITICAL",
+        status: "OPEN",
+        title: "E2E portfolio finding",
+        description: "E2E portfolio finding",
+        createdAt: now,
+      },
+    });
     try {
       await signInAsAdmin(page);
       await page.goto("/reports/portfolio");
@@ -37,11 +70,28 @@ test.describe("Portfolio overview", () => {
       await expect(
         page.getByRole("link", { name: "Download portfolio report as PDF" }),
       ).toHaveAttribute("href", "/api/dashboard/report");
-      await expect(page.getByText(/Needs attention/)).toBeVisible();
+      await expect(page.getByText(/Needs attention/).first()).toBeVisible();
+      await expect(page.getByText(/^\d+ critical$/).first()).toBeVisible();
       await expect(
         page.getByRole("link", { name: /failed email/i }),
       ).toBeVisible();
       await expect(page.getByText("Portfolio health")).toBeVisible();
+      await expect(
+        page.getByText(/Thresholds: Green ≥ \d+%, Amber ≥ \d+%/),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: /Critical: \d+ open/ }),
+      ).toHaveAttribute("href", "/risk-register?status=OPEN&severity=CRITICAL");
+      await expect(
+        page.locator('a[href^="/assessments?status="]').first(),
+      ).toBeVisible();
+      await expect(page.locator('a[href="/vendors?tier=HIGH"]')).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Coverage" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Not assessed in last 12 months", { exact: true }),
+      ).toBeVisible();
       await expect(page.getByText("Assessment status")).toBeVisible();
       await expect(page.getByText("Highest-risk vendors")).toBeVisible();
       await expect(
@@ -49,6 +99,7 @@ test.describe("Portfolio overview", () => {
       ).toBeVisible();
     } finally {
       await prisma.notificationLog.deleteMany({ where: { id: failedLog.id } });
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
     }
   });
 
@@ -66,7 +117,10 @@ test.describe("Portfolio overview", () => {
       await expect(
         page.getByRole("link", { name: "Download portfolio report as PDF" }),
       ).toBeVisible();
-      await expect(page.getByText(/Needs attention/)).toBeVisible();
+      await expect(page.getByText(/Needs attention/).first()).toBeVisible();
+      await expect(
+        page.getByText("Average score", { exact: true }),
+      ).toBeVisible();
       await expect(
         page.getByRole("link", { name: /failed email/i }),
       ).toHaveCount(0);

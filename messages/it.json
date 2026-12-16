@@ -133,9 +133,9 @@
         "unscored": "Senza punteggio"
       },
       "rag": {
-        "green": "Verde (≥85%)",
-        "amber": "Ambra (60-84%)",
-        "red": "Rosso (<60%)",
+        "green": "Verde",
+        "amber": "Ambra",
+        "red": "Rosso",
         "unscored": "Senza punteggio"
       },
       "severity": {
@@ -170,7 +170,10 @@
           "7d": "Ultimi 7 giorni"
         },
         "assessments": "Valutazioni"
-      }
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "Ancora nessuna valutazione.",
+      "ragThresholds": "Soglie: verde ≥ {green}%, ambra ≥ {amber}%"
     },
     "overview": {
       "stats": {
@@ -2755,9 +2758,9 @@
       "openFindings": "Risultati aperti",
       "needsAttention": "Ha bisogno di attenzione",
       "scoreDistribution": "Distribuzione del punteggio",
-      "green": "Verde (≥85%)",
-      "amber": "Ambra (60-84%)",
-      "red": "Rosso (<60%)",
+      "green": "Verde (≥{green}%)",
+      "amber": "Ambra (≥{amber}%)",
+      "red": "Rosso (<{amber}%)",
       "unscored": "Senza punteggio",
       "vendorsByTier": "Fornitori per livello",
       "assessmentsByStatus": "Valutazioni per stato",
@@ -2858,6 +2861,27 @@
       "today": "Oggi",
       "inDays": "{count, plural, one {tra # giorno} other {tra # giorni}}",
       "daysOverdue": "{count, plural, one {# giorno di ritardo} other {# giorni di ritardo}}"
-    }
+    },
+    "summary": {
+      "vendors": "Fornitori",
+      "averageScore": "Punteggio medio",
+      "openFindings": "Rilievi aperti",
+      "needsAttention": "Da gestire",
+      "criticalOpen": "{count, plural, one {# critico} other {# critici}}",
+      "overdue": "{count, plural, one {# scaduto} other {# scaduti}}"
+    },
+    "coverage": {
+      "title": "Copertura",
+      "description": "Copertura delle valutazioni nel portafoglio fornitori",
+      "assessed": "Valutati negli ultimi 12 mesi",
+      "stale": "Non valutati negli ultimi 12 mesi",
+      "neverAssessed": "Mai valutati",
+      "mapped": "Mappati a un framework",
+      "ofTotal": "{covered} di {total}",
+      "rowLabel": "{label}: {covered} di {total, plural, one {# fornitore} other {# fornitori}}",
+      "viewVendors": "Vedi fornitori",
+      "empty": "Nessun fornitore monitorato ancora."
+    },
+    "topControlsEmpty": "Nessun controllo non conforme mappato nelle valutazioni attuali."
   }
 }
