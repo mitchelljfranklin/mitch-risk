@@ -9,12 +9,12 @@ import {
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { AttentionGroups } from "@/components/attention-groups";
 import {
   AssessmentStatusCard,
   OpenFindingsBySeverityCard,
   RiskByTierCard,
 } from "@/components/portfolio-breakdown-cards";
+import { PortfolioNeedsAttention } from "@/components/portfolio-needs-attention";
 import { PortfolioCoverageCard } from "@/components/portfolio-coverage-card";
 import { PortfolioHealthCard } from "@/components/portfolio-health-card";
 import {
@@ -69,7 +69,7 @@ export default async function PortfolioOverviewPage() {
     canViewAssessments ? getDashboardData() : Promise.resolve(null),
     canViewAssessments ? getFindingSummary() : Promise.resolve(null),
     canViewAssessments
-      ? listUpcomingKeyDates(60, 10, ["Reassessment"])
+      ? listUpcomingKeyDates(60, null, ["Reassessment"])
       : Promise.resolve([]),
     canViewAssessments ? getNotificationCounts() : Promise.resolve(null),
     canViewAssessments ? getScoringSettings() : Promise.resolve(null),
@@ -143,7 +143,7 @@ export default async function PortfolioOverviewPage() {
 
           <div className="grid gap-4 xl:grid-cols-3">
             <div className="min-w-0 xl:col-span-2">
-              <AttentionGroups
+              <PortfolioNeedsAttention
                 overdueGroups={dashboardData.attentionGroups.overdue}
                 belowThresholdGroups={
                   dashboardData.attentionGroups.belowThreshold

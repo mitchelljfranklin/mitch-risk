@@ -102,8 +102,6 @@
     "attention": {
       "title": "يحتاج إلى اهتمام",
       "allClear": "كل شيء واضح، لا شيء يحتاج إلى الاهتمام الآن.",
-      "titleWithCount": "يحتاج إلى الاهتمام ({count})",
-      "unreviewed": "لم تتم مراجعته",
       "groups": {
         "overdue": "التقييمات المتأخرة",
         "belowThreshold": "تحت عتبة النتيجة",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count,plural,one{# التقييم المتأخر} other{# التقييمات المتأخرة}}",
       "oldestSince": "الأقدم منذ ذلك الحين {date}",
       "belowThreshold": "أقل {percent}٪ عتبة",
-      "contractRenewal": "تجديد العقد",
       "daysOverdue": "{days}د متأخرة",
       "inDays": "في {days}د",
-      "clarificationCount": "{count, plural, one {# إيضاح} other {# توضيحات}}",
-      "failedEmailCount": "{count, plural, one {# البريد الإلكتروني الفاشل (24 ساعة)} other {# رسائل البريد الإلكتروني الفاشلة (24 ساعة)}}"
+      "triage": {
+        "summary": "{count, plural, one {# عنصر} other {# عناصر}} · {areas, plural, one {# مجال} other {# مجالات}}",
+        "unreviewedTitle": "الطلبات غير المراجعة",
+        "unreviewedDescription": "التقييمات المرسلة بانتظار المراجعة الداخلية",
+        "clarificationsTitle": "توضيحات بانتظار المورد",
+        "clarificationsDescription": "تقييمات تحتوي ردودًا بانتظار توضيح من المورد",
+        "failedEmailsTitle": "رسائل بريد فاشلة (24 ساعة)",
+        "failedEmailsDescription": "فشل تسليم البريد خلال آخر 24 ساعة",
+        "overdueDescription": "التقييمات المتأخرة مجمعة حسب المورد",
+        "belowThresholdDescription": "الموردون بدرجة أقل من {percent}%",
+        "reassessmentsDescription": "إعادة تقييمات دورية مستحقة أو متأخرة",
+        "overdueSheetDescription": "افتح موردًا أو التقييم الأكثر تأخرًا له.",
+        "belowThresholdSheetDescription": "الموردون الذين تقل درجتهم عن حد {percent}%.",
+        "reassessmentsSheetDescription": "إعادة التقييمات الدورية المتأخرة أو المستحقة خلال الأيام الـ60 القادمة.",
+        "viewOverdue": "عرض جميع التقييمات المتأخرة",
+        "viewBelowThreshold": "عرض الموردين حسب الدرجة",
+        "viewReassessments": "عرض التقييمات"
+      }
     },
     "charts": {
       "portfolioHealth": "صحة المحفظة",

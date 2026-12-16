@@ -150,6 +150,127 @@ test.describe("Portfolio overview", () => {
     ).toBeVisible();
   });
 
+  test("needs attention rows open slide-over lists without shifting layout", async ({
+    page,
+  }) => {
+    const now = new Date();
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `E2E Attention Vendor ${Date.now()}`,
+        contactEmail: "e2e-attention-vendor@example.test",
+        overallScore: 0.35,
+        lastAssessedAt: now,
+      },
+      select: { id: true, name: true },
+    });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "E2E Overdue Assessment 1",
+        status: "SENT",
+        dueDate: yesterday,
+      },
+    });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "E2E Overdue Assessment 2",
+        status: "IN_PROGRESS",
+        dueDate: yesterday,
+      },
+    });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "E2E Reassessment",
+        status: "COMPLETED",
+        recurrence: "ANNUAL",
+        nextRunAt: nextWeek,
+        completedAt: now,
+      },
+    });
+
+    try {
+      await signInAsAdmin(page);
+      await page.goto("/reports/portfolio");
+
+      const attentionCard = page
+        .getByRole("heading", { name: "Needs attention", exact: true })
+        .locator("xpath=ancestor::section");
+      await expect(attentionCard).toBeVisible();
+      const initialBox = await attentionCard.boundingBox();
+      if (!initialBox) throw new Error("attention card box missing");
+
+      const belowThresholdButton = attentionCard.getByRole("button", {
+        name: /Below score threshold/,
+      });
+      await belowThresholdButton.click();
+      const belowThresholdDialog = page.getByRole("dialog");
+      await expect(belowThresholdDialog).toBeVisible();
+      await expect(
+        belowThresholdDialog.getByRole("heading", {
+          name: /Below score threshold/,
+        }),
+      ).toBeVisible();
+      await expect(belowThresholdDialog.getByText(vendor.name)).toBeVisible();
+      await expect(
+        belowThresholdDialog.getByRole("link", {
+          name: "View vendors by score",
+        }),
+      ).toHaveAttribute("href", "/vendors?sort=score-asc");
+      await page.keyboard.press("Escape");
+      await expect(belowThresholdDialog).toHaveCount(0);
+      await expect(belowThresholdButton).toBeFocused();
+
+      const afterBox = await attentionCard.boundingBox();
+      if (!afterBox) throw new Error("attention card box missing after sheet");
+      for (const key of ["x", "y", "width", "height"] as const) {
+        expect(afterBox[key]).toBeCloseTo(initialBox[key], 0);
+      }
+
+      const overdueButton = attentionCard.getByRole("button", {
+        name: /Overdue assessments/,
+      });
+      await expect(overdueButton.getByText("2", { exact: true })).toBeVisible();
+      await overdueButton.click();
+      const overdueDialog = page.getByRole("dialog");
+      await expect(overdueDialog).toBeVisible();
+      await expect(
+        overdueDialog.getByRole("heading", {
+          name: "Overdue assessments (2)",
+        }),
+      ).toBeVisible();
+      await expect(overdueDialog.getByText(vendor.name)).toBeVisible();
+      await expect(
+        overdueDialog.getByText("2 overdue assessments"),
+      ).toBeVisible();
+      await expect(
+        overdueDialog.getByRole("link", {
+          name: "View all overdue assessments",
+        }),
+      ).toHaveAttribute("href", "/assessments?scope=overdue");
+      await page.keyboard.press("Escape");
+      await expect(overdueDialog).toHaveCount(0);
+      await expect(overdueButton).toBeFocused();
+
+      await attentionCard
+        .getByRole("button", { name: /Reassessments due or overdue/ })
+        .click();
+      const reassessmentDialog = page.getByRole("dialog");
+      await expect(reassessmentDialog).toBeVisible();
+      await expect(
+        reassessmentDialog.getByText("E2E Reassessment ·", { exact: false }),
+      ).toBeVisible();
+      await expect(
+        reassessmentDialog.getByRole("link", { name: "View assessments" }),
+      ).toHaveAttribute("href", "/assessments");
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
+  });
+
   test("analytics cards avoid squashing at medium widths", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 900 });
     await signInAsAdmin(page);

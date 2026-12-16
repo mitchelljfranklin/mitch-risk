@@ -102,8 +102,6 @@
     "attention": {
       "title": "注意が必要です",
       "allClear": "すべて明確です。現時点で注意を必要とするものは何もありません。",
-      "titleWithCount": "注意が必要です ({count})",
-      "unreviewed": "未レビュー",
       "groups": {
         "overdue": "期限超過の評価",
         "belowThreshold": "スコアしきい値未満",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count, plural, one {# 件の期限超過評価} other {# 件の期限超過評価}}",
       "oldestSince": "最古: {date}",
       "belowThreshold": "下に {percent}％ しきい値",
-      "contractRenewal": "Contract renewal",
       "daysOverdue": "{days}延滞",
       "inDays": "で {days}d",
-      "clarificationCount": "{count, plural, other {# 件の説明要請}}",
-      "failedEmailCount": "{count, plural, one {# 失敗したメール (24 時間)} other {# 失敗したメール (24 時間)}}"
+      "triage": {
+        "summary": "{count, plural, one {#件} other {#件}} · {areas, plural, one {#分野} other {#分野}}",
+        "unreviewedTitle": "未レビューの提出物",
+        "unreviewedDescription": "内部レビュー待ちの提出済み評価",
+        "clarificationsTitle": "ベンダー回答待ちの確認事項",
+        "clarificationsDescription": "ベンダーへの確認待ちの回答がある評価",
+        "failedEmailsTitle": "失敗したメール（24時間）",
+        "failedEmailsDescription": "過去24時間のメール配信失敗",
+        "overdueDescription": "期限超過の評価（ベンダー別）",
+        "belowThresholdDescription": "スコアが{percent}%未満のベンダー",
+        "reassessmentsDescription": "期限到来または期限超過の定期評価",
+        "overdueSheetDescription": "ベンダーまたは最も期限超過した評価を開きます。",
+        "belowThresholdSheetDescription": "スコアが{percent}%のしきい値を下回るベンダー。",
+        "reassessmentsSheetDescription": "期限超過または今後60日以内に期限が来る定期評価。",
+        "viewOverdue": "すべての期限超過評価を表示",
+        "viewBelowThreshold": "スコア別にベンダーを表示",
+        "viewReassessments": "評価を表示"
+      }
     },
     "charts": {
       "portfolioHealth": "Portfolio health",

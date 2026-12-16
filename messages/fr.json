@@ -102,8 +102,6 @@
     "attention": {
       "title": "A besoin d'attention",
       "allClear": "Tout est clair – rien ne nécessite d’attention pour le moment.",
-      "titleWithCount": "A besoin d'attention ({count})",
-      "unreviewed": "non révisé",
       "groups": {
         "overdue": "Évaluations en retard",
         "belowThreshold": "En dessous du seuil de score",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count,plural,one{# cotisation en retard} other{# cotisations en retard}}",
       "oldestSince": "le plus ancien depuis {date}",
       "belowThreshold": "ci-dessous {percent}% seuil",
-      "contractRenewal": "Renouvellement du contrat",
       "daysOverdue": "{days}d en retard",
       "inDays": "dans {days}d",
-      "clarificationCount": "{count, plural, one {# clarification} other {# précisions}}",
-      "failedEmailCount": "{count, plural, one {# email échoué (24h)} other {# emails échoués (24h)}}"
+      "triage": {
+        "summary": "{count, plural, one {# élément} other {# éléments}} · {areas, plural, one {# zone} other {# zones}}",
+        "unreviewedTitle": "Soumissions non examinées",
+        "unreviewedDescription": "Évaluations soumises en attente de revue interne",
+        "clarificationsTitle": "Clarifications en attente du fournisseur",
+        "clarificationsDescription": "Évaluations dont les réponses attendent une clarification du fournisseur",
+        "failedEmailsTitle": "E-mails échoués (24 h)",
+        "failedEmailsDescription": "Échecs d'envoi d'e-mails au cours des dernières 24 heures",
+        "overdueDescription": "Évaluations en retard regroupées par fournisseur",
+        "belowThresholdDescription": "Fournisseurs dont le score est inférieur à {percent}%",
+        "reassessmentsDescription": "Évaluations récurrentes échues ou à venir",
+        "overdueSheetDescription": "Ouvrez un fournisseur ou son évaluation la plus en retard.",
+        "belowThresholdSheetDescription": "Fournisseurs dont le score est inférieur au seuil de {percent}%.",
+        "reassessmentsSheetDescription": "Évaluations récurrentes en retard ou à échéance dans les 60 prochains jours.",
+        "viewOverdue": "Voir toutes les évaluations en retard",
+        "viewBelowThreshold": "Voir les fournisseurs par score",
+        "viewReassessments": "Voir les évaluations"
+      }
     },
     "charts": {
       "portfolioHealth": "Santé du portefeuille",

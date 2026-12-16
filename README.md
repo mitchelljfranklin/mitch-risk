@@ -116,7 +116,7 @@ docker compose up -d
 - Operational dashboard with vendors monitored, open findings, assessments in flight, and average score cards
 - Risk posture chart with a Score / Findings toggle and configurable green-threshold target line
 - Recent assessments table, open findings by severity, upcoming reviews, coverage, and an assessment activity timeline
-- Portfolio overview with summary stats, Needs attention, drilldown portfolio charts, coverage gaps, highest-risk vendors, top deficient controls, and certificates & contracts
+- Portfolio overview with summary stats, compact Needs attention triage with slide-over lists, drilldown portfolio charts, coverage gaps, highest-risk vendors, top deficient controls, and certificates & contracts
 - Sortable, filterable data tables across vendors, assessments, findings, and audit log
 - PDF assessment reports, portfolio PDF report, framework compliance PDF reports, and CSV exports
 

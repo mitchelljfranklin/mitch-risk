@@ -102,8 +102,6 @@
     "attention": {
       "title": "需要注意",
       "allClear": "一切都清楚了——现在没有什么需要注意的。",
-      "titleWithCount": "需要注意（{count})",
-      "unreviewed": "未经审查",
       "groups": {
         "overdue": "逾期评估",
         "belowThreshold": "低于分数阈值",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count,plural,one{# 逾期评估} other{# 逾期评估}}",
       "oldestSince": "最早：{date}",
       "belowThreshold": "以下 {percent}％ 临界点",
-      "contractRenewal": "续约",
       "daysOverdue": "{days}d 逾期",
       "inDays": "在 {days}d",
-      "clarificationCount": "{count, plural, one {# 澄清} other {# 澄清}}",
-      "failedEmailCount": "{count, plural, one {# 电子邮件发送失败（24 小时）} other {# 失败的电子邮件（24 小时）}}"
+      "triage": {
+        "summary": "{count, plural, one {# 项} other {# 项}} · {areas, plural, one {# 个区域} other {# 个区域}}",
+        "unreviewedTitle": "未审核的提交",
+        "unreviewedDescription": "等待内部审核的已提交评估",
+        "clarificationsTitle": "等待供应商澄清",
+        "clarificationsDescription": "回复正在等待供应商澄清的评估",
+        "failedEmailsTitle": "失败的邮件（24 小时）",
+        "failedEmailsDescription": "过去 24 小时内的邮件发送失败",
+        "overdueDescription": "按供应商分组的逾期评估",
+        "belowThresholdDescription": "得分低于 {percent}% 的供应商",
+        "reassessmentsDescription": "到期或逾期的定期评估",
+        "overdueSheetDescription": "打开供应商或其逾期最久的评估。",
+        "belowThresholdSheetDescription": "得分低于 {percent}% 阈值的供应商。",
+        "reassessmentsSheetDescription": "已逾期或在未来 60 天内到期的定期评估。",
+        "viewOverdue": "查看所有逾期评估",
+        "viewBelowThreshold": "按得分查看供应商",
+        "viewReassessments": "查看评估"
+      }
     },
     "charts": {
       "portfolioHealth": "投资组合健康",

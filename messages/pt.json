@@ -102,8 +102,6 @@
     "attention": {
       "title": "Precisa de atenção",
       "allClear": "Tudo claro – nada precisa de atenção agora.",
-      "titleWithCount": "Precisa de atenção ({count})",
-      "unreviewed": "não revisado",
       "groups": {
         "overdue": "Avaliações atrasadas",
         "belowThreshold": "Abaixo do limite de pontuação",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count,plural,one{# avaliação atrasada} other{# avaliações atrasadas}}",
       "oldestSince": "mais antigo desde {date}",
       "belowThreshold": "abaixo {percent}% limite",
-      "contractRenewal": "Renovação de contrato",
       "daysOverdue": "{days}atrasado",
       "inDays": "em {days}d",
-      "clarificationCount": "{count, plural, one {# esclarecimento} other {# esclarecimentos}}",
-      "failedEmailCount": "{count, plural, one {# e-mail com falha (24h)} other {# e-mails falhados (24h)}}"
+      "triage": {
+        "summary": "{count, plural, one {# item} other {# itens}} · {areas, plural, one {# área} other {# áreas}}",
+        "unreviewedTitle": "Envios não revisados",
+        "unreviewedDescription": "Avaliações enviadas aguardando revisão interna",
+        "clarificationsTitle": "Esclarecimentos aguardando fornecedor",
+        "clarificationsDescription": "Avaliações com respostas aguardando esclarecimento do fornecedor",
+        "failedEmailsTitle": "E-mails com falha (24 h)",
+        "failedEmailsDescription": "Falhas de entrega de e-mail nas últimas 24 horas",
+        "overdueDescription": "Avaliações vencidas agrupadas por fornecedor",
+        "belowThresholdDescription": "Fornecedores com pontuação abaixo de {percent}%",
+        "reassessmentsDescription": "Avaliações recorrentes vencidas ou próximas",
+        "overdueSheetDescription": "Abra um fornecedor ou sua avaliação mais vencida.",
+        "belowThresholdSheetDescription": "Fornecedores cuja pontuação está abaixo do limite de {percent}%.",
+        "reassessmentsSheetDescription": "Avaliações recorrentes vencidas ou com vencimento nos próximos 60 dias.",
+        "viewOverdue": "Ver todas as avaliações vencidas",
+        "viewBelowThreshold": "Ver fornecedores por pontuação",
+        "viewReassessments": "Ver avaliações"
+      }
     },
     "charts": {
       "portfolioHealth": "Saúde do portfólio",

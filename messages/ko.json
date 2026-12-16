@@ -102,8 +102,6 @@
     "attention": {
       "title": "주의가 필요함",
       "allClear": "모든 것이 명확합니다. 지금은 주의가 필요한 것이 없습니다.",
-      "titleWithCount": "주의가 필요합니다({count})",
-      "unreviewed": "검토되지 않은",
       "groups": {
         "overdue": "기한이 지난 평가",
         "belowThreshold": "점수 기준점 미만",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count,plural,one{# 기한이 지난 평가} other{# 기한이 지난 평가}}",
       "oldestSince": "가장 오래된 항목: {date}",
       "belowThreshold": "아래에 {percent}% 한계점",
-      "contractRenewal": "계약갱신",
       "daysOverdue": "{days}d 연체",
       "inDays": "~에 {days}디",
-      "clarificationCount": "{count, plural, one {# 설명} other {# 설명}}",
-      "failedEmailCount": "{count, plural, one {# 실패한 이메일(24시간)} other {# 실패한 이메일(24시간)}}"
+      "triage": {
+        "summary": "{count, plural, one {#개 항목} other {#개 항목}} · {areas, plural, one {#개 영역} other {#개 영역}}",
+        "unreviewedTitle": "검토되지 않은 제출",
+        "unreviewedDescription": "내부 검토를 기다리는 제출된 평가",
+        "clarificationsTitle": "공급업체 확인 대기 중",
+        "clarificationsDescription": "공급업체의 확인을 기다리는 응답이 있는 평가",
+        "failedEmailsTitle": "실패한 이메일(24시간)",
+        "failedEmailsDescription": "최근 24시간 동안 이메일 전송 실패",
+        "overdueDescription": "공급업체별 기한 초과 평가",
+        "belowThresholdDescription": "{percent}% 미만 점수의 공급업체",
+        "reassessmentsDescription": "예정되었거나 기한이 지난 반복 평가",
+        "overdueSheetDescription": "공급업체 또는 가장 오래 기한이 지난 평가를 엽니다.",
+        "belowThresholdSheetDescription": "{percent}% 임계값 미만 점수의 공급업체.",
+        "reassessmentsSheetDescription": "기한이 지났거나 향후 60일 내 예정된 반복 평가.",
+        "viewOverdue": "모든 기한 초과 평가 보기",
+        "viewBelowThreshold": "점수별 공급업체 보기",
+        "viewReassessments": "평가 보기"
+      }
     },
     "charts": {
       "portfolioHealth": "포트폴리오 상태",

@@ -62,6 +62,17 @@ describe("listUpcomingKeyDates (integration)", () => {
         nextRunAt: new Date(isoInDays(16)),
       },
     });
+    for (let index = 0; index < 11; index += 1) {
+      await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: `Bulk reassessment ${index}`,
+          status: "SENT",
+          recurrence: "ANNUAL",
+          nextRunAt: new Date(isoInDays(30 + index)),
+        },
+      });
+    }
 
     const upcoming = await listUpcomingKeyDates(60);
     const mine = upcoming.filter((item) => item.vendorId === vendor.id);
@@ -98,5 +109,14 @@ describe("listUpcomingKeyDates (integration)", () => {
     expect(reassessments.every((item) => item.type === "Reassessment")).toBe(
       true,
     );
+
+    const allReassessments = await listUpcomingKeyDates(60, null, [
+      "Reassessment",
+    ]);
+    const allReassessmentLabels = allReassessments
+      .filter((item) => item.vendorId === vendor.id)
+      .map((item) => item.label);
+    expect(allReassessmentLabels).toHaveLength(12);
+    expect(allReassessmentLabels).not.toContain("Draft reassessment");
   });
 });

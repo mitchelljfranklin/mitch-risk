@@ -102,8 +102,6 @@
     "attention": {
       "title": "ध्यान देने की जरूरत है",
       "allClear": "सब कुछ स्पष्ट - अभी किसी भी चीज़ पर ध्यान देने की आवश्यकता नहीं है।",
-      "titleWithCount": "ध्यान देने की जरूरत है ({count})",
-      "unreviewed": "समीक्षा न किए गए",
       "groups": {
         "overdue": "अतिदेय मूल्यांकन",
         "belowThreshold": "स्कोर सीमा से नीचे",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count,plural,one{# अतिदेय मूल्यांकन} other{# अतिदेय मूल्यांकन}}",
       "oldestSince": "तब से सबसे पुराना {date}",
       "belowThreshold": "नीचे {percent}% सीमा",
-      "contractRenewal": "संविदा नवीनीकरण",
       "daysOverdue": "{days}घ अतिदेय",
       "inDays": "में {days}डी",
-      "clarificationCount": "{count, plural, one {# स्पष्टीकरण} other {# स्पष्टीकरण}}",
-      "failedEmailCount": "{count, plural, one {# विफल ईमेल (24 घंटे)} other {# विफल ईमेल (24 घंटे)}}"
+      "triage": {
+        "summary": "{count, plural, one {# आइटम} other {# आइटम}} · {areas, plural, one {# क्षेत्र} other {# क्षेत्र}}",
+        "unreviewedTitle": "बिना समीक्षा की गई प्रस्तुतियाँ",
+        "unreviewedDescription": "आंतरिक समीक्षा की प्रतीक्षा में प्रस्तुत मूल्यांकन",
+        "clarificationsTitle": "विक्रेता की प्रतीक्षा में स्पष्टीकरण",
+        "clarificationsDescription": "ऐसे मूल्यांकन जिनके उत्तर विक्रेता स्पष्टीकरण की प्रतीक्षा में हैं",
+        "failedEmailsTitle": "विफल ईमेल (24 घंटे)",
+        "failedEmailsDescription": "पिछले 24 घंटों में ईमेल डिलीवरी विफलताएँ",
+        "overdueDescription": "विक्रेता के अनुसार अतिदेय मूल्यांकन",
+        "belowThresholdDescription": "{percent}% से कम स्कोर वाले विक्रेता",
+        "reassessmentsDescription": "देय या अतिदेय आवर्ती मूल्यांकन",
+        "overdueSheetDescription": "किसी विक्रेता या उसके सबसे अधिक अतिदेय मूल्यांकन को खोलें।",
+        "belowThresholdSheetDescription": "वे विक्रेता जिनका स्कोर {percent}% सीमा से कम है।",
+        "reassessmentsSheetDescription": "अतिदेय या अगले 60 दिनों में देय आवर्ती मूल्यांकन।",
+        "viewOverdue": "सभी अतिदेय मूल्यांकन देखें",
+        "viewBelowThreshold": "स्कोर के अनुसार विक्रेता देखें",
+        "viewReassessments": "मूल्यांकन देखें"
+      }
     },
     "charts": {
       "portfolioHealth": "पोर्टफोलियो स्वास्थ्य",

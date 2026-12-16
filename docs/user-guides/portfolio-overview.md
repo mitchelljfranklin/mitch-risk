@@ -12,8 +12,10 @@ Four compact cards at the top of the page mirror the PDF report snapshot: vendor
 
 The first row pairs **Needs attention** with **Certificates & contracts** on wide screens:
 
-- Summary pills for unreviewed submissions, clarifications awaiting vendors, and — for users who can manage settings — failed emails in the last 24 hours.
-- Expandable groups for overdue assessments, vendors below the amber score threshold, and reassessments due or overdue (including those in the next 60 days).
+- Compact triage rows for unreviewed submissions, overdue assessments, vendors below the amber score threshold, reassessments due or overdue (including those in the next 60 days), clarifications awaiting vendors, and — for users who can manage settings — failed emails in the last 24 hours.
+- Rows with an existing filtered destination navigate directly (for example unreviewed submissions to the filtered assessments list).
+- Rows driven by vendor or assessment lists open a slide-over Sheet instead of expanding the card inline, keeping the page layout stable. Each Sheet has a footer link to the relevant filtered list or ordering.
+- The card header summarises the number of items across the active areas.
 - **Certificates & contracts** lists expired or upcoming vendor certifications and contract renewal dates within the next 60 days. Overdue items are flagged with a destructive badge and day count; upcoming items show their renewal date and relative days.
 
 ## Portfolio analytics

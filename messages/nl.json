@@ -102,8 +102,6 @@
     "attention": {
       "title": "Heeft aandacht nodig",
       "allClear": "Alles duidelijk: niets heeft op dit moment aandacht nodig.",
-      "titleWithCount": "Heeft aandacht nodig ({count})",
-      "unreviewed": "niet beoordeeld",
       "groups": {
         "overdue": "Achterstallige beoordelingen",
         "belowThreshold": "Onder de scoredrempel",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count,plural,one{# achterstallige beoordeling} other{# achterstallige beoordelingen}}",
       "oldestSince": "oudste sinds {date}",
       "belowThreshold": "onderstaand {percent}% drempelwaarde",
-      "contractRenewal": "Contractverlenging",
       "daysOverdue": "{days}d te laat",
       "inDays": "in {days}D",
-      "clarificationCount": "{count, plural, one {# verduidelijking} other {# verduidelijkingen}}",
-      "failedEmailCount": "{count, plural, one {# mislukte e-mail (24 uur)} other {# mislukte e-mails (24 uur)}}"
+      "triage": {
+        "summary": "{count, plural, one {# item} other {# items}} · {areas, plural, one {# gebied} other {# gebieden}}",
+        "unreviewedTitle": "Niet-beoordeelde inzendingen",
+        "unreviewedDescription": "Ingediende beoordelingen wachten op interne beoordeling",
+        "clarificationsTitle": "Verduidelijkingen wachten op leverancier",
+        "clarificationsDescription": "Beoordelingen met antwoorden die wachten op verduidelijking van de leverancier",
+        "failedEmailsTitle": "Mislukte e-mails (24 u)",
+        "failedEmailsDescription": "Bezorgfouten van e-mail in de laatste 24 uur",
+        "overdueDescription": "Achterstallige beoordelingen gegroepeerd per leverancier",
+        "belowThresholdDescription": "Leveranciers met een score onder {percent}%",
+        "reassessmentsDescription": "Terugkerende beoordelingen die verschuldigd of achterstallig zijn",
+        "overdueSheetDescription": "Open een leverancier of de meest achterstallige beoordeling.",
+        "belowThresholdSheetDescription": "Leveranciers met een score onder de drempel van {percent}%.",
+        "reassessmentsSheetDescription": "Terugkerende beoordelingen die achterstallig zijn of binnen 60 dagen verschuldigd zijn.",
+        "viewOverdue": "Alle achterstallige beoordelingen bekijken",
+        "viewBelowThreshold": "Leveranciers op score bekijken",
+        "viewReassessments": "Beoordelingen bekijken"
+      }
     },
     "charts": {
       "portfolioHealth": "Portefeuille gezondheid",

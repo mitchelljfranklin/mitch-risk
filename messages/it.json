@@ -102,8 +102,6 @@
     "attention": {
       "title": "Ha bisogno di attenzione",
       "allClear": "Tutto chiaro: niente ha bisogno di attenzione in questo momento.",
-      "titleWithCount": "Ha bisogno di attenzione ({count})",
-      "unreviewed": "non revisionato",
       "groups": {
         "overdue": "Valutazioni scadute",
         "belowThreshold": "Sotto la soglia del punteggio",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count,plural,one{# valutazione in ritardo} other{# valutazioni scadute}}",
       "oldestSince": "più vecchio da allora {date}",
       "belowThreshold": "sotto {percent}% soglia",
-      "contractRenewal": "Rinnovo contrattuale",
       "daysOverdue": "{days}d in ritardo",
       "inDays": "In {days}D",
-      "clarificationCount": "{count, plural, one {# chiarimento} other {# chiarimenti}}",
-      "failedEmailCount": "{count, plural, one {# e-mail non riuscita (24 ore)} other {# e-mail non riuscite (24 ore)}}"
+      "triage": {
+        "summary": "{count, plural, one {# elemento} other {# elementi}} · {areas, plural, one {# area} other {# aree}}",
+        "unreviewedTitle": "Invii non revisionati",
+        "unreviewedDescription": "Valutazioni inviate in attesa di revisione interna",
+        "clarificationsTitle": "Chiarimenti in attesa del fornitore",
+        "clarificationsDescription": "Valutazioni con risposte in attesa di chiarimento dal fornitore",
+        "failedEmailsTitle": "Email non inviate (24 h)",
+        "failedEmailsDescription": "Errori di consegna email nelle ultime 24 ore",
+        "overdueDescription": "Valutazioni scadute raggruppate per fornitore",
+        "belowThresholdDescription": "Fornitori con punteggio inferiore a {percent}%",
+        "reassessmentsDescription": "Valutazioni ricorrenti scadute o in scadenza",
+        "overdueSheetDescription": "Apri un fornitore o la sua valutazione più scaduta.",
+        "belowThresholdSheetDescription": "Fornitori con punteggio inferiore alla soglia del {percent}%.",
+        "reassessmentsSheetDescription": "Valutazioni ricorrenti scadute o in scadenza nei prossimi 60 giorni.",
+        "viewOverdue": "Vedi tutte le valutazioni scadute",
+        "viewBelowThreshold": "Vedi fornitori per punteggio",
+        "viewReassessments": "Vedi valutazioni"
+      }
     },
     "charts": {
       "portfolioHealth": "Salute del portafoglio",

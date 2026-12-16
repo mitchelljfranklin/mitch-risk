@@ -15,7 +15,7 @@ export type UpcomingKeyDate = {
 
 export async function listUpcomingKeyDates(
   withinDays = 60,
-  limit = 10,
+  limit: number | null = 10,
   types?: readonly UpcomingKeyDateType[],
 ): Promise<UpcomingKeyDate[]> {
   const now = new Date();
@@ -101,5 +101,5 @@ export async function listUpcomingKeyDates(
     (firstItem, secondItem) =>
       firstItem.date.getTime() - secondItem.date.getTime(),
   );
-  return filteredItems.slice(0, limit);
+  return limit === null ? filteredItems : filteredItems.slice(0, limit);
 }

@@ -102,8 +102,6 @@
     "attention": {
       "title": "Requieren atención",
       "allClear": "Todo en orden: no hay nada que requiera atención ahora mismo.",
-      "titleWithCount": "Requieren atención ({count})",
-      "unreviewed": "sin revisar",
       "groups": {
         "overdue": "Evaluaciones vencidas",
         "belowThreshold": "Por debajo del umbral",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count, plural, one {# evaluación vencida} other {# evaluaciones vencidas}}",
       "oldestSince": "la más antigua desde {date}",
       "belowThreshold": "por debajo del umbral del {percent}%",
-      "contractRenewal": "Renovación del contrato",
       "daysOverdue": "{days} d de retraso",
       "inDays": "en {days} d",
-      "clarificationCount": "{count, plural, one {# aclaración} other {# aclaraciones}}",
-      "failedEmailCount": "{count, plural, one {# correo fallido (24 h)} other {# correos fallidos (24 h)}}"
+      "triage": {
+        "summary": "{count, plural, one {# elemento} other {# elementos}} · {areas, plural, one {# área} other {# áreas}}",
+        "unreviewedTitle": "Envíos sin revisar",
+        "unreviewedDescription": "Evaluaciones enviadas en espera de revisión interna",
+        "clarificationsTitle": "Aclaraciones pendientes del proveedor",
+        "clarificationsDescription": "Evaluaciones con respuestas pendientes de aclaración del proveedor",
+        "failedEmailsTitle": "Correos fallidos (24 h)",
+        "failedEmailsDescription": "Fallos de entrega de correo en las últimas 24 horas",
+        "overdueDescription": "Evaluaciones vencidas agrupadas por proveedor",
+        "belowThresholdDescription": "Proveedores con puntuación inferior a {percent}%",
+        "reassessmentsDescription": "Evaluaciones recurrentes vencidas o próximas",
+        "overdueSheetDescription": "Abre un proveedor o su evaluación más vencida.",
+        "belowThresholdSheetDescription": "Proveedores cuya puntuación está por debajo del umbral de {percent}%.",
+        "reassessmentsSheetDescription": "Evaluaciones recurrentes vencidas o con vencimiento en los próximos 60 días.",
+        "viewOverdue": "Ver todas las evaluaciones vencidas",
+        "viewBelowThreshold": "Ver proveedores por puntuación",
+        "viewReassessments": "Ver evaluaciones"
+      }
     },
     "charts": {
       "portfolioHealth": "Salud de la cartera",

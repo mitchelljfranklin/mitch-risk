@@ -102,8 +102,6 @@
     "attention": {
       "title": "Braucht Aufmerksamkeit",
       "allClear": "Alles klar – im Moment bedarf nichts Ihrer Aufmerksamkeit.",
-      "titleWithCount": "Benötigt Aufmerksamkeit ({count})",
-      "unreviewed": "unrezensiert",
       "groups": {
         "overdue": "Überfällige Beurteilungen",
         "belowThreshold": "Unterhalb der Punkteschwelle",
@@ -112,11 +110,26 @@
       "overdueAssessment": "{count,plural,one{# überfällige Beurteilung} other{# überfällige Gutachten}}",
       "oldestSince": "älteste seitdem {date}",
       "belowThreshold": "unten {percent}% Schwelle",
-      "contractRenewal": "Vertragsverlängerung",
       "daysOverdue": "{days}d überfällig",
       "inDays": "In {days}D",
-      "clarificationCount": "{count, plural, one {# Klärung} other {# Klarstellungen}}",
-      "failedEmailCount": "{count, plural, one {# E-Mail fehlgeschlagen (24 Stunden)} other {# Fehlgeschlagene E-Mails (24 Stunden)}}"
+      "triage": {
+        "summary": "{count, plural, one {# Eintrag} other {# Einträge}} · {areas, plural, one {# Bereich} other {# Bereiche}}",
+        "unreviewedTitle": "Nicht geprüfte Einreichungen",
+        "unreviewedDescription": "Eingereichte Bewertungen warten auf die interne Prüfung",
+        "clarificationsTitle": "Rückfragen an Anbieter ausstehend",
+        "clarificationsDescription": "Bewertungen, deren Antworten auf Anbieterklarstellung warten",
+        "failedEmailsTitle": "Fehlgeschlagene E-Mails (24 Std.)",
+        "failedEmailsDescription": "Zustellfehler von E-Mails in den letzten 24 Stunden",
+        "overdueDescription": "Überfällige Bewertungen nach Anbieter gruppiert",
+        "belowThresholdDescription": "Anbieter mit einer Bewertung unter {percent}%",
+        "reassessmentsDescription": "Wiederkehrende Bewertungen fällig oder überfällig",
+        "overdueSheetDescription": "Öffnen Sie einen Anbieter oder seine am längsten überfällige Bewertung.",
+        "belowThresholdSheetDescription": "Anbieter, deren Bewertung unter dem Schwellenwert von {percent}% liegt.",
+        "reassessmentsSheetDescription": "Wiederkehrende Bewertungen, die überfällig sind oder in den nächsten 60 Tagen fällig werden.",
+        "viewOverdue": "Alle überfälligen Bewertungen anzeigen",
+        "viewBelowThreshold": "Anbieter nach Bewertung anzeigen",
+        "viewReassessments": "Bewertungen anzeigen"
+      }
     },
     "charts": {
       "portfolioHealth": "Portfoliogesundheit",
