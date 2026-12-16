@@ -14,7 +14,11 @@ import {
   lastTwelveUtcMonthStarts,
   type CompletedScoreSample,
 } from "@/lib/dashboard-overview";
-import { getDashboardOverviewData } from "@/lib/db/dashboard-overview";
+import {
+  getDashboardOverviewData,
+  getDashboardVendorSummary,
+  listRecentAssessmentActivityDates,
+} from "@/lib/db/dashboard-overview";
 import { prisma } from "@/lib/prisma";
 import { getScoringSettings } from "@/lib/settings";
 
@@ -451,7 +455,12 @@ describe("getDashboardOverviewData (integration)", () => {
       ...baselineCompletedSamples,
       ...fixtureCompletedSamples(),
     ];
+    const vendorSummary = await getDashboardVendorSummary({ now: NOW });
 
+    expect(vendorSummary.vendorCount).toBe(result.vendorCount);
+    expect(vendorSummary.vendorsAddedThisQuarter).toBe(
+      result.vendorsAddedThisQuarter,
+    );
     expect(result.vendorCount - baseline.vendorCount).toBe(4);
     expect(
       result.vendorsAddedThisQuarter - baseline.vendorsAddedThisQuarter,
@@ -530,6 +539,23 @@ describe("getDashboardOverviewData (integration)", () => {
       { month: "2030-05", newCount: 3, resolvedCount: 0 },
       { month: "2030-06", newCount: 1, resolvedCount: 2 },
     ]);
+  });
+
+  it("returns recent non-draft assessment activity dates", async () => {
+    const since = new Date("2030-06-01T00:00:00.000Z");
+    const activityDates = await listRecentAssessmentActivityDates(since);
+
+    expect(activityDates).toContainEqual(new Date("2030-06-01T09:00:00.000Z"));
+    expect(activityDates).toContainEqual(new Date("2030-06-04T09:00:00.000Z"));
+    expect(activityDates).not.toContainEqual(
+      new Date("2030-06-05T09:00:00.000Z"),
+    );
+    expect(activityDates).not.toContainEqual(
+      new Date("2030-05-01T09:00:00.000Z"),
+    );
+    expect(
+      activityDates.every((date) => date.getTime() >= since.getTime()),
+    ).toBe(true);
   });
 
   it("returns the five most recent non-draft assessments", () => {

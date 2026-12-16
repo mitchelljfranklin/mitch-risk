@@ -171,6 +171,73 @@
         },
         "assessments": "التقييمات"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "الموردون المراقبون",
+        "vendorsAdded": "{count, plural, zero {لم تتم إضافة مورد هذا الربع} one {تمت إضافة مورد واحد هذا الربع} two {تمت إضافة موردين هذا الربع} few {تمت إضافة # موردًا هذا الربع} many {تمت إضافة # موردًا هذا الربع} other {تمت إضافة # مورد هذا الربع}}",
+        "openFindings": "النتائج المفتوحة",
+        "findingsClosed": "{count, plural, zero {لم يتم إغلاق أي نتيجة هذا الشهر} one {تم إغلاق نتيجة واحدة هذا الشهر} two {تم إغلاق نتيجتين هذا الشهر} few {تم إغلاق # نتائج هذا الشهر} many {تم إغلاق # نتيجة هذا الشهر} other {تم إغلاق # نتيجة هذا الشهر}}",
+        "assessmentsInFlight": "التقييمات قيد التنفيذ",
+        "awaitingVendor": "{count, plural, zero {لا يوجد تقييم بانتظار المورد} one {تقييم واحد بانتظار المورد} two {تقييمان بانتظار المورد} few {# تقييمات بانتظار المورد} many {# تقييمًا بانتظار المورد} other {# تقييم بانتظار المورد}}",
+        "averageScore": "متوسط الدرجة",
+        "scoreDelta": "{delta} نقطة مقارنة بالربع السابق",
+        "noChange": "لا تغيير مقارنة بالربع السابق",
+        "noPriorQuarter": "لا يوجد ربع سابق"
+      },
+      "riskPosture": {
+        "title": "وضع المخاطر",
+        "descriptionScore": "متوسط درجة الموردين عبر التقييمات المكتملة",
+        "descriptionFindings": "النتائج الجديدة مقابل النتائج المحلولة شهريًا",
+        "score": "الدرجة",
+        "findings": "النتائج",
+        "modeLabel": "عرض وضع المخاطر",
+        "scoreSeries": "متوسط الدرجة",
+        "newFindings": "نتائج جديدة",
+        "resolvedFindings": "نتائج محلولة",
+        "target": "الهدف {percent}%",
+        "noScores": "لا توجد درجات تقييمات مكتملة خلال الأشهر الـ12 الماضية.",
+        "emptyValue": "لا بيانات",
+        "scoreChartLabel": "متوسط درجة وضع المخاطر خلال الأشهر الـ12 الماضية: {summary}. الهدف {percent}%.",
+        "findingsChartLabel": "نتائج وضع المخاطر خلال الأشهر الـ12 الماضية: {summary}."
+      },
+      "recentAssessments": {
+        "title": "التقييمات الأخيرة",
+        "viewAll": "عرض الكل",
+        "viewAllAria": "عرض جميع التقييمات",
+        "vendor": "المورد",
+        "template": "القالب",
+        "status": "الحالة",
+        "progress": "التقدم",
+        "score": "الدرجة",
+        "empty": "لا توجد تقييمات بعد.",
+        "progressLabel": "تقدم تقييم {vendor}",
+        "version": "الإصدار {version}"
+      },
+      "openFindings": {
+        "title": "النتائج المفتوحة",
+        "openLink": "فتح",
+        "openLinkAria": "عرض النتائج المفتوحة في سجل المخاطر",
+        "empty": "لا توجد نتائج مفتوحة.",
+        "severityLabel": "{severity}: {count, plural, zero {# مفتوحة} one {نتيجة واحدة مفتوحة} two {نتيجتان مفتوحتان} few {# نتائج مفتوحة} many {# نتيجة مفتوحة} other {# نتيجة مفتوحة}}"
+      },
+      "upcomingReviews": {
+        "title": "المراجعات القادمة",
+        "description": "الأيام الـ30 القادمة",
+        "recurrence": "مراجعة متكررة",
+        "due": "تاريخ الاستحقاق",
+        "today": "اليوم",
+        "days": "{count, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+        "empty": "لا يوجد شيء مجدول خلال الأيام الـ30 القادمة."
+      },
+      "coverage": {
+        "title": "التغطية",
+        "assessed": "تم تقييمهم خلال الأشهر الـ12 الماضية",
+        "neverAssessed": "لم يتم تقييمهم مطلقًا",
+        "mapped": "مرتبطون بإطار عمل",
+        "ofTotal": "{covered} من {total}",
+        "vendorCount": "{count, plural, zero {لا يوجد موردون} one {مورد واحد} two {موردان} few {# موردين} many {# موردًا} other {# مورد}}"
+      }
     }
   },
   "Vendors": {

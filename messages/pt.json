@@ -171,6 +171,73 @@
         },
         "assessments": "Avaliações"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "Fornecedores monitorados",
+        "vendorsAdded": "{count, plural, one {# adicionado neste trimestre} other {# adicionados neste trimestre}}",
+        "openFindings": "Achados abertos",
+        "findingsClosed": "{count, plural, one {# fechado neste mês} other {# fechados neste mês}}",
+        "assessmentsInFlight": "Avaliações em andamento",
+        "awaitingVendor": "{count, plural, one {# aguardando fornecedor} other {# aguardando fornecedor}}",
+        "averageScore": "Pontuação média",
+        "scoreDelta": "{delta} pts vs. trimestre anterior",
+        "noChange": "Sem alteração vs. trimestre anterior",
+        "noPriorQuarter": "Sem trimestre anterior"
+      },
+      "riskPosture": {
+        "title": "Postura de risco",
+        "descriptionScore": "Pontuação média dos fornecedores em avaliações concluídas",
+        "descriptionFindings": "Novos achados versus achados resolvidos a cada mês",
+        "score": "Pontuação",
+        "findings": "Achados",
+        "modeLabel": "Visualização da postura de risco",
+        "scoreSeries": "Pontuação média",
+        "newFindings": "Novos achados",
+        "resolvedFindings": "Achados resolvidos",
+        "target": "Meta {percent}%",
+        "noScores": "Nenhuma pontuação de avaliação concluída nos últimos 12 meses.",
+        "emptyValue": "Sem dados",
+        "scoreChartLabel": "Pontuação média da postura de risco nos últimos 12 meses: {summary}. Meta {percent}%.",
+        "findingsChartLabel": "Achados da postura de risco nos últimos 12 meses: {summary}."
+      },
+      "recentAssessments": {
+        "title": "Avaliações recentes",
+        "viewAll": "Ver todas",
+        "viewAllAria": "Ver todas as avaliações",
+        "vendor": "Fornecedor",
+        "template": "Modelo",
+        "status": "Status",
+        "progress": "Progresso",
+        "score": "Pontuação",
+        "empty": "Nenhuma avaliação ainda.",
+        "progressLabel": "Progresso da avaliação de {vendor}",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "Achados abertos",
+        "openLink": "Abrir",
+        "openLinkAria": "Ver achados abertos no registro de riscos",
+        "empty": "Nenhum achado aberto.",
+        "severityLabel": "{severity}: {count, plural, one {# aberto} other {# abertos}}"
+      },
+      "upcomingReviews": {
+        "title": "Próximas revisões",
+        "description": "Próximos 30 dias",
+        "recurrence": "Revisão recorrente",
+        "due": "Vencimento",
+        "today": "Hoje",
+        "days": "{count, plural, one {# dia} other {# dias}}",
+        "empty": "Nada agendado para os próximos 30 dias."
+      },
+      "coverage": {
+        "title": "Cobertura",
+        "assessed": "Avaliados nos últimos 12 meses",
+        "neverAssessed": "Nunca avaliados",
+        "mapped": "Mapeados para um framework",
+        "ofTotal": "{covered} de {total}",
+        "vendorCount": "{count, plural, one {# fornecedor} other {# fornecedores}}"
+      }
     }
   },
   "Vendors": {

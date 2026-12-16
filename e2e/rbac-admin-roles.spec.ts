@@ -8,14 +8,26 @@ import { PERMISSIONS } from "@/lib/permissions";
 const ROLE_PREFIX = "E2E Custom Role";
 const LANDING_ROLE_PREFIX = "E2E Landing Role";
 const LANDING_EMAIL_PREFIX = "e2e-landing-";
+const VENDORS_ONLY_ROLE_PREFIX = "E2E Vendors Only Role";
+const VENDORS_ONLY_EMAIL_PREFIX = "e2e-vendors-only-";
 const roleName = `${ROLE_PREFIX} ${Date.now()}`;
 
 test.afterAll(async () => {
   await prisma.user.deleteMany({
-    where: { email: { startsWith: LANDING_EMAIL_PREFIX } },
+    where: {
+      email: {
+        startsWith: LANDING_EMAIL_PREFIX,
+      },
+    },
+  });
+  await prisma.user.deleteMany({
+    where: { email: { startsWith: VENDORS_ONLY_EMAIL_PREFIX } },
   });
   await prisma.role.deleteMany({
     where: { name: { startsWith: LANDING_ROLE_PREFIX } },
+  });
+  await prisma.role.deleteMany({
+    where: { name: { startsWith: VENDORS_ONLY_ROLE_PREFIX } },
   });
   await prisma.role.deleteMany({
     where: { name: { startsWith: ROLE_PREFIX } },
@@ -53,7 +65,7 @@ test("dashboard stat cards render real (non-zero) counts", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/dashboard");
 
-  const label = page.getByText("Vendors tracked", { exact: true });
+  const label = page.getByText("Vendors monitored", { exact: true });
   await expect(label).toBeVisible();
 
   // The value renders above the label and must settle on the real count, not
@@ -61,9 +73,77 @@ test("dashboard stat cards render real (non-zero) counts", async ({ page }) => {
   const value = label.locator("xpath=preceding-sibling::p[1]");
   await expect(value).not.toHaveText(/^0$/);
 
-  const timelineChart = page.locator('[data-slot="chart"][role="img"]').first();
-  await expect(timelineChart).toBeVisible();
-  await expect(timelineChart).toHaveAttribute("aria-label", /.+/);
+  const activityChart = page.locator(
+    '[data-slot="chart"][role="img"][aria-label^="Assessment activity"]',
+  );
+  await expect(activityChart).toBeVisible();
+  await expect(activityChart).toHaveAttribute("aria-label", /.+/);
+});
+
+test("dashboard hides assessment widgets without assessments:view", async ({
+  browser,
+}) => {
+  const suffix = Date.now();
+  const role = await prisma.role.create({
+    data: {
+      name: `${VENDORS_ONLY_ROLE_PREFIX} ${suffix}`,
+      description: "vendors-only",
+      permissions: [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.PROFILE_VIEW],
+    },
+  });
+  const email = `${VENDORS_ONLY_EMAIL_PREFIX}${suffix}@example.test`;
+  await createUser({
+    name: "E2E Vendors Only",
+    email,
+    password: "vendors-only-password-12345",
+    roleId: role.id,
+  });
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("vendors-only-password-12345");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/dashboard");
+
+    await expect(
+      page.getByRole("heading", { name: "Vendor risk overview" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Vendors monitored", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Assessments", exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByText("Open findings", { exact: true })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByText("Assessments in flight", { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByText("Average score", { exact: true })).toHaveCount(
+      0,
+    );
+    await expect(page.getByText("Risk posture", { exact: true })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByText("Recent assessments", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("Upcoming reviews", { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByText("Coverage", { exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-slot="chart"][role="img"]')).toHaveCount(
+      0,
+    );
+  } finally {
+    await context.close();
+    await prisma.user.deleteMany({ where: { email } });
+    await prisma.role.deleteMany({ where: { id: role.id } });
+  }
 });
 
 test("command palette lists admin sections", async ({ page }) => {

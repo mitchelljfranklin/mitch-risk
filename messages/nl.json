@@ -171,6 +171,73 @@
         },
         "assessments": "Beoordelingen"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "Gemonitorde leveranciers",
+        "vendorsAdded": "{count, plural, one {# dit kwartaal toegevoegd} other {# dit kwartaal toegevoegd}}",
+        "openFindings": "Open bevindingen",
+        "findingsClosed": "{count, plural, one {# deze maand gesloten} other {# deze maand gesloten}}",
+        "assessmentsInFlight": "Lopende beoordelingen",
+        "awaitingVendor": "{count, plural, one {# wacht op leverancier} other {# wachten op leverancier}}",
+        "averageScore": "Gemiddelde score",
+        "scoreDelta": "{delta} punten t.o.v. vorig kwartaal",
+        "noChange": "Geen wijziging t.o.v. vorig kwartaal",
+        "noPriorQuarter": "Geen vorig kwartaal"
+      },
+      "riskPosture": {
+        "title": "Risicopositie",
+        "descriptionScore": "Gemiddelde leveranciersscore over afgeronde beoordelingen",
+        "descriptionFindings": "Nieuwe versus opgeloste bevindingen per maand",
+        "score": "Score",
+        "findings": "Bevindingen",
+        "modeLabel": "Weergave risicopositie",
+        "scoreSeries": "Gemiddelde score",
+        "newFindings": "Nieuwe bevindingen",
+        "resolvedFindings": "Opgeloste bevindingen",
+        "target": "Doel {percent}%",
+        "noScores": "Geen scores van afgeronde beoordelingen in de afgelopen 12 maanden.",
+        "emptyValue": "Geen gegevens",
+        "scoreChartLabel": "Gemiddelde risicopositiescore over de afgelopen 12 maanden: {summary}. Doel {percent}%.",
+        "findingsChartLabel": "Bevindingen van de risicopositie over de afgelopen 12 maanden: {summary}."
+      },
+      "recentAssessments": {
+        "title": "Recente beoordelingen",
+        "viewAll": "Alles bekijken",
+        "viewAllAria": "Alle beoordelingen bekijken",
+        "vendor": "Leverancier",
+        "template": "Sjabloon",
+        "status": "Status",
+        "progress": "Voortgang",
+        "score": "Score",
+        "empty": "Nog geen beoordelingen.",
+        "progressLabel": "Voortgang beoordeling voor {vendor}",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "Open bevindingen",
+        "openLink": "Open",
+        "openLinkAria": "Open bevindingen in het risicoregister bekijken",
+        "empty": "Geen open bevindingen.",
+        "severityLabel": "{severity}: {count, plural, one {# open} other {# open}}"
+      },
+      "upcomingReviews": {
+        "title": "Aankomende beoordelingen",
+        "description": "Komende 30 dagen",
+        "recurrence": "Terugkerende beoordeling",
+        "due": "Vervaldatum",
+        "today": "Vandaag",
+        "days": "{count, plural, one {# dag} other {# dagen}}",
+        "empty": "Niets gepland in de komende 30 dagen."
+      },
+      "coverage": {
+        "title": "Dekking",
+        "assessed": "Beoordeeld in de afgelopen 12 maanden",
+        "neverAssessed": "Nooit beoordeeld",
+        "mapped": "Gekoppeld aan een framework",
+        "ofTotal": "{covered} van {total}",
+        "vendorCount": "{count, plural, one {# leverancier} other {# leveranciers}}"
+      }
     }
   },
   "Vendors": {

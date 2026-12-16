@@ -171,6 +171,73 @@
         },
         "assessments": "Beurteilungen"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "Überwachte Anbieter",
+        "vendorsAdded": "{count, plural, one {# in diesem Quartal hinzugefügt} other {# in diesem Quartal hinzugefügt}}",
+        "openFindings": "Offene Feststellungen",
+        "findingsClosed": "{count, plural, one {# diesen Monat geschlossen} other {# diesen Monat geschlossen}}",
+        "assessmentsInFlight": "Laufende Bewertungen",
+        "awaitingVendor": "{count, plural, one {# wartet auf Anbieter} other {# warten auf Anbieter}}",
+        "averageScore": "Durchschnittliche Bewertung",
+        "scoreDelta": "{delta} Pkt. gegenüber dem Vorquartal",
+        "noChange": "Keine Änderung gegenüber dem Vorquartal",
+        "noPriorQuarter": "Kein Vorquartal"
+      },
+      "riskPosture": {
+        "title": "Risikolage",
+        "descriptionScore": "Durchschnittliche Anbieterbewertung abgeschlossener Bewertungen",
+        "descriptionFindings": "Neue gegenüber behobenen Feststellungen pro Monat",
+        "score": "Bewertung",
+        "findings": "Feststellungen",
+        "modeLabel": "Ansicht der Risikolage",
+        "scoreSeries": "Durchschnittliche Bewertung",
+        "newFindings": "Neue Feststellungen",
+        "resolvedFindings": "Behobene Feststellungen",
+        "target": "Ziel {percent}%",
+        "noScores": "Keine Bewertungsergebnisse abgeschlossener Bewertungen in den letzten 12 Monaten.",
+        "emptyValue": "Keine Daten",
+        "scoreChartLabel": "Durchschnittliche Bewertung der Risikolage in den letzten 12 Monaten: {summary}. Ziel {percent}%.",
+        "findingsChartLabel": "Feststellungen der Risikolage in den letzten 12 Monaten: {summary}."
+      },
+      "recentAssessments": {
+        "title": "Aktuelle Bewertungen",
+        "viewAll": "Alle anzeigen",
+        "viewAllAria": "Alle Bewertungen anzeigen",
+        "vendor": "Anbieter",
+        "template": "Vorlage",
+        "status": "Status",
+        "progress": "Fortschritt",
+        "score": "Bewertung",
+        "empty": "Noch keine Bewertungen.",
+        "progressLabel": "Bewertungsfortschritt für {vendor}",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "Offene Feststellungen",
+        "openLink": "Öffnen",
+        "openLinkAria": "Offene Feststellungen im Risikoregister anzeigen",
+        "empty": "Keine offenen Feststellungen.",
+        "severityLabel": "{severity}: {count, plural, one {# offen} other {# offen}}"
+      },
+      "upcomingReviews": {
+        "title": "Anstehende Überprüfungen",
+        "description": "Nächste 30 Tage",
+        "recurrence": "Wiederkehrende Überprüfung",
+        "due": "Fällig",
+        "today": "Heute",
+        "days": "{count, plural, one {# Tag} other {# Tage}}",
+        "empty": "In den nächsten 30 Tagen ist nichts geplant."
+      },
+      "coverage": {
+        "title": "Abdeckung",
+        "assessed": "In den letzten 12 Monaten bewertet",
+        "neverAssessed": "Nie bewertet",
+        "mapped": "Einem Framework zugeordnet",
+        "ofTotal": "{covered} von {total}",
+        "vendorCount": "{count, plural, one {# Anbieter} other {# Anbieter}}"
+      }
     }
   },
   "Vendors": {

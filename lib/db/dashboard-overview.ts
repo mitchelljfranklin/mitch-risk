@@ -71,9 +71,12 @@ export type DashboardCoverage = {
   mappedToFramework: number;
 };
 
-export type DashboardOverviewData = {
+export type DashboardVendorSummary = {
   vendorCount: number;
   vendorsAddedThisQuarter: number;
+};
+
+export type DashboardOverviewData = DashboardVendorSummary & {
   openFindings: number;
   openFindingsBySeverity: Record<RiskWeight, number>;
   findingsClosedThisMonth: number;
@@ -88,6 +91,50 @@ export type DashboardOverviewData = {
   upcomingReviews: DashboardUpcomingReview[];
   coverage: DashboardCoverage;
 };
+
+function countVendorsAddedInQuarter(
+  vendors: { createdAt: Date }[],
+  currentQuarterStart: Date,
+  nextQuarterStart: Date,
+): number {
+  return vendors.filter(
+    (vendor) =>
+      vendor.createdAt >= currentQuarterStart &&
+      vendor.createdAt < nextQuarterStart,
+  ).length;
+}
+
+export async function getDashboardVendorSummary(
+  options: { now?: Date } = {},
+): Promise<DashboardVendorSummary> {
+  const now = options.now ?? new Date();
+  const currentQuarterStart = startOfUtcQuarter(now);
+  const nextQuarterStart = addUtcMonths(currentQuarterStart, 3);
+  const vendors = await prisma.vendor.findMany({
+    select: { createdAt: true },
+  });
+  return {
+    vendorCount: vendors.length,
+    vendorsAddedThisQuarter: countVendorsAddedInQuarter(
+      vendors,
+      currentQuarterStart,
+      nextQuarterStart,
+    ),
+  };
+}
+
+export async function listRecentAssessmentActivityDates(
+  since: Date,
+): Promise<Date[]> {
+  const assessments = await prisma.assessment.findMany({
+    where: {
+      createdAt: { gte: since },
+      status: { not: "DRAFT" },
+    },
+    select: { createdAt: true },
+  });
+  return assessments.map((assessment) => assessment.createdAt);
+}
 
 export async function getDashboardOverviewData(
   options: { now?: Date } = {},
@@ -345,11 +392,11 @@ export async function getDashboardOverviewData(
 
   return {
     vendorCount: vendors.length,
-    vendorsAddedThisQuarter: vendors.filter(
-      (vendor) =>
-        vendor.createdAt >= currentQuarterStart &&
-        vendor.createdAt < nextQuarterStart,
-    ).length,
+    vendorsAddedThisQuarter: countVendorsAddedInQuarter(
+      vendors,
+      currentQuarterStart,
+      nextQuarterStart,
+    ),
     openFindings,
     openFindingsBySeverity: openBySeverity,
     findingsClosedThisMonth,

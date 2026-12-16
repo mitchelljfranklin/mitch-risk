@@ -171,6 +171,73 @@
         },
         "assessments": "评估"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "受监控供应商",
+        "vendorsAdded": "{count, plural, one {本季度新增 # 家} other {本季度新增 # 家}}",
+        "openFindings": "未关闭发现",
+        "findingsClosed": "{count, plural, one {本月关闭 # 项} other {本月关闭 # 项}}",
+        "assessmentsInFlight": "进行中的评估",
+        "awaitingVendor": "{count, plural, one {# 项等待供应商} other {# 项等待供应商}}",
+        "averageScore": "平均得分",
+        "scoreDelta": "{delta} 分，较上季度",
+        "noChange": "较上季度无变化",
+        "noPriorQuarter": "无上季度数据"
+      },
+      "riskPosture": {
+        "title": "风险态势",
+        "descriptionScore": "已完成的评估中的供应商平均得分",
+        "descriptionFindings": "每月新增与已解决的发现",
+        "score": "得分",
+        "findings": "发现",
+        "modeLabel": "风险态势视图",
+        "scoreSeries": "平均得分",
+        "newFindings": "新增发现",
+        "resolvedFindings": "已解决发现",
+        "target": "目标 {percent}%",
+        "noScores": "过去 12 个月没有已完成的评估得分。",
+        "emptyValue": "无数据",
+        "scoreChartLabel": "过去 12 个月风险态势平均得分：{summary}。目标 {percent}%。",
+        "findingsChartLabel": "过去 12 个月风险态势发现：{summary}。"
+      },
+      "recentAssessments": {
+        "title": "最近的评估",
+        "viewAll": "查看全部",
+        "viewAllAria": "查看所有评估",
+        "vendor": "供应商",
+        "template": "模板",
+        "status": "状态",
+        "progress": "进度",
+        "score": "得分",
+        "empty": "尚无评估。",
+        "progressLabel": "{vendor} 的评估进度",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "未关闭发现",
+        "openLink": "打开",
+        "openLinkAria": "在风险登记册中查看未关闭发现",
+        "empty": "没有未关闭的发现。",
+        "severityLabel": "{severity}：{count, plural, one {# 项未关闭} other {# 项未关闭}}"
+      },
+      "upcomingReviews": {
+        "title": "即将进行的审查",
+        "description": "未来 30 天",
+        "recurrence": "定期审查",
+        "due": "到期",
+        "today": "今天",
+        "days": "{count, plural, one {# 天} other {# 天}}",
+        "empty": "未来 30 天没有安排。"
+      },
+      "coverage": {
+        "title": "覆盖率",
+        "assessed": "过去 12 个月内已评估",
+        "neverAssessed": "从未评估",
+        "mapped": "已映射到框架",
+        "ofTotal": "{total} 家中的 {covered} 家",
+        "vendorCount": "{count, plural, one {# 家供应商} other {# 家供应商}}"
+      }
     }
   },
   "Vendors": {

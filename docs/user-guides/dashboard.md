@@ -79,6 +79,6 @@ The timeout is configurable under Admin → Sign-in. Setting it to `0` disables 
 
 The countdown resets on any mouse movement, keyboard input, scroll, or tap — you only need to interact with the page, not click anything specific.
 
-## Exporting Dashboard Data
+## Portfolio overview and PDF report
 
-Click **Export Report** on the dashboard to generate a PDF portfolio report containing vendor scores, RAG distribution, open findings summary, and compliance coverage overview. Use this for board presentations or periodic review meetings.
+The dashboard report button has been removed as part of the dashboard refresh. Portfolio-level charts, attention lists, certifications, contracts, and the PDF portfolio report are moving to the forthcoming **Portfolio overview** screen.

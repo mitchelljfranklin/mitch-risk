@@ -171,6 +171,73 @@
         },
         "assessments": "आकलन"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "निगरानी किए गए विक्रेता",
+        "vendorsAdded": "{count, plural, one {इस तिमाही में # जोड़ा गया} other {इस तिमाही में # जोड़े गए}}",
+        "openFindings": "खुली खामियाँ",
+        "findingsClosed": "{count, plural, one {इस महीने # बंद हुई} other {इस महीने # बंद हुईं}}",
+        "assessmentsInFlight": "प्रगति में मूल्यांकन",
+        "awaitingVendor": "{count, plural, one {# विक्रेता की प्रतीक्षा में} other {# विक्रेता की प्रतीक्षा में}}",
+        "averageScore": "औसत स्कोर",
+        "scoreDelta": "पिछली तिमाही की तुलना में {delta} अंक",
+        "noChange": "पिछली तिमाही की तुलना में कोई बदलाव नहीं",
+        "noPriorQuarter": "पिछली तिमाही का डेटा नहीं"
+      },
+      "riskPosture": {
+        "title": "जोखिम स्थिति",
+        "descriptionScore": "पूर्ण किए गए मूल्यांकनों में विक्रेताओं का औसत स्कोर",
+        "descriptionFindings": "हर महीने नई बनाम हल की गई खामियाँ",
+        "score": "स्कोर",
+        "findings": "खामियाँ",
+        "modeLabel": "जोखिम स्थिति दृश्य",
+        "scoreSeries": "औसत स्कोर",
+        "newFindings": "नई खामियाँ",
+        "resolvedFindings": "हल की गई खामियाँ",
+        "target": "लक्ष्य {percent}%",
+        "noScores": "पिछले 12 महीनों में पूर्ण किए गए मूल्यांकन का कोई स्कोर नहीं है।",
+        "emptyValue": "कोई डेटा नहीं",
+        "scoreChartLabel": "पिछले 12 महीनों में जोखिम स्थिति का औसत स्कोर: {summary}. लक्ष्य {percent}%.",
+        "findingsChartLabel": "पिछले 12 महीनों में जोखिम स्थिति की खामियाँ: {summary}."
+      },
+      "recentAssessments": {
+        "title": "हाल के मूल्यांकन",
+        "viewAll": "सभी देखें",
+        "viewAllAria": "सभी मूल्यांकन देखें",
+        "vendor": "विक्रेता",
+        "template": "टेम्पलेट",
+        "status": "स्थिति",
+        "progress": "प्रगति",
+        "score": "स्कोर",
+        "empty": "अभी कोई मूल्यांकन नहीं है।",
+        "progressLabel": "{vendor} के मूल्यांकन की प्रगति",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "खुली खामियाँ",
+        "openLink": "खोलें",
+        "openLinkAria": "जोखिम रजिस्टर में खुली खामियाँ देखें",
+        "empty": "कोई खुली खामी नहीं है।",
+        "severityLabel": "{severity}: {count, plural, one {# खुली} other {# खुली}}"
+      },
+      "upcomingReviews": {
+        "title": "आगामी समीक्षाएँ",
+        "description": "अगले 30 दिन",
+        "recurrence": "आवर्ती समीक्षा",
+        "due": "देय",
+        "today": "आज",
+        "days": "{count, plural, one {# दिन} other {# दिन}}",
+        "empty": "अगले 30 दिनों में कुछ भी निर्धारित नहीं है।"
+      },
+      "coverage": {
+        "title": "कवरेज",
+        "assessed": "पिछले 12 महीनों में मूल्यांकित",
+        "neverAssessed": "कभी मूल्यांकित नहीं",
+        "mapped": "किसी फ्रेमवर्क से जुड़ा",
+        "ofTotal": "{total} में से {covered}",
+        "vendorCount": "{count, plural, one {# विक्रेता} other {# विक्रेता}}"
+      }
     }
   },
   "Vendors": {

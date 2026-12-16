@@ -171,6 +171,73 @@
         },
         "assessments": "評価"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "監視中のベンダー",
+        "vendorsAdded": "{count, plural, one {今四半期に#件追加} other {今四半期に#件追加}}",
+        "openFindings": "未解決の指摘",
+        "findingsClosed": "{count, plural, one {今月#件クローズ} other {今月#件クローズ}}",
+        "assessmentsInFlight": "進行中の評価",
+        "awaitingVendor": "{count, plural, one {ベンダー待ち#件} other {ベンダー待ち#件}}",
+        "averageScore": "平均スコア",
+        "scoreDelta": "前四半期比 {delta} ポイント",
+        "noChange": "前四半期比 変化なし",
+        "noPriorQuarter": "前四半期のデータなし"
+      },
+      "riskPosture": {
+        "title": "リスク態勢",
+        "descriptionScore": "完了した評価におけるベンダーの平均スコア",
+        "descriptionFindings": "月別の新規指摘と解決済み指摘",
+        "score": "スコア",
+        "findings": "指摘",
+        "modeLabel": "リスク態勢の表示",
+        "scoreSeries": "平均スコア",
+        "newFindings": "新規指摘",
+        "resolvedFindings": "解決済み指摘",
+        "target": "目標 {percent}%",
+        "noScores": "過去12か月間に完了した評価のスコアはありません。",
+        "emptyValue": "データなし",
+        "scoreChartLabel": "過去12か月間のリスク態勢の平均スコア: {summary}。目標 {percent}%。",
+        "findingsChartLabel": "過去12か月間のリスク態勢の指摘: {summary}。"
+      },
+      "recentAssessments": {
+        "title": "最近の評価",
+        "viewAll": "すべて表示",
+        "viewAllAria": "すべての評価を表示",
+        "vendor": "ベンダー",
+        "template": "テンプレート",
+        "status": "ステータス",
+        "progress": "進捗",
+        "score": "スコア",
+        "empty": "まだ評価はありません。",
+        "progressLabel": "{vendor} の評価進捗",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "未解決の指摘",
+        "openLink": "開く",
+        "openLinkAria": "リスク登録簿で未解決の指摘を表示",
+        "empty": "未解決の指摘はありません。",
+        "severityLabel": "{severity}: {count, plural, one {#件未解決} other {#件未解決}}"
+      },
+      "upcomingReviews": {
+        "title": "今後のレビュー",
+        "description": "今後30日間",
+        "recurrence": "定期レビュー",
+        "due": "期限",
+        "today": "今日",
+        "days": "{count, plural, one {#日} other {#日}}",
+        "empty": "今後30日間に予定されているものはありません。"
+      },
+      "coverage": {
+        "title": "カバレッジ",
+        "assessed": "過去12か月間に評価済み",
+        "neverAssessed": "未評価",
+        "mapped": "フレームワークにマッピング済み",
+        "ofTotal": "{total}件中{covered}件",
+        "vendorCount": "{count, plural, one {#ベンダー} other {#ベンダー}}"
+      }
     }
   },
   "Vendors": {

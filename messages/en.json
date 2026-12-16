@@ -93,6 +93,73 @@
       "openFindings": "Open findings",
       "needsAttention": "Needs attention"
     },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "Vendors monitored",
+        "vendorsAdded": "{count, plural, one {# added this quarter} other {# added this quarter}}",
+        "openFindings": "Open findings",
+        "findingsClosed": "{count, plural, one {# closed this month} other {# closed this month}}",
+        "assessmentsInFlight": "Assessments in flight",
+        "awaitingVendor": "{count, plural, one {# awaiting vendor} other {# awaiting vendor}}",
+        "averageScore": "Average score",
+        "scoreDelta": "{delta} pts vs last quarter",
+        "noChange": "No change vs last quarter",
+        "noPriorQuarter": "No prior quarter"
+      },
+      "riskPosture": {
+        "title": "Risk posture",
+        "descriptionScore": "Average vendor score across completed assessments",
+        "descriptionFindings": "New versus resolved findings each month",
+        "score": "Score",
+        "findings": "Findings",
+        "modeLabel": "Risk posture view",
+        "scoreSeries": "Average score",
+        "newFindings": "New findings",
+        "resolvedFindings": "Resolved findings",
+        "target": "Target {percent}%",
+        "noScores": "No completed assessment scores in the last 12 months.",
+        "emptyValue": "No data",
+        "scoreChartLabel": "Risk posture average score over the last 12 months: {summary}. Target {percent}%.",
+        "findingsChartLabel": "Risk posture findings over the last 12 months: {summary}."
+      },
+      "recentAssessments": {
+        "title": "Recent assessments",
+        "viewAll": "View all",
+        "viewAllAria": "View all assessments",
+        "vendor": "Vendor",
+        "template": "Template",
+        "status": "Status",
+        "progress": "Progress",
+        "score": "Score",
+        "empty": "No assessments yet.",
+        "progressLabel": "Assessment progress for {vendor}",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "Open findings",
+        "openLink": "Open",
+        "openLinkAria": "View open findings in the risk register",
+        "empty": "No open findings.",
+        "severityLabel": "{severity}: {count, plural, one {# open} other {# open}}"
+      },
+      "upcomingReviews": {
+        "title": "Upcoming reviews",
+        "description": "Next 30 days",
+        "recurrence": "Recurring review",
+        "due": "Due",
+        "today": "Today",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "empty": "Nothing scheduled in the next 30 days."
+      },
+      "coverage": {
+        "title": "Coverage",
+        "assessed": "Assessed in last 12 months",
+        "neverAssessed": "Never assessed",
+        "mapped": "Mapped to a framework",
+        "ofTotal": "{covered} of {total}",
+        "vendorCount": "{count, plural, one {# vendor} other {# vendors}}"
+      }
+    },
     "topControls": "Top deficient controls",
     "viewRiskRegister": "View risk register →",
     "highestRisk": "Highest-risk vendors",

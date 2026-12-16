@@ -171,6 +171,73 @@
         },
         "assessments": "평가"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "모니터링 중인 공급업체",
+        "vendorsAdded": "{count, plural, one {이번 분기에 #개 추가} other {이번 분기에 #개 추가}}",
+        "openFindings": "미해결 발견 사항",
+        "findingsClosed": "{count, plural, one {이번 달 #개 해결} other {이번 달 #개 해결}}",
+        "assessmentsInFlight": "진행 중인 평가",
+        "awaitingVendor": "{count, plural, one {공급업체 대기 #개} other {공급업체 대기 #개}}",
+        "averageScore": "평균 점수",
+        "scoreDelta": "전 분기 대비 {delta}점",
+        "noChange": "전 분기 대비 변화 없음",
+        "noPriorQuarter": "이전 분기 데이터 없음"
+      },
+      "riskPosture": {
+        "title": "위험 태세",
+        "descriptionScore": "완료된 평가의 공급업체 평균 점수",
+        "descriptionFindings": "월별 신규 발견 사항 대 해결된 발견 사항",
+        "score": "점수",
+        "findings": "발견 사항",
+        "modeLabel": "위험 태세 보기",
+        "scoreSeries": "평균 점수",
+        "newFindings": "신규 발견 사항",
+        "resolvedFindings": "해결된 발견 사항",
+        "target": "목표 {percent}%",
+        "noScores": "최근 12개월 동안 완료된 평가 점수가 없습니다.",
+        "emptyValue": "데이터 없음",
+        "scoreChartLabel": "최근 12개월 위험 태세 평균 점수: {summary}. 목표 {percent}%.",
+        "findingsChartLabel": "최근 12개월 위험 태세 발견 사항: {summary}."
+      },
+      "recentAssessments": {
+        "title": "최근 평가",
+        "viewAll": "모두 보기",
+        "viewAllAria": "모든 평가 보기",
+        "vendor": "공급업체",
+        "template": "템플릿",
+        "status": "상태",
+        "progress": "진행률",
+        "score": "점수",
+        "empty": "아직 평가가 없습니다.",
+        "progressLabel": "{vendor}의 평가 진행률",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "미해결 발견 사항",
+        "openLink": "열기",
+        "openLinkAria": "위험 등록부에서 미해결 발견 사항 보기",
+        "empty": "미해결 발견 사항이 없습니다.",
+        "severityLabel": "{severity}: {count, plural, one {#개 미해결} other {#개 미해결}}"
+      },
+      "upcomingReviews": {
+        "title": "예정된 검토",
+        "description": "향후 30일",
+        "recurrence": "반복 검토",
+        "due": "마감",
+        "today": "오늘",
+        "days": "{count, plural, one {#일} other {#일}}",
+        "empty": "향후 30일 동안 예정된 항목이 없습니다."
+      },
+      "coverage": {
+        "title": "범위",
+        "assessed": "최근 12개월 내 평가됨",
+        "neverAssessed": "평가된 적 없음",
+        "mapped": "프레임워크에 매핑됨",
+        "ofTotal": "{total}개 중 {covered}개",
+        "vendorCount": "{count, plural, one {공급업체 #개} other {공급업체 #개}}"
+      }
     }
   },
   "Vendors": {

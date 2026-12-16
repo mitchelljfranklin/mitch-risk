@@ -171,6 +171,73 @@
         },
         "assessments": "Valutazioni"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "Fornitori monitorati",
+        "vendorsAdded": "{count, plural, one {# aggiunto questo trimestre} other {# aggiunti questo trimestre}}",
+        "openFindings": "Rilievi aperti",
+        "findingsClosed": "{count, plural, one {# chiuso questo mese} other {# chiusi questo mese}}",
+        "assessmentsInFlight": "Valutazioni in corso",
+        "awaitingVendor": "{count, plural, one {# in attesa del fornitore} other {# in attesa del fornitore}}",
+        "averageScore": "Punteggio medio",
+        "scoreDelta": "{delta} punti rispetto al trimestre precedente",
+        "noChange": "Nessun cambiamento rispetto al trimestre precedente",
+        "noPriorQuarter": "Nessun trimestre precedente"
+      },
+      "riskPosture": {
+        "title": "Postura di rischio",
+        "descriptionScore": "Punteggio medio dei fornitori nelle valutazioni completate",
+        "descriptionFindings": "Nuovi rilievi rispetto ai rilievi risolti ogni mese",
+        "score": "Punteggio",
+        "findings": "Rilievi",
+        "modeLabel": "Vista postura di rischio",
+        "scoreSeries": "Punteggio medio",
+        "newFindings": "Nuovi rilievi",
+        "resolvedFindings": "Rilievi risolti",
+        "target": "Obiettivo {percent}%",
+        "noScores": "Nessun punteggio di valutazioni completate negli ultimi 12 mesi.",
+        "emptyValue": "Nessun dato",
+        "scoreChartLabel": "Punteggio medio della postura di rischio negli ultimi 12 mesi: {summary}. Obiettivo {percent}%.",
+        "findingsChartLabel": "Rilievi della postura di rischio negli ultimi 12 mesi: {summary}."
+      },
+      "recentAssessments": {
+        "title": "Valutazioni recenti",
+        "viewAll": "Vedi tutte",
+        "viewAllAria": "Vedi tutte le valutazioni",
+        "vendor": "Fornitore",
+        "template": "Modello",
+        "status": "Stato",
+        "progress": "Avanzamento",
+        "score": "Punteggio",
+        "empty": "Ancora nessuna valutazione.",
+        "progressLabel": "Avanzamento della valutazione per {vendor}",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "Rilievi aperti",
+        "openLink": "Apri",
+        "openLinkAria": "Vedi i rilievi aperti nel registro dei rischi",
+        "empty": "Nessun rilievo aperto.",
+        "severityLabel": "{severity}: {count, plural, one {# aperto} other {# aperti}}"
+      },
+      "upcomingReviews": {
+        "title": "Prossime revisioni",
+        "description": "Prossimi 30 giorni",
+        "recurrence": "Revisione ricorrente",
+        "due": "Scadenza",
+        "today": "Oggi",
+        "days": "{count, plural, one {# giorno} other {# giorni}}",
+        "empty": "Niente in programma nei prossimi 30 giorni."
+      },
+      "coverage": {
+        "title": "Copertura",
+        "assessed": "Valutati negli ultimi 12 mesi",
+        "neverAssessed": "Mai valutati",
+        "mapped": "Mappati a un framework",
+        "ofTotal": "{covered} di {total}",
+        "vendorCount": "{count, plural, one {# fornitore} other {# fornitori}}"
+      }
     }
   },
   "Vendors": {

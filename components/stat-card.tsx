@@ -75,7 +75,7 @@ function useCountUp(end: number, durationMs = 800) {
 
 type StatCardProps = {
   label: string;
-  value: number;
+  value: number | null;
   suffix?: string;
   format?: "number" | "percent";
   trend?: StatTrend;
@@ -99,18 +99,26 @@ export function StatCard({
   note,
 }: StatCardProps) {
   const formatter = useFormatter();
-  const animated = useCountUp(value);
+  const numericValue = value ?? 0;
+  const animated = useCountUp(numericValue);
   const TrendIcon = trend ? TREND_ICONS[trend] : null;
   const trendTone = trend ? trendColorClass(trend, trendPolarity) : "";
 
   const formattedValue =
-    format === "percent"
-      ? formatter.number(animated / 100, {
-          style: "percent",
-          maximumFractionDigits: 0,
-        })
-      : formatter.number(animated);
-  const display = suffix ? `${formattedValue} ${suffix}` : formattedValue;
+    value === null
+      ? "—"
+      : format === "percent"
+        ? formatter.number(animated / 100, {
+            style: "percent",
+            maximumFractionDigits: 0,
+          })
+        : formatter.number(animated);
+  const display =
+    value === null
+      ? "—"
+      : suffix
+        ? `${formattedValue} ${suffix}`
+        : formattedValue;
 
   return (
     <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">

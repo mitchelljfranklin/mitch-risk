@@ -171,6 +171,73 @@
         },
         "assessments": "Evaluaciones"
       }
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "Proveedores monitoreados",
+        "vendorsAdded": "{count, plural, one {# añadido este trimestre} other {# añadidos este trimestre}}",
+        "openFindings": "Hallazgos abiertos",
+        "findingsClosed": "{count, plural, one {# cerrado este mes} other {# cerrados este mes}}",
+        "assessmentsInFlight": "Evaluaciones en curso",
+        "awaitingVendor": "{count, plural, one {# esperando al proveedor} other {# esperando al proveedor}}",
+        "averageScore": "Puntuación media",
+        "scoreDelta": "{delta} pts vs. trimestre anterior",
+        "noChange": "Sin cambios vs. trimestre anterior",
+        "noPriorQuarter": "Sin trimestre anterior"
+      },
+      "riskPosture": {
+        "title": "Postura de riesgo",
+        "descriptionScore": "Puntuación media de proveedores en evaluaciones completadas",
+        "descriptionFindings": "Nuevos hallazgos frente a resueltos cada mes",
+        "score": "Puntuación",
+        "findings": "Hallazgos",
+        "modeLabel": "Vista de postura de riesgo",
+        "scoreSeries": "Puntuación media",
+        "newFindings": "Nuevos hallazgos",
+        "resolvedFindings": "Hallazgos resueltos",
+        "target": "Objetivo {percent}%",
+        "noScores": "No hay puntuaciones de evaluaciones completadas en los últimos 12 meses.",
+        "emptyValue": "Sin datos",
+        "scoreChartLabel": "Puntuación media de postura de riesgo durante los últimos 12 meses: {summary}. Objetivo {percent}%.",
+        "findingsChartLabel": "Hallazgos de postura de riesgo durante los últimos 12 meses: {summary}."
+      },
+      "recentAssessments": {
+        "title": "Evaluaciones recientes",
+        "viewAll": "Ver todas",
+        "viewAllAria": "Ver todas las evaluaciones",
+        "vendor": "Proveedor",
+        "template": "Plantilla",
+        "status": "Estado",
+        "progress": "Progreso",
+        "score": "Puntuación",
+        "empty": "Aún no hay evaluaciones.",
+        "progressLabel": "Progreso de la evaluación de {vendor}",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "Hallazgos abiertos",
+        "openLink": "Abrir",
+        "openLinkAria": "Ver hallazgos abiertos en el registro de riesgos",
+        "empty": "No hay hallazgos abiertos.",
+        "severityLabel": "{severity}: {count, plural, one {# abierto} other {# abiertos}}"
+      },
+      "upcomingReviews": {
+        "title": "Próximas revisiones",
+        "description": "Próximos 30 días",
+        "recurrence": "Revisión recurrente",
+        "due": "Vence",
+        "today": "Hoy",
+        "days": "{count, plural, one {# día} other {# días}}",
+        "empty": "No hay nada programado en los próximos 30 días."
+      },
+      "coverage": {
+        "title": "Cobertura",
+        "assessed": "Evaluados en los últimos 12 meses",
+        "neverAssessed": "Nunca evaluados",
+        "mapped": "Asociados a un marco",
+        "ofTotal": "{covered} de {total}",
+        "vendorCount": "{count, plural, one {# proveedor} other {# proveedores}}"
+      }
     }
   },
   "Vendors": {
