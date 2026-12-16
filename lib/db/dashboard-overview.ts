@@ -280,6 +280,9 @@ export async function getDashboardOverviewData(
       if (assessment.score === null) {
         return null;
       }
+      if (completedAt.getTime() > now.getTime()) {
+        return null;
+      }
       return {
         assessmentId: assessment.id,
         vendorId: assessment.vendorId,

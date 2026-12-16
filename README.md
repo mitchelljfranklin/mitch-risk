@@ -113,11 +113,12 @@ docker compose up -d
 - Results appear alongside vendor scores on the dashboard
 
 ### Dashboard & Reporting
-- Portfolio metrics with animated count-up stat cards
-- Donut chart of vendor risk distribution, bar chart of findings by severity
-- Assessment activity timeline with time-range selector
+- Operational dashboard with vendors monitored, open findings, assessments in flight, and average score cards
+- Risk posture chart with a Score / Findings toggle and configurable green-threshold target line
+- Recent assessments table, open findings by severity, upcoming reviews, coverage, and an assessment activity timeline
+- Portfolio overview with Needs attention, portfolio charts, highest-risk vendors, top deficient controls, and certificates & contracts
 - Sortable, filterable data tables across vendors, assessments, findings, and audit log
-- PDF assessment reports, framework compliance PDF reports, and CSV exports
+- PDF assessment reports, portfolio PDF report, framework compliance PDF reports, and CSV exports
 
 ### API
 - REST v1 under `/api/v1/` — vendors, assessments, findings, frameworks, dashboard, audit

@@ -11,7 +11,7 @@ Four stat cards at the top of the dashboard give you an at-a-glance summary:
 | **Vendors monitored** | Total vendor count, with the number added this calendar quarter |
 | **Open findings** | Unresolved findings across all vendors, with the number closed this calendar month |
 | **Assessments in flight** | Assessments in `SENT`, `IN_PROGRESS`, `SUBMITTED`, or `UNDER_REVIEW`, with the number awaiting the vendor (`SENT`) |
-| **Average score** | Average of each vendor's latest completed assessment score, with the point change versus the previous calendar quarter (or "No prior quarter" when unavailable) |
+| **Average score** | Average of each vendor's latest completed assessment score, with the point change versus the same latest-per-vendor average at the end of the previous calendar quarter (or "No prior quarter" when unavailable) |
 
 ## Risk Posture
 

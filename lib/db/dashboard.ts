@@ -1,6 +1,5 @@
+import { resolveDaysUntil } from "@/lib/dashboard-overview";
 import { prisma } from "@/lib/prisma";
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type UpcomingKeyDateType = "Certification" | "Contract" | "Reassessment";
 
@@ -63,8 +62,7 @@ export async function listUpcomingKeyDates(
       : Promise.resolve([]),
   ]);
 
-  const daysUntil = (date: Date) =>
-    Math.ceil((date.getTime() - now.getTime()) / MILLISECONDS_PER_DAY);
+  const daysUntil = (date: Date) => resolveDaysUntil(date, now);
 
   const items: UpcomingKeyDate[] = [
     ...certifications.map((certification) => ({

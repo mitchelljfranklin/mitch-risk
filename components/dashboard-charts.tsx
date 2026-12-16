@@ -100,7 +100,7 @@ export function DashboardCharts({
     },
   ].filter((datum) => datum.value > 0);
 
-  const hasDonut = donutData.length >= 2;
+  const hasDonut = donutData.length >= 1;
   const totalVendors =
     scoreDistribution.green +
     scoreDistribution.amber +

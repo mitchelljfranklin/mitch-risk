@@ -33,6 +33,7 @@ export type AssessmentActivityTimestamps = {
 };
 
 const MONTHS_IN_TREND = 12;
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export function startOfUtcMonth(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
@@ -145,38 +146,41 @@ export function computeLatestCompletedScoreTrend(
   });
 }
 
-function averageScoreRatio(samples: CompletedScoreSample[]): number | null {
-  if (samples.length === 0) {
-    return null;
-  }
-  const total = samples.reduce((sum, sample) => sum + sample.score, 0);
-  return total / samples.length;
-}
-
 export function computeQuarterAverageDeltaPoints(
   samples: CompletedScoreSample[],
   now: Date,
 ): number | null {
   const currentQuarterStart = startOfUtcQuarter(now);
-  const nextQuarterStart = addUtcMonths(currentQuarterStart, 3);
-  const previousQuarterStart = addUtcMonths(currentQuarterStart, -3);
-
   const currentSamples = samples.filter(
-    (sample) =>
-      sample.completedAt >= currentQuarterStart &&
-      sample.completedAt < nextQuarterStart,
+    (sample) => sample.completedAt.getTime() <= now.getTime(),
   );
   const previousSamples = samples.filter(
-    (sample) =>
-      sample.completedAt >= previousQuarterStart &&
-      sample.completedAt < currentQuarterStart,
+    (sample) => sample.completedAt.getTime() < currentQuarterStart.getTime(),
   );
-  const currentAverage = averageScoreRatio(currentSamples);
-  const previousAverage = averageScoreRatio(previousSamples);
+  const currentAverage = averageLatestCompletedScorePercent(currentSamples);
+  const previousAverage = averageLatestCompletedScorePercent(previousSamples);
   if (currentAverage === null || previousAverage === null) {
     return null;
   }
-  return Math.round((currentAverage - previousAverage) * 100);
+  return currentAverage - previousAverage;
+}
+
+export function resolveDaysUntil(date: Date, now: Date): number {
+  const differenceMs = date.getTime() - now.getTime();
+  if (differenceMs >= 0) {
+    return Math.ceil(differenceMs / MILLISECONDS_PER_DAY);
+  }
+  const isUtcMidnight =
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0;
+  if (isUtcMidnight) {
+    const dayDifference =
+      startOfUtcDay(date).getTime() - startOfUtcDay(now).getTime();
+    return Math.round(dayDifference / MILLISECONDS_PER_DAY);
+  }
+  return Math.floor(differenceMs / MILLISECONDS_PER_DAY);
 }
 
 export function computeFindingTrend(

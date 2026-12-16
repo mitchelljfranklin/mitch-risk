@@ -477,6 +477,10 @@ describe("getDashboardOverviewData (integration)", () => {
     expect(result.averageScoreQuarterDeltaPoints).toBe(
       computeQuarterAverageDeltaPoints(combinedSamples, NOW),
     );
+    if (baselineCompletedSamples.length === 0) {
+      expect(result.averageScorePercent).toBe(75);
+      expect(result.averageScoreQuarterDeltaPoints).toBe(15);
+    }
     expect(result.targetScorePercent).toBe(
       Math.round(scoringSettings.ragThresholds.green * 100),
     );
@@ -510,6 +514,22 @@ describe("getDashboardOverviewData (integration)", () => {
     );
 
     expect(result.scoreTrend).toEqual(expectedTrend);
+    if (baselineCompletedSamples.length === 0) {
+      expect(result.scoreTrend).toEqual([
+        { month: "2029-07", averageScore: null },
+        { month: "2029-08", averageScore: null },
+        { month: "2029-09", averageScore: null },
+        { month: "2029-10", averageScore: null },
+        { month: "2029-11", averageScore: 60 },
+        { month: "2029-12", averageScore: 60 },
+        { month: "2030-01", averageScore: 55 },
+        { month: "2030-02", averageScore: 60 },
+        { month: "2030-03", averageScore: 60 },
+        { month: "2030-04", averageScore: 60 },
+        { month: "2030-05", averageScore: 75 },
+        { month: "2030-06", averageScore: 75 },
+      ]);
+    }
   });
 
   it("returns monthly created and resolved finding counts", () => {

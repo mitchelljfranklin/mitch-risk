@@ -9,6 +9,7 @@ import {
   lastTwelveUtcMonthStarts,
   monthKeyUtc,
   resolveAssessmentActivityAt,
+  resolveDaysUntil,
   startOfUtcDay,
   startOfUtcMonth,
   startOfUtcQuarter,
@@ -190,22 +191,24 @@ describe("computeLatestCompletedScoreTrend", () => {
 });
 
 describe("computeQuarterAverageDeltaPoints", () => {
-  it("compares completed scores in the current and previous calendar quarters", () => {
+  it("compares latest-per-vendor averages at now and the previous quarter end", () => {
     const delta = computeQuarterAverageDeltaPoints(
       [
-        sample("vendor-old", 0.2, "2029-12-31T23:59:59.000Z"),
+        sample("vendor-old", 0.4, "2029-12-31T23:59:59.000Z"),
         sample("vendor-a", 0.5, "2030-01-01T00:00:00.000Z"),
         sample("vendor-b", 0.7, "2030-03-31T23:59:59.000Z"),
-        sample("vendor-a", 0.8, "2030-04-01T00:00:00.000Z"),
-        sample("vendor-c", 0.7, "2030-06-15T10:00:00.000Z"),
+        sample("vendor-a", 0.9, "2030-04-01T00:00:00.000Z"),
+        sample("vendor-a", 0.7, "2030-05-01T00:00:00.000Z"),
+        sample("vendor-c", 0.8, "2030-05-10T00:00:00.000Z"),
+        sample("vendor-a", 1.0, "2030-05-20T00:00:00.000Z"),
       ],
       utcDate("2030-05-15T12:00:00.000Z"),
     );
 
-    expect(delta).toBe(15);
+    expect(delta).toBe(12);
   });
 
-  it("returns null when either quarter has no completed scores", () => {
+  it("returns null without score history at or before now or before the current quarter", () => {
     const now = utcDate("2030-05-15T12:00:00.000Z");
 
     expect(
@@ -216,11 +219,41 @@ describe("computeQuarterAverageDeltaPoints", () => {
     ).toBeNull();
     expect(
       computeQuarterAverageDeltaPoints(
-        [sample("vendor-a", 0.8, "2030-02-20T10:00:00.000Z")],
+        [sample("vendor-a", 0.8, "2030-05-20T10:00:00.000Z")],
         now,
       ),
     ).toBeNull();
     expect(computeQuarterAverageDeltaPoints([], now)).toBeNull();
+  });
+
+  it("reports zero change when only pre-quarter scores exist", () => {
+    const delta = computeQuarterAverageDeltaPoints(
+      [sample("vendor-a", 0.8, "2030-02-20T10:00:00.000Z")],
+      utcDate("2030-05-15T12:00:00.000Z"),
+    );
+
+    expect(delta).toBe(0);
+  });
+});
+
+describe("resolveDaysUntil", () => {
+  const now = utcDate("2030-06-15T12:00:00.000Z");
+
+  it("keeps date-only values on their calendar day", () => {
+    expect(resolveDaysUntil(utcDate("2030-06-15T00:00:00.000Z"), now)).toBe(0);
+    expect(resolveDaysUntil(utcDate("2030-06-16T00:00:00.000Z"), now)).toBe(1);
+    expect(resolveDaysUntil(utcDate("2030-06-14T00:00:00.000Z"), now)).toBe(-1);
+  });
+
+  it("marks a timestamp earlier today as overdue", () => {
+    expect(resolveDaysUntil(utcDate("2030-06-15T11:00:00.000Z"), now)).toBe(-1);
+    expect(resolveDaysUntil(utcDate("2030-06-14T23:00:00.000Z"), now)).toBe(-1);
+  });
+
+  it("keeps future timestamps positive and exact-now at zero", () => {
+    expect(resolveDaysUntil(now, now)).toBe(0);
+    expect(resolveDaysUntil(utcDate("2030-06-15T13:00:00.000Z"), now)).toBe(1);
+    expect(resolveDaysUntil(utcDate("2030-06-20T12:00:00.000Z"), now)).toBe(5);
   });
 });
 
