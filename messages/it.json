@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "Valutazioni scadute",
         "belowThreshold": "Sotto la soglia del punteggio",
-        "keyDates": "Date chiave (60 giorni)"
+        "keyDates": "Rivalutazioni scadute o imminenti"
       },
       "overdueAssessment": "{count,plural,one{# valutazione in ritardo} other{# valutazioni scadute}}",
       "oldestSince": "più vecchio da allora {date}",
@@ -2447,7 +2447,8 @@
         "risk": "Rischio",
         "frameworks": "Quadri",
         "manage": "Maneggio"
-      }
+      },
+      "portfolioOverview": "Panoramica del portafoglio"
     },
     "admin": {
       "backToWorkspace": "Ritorno allo spazio di lavoro",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "Documenti API",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "Panoramica del portafoglio",
+          "subtitle": "Analisi del portafoglio e attenzione"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "o accedi con"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "Panoramica del portafoglio",
+    "title": "Panoramica del portafoglio",
+    "description": "Analisi del portafoglio, elementi di attenzione e obblighi imminenti.",
+    "downloadPdf": "Scarica PDF",
+    "downloadPdfAria": "Scarica il report del portafoglio in PDF",
+    "certificatesContracts": {
+      "title": "Certificati e contratti",
+      "description": "Scadenze o rinnovi nei prossimi 60 giorni",
+      "empty": "Nessun certificato o rinnovo contrattuale nei prossimi 60 giorni.",
+      "contract": "Rinnovo contrattuale",
+      "today": "Oggi",
+      "inDays": "{count, plural, one {tra # giorno} other {tra # giorni}}",
+      "daysOverdue": "{count, plural, one {# giorno di ritardo} other {# giorni di ritardo}}"
     }
   }
 }

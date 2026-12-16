@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "Évaluations en retard",
         "belowThreshold": "En dessous du seuil de score",
-        "keyDates": "Dates clés (60 jours)"
+        "keyDates": "Réévaluations échues ou à venir"
       },
       "overdueAssessment": "{count,plural,one{# cotisation en retard} other{# cotisations en retard}}",
       "oldestSince": "le plus ancien depuis {date}",
@@ -2447,7 +2447,8 @@
         "risk": "Risque",
         "frameworks": "Cadres",
         "manage": "Gérer"
-      }
+      },
+      "portfolioOverview": "Vue d'ensemble du portefeuille"
     },
     "admin": {
       "backToWorkspace": "Retour à l'espace de travail",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "Documentation sur l'API",
           "subtitle": "OpenAPI/Swagger"
+        },
+        "portfolioOverview": {
+          "label": "Vue d'ensemble du portefeuille",
+          "subtitle": "Analyses du portefeuille et attention"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "ou connectez-vous avec"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "Vue d'ensemble du portefeuille",
+    "title": "Vue d'ensemble du portefeuille",
+    "description": "Analyses du portefeuille, éléments d'attention et obligations à venir.",
+    "downloadPdf": "Télécharger le PDF",
+    "downloadPdfAria": "Télécharger le rapport de portefeuille en PDF",
+    "certificatesContracts": {
+      "title": "Certificats et contrats",
+      "description": "Expirations ou renouvellements dans les 60 prochains jours",
+      "empty": "Aucun certificat ni renouvellement de contrat dans les 60 prochains jours.",
+      "contract": "Renouvellement de contrat",
+      "today": "Aujourd'hui",
+      "inDays": "{count, plural, one {dans # jour} other {dans # jours}}",
+      "daysOverdue": "{count, plural, one {# jour de retard} other {# jours de retard}}"
     }
   }
 }

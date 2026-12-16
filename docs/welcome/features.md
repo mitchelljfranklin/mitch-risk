@@ -84,14 +84,13 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 ## Dashboard & Reporting
 
-- **Portfolio metrics** with animated count-up stat cards
-- **Donut chart** of vendor risk distribution (RAG)
-- **Bar chart** of findings by severity
-- **Assessment activity timeline** with time-range selector (7d/30d/90d)
-- **Expandable "Needs attention" groups** — overdue, below threshold
-- **Highest-risk vendors** top-6 card
-- **Upcoming key dates** — cert expiries, contract renewals, reassessments
-- **PDF assessment reports** and **CSV exports**
+- **Operational dashboard** with vendors monitored, open findings, assessments in flight, and average score cards
+- **Risk posture chart** with a Score / Findings toggle and configurable green-threshold target line
+- **Recent assessments** table and an **Assessment activity** timeline with a time-range selector (7d/30d/90d)
+- **Open findings by severity**, **upcoming reviews**, and **coverage** in the dashboard rail
+- **Portfolio overview** screen with Needs attention, portfolio health, assessment status, risk by tier, top deficient controls, and highest-risk vendors
+- **Certificates & contracts** expiry and renewal tracking on Portfolio overview
+- **PDF portfolio report** and **CSV exports**
 - **Sortable, filterable data tables** across vendors, assessments, findings, and audit log
 - **Sticky header** and **scroll-to-top** button
 

@@ -44,6 +44,24 @@ describe("listUpcomingKeyDates (integration)", () => {
       name: "Far away cert",
       expiresDate: isoInDays(200),
     });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Active reassessment",
+        status: "SENT",
+        recurrence: "ANNUAL",
+        nextRunAt: new Date(isoInDays(15)),
+      },
+    });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Draft reassessment",
+        status: "DRAFT",
+        recurrence: "ANNUAL",
+        nextRunAt: new Date(isoInDays(16)),
+      },
+    });
 
     const upcoming = await listUpcomingKeyDates(60);
     const mine = upcoming.filter((item) => item.vendorId === vendor.id);
@@ -59,5 +77,26 @@ describe("listUpcomingKeyDates (integration)", () => {
       (item) => item.label === "Contract renewal",
     );
     expect(socIndex).toBeLessThan(contractIndex);
+
+    const obligations = await listUpcomingKeyDates(60, 20, [
+      "Certification",
+      "Contract",
+    ]);
+    const obligationLabels = obligations.map((item) => item.label);
+    expect(obligationLabels).toContain("SOC 2");
+    expect(obligationLabels).toContain("Contract renewal");
+    expect(obligations.every((item) => item.type !== "Reassessment")).toBe(
+      true,
+    );
+
+    const reassessments = await listUpcomingKeyDates(60, 10, ["Reassessment"]);
+    const reassessmentLabels = reassessments
+      .filter((item) => item.vendorId === vendor.id)
+      .map((item) => item.label);
+    expect(reassessmentLabels).toContain("Active reassessment");
+    expect(reassessmentLabels).not.toContain("Draft reassessment");
+    expect(reassessments.every((item) => item.type === "Reassessment")).toBe(
+      true,
+    );
   });
 });

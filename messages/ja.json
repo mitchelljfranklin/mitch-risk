@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "期限超過の評価",
         "belowThreshold": "スコアしきい値未満",
-        "keyDates": "重要日付（60日以内）"
+        "keyDates": "期限到来または期限超過の再評価"
       },
       "overdueAssessment": "{count, plural, one {# 件の期限超過評価} other {# 件の期限超過評価}}",
       "oldestSince": "最古: {date}",
@@ -2447,7 +2447,8 @@
         "risk": "リスク",
         "frameworks": "フレームワーク",
         "manage": "管理"
-      }
+      },
+      "portfolioOverview": "ポートフォリオ概要"
     },
     "admin": {
       "backToWorkspace": "ワークスペースに戻る",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "APIドキュメント",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "ポートフォリオ概要",
+          "subtitle": "ポートフォリオ分析と要注意項目"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "または次の方法でサインインします"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "ポートフォリオ概要",
+    "title": "ポートフォリオ概要",
+    "description": "ポートフォリオ分析、対応が必要な項目、今後の予定。",
+    "downloadPdf": "PDFをダウンロード",
+    "downloadPdfAria": "ポートフォリオレポートをPDFでダウンロード",
+    "certificatesContracts": {
+      "title": "証明書と契約",
+      "description": "今後60日間の期限切れまたは更新",
+      "empty": "今後60日間に期限切れまたは更新予定の証明書・契約はありません。",
+      "contract": "契約更新",
+      "today": "今日",
+      "inDays": "{count, plural, one {#日後} other {#日後}}",
+      "daysOverdue": "{count, plural, one {#日超過} other {#日超過}}"
     }
   }
 }

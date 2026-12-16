@@ -15,6 +15,7 @@ const sidebar = [
     collapsed: true,
     items: [
       { text: "Dashboard", link: "/user-guides/dashboard" },
+      { text: "Portfolio overview", link: "/user-guides/portfolio-overview" },
       { text: "Templates", link: "/user-guides/templates" },
       { text: "Assessments", link: "/user-guides/assessments" },
       { text: "Review & Findings", link: "/user-guides/review" },

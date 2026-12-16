@@ -296,8 +296,11 @@ The scoring system feeds multiple dashboard views:
 | View | What it shows |
 |---|---|
 | **Vendor list** | Overall score per vendor as RAG-colored percentage badge |
-| **Dashboard donut** | RAG distribution across all scored vendors (Green/Amber/Red/Unscored) |
-| **Dashboard bar** | Findings broken down by severity (CRITICAL/HIGH/MEDIUM/LOW) |
+| **Dashboard score** | Average vendor score across completed assessments (latest completed score per vendor) |
+| **Dashboard findings toggle** | Monthly new versus resolved findings |
+| **Portfolio health** | RAG distribution across all scored vendors (Green/Amber/Red/Unscored) |
+| **Open findings by severity** | Findings broken down by severity (CRITICAL/HIGH/MEDIUM/LOW) |
+| **Assessment status** | Assessment counts by lifecycle status, including overdue |
 | **Risk by Tier** | Stacked RAG bars per vendor tier — see which tiers concentrate your risk |
 | **Vendor Detail** | Inherent vs residual side-by-side, score history timeline, trend direction |
 | **Framework Heatmap** | Per-control compliance ratio with RAG-coloured indicators |

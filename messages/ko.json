@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "기한이 지난 평가",
         "belowThreshold": "점수 기준점 미만",
-        "keyDates": "주요 날짜(60일)"
+        "keyDates": "예정되었거나 기한이 지난 재평가"
       },
       "overdueAssessment": "{count,plural,one{# 기한이 지난 평가} other{# 기한이 지난 평가}}",
       "oldestSince": "가장 오래된 항목: {date}",
@@ -2447,7 +2447,8 @@
         "risk": "위험",
         "frameworks": "프레임워크",
         "manage": "관리하다"
-      }
+      },
+      "portfolioOverview": "포트폴리오 개요"
     },
     "admin": {
       "backToWorkspace": "작업공간으로 돌아가기",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "API 문서",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "포트폴리오 개요",
+          "subtitle": "포트폴리오 분석 및 주의 항목"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "또는 다음 계정으로 로그인하세요."
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "포트폴리오 개요",
+    "title": "포트폴리오 개요",
+    "description": "포트폴리오 분석, 주의 항목 및 예정된 의무.",
+    "downloadPdf": "PDF 다운로드",
+    "downloadPdfAria": "포트폴리오 보고서를 PDF로 다운로드",
+    "certificatesContracts": {
+      "title": "인증서 및 계약",
+      "description": "향후 60일 내 만료 또는 갱신",
+      "empty": "향후 60일 동안 만료되거나 갱신될 인증서 또는 계약이 없습니다.",
+      "contract": "계약 갱신",
+      "today": "오늘",
+      "inDays": "{count, plural, one {#일 후} other {#일 후}}",
+      "daysOverdue": "{count, plural, one {#일 초과} other {#일 초과}}"
     }
   }
 }

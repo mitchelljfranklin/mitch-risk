@@ -45,6 +45,11 @@ const WORKSPACE_ITEMS: PaletteItem[] = [
     permission: PERMISSIONS.VENDORS_VIEW,
   },
   {
+    id: "portfolioOverview",
+    href: "/reports/portfolio",
+    permission: PERMISSIONS.VENDORS_VIEW,
+  },
+  {
     id: "vendors",
     href: "/vendors",
     permission: PERMISSIONS.VENDORS_VIEW,

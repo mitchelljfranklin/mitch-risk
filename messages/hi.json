@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "अतिदेय मूल्यांकन",
         "belowThreshold": "स्कोर सीमा से नीचे",
-        "keyDates": "प्रमुख तिथियाँ (60 दिन)"
+        "keyDates": "देय या अतिदेय पुनर्मूल्यांकन"
       },
       "overdueAssessment": "{count,plural,one{# अतिदेय मूल्यांकन} other{# अतिदेय मूल्यांकन}}",
       "oldestSince": "तब से सबसे पुराना {date}",
@@ -2447,7 +2447,8 @@
         "risk": "जोखिम",
         "frameworks": "फ़्रेमवर्क",
         "manage": "प्रबंधित करना"
-      }
+      },
+      "portfolioOverview": "पोर्टफोलियो अवलोकन"
     },
     "admin": {
       "backToWorkspace": "कार्यक्षेत्र पर वापस जाएँ",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "एपीआई दस्तावेज़",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "पोर्टफोलियो अवलोकन",
+          "subtitle": "पोर्टफोलियो विश्लेषण और ध्यान"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "या इसके साथ साइन इन करें"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "पोर्टफोलियो अवलोकन",
+    "title": "पोर्टफोलियो अवलोकन",
+    "description": "पोर्टफोलियो विश्लेषण, ध्यान देने योग्य आइटम और आगामी दायित्व।",
+    "downloadPdf": "PDF डाउनलोड करें",
+    "downloadPdfAria": "पोर्टफोलियो रिपोर्ट PDF के रूप में डाउनलोड करें",
+    "certificatesContracts": {
+      "title": "प्रमाणपत्र और अनुबंध",
+      "description": "अगले 60 दिनों में समाप्त या नवीनीकरण",
+      "empty": "अगले 60 दिनों में कोई प्रमाणपत्र या अनुबंध नवीनीकरण नहीं है।",
+      "contract": "अनुबंध नवीनीकरण",
+      "today": "आज",
+      "inDays": "{count, plural, one {# दिन में} other {# दिनों में}}",
+      "daysOverdue": "{count, plural, one {# दिन अतिदेय} other {# दिन अतिदेय}}"
     }
   }
 }

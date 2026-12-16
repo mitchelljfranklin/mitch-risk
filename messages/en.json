@@ -174,7 +174,7 @@
       "groups": {
         "overdue": "Overdue assessments",
         "belowThreshold": "Below score threshold",
-        "keyDates": "Key dates (60 days)"
+        "keyDates": "Reassessments due or overdue"
       },
       "overdueAssessment": "{count, plural, one {# overdue assessment} other {# overdue assessments}}",
       "oldestSince": "oldest since {date}",
@@ -2447,7 +2447,8 @@
         "risk": "Risk",
         "frameworks": "Frameworks",
         "manage": "Manage"
-      }
+      },
+      "portfolioOverview": "Portfolio overview"
     },
     "admin": {
       "backToWorkspace": "Back to workspace",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "API Docs",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "Portfolio overview",
+          "subtitle": "Portfolio analytics and attention"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "or sign in with"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "Portfolio overview",
+    "title": "Portfolio overview",
+    "description": "Portfolio-level analytics, attention items, and upcoming obligations.",
+    "downloadPdf": "Download PDF",
+    "downloadPdfAria": "Download portfolio report as PDF",
+    "certificatesContracts": {
+      "title": "Certificates & contracts",
+      "description": "Expiring or renewing in the next 60 days",
+      "empty": "No certificates or contract renewals in the next 60 days.",
+      "contract": "Contract renewal",
+      "today": "Today",
+      "inDays": "{count, plural, one {in # day} other {in # days}}",
+      "daysOverdue": "{count, plural, one {# day overdue} other {# days overdue}}"
     }
   }
 }

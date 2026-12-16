@@ -29,6 +29,7 @@ type BelowThresholdEntry = {
 };
 
 type KeyDateEntry = {
+  id: string;
   type: "Certification" | "Contract" | "Reassessment";
   vendorId: string;
   vendorName: string;
@@ -163,7 +164,7 @@ export function AttentionGroups({
           : entry.label;
       return (
         <Link
-          key={`${entry.vendorId}-${String(entry.date)}`}
+          key={`${entry.type}-${entry.id}`}
           href={`/vendors/${entry.vendorId}`}
           className="hover:bg-accent/40 flex items-center justify-between gap-3 px-3 py-2 text-sm transition-colors"
         >

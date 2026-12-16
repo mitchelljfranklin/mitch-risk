@@ -1,62 +1,46 @@
 # Dashboard
 
-The dashboard is your portfolio-level view of vendor risk — metrics, charts, attention items, and navigation shortcuts in a single screen.
+The dashboard is your operational view of vendor risk — what needs attention now, how the portfolio scored recently, and what is currently in flight. Portfolio-wide charts, attention lists, certificates, contracts, and the PDF report live on the separate [Portfolio overview](./portfolio-overview) screen.
 
 ## Top Metrics
 
-Four animated stat cards at the top of the dashboard give you an at-a-glance summary:
+Four stat cards at the top of the dashboard give you an at-a-glance summary:
 
 | Card | What It Shows |
 |---|---|
-| **Vendors** | Total vendor count. If a score exists for the vendor, it pulls from the latest completed assessment |
-| **Assessments Active** | Count of assessments in `SENT` or `IN_PROGRESS` — questionnaires currently being completed by vendors |
-| **Open Findings** | Total unresolved findings across all vendors. Filterable by severity (Critical, High, Medium, Low) |
-| **Average Score** | Portfolio-wide average of all vendor overall scores |
+| **Vendors monitored** | Total vendor count, with the number added this calendar quarter |
+| **Open findings** | Unresolved findings across all vendors, with the number closed this calendar month |
+| **Assessments in flight** | Assessments in `SENT`, `IN_PROGRESS`, `SUBMITTED`, or `UNDER_REVIEW`, with the number awaiting the vendor (`SENT`) |
+| **Average score** | Average of each vendor's latest completed assessment score, with the point change versus the previous calendar quarter (or "No prior quarter" when unavailable) |
 
-## Charts
+## Risk Posture
 
-### Portfolio Risk Distribution (Donut)
+The **Risk posture** chart covers the trailing 12 months and has two views:
 
-A donut chart breaking down your vendor portfolio by RAG classification:
+- **Score** — a monthly area chart of the average vendor score from completed assessments. Each vendor contributes its latest completed score as of that month's end. A dashed target line shows the configured green RAG threshold from Admin → Scoring.
+- **Findings** — grouped monthly bars comparing new findings (`createdAt`) with resolved findings (`resolvedAt`). Both remediated and risk-accepted findings count as resolved.
 
-- **Green** — vendors with an overall score ≥ 85% (low risk)
-- **Amber** — vendors with an overall score between 60% and 84% (medium risk, monitor)
-- **Red** — vendors with an overall score below 60% (high risk, action needed)
-- **Unscored** — vendors with no completed assessments yet
+## Recent Assessments
 
-Clicking a segment highlights that risk band.
+The **Recent assessments** table shows the five most recent non-draft assessments ordered by their latest activity. Columns show the vendor, template, status, progress, and score. **View all** opens the assessments list.
 
-### Open Findings by Severity (Bar Chart)
+## Right Rail
 
-A horizontal bar chart showing your open finding count broken down by severity: Critical, High, Medium, Low. Each bar is colour-coded using the RAG palette. Use this to quickly see where your most severe risk concentrations are.
-
-### Risk by Tier (Stacked Bar Chart)
-
-A stacked horizontal bar chart that layers the RAG distribution by vendor tier (Critical, High, Medium, Low). This shows you at a glance whether your CRITICAL-tier vendors are green (well-assessed and compliant) or red (they need urgent attention).
-
-## Needs Attention
-
-The **Needs Attention** section groups actionable items so you can focus on what matters. Summary pills at the top show real-time counts from the notification system, each linking to the relevant page:
-
-| Pill | Counts | Links to |
-|---|---|---|
-| **Unreviewed** | Assessments waiting for review (status `SUBMITTED`) | Assessments filtered by status |
-| **Clarifications** | Assessments sent back to vendors for clarification | Assessments list |
-| **Failed emails (24h)** | Email delivery failures in the last 24 hours | Email tracking in Admin |
-
-Below the pills, three expandable groups provide vendor-level detail:
-
-| Group | What It Contains | Why It Matters |
-|---|---|---|
-| **Overdue Assessments** | Assessments past their due date, grouped by vendor | These vendors haven't responded — risk is unknown |
-| **Below Threshold** | Vendors with overall scores below the amber RAG threshold (< 60%) | These vendors have significant compliance gaps |
-| **Key Dates** | Upcoming certification and contract expiries within 30 days | Proactive renewal tracking prevents lapses |
-
-Each group is expandable — click to see the individual items. The section header shows a count for each group so you know what needs attention without expanding.
+- **Open findings** — severity bars and counts for critical, high, medium, and low open findings, with an **Open** link to the risk register.
+- **Upcoming reviews** — assessment due dates and recurring reassessment dates in the next 30 days, with relative day labels.
+- **Coverage** — how many vendors were assessed in the last 12 months, how many were never assessed, and how many have a framework-mapped latest scored assessment.
 
 ## Assessment Activity
 
-An interactive area chart showing assessment completion activity over time, with a configurable time range selector (7 days, 30 days, 90 days, 1 year). Hover over data points for details on specific assessments.
+A full-width interactive area chart at the bottom of the dashboard shows assessment activity over time, with a configurable time range selector (7 days, 30 days, 90 days). Hover over data points to see the date and assessment count.
+
+## Access and visibility
+
+The dashboard is available to any role with **Vendors: view**. Assessment- and finding-related cards, charts, and the activity timeline are hidden unless the role also has **Assessments: view**. The **New vendor** action requires **Vendors: create**, and the **Assessments** shortcut requires **Assessments: view**.
+
+## Portfolio overview and PDF report
+
+Use **Portfolio overview** in the sidebar (`/reports/portfolio`) for portfolio-level charts, the full Needs attention view, highest-risk vendors, top deficient controls, and certificates and contracts. Use **Download PDF** there to generate a PDF portfolio report containing overview stats, score distribution, vendors by tier, assessment status counts, the full vendor table sorted lowest score first, and top deficient controls for board presentations or periodic review meetings.
 
 ## Keyboard Shortcuts
 
@@ -78,7 +62,3 @@ If your session is inactive for longer than the configured session timeout (defa
 The timeout is configurable under Admin → Sign-in. Setting it to `0` disables the timer entirely.
 
 The countdown resets on any mouse movement, keyboard input, scroll, or tap — you only need to interact with the page, not click anything specific.
-
-## Portfolio overview and PDF report
-
-The dashboard report button has been removed as part of the dashboard refresh. Portfolio-level charts, attention lists, certifications, contracts, and the PDF portfolio report are moving to the forthcoming **Portfolio overview** screen.

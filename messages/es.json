@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "Evaluaciones vencidas",
         "belowThreshold": "Por debajo del umbral",
-        "keyDates": "Fechas clave (60 días)"
+        "keyDates": "Reevaluaciones vencidas o próximas"
       },
       "overdueAssessment": "{count, plural, one {# evaluación vencida} other {# evaluaciones vencidas}}",
       "oldestSince": "la más antigua desde {date}",
@@ -2447,7 +2447,8 @@
         "risk": "Riesgo",
         "frameworks": "Marcos",
         "manage": "Gestión"
-      }
+      },
+      "portfolioOverview": "Resumen de cartera"
     },
     "admin": {
       "backToWorkspace": "Volver al panel",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "Documentación de la API",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "Resumen de cartera",
+          "subtitle": "Análisis de cartera y atención"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "o inicia sesión con"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "Resumen de cartera",
+    "title": "Resumen de cartera",
+    "description": "Análisis de cartera, elementos de atención y obligaciones próximas.",
+    "downloadPdf": "Descargar PDF",
+    "downloadPdfAria": "Descargar el informe de cartera en PDF",
+    "certificatesContracts": {
+      "title": "Certificados y contratos",
+      "description": "Vencimientos o renovaciones en los próximos 60 días",
+      "empty": "No hay certificados ni renovaciones de contrato en los próximos 60 días.",
+      "contract": "Renovación de contrato",
+      "today": "Hoy",
+      "inDays": "{count, plural, one {en # día} other {en # días}}",
+      "daysOverdue": "{count, plural, one {# día de retraso} other {# días de retraso}}"
     }
   }
 }

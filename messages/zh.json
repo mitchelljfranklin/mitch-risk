@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "逾期评估",
         "belowThreshold": "低于分数阈值",
-        "keyDates": "关键日期（60 天）"
+        "keyDates": "到期或逾期的重新评估"
       },
       "overdueAssessment": "{count,plural,one{# 逾期评估} other{# 逾期评估}}",
       "oldestSince": "最早：{date}",
@@ -2447,7 +2447,8 @@
         "risk": "风险",
         "frameworks": "框架",
         "manage": "管理"
-      }
+      },
+      "portfolioOverview": "组合概览"
     },
     "admin": {
       "backToWorkspace": "返回工作区",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "API文档",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "组合概览",
+          "subtitle": "组合分析与需关注事项"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "或登录"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "组合概览",
+    "title": "组合概览",
+    "description": "组合分析、需关注事项和即将到期的义务。",
+    "downloadPdf": "下载 PDF",
+    "downloadPdfAria": "下载组合报告 PDF",
+    "certificatesContracts": {
+      "title": "证书与合同",
+      "description": "未来 60 天内到期或续约",
+      "empty": "未来 60 天内没有到期的证书或合同续约。",
+      "contract": "合同续约",
+      "today": "今天",
+      "inDays": "{count, plural, one {# 天后} other {# 天后}}",
+      "daysOverdue": "{count, plural, one {逾期 # 天} other {逾期 # 天}}"
     }
   }
 }

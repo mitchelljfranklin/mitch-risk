@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "Achterstallige beoordelingen",
         "belowThreshold": "Onder de scoredrempel",
-        "keyDates": "Belangrijke data (60 dagen)"
+        "keyDates": "Achterstallige of aankomende herbeoordelingen"
       },
       "overdueAssessment": "{count,plural,one{# achterstallige beoordeling} other{# achterstallige beoordelingen}}",
       "oldestSince": "oudste sinds {date}",
@@ -2447,7 +2447,8 @@
         "risk": "Risico",
         "frameworks": "Kaders",
         "manage": "Beheren"
-      }
+      },
+      "portfolioOverview": "Portfolio-overzicht"
     },
     "admin": {
       "backToWorkspace": "Terug naar werkruimte",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "API-documenten",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "Portfolio-overzicht",
+          "subtitle": "Portfolioanalyses en aandachtspunten"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "of log in met"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "Portfolio-overzicht",
+    "title": "Portfolio-overzicht",
+    "description": "Portfolioanalyses, aandachtspunten en aankomende verplichtingen.",
+    "downloadPdf": "PDF downloaden",
+    "downloadPdfAria": "Portfoliorapport als PDF downloaden",
+    "certificatesContracts": {
+      "title": "Certificaten en contracten",
+      "description": "Afloop of verlenging in de komende 60 dagen",
+      "empty": "Geen certificaten of contractverlengingen in de komende 60 dagen.",
+      "contract": "Contractverlenging",
+      "today": "Vandaag",
+      "inDays": "{count, plural, one {over # dag} other {over # dagen}}",
+      "daysOverdue": "{count, plural, one {# dag te laat} other {# dagen te laat}}"
     }
   }
 }

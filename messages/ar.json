@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "التقييمات المتأخرة",
         "belowThreshold": "تحت عتبة النتيجة",
-        "keyDates": "التواريخ الرئيسية (60 يومًا)"
+        "keyDates": "إعادة التقييمات المستحقة أو المتأخرة"
       },
       "overdueAssessment": "{count,plural,one{# التقييم المتأخر} other{# التقييمات المتأخرة}}",
       "oldestSince": "الأقدم منذ ذلك الحين {date}",
@@ -2447,7 +2447,8 @@
         "risk": "مخاطرة",
         "frameworks": "الأطر",
         "manage": "يدير"
-      }
+      },
+      "portfolioOverview": "نظرة عامة على المحفظة"
     },
     "admin": {
       "backToWorkspace": "العودة إلى مساحة العمل",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "مستندات API",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "نظرة عامة على المحفظة",
+          "subtitle": "تحليلات المحفظة وعناصر الانتباه"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "أو قم بتسجيل الدخول باستخدام"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "نظرة عامة على المحفظة",
+    "title": "نظرة عامة على المحفظة",
+    "description": "تحليلات المحفظة وعناصر الانتباه والالتزامات القادمة.",
+    "downloadPdf": "تنزيل PDF",
+    "downloadPdfAria": "تنزيل تقرير المحفظة بصيغة PDF",
+    "certificatesContracts": {
+      "title": "الشهادات والعقود",
+      "description": "انتهاء الصلاحية أو التجديد خلال الأيام الـ60 القادمة",
+      "empty": "لا توجد شهادات أو تجديدات عقود خلال الأيام الـ60 القادمة.",
+      "contract": "تجديد العقد",
+      "today": "اليوم",
+      "inDays": "{count, plural, zero {خلال # يوم} one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
+      "daysOverdue": "{count, plural, zero {متأخر # يوم} one {متأخر يوم واحد} two {متأخر يومين} few {متأخر # أيام} many {متأخر # يومًا} other {متأخر # يوم}}"
     }
   }
 }

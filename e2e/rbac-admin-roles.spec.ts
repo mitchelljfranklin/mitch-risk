@@ -139,6 +139,24 @@ test("dashboard hides assessment widgets without assessments:view", async ({
     await expect(page.locator('[data-slot="chart"][role="img"]')).toHaveCount(
       0,
     );
+
+    await page.goto("/reports/portfolio");
+    await expect(
+      page.getByRole("heading", { name: "Portfolio overview" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Certificates & contracts", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Download portfolio report as PDF" }),
+    ).toBeVisible();
+    await expect(page.getByText(/Needs attention/)).toHaveCount(0);
+    await expect(
+      page.getByText("Highest-risk vendors", { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.locator('[data-slot="chart"][role="img"]')).toHaveCount(
+      0,
+    );
   } finally {
     await context.close();
     await prisma.user.deleteMany({ where: { email } });

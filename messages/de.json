@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "Überfällige Beurteilungen",
         "belowThreshold": "Unterhalb der Punkteschwelle",
-        "keyDates": "Wichtige Termine (60 Tage)"
+        "keyDates": "Fällige oder überfällige Neubewertungen"
       },
       "overdueAssessment": "{count,plural,one{# überfällige Beurteilung} other{# überfällige Gutachten}}",
       "oldestSince": "älteste seitdem {date}",
@@ -2447,7 +2447,8 @@
         "risk": "Risiko",
         "frameworks": "Rahmenwerke",
         "manage": "Verwalten"
-      }
+      },
+      "portfolioOverview": "Portfolio-Übersicht"
     },
     "admin": {
       "backToWorkspace": "Zurück zum Arbeitsbereich",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "API-Dokumente",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "Portfolio-Übersicht",
+          "subtitle": "Portfolioanalysen und Handlungsbedarf"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "oder melden Sie sich mit an"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "Portfolio-Übersicht",
+    "title": "Portfolio-Übersicht",
+    "description": "Portfolioanalysen, Handlungsbedarf und anstehende Pflichten.",
+    "downloadPdf": "PDF herunterladen",
+    "downloadPdfAria": "Portfoliobericht als PDF herunterladen",
+    "certificatesContracts": {
+      "title": "Zertifikate & Verträge",
+      "description": "Ablauf oder Verlängerung in den nächsten 60 Tagen",
+      "empty": "Keine Zertifikate oder Vertragsverlängerungen in den nächsten 60 Tagen.",
+      "contract": "Vertragsverlängerung",
+      "today": "Heute",
+      "inDays": "{count, plural, one {in # Tag} other {in # Tagen}}",
+      "daysOverdue": "{count, plural, one {# Tag überfällig} other {# Tage überfällig}}"
     }
   }
 }

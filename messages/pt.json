@@ -107,7 +107,7 @@
       "groups": {
         "overdue": "Avaliações atrasadas",
         "belowThreshold": "Abaixo do limite de pontuação",
-        "keyDates": "Datas importantes (60 dias)"
+        "keyDates": "Reavaliações vencidas ou próximas"
       },
       "overdueAssessment": "{count,plural,one{# avaliação atrasada} other{# avaliações atrasadas}}",
       "oldestSince": "mais antigo desde {date}",
@@ -2447,7 +2447,8 @@
         "risk": "Risco",
         "frameworks": "Estruturas",
         "manage": "Gerenciar"
-      }
+      },
+      "portfolioOverview": "Visão geral do portfólio"
     },
     "admin": {
       "backToWorkspace": "De volta ao espaço de trabalho",
@@ -2533,6 +2534,10 @@
         "apiDocs": {
           "label": "Documentos da API",
           "subtitle": "OpenAPI/Swagger"
+        },
+        "portfolioOverview": {
+          "label": "Visão geral do portfólio",
+          "subtitle": "Análises do portfólio e atenção"
         }
       }
     },
@@ -2837,6 +2842,22 @@
     },
     "sso": {
       "orSignInWith": "ou faça login com"
+    }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "Visão geral do portfólio",
+    "title": "Visão geral do portfólio",
+    "description": "Análises do portfólio, itens de atenção e obrigações próximas.",
+    "downloadPdf": "Baixar PDF",
+    "downloadPdfAria": "Baixar relatório do portfólio em PDF",
+    "certificatesContracts": {
+      "title": "Certificados e contratos",
+      "description": "Vencimentos ou renovações nos próximos 60 dias",
+      "empty": "Nenhum certificado ou renovação de contrato nos próximos 60 dias.",
+      "contract": "Renovação de contrato",
+      "today": "Hoje",
+      "inDays": "{count, plural, one {em # dia} other {em # dias}}",
+      "daysOverdue": "{count, plural, one {# dia de atraso} other {# dias de atraso}}"
     }
   }
 }

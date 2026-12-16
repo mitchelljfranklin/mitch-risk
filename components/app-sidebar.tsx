@@ -17,6 +17,7 @@ import {
   Library,
   Mail,
   Palette,
+  PieChart,
   ScrollText,
   Settings,
   ShieldAlert,
@@ -195,6 +196,9 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
   );
   const isDashboardActive =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const isPortfolioActive =
+    pathname === "/reports/portfolio" ||
+    pathname.startsWith("/reports/portfolio/");
   const isTrustCenterActive =
     pathname === "/trust-center" || pathname.startsWith("/trust-center/");
   const isAdminActive = pathname === "/admin" || pathname.startsWith("/admin/");
@@ -213,6 +217,14 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
                       active={isDashboardActive}
                     />
                     <span>{translations("dashboard")}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isPortfolioActive}>
+                  <Link href="/reports/portfolio">
+                    <NavIcon icon={PieChart} active={isPortfolioActive} />
+                    <span>{translations("portfolioOverview")}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

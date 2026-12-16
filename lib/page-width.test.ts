@@ -37,4 +37,10 @@ describe("page width resolution", () => {
     expect(resolvePageWidth("wide", "/dashboard")).toBe("full");
     expect(resolvePageWidth("full", "/dashboard")).toBe("full");
   });
+
+  it("always makes the portfolio overview full width", () => {
+    expect(resolvePageWidth("constrained", "/reports/portfolio")).toBe("full");
+    expect(resolvePageWidth("wide", "/reports/portfolio")).toBe("full");
+    expect(resolvePageWidth("full", "/reports/portfolio")).toBe("full");
+  });
 });
