@@ -5,6 +5,8 @@
 // Prerequisites: `npm run db:seed` must have been run at least once to ensure
 // starter templates and system roles exist.
 
+import "dotenv/config";
+
 import { randomInt as cryptoRandomInt } from "node:crypto";
 
 import { prisma } from "../lib/prisma";
