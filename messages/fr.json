@@ -173,7 +173,8 @@
       },
       "breakdownLabel": "{label} : {count}",
       "noAssessments": "Aucune évaluation pour l'instant.",
-      "ragThresholds": "Seuils : vert ≥ {green}%, ambre ≥ {amber}%"
+      "ragThresholds": "Seuils : vert ≥ {green}%, ambre ≥ {amber}%",
+      "vendorShare": "{count, plural, one {# fournisseur} other {# fournisseurs}} · {percent}%"
     },
     "overview": {
       "stats": {

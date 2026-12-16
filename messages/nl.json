@@ -173,7 +173,8 @@
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "Nog geen beoordelingen.",
-      "ragThresholds": "Drempels: groen ≥ {green}%, amber ≥ {amber}%"
+      "ragThresholds": "Drempels: groen ≥ {green}%, amber ≥ {amber}%",
+      "vendorShare": "{count, plural, one {# leverancier} other {# leveranciers}} · {percent}%"
     },
     "overview": {
       "stats": {

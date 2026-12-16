@@ -1,19 +1,13 @@
-"use client";
+import { getTranslations } from "next-intl/server";
 
-import { useTranslations } from "next-intl";
-import { Cell, Label, Pie, PieChart } from "recharts";
-
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
+import { StackedProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
+import { cn } from "@/lib/utils";
 
-const GREEN_FILL = "var(--rag-green)";
-const AMBER_FILL = "var(--rag-amber)";
-const RED_FILL = "var(--rag-red)";
-const UNSCORED_FILL = "var(--rag-unscored)";
+const GREEN_FILL = "bg-[var(--rag-green)]";
+const AMBER_FILL = "bg-[var(--rag-amber)]";
+const RED_FILL = "bg-[var(--rag-red)]";
+const UNSCORED_FILL = "bg-[var(--rag-unscored)]";
 
 type ScoreDistribution = {
   green: number;
@@ -32,35 +26,53 @@ type PortfolioHealthCardProps = {
   ragThresholds: RagThresholdPercentages;
 };
 
-export function PortfolioHealthCard({
+export async function PortfolioHealthCard({
   scoreDistribution,
   ragThresholds,
 }: PortfolioHealthCardProps) {
-  const translations = useTranslations("Dashboard.charts");
-  const dashboardTranslations = useTranslations("Dashboard");
+  const translations = await getTranslations("Dashboard.charts");
+  const dashboardTranslations = await getTranslations("Dashboard");
 
-  const donutConfig = {
-    green: { label: translations("rag.green"), color: GREEN_FILL },
-    amber: { label: translations("rag.amber"), color: AMBER_FILL },
-    red: { label: translations("rag.red"), color: RED_FILL },
-    unscored: { label: translations("rag.unscored"), color: UNSCORED_FILL },
-  };
-
-  const donutData = [
-    { name: "green", value: scoreDistribution.green, fill: GREEN_FILL },
-    { name: "amber", value: scoreDistribution.amber, fill: AMBER_FILL },
-    { name: "red", value: scoreDistribution.red, fill: RED_FILL },
+  const bands = [
     {
-      name: "unscored",
-      value: scoreDistribution.unscored,
-      fill: UNSCORED_FILL,
+      key: "green",
+      label: translations("rag.green"),
+      count: scoreDistribution.green,
+      className: GREEN_FILL,
     },
-  ].filter((datum) => datum.value > 0);
-  const totalVendors =
-    scoreDistribution.green +
-    scoreDistribution.amber +
-    scoreDistribution.red +
-    scoreDistribution.unscored;
+    {
+      key: "amber",
+      label: translations("rag.amber"),
+      count: scoreDistribution.amber,
+      className: AMBER_FILL,
+    },
+    {
+      key: "red",
+      label: translations("rag.red"),
+      count: scoreDistribution.red,
+      className: RED_FILL,
+    },
+    {
+      key: "unscored",
+      label: translations("rag.unscored"),
+      count: scoreDistribution.unscored,
+      className: UNSCORED_FILL,
+    },
+  ];
+  const totalVendors = bands.reduce((sum, band) => sum + band.count, 0);
+  const segments = bands.map((band) => ({
+    key: band.key,
+    value: band.count,
+    className: band.className,
+  }));
+  const rows = bands.map((band) => ({
+    ...band,
+    percent:
+      totalVendors > 0 ? Math.round((band.count / totalVendors) * 100) : 0,
+  }));
+  const accessibleLabel = `${translations("portfolioHealth")}: ${bands
+    .map((band) => `${band.label} ${band.count}`)
+    .join(", ")}`;
 
   return (
     <SectionCard
@@ -75,79 +87,41 @@ export function PortfolioHealthCard({
           {dashboardTranslations("emptyReadOnly")}
         </p>
       ) : (
-        <>
-          <ChartContainer
-            config={donutConfig}
-            role="img"
-            aria-label={`${translations("portfolioHealth")}: ${donutData
-              .map(
-                (datum) =>
-                  `${donutConfig[datum.name as keyof typeof donutConfig]?.label ?? datum.name} ${datum.value}`,
-              )
-              .join(", ")}`}
-            className="mx-auto aspect-square max-h-[250px]"
-          >
-            <PieChart>
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent hideLabel />}
-              />
-              <Pie
-                data={donutData}
-                dataKey="value"
-                nameKey="name"
-                innerRadius={60}
-                strokeWidth={5}
-              >
-                <Label
-                  content={({ viewBox }) => {
-                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                      return (
-                        <text
-                          x={viewBox.cx}
-                          y={viewBox.cy}
-                          textAnchor="middle"
-                          dominantBaseline="middle"
-                        >
-                          <tspan
-                            x={viewBox.cx}
-                            y={viewBox.cy}
-                            className="fill-foreground text-3xl font-bold"
-                          >
-                            {totalVendors}
-                          </tspan>
-                          <tspan
-                            x={viewBox.cx}
-                            y={(viewBox.cy || 0) + 24}
-                            className="fill-muted-foreground"
-                          >
-                            {translations("vendors")}
-                          </tspan>
-                        </text>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                {donutData.map((entry) => (
-                  <Cell key={entry.name} fill={entry.fill} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ChartContainer>
-          <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs">
-            {donutData.map((datum) => (
-              <span key={datum.name} className="flex items-center gap-1">
-                <span
-                  className="size-2.5 rounded-full"
-                  style={{ backgroundColor: datum.fill }}
-                />
-                {donutConfig[datum.name as keyof typeof donutConfig]?.label}:
-                {datum.value}
-              </span>
-            ))}
+        <div className="flex flex-col gap-4">
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-subtext text-2xl leading-none font-bold tabular-nums">
+              {totalVendors}
+            </span>
+            <span className="text-muted-foreground text-sm">
+              {translations("vendors")}
+            </span>
           </div>
-        </>
+          <StackedProgressBar segments={segments} label={accessibleLabel} />
+          <ul className="flex flex-col gap-2">
+            {rows.map((row) => (
+              <li
+                key={row.key}
+                className="flex items-center justify-between gap-3 text-sm"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={cn(
+                      "size-2.5 shrink-0 rounded-full",
+                      row.className,
+                    )}
+                  />
+                  <span className="font-medium">{row.label}</span>
+                </span>
+                <span className="text-muted-foreground font-subtext shrink-0 text-xs tabular-nums">
+                  {translations("vendorShare", {
+                    count: row.count,
+                    percent: row.percent,
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </SectionCard>
   );

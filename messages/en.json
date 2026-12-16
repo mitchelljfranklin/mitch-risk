@@ -240,7 +240,8 @@
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "No assessments yet.",
-      "ragThresholds": "Thresholds: Green ≥ {green}%, Amber ≥ {amber}%"
+      "ragThresholds": "Thresholds: Green ≥ {green}%, Amber ≥ {amber}%",
+      "vendorShare": "{count, plural, one {# vendor} other {# vendors}} · {percent}%"
     }
   },
   "Vendors": {

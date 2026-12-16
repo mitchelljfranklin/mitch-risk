@@ -173,7 +173,8 @@
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "अभी कोई मूल्यांकन नहीं है।",
-      "ragThresholds": "सीमाएँ: हरा ≥ {green}%, अंबर ≥ {amber}%"
+      "ragThresholds": "सीमाएँ: हरा ≥ {green}%, अंबर ≥ {amber}%",
+      "vendorShare": "{count, plural, one {# विक्रेता} other {# विक्रेता}} · {percent}%"
     },
     "overview": {
       "stats": {

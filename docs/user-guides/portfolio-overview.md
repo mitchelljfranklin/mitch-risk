@@ -20,7 +20,7 @@ The first row pairs **Needs attention** with **Certificates & contracts** on wid
 
 Breakdown cards use the same label/count progress-bar styling as the dashboard **Open findings** card. Each clickable row drills into the relevant filtered list:
 
-- **Portfolio health** — RAG distribution of vendor scores (green, amber, red, unscored). The threshold subtitle reflects the configured values from Admin → Scoring.
+- **Portfolio health** — stacked RAG distribution bar with labelled rows showing vendor count and percentage for green, amber, red, and unscored. The threshold subtitle reflects the configured values from Admin → Scoring.
 - **Risk by tier** — stacked RAG bar for each vendor tier with its total count; filterable tiers link to the vendors list by tier.
 - **Coverage** — assessed in the last 12 months, not assessed in the last 12 months, never assessed, and mapped to a framework, with counts out of total vendors.
 - **Open findings by severity** — open findings grouped into critical, high, medium, and low; each row links to the filtered risk register.

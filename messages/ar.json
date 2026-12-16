@@ -173,7 +173,8 @@
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "لا توجد تقييمات بعد.",
-      "ragThresholds": "الحدود: أخضر ≥ {green}%، العنبر ≥ {amber}%"
+      "ragThresholds": "الحدود: أخضر ≥ {green}%، العنبر ≥ {amber}%",
+      "vendorShare": "{count, plural, one {مورد واحد} other {# مورد}} · {percent}%"
     },
     "overview": {
       "stats": {

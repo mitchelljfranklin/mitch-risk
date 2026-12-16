@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import dynamicImport from "next/dynamic";
 import {
   AlertTriangle,
   Building2,
@@ -17,6 +16,7 @@ import {
   RiskByTierCard,
 } from "@/components/portfolio-breakdown-cards";
 import { PortfolioCoverageCard } from "@/components/portfolio-coverage-card";
+import { PortfolioHealthCard } from "@/components/portfolio-health-card";
 import {
   HighestRiskVendorsCard,
   TopDeficientControlsCard,
@@ -25,7 +25,6 @@ import { PortfolioObligationsCard } from "@/components/portfolio-obligations-car
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getDashboardData } from "@/lib/db/compliance";
@@ -37,16 +36,6 @@ import { listUpcomingKeyDates } from "@/lib/db/dashboard";
 import { getFindingSummary } from "@/lib/db/findings";
 import { getNotificationCounts } from "@/lib/db/notifications";
 import { getScoringSettings } from "@/lib/settings";
-
-const PortfolioHealthCard = dynamicImport(
-  () =>
-    import("@/components/portfolio-health-card").then((module) => ({
-      default: module.PortfolioHealthCard,
-    })),
-  {
-    loading: () => <Skeleton className="h-[320px] w-full rounded-lg" />,
-  },
-);
 
 export const dynamic = "force-dynamic";
 
@@ -175,7 +164,7 @@ export default async function PortfolioOverviewPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
             <PortfolioHealthCard
               scoreDistribution={dashboardData.scoreDistribution}
               ragThresholds={{
@@ -188,7 +177,9 @@ export default async function PortfolioOverviewPage() {
               }}
             />
             <RiskByTierCard riskByTier={dashboardData.riskByTier} />
-            <PortfolioCoverageCard coverage={coverage} />
+            <div className="min-w-0 lg:col-span-2 2xl:col-span-1">
+              <PortfolioCoverageCard coverage={coverage} />
+            </div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">

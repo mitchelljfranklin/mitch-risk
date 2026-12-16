@@ -173,7 +173,8 @@
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "아직 평가가 없습니다.",
-      "ragThresholds": "임계값: 녹색 ≥ {green}%, 호박색 ≥ {amber}%"
+      "ragThresholds": "임계값: 녹색 ≥ {green}%, 호박색 ≥ {amber}%",
+      "vendorShare": "{count, plural, one {공급업체 #개} other {공급업체 #개}} · {percent}%"
     },
     "overview": {
       "stats": {

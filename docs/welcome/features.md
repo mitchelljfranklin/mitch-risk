@@ -88,7 +88,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Risk posture chart** with a Score / Findings toggle and configurable green-threshold target line
 - **Recent assessments** table and an **Assessment activity** timeline with a time-range selector (7d/30d/90d)
 - **Open findings by severity**, **upcoming reviews**, and **coverage** in the dashboard rail
-- **Portfolio overview** screen with summary stats, Needs attention, portfolio health, risk by tier, coverage gaps, drilldown bar breakdowns, top deficient controls, and highest-risk vendors
+- **Portfolio overview** screen with summary stats, Needs attention, stacked portfolio health distribution, risk by tier, coverage gaps, drilldown bar breakdowns, top deficient controls, and highest-risk vendors
 - **Certificates & contracts** expiry and renewal tracking on Portfolio overview
 - **PDF portfolio report** and **CSV exports**
 - **Sortable, filterable data tables** across vendors, assessments, findings, and audit log

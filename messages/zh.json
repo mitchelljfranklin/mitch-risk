@@ -173,7 +173,8 @@
       },
       "breakdownLabel": "{label}：{count}",
       "noAssessments": "尚无评估。",
-      "ragThresholds": "阈值：绿色 ≥ {green}%，琥珀色 ≥ {amber}%"
+      "ragThresholds": "阈值：绿色 ≥ {green}%，琥珀色 ≥ {amber}%",
+      "vendorShare": "{count, plural, one {# 家供应商} other {# 家供应商}} · {percent}%"
     },
     "overview": {
       "stats": {

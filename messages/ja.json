@@ -173,7 +173,8 @@
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "まだ評価はありません。",
-      "ragThresholds": "しきい値: 緑 ≥ {green}%、アンバー ≥ {amber}%"
+      "ragThresholds": "しきい値: 緑 ≥ {green}%、アンバー ≥ {amber}%",
+      "vendorShare": "{count, plural, one {#ベンダー} other {#ベンダー}} · {percent}%"
     },
     "overview": {
       "stats": {

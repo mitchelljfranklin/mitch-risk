@@ -173,7 +173,8 @@
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "Noch keine Bewertungen.",
-      "ragThresholds": "Schwellenwerte: Grün ≥ {green} %, Bernstein ≥ {amber} %"
+      "ragThresholds": "Schwellenwerte: Grün ≥ {green} %, Bernstein ≥ {amber} %",
+      "vendorShare": "{count, plural, one {# Anbieter} other {# Anbieter}} · {percent}%"
     },
     "overview": {
       "stats": {

@@ -80,6 +80,10 @@ test.describe("Portfolio overview", () => {
         page.getByText(/Thresholds: Green ≥ \d+%, Amber ≥ \d+%/),
       ).toBeVisible();
       await expect(
+        page.getByRole("img", { name: /Portfolio health: Green/ }),
+      ).toBeVisible();
+      await expect(page.getByText(/vendors · \d+%/).first()).toBeVisible();
+      await expect(
         page.getByRole("link", { name: /Critical: \d+ open/ }),
       ).toHaveAttribute("href", "/risk-register?status=OPEN&severity=CRITICAL");
       await expect(
@@ -144,5 +148,43 @@ test.describe("Portfolio overview", () => {
     await expect(
       page.getByRole("option", { name: /Portfolio overview/ }),
     ).toBeVisible();
+  });
+
+  test("analytics cards avoid squashing at medium widths", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await signInAsAdmin(page);
+    await page.goto("/reports/portfolio");
+
+    const healthCard = page
+      .getByRole("heading", { name: "Portfolio health" })
+      .locator("xpath=ancestor::section");
+    const riskCard = page
+      .getByRole("heading", { name: "Risk by tier" })
+      .locator("xpath=ancestor::section");
+    const coverageCard = page
+      .getByRole("heading", { name: "Coverage" })
+      .locator("xpath=ancestor::section");
+    await expect(healthCard).toBeVisible();
+    await expect(riskCard).toBeVisible();
+    await expect(coverageCard).toBeVisible();
+
+    const [healthBox, riskBox, coverageBox] = await Promise.all([
+      healthCard.boundingBox(),
+      riskCard.boundingBox(),
+      coverageCard.boundingBox(),
+    ]);
+    if (!healthBox || !riskBox || !coverageBox) {
+      throw new Error("analytics card boxes missing");
+    }
+    expect(Math.abs(healthBox.y - riskBox.y)).toBeLessThan(5);
+    expect(coverageBox.y).toBeGreaterThanOrEqual(
+      healthBox.y + healthBox.height,
+    );
+    expect(coverageBox.width).toBeGreaterThan(healthBox.width * 1.5);
+
+    const pageOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(pageOverflow).toBeLessThanOrEqual(1);
   });
 });
