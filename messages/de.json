@@ -2874,7 +2874,8 @@
       "contract": "Vertragsverlängerung",
       "today": "Heute",
       "inDays": "{count, plural, one {in # Tag} other {in # Tagen}}",
-      "daysOverdue": "{count, plural, one {# Tag überfällig} other {# Tage überfällig}}"
+      "daysOverdue": "{count, plural, one {# Tag überfällig} other {# Tage überfällig}}",
+      "viewAll": "Alle anzeigen ({count})"
     },
     "summary": {
       "vendors": "Anbieter",

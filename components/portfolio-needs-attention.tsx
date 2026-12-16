@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef, useState } from "react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import {
@@ -26,6 +25,7 @@ import {
 } from "@/components/ui/sheet";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
+import { useActionSheet } from "@/hooks/use-action-sheet";
 import { cn } from "@/lib/utils";
 
 type OverdueEntry = {
@@ -104,9 +104,13 @@ export function PortfolioNeedsAttention({
 }: PortfolioNeedsAttentionProps) {
   const translations = useTranslations("Dashboard");
   const dateFormatter = useFormatter();
-  const [activeSheet, setActiveSheet] = useState<SheetGroup | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const {
+    selected: activeSheet,
+    open: sheetOpen,
+    setOpen: setSheetOpen,
+    openWith: openSheet,
+    handleCloseAutoFocus,
+  } = useActionSheet<SheetGroup>();
   const amberPercent = Math.round(amberThreshold * 100);
   const reassessments = keyDates ?? [];
   const totalOverdueAssessments = overdueGroups.reduce(
@@ -384,9 +388,7 @@ export function PortfolioNeedsAttention({
                 aria-haspopup="dialog"
                 onClick={(event) => {
                   if (row.sheet) {
-                    triggerRef.current = event.currentTarget;
-                    setActiveSheet(row.sheet);
-                    setSheetOpen(true);
+                    openSheet(row.sheet, event.currentTarget);
                   }
                 }}
                 className={ROW_CLASSES}
@@ -402,10 +404,7 @@ export function PortfolioNeedsAttention({
         {activeSheet ? (
           <SheetContent
             className="w-full overflow-y-auto sm:max-w-md"
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              triggerRef.current?.focus();
-            }}
+            onCloseAutoFocus={handleCloseAutoFocus}
           >
             <SheetHeader>
               <SheetTitle>

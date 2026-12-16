@@ -2874,7 +2874,8 @@
       "contract": "تجديد العقد",
       "today": "اليوم",
       "inDays": "{count, plural, zero {خلال # يوم} one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
-      "daysOverdue": "{count, plural, zero {متأخر # يوم} one {متأخر يوم واحد} two {متأخر يومين} few {متأخر # أيام} many {متأخر # يومًا} other {متأخر # يوم}}"
+      "daysOverdue": "{count, plural, zero {متأخر # يوم} one {متأخر يوم واحد} two {متأخر يومين} few {متأخر # أيام} many {متأخر # يومًا} other {متأخر # يوم}}",
+      "viewAll": "عرض الكل ({count})"
     },
     "summary": {
       "vendors": "الموردون",

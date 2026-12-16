@@ -2874,7 +2874,8 @@
       "contract": "Contractverlenging",
       "today": "Vandaag",
       "inDays": "{count, plural, one {over # dag} other {over # dagen}}",
-      "daysOverdue": "{count, plural, one {# dag te laat} other {# dagen te laat}}"
+      "daysOverdue": "{count, plural, one {# dag te laat} other {# dagen te laat}}",
+      "viewAll": "Alles bekijken ({count})"
     },
     "summary": {
       "vendors": "Leveranciers",

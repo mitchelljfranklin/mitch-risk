@@ -2874,7 +2874,8 @@
       "contract": "Renouvellement de contrat",
       "today": "Aujourd'hui",
       "inDays": "{count, plural, one {dans # jour} other {dans # jours}}",
-      "daysOverdue": "{count, plural, one {# jour de retard} other {# jours de retard}}"
+      "daysOverdue": "{count, plural, one {# jour de retard} other {# jours de retard}}",
+      "viewAll": "Tout afficher ({count})"
     },
     "summary": {
       "vendors": "Fournisseurs",

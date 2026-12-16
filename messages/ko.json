@@ -2874,7 +2874,8 @@
       "contract": "계약 갱신",
       "today": "오늘",
       "inDays": "{count, plural, one {#일 후} other {#일 후}}",
-      "daysOverdue": "{count, plural, one {#일 초과} other {#일 초과}}"
+      "daysOverdue": "{count, plural, one {#일 초과} other {#일 초과}}",
+      "viewAll": "모두 보기 ({count})"
     },
     "summary": {
       "vendors": "공급업체",

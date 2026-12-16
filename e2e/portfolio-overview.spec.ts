@@ -271,6 +271,86 @@ test.describe("Portfolio overview", () => {
     }
   });
 
+  test("certificates and contracts previews three rows and opens the full sheet", async ({
+    page,
+  }) => {
+    const now = new Date();
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `E2E Obligations Vendor ${Date.now()}`,
+        contactEmail: "e2e-obligations-vendor@example.test",
+      },
+      select: { id: true },
+    });
+    const certificateNames = [
+      "E2E Certificate 1",
+      "E2E Certificate 2",
+      "E2E Certificate 3",
+      "E2E Certificate 4",
+    ];
+    for (const [index, name] of certificateNames.entries()) {
+      await prisma.vendorCertification.create({
+        data: {
+          vendorId: vendor.id,
+          name,
+          expiresDate: new Date(
+            now.getTime() + (index + 1) * 24 * 60 * 60 * 1000,
+          ),
+        },
+      });
+    }
+
+    try {
+      await signInAsAdmin(page);
+      await page.goto("/reports/portfolio");
+
+      const obligationsCard = page
+        .getByRole("heading", {
+          name: "Certificates & contracts",
+          exact: true,
+        })
+        .locator("xpath=ancestor::section");
+      await expect(obligationsCard).toBeVisible();
+      await expect(obligationsCard.locator('a[href^="/vendors/"]')).toHaveCount(
+        3,
+      );
+      await expect(obligationsCard.getByText("E2E Certificate 4")).toHaveCount(
+        0,
+      );
+
+      const viewAllButton = obligationsCard.getByRole("button", {
+        name: /View all \(\d+\)/,
+      });
+      await expect(viewAllButton).toBeVisible();
+      const initialBox = await obligationsCard.boundingBox();
+      if (!initialBox) throw new Error("obligations card box missing");
+
+      await viewAllButton.click();
+      const obligationsDialog = page.getByRole("dialog");
+      await expect(obligationsDialog).toBeVisible();
+      await expect(
+        obligationsDialog.getByRole("heading", {
+          name: /Certificates & contracts \(\d+\)/,
+        }),
+      ).toBeVisible();
+      for (const name of certificateNames) {
+        await expect(obligationsDialog.getByText(name)).toBeVisible();
+      }
+
+      await page.keyboard.press("Escape");
+      await expect(obligationsDialog).toHaveCount(0);
+      await expect(viewAllButton).toBeFocused();
+      const afterBox = await obligationsCard.boundingBox();
+      if (!afterBox)
+        throw new Error("obligations card box missing after sheet");
+      for (const key of ["x", "y", "width", "height"] as const) {
+        expect(afterBox[key]).toBeCloseTo(initialBox[key], 0);
+      }
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
+  });
+
   test("analytics cards avoid squashing at medium widths", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 900 });
     await signInAsAdmin(page);

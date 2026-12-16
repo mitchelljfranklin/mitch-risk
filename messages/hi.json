@@ -2874,7 +2874,8 @@
       "contract": "अनुबंध नवीनीकरण",
       "today": "आज",
       "inDays": "{count, plural, one {# दिन में} other {# दिनों में}}",
-      "daysOverdue": "{count, plural, one {# दिन अतिदेय} other {# दिन अतिदेय}}"
+      "daysOverdue": "{count, plural, one {# दिन अतिदेय} other {# दिन अतिदेय}}",
+      "viewAll": "सभी देखें ({count})"
     },
     "summary": {
       "vendors": "विक्रेता",

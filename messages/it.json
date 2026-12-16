@@ -2874,7 +2874,8 @@
       "contract": "Rinnovo contrattuale",
       "today": "Oggi",
       "inDays": "{count, plural, one {tra # giorno} other {tra # giorni}}",
-      "daysOverdue": "{count, plural, one {# giorno di ritardo} other {# giorni di ritardo}}"
+      "daysOverdue": "{count, plural, one {# giorno di ritardo} other {# giorni di ritardo}}",
+      "viewAll": "Vedi tutti ({count})"
     },
     "summary": {
       "vendors": "Fornitori",

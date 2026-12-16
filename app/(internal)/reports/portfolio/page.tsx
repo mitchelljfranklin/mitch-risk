@@ -65,7 +65,7 @@ export default async function PortfolioOverviewPage() {
     scoringSettings,
     coverage,
   ] = await Promise.all([
-    listUpcomingKeyDates(60, 20, ["Certification", "Contract"]),
+    listUpcomingKeyDates(60, null, ["Certification", "Contract"]),
     canViewAssessments ? getDashboardData() : Promise.resolve(null),
     canViewAssessments ? getFindingSummary() : Promise.resolve(null),
     canViewAssessments

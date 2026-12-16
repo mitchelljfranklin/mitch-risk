@@ -16,7 +16,7 @@ The first row pairs **Needs attention** with **Certificates & contracts** on wid
 - Rows with an existing filtered destination navigate directly (for example unreviewed submissions to the filtered assessments list).
 - Rows driven by vendor or assessment lists open a slide-over Sheet instead of expanding the card inline, keeping the page layout stable. Each Sheet has a footer link to the relevant filtered list or ordering.
 - The card header summarises the number of items across the active areas.
-- **Certificates & contracts** lists expired or upcoming vendor certifications and contract renewal dates within the next 60 days. Overdue items are flagged with a destructive badge and day count; upcoming items show their renewal date and relative days.
+- **Certificates & contracts** shows the first three expired or upcoming vendor certifications and contract renewal dates within the next 60 days. When there are more than three, **View all** opens the full list in a slide-over Sheet. Overdue items are flagged with a destructive badge and day count; upcoming items show their renewal date and relative days.
 
 ## Portfolio analytics
 

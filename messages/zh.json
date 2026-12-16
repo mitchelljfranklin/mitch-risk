@@ -2874,7 +2874,8 @@
       "contract": "合同续约",
       "today": "今天",
       "inDays": "{count, plural, one {# 天后} other {# 天后}}",
-      "daysOverdue": "{count, plural, one {逾期 # 天} other {逾期 # 天}}"
+      "daysOverdue": "{count, plural, one {逾期 # 天} other {逾期 # 天}}",
+      "viewAll": "查看全部（{count}）"
     },
     "summary": {
       "vendors": "供应商",

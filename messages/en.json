@@ -2874,7 +2874,8 @@
       "contract": "Contract renewal",
       "today": "Today",
       "inDays": "{count, plural, one {in # day} other {in # days}}",
-      "daysOverdue": "{count, plural, one {# day overdue} other {# days overdue}}"
+      "daysOverdue": "{count, plural, one {# day overdue} other {# days overdue}}",
+      "viewAll": "View all ({count})"
     },
     "summary": {
       "vendors": "Vendors",
