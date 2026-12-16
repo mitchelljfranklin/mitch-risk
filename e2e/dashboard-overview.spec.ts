@@ -55,6 +55,7 @@ test.describe("Dashboard overview", () => {
       await expect(page.locator(".recharts-reference-line line")).toHaveCount(
         1,
       );
+      await expect(page.locator(".recharts-area-dot").first()).toBeVisible();
 
       await findingsButton.click();
       await expect(findingsButton).toHaveAttribute("aria-pressed", "true");

@@ -240,7 +240,12 @@ export function RiskPostureCard({
                 fill="url(#riskPostureScoreFill)"
                 stroke="var(--color-averageScore)"
                 strokeWidth={2}
-                dot={false}
+                dot={{
+                  r: 3,
+                  fill: "var(--color-averageScore)",
+                  strokeWidth: 0,
+                }}
+                activeDot={{ r: 5 }}
               />
             </AreaChart>
           </ChartContainer>
