@@ -37,6 +37,7 @@ type FrameworkReportData = {
   domains: {
     domain: string;
     current: number;
+    currentRatio: number;
     previous: number | null;
   }[];
   controls: {
@@ -121,8 +122,7 @@ function scoreColor(score: number | null, thresholds: RagThresholds): string {
   return "#dc2626";
 }
 
-function domainColor(value: number, thresholds: RagThresholds): string {
-  const ratio = value / 100;
+function domainColor(ratio: number, thresholds: RagThresholds): string {
   if (ratio >= thresholds.green) return "#16a34a";
   if (ratio >= thresholds.amber) return "#d97706";
   return "#dc2626";
@@ -297,7 +297,10 @@ function FrameworkReportDocument({
                     style={[
                       styles.valueCol,
                       {
-                        color: domainColor(domain.current, data.ragThresholds),
+                        color: domainColor(
+                          domain.currentRatio,
+                          data.ragThresholds,
+                        ),
                       },
                     ]}
                   >

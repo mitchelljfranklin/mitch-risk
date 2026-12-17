@@ -396,7 +396,7 @@ export default async function VendorDetailPage({
       frameworkVersion: framework.frameworkVersion,
       domains: framework.domains.map((domain) => ({
         domain: domain.domain,
-        complianceRatio: domain.current / 100,
+        complianceRatio: domain.currentRatio,
       })),
     }));
   const domainComplianceRows = domainComplianceFrameworks.flatMap((framework) =>

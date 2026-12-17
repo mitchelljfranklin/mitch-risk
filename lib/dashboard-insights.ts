@@ -88,6 +88,28 @@ export type DomainCompliance = {
   controlCount: number;
 };
 
+export type LargestGapDomainInput = {
+  domain: string;
+  currentRatio: number;
+};
+
+export function selectLargestGapDomain<T extends LargestGapDomainInput>(
+  domains: readonly T[],
+): T | null {
+  let largestGapDomain: T | null = null;
+  for (const domain of domains) {
+    if (
+      !largestGapDomain ||
+      domain.currentRatio < largestGapDomain.currentRatio ||
+      (domain.currentRatio === largestGapDomain.currentRatio &&
+        domain.domain.localeCompare(largestGapDomain.domain) < 0)
+    ) {
+      largestGapDomain = domain;
+    }
+  }
+  return largestGapDomain;
+}
+
 export function computeDomainCompliance(
   questions: DomainQuestionInput[],
   controlDomainMap: Map<string, string>,

@@ -1342,7 +1342,7 @@
       "sharedResponsibilityDescription": "Marcados na biblioteca do framework",
       "largestGapDomain": "Domínio com maior lacuna",
       "largestGapEmpty": "Ainda não há domínios avaliados",
-      "unmappedNote": "Controles não mapeados para nenhuma pergunta são sinalizados separadamente para que lacunas de cobertura sejam corrigidas em Modelos ou Frameworks → Lacunas."
+      "unmappedNote": "Controles não mapeados para nenhuma pergunta são sinalizados em Frameworks → Lacunas. Aqui, controles sem pergunta mapeada ou sem resposta aparecem como {status}."
     }
   },
   "RiskRegister": {

@@ -1342,7 +1342,7 @@
       "sharedResponsibilityDescription": "Contrassegnati nella libreria del framework",
       "largestGapDomain": "Dominio con il gap più ampio",
       "largestGapEmpty": "Nessun dominio valutato ancora",
-      "unmappedNote": "I controlli non mappati a nessuna domanda sono segnalati separatamente così i gap di copertura possono essere risolti in Modelli o Framework → Gap."
+      "unmappedNote": "I controlli non mappati a nessuna domanda sono segnalati in Framework → Gap. Qui, i controlli senza domanda mappata o senza risposta vengono mostrati come {status}."
     }
   },
   "RiskRegister": {

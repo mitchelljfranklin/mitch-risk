@@ -1342,7 +1342,7 @@
       "sharedResponsibilityDescription": "In der Framework-Bibliothek markiert",
       "largestGapDomain": "Domäne mit größter Lücke",
       "largestGapEmpty": "Noch keine bewerteten Domänen",
-      "unmappedNote": "Kontrollen ohne Zuordnung zu einer Frage werden separat gekennzeichnet, damit Abdeckungslücken in Vorlagen oder Frameworks → Lücken behoben werden können."
+      "unmappedNote": "Kontrollen ohne Zuordnung zu einer Frage werden unter Frameworks → Lücken gekennzeichnet. Hier werden Kontrollen ohne zugeordnete Frage oder ohne Antwort als {status} angezeigt."
     }
   },
   "RiskRegister": {

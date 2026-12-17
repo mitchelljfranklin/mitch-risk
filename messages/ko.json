@@ -1342,7 +1342,7 @@
       "sharedResponsibilityDescription": "프레임워크 라이브러리에서 표시됨",
       "largestGapDomain": "가장 큰 격차 도메인",
       "largestGapEmpty": "아직 평가된 도메인이 없습니다",
-      "unmappedNote": "질문에 매핑되지 않은 통제 항목은 별도로 표시되어 템플릿 또는 프레임워크 → 격차에서 적용 범위 격차를 해결할 수 있습니다."
+      "unmappedNote": "질문에 매핑되지 않은 통제 항목은 프레임워크 → 격차에 표시됩니다. 여기에서는 매핑된 질문이 없거나 답변이 없는 통제 항목을 모두 {status} 상태로 표시합니다."
     }
   },
   "RiskRegister": {

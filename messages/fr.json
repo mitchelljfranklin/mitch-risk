@@ -1342,7 +1342,7 @@
       "sharedResponsibilityDescription": "Marqués dans la bibliothèque du référentiel",
       "largestGapDomain": "Domaine au plus grand écart",
       "largestGapEmpty": "Aucun domaine évalué pour l’instant",
-      "unmappedNote": "Les contrôles non associés à une question sont signalés séparément afin que les lacunes de couverture soient corrigées dans Modèles ou Référentiels → Lacunes."
+      "unmappedNote": "Les contrôles non associés à une question sont signalés dans Référentiels → Lacunes. Ici, les contrôles sans question associée ou sans réponse apparaissent comme {status}."
     }
   },
   "RiskRegister": {

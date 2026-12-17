@@ -1342,7 +1342,7 @@
       "sharedResponsibilityDescription": "已在框架库中标记",
       "largestGapDomain": "最大差距领域",
       "largestGapEmpty": "尚无已评估的领域",
-      "unmappedNote": "未映射到任何问题的控制项会单独标记，以便在模板或框架 → 差距中修复覆盖差距。"
+      "unmappedNote": "未映射到任何问题的控制项会在框架 → 差距中标记。在此处，没有映射问题或没有答案的控制项均显示为 {status}。"
     }
   },
   "RiskRegister": {

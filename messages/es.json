@@ -1342,7 +1342,7 @@
       "sharedResponsibilityDescription": "Marcados en la biblioteca del marco",
       "largestGapDomain": "Dominio con mayor brecha",
       "largestGapEmpty": "Aún no hay dominios evaluados",
-      "unmappedNote": "Los controles no asignados a ninguna pregunta se marcan por separado para que las brechas de cobertura se puedan corregir en Plantillas o Marcos → Brechas."
+      "unmappedNote": "Los controles no asignados a ninguna pregunta se marcan en Marcos → Brechas. Aquí, los controles sin pregunta asignada o sin respuesta se muestran como {status}."
     }
   },
   "RiskRegister": {

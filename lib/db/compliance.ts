@@ -340,7 +340,7 @@ export async function getVendorFrameworkSummaries(
       let weightTotal = 0;
       for (const domain of radar.domains) {
         const weight = Math.max(1, controlsPerDomain.get(domain.domain) ?? 0);
-        weightedTotal += (domain.current / 100) * weight;
+        weightedTotal += domain.currentRatio * weight;
         weightTotal += weight;
       }
 
@@ -362,6 +362,7 @@ export async function getVendorFrameworkSummaries(
 export type DomainRadarPoint = {
   domain: string;
   current: number;
+  currentRatio: number;
   previous: number | null;
 };
 
@@ -433,13 +434,16 @@ export async function getVendorDomainRadar(
     previous.map((entry) => [entry.domain, entry.ratio]),
   );
 
-  const domains = current.map((entry) => ({
-    domain: entry.domain,
-    current: Math.round(entry.ratio * 100),
-    previous: previousMap.has(entry.domain)
-      ? Math.round(previousMap.get(entry.domain)! * 100)
-      : null,
-  }));
+  const domains = current.map((entry) => {
+    const previousRatio = previousMap.get(entry.domain);
+    return {
+      domain: entry.domain,
+      current: Math.round(entry.ratio * 100),
+      currentRatio: entry.ratio,
+      previous:
+        previousRatio === undefined ? null : Math.round(previousRatio * 100),
+    };
+  });
 
   return {
     domains,

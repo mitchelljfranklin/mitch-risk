@@ -76,7 +76,7 @@ export async function DomainComparisonCard({
                 <ProgressBar
                   value={point.current}
                   label={`${point.domain} ${point.current}%`}
-                  className={ragProgressClass(point.current / 100, thresholds)}
+                  className={ragProgressClass(point.currentRatio, thresholds)}
                 />
                 {point.previous !== null ? (
                   <ProgressBar

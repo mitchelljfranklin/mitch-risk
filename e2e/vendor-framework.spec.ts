@@ -170,20 +170,46 @@ test("vendor compliance tab and framework results use comparison-first views", a
     await expect(
       page.getByRole("heading", { name: "Status at a glance" }),
     ).toBeVisible();
-    await expect(
-      page.getByText("Shared-responsibility controls", { exact: true }),
-    ).toBeVisible();
+    const sharedControlCount = await prisma.control.count({
+      where: { frameworkId: framework.id, isSharedResponsibility: true },
+    });
+    const sharedResponsibilityRow = page
+      .getByText("Shared-responsibility controls", { exact: true })
+      .locator("..")
+      .locator("..");
+    await expect(sharedResponsibilityRow).toContainText(
+      String(sharedControlCount),
+    );
     await expect(
       page.getByText("Largest gap domain", { exact: true }),
     ).toBeVisible();
     await expect(page.getByText("A.5 Organizational · 50%")).toBeVisible();
     await expect(
       page.getByText(
-        "Controls not mapped to any question are flagged separately",
+        "Controls not mapped to any question are flagged in Frameworks → Gaps.",
       ),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Control results" }),
+    ).toBeVisible();
+    const totalControlCount = await prisma.control.count({
+      where: { frameworkId: framework.id },
+    });
+    const controlLinks = page.locator(
+      `a[href^="/frameworks/${framework.id}/controls/"]`,
+    );
+    await expect(controlLinks).toHaveCount(totalControlCount);
+    await expect(
+      controlLinks.nth(0).getByText("Compliant", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      controlLinks.nth(0).getByText("100%", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      controlLinks.nth(1).getByText("Gap", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      controlLinks.nth(1).getByText("0%", { exact: true }),
     ).toBeVisible();
 
     await radarButton.click();
@@ -195,9 +221,7 @@ test("vendor compliance tab and framework results use comparison-first views", a
     await comparisonButton.click();
     await expect(comparisonButton).toHaveAttribute("aria-pressed", "true");
 
-    const controlLink = page
-      .locator(`a[href^="/frameworks/${framework.id}/controls/"]`)
-      .first();
+    const controlLink = controlLinks.first();
     await expect(controlLink).toBeVisible();
     await controlLink.click();
     await expect(page.getByText("Guidance", { exact: true })).toBeVisible();

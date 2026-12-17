@@ -27,7 +27,7 @@ import { SectionCard } from "@/components/section-card";
 import { StackedProgressBar } from "@/components/progress-bar";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { ragBand } from "@/lib/dashboard-insights";
+import { ragBand, selectLargestGapDomain } from "@/lib/dashboard-insights";
 import { getVendorDomainRadar, getVendorHeatmap } from "@/lib/db/compliance";
 import { getFramework } from "@/lib/db/frameworks";
 import { getVendor } from "@/lib/db/vendors";
@@ -179,7 +179,7 @@ export default async function VendorHeatmapPage({
   let scoreWeight = 0;
   for (const domain of radar.domains) {
     const weight = Math.max(1, controlCountByDomain.get(domain.domain) ?? 0);
-    weightedScore += domain.current * weight;
+    weightedScore += domain.currentRatio * 100 * weight;
     scoreWeight += weight;
   }
   const frameworkScore =
@@ -192,20 +192,16 @@ export default async function VendorHeatmapPage({
   const sharedResponsibilityControls = controls.filter(
     (control) => control.isSharedResponsibility,
   ).length;
-  let largestGapDomain: { domain: string; current: number } | null = null;
-  for (const domain of radar.domains) {
-    if (
-      !largestGapDomain ||
-      domain.current < largestGapDomain.current ||
-      (domain.current === largestGapDomain.current &&
-        domain.domain.localeCompare(largestGapDomain.domain) < 0)
-    ) {
-      largestGapDomain = domain;
-    }
-  }
+  const largestGapDomain = selectLargestGapDomain(radar.domains);
   const largestGapBand = largestGapDomain
-    ? ragBand(largestGapDomain.current / 100, thresholds)
+    ? ragBand(largestGapDomain.currentRatio, thresholds)
     : "unscored";
+  const largestGapPercent = largestGapDomain
+    ? formatter.number(largestGapDomain.currentRatio, {
+        style: "percent",
+        maximumFractionDigits: 0,
+      })
+    : null;
 
   const statusLabel = (rag: string) => {
     if (rag === "green") return translations("statusCompliant");
@@ -421,12 +417,12 @@ export default async function VendorHeatmapPage({
                         {translations("largestGapDomain")}
                       </p>
                       <p className="text-muted-foreground text-xs break-words">
-                        {largestGapDomain
-                          ? `${largestGapDomain.domain} · ${largestGapDomain.current}%`
+                        {largestGapDomain && largestGapPercent
+                          ? `${largestGapDomain.domain} · ${largestGapPercent}`
                           : translations("largestGapEmpty")}
                       </p>
                     </div>
-                    {largestGapDomain ? (
+                    {largestGapDomain && largestGapPercent ? (
                       <Badge
                         variant="secondary"
                         className={cn(
@@ -435,12 +431,14 @@ export default async function VendorHeatmapPage({
                             STATUS_BADGE_CLASSES.none,
                         )}
                       >
-                        {largestGapDomain.current}%
+                        {largestGapPercent}
                       </Badge>
                     ) : null}
                   </div>
                   <InfoCallout tone="neutral">
-                    {translations("unmappedNote")}
+                    {translations("unmappedNote", {
+                      status: translations("statusUnassessed"),
+                    })}
                   </InfoCallout>
                 </div>
               </div>
@@ -478,7 +476,10 @@ export default async function VendorHeatmapPage({
                           count: domainControls.length,
                           percent:
                             domainPoint !== undefined
-                              ? `${domainPoint.current}%`
+                              ? formatter.number(domainPoint.currentRatio, {
+                                  style: "percent",
+                                  maximumFractionDigits: 0,
+                                })
                               : "—",
                         })}
                       </span>
@@ -489,7 +490,7 @@ export default async function VendorHeatmapPage({
                           <>
                             <Badge
                               variant="outline"
-                              className="shrink-0 font-mono text-xs"
+                              className="pointer-events-none shrink-0 font-mono text-xs"
                             >
                               {control.code}
                             </Badge>
@@ -498,17 +499,18 @@ export default async function VendorHeatmapPage({
                             </span>
                             <Badge
                               variant="secondary"
-                              className={
+                              className={cn(
+                                "pointer-events-none",
                                 STATUS_BADGE_CLASSES[control.rag] ??
-                                STATUS_BADGE_CLASSES.none
-                              }
+                                  STATUS_BADGE_CLASSES.none,
+                              )}
                             >
                               {statusLabel(control.rag)}
                             </Badge>
                             <Badge
                               variant="secondary"
                               className={cn(
-                                "w-12 shrink-0 justify-center tabular-nums",
+                                "pointer-events-none w-12 shrink-0 justify-center tabular-nums",
                                 STATUS_BADGE_CLASSES[control.rag] ??
                                   STATUS_BADGE_CLASSES.none,
                               )}

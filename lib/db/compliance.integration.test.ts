@@ -459,6 +459,7 @@ describe("domain compliance radar (integration)", () => {
     for (const domain of radar.domains) {
       expect(domain.previous).toBeNull();
       expect(domain.current).toBe(100);
+      expect(domain.currentRatio).toBe(1);
     }
 
     const summaries = await getVendorFrameworkSummaries(vendor.id, [
@@ -639,6 +640,7 @@ describe("domain compliance radar (integration)", () => {
     expect(radar.domains.length).toBeGreaterThan(0);
     for (const domain of radar.domains) {
       expect(domain.current).toBe(100);
+      expect(domain.currentRatio).toBe(1);
       expect(domain.previous).toBe(0);
     }
 

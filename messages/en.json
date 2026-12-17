@@ -1342,7 +1342,7 @@
       "sharedResponsibilityDescription": "Marked in the framework library",
       "largestGapDomain": "Largest gap domain",
       "largestGapEmpty": "No assessed domains yet",
-      "unmappedNote": "Controls not mapped to any question are flagged separately so coverage gaps can be fixed in Templates or Frameworks → Gaps."
+      "unmappedNote": "Controls not mapped to any question are flagged in Frameworks → Gaps. Here, controls with no mapped question or no answer show as {status}."
     }
   },
   "RiskRegister": {
