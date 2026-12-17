@@ -23,6 +23,7 @@ import { FilterField } from "@/components/filter-field";
 import { PageHeader } from "@/components/page-header";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
+import { ScoreRing } from "@/components/score-ring";
 import { SectionCard } from "@/components/section-card";
 import { SettingsSection } from "@/components/settings-section";
 import { TableFrame } from "@/components/data-table-shell";
@@ -445,8 +446,8 @@ export default function StyleGuidePage() {
           <CardHeader>
             <CardTitle className="text-base">Progress and scores</CardTitle>
             <CardDescription>
-              Always pair the bar or badge with a readable value. RAG colours
-              are appropriate here because this is a score indicator.
+              Always pair the bar, badge, or ring with a readable value. RAG
+              colours are appropriate here because this is a score indicator.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-5 sm:grid-cols-2">
@@ -476,11 +477,19 @@ export default function StyleGuidePage() {
                 </span>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <ScoreBadge score={0.93} />
-              <ScoreBadge score={0.74} />
-              <ScoreBadge score={0.42} />
-              <ScoreBadge score={null} />
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <ScoreBadge score={0.93} />
+                <ScoreBadge score={0.74} />
+                <ScoreBadge score={0.42} />
+                <ScoreBadge score={null} />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <ScoreRing score={0.93} ariaLabel="Overall score: 93%" />
+                <ScoreRing score={0.74} ariaLabel="Overall score: 74%" />
+                <ScoreRing score={0.42} ariaLabel="Overall score: 42%" />
+                <ScoreRing score={null} ariaLabel="Not scored" />
+              </div>
             </div>
           </CardContent>
         </Card>

@@ -7,6 +7,8 @@ import {
   formatResponseValue,
   getField,
   isValidIsoDateString,
+  ragIndicatorClass,
+  ragTextClass,
 } from "@/lib/utils";
 
 describe("formatPercent", () => {
@@ -119,6 +121,30 @@ describe("formatDateUtc", () => {
   it("locks date-only instants to the UTC calendar", () => {
     expect(formatDateUtc(new Date("2026-09-08T00:00:00Z"))).toBe(
       "08 Sept 2026",
+    );
+  });
+});
+
+describe("RAG score classes", () => {
+  it("maps score bands to text and indicator tokens", () => {
+    expect(ragTextClass(0.9)).toBe("text-[var(--rag-green-text)]");
+    expect(ragIndicatorClass(0.9)).toBe("text-[var(--rag-green)]");
+    expect(ragTextClass(0.85)).toBe("text-[var(--rag-green-text)]");
+    expect(ragIndicatorClass(0.85)).toBe("text-[var(--rag-green)]");
+    expect(ragTextClass(0.74)).toBe("text-[var(--rag-amber-text)]");
+    expect(ragIndicatorClass(0.74)).toBe("text-[var(--rag-amber)]");
+    expect(ragTextClass(0.6)).toBe("text-[var(--rag-amber-text)]");
+    expect(ragIndicatorClass(0.6)).toBe("text-[var(--rag-amber)]");
+    expect(ragTextClass(0.22)).toBe("text-[var(--rag-red-text)]");
+    expect(ragIndicatorClass(0.22)).toBe("text-[var(--rag-red)]");
+  });
+
+  it("uses muted tokens for unscored and non-finite values", () => {
+    expect(ragTextClass(null)).toBe("text-muted-foreground");
+    expect(ragIndicatorClass(undefined)).toBe("text-muted-foreground");
+    expect(ragTextClass(Number.NaN)).toBe("text-muted-foreground");
+    expect(ragIndicatorClass(Number.POSITIVE_INFINITY)).toBe(
+      "text-muted-foreground",
     );
   });
 });

@@ -137,6 +137,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `ConfirmDialog` | `components/confirm-dialog.tsx` | Destructive confirmation tied to a form id |
 | `AssessmentStatusBadge` | `components/assessment-status-badge.tsx` | Semantic assessment status pill |
 | `TemplateStatusBadge` | `components/template-status-badge.tsx` | Semantic draft/published/archived template status |
+| `ScoreBadge` / `ScoreRing` | `components/score-badge.tsx`, `components/score-ring.tsx` | Score pill for compact/table contexts and radial gauge for vendor cards; both pair colour with a readable percentage |
 
 `StatCard` tones are semantic: `neutral` for generic totals, `accent` for the primary/current
 status, `info` for under review, `warning` for awaiting vendor, `success` for completed, and
@@ -211,8 +212,9 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
   does not open the editor behind the dialog.
 - Destructive actions use `ConfirmDialog` with a matching `formId`. Hidden inputs stay inside the
   form; do not put the form inside the dialog if the dialog unmounts on close.
-- Progress cells pair `ProgressBar` with the percentage. Score cells use `ScoreBadge`. Status cells
-  use `AssessmentStatusBadge` (or the equivalent semantic badge) and can wrap on narrow columns.
+- Progress cells pair `ProgressBar` with the percentage. Score cells use `ScoreBadge`; vendor
+  cards use `ScoreRing` with the percentage centred inside the gauge. Status cells use
+  `AssessmentStatusBadge` (or the equivalent semantic badge) and can wrap on narrow columns.
 - Pagination copy: use the `showRange` prop on list pages to show “Showing X–Y of Z”.
 - Do not use RAG for row chrome; use semantic status colours.
 
@@ -377,6 +379,7 @@ Before handing back a UI change:
 | Roles table with locked/system/custom states | `app/(internal)/admin/roles-manager.tsx` |
 | Slide-over editor | `app/(internal)/admin/roles-manager.tsx`, `components/certifications-manager.tsx` |
 | Destructive confirmation | `components/confirm-dialog.tsx` |
+| Vendor cards with score ring | `app/(internal)/vendors/vendors-list.tsx`, `components/score-ring.tsx` |
 | CSV export | `components/assessment-export-button.tsx`, `components/vendor-export-button.tsx` |
 | New assessment with vendor selector | `app/(internal)/assessments/new/page.tsx` |
 | Brand/appearance tokens | `app/globals.css`, `lib/theme-tokens.tsx` |

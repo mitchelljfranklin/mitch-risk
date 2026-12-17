@@ -14,13 +14,14 @@ import { FilterBar } from "@/components/filter-bar";
 import { FilterField } from "@/components/filter-field";
 import { ListPager } from "@/components/list-pager";
 import { Pagination } from "@/components/pagination";
-import { ScoreBadge } from "@/components/score-badge";
+import { ScoreRing } from "@/components/score-ring";
 import { SectionCard } from "@/components/section-card";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
 import { ViewToggle } from "@/components/view-toggle";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
+import { formatPercent } from "@/lib/utils";
 import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
 import { parseVendorListFilters } from "@/lib/schemas/list-filters";
 import {
@@ -258,10 +259,19 @@ export function VendorsList({
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {vendors.map((vendor) => {
                 const vendorFindings = findingsByVendor[vendor.id];
+                const hasScore =
+                  typeof vendor.overallScore === "number" &&
+                  Number.isFinite(vendor.overallScore);
+                const scoreLabel = `${listTranslations("score")}: ${
+                  hasScore
+                    ? formatPercent(vendor.overallScore ?? 0)
+                    : translations("notAssessed")
+                }`;
                 return (
                   <Link
                     key={vendor.id}
                     href={`/vendors/${vendor.id}${backParam}`}
+                    className="focus-visible:ring-ring focus-visible:ring-offset-background rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                   >
                     <SectionCard
                       className="hover:bg-accent/40 h-full transition-colors"
@@ -331,8 +341,11 @@ export function VendorsList({
                               </span>
                             ) : null}
                           </div>
-                          <div className="flex flex-col items-end gap-1.5">
-                            <ScoreBadge score={vendor.overallScore} size="lg" />
+                          <div className="flex shrink-0 flex-col items-end gap-1.5">
+                            <ScoreRing
+                              score={vendor.overallScore}
+                              ariaLabel={scoreLabel}
+                            />
                             {vendorFindings?.severityDots.length ? (
                               <div className="flex gap-0.5">
                                 {vendorFindings.severityDots.map(

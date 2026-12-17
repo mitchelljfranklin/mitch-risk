@@ -86,8 +86,19 @@ export function csvEscape(value: unknown): string {
  * RAG tokens are reserved for score/compliance indicators (not UI chrome).
  */
 export function ragTextClass(score: number | null | undefined): string {
-  if (score === null || score === undefined) return "text-muted-foreground";
+  if (typeof score !== "number" || !Number.isFinite(score)) {
+    return "text-muted-foreground";
+  }
   if (score >= 0.85) return "text-[var(--rag-green-text)]";
   if (score >= 0.6) return "text-[var(--rag-amber-text)]";
   return "text-[var(--rag-red-text)]";
+}
+
+export function ragIndicatorClass(score: number | null | undefined): string {
+  if (typeof score !== "number" || !Number.isFinite(score)) {
+    return "text-muted-foreground";
+  }
+  if (score >= 0.85) return "text-[var(--rag-green)]";
+  if (score >= 0.6) return "text-[var(--rag-amber)]";
+  return "text-[var(--rag-red)]";
 }
