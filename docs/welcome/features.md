@@ -28,15 +28,16 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 ## Vendors
 
-- **CSV bulk import/export** with upsert support
+- **CSV bulk import/export** with upsert support, plus a multi-section single-vendor CSV export (risk summary, assessments, certifications, responsibilities, framework coverage, findings)
 - **External ID** field to cross-reference vendors in other systems
 - **Drag-and-drop file upload** for attachments and certifications
-- **Vendor detail pages** with tabs: Overview, Compliance, Findings, Assessments
-- **Risk owner, data sensitivity, service description, contract renewal date**
+- **Vendor list summary cards** (total vendors, assessed/never-assessed, average score with quarter delta, permission-gated open findings)
+- **Vendor detail pages** with KPI strip, risk profile band (inherent risk level, residual score and RAG band, trend, residual score history chart), two-column overview, certifications, and tabs: Overview, Compliance, Responsibilities, Findings, Assessments
+- **Risk owner, data sensitivity, service description, contract renewal date, contract value, geographic risk**
 - **Custom tags** for grouping and filtering
 - **Side-by-side vendor comparison**
 - **Bulk send** assessments to multiple vendors via 3-step wizard
-- **Rows/Cards view toggle** (persisted per browser)
+- **Rows/Cards view toggle** (persisted per browser), with compact RAG score rings on vendor cards
 
 ## Scoring & Compliance
 
@@ -57,8 +58,9 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Track your obligations** — SOC 2 requires you to enforce MFA, conduct access reviews, classify data, and more
 - **Statuses:** Pending, In Progress, Completed, Not Applicable
 - **Assign to team members**, add notes, attach evidence
-- **Progress bar** per certification with RAG colouring
-- **Split compliance view** — Vendor compliance + Your compliance side by side
+- **Dedicated Responsibilities tab** with summary sidebar (status counts, progress bar, how-it-works note)
+- **Progress bar** per certification with RAG colouring using configured thresholds
+- **Split compliance view** — Vendor compliance + Your compliance side by side on the Compliance tab, with a link to Responsibilities
 - **Risk register integration** — filter to see all responsibility actions across vendors
 - **Admin-controlled** — mark any control in any framework as shared responsibility
 - **CSV framework import** supports `is_shared_responsibility` column
@@ -88,8 +90,8 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Risk posture chart** with a Score / Findings toggle and configurable green-threshold target line
 - **Recent assessments** table and an **Assessment activity** timeline with a time-range selector (7d/30d/90d)
 - **Open findings by severity**, **upcoming reviews**, and **coverage** in the dashboard rail
-- **Portfolio overview** screen with summary stats, compact Needs attention triage with slide-over lists, stacked portfolio health distribution, risk by tier, coverage gaps, drilldown bar breakdowns, top deficient controls, and highest-risk vendors
-- **Certificates & contracts** expiry and renewal tracking on Portfolio overview
+- **Portfolio overview** screen with summary stats, compact Needs attention triage with slide-over lists, collapsed certificates & contracts preview with full-sheet view, stacked portfolio health distribution, risk by tier, coverage gaps, drilldown bar breakdowns, top deficient controls, and highest-risk vendors
+- **Certificates & contracts** expiry and renewal tracking on Portfolio overview and in the obligations PDF
 - **PDF reports**: portfolio report, vendor risk profile, audit evidence pack, portfolio framework compliance and gaps, risk register, obligations schedule, and assessment operations — each scoped by the caller's permissions
 - **Scheduled portfolio board pack** delivered by email with the full portfolio PDF attached
 - **CSV exports**

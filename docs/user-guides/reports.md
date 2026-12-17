@@ -20,7 +20,7 @@ Reports use semantic status colours for workflow state and the fixed RAG palette
 
 ## Vendor risk profile
 
-The vendor profile summarises contact and ownership details, service description, data sensitivity, contract dates and value, geographic risk, tags, notes, certifications with expiry status, overall score, and last assessed date. With `assessments:view`, it adds assessment count, assessment history, framework domain compliance from the latest assessment, and findings with severity, status, controls, creation date, and resolution notes/dates.
+The vendor profile summarises contact and ownership details, service description, data sensitivity, contract dates and value, geographic risk, tags, notes, certifications with expiry status, overall score, and last assessed date. With `assessments:view`, it adds assessment and open-findings counts, trend direction, assessment history, framework domain compliance from the latest assessment, and findings with severity, status, controls, creation date, and resolution notes/dates.
 
 ## Audit evidence pack
 

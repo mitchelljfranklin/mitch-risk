@@ -18,6 +18,7 @@ import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { createUser } from "@/lib/db/users";
 import {
   getFindingSummary,
+  getVendorOpenFindingsPreview,
   listAllFindingsForReport,
   listFindings,
   listVendorFindings,
@@ -249,6 +250,18 @@ describe("risk register queries (integration)", () => {
     const criticalOnly = await listFindings({ vendorId, severity: "CRITICAL" });
     expect(criticalOnly.totalCount).toBe(1);
     expect(criticalOnly.findings[0].title).toBe("Critical open");
+  });
+
+  it("returns a bounded open-findings preview with severity counts", async () => {
+    const preview = await getVendorOpenFindingsPreview(vendorId, 1);
+    expect(preview.openCount).toBe(2);
+    expect(preview.openBySeverity.CRITICAL).toBe(1);
+    expect(preview.openBySeverity.HIGH).toBe(1);
+    expect(preview.findings).toHaveLength(1);
+    expect(preview.findings[0]?.title).toBe("Critical open");
+    expect(preview.findings[0]?.assessmentTitle).toBe("P66 assessment");
+    expect(preview.findings[0]?.controlCodes).toEqual(["A.5.1"]);
+    expect(preview.findings[0]?.createdAt).toBeInstanceOf(Date);
   });
 
   it("summarises open findings by severity", async () => {

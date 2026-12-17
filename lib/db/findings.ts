@@ -221,6 +221,80 @@ export async function getFindingSummary(): Promise<FindingSummary> {
   };
 }
 
+export type VendorOpenFindingPreview = {
+  id: string;
+  title: string;
+  severity: RiskWeight;
+  status: FindingStatus;
+  controlCodes: string[];
+  assessmentId: string;
+  assessmentTitle: string;
+  createdAt: Date;
+};
+
+export async function getVendorOpenFindingsPreview(
+  vendorId: string,
+  limit = 3,
+): Promise<{
+  openCount: number;
+  openBySeverity: Record<RiskWeight, number>;
+  findings: VendorOpenFindingPreview[];
+}> {
+  const where: Prisma.FindingWhereInput = {
+    status: "OPEN",
+    assessment: { vendorId },
+  };
+  const [severityGroups, rows] = await Promise.all([
+    prisma.finding.groupBy({
+      by: ["severity"],
+      where,
+      _count: { _all: true },
+    }),
+    prisma.finding.findMany({
+      where,
+      orderBy: buildFindingOrderBy("priority"),
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        severity: true,
+        status: true,
+        controlCodes: true,
+        createdAt: true,
+        assessmentId: true,
+        assessment: { select: { title: true } },
+      },
+    }),
+  ]);
+
+  const openBySeverity: Record<RiskWeight, number> = {
+    CRITICAL: 0,
+    HIGH: 0,
+    MEDIUM: 0,
+    LOW: 0,
+  };
+  let openCount = 0;
+  for (const group of severityGroups) {
+    openBySeverity[group.severity] = group._count._all;
+    openCount += group._count._all;
+  }
+
+  return {
+    openCount,
+    openBySeverity,
+    findings: rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      severity: row.severity,
+      status: row.status,
+      controlCodes: row.controlCodes,
+      assessmentId: row.assessmentId,
+      assessmentTitle: row.assessment.title,
+      createdAt: row.createdAt,
+    })),
+  };
+}
+
 export type VendorFinding = {
   id: string;
   title: string;

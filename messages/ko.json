@@ -396,10 +396,10 @@
         "overview": "개요",
         "compliance": "규정 준수",
         "findings": "조사 결과",
-        "assessments": "평가"
+        "assessments": "평가",
+        "responsibilities": "책임"
       },
       "overview": {
-        "title": "개요",
         "serviceProvided": "제공되는 서비스",
         "riskOwner": "위험 소유자",
         "unassigned": "할당되지 않음",
@@ -410,8 +410,24 @@
         "contractRenewal": "계약갱신",
         "overdue": " · 기한이 지난",
         "attachments": "첨부파일",
-        "emptyTitle": "개요 세부정보 없음",
-        "emptyDescription": "서비스 세부 정보, 위험 소유자 및 기타 프로필 정보를 추가하려면 이 공급업체를 편집하세요."
+        "vendorProfileTitle": "공급업체 프로필",
+        "vendorProfileSubtitle": "소유권 및 계약 세부 정보.",
+        "scoreBreakdownSubtitle": "최신 평가의 제어 도메인별 점수.",
+        "viewCompliance": "컴플라이언스 보기 →",
+        "assessmentHistoryTitle": "평가 이력",
+        "assessmentHistorySubtitle": "이 공급업체의 모든 설문지.",
+        "assessmentColumn": "평가",
+        "statusColumn": "상태",
+        "scoreColumn": "점수",
+        "completedColumn": "완료 / 마감",
+        "due": "로 인한: {date}",
+        "openFindingsSubtitle": "평가 전반의 미해결 발견 사항.",
+        "viewAll": "모두 보기 →",
+        "frameworkCoverageTitle": "프레임워크 범위",
+        "frameworkCoverageSubtitle": "매핑된 프레임워크별 최신 점수.",
+        "activitySubtitle": "최근 공급업체 이벤트.",
+        "viewTimeline": "타임라인 보기 →",
+        "opened": "생성일 {date}"
       },
       "riskProfile": {
         "title": "위험 프로필",
@@ -422,7 +438,10 @@
         "stable": "안정 →",
         "noScore": "아직 점수가 없습니다. 평가를 제출하세요.",
         "trend": "경향",
-        "compareLastTwo": "마지막 두 개 비교 →"
+        "compareLastTwo": "마지막 두 개 비교 →",
+        "trendAria": "점수가 산정된 평가 전반의 잔여 점수 이력 ({count})",
+        "subtitle": "평가 전 내재 위험을 평가된 컴플라이언스 및 점수 추세와 비교합니다.",
+        "trendNote": "점수가 산정된 평가 전반의 추세"
       },
       "certifications": "인증 및 증명",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "프레임워크 히트맵",
         "noAssessmentData": "평가 데이터 없음",
         "noFrameworksTitle": "사용 가능한 프레임워크가 없습니다.",
-        "noFrameworksDescription": "컨트롤을 평가 질문에 매핑하기 위해 프레임워크 라이브러리를 가져오거나 시드합니다."
+        "noFrameworksDescription": "컨트롤을 평가 질문에 매핑하기 위해 프레임워크 라이브러리를 가져오거나 시드합니다.",
+        "manageResponsibilities": "책임 관리 →"
       },
       "findings": {
         "title": "조사 결과",
@@ -452,7 +472,13 @@
         "due": " · 로 인한 {date}",
         "viewAll": "{count,plural,one{평가 보기 →} other{모두 보기 # 평가 →}}",
         "activity": "활동"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count}개 진행 중",
+        "nextReview": "다음 검토 {date}",
+        "overallScore": "전체 점수"
+      },
+      "moreActions": "추가 작업"
     },
     "timeline": {
       "empty": "아직 기록된 활동이 없습니다.",
@@ -546,7 +572,13 @@
         "invalidStatus": "상태가 잘못되었습니다.",
         "noChanges": "제공된 변경사항이 없습니다.",
         "saved": "저장되었습니다."
-      }
+      },
+      "overviewTitle": "책임 개요",
+      "overviewSubtitle": "고객 소유 제어의 진행 상황.",
+      "howItWorksTitle": "작동 방식",
+      "howItWorksBody": "공동 책임 제어는 공급업체 인증 및 일치하는 프레임워크에서 생성됩니다. 각 고객 소유 제어의 상태를 업데이트하고, 담당자를 지정하고, 메모를 추가하고, 증빙을 첨부할 수 있습니다. 변경 사항은 컴플라이언스 탭의 내 컴플라이언스 점수에 반영됩니다.",
+      "emptyTitle": "고객 책임 항목 없음",
+      "emptyDescription": "공급업체 인증이 공동 책임 제어가 있는 프레임워크에 매핑되면 고객 책임 항목이 생성됩니다."
     },
     "loadError": "예상치 못한 오류가 발생했습니다. 다시 시도하거나 지원팀에 문의하세요.",
     "stats": {

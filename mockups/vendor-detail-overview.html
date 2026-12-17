@@ -1,0 +1,2570 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vendor detail mock-up — Overview</title>
+    <style>
+      :root {
+        --background: #f6f7fb;
+        --card: #ffffff;
+        --foreground: #111827;
+        --subtle: #374151;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --border-strong: #d1d5db;
+        --surface: #f9fafb;
+        --primary: #4f46e5;
+        --primary-text: #4338ca;
+        --primary-soft: rgba(79, 70, 229, 0.1);
+        --success: #16a34a;
+        --success-text: #166534;
+        --success-soft: rgba(22, 163, 74, 0.1);
+        --warning: #d97706;
+        --warning-text: #b45309;
+        --warning-soft: rgba(217, 119, 6, 0.12);
+        --danger: #dc2626;
+        --danger-text: #b91c1c;
+        --danger-soft: rgba(220, 38, 38, 0.1);
+        --info: #2563eb;
+        --info-text: #1d4ed8;
+        --info-soft: rgba(37, 99, 235, 0.1);
+        --rag-green: #16a34a;
+        --rag-green-text: #166534;
+        --rag-amber: #d97706;
+        --rag-amber-text: #b45309;
+        --rag-red: #dc2626;
+        --rag-red-text: #b91c1c;
+        --radius: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-size: 14px;
+        line-height: 1.4;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .icon {
+        width: 16px;
+        height: 16px;
+        display: block;
+        flex: none;
+      }
+
+      .page {
+        width: min(1360px, 100%);
+        margin: 0 auto;
+        padding: 22px 28px 44px;
+      }
+
+      .mockup-label {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .breadcrumbs {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 12px;
+      }
+
+      .breadcrumbs strong {
+        color: var(--foreground);
+        font-weight: 500;
+      }
+
+      .header-card {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+        background: linear-gradient(135deg, #ffffff 0%, #f7f8fc 100%);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 20px;
+        box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+      }
+
+      .identity {
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+        min-width: 0;
+      }
+
+      .vendor-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: var(--primary-soft);
+        color: var(--primary-text);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+
+      .vendor-avatar .icon {
+        width: 22px;
+        height: 22px;
+      }
+
+      .vendor-title-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .vendor-name {
+        margin: 0;
+        font-size: 21px;
+        line-height: 1.15;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .vendor-subtitle {
+        margin-top: 5px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .vendor-subtitle .dot {
+        color: var(--border-strong);
+      }
+
+      .vendor-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 9px;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--subtle);
+        border-radius: 6px;
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 500;
+      }
+
+      .header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex: none;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--foreground);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: default;
+        box-shadow: 0 1px 1px rgba(17, 24, 39, 0.03);
+      }
+
+      .btn.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+      }
+
+      .btn.icon-only {
+        width: 34px;
+        padding: 0;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: 999px;
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .badge.warning {
+        background: var(--warning-soft);
+        color: var(--warning-text);
+      }
+
+      .badge.success {
+        background: var(--success-soft);
+        color: var(--success-text);
+      }
+
+      .badge.danger {
+        background: var(--danger-soft);
+        color: var(--danger-text);
+      }
+
+      .badge.info {
+        background: var(--info-soft);
+        color: var(--info-text);
+      }
+
+      .badge.neutral {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+
+      .badge.score {
+        border: 1px solid currentColor;
+        background: transparent;
+        padding: 2px 8px;
+      }
+
+      .badge.score.amber {
+        color: var(--rag-amber-text);
+      }
+
+      .badge.score.green {
+        color: var(--rag-green-text);
+      }
+
+      .tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 16px 0 18px;
+      }
+
+      .tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: default;
+      }
+
+      .tab[aria-selected="true"] {
+        background: var(--card);
+        border-color: var(--border);
+        color: var(--foreground);
+        box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+      }
+
+      .tab.active {
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--foreground);
+        box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+      }
+
+      .tab .count {
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        padding: 1px 6px;
+        font-size: 10px;
+        color: var(--muted);
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .kpi-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 15px 16px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
+        min-width: 0;
+      }
+
+      .kpi-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+
+      .kpi-icon.accent {
+        background: var(--primary-soft);
+        color: var(--primary-text);
+      }
+
+      .kpi-icon.danger {
+        background: var(--danger-soft);
+        color: var(--danger-text);
+      }
+
+      .kpi-icon.info {
+        background: var(--info-soft);
+        color: var(--info-text);
+      }
+
+      .kpi-icon.success {
+        background: var(--success-soft);
+        color: var(--success-text);
+      }
+
+      .kpi-value {
+        font-size: 23px;
+        line-height: 1.05;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .kpi-label {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .kpi-note {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.35;
+      }
+
+      .score-ring {
+        width: 42px;
+        height: 42px;
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: var(--rag-amber);
+      }
+
+      .score-ring svg {
+        width: 42px;
+        height: 42px;
+        transform: rotate(-90deg);
+      }
+
+      .score-ring circle {
+        fill: none;
+        stroke-width: 4;
+      }
+
+      .score-ring .track {
+        stroke: var(--border);
+      }
+
+      .score-ring .arc {
+        stroke: currentColor;
+        stroke-linecap: round;
+      }
+
+      .score-ring span {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: var(--rag-amber-text);
+        font-size: 11px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .risk-profile-card {
+        margin-bottom: 16px;
+      }
+
+      .risk-profile-body {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(120px, 0.55fr)) minmax(
+            320px,
+            1.4fr
+          );
+        gap: 18px;
+        align-items: stretch;
+        padding: 2px 18px 17px;
+      }
+
+      .risk-metric {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+        padding: 2px 2px;
+      }
+
+      .risk-label {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .risk-value {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--foreground);
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.15;
+      }
+
+      .risk-note {
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.35;
+      }
+
+      .trend-chart {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 12px 6px;
+        min-width: 0;
+      }
+
+      .trend-chart-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 2px;
+      }
+
+      .trend-chart-title {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .trend-chart svg {
+        width: 100%;
+        height: 66px;
+        display: block;
+        overflow: visible;
+      }
+
+      .trend-dot {
+        fill: var(--rag-amber);
+        stroke: var(--card);
+        stroke-width: 2;
+      }
+
+      .trend-dot.latest {
+        fill: var(--rag-amber);
+        stroke: var(--warning-soft);
+        stroke-width: 5;
+      }
+
+      .overview-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+
+      .column {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
+        overflow: hidden;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 15px 18px 12px;
+      }
+
+      .card-title {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.25;
+        font-weight: 700;
+        letter-spacing: -0.005em;
+      }
+
+      .card-subtitle {
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .card-link {
+        color: var(--primary-text);
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .card-body {
+        padding: 0 18px 17px;
+      }
+
+      .domain-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-top: 4px;
+      }
+
+      .domain-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 38px;
+        gap: 4px 10px;
+        align-items: center;
+      }
+
+      .domain-name {
+        color: var(--subtle);
+        font-size: 12px;
+      }
+
+      .domain-percent {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bar-track {
+        grid-column: 1 / -1;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--border);
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+      }
+
+      .green {
+        background: var(--rag-green);
+      }
+
+      .amber {
+        background: var(--rag-amber);
+      }
+
+      .red {
+        background: var(--rag-red);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      th {
+        text-align: left;
+        padding: 8px 18px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      td {
+        padding: 10px 18px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .assessment-name {
+        display: block;
+        color: var(--foreground);
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .assessment-type {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      .date-cell {
+        color: var(--subtle);
+        font-size: 11.5px;
+        white-space: nowrap;
+      }
+
+      .findings-list,
+      .activity-list,
+      .profile-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .finding-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 18px;
+        border-top: 1px solid var(--border);
+      }
+
+      .finding-main {
+        display: flex;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .finding-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        margin-top: 1px;
+      }
+
+      .finding-icon.critical {
+        background: var(--danger-soft);
+        color: var(--danger-text);
+      }
+
+      .finding-icon.high {
+        background: var(--warning-soft);
+        color: var(--warning-text);
+      }
+
+      .finding-icon.medium {
+        background: var(--info-soft);
+        color: var(--info-text);
+      }
+
+      .finding-title {
+        color: var(--foreground);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .finding-meta {
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      .finding-side {
+        text-align: right;
+        flex: none;
+      }
+
+      .finding-due {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 10.5px;
+        white-space: nowrap;
+      }
+
+      .profile-list {
+        gap: 0;
+      }
+
+      .profile-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+      }
+
+      .profile-row:last-of-type {
+        border-bottom: 0;
+      }
+
+      .profile-label {
+        color: var(--muted);
+        flex: none;
+      }
+
+      .profile-value {
+        color: var(--foreground);
+        text-align: right;
+        font-weight: 500;
+        word-break: break-word;
+      }
+
+      .profile-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+        margin-top: 4px;
+      }
+
+      .framework-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .framework-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 38px;
+        gap: 4px 10px;
+        align-items: center;
+        text-decoration: none;
+      }
+
+      .framework-name {
+        color: var(--subtle);
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .framework-percent {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .activity-list {
+        gap: 0;
+      }
+
+      .activity-row {
+        position: relative;
+        display: flex;
+        gap: 12px;
+        padding: 0 0 15px 0;
+      }
+
+      .activity-row:last-child {
+        padding-bottom: 0;
+      }
+
+      .activity-rail {
+        position: relative;
+        width: 10px;
+        flex: none;
+        display: flex;
+        justify-content: center;
+      }
+
+      .activity-rail::after {
+        content: "";
+        position: absolute;
+        top: 10px;
+        bottom: -15px;
+        width: 1px;
+        background: var(--border);
+      }
+
+      .activity-row:last-child .activity-rail::after {
+        display: none;
+      }
+
+      .activity-dot {
+        position: relative;
+        z-index: 1;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-top: 4px;
+        box-shadow: 0 0 0 3px var(--card);
+      }
+
+      .activity-dot.green {
+        background: var(--rag-green);
+      }
+
+      .activity-dot.red {
+        background: var(--rag-red);
+      }
+
+      .activity-dot.amber {
+        background: var(--rag-amber);
+      }
+
+      .activity-dot.blue {
+        background: var(--rag-blue, #2563eb);
+      }
+
+      .activity-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--foreground);
+      }
+
+      .activity-meta {
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      .bottom-section {
+        margin-top: 16px;
+      }
+
+      .resp-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.9fr) minmax(280px, 0.85fr);
+        gap: 16px;
+        align-items: start;
+      }
+
+      .resp-summary-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .resp-summary-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+      }
+
+      .resp-summary-row span:first-child {
+        color: var(--muted);
+      }
+
+      .resp-summary-row strong {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .resp-check-list {
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--border);
+      }
+
+      .resp-check-item {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .resp-check-item:last-child {
+        border-bottom: 0;
+      }
+
+      .resp-check-item > summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 18px;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .resp-check-item > summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .resp-check-item[open] > summary {
+        background: var(--surface);
+      }
+
+      .resp-check-name {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
+        color: var(--subtle);
+        font-size: 12px;
+      }
+
+      .resp-check-code {
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        flex: none;
+      }
+
+      .resp-check-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: none;
+      }
+
+      .expand-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 0;
+        cursor: default;
+      }
+
+      .chevron {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        transition: none;
+      }
+
+      .resp-check-item[open] .chevron {
+        transform: rotate(180deg);
+      }
+
+      .resp-check-details {
+        padding: 0 18px 16px;
+        background: var(--surface);
+      }
+
+      .resp-form-grid {
+        display: grid;
+        grid-template-columns: 160px minmax(0, 1fr);
+        gap: 10px 14px;
+        padding-top: 4px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .field.full {
+        grid-column: 1 / -1;
+      }
+
+      .field label {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .input,
+      .textarea {
+        width: 100%;
+        border: 1px solid var(--border-strong);
+        border-radius: 7px;
+        background: var(--card);
+        color: var(--foreground);
+        font: inherit;
+        font-size: 12px;
+        padding: 7px 9px;
+      }
+
+      .textarea {
+        min-height: 62px;
+        resize: vertical;
+      }
+
+      .form-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .form-actions .btn {
+        height: 30px;
+        padding: 0 10px;
+        font-size: 11px;
+      }
+
+      .attachment-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: fit-content;
+        padding: 5px 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--subtle);
+        font-size: 11px;
+      }
+
+      .cert-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 18px;
+        border-top: 1px solid var(--border);
+      }
+
+      .cert-main {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .cert-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: var(--primary-soft);
+        color: var(--primary-text);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+
+      .cert-name {
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .cert-meta {
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      .cert-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+      }
+
+      .text-btn {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: default;
+      }
+
+      .text-btn.danger {
+        color: var(--danger-text);
+      }
+
+      .responsibility-body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .responsibility-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+      }
+
+      .responsibility-row span:first-child {
+        color: var(--subtle);
+      }
+
+      .responsibility-row strong {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      @media (max-width: 1050px) {
+        .kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .overview-grid,
+        .resp-layout {
+          grid-template-columns: 1fr;
+        }
+
+        .risk-profile-body {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .trend-chart {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .page {
+          padding: 16px;
+        }
+
+        .header-card {
+          flex-direction: column;
+        }
+
+        .header-actions {
+          justify-content: flex-start;
+        }
+
+        .kpi-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .tabs {
+          overflow-x: auto;
+          padding-bottom: 2px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol
+        id="i-building"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M3 21h18" />
+        <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16" />
+        <path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1" />
+      </symbol>
+      <symbol
+        id="i-columns"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect width="18" height="18" x="3" y="3" rx="2" />
+        <path d="M12 3v18" />
+      </symbol>
+      <symbol
+        id="i-send"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m22 2-7 20-4-9-9-4Z" />
+        <path d="M22 2 11 13" />
+      </symbol>
+      <symbol
+        id="i-edit"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </symbol>
+      <symbol
+        id="i-download"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M12 15V3" />
+      </symbol>
+      <symbol
+        id="i-file-down"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+        <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+        <path d="M12 18v-6" />
+        <path d="m9 15 3 3 3-3" />
+      </symbol>
+      <symbol
+        id="i-more"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="1" />
+        <circle cx="19" cy="12" r="1" />
+        <circle cx="5" cy="12" r="1" />
+      </symbol>
+      <symbol
+        id="i-alert"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+        />
+        <path d="M12 9v4" />
+        <path d="M12 17h.01" />
+      </symbol>
+      <symbol
+        id="i-clipboard"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+        <path
+          d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+        />
+        <path d="m9 14 2 2 4-4" />
+      </symbol>
+      <symbol
+        id="i-calendar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M8 2v4M16 2v4" />
+        <rect width="18" height="18" x="3" y="4" rx="2" />
+        <path d="M3 10h18" />
+      </symbol>
+      <symbol
+        id="i-shield"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+        />
+        <path d="m9 12 2 2 4-4" />
+      </symbol>
+      <symbol
+        id="i-plus"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M5 12h14M12 5v14" />
+      </symbol>
+      <symbol
+        id="i-chevron"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </symbol>
+      <symbol
+        id="i-paperclip"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
+        />
+      </symbol>
+    </svg>
+
+    <div class="page">
+      <div class="mockup-label">Static mock-up · proposed hybrid Overview</div>
+
+      <div class="breadcrumbs">
+        <span>Vendors</span>
+        <span>/</span>
+        <strong>Acme Cloud</strong>
+      </div>
+
+      <header class="header-card">
+        <div class="identity">
+          <div class="vendor-avatar">
+            <svg class="icon"><use href="#i-building" /></svg>
+          </div>
+          <div>
+            <div class="vendor-title-row">
+              <h1 class="vendor-name">Acme Cloud</h1>
+              <span class="badge warning">High tier</span>
+            </div>
+            <div class="vendor-subtitle">
+              <span>CRM and customer engagement</span>
+              <span class="dot">·</span>
+              <span>trust@acmecloud.example</span>
+              <span class="dot">·</span>
+              <span>Sam Carter</span>
+            </div>
+            <div class="vendor-tags">
+              <span class="tag">SaaS</span>
+              <span class="tag">CRM</span>
+              <span class="tag">Customer data</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="btn" type="button">
+            <svg class="icon"><use href="#i-columns" /></svg>
+            Compare
+          </button>
+          <button class="btn primary" type="button">
+            <svg class="icon"><use href="#i-send" /></svg>
+            Send assessment
+          </button>
+          <button class="btn" type="button">
+            <svg class="icon"><use href="#i-edit" /></svg>
+            Edit
+          </button>
+          <button class="btn" type="button">
+            <svg class="icon"><use href="#i-download" /></svg>
+            Export CSV
+          </button>
+          <button class="btn" type="button">
+            <svg class="icon"><use href="#i-file-down" /></svg>
+            Download PDF
+          </button>
+          <button class="btn icon-only" type="button" aria-label="More actions">
+            <svg class="icon"><use href="#i-more" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <nav class="tabs" aria-label="Vendor sections" role="tablist">
+        <button
+          class="tab active"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-tab="overview"
+        >
+          Overview
+        </button>
+        <button
+          class="tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="compliance"
+        >
+          Compliance
+        </button>
+        <button
+          class="tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="responsibilities"
+        >
+          Responsibilities
+          <span class="count">4/13</span>
+        </button>
+        <button
+          class="tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="findings"
+        >
+          Findings
+          <span class="count">3</span>
+        </button>
+        <button
+          class="tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="assessments"
+        >
+          Assessments
+        </button>
+      </nav>
+
+      <div data-panel="overview">
+        <section class="kpi-grid" aria-label="Vendor summary">
+          <div class="kpi-card">
+            <div class="score-ring" aria-label="Overall score 74%">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <circle class="track" cx="24" cy="24" r="20" />
+                <circle
+                  class="arc"
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  stroke-dasharray="125.66"
+                  stroke-dashoffset="32.67"
+                />
+              </svg>
+              <span>74%</span>
+            </div>
+            <div>
+              <div class="kpi-label" style="margin-top: 2px">Overall score</div>
+              <div class="kpi-note" style="margin-top: 5px">
+                Amber · needs attention
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon danger">
+              <svg class="icon"><use href="#i-alert" /></svg>
+            </div>
+            <div>
+              <div class="kpi-value">3</div>
+              <div class="kpi-label">Open findings</div>
+              <div class="kpi-note">1 critical, 1 high</div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon info">
+              <svg class="icon"><use href="#i-clipboard" /></svg>
+            </div>
+            <div>
+              <div class="kpi-value">5</div>
+              <div class="kpi-label">Assessments</div>
+              <div class="kpi-note">1 in progress</div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon success">
+              <svg class="icon"><use href="#i-calendar" /></svg>
+            </div>
+            <div>
+              <div class="kpi-value">12 Nov 2026</div>
+              <div class="kpi-label">Last assessed</div>
+              <div class="kpi-note">Next review 18 Dec 2026</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card risk-profile-card" aria-label="Risk profile">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Risk profile</h2>
+              <div class="card-subtitle">
+                Inherent risk before assessment compared with assessed
+                compliance and score trend.
+              </div>
+            </div>
+            <a class="card-link" href="#">Compare last two →</a>
+          </div>
+          <div class="risk-profile-body">
+            <div class="risk-metric">
+              <div class="risk-label">Inherent (pre-assessment)</div>
+              <div class="risk-value">
+                <span class="badge warning">High risk</span>
+              </div>
+              <div class="risk-note">
+                High tier + Confidential data sensitivity
+              </div>
+            </div>
+            <div class="risk-metric">
+              <div class="risk-label">Residual (assessed)</div>
+              <div class="risk-value">
+                74%
+                <span class="badge score amber">Amber</span>
+              </div>
+              <div class="risk-note">Latest completed ISO 27001 assessment</div>
+            </div>
+            <div class="risk-metric">
+              <div class="risk-label">Assessment trend</div>
+              <div class="risk-value">
+                Improving
+                <span class="badge success">+4 pts</span>
+              </div>
+              <div class="risk-note">Residual score vs previous assessment</div>
+            </div>
+            <div class="trend-chart">
+              <div class="trend-chart-header">
+                <span class="trend-chart-title">Residual score history</span>
+                <span class="muted" style="font-size: 10px"
+                  >Last 5 completed assessments</span
+                >
+              </div>
+              <svg
+                viewBox="0 0 420 78"
+                role="img"
+                aria-label="Residual compliance score improving from 62% to 74% over five completed assessments"
+              >
+                <path
+                  d="M20 67 H400"
+                  stroke="var(--border)"
+                  stroke-width="1"
+                  stroke-dasharray="3 3"
+                />
+                <path
+                  d="M20 20 H400"
+                  stroke="var(--border)"
+                  stroke-width="1"
+                  stroke-dasharray="3 3"
+                />
+                <polygon
+                  points="20,43 115,34 210,39 305,30 400,26 400,72 20,72"
+                  fill="var(--warning-soft)"
+                  opacity="0.65"
+                />
+                <polyline
+                  points="20,43 115,34 210,39 305,30 400,26"
+                  fill="none"
+                  stroke="var(--rag-amber)"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                />
+                <circle class="trend-dot" cx="20" cy="43" r="3.5" />
+                <circle class="trend-dot" cx="115" cy="34" r="3.5" />
+                <circle class="trend-dot" cx="210" cy="39" r="3.5" />
+                <circle class="trend-dot" cx="305" cy="30" r="3.5" />
+                <circle class="trend-dot latest" cx="400" cy="26" r="3.5" />
+                <text
+                  x="20"
+                  y="16"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="var(--muted)"
+                >
+                  62%
+                </text>
+                <text
+                  x="115"
+                  y="27"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="var(--muted)"
+                >
+                  68%
+                </text>
+                <text
+                  x="210"
+                  y="32"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="var(--muted)"
+                >
+                  65%
+                </text>
+                <text
+                  x="305"
+                  y="23"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="var(--muted)"
+                >
+                  71%
+                </text>
+                <text
+                  x="400"
+                  y="19"
+                  text-anchor="middle"
+                  font-size="10"
+                  font-weight="700"
+                  fill="var(--rag-amber-text)"
+                >
+                  74%
+                </text>
+                <text
+                  x="20"
+                  y="77"
+                  text-anchor="middle"
+                  font-size="9"
+                  fill="var(--muted)"
+                >
+                  Jan 25
+                </text>
+                <text
+                  x="115"
+                  y="77"
+                  text-anchor="middle"
+                  font-size="9"
+                  fill="var(--muted)"
+                >
+                  Jun 25
+                </text>
+                <text
+                  x="210"
+                  y="77"
+                  text-anchor="middle"
+                  font-size="9"
+                  fill="var(--muted)"
+                >
+                  Nov 25
+                </text>
+                <text
+                  x="305"
+                  y="77"
+                  text-anchor="middle"
+                  font-size="9"
+                  fill="var(--muted)"
+                >
+                  Jun 26
+                </text>
+                <text
+                  x="400"
+                  y="77"
+                  text-anchor="middle"
+                  font-size="9"
+                  fill="var(--muted)"
+                >
+                  Nov 26
+                </text>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <main class="overview-grid">
+          <div class="column">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Score breakdown</h2>
+                  <div class="card-subtitle">
+                    Latest completed assessment, by control domain.
+                  </div>
+                </div>
+                <span class="badge score amber">74% overall</span>
+              </div>
+              <div class="card-body">
+                <div class="domain-list">
+                  <div class="domain-row">
+                    <span class="domain-name">Access control</span>
+                    <span class="domain-percent">88%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill green" style="width: 88%"></div>
+                    </div>
+                  </div>
+                  <div class="domain-row">
+                    <span class="domain-name">Encryption</span>
+                    <span class="domain-percent">81%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill amber" style="width: 81%"></div>
+                    </div>
+                  </div>
+                  <div class="domain-row">
+                    <span class="domain-name">Incident response</span>
+                    <span class="domain-percent">75%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill amber" style="width: 75%"></div>
+                    </div>
+                  </div>
+                  <div class="domain-row">
+                    <span class="domain-name">Vendor management</span>
+                    <span class="domain-percent">70%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill amber" style="width: 70%"></div>
+                    </div>
+                  </div>
+                  <div class="domain-row">
+                    <span class="domain-name">Business continuity</span>
+                    <span class="domain-percent">54%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill red" style="width: 54%"></div>
+                    </div>
+                  </div>
+                  <div class="domain-row">
+                    <span class="domain-name">Access reviews</span>
+                    <span class="domain-percent">86%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill green" style="width: 86%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Assessment history</h2>
+                  <div class="card-subtitle">
+                    Completed and in-flight questionnaires.
+                  </div>
+                </div>
+                <a class="card-link" href="#">View all →</a>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Assessment</th>
+                      <th>Status</th>
+                      <th>Score</th>
+                      <th>Completed</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <a class="assessment-name" href="#">ISO 27001</a>
+                        <span class="assessment-type">Annual assessment</span>
+                      </td>
+                      <td><span class="badge success">Completed</span></td>
+                      <td><span class="badge score amber">74%</span></td>
+                      <td class="date-cell">12 Nov 2026</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <a class="assessment-name" href="#">SOC 2</a>
+                        <span class="assessment-type">Security criteria</span>
+                      </td>
+                      <td><span class="badge success">Completed</span></td>
+                      <td><span class="badge score amber">71%</span></td>
+                      <td class="date-cell">4 Jun 2026</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <a class="assessment-name" href="#">Essential Eight</a>
+                        <span class="assessment-type">Maturity assessment</span>
+                      </td>
+                      <td><span class="badge success">Completed</span></td>
+                      <td><span class="badge score amber">68%</span></td>
+                      <td class="date-cell">18 Jan 2026</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <a class="assessment-name" href="#">ISO 27001</a>
+                        <span class="assessment-type">Refresh for 2027</span>
+                      </td>
+                      <td><span class="badge info">In progress</span></td>
+                      <td><span class="muted">—</span></td>
+                      <td class="date-cell">Due 18 Dec 2026</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Open findings</h2>
+                  <div class="card-subtitle">
+                    Issues raised in the latest completed assessment.
+                  </div>
+                </div>
+                <a class="card-link" href="#">View all →</a>
+              </div>
+              <div class="findings-list">
+                <div class="finding-row">
+                  <div class="finding-main">
+                    <div class="finding-icon critical">
+                      <svg class="icon"><use href="#i-alert" /></svg>
+                    </div>
+                    <div>
+                      <div class="finding-title">
+                        MFA not enforced for admin accounts
+                      </div>
+                      <div class="finding-meta">
+                        ISO 27001 · A.5.17 · Owner: Sam Carter
+                      </div>
+                    </div>
+                  </div>
+                  <div class="finding-side">
+                    <span class="badge danger">Critical</span>
+                    <div class="finding-due">Due 20 Dec</div>
+                  </div>
+                </div>
+                <div class="finding-row">
+                  <div class="finding-main">
+                    <div class="finding-icon high">
+                      <svg class="icon"><use href="#i-alert" /></svg>
+                    </div>
+                    <div>
+                      <div class="finding-title">
+                        Backup restore procedure untested
+                      </div>
+                      <div class="finding-meta">
+                        SOC 2 · CC7.2 · Owner: Priya Nair
+                      </div>
+                    </div>
+                  </div>
+                  <div class="finding-side">
+                    <span class="badge warning">High</span>
+                    <div class="finding-due">Due 5 Jan</div>
+                  </div>
+                </div>
+                <div class="finding-row">
+                  <div class="finding-main">
+                    <div class="finding-icon medium">
+                      <svg class="icon"><use href="#i-alert" /></svg>
+                    </div>
+                    <div>
+                      <div class="finding-title">
+                        Quarterly access review overdue
+                      </div>
+                      <div class="finding-meta">
+                        ISO 27001 · A.8.2 · Owner: Sam Carter
+                      </div>
+                    </div>
+                  </div>
+                  <div class="finding-side">
+                    <span class="badge info">Medium</span>
+                    <div class="finding-due">Due 12 Jan</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="column">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Vendor profile</h2>
+                  <div class="card-subtitle">
+                    Ownership and contract details.
+                  </div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="profile-list">
+                  <div class="profile-row">
+                    <span class="profile-label">Tier</span>
+                    <span class="profile-value"
+                      ><span class="badge warning">High</span></span
+                    >
+                  </div>
+                  <div class="profile-row">
+                    <span class="profile-label">Contact</span>
+                    <span class="profile-value">trust@acmecloud.example</span>
+                  </div>
+                  <div class="profile-row">
+                    <span class="profile-label">Service</span>
+                    <span class="profile-value"
+                      >CRM and customer engagement</span
+                    >
+                  </div>
+                  <div class="profile-row">
+                    <span class="profile-label">Data sensitivity</span>
+                    <span class="profile-value">PII, commercial</span>
+                  </div>
+                  <div class="profile-row">
+                    <span class="profile-label">Contract renewal</span>
+                    <span class="profile-value">30 Jun 2027</span>
+                  </div>
+                  <div class="profile-row">
+                    <span class="profile-label">Annual spend</span>
+                    <span class="profile-value">$84,000</span>
+                  </div>
+                  <div class="profile-row">
+                    <span class="profile-label">Internal owner</span>
+                    <span class="profile-value">Sam Carter</span>
+                  </div>
+                </div>
+                <div class="profile-tags">
+                  <span class="tag">CRM</span>
+                  <span class="tag">Customer data</span>
+                  <span class="tag">SaaS</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Framework coverage</h2>
+                  <div class="card-subtitle">
+                    Latest score per mapped framework.
+                  </div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="framework-list">
+                  <a class="framework-row" href="#">
+                    <span class="framework-name">ISO 27001</span>
+                    <span class="framework-percent">84%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill green" style="width: 84%"></div>
+                    </div>
+                  </a>
+                  <a class="framework-row" href="#">
+                    <span class="framework-name">SOC 2</span>
+                    <span class="framework-percent">71%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill amber" style="width: 71%"></div>
+                    </div>
+                  </a>
+                  <a class="framework-row" href="#">
+                    <span class="framework-name">NIST CSF</span>
+                    <span class="framework-percent">68%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill amber" style="width: 68%"></div>
+                    </div>
+                  </a>
+                  <a class="framework-row" href="#">
+                    <span class="framework-name">Essential Eight</span>
+                    <span class="framework-percent">62%</span>
+                    <div class="bar-track">
+                      <div class="bar-fill amber" style="width: 62%"></div>
+                    </div>
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Activity</h2>
+                  <div class="card-subtitle">Recent vendor events.</div>
+                </div>
+                <a class="card-link" href="#">View timeline →</a>
+              </div>
+              <div class="card-body">
+                <div class="activity-list">
+                  <div class="activity-row">
+                    <div class="activity-rail">
+                      <span class="activity-dot green"></span>
+                    </div>
+                    <div>
+                      <div class="activity-title">
+                        ISO 27001 assessment completed
+                      </div>
+                      <div class="activity-meta">Scored 74% · 12 Nov 2026</div>
+                    </div>
+                  </div>
+                  <div class="activity-row">
+                    <div class="activity-rail">
+                      <span class="activity-dot red"></span>
+                    </div>
+                    <div>
+                      <div class="activity-title">
+                        Finding raised: MFA not enforced
+                      </div>
+                      <div class="activity-meta">Critical · 12 Nov 2026</div>
+                    </div>
+                  </div>
+                  <div class="activity-row">
+                    <div class="activity-rail">
+                      <span class="activity-dot amber"></span>
+                    </div>
+                    <div>
+                      <div class="activity-title">Reminder sent to vendor</div>
+                      <div class="activity-meta">28 Oct 2026</div>
+                    </div>
+                  </div>
+                  <div class="activity-row">
+                    <div class="activity-rail">
+                      <span class="activity-dot blue"></span>
+                    </div>
+                    <div>
+                      <div class="activity-title">Vendor added</div>
+                      <div class="activity-meta">14 Feb 2024</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+
+        <section class="card bottom-section">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Certifications &amp; attestations</h2>
+              <div class="card-subtitle">
+                Third-party certifications held by this vendor.
+              </div>
+            </div>
+            <button class="btn" type="button">
+              <svg class="icon"><use href="#i-plus" /></svg>
+              Add certification
+            </button>
+          </div>
+          <div class="cert-row">
+            <div class="cert-main">
+              <div class="cert-icon">
+                <svg class="icon"><use href="#i-shield" /></svg>
+              </div>
+              <div>
+                <div class="cert-name">ISO 27001</div>
+                <div class="cert-meta">PwC · Expires 05 Jun 2027</div>
+              </div>
+            </div>
+            <div class="cert-actions">
+              <span class="badge success">Valid</span>
+              <button class="text-btn" type="button">Edit</button>
+              <button class="text-btn danger" type="button">Delete</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div data-panel="responsibilities" hidden>
+        <div class="resp-layout">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">
+                  Customer responsibility
+                  <span class="muted" style="font-weight: 500">· SOC 2</span>
+                </h2>
+                <div class="card-subtitle">
+                  Shared-responsibility controls your organisation owns for this
+                  vendor.
+                </div>
+              </div>
+              <span class="badge warning">4 of 13 · 31%</span>
+            </div>
+            <div class="card-body" style="padding-bottom: 12px">
+              <div class="bar-track">
+                <div class="bar-fill amber" style="width: 31%"></div>
+              </div>
+            </div>
+            <div class="resp-check-list">
+              <details class="resp-check-item" open>
+                <summary>
+                  <span class="resp-check-name">
+                    <span class="resp-check-code">CC6.1</span>
+                    Logical access security controls
+                  </span>
+                  <span class="resp-check-actions">
+                    <span class="badge success">Completed</span>
+                    <span class="expand-btn">
+                      <svg class="icon chevron"><use href="#i-chevron" /></svg>
+                      Collapse
+                    </span>
+                  </span>
+                </summary>
+                <div class="resp-check-details">
+                  <div class="resp-form-grid">
+                    <div class="field">
+                      <label>Status</label>
+                      <select class="input">
+                        <option>Completed</option>
+                        <option>In progress</option>
+                        <option>Pending</option>
+                        <option>Not applicable</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Owner</label>
+                      <input class="input" value="Sam Carter" />
+                    </div>
+                    <div class="field full">
+                      <label>Notes</label>
+                      <textarea class="textarea">
+Access reviews completed and evidence attached.</textarea>
+                    </div>
+                    <div class="field full">
+                      <span class="attachment-chip">
+                        <svg class="icon"><use href="#i-paperclip" /></svg>
+                        access-review-2026.pdf
+                      </span>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn primary" type="button">Save</button>
+                    <button class="btn" type="button">Cancel</button>
+                  </div>
+                </div>
+              </details>
+
+              <details class="resp-check-item">
+                <summary>
+                  <span class="resp-check-name">
+                    <span class="resp-check-code">CC6.2</span>
+                    Registration and authorization of users
+                  </span>
+                  <span class="resp-check-actions">
+                    <span class="badge info">In progress</span>
+                    <span class="expand-btn">
+                      <svg class="icon chevron"><use href="#i-chevron" /></svg>
+                      Expand
+                    </span>
+                  </span>
+                </summary>
+                <div class="resp-check-details">
+                  <div class="resp-form-grid">
+                    <div class="field">
+                      <label>Status</label>
+                      <select class="input">
+                        <option>Completed</option>
+                        <option selected>In progress</option>
+                        <option>Pending</option>
+                        <option>Not applicable</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Owner</label>
+                      <input class="input" value="Priya Nair" />
+                    </div>
+                    <div class="field full">
+                      <label>Notes</label>
+                      <textarea class="textarea">
+Collecting onboarding/offboarding evidence.</textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn primary" type="button">Save</button>
+                    <button class="btn" type="button">Cancel</button>
+                  </div>
+                </div>
+              </details>
+
+              <details class="resp-check-item">
+                <summary>
+                  <span class="resp-check-name">
+                    <span class="resp-check-code">CC6.3</span>
+                    Role-based access and least privilege
+                  </span>
+                  <span class="resp-check-actions">
+                    <span class="badge success">Completed</span>
+                    <span class="expand-btn">
+                      <svg class="icon chevron"><use href="#i-chevron" /></svg>
+                      Expand
+                    </span>
+                  </span>
+                </summary>
+                <div class="resp-check-details">
+                  <div class="resp-form-grid">
+                    <div class="field">
+                      <label>Status</label>
+                      <select class="input">
+                        <option selected>Completed</option>
+                        <option>In progress</option>
+                        <option>Pending</option>
+                        <option>Not applicable</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Owner</label>
+                      <input class="input" value="Sam Carter" />
+                    </div>
+                    <div class="field full">
+                      <label>Notes</label>
+                      <textarea class="textarea">
+Quarterly role review complete.</textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn primary" type="button">Save</button>
+                    <button class="btn" type="button">Cancel</button>
+                  </div>
+                </div>
+              </details>
+
+              <details class="resp-check-item">
+                <summary>
+                  <span class="resp-check-name">
+                    <span class="resp-check-code">CC6.4</span>
+                    Restriction of physical access
+                  </span>
+                  <span class="resp-check-actions">
+                    <span class="badge warning">Pending</span>
+                    <span class="expand-btn">
+                      <svg class="icon chevron"><use href="#i-chevron" /></svg>
+                      Expand
+                    </span>
+                  </span>
+                </summary>
+                <div class="resp-check-details">
+                  <div class="resp-form-grid">
+                    <div class="field">
+                      <label>Status</label>
+                      <select class="input">
+                        <option>Completed</option>
+                        <option>In progress</option>
+                        <option selected>Pending</option>
+                        <option>Not applicable</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Owner</label>
+                      <input class="input" placeholder="Assign an owner" />
+                    </div>
+                    <div class="field full">
+                      <label>Notes</label>
+                      <textarea class="textarea"></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn primary" type="button">Save</button>
+                    <button class="btn" type="button">Cancel</button>
+                  </div>
+                </div>
+              </details>
+
+              <details class="resp-check-item">
+                <summary>
+                  <span class="resp-check-name">
+                    <span class="resp-check-code">CC6.6</span>
+                    Protection against external threats
+                  </span>
+                  <span class="resp-check-actions">
+                    <span class="badge warning">Pending</span>
+                    <span class="expand-btn">
+                      <svg class="icon chevron"><use href="#i-chevron" /></svg>
+                      Expand
+                    </span>
+                  </span>
+                </summary>
+                <div class="resp-check-details">
+                  <div class="resp-form-grid">
+                    <div class="field">
+                      <label>Status</label>
+                      <select class="input">
+                        <option>Completed</option>
+                        <option>In progress</option>
+                        <option selected>Pending</option>
+                        <option>Not applicable</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Owner</label>
+                      <input class="input" placeholder="Assign an owner" />
+                    </div>
+                    <div class="field full">
+                      <label>Notes</label>
+                      <textarea class="textarea"></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn primary" type="button">Save</button>
+                    <button class="btn" type="button">Cancel</button>
+                  </div>
+                </div>
+              </details>
+
+              <details class="resp-check-item">
+                <summary>
+                  <span class="resp-check-name">
+                    <span class="resp-check-code">CC7.1</span>
+                    Detection of vulnerabilities and misconfigurations
+                  </span>
+                  <span class="resp-check-actions">
+                    <span class="badge warning">Pending</span>
+                    <span class="expand-btn">
+                      <svg class="icon chevron"><use href="#i-chevron" /></svg>
+                      Expand
+                    </span>
+                  </span>
+                </summary>
+                <div class="resp-check-details">
+                  <div class="resp-form-grid">
+                    <div class="field">
+                      <label>Status</label>
+                      <select class="input">
+                        <option>Completed</option>
+                        <option>In progress</option>
+                        <option selected>Pending</option>
+                        <option>Not applicable</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Owner</label>
+                      <input class="input" placeholder="Assign an owner" />
+                    </div>
+                    <div class="field full">
+                      <label>Notes</label>
+                      <textarea class="textarea"></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn primary" type="button">Save</button>
+                    <button class="btn" type="button">Cancel</button>
+                  </div>
+                </div>
+              </details>
+
+              <details class="resp-check-item">
+                <summary>
+                  <span class="resp-check-name">
+                    <span class="resp-check-code">CC7.2</span>
+                    Monitoring for anomalies and security events
+                  </span>
+                  <span class="resp-check-actions">
+                    <span class="badge warning">Pending</span>
+                    <span class="expand-btn">
+                      <svg class="icon chevron"><use href="#i-chevron" /></svg>
+                      Expand
+                    </span>
+                  </span>
+                </summary>
+                <div class="resp-check-details">
+                  <div class="resp-form-grid">
+                    <div class="field">
+                      <label>Status</label>
+                      <select class="input">
+                        <option>Completed</option>
+                        <option>In progress</option>
+                        <option selected>Pending</option>
+                        <option>Not applicable</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Owner</label>
+                      <input class="input" placeholder="Assign an owner" />
+                    </div>
+                    <div class="field full">
+                      <label>Notes</label>
+                      <textarea class="textarea"></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn primary" type="button">Save</button>
+                    <button class="btn" type="button">Cancel</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </section>
+
+          <div class="column">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Responsibility overview</h2>
+                  <div class="card-subtitle">
+                    Progress across customer-owned controls.
+                  </div>
+                </div>
+              </div>
+              <div class="card-body resp-summary-body">
+                <div class="resp-summary-row">
+                  <span>Completed</span>
+                  <strong>4</strong>
+                </div>
+                <div class="resp-summary-row">
+                  <span>In progress</span>
+                  <strong>1</strong>
+                </div>
+                <div class="resp-summary-row">
+                  <span>Pending</span>
+                  <strong>8</strong>
+                </div>
+                <div>
+                  <div class="bar-track">
+                    <div class="bar-fill amber" style="width: 31%"></div>
+                  </div>
+                  <div class="card-subtitle" style="margin-top: 6px">
+                    4 of 13 controls complete (31%)
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">How this works</h2>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="card-subtitle" style="line-height: 1.55">
+                  Shared-responsibility controls are generated from the vendor's
+                  certifications and matching frameworks. Update status, assign
+                  an owner, add notes, and attach evidence for each
+                  customer-owned control. Changes feed the "Your compliance"
+                  score on the Compliance tab.
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div data-panel="compliance" hidden>
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Compliance</h2>
+              <div class="card-subtitle">
+                Existing compliance view retained.
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="muted" style="font-size: 12px">
+              Vendor compliance, domain compliance, framework heatmaps, and the
+              "Your compliance" summary link to the new Responsibilities tab.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div data-panel="findings" hidden>
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Findings</h2>
+              <div class="card-subtitle">Existing findings view retained.</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="muted" style="font-size: 12px">
+              Full findings list and status/severity filters remain here.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div data-panel="assessments" hidden>
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Assessments</h2>
+              <div class="card-subtitle">
+                Existing assessments view retained.
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="muted" style="font-size: 12px">
+              Full assessment list, new assessment action, and complete vendor
+              timeline remain here.
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script>
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll("[data-panel]"));
+      for (const tab of tabs) {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.tab;
+          for (const item of tabs) {
+            const selected = item === tab;
+            item.setAttribute("aria-selected", String(selected));
+            item.classList.toggle("active", selected);
+          }
+          for (const panel of panels) {
+            panel.hidden = panel.dataset.panel !== target;
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

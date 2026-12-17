@@ -5,7 +5,7 @@ import { useFormatter } from "next-intl";
 import { Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 
 import { SparklineSvg } from "@/components/sparkline";
-import { cn } from "@/lib/utils";
+import { cn, ragTextClass, type ScoreThresholds } from "@/lib/utils";
 
 type StatTone =
   "neutral" | "accent" | "success" | "warning" | "danger" | "info";
@@ -165,6 +165,7 @@ type ScoreStatCardProps = {
   sparklineData?: number[];
   icon?: ReactNode;
   tone?: StatTone;
+  thresholds?: ScoreThresholds;
 };
 
 export function ScoreStatCard({
@@ -175,6 +176,7 @@ export function ScoreStatCard({
   sparklineData,
   icon,
   tone = "neutral",
+  thresholds,
 }: ScoreStatCardProps) {
   const formatter = useFormatter();
   const numericScore = score !== null ? Math.round(score * 100) : 0;
@@ -182,14 +184,7 @@ export function ScoreStatCard({
   const TrendIcon = trend ? TREND_ICONS[trend] : null;
   const trendTone = trend ? trendColorClass(trend, trendPolarity) : "";
 
-  const colorClass =
-    score !== null
-      ? score >= 0.85
-        ? "text-[var(--rag-green-text)]"
-        : score >= 0.6
-          ? "text-[var(--rag-amber-text)]"
-          : "text-[var(--rag-red-text)]"
-      : "text-muted-foreground";
+  const colorClass = ragTextClass(score, thresholds);
 
   return (
     <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">

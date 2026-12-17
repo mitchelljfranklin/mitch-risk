@@ -8,6 +8,7 @@ import {
   getField,
   isValidIsoDateString,
   ragIndicatorClass,
+  ragProgressClass,
   ragTextClass,
 } from "@/lib/utils";
 
@@ -142,9 +143,19 @@ describe("RAG score classes", () => {
   it("uses muted tokens for unscored and non-finite values", () => {
     expect(ragTextClass(null)).toBe("text-muted-foreground");
     expect(ragIndicatorClass(undefined)).toBe("text-muted-foreground");
+    expect(ragProgressClass(null)).toBe("bg-muted");
     expect(ragTextClass(Number.NaN)).toBe("text-muted-foreground");
     expect(ragIndicatorClass(Number.POSITIVE_INFINITY)).toBe(
       "text-muted-foreground",
     );
+  });
+
+  it("honours configured thresholds", () => {
+    const thresholds = { green: 0.9, amber: 0.75 };
+    expect(ragTextClass(0.8, thresholds)).toBe("text-[var(--rag-amber-text)]");
+    expect(ragIndicatorClass(0.8, thresholds)).toBe("text-[var(--rag-amber)]");
+    expect(ragProgressClass(0.8, thresholds)).toBe("bg-[var(--rag-amber)]");
+    expect(ragProgressClass(0.95, thresholds)).toBe("bg-[var(--rag-green)]");
+    expect(ragProgressClass(0.5, thresholds)).toBe("bg-[var(--rag-red)]");
   });
 });

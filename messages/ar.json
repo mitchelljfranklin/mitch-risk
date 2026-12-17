@@ -396,10 +396,10 @@
         "overview": "ملخص",
         "compliance": "امتثال",
         "findings": "النتائج",
-        "assessments": "التقييمات"
+        "assessments": "التقييمات",
+        "responsibilities": "المسؤوليات"
       },
       "overview": {
-        "title": "ملخص",
         "serviceProvided": "الخدمة المقدمة",
         "riskOwner": "صاحب المخاطرة",
         "unassigned": "غير معين",
@@ -410,8 +410,24 @@
         "contractRenewal": "تجديد العقد",
         "overdue": " · تأخرت",
         "attachments": "المرفقات",
-        "emptyTitle": "لا توجد تفاصيل نظرة عامة",
-        "emptyDescription": "قم بتحرير هذا المورد لإضافة تفاصيل الخدمة ومالك المخاطر ومعلومات الملف الشخصي الأخرى."
+        "vendorProfileTitle": "ملف المورد",
+        "vendorProfileSubtitle": "تفاصيل الملكية والعقد.",
+        "scoreBreakdownSubtitle": "أحدث تقييم، حسب مجال التحكم.",
+        "viewCompliance": "عرض الامتثال →",
+        "assessmentHistoryTitle": "سجل التقييمات",
+        "assessmentHistorySubtitle": "جميع الاستبيانات الخاصة بهذا المورد.",
+        "assessmentColumn": "التقييم",
+        "statusColumn": "حالة",
+        "scoreColumn": "الدرجة",
+        "completedColumn": "مكتمل / مستحق",
+        "due": "حق: {date}",
+        "openFindingsSubtitle": "النتائج المفتوحة عبر التقييمات.",
+        "viewAll": "عرض الكل →",
+        "frameworkCoverageTitle": "تغطية الأطر",
+        "frameworkCoverageSubtitle": "آخر درجة لكل إطار معيّن.",
+        "activitySubtitle": "أحداث المورد الأخيرة.",
+        "viewTimeline": "عرض المخطط الزمني →",
+        "opened": "فُتح في {date}"
       },
       "riskProfile": {
         "title": "ملف تعريف المخاطر",
@@ -422,7 +438,10 @@
         "stable": "مستقر →",
         "noScore": "لا يوجد نتيجة حتى الآن — إرسال تقييم",
         "trend": "اتجاه",
-        "compareLastTwo": "قارن الأخيرين →"
+        "compareLastTwo": "قارن الأخيرين →",
+        "trendAria": "سجل النتيجة المتبقية عبر التقييمات المُقيَّمة ({count})",
+        "subtitle": "المخاطر الكامنة قبل التقييم مقارنة بالامتثال المقيّم واتجاه الدرجة.",
+        "trendNote": "الاتجاه عبر التقييمات المُقيَّمة"
       },
       "certifications": "الشهادات والشهادات",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "خرائط الحرارة الإطارية",
         "noAssessmentData": "لا توجد بيانات التقييم",
         "noFrameworksTitle": "لا توجد أطر متاحة",
-        "noFrameworksDescription": "قم باستيراد أو إنشاء مكتبات إطار العمل لتعيين عناصر التحكم لأسئلة التقييم."
+        "noFrameworksDescription": "قم باستيراد أو إنشاء مكتبات إطار العمل لتعيين عناصر التحكم لأسئلة التقييم.",
+        "manageResponsibilities": "إدارة المسؤوليات →"
       },
       "findings": {
         "title": "النتائج",
@@ -452,7 +472,13 @@
         "due": " · حق {date}",
         "viewAll": "{count,plural,one{عرض التقييم →} other{عرض الكل # التقييمات →}}",
         "activity": "نشاط"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} قيد التنفيذ",
+        "nextReview": "المراجعة التالية {date}",
+        "overallScore": "النتيجة الإجمالية"
+      },
+      "moreActions": "المزيد من الإجراءات"
     },
     "timeline": {
       "empty": "لم يتم تسجيل أي نشاط حتى الآن.",
@@ -546,7 +572,13 @@
         "invalidStatus": "الحالة غير صالحة.",
         "noChanges": "لم يتم تقديم أي تغييرات.",
         "saved": "أنقذ."
-      }
+      },
+      "overviewTitle": "نظرة عامة على المسؤوليات",
+      "overviewSubtitle": "التقدم في عناصر التحكم التي يملكها العميل.",
+      "howItWorksTitle": "كيف يعمل هذا",
+      "howItWorksBody": "يتم إنشاء عناصر التحكم ذات المسؤولية المشتركة من شهادات المورد والأطر المطابقة. حدّث الحالة وعيّن مسؤولاً وأضف ملاحظات وأرفق الأدلة لكل عنصر تحكم يملكه العميل. تُحدّث التغييرات درجة امتثالك في علامة تبويب الامتثال.",
+      "emptyTitle": "لا توجد مسؤوليات للعميل",
+      "emptyDescription": "يتم إنشاء مسؤوليات العميل عندما ترتبط شهادة مورد بإطار يحتوي على عناصر تحكم ذات مسؤولية مشتركة."
     },
     "loadError": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى أو الاتصال بالدعم.",
     "stats": {

@@ -293,4 +293,8 @@ describe("computeScoreTrend", () => {
     expect(computeScoreTrend([null, 0.8, null])).toBe("stable");
     expect(computeScoreTrend([0.4, null, 0.402])).toBe("stable");
   });
+
+  it("measures the trend across history even when the latest score dips", () => {
+    expect(computeScoreTrend([0.4, 0.7, 0.9, 0.8])).toBe("up");
+  });
 });

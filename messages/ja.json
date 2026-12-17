@@ -396,10 +396,10 @@
         "overview": "概要",
         "compliance": "コンプライアンス",
         "findings": "調査結果",
-        "assessments": "評価"
+        "assessments": "評価",
+        "responsibilities": "責任範囲"
       },
       "overview": {
-        "title": "概要",
         "serviceProvided": "提供されるサービス",
         "riskOwner": "リスクオーナー",
         "unassigned": "未割り当て",
@@ -410,8 +410,24 @@
         "contractRenewal": "Contract renewal",
         "overdue": " · 延滞",
         "attachments": "添付ファイル",
-        "emptyTitle": "概要の詳細はありません",
-        "emptyDescription": "このベンダーを編集して、サービスの詳細、リスク所有者、およびその他のプロファイル情報を追加します。"
+        "vendorProfileTitle": "ベンダープロフィール",
+        "vendorProfileSubtitle": "所有権と契約の詳細。",
+        "scoreBreakdownSubtitle": "最新の評価（管理ドメイン別）。",
+        "viewCompliance": "コンプライアンスを表示 →",
+        "assessmentHistoryTitle": "評価履歴",
+        "assessmentHistorySubtitle": "このベンダーのすべての質問票。",
+        "assessmentColumn": "評価",
+        "statusColumn": "状態",
+        "scoreColumn": "スコア",
+        "completedColumn": "完了 / 期限",
+        "due": "期限： {date}",
+        "openFindingsSubtitle": "評価全体の未解決の指摘。",
+        "viewAll": "すべて表示 →",
+        "frameworkCoverageTitle": "フレームワークのカバレッジ",
+        "frameworkCoverageSubtitle": "マッピングされたフレームワークごとの最新スコア。",
+        "activitySubtitle": "ベンダーの最近のイベント。",
+        "viewTimeline": "タイムラインを表示 →",
+        "opened": "起票日 {date}"
       },
       "riskProfile": {
         "title": "リスクプロファイル",
@@ -422,7 +438,10 @@
         "stable": "安定 →",
         "noScore": "まだスコアがありません — 評価を送信してください",
         "trend": "傾向",
-        "compareLastTwo": "最後の 2 つを比較 →"
+        "compareLastTwo": "最後の 2 つを比較 →",
+        "trendAria": "採点済み評価全体における残留スコアの推移（{count} 件）",
+        "subtitle": "評価前の固有リスクと評価済みコンプライアンスおよびスコア傾向の比較。",
+        "trendNote": "採点済み評価全体の傾向"
       },
       "certifications": "認証と証明",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "フレームワークのヒートマップ",
         "noAssessmentData": "評価データがありません",
         "noFrameworksTitle": "利用可能なフレームワークがありません",
-        "noFrameworksDescription": "フレームワーク ライブラリをインポートまたはシードして、コントロールを評価質問にマッピングします。"
+        "noFrameworksDescription": "フレームワーク ライブラリをインポートまたはシードして、コントロールを評価質問にマッピングします。",
+        "manageResponsibilities": "責任範囲を管理 →"
       },
       "findings": {
         "title": "調査結果",
@@ -452,7 +472,13 @@
         "due": " ・ 期限 {date}",
         "viewAll": "{count,plural,one{評価を見る→} other{すべて見る # 評価→}}",
         "activity": "活動"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} 件進行中",
+        "nextReview": "次回レビュー {date}",
+        "overallScore": "総合スコア"
+      },
+      "moreActions": "その他の操作"
     },
     "timeline": {
       "empty": "アクティビティはまだ記録されていません。",
@@ -546,7 +572,13 @@
         "invalidStatus": "無効なステータスです。",
         "noChanges": "変更は提供されません。",
         "saved": "保存されました。"
-      }
+      },
+      "overviewTitle": "責任範囲の概要",
+      "overviewSubtitle": "顧客所有の管理項目の進捗。",
+      "howItWorksTitle": "仕組み",
+      "howItWorksBody": "共同責任の管理項目は、ベンダーの認証と一致するフレームワークから生成されます。各顧客所有の管理項目について、ステータスの更新、担当者の割り当て、メモの追加、証跡の添付を行えます。変更はコンプライアンスタブの「お客様のコンプライアンス」スコアに反映されます。",
+      "emptyTitle": "顧客責任項目はありません",
+      "emptyDescription": "ベンダーの認証が共同責任の管理項目を持つフレームワークにマッピングされると、顧客責任項目が作成されます。"
     },
     "loadError": "予期しないエラーが発生しました。もう一度試すか、サポートにお問い合わせください。",
     "stats": {

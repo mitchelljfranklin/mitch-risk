@@ -396,10 +396,10 @@
         "overview": "Aperçu",
         "compliance": "Conformité",
         "findings": "Résultats",
-        "assessments": "Évaluations"
+        "assessments": "Évaluations",
+        "responsibilities": "Responsabilités"
       },
       "overview": {
-        "title": "Aperçu",
         "serviceProvided": "Service fourni",
         "riskOwner": "Propriétaire du risque",
         "unassigned": "Non attribué",
@@ -410,8 +410,24 @@
         "contractRenewal": "Renouvellement du contrat",
         "overdue": " · en retard",
         "attachments": "Pièces jointes",
-        "emptyTitle": "Aucun détail d'aperçu",
-        "emptyDescription": "Modifiez ce fournisseur pour ajouter des détails sur le service, un propriétaire du risque et d'autres informations de profil."
+        "vendorProfileTitle": "Profil du fournisseur",
+        "vendorProfileSubtitle": "Détails de propriété et de contrat.",
+        "scoreBreakdownSubtitle": "Dernière évaluation, par domaine de contrôle.",
+        "viewCompliance": "Voir la conformité →",
+        "assessmentHistoryTitle": "Historique des évaluations",
+        "assessmentHistorySubtitle": "Tous les questionnaires de ce fournisseur.",
+        "assessmentColumn": "Évaluation",
+        "statusColumn": "Statut",
+        "scoreColumn": "Score",
+        "completedColumn": "Terminé / échéance",
+        "due": "Exigible: {date}",
+        "openFindingsSubtitle": "Constats ouverts dans les évaluations.",
+        "viewAll": "Tout voir →",
+        "frameworkCoverageTitle": "Couverture des référentiels",
+        "frameworkCoverageSubtitle": "Dernier score par référentiel mappé.",
+        "activitySubtitle": "Événements récents du fournisseur.",
+        "viewTimeline": "Voir la chronologie →",
+        "opened": "Ouvert le {date}"
       },
       "riskProfile": {
         "title": "Profil de risque",
@@ -422,7 +438,10 @@
         "stable": "Stable →",
         "noScore": "Pas encore de note — soumettre une évaluation",
         "trend": "S'orienter",
-        "compareLastTwo": "Comparez les deux derniers →"
+        "compareLastTwo": "Comparez les deux derniers →",
+        "trendAria": "Historique du score résiduel sur les évaluations notées ({count})",
+        "subtitle": "Risque inhérent avant évaluation comparé à la conformité évaluée et à la tendance du score.",
+        "trendNote": "Tendance sur les évaluations notées"
       },
       "certifications": "Certifications et attestations",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "Cartes thermiques du cadre",
         "noAssessmentData": "Aucune donnée d'évaluation",
         "noFrameworksTitle": "Aucun framework disponible",
-        "noFrameworksDescription": "Importez ou amorcez des bibliothèques de cadres pour mapper les contrôles aux questions d’évaluation."
+        "noFrameworksDescription": "Importez ou amorcez des bibliothèques de cadres pour mapper les contrôles aux questions d’évaluation.",
+        "manageResponsibilities": "Gérer les responsabilités →"
       },
       "findings": {
         "title": "Résultats",
@@ -452,7 +472,13 @@
         "due": " · exigible {date}",
         "viewAll": "{count,plural,one{Voir l'évaluation →} other{Voir tout # évaluations →}}",
         "activity": "Activité"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} en cours",
+        "nextReview": "Prochaine revue {date}",
+        "overallScore": "Score global"
+      },
+      "moreActions": "Plus d’actions"
     },
     "timeline": {
       "empty": "Aucune activité enregistrée pour l'instant.",
@@ -546,7 +572,13 @@
         "invalidStatus": "Statut invalide.",
         "noChanges": "Aucun changement fourni.",
         "saved": "Enregistré."
-      }
+      },
+      "overviewTitle": "Vue d'ensemble des responsabilités",
+      "overviewSubtitle": "Progression des contrôles du client.",
+      "howItWorksTitle": "Comment cela fonctionne",
+      "howItWorksBody": "Les contrôles à responsabilité partagée sont générés à partir des certifications du fournisseur et des référentiels correspondants. Mettez à jour le statut, attribuez un responsable, ajoutez des notes et joignez des preuves pour chaque contrôle client. Les modifications alimentent le score Votre conformité dans l'onglet Conformité.",
+      "emptyTitle": "Aucune responsabilité client",
+      "emptyDescription": "Les responsabilités client sont créées lorsqu'une certification fournisseur correspond à un référentiel avec des contrôles à responsabilité partagée."
     },
     "loadError": "Une erreur inattendue s'est produite. Veuillez réessayer ou contacter l'assistance.",
     "stats": {

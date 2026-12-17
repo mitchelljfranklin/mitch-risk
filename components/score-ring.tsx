@@ -4,6 +4,7 @@ import {
   formatPercent,
   ragIndicatorClass,
   ragTextClass,
+  type ScoreThresholds,
 } from "@/lib/utils";
 
 const RADIUS = 20;
@@ -13,9 +14,15 @@ type ScoreRingProps = {
   score: number | null | undefined;
   ariaLabel?: string;
   className?: string;
+  thresholds?: ScoreThresholds;
 };
 
-export function ScoreRing({ score, ariaLabel, className }: ScoreRingProps) {
+export function ScoreRing({
+  score,
+  ariaLabel,
+  className,
+  thresholds,
+}: ScoreRingProps) {
   const hasScore = typeof score === "number" && Number.isFinite(score);
   const normalizedScore = hasScore ? Math.max(0, Math.min(1, score)) : null;
   const display =
@@ -27,7 +34,7 @@ export function ScoreRing({ score, ariaLabel, className }: ScoreRingProps) {
       aria-label={ariaLabel}
       className={cn(
         "relative inline-flex size-12 shrink-0 items-center justify-center",
-        ragIndicatorClass(normalizedScore),
+        ragIndicatorClass(normalizedScore, thresholds),
         className,
       )}
     >
@@ -63,7 +70,7 @@ export function ScoreRing({ score, ariaLabel, className }: ScoreRingProps) {
       <span
         className={cn(
           "absolute inset-0 flex items-center justify-center text-xs font-semibold tabular-nums",
-          ragTextClass(normalizedScore),
+          ragTextClass(normalizedScore, thresholds),
         )}
       >
         {display}

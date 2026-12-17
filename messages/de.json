@@ -396,10 +396,10 @@
         "overview": "Überblick",
         "compliance": "Einhaltung",
         "findings": "Erkenntnisse",
-        "assessments": "Beurteilungen"
+        "assessments": "Beurteilungen",
+        "responsibilities": "Zuständigkeiten"
       },
       "overview": {
-        "title": "Überblick",
         "serviceProvided": "Service bereitgestellt",
         "riskOwner": "Risikoeigentümer",
         "unassigned": "Nicht zugewiesen",
@@ -410,8 +410,24 @@
         "contractRenewal": "Vertragsverlängerung",
         "overdue": " · überfällig",
         "attachments": "Anhänge",
-        "emptyTitle": "Keine Übersichtsdetails",
-        "emptyDescription": "Bearbeiten Sie diesen Anbieter, um Servicedetails, einen Risikoeigentümer und andere Profilinformationen hinzuzufügen."
+        "vendorProfileTitle": "Anbieterprofil",
+        "vendorProfileSubtitle": "Eigentums- und Vertragsdetails.",
+        "scoreBreakdownSubtitle": "Letzte Bewertung, nach Kontrolldomäne.",
+        "viewCompliance": "Compliance anzeigen →",
+        "assessmentHistoryTitle": "Bewertungsverlauf",
+        "assessmentHistorySubtitle": "Alle Fragebögen für diesen Anbieter.",
+        "assessmentColumn": "Bewertung",
+        "statusColumn": "Status",
+        "scoreColumn": "Punktzahl",
+        "completedColumn": "Abgeschlossen / fällig",
+        "due": "Fällig: {date}",
+        "openFindingsSubtitle": "Offene Feststellungen aus den Bewertungen.",
+        "viewAll": "Alle anzeigen →",
+        "frameworkCoverageTitle": "Framework-Abdeckung",
+        "frameworkCoverageSubtitle": "Letzte Punktzahl pro zugeordnetem Framework.",
+        "activitySubtitle": "Aktuelle Anbieterereignisse.",
+        "viewTimeline": "Zeitleiste anzeigen →",
+        "opened": "Geöffnet {date}"
       },
       "riskProfile": {
         "title": "Risikoprofil",
@@ -422,7 +438,10 @@
         "stable": "Stabil →",
         "noScore": "Noch keine Bewertung – geben Sie eine Bewertung ab",
         "trend": "Trend",
-        "compareLastTwo": "Vergleiche die letzten beiden →"
+        "compareLastTwo": "Vergleiche die letzten beiden →",
+        "trendAria": "Verlauf der Restbewertung über bewertete Erhebungen ({count})",
+        "subtitle": "Inhärentes Risiko vor der Bewertung im Vergleich zur bewerteten Compliance und zum Punktzahlverlauf.",
+        "trendNote": "Trend über die bewerteten Erhebungen"
       },
       "certifications": "Zertifizierungen und Bescheinigungen",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "Framework-Heatmaps",
         "noAssessmentData": "Keine Bewertungsdaten",
         "noFrameworksTitle": "Keine Frameworks verfügbar",
-        "noFrameworksDescription": "Importieren Sie Framework-Bibliotheken oder führen Sie deren Seeding aus, um Kontrollen den Bewertungsfragen zuzuordnen."
+        "noFrameworksDescription": "Importieren Sie Framework-Bibliotheken oder führen Sie deren Seeding aus, um Kontrollen den Bewertungsfragen zuzuordnen.",
+        "manageResponsibilities": "Zuständigkeiten verwalten →"
       },
       "findings": {
         "title": "Erkenntnisse",
@@ -452,7 +472,13 @@
         "due": " · fällig {date}",
         "viewAll": "{count,plural,one{Sehen Sie sich die Bewertung an →} other{Alle anzeigen # Einschätzungen →}}",
         "activity": "Aktivität"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} in Bearbeitung",
+        "nextReview": "Nächste Überprüfung {date}",
+        "overallScore": "Gesamtpunktzahl"
+      },
+      "moreActions": "Weitere Aktionen"
     },
     "timeline": {
       "empty": "Noch keine Aktivität aufgezeichnet.",
@@ -546,7 +572,13 @@
         "invalidStatus": "Ungültiger Status.",
         "noChanges": "Keine Änderungen vorgesehen.",
         "saved": "Gespeichert."
-      }
+      },
+      "overviewTitle": "Übersicht der Zuständigkeiten",
+      "overviewSubtitle": "Fortschritt der kundenverantworteten Kontrollen.",
+      "howItWorksTitle": "So funktioniert es",
+      "howItWorksBody": "Kontrollen mit geteilter Verantwortung werden aus den Zertifizierungen des Anbieters und passenden Frameworks erzeugt. Aktualisieren Sie Status, benennen Sie einen Verantwortlichen, fügen Sie Notizen hinzu und hängen Sie Nachweise für jede kundenverantwortete Kontrolle an. Änderungen fließen in die Punktzahl Ihre Compliance im Tab Compliance ein.",
+      "emptyTitle": "Keine Kundenverantwortung",
+      "emptyDescription": "Kundenverantwortungen werden erstellt, wenn eine Anbieterzertifizierung einem Framework mit Kontrollen geteilter Verantwortung zugeordnet wird."
     },
     "loadError": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut oder wenden Sie sich an den Support.",
     "stats": {

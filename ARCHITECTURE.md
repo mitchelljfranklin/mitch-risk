@@ -883,8 +883,10 @@ When a vendor holds a certification (e.g., SOC 2, ISO 27001), certain compliance
        CustomerResponsibilityAction rows for each
        shared control in the chosen framework
 
-3. Staff track obligations on vendor detail page
-   └── CustomerResponsibilityChecklist component
+3. Staff track obligations in the vendor Responsibilities tab
+   └── CustomerResponsibilityManager + checklist components
+       • Summary sidebar (status counts, progress bar, how-it-works note)
+       • Empty state when the vendor has no responsibility actions
        • Per-row expand/collapse (matches review-panel pattern)
        • Status dropdown (Pending / In Progress / Completed / N/A)
        • Assigned staff member
@@ -892,11 +894,12 @@ When a vendor holds a certification (e.g., SOC 2, ISO 27001), certain compliance
        • Evidence attachments via Attachment model
 
 4. Compliance metrics surfaced
-   └── Vendor detail: split metrics (assessment score +
-       responsibility compliance %)
+   └── Vendor detail: Overview KPI/risk profile band; Compliance tab
+       with split metrics (assessment score + responsibility compliance %)
+       and a Manage responsibilities link
    └── Risk Register: filter toggle for responsibility actions
    └── Dashboard API: portfolio-level responsibility summary
-   └── Vendor CSV export: responsibility section
+   └── Vendor CSV export: responsibility summary + section
    └── Assessment PDF report: responsibility compliance in score section
 ```
 

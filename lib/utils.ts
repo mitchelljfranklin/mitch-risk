@@ -1,6 +1,11 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+import {
+  DEFAULT_RAG_THRESHOLDS,
+  type RagThresholds,
+} from "@/lib/dashboard-insights";
+
 export function getField(
   formData: FormData | null | undefined,
   key: string,
@@ -85,20 +90,40 @@ export function csvEscape(value: unknown): string {
  * Tailwind text-colour class for a 0–1 compliance score using the RAG palette.
  * RAG tokens are reserved for score/compliance indicators (not UI chrome).
  */
-export function ragTextClass(score: number | null | undefined): string {
+export type ScoreThresholds = RagThresholds;
+
+export function ragTextClass(
+  score: number | null | undefined,
+  thresholds: ScoreThresholds = DEFAULT_RAG_THRESHOLDS,
+): string {
   if (typeof score !== "number" || !Number.isFinite(score)) {
     return "text-muted-foreground";
   }
-  if (score >= 0.85) return "text-[var(--rag-green-text)]";
-  if (score >= 0.6) return "text-[var(--rag-amber-text)]";
+  if (score >= thresholds.green) return "text-[var(--rag-green-text)]";
+  if (score >= thresholds.amber) return "text-[var(--rag-amber-text)]";
   return "text-[var(--rag-red-text)]";
 }
 
-export function ragIndicatorClass(score: number | null | undefined): string {
+export function ragIndicatorClass(
+  score: number | null | undefined,
+  thresholds: ScoreThresholds = DEFAULT_RAG_THRESHOLDS,
+): string {
   if (typeof score !== "number" || !Number.isFinite(score)) {
     return "text-muted-foreground";
   }
-  if (score >= 0.85) return "text-[var(--rag-green)]";
-  if (score >= 0.6) return "text-[var(--rag-amber)]";
+  if (score >= thresholds.green) return "text-[var(--rag-green)]";
+  if (score >= thresholds.amber) return "text-[var(--rag-amber)]";
   return "text-[var(--rag-red)]";
+}
+
+export function ragProgressClass(
+  ratio: number | null | undefined,
+  thresholds: ScoreThresholds = DEFAULT_RAG_THRESHOLDS,
+): string {
+  if (typeof ratio !== "number" || !Number.isFinite(ratio)) {
+    return "bg-muted";
+  }
+  if (ratio >= thresholds.green) return "bg-[var(--rag-green)]";
+  if (ratio >= thresholds.amber) return "bg-[var(--rag-amber)]";
+  return "bg-[var(--rag-red)]";
 }

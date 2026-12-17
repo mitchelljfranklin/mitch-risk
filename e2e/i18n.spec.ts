@@ -284,6 +284,9 @@ test.describe("internal shell", () => {
 
     await expect(page.getByRole("tab", { name: "Resumen" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Cumplimiento" })).toBeVisible();
+    await expect(
+      page.getByRole("tab", { name: "Responsabilidades" }),
+    ).toBeVisible();
     await expect(page.getByText("Perfil de riesgo")).toBeVisible();
     await expect(
       page.getByText("Certificaciones y acreditaciones"),

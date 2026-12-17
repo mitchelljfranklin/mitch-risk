@@ -138,6 +138,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `AssessmentStatusBadge` | `components/assessment-status-badge.tsx` | Semantic assessment status pill |
 | `TemplateStatusBadge` | `components/template-status-badge.tsx` | Semantic draft/published/archived template status |
 | `ScoreBadge` / `ScoreRing` | `components/score-badge.tsx`, `components/score-ring.tsx` | Score pill for compact/table contexts and radial gauge for vendor cards; both pair colour with a readable percentage |
+| `VendorRiskTrendChart` | `components/vendor-risk-trend-chart.tsx` | Compact residual score history line chart for the vendor risk profile band; pass configured `ragThresholds` via `thresholds` |
 
 `StatCard` tones are semantic: `neutral` for generic totals, `accent` for the primary/current
 status, `info` for under review, `warning` for awaiting vendor, `success` for completed, and
@@ -380,6 +381,7 @@ Before handing back a UI change:
 | Slide-over editor | `app/(internal)/admin/roles-manager.tsx`, `components/certifications-manager.tsx` |
 | Destructive confirmation | `components/confirm-dialog.tsx` |
 | Vendor cards with score ring | `app/(internal)/vendors/vendors-list.tsx`, `components/score-ring.tsx` |
+| Vendor detail overview with KPI strip, risk trend and Responsibilities tab | `app/(internal)/vendors/[vendorId]/page.tsx`, `components/vendor-risk-trend-chart.tsx` |
 | CSV export | `components/assessment-export-button.tsx`, `components/vendor-export-button.tsx` |
 | New assessment with vendor selector | `app/(internal)/assessments/new/page.tsx` |
 | Brand/appearance tokens | `app/globals.css`, `lib/theme-tokens.tsx` |

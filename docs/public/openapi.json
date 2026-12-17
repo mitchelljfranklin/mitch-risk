@@ -438,7 +438,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Export vendor as CSV",
-        "description": "Downloads a CSV file containing vendor details, assessment summaries, certifications, and customer responsibility actions. Suitable for spreadsheet import or backup. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
+        "description": "Downloads a CSV file containing a vendor risk summary (profile, overall score, inherent risk, residual band, trend, next review, open findings, and responsibility compliance), assessment summaries, certifications, customer responsibility actions, framework coverage, and findings. Assessment and finding sections require assessments:view; without it only the summary (without assessment-derived rows), certifications, and customer responsibility actions are included. Suitable for spreadsheet import or backup. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "exportVendor",
         "parameters": [
           {

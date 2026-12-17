@@ -396,10 +396,10 @@
         "overview": "Visão geral",
         "compliance": "Conformidade",
         "findings": "Descobertas",
-        "assessments": "Avaliações"
+        "assessments": "Avaliações",
+        "responsibilities": "Responsabilidades"
       },
       "overview": {
-        "title": "Visão geral",
         "serviceProvided": "Serviço prestado",
         "riskOwner": "Proprietário do risco",
         "unassigned": "Não atribuído",
@@ -410,8 +410,24 @@
         "contractRenewal": "Renovação de contrato",
         "overdue": " · atrasado",
         "attachments": "Anexos",
-        "emptyTitle": "Sem detalhes de visão geral",
-        "emptyDescription": "Edite este fornecedor para adicionar detalhes do serviço, um proprietário do risco e outras informações de perfil."
+        "vendorProfileTitle": "Perfil do fornecedor",
+        "vendorProfileSubtitle": "Detalhes de propriedade e contrato.",
+        "scoreBreakdownSubtitle": "Última avaliação, por domínio de controle.",
+        "viewCompliance": "Ver conformidade →",
+        "assessmentHistoryTitle": "Histórico de avaliações",
+        "assessmentHistorySubtitle": "Todos os questionários deste fornecedor.",
+        "assessmentColumn": "Avaliação",
+        "statusColumn": "Status",
+        "scoreColumn": "Pontuação",
+        "completedColumn": "Concluído / vencimento",
+        "due": "Devido: {date}",
+        "openFindingsSubtitle": "Achados abertos nas avaliações.",
+        "viewAll": "Ver tudo →",
+        "frameworkCoverageTitle": "Cobertura de frameworks",
+        "frameworkCoverageSubtitle": "Última pontuação por framework mapeado.",
+        "activitySubtitle": "Eventos recentes do fornecedor.",
+        "viewTimeline": "Ver linha do tempo →",
+        "opened": "Aberto em {date}"
       },
       "riskProfile": {
         "title": "Perfil de risco",
@@ -422,7 +438,10 @@
         "stable": "Estável →",
         "noScore": "Nenhuma pontuação ainda – envie uma avaliação",
         "trend": "Tendência",
-        "compareLastTwo": "Compare os dois últimos →"
+        "compareLastTwo": "Compare os dois últimos →",
+        "trendAria": "Histórico da pontuação residual entre avaliações pontuadas ({count})",
+        "subtitle": "Risco inerente antes da avaliação comparado à conformidade avaliada e à tendência da pontuação.",
+        "trendNote": "Tendência entre as avaliações pontuadas"
       },
       "certifications": "Certificações e atestados",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "Mapas de calor da estrutura",
         "noAssessmentData": "Sem dados de avaliação",
         "noFrameworksTitle": "Nenhuma estrutura disponível",
-        "noFrameworksDescription": "Importe ou inicialize bibliotecas de frameworks para mapear controles às perguntas de avaliação."
+        "noFrameworksDescription": "Importe ou inicialize bibliotecas de frameworks para mapear controles às perguntas de avaliação.",
+        "manageResponsibilities": "Gerenciar responsabilidades →"
       },
       "findings": {
         "title": "Descobertas",
@@ -452,7 +472,13 @@
         "due": " · devido {date}",
         "viewAll": "{count,plural,one{Veja a avaliação →} other{Ver tudo # avaliações →}}",
         "activity": "Atividade"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} em andamento",
+        "nextReview": "Próxima revisão {date}",
+        "overallScore": "Pontuação geral"
+      },
+      "moreActions": "Mais ações"
     },
     "timeline": {
       "empty": "Nenhuma atividade registrada ainda.",
@@ -546,7 +572,13 @@
         "invalidStatus": "Estado inválido.",
         "noChanges": "Nenhuma alteração fornecida.",
         "saved": "Salvo."
-      }
+      },
+      "overviewTitle": "Visão geral das responsabilidades",
+      "overviewSubtitle": "Progresso dos controles de responsabilidade do cliente.",
+      "howItWorksTitle": "Como funciona",
+      "howItWorksBody": "Os controles de responsabilidade compartilhada são gerados a partir das certificações do fornecedor e dos frameworks correspondentes. Atualize o status, atribua um responsável, adicione notas e anexe evidências para cada controle do cliente. As alterações alimentam a pontuação Sua conformidade na aba Conformidade.",
+      "emptyTitle": "Sem responsabilidades do cliente",
+      "emptyDescription": "As responsabilidades do cliente são criadas quando uma certificação do fornecedor é mapeada para um framework com controles de responsabilidade compartilhada."
     },
     "loadError": "Ocorreu um erro inesperado. Tente novamente ou entre em contato com o suporte.",
     "stats": {

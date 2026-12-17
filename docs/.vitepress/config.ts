@@ -87,8 +87,8 @@ const sidebar = [
     collapsed: true,
     items: [
       {
-        text: "Customer Responsibility Tracking",
-        link: "/feature-plans/customer-responsibility-tracking",
+        text: "Trust Center",
+        link: "/feature-plans/trust-center",
       },
     ],
   },

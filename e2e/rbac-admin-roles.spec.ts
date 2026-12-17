@@ -152,6 +152,48 @@ test("assessment widgets are hidden on dashboard and vendors without assessments
       0,
     );
 
+    const vendor = await prisma.vendor.findFirstOrThrow({
+      where: { name: "E2E Vendor" },
+      select: { id: true, name: true },
+    });
+    await page.goto(`/vendors/${vendor.id}`);
+    await expect(
+      page.getByRole("heading", { name: vendor.name }),
+    ).toBeVisible();
+    await expect(page.getByText("Risk profile", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Vendor profile", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Open findings", { exact: true })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByText("Assessment history", { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByText("Activity", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Assessments" })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Findings" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Compare" })).toHaveCount(0);
+    await page.goto(`/vendors/${vendor.id}?tab=assessments`);
+    await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    const exportResponse = await page.request.get(
+      `/api/v1/vendors/${vendor.id}/export`,
+    );
+    expect(exportResponse.status()).toBe(200);
+    const exportCsv = (await exportResponse.text()).replace(/^\uFEFF/, "");
+    expect(exportCsv).toContain("Vendor:,");
+    expect(exportCsv).toContain("Certifications\n");
+    expect(exportCsv).toContain("Customer Responsibility\n");
+    expect(exportCsv).not.toContain("Assessments\n");
+    expect(exportCsv).not.toContain("Framework Coverage\n");
+    expect(exportCsv).not.toContain("Findings\n");
+    expect(exportCsv).not.toContain("Open findings:,");
+    expect(exportCsv).not.toContain("Trend:,");
+
     await page.goto("/reports/portfolio");
     await expect(
       page.getByRole("heading", { name: "Portfolio overview" }),

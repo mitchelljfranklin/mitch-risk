@@ -29,6 +29,7 @@ import { SettingsSection } from "@/components/settings-section";
 import { TableFrame } from "@/components/data-table-shell";
 import { StatCard } from "@/components/stat-card";
 import { StyleGuideInteractions } from "@/components/style-guide-interactions";
+import { VendorRiskTrendChart } from "@/components/vendor-risk-trend-chart";
 import { StyleGuideTable } from "@/components/style-guide-table";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
@@ -489,6 +490,43 @@ export default function StyleGuidePage() {
                 <ScoreRing score={0.74} ariaLabel="Overall score: 74%" />
                 <ScoreRing score={0.42} ariaLabel="Overall score: 42%" />
                 <ScoreRing score={null} ariaLabel="Not scored" />
+              </div>
+              <div className="bg-muted/30 border-border/60 rounded-lg border px-4 py-3">
+                <VendorRiskTrendChart
+                  points={[
+                    {
+                      id: "t1",
+                      score: 0.62,
+                      scoreLabel: "62%",
+                      dateLabel: "Jan 25",
+                    },
+                    {
+                      id: "t2",
+                      score: 0.68,
+                      scoreLabel: "68%",
+                      dateLabel: "Jun 25",
+                    },
+                    {
+                      id: "t3",
+                      score: 0.65,
+                      scoreLabel: "65%",
+                      dateLabel: "Nov 25",
+                    },
+                    {
+                      id: "t4",
+                      score: 0.71,
+                      scoreLabel: "71%",
+                      dateLabel: "Jun 26",
+                    },
+                    {
+                      id: "t5",
+                      score: 0.74,
+                      scoreLabel: "74%",
+                      dateLabel: "Nov 26",
+                    },
+                  ]}
+                  ariaLabel="Residual score history improving from 62% to 74%"
+                />
               </div>
             </div>
           </CardContent>

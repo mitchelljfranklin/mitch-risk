@@ -396,10 +396,10 @@
         "overview": "概述",
         "compliance": "遵守",
         "findings": "发现",
-        "assessments": "评估"
+        "assessments": "评估",
+        "responsibilities": "责任"
       },
       "overview": {
-        "title": "概述",
         "serviceProvided": "提供服务",
         "riskOwner": "风险负责人",
         "unassigned": "未分配",
@@ -410,8 +410,24 @@
         "contractRenewal": "续约",
         "overdue": " · 逾期",
         "attachments": "附件",
-        "emptyTitle": "没有概述详细信息",
-        "emptyDescription": "编辑此供应商以添加服务详细信息、风险所有者和其他配置文件信息。"
+        "vendorProfileTitle": "供应商资料",
+        "vendorProfileSubtitle": "所有权与合同详情。",
+        "scoreBreakdownSubtitle": "最新评估（按控制域）。",
+        "viewCompliance": "查看合规性 →",
+        "assessmentHistoryTitle": "评估历史",
+        "assessmentHistorySubtitle": "该供应商的所有问卷。",
+        "assessmentColumn": "评估",
+        "statusColumn": "地位",
+        "scoreColumn": "分数",
+        "completedColumn": "完成 / 到期",
+        "due": "到期的： {date}",
+        "openFindingsSubtitle": "各评估中的未关闭发现。",
+        "viewAll": "查看全部 →",
+        "frameworkCoverageTitle": "框架覆盖情况",
+        "frameworkCoverageSubtitle": "每个已映射框架的最新得分。",
+        "activitySubtitle": "最近供应商事件。",
+        "viewTimeline": "查看时间线 →",
+        "opened": "创建于 {date}"
       },
       "riskProfile": {
         "title": "风险状况",
@@ -422,7 +438,10 @@
         "stable": "稳定 →",
         "noScore": "尚未评分 — 提交评估",
         "trend": "趋势",
-        "compareLastTwo": "比较最后两个 →"
+        "compareLastTwo": "比较最后两个 →",
+        "trendAria": "已评分评估的剩余分数历史（{count} 次）",
+        "subtitle": "评估前的固有风险与已评估的合规性及得分趋势对比。",
+        "trendNote": "已评分评估的趋势"
       },
       "certifications": "认证和证明",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "框架热图",
         "noAssessmentData": "无评估数据",
         "noFrameworksTitle": "没有可用的框架",
-        "noFrameworksDescription": "导入或种子框架库以将控制映射到评估问题。"
+        "noFrameworksDescription": "导入或种子框架库以将控制映射到评估问题。",
+        "manageResponsibilities": "管理责任 →"
       },
       "findings": {
         "title": "发现",
@@ -452,7 +472,13 @@
         "due": " · 到期的 {date}",
         "viewAll": "{count,plural,one{查看评估 →} other{查看全部 # 评估 →}}",
         "activity": "活动"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} 项进行中",
+        "nextReview": "下次复审 {date}",
+        "overallScore": "总体分数"
+      },
+      "moreActions": "更多操作"
     },
     "timeline": {
       "empty": "尚未记录任何活动。",
@@ -546,7 +572,13 @@
         "invalidStatus": "无效状态。",
         "noChanges": "没有提供任何更改。",
         "saved": "已保存。"
-      }
+      },
+      "overviewTitle": "责任概览",
+      "overviewSubtitle": "客户负责控制项的进度。",
+      "howItWorksTitle": "工作原理",
+      "howItWorksBody": "共享责任控制项根据供应商认证和匹配的框架生成。您可以更新每个客户负责控制项的状态、分配负责人、添加备注并附加证据。更改会影响合规性选项卡中的“您的合规性”得分。",
+      "emptyTitle": "无客户责任项",
+      "emptyDescription": "当供应商认证映射到具有共享责任控制项的框架时，将创建客户责任项。"
     },
     "loadError": "发生意外错误。请重试或联系支持人员。",
     "stats": {

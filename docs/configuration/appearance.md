@@ -56,8 +56,8 @@ configurable in Appearance.
 
 The direction reverses by metric:
 
-- **Risk, severity, and vendor tier** use Critical red, High orange, Medium blue, Low green
-  because higher risk is worse.
+- **Risk, severity, and vendor tier** badges use Critical red, High orange, Medium blue, and Low
+  neutral (Low bars and accents use green) because higher risk is worse.
 - **Scores and compliance** use high green, medium orange, low red because a higher score is
   better. The score thresholds remain configurable under **Admin → Scoring**.
 - **Status and expiry** use the semantic success, warning, and destructive tokens, not the RAG

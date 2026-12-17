@@ -55,6 +55,9 @@ test.describe("Viewer role sees a read-only UI", () => {
     await expect(page.getByRole("link", { name: "Edit" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
     await expect(
+      page.getByRole("button", { name: "More actions" }),
+    ).toHaveCount(0);
+    await expect(
       page.getByRole("link", { name: "New assessment" }),
     ).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Export CSV" })).toBeVisible();

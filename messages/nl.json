@@ -396,10 +396,10 @@
         "overview": "Overzicht",
         "compliance": "Naleving",
         "findings": "Bevindingen",
-        "assessments": "Beoordelingen"
+        "assessments": "Beoordelingen",
+        "responsibilities": "Verantwoordelijkheden"
       },
       "overview": {
-        "title": "Overzicht",
         "serviceProvided": "Dienst verleend",
         "riskOwner": "Risico-eigenaar",
         "unassigned": "Niet toegewezen",
@@ -410,8 +410,24 @@
         "contractRenewal": "Contractverlenging",
         "overdue": " · verlopen",
         "attachments": "Bijlagen",
-        "emptyTitle": "Geen overzichtsdetails",
-        "emptyDescription": "Bewerk deze leverancier om servicedetails, een risico-eigenaar en andere profielinformatie toe te voegen."
+        "vendorProfileTitle": "Leveranciersprofiel",
+        "vendorProfileSubtitle": "Eigendoms- en contractgegevens.",
+        "scoreBreakdownSubtitle": "Laatste beoordeling, per controledomein.",
+        "viewCompliance": "Compliance bekijken →",
+        "assessmentHistoryTitle": "Beoordelingsgeschiedenis",
+        "assessmentHistorySubtitle": "Alle vragenlijsten voor deze leverancier.",
+        "assessmentColumn": "Beoordeling",
+        "statusColumn": "Status",
+        "scoreColumn": "Score",
+        "completedColumn": "Afgerond / vervaldatum",
+        "due": "Vanwege: {date}",
+        "openFindingsSubtitle": "Open bevindingen uit beoordelingen.",
+        "viewAll": "Alles bekijken →",
+        "frameworkCoverageTitle": "Frameworkdekking",
+        "frameworkCoverageSubtitle": "Laatste score per gekoppeld framework.",
+        "activitySubtitle": "Recente leveranciersgebeurtenissen.",
+        "viewTimeline": "Tijdlijn bekijken →",
+        "opened": "Geopend {date}"
       },
       "riskProfile": {
         "title": "Risicoprofiel",
@@ -422,7 +438,10 @@
         "stable": "Stabiel →",
         "noScore": "Nog geen score: dien een beoordeling in",
         "trend": "Trend",
-        "compareLastTwo": "Vergelijk de laatste twee →"
+        "compareLastTwo": "Vergelijk de laatste twee →",
+        "trendAria": "Verloop van de restscore over gescoorde beoordelingen ({count})",
+        "subtitle": "Inherent risico vóór beoordeling vergeleken met beoordeelde compliance en scoretrend.",
+        "trendNote": "Trend over gescoorde beoordelingen"
       },
       "certifications": "Certificeringen & attesten",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "Kader-heatmaps",
         "noAssessmentData": "Geen beoordelingsgegevens",
         "noFrameworksTitle": "Geen raamwerken beschikbaar",
-        "noFrameworksDescription": "Importeer of zaai raamwerkbibliotheken om besturingselementen toe te wijzen aan beoordelingsvragen."
+        "noFrameworksDescription": "Importeer of zaai raamwerkbibliotheken om besturingselementen toe te wijzen aan beoordelingsvragen.",
+        "manageResponsibilities": "Verantwoordelijkheden beheren →"
       },
       "findings": {
         "title": "Bevindingen",
@@ -452,7 +472,13 @@
         "due": " · vanwege {date}",
         "viewAll": "{count,plural,one{Bekijk de beoordeling →} other{Bekijk alles # beoordelingen →}}",
         "activity": "Activiteit"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} in uitvoering",
+        "nextReview": "Volgende beoordeling {date}",
+        "overallScore": "Totaalscore"
+      },
+      "moreActions": "Meer acties"
     },
     "timeline": {
       "empty": "Nog geen activiteit geregistreerd.",
@@ -546,7 +572,13 @@
         "invalidStatus": "Ongeldige status.",
         "noChanges": "Geen wijzigingen opgegeven.",
         "saved": "Opgeslagen."
-      }
+      },
+      "overviewTitle": "Overzicht verantwoordelijkheden",
+      "overviewSubtitle": "Voortgang van klantverantwoordelijke controles.",
+      "howItWorksTitle": "Hoe dit werkt",
+      "howItWorksBody": "Gedeelde verantwoordelijkheidscontroles worden gegenereerd op basis van de certificeringen van de leverancier en bijbehorende frameworks. Werk de status bij, wijs een eigenaar toe, voeg notities toe en voeg bewijs toe voor elke klantverantwoordelijke controle. Wijzigingen voeden de score Uw compliance op het tabblad Compliance.",
+      "emptyTitle": "Geen klantverantwoordelijkheden",
+      "emptyDescription": "Klantverantwoordelijkheden worden aangemaakt wanneer een leverancierscertificering wordt gekoppeld aan een framework met gedeelde verantwoordelijkheidscontroles."
     },
     "loadError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning.",
     "stats": {

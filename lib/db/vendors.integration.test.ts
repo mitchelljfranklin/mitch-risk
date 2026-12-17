@@ -286,6 +286,18 @@ describe("vendor export data (integration)", () => {
       name: "SOC 2 Type II",
       expiresDate: "2027-06-30",
     });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "P70 Export Assessment",
+        status: "COMPLETED",
+        score: 0.8,
+        submittedAt: new Date("2026-01-02T00:00:00Z"),
+        dueDate: new Date("2027-01-01T00:00:00Z"),
+        recurrence: "ANNUAL",
+        nextRunAt: new Date("2027-06-01T00:00:00Z"),
+      },
+    });
 
     const exported = await getVendorForExport(vendor.id);
     if (!exported) throw new Error("vendor not found");
@@ -294,5 +306,10 @@ describe("vendor export data (integration)", () => {
     expect(exported.dataSensitivity).toBe("CONFIDENTIAL");
     expect(exported.certifications).toHaveLength(1);
     expect(exported.certifications[0].name).toBe("SOC 2 Type II");
+    expect(exported.assessments).toHaveLength(1);
+    expect(exported.assessments[0]?.recurrence).toBe("ANNUAL");
+    expect(exported.assessments[0]?.nextRunAt).toEqual(
+      new Date("2027-06-01T00:00:00Z"),
+    );
   });
 });

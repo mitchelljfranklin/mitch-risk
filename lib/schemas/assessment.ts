@@ -120,6 +120,13 @@ export const FINDING_STATUS_LABELS: Record<string, string> = {
   RISK_ACCEPTED: "Risk accepted",
 };
 
+export const SEVERITY_LABELS: Record<string, string> = {
+  CRITICAL: "Critical",
+  HIGH: "High",
+  MEDIUM: "Medium",
+  LOW: "Low",
+};
+
 export const FINDING_STATUS_STYLES: Record<string, string> = {
   OPEN: "bg-destructive/10 text-destructive-text",
   REMEDIATED: "bg-success/10 text-success-text",

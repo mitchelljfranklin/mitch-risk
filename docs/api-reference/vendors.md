@@ -105,6 +105,8 @@ curl -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   http://localhost:3000/api/v1/vendors/{vendor-id}/export
 ```
 
+Returns a UTF-8 CSV with a byte-order mark. With **Assessments: view**, it contains six sections: a summary block (vendor profile fields, overall score, inherent risk, residual band, trend, last assessed and next review dates, open findings summary, and responsibility compliance progress), **Assessments**, **Certifications**, **Customer Responsibility**, **Framework Coverage**, and **Findings**. Without **Assessments: view**, assessment- and finding-derived rows/sections (trend, next review, open findings, Assessments, Framework Coverage, Findings) are omitted, leaving the summary, Certifications, and Customer Responsibility. Tier, data sensitivity, contract value, and geographic risk use readable labels and dates use `YYYY-MM-DD`. See [Vendor Export](../user-guides/vendors#vendor-export-csv) for field-level details.
+
 ### List Vendor's Assessments
 
 ```bash

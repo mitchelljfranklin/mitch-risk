@@ -125,6 +125,11 @@ test("removing a responsibility attachment does not submit the update form", asy
   try {
     await signInAsAdmin(page);
     await page.goto(`/vendors/${vendor.id}`);
+    await page.getByRole("tab", { name: /Responsibilities/ }).click();
+    await expect(page).toHaveURL(/tab=responsibilities/);
+    await expect(
+      page.getByText("Responsibility overview", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("E2E responsibility control")).toBeVisible();
 
     await expect(page.getByRole("progressbar").first()).toHaveAttribute(

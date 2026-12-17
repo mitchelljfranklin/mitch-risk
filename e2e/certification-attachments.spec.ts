@@ -56,8 +56,11 @@ test("removing a certification attachment deletes it from the editor", async ({
     await signInAsAdmin(page);
     await page.goto(`/vendors/${vendor.id}`);
 
+    const certificationsSection = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "Certifications & attestations" }),
+    });
     await expect(
-      page.getByText("E2E Certification", { exact: true }),
+      certificationsSection.getByText("E2E Certification", { exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
 

@@ -396,10 +396,10 @@
         "overview": "Panoramica",
         "compliance": "Conformità",
         "findings": "Risultati",
-        "assessments": "Valutazioni"
+        "assessments": "Valutazioni",
+        "responsibilities": "Responsabilità"
       },
       "overview": {
-        "title": "Panoramica",
         "serviceProvided": "Servizio fornito",
         "riskOwner": "Proprietario del rischio",
         "unassigned": "Non assegnato",
@@ -410,8 +410,24 @@
         "contractRenewal": "Rinnovo contrattuale",
         "overdue": " · in ritardo",
         "attachments": "Allegati",
-        "emptyTitle": "Nessun dettaglio generale",
-        "emptyDescription": "Modifica questo fornitore per aggiungere dettagli del servizio, un proprietario del rischio e altre informazioni sul profilo."
+        "vendorProfileTitle": "Profilo del fornitore",
+        "vendorProfileSubtitle": "Dettagli di proprietà e contratto.",
+        "scoreBreakdownSubtitle": "Ultima valutazione, per dominio di controllo.",
+        "viewCompliance": "Visualizza conformità →",
+        "assessmentHistoryTitle": "Storico delle valutazioni",
+        "assessmentHistorySubtitle": "Tutti i questionari per questo fornitore.",
+        "assessmentColumn": "Valutazione",
+        "statusColumn": "Stato",
+        "scoreColumn": "Punteggio",
+        "completedColumn": "Completato / scadenza",
+        "due": "Dovuto: {date}",
+        "openFindingsSubtitle": "Rilievi aperti nelle valutazioni.",
+        "viewAll": "Vedi tutto →",
+        "frameworkCoverageTitle": "Copertura dei framework",
+        "frameworkCoverageSubtitle": "Ultimo punteggio per framework mappato.",
+        "activitySubtitle": "Eventi recenti del fornitore.",
+        "viewTimeline": "Visualizza cronologia →",
+        "opened": "Aperto {date}"
       },
       "riskProfile": {
         "title": "Profilo di rischio",
@@ -422,7 +438,10 @@
         "stable": "Stabile →",
         "noScore": "Nessun punteggio ancora: invia una valutazione",
         "trend": "Tendenza",
-        "compareLastTwo": "Confronta gli ultimi due →"
+        "compareLastTwo": "Confronta gli ultimi due →",
+        "trendAria": "Storico del punteggio residuo tra le valutazioni con punteggio ({count})",
+        "subtitle": "Rischio intrinseco prima della valutazione confrontato con la conformità valutata e la tendenza del punteggio.",
+        "trendNote": "Tendenza tra le valutazioni con punteggio"
       },
       "certifications": "Certificazioni e attestati",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "Mappe di calore del quadro",
         "noAssessmentData": "Nessun dato di valutazione",
         "noFrameworksTitle": "Nessun framework disponibile",
-        "noFrameworksDescription": "Importa o inizializza le librerie di framework per mappare i controlli alle domande di valutazione."
+        "noFrameworksDescription": "Importa o inizializza le librerie di framework per mappare i controlli alle domande di valutazione.",
+        "manageResponsibilities": "Gestisci responsabilità →"
       },
       "findings": {
         "title": "Risultati",
@@ -452,7 +472,13 @@
         "due": " · dovuto {date}",
         "viewAll": "{count,plural,one{Visualizza la valutazione →} other{Visualizza tutto # valutazioni →}}",
         "activity": "Attività"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} in corso",
+        "nextReview": "Prossima revisione {date}",
+        "overallScore": "Punteggio complessivo"
+      },
+      "moreActions": "Altre azioni"
     },
     "timeline": {
       "empty": "Nessuna attività ancora registrata.",
@@ -546,7 +572,13 @@
         "invalidStatus": "Stato non valido.",
         "noChanges": "Nessuna modifica prevista.",
         "saved": "Salvato."
-      }
+      },
+      "overviewTitle": "Panoramica delle responsabilità",
+      "overviewSubtitle": "Avanzamento dei controlli del cliente.",
+      "howItWorksTitle": "Come funziona",
+      "howItWorksBody": "I controlli a responsabilità condivisa vengono generati dalle certificazioni del fornitore e dai framework corrispondenti. Aggiorna lo stato, assegna un responsabile, aggiungi note e allega prove per ogni controllo del cliente. Le modifiche alimentano il punteggio La tua conformità nella scheda Conformità.",
+      "emptyTitle": "Nessuna responsabilità del cliente",
+      "emptyDescription": "Le responsabilità del cliente vengono create quando una certificazione del fornitore corrisponde a un framework con controlli a responsabilità condivisa."
     },
     "loadError": "Si è verificato un errore imprevisto. Riprova o contatta l'assistenza.",
     "stats": {

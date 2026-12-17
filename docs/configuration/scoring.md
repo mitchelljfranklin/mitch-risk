@@ -50,7 +50,7 @@ Questions answered "Not Applicable" are always excluded from the score denominat
 
 The score band colours are fixed. The thresholds are configurable under **Admin → Scoring**; the
 colours are not. Scores use green for high, orange for medium, and red for low. Risk severity and
-vendor tier use the fixed four-colour palette: Critical red, High orange, Medium blue, Low green.
+vendor tier use the fixed four-colour palette: Critical red, High orange, Medium blue, Low neutral.
 
 > RAG colour tokens (`--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`) are **only** for
 > score, compliance, and risk indicators. UI chrome like success/error badges uses separate

@@ -4,7 +4,7 @@ export type RagBand = "green" | "amber" | "red" | "unscored";
 
 export type RagThresholds = { green: number; amber: number };
 
-const DEFAULT_RAG_THRESHOLDS: RagThresholds = {
+export const DEFAULT_RAG_THRESHOLDS: RagThresholds = {
   green: 0.85,
   amber: 0.6,
 };

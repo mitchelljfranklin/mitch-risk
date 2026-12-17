@@ -4,7 +4,7 @@ Mitch‑Risk uses a three‑layer risk model: **inherent risk** (before any asse
 
 ## Inherent Risk
 
-Inherent risk is a pre-assessment estimate of the risk a vendor introduces purely by virtue of *who they are* and *what data they touch*. It is computed from static vendor attributes the moment the vendor record is created — before any questionnaire is sent.
+Inherent risk is a pre-assessment estimate of the risk a vendor introduces purely by virtue of *who they are* and *what data they touch*. It is computed from static vendor attributes — the vendor's tier and the sensitivity of the data they handle — before any questionnaire is answered.
 
 ### Inherent Risk Factors
 
@@ -12,8 +12,8 @@ Inherent risk is a pre-assessment estimate of the risk a vendor introduces purel
 |---|---|---|
 | **Vendor tier** | `CRITICAL`, `HIGH`, `MEDIUM`, `LOW` | How important or integrated this vendor is to your business |
 | **Data sensitivity** | `RESTRICTED`, `CONFIDENTIAL`, `INTERNAL`, `PUBLIC` | The highest classification of data the vendor handles |
-| **Contract value** | `$0–$50K`, `$50K–$250K`, `$250K–$1M`, `$1M–$5M`, `$5M+` | Financial exposure — larger contracts mean more reliance |
-| **Geographic risk** | `GLOBAL`, `HIGH_RISK_JURISDICTION`, `REGIONAL`, `DOMESTIC` | Where the vendor operates or stores data |
+
+Contract value and geographic risk are stored on the vendor profile for context and reporting, but are not currently part of the inherent risk calculation.
 
 ### Inherent Risk Formula
 
@@ -30,25 +30,18 @@ Each factor maps to a 0–1 scale:
 inherentRisk = (tierWeight + sensitivityWeight) / 2
 ```
 
-**Contract value** and **geographic risk** shift the score by up to ±0.15:
-- Contract value over $1M adds up to +0.10
-- Contract value between $250K–$1M adds up to +0.05
-- High-risk jurisdiction adds +0.10
-- Global or regional scope adds +0.05
-- Domestic-only reduces by −0.05
-
-The resulting value is clamped to the 0–1 range.
+Missing tier or data sensitivity defaults to a neutral weight of 0.5. The resulting value is a 0–1 score.
 
 ### Interpreting Inherent Risk
 
 | Score | Label | What it means |
 |---|---|---|
-| 0.75–1.0 | **Critical** | Core vendor, highly sensitive data — asses immediately and frequently |
-| 0.50–0.74 | **High** | Important vendor, significant exposure — needs regular assessment |
-| 0.25–0.49 | **Medium** | Moderate reliance — standard due diligence cycle |
-| 0.00–0.24 | **Low** | Minimal exposure — lighter assessment cadence |
+| 0.90–1.00 | **Critical** | Core vendor, highly sensitive data — assess immediately and frequently |
+| 0.70–0.89 | **High** | Important vendor, significant exposure — needs regular assessment |
+| 0.45–0.69 | **Medium** | Moderate reliance — standard due diligence cycle |
+| 0.00–0.44 | **Low** | Minimal exposure — lighter assessment cadence |
 
-Inherent risk is displayed on the vendor detail page alongside the residual score. The gap between the two — an inherent risk of 0.85 dropping to a residual of 0.42 — is the value your assessment and controls program delivers.
+Inherent risk is displayed in the vendor detail **Risk profile** band as a risk-level badge with the vendor tier and data sensitivity as drivers, alongside the residual score and RAG band. The gap between the two — for example, a high inherent risk paired with an amber residual score — is the value your assessment and controls program delivers.
 
 ## Assessment Scoring (Weighted Score)
 
@@ -155,32 +148,24 @@ The thresholds are configurable. If you want stricter scoring, raise the green t
 ### RAG Colours
 
 The score band colours are fixed: high scores green, medium scores orange, low scores red. The
-thresholds are configurable; the colours are not. Risk severity and vendor tier use the fixed
-four-colour palette: Critical red, High orange, Medium blue, Low green. RAG colour tokens are used
-exclusively for score, compliance, and risk indicators; UI chrome uses separate semantic tokens.
+thresholds are configurable; the colours are not. Risk severity and vendor tier badges use the fixed
+four-colour palette: Critical red, High orange, Medium blue, Low neutral (Low bars and accents use
+green). RAG colour tokens are used exclusively for score, compliance, and risk indicators; UI chrome
+uses separate semantic tokens.
 
 ## Inherent Risk vs Residual Risk
 
-The two scores appear together on every vendor detail page, telling a complete story:
+The vendor detail **Risk profile** band shows both concepts together, along with a trend badge and a residual-score history chart:
 
-```
-┌─────────────────────────────────────────────────────────┐
-│  INHERENT RISK (pre-assessment)    │  RESIDUAL (assessed)  │
-│  ───────────────────────────────── │  ─────────────────── │
-│  Based on who the vendor is and    │  Based on the vendor's │
-│  what they handle                  │  actual answers        │
-│                                    │                       │
-│  Vendor Tier: CRITICAL    (1.00)   │  Assessment Score: 69% │
-│  Data Sensitivity: RESTRICTED(1.00)│  Findings: 2 open      │
-│  ───────────────────────────────── │                       │
-│  Inherent: 87%                     │                       │
-└─────────────────────────────────────────────────────────┘
-```
+- **Inherent (pre-assessment)** — risk-level badge derived from tier and data sensitivity, with those drivers shown beneath.
+- **Residual (assessed)** — the overall score as a percentage with its RAG band and last assessed date.
+- **Trend** — calculated across scored assessment history (see [Trend Direction](#trend-direction)).
+- **Residual score history** — line chart of up to five scored assessments with scores and dates.
 
 **How to read the gap:**
-- **Inherent 87% → Residual 69%**: The vendor handles critical/restricted data but their controls have gaps. The residual score (69%, Amber) confirms that risk is *partially* mitigated but follow-up is needed. The 18-point gap is the "verified risk position" — it tells you exactly what your assessment uncovered.
-- **Inherent 87% → Residual 92%**: The vendor is inherently high-risk in profile but their actual controls are strong. The residual score (92%, Green) indicates the risk is well-managed.
-- **Inherent 55% → Residual 55%**: A medium-risk vendor with no completed assessments yet shares the inherent score as the best available estimate.
+- **Inherent high (75%) → Residual 69%**: The vendor handles sensitive data but their controls have gaps. The residual score (69%, Amber) confirms that risk is *partially* mitigated but follow-up is needed.
+- **Inherent high (75%) → Residual 92%**: The vendor is inherently high-risk in profile but their actual controls are strong. The residual score (92%, Green) indicates the risk is well-managed.
+- **Inherent medium (50%) → no residual score yet**: A medium-risk vendor with no completed assessments shows no residual score until an assessment is finalized; inherent risk remains the primary indicator.
 
 The residual score is only available after at least one assessment is **completed** (reviewer-finalized). Until then, the inherent risk is the primary risk indicator.
 
@@ -295,14 +280,16 @@ The scoring system feeds multiple dashboard views:
 
 | View | What it shows |
 |---|---|
-| **Vendor list** | Overall score per vendor as RAG-colored percentage badge |
-| **Dashboard score** | Average vendor score across completed assessments (latest completed score per vendor) |
-| **Dashboard findings toggle** | Monthly new versus resolved findings |
-| **Portfolio health** | RAG distribution across all scored vendors (Green/Amber/Red/Unscored) |
+| **Vendor list** | Summary cards for total vendors, assessed/never-assessed, average score with quarter delta, and permission-gated open findings; vendor rows show a RAG percentage badge and card view shows a compact RAG score ring |
+| **Dashboard top metrics** | Vendors monitored, open findings, assessments in flight, and average latest-completed score |
+| **Dashboard risk posture toggle** | Trailing 12-month score trend with target line, or monthly new versus resolved findings |
+| **Dashboard recent assessments & activity** | Latest non-draft assessments by activity and an assessment activity area chart with 7/30/90-day range |
+| **Portfolio overview** | Summary strip, Needs attention triage, certificates & contracts, portfolio health distribution, risk by tier, coverage, open findings by severity, assessment status, highest-risk vendors, and top deficient controls |
+| **Portfolio health** | RAG distribution across all scored vendors (Green/Amber/Red/Unscored) using configured thresholds |
 | **Open findings by severity** | Findings broken down by severity (CRITICAL/HIGH/MEDIUM/LOW) |
 | **Assessment status** | Assessment counts by lifecycle status, including overdue |
 | **Risk by Tier** | Stacked RAG bars per vendor tier — see which tiers concentrate your risk |
-| **Vendor Detail** | Inherent vs residual side-by-side, score history timeline, trend direction |
+| **Vendor Detail** | KPI strip, risk profile band (inherent risk level, residual score and band, trend direction, residual score history chart), domain score breakdown, assessment history, open findings preview, framework coverage, and certifications; full Compliance tab domain/framework views and framework heatmap |
 | **Framework Heatmap** | Per-control compliance ratio with RAG-coloured indicators |
 | **Compliance Radar** | Risk-weighted domain compliance (0–100%) per framework, overlaying the current vs previous assessment |
 | **Domain Breakdown** | Risk-weighted compliance percentage per domain, grouped by framework |
@@ -339,8 +326,9 @@ The REST API exposes scores and findings:
 | Endpoint | What it returns |
 |---|---|
 | `GET /api/v1/vendors` | List with `overallScore` per vendor |
-| `GET /api/v1/vendors/{id}` | Inherent risk score, residual score, assessment history |
-| `GET /api/v1/vendors/{id}/score` | Current score, trend, score history array |
+| `GET /api/v1/vendors/{id}` | Vendor details with assessment history, domain breakdown, and customer responsibility compliance |
+| `GET /api/v1/vendors/{id}/score` | Current score, latest score, assessment count, and domain breakdown |
+| `GET /api/v1/vendors/{id}/export` | Multi-section vendor CSV (risk summary, assessments, certifications, responsibilities, framework coverage, findings) |
 | `GET /api/v1/assessments/{id}` | Assessment score, per-response compliance, linked findings |
 | `GET /api/v1/dashboard` | RAG distribution (green/amber/red counts + percentages), average portfolio score, open findings by severity |
 | `GET /api/v1/findings` | Filter by vendor, framework, severity, status |
@@ -351,9 +339,9 @@ See the [API Reference](../api-reference/overview) for full request/response sch
 
 | Concept | What it measures | How it's computed | When it updates |
 |---|---|---|---|
-| **Inherent Risk** | Pre-assessment risk from vendor profile | Weighted average of tier + data sensitivity, adjusted by contract value and geography | On vendor create/update |
+| **Inherent Risk** | Pre-assessment risk from vendor profile | Average of tier weight and data sensitivity weight | On vendor create/update |
 | **Assessment Score** | Compliance on a single questionnaire | Weighted ratio of compliant answers | On assessment finalization |
-| **Residual Risk** | Post-assessment risk (the complement of the score) | `1 − assessmentScore` | On assessment finalization |
+| **Residual Risk** | Post-assessment compliance/risk position | Shown as the weighted assessment score (higher is better compliance; lower residual risk) | On assessment finalization |
 | **Vendor Overall Score** | Average compliance across all assessments | Mean of all completed assessment scores | On each assessment finalization |
 | **Finding** | A specific non-compliant answer or observation | Auto-generated per non-compliant response or manually created | On assessment finalization |
 | **Trend** | Direction of score movement over time | Linear regression on score history | On each assessment finalization |

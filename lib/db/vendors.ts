@@ -447,6 +447,8 @@ export function getVendorForExport(id: string) {
           score: true,
           submittedAt: true,
           dueDate: true,
+          recurrence: true,
+          nextRunAt: true,
           template: { select: { name: true, version: true } },
         },
       },

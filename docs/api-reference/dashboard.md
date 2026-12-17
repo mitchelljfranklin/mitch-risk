@@ -19,8 +19,10 @@ The summary endpoint returns aggregated data across all vendors and assessments:
 - **Top deficient controls** — most frequently non-compliant mapped controls in each vendor's latest assessment, including framework and domain
 - **Vendor rows** — each vendor's tier, score, last assessed date, assessment count, overdue count, and latest assessment metadata
 - **Risk by tier** — green/amber/red/unscored vendor counts and totals per risk tier
-- **Average score** — portfolio-wide average compliance score
+- **Average score** — portfolio-wide average compliance score from each vendor's latest completed score, plus a score trend
+- **Assessment status counts** — counts per lifecycle status plus a dynamic overdue count
 - **Needs attention** — assessments that are overdue or submitted and awaiting internal review
+- **Customer responsibility summary** — portfolio-level responsibility action counts and completion progress
 
 ## Example
 

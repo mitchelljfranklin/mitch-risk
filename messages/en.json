@@ -396,10 +396,10 @@
         "overview": "Overview",
         "compliance": "Compliance",
         "findings": "Findings",
-        "assessments": "Assessments"
+        "assessments": "Assessments",
+        "responsibilities": "Responsibilities"
       },
       "overview": {
-        "title": "Overview",
         "serviceProvided": "Service provided",
         "riskOwner": "Risk owner",
         "unassigned": "Unassigned",
@@ -410,8 +410,24 @@
         "contractRenewal": "Contract renewal",
         "overdue": " · overdue",
         "attachments": "Attachments",
-        "emptyTitle": "No overview details",
-        "emptyDescription": "Edit this vendor to add service details, a risk owner, and other profile information."
+        "vendorProfileTitle": "Vendor profile",
+        "vendorProfileSubtitle": "Ownership and contract details.",
+        "scoreBreakdownSubtitle": "Latest assessment, by control domain.",
+        "viewCompliance": "View compliance →",
+        "assessmentHistoryTitle": "Assessment history",
+        "assessmentHistorySubtitle": "All questionnaires for this vendor.",
+        "assessmentColumn": "Assessment",
+        "statusColumn": "Status",
+        "scoreColumn": "Score",
+        "completedColumn": "Completed / due",
+        "due": "Due: {date}",
+        "openFindingsSubtitle": "Open findings across assessments.",
+        "viewAll": "View all →",
+        "frameworkCoverageTitle": "Framework coverage",
+        "frameworkCoverageSubtitle": "Latest score per mapped framework.",
+        "activitySubtitle": "Recent vendor events.",
+        "viewTimeline": "View timeline →",
+        "opened": "Opened {date}"
       },
       "riskProfile": {
         "title": "Risk profile",
@@ -422,7 +438,10 @@
         "stable": "Stable →",
         "noScore": "No score yet — submit an assessment",
         "trend": "Trend",
-        "compareLastTwo": "Compare last two →"
+        "compareLastTwo": "Compare last two →",
+        "trendAria": "Residual score history across scored assessments ({count})",
+        "subtitle": "Inherent risk before assessment compared with assessed compliance and score trend.",
+        "trendNote": "Trend across scored assessments"
       },
       "certifications": "Certifications & attestations",
       "compliance": {
@@ -434,7 +453,8 @@
         "frameworkHeatmaps": "Framework heatmaps",
         "noAssessmentData": "No assessment data",
         "noFrameworksTitle": "No frameworks available",
-        "noFrameworksDescription": "Import or seed framework libraries to map controls to assessment questions."
+        "noFrameworksDescription": "Import or seed framework libraries to map controls to assessment questions.",
+        "manageResponsibilities": "Manage responsibilities →"
       },
       "findings": {
         "title": "Findings",
@@ -452,7 +472,13 @@
         "due": " · due {date}",
         "viewAll": "{count, plural, one {View the assessment →} other {View all # assessments →}}",
         "activity": "Activity"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} in progress",
+        "nextReview": "Next review {date}",
+        "overallScore": "Overall score"
+      },
+      "moreActions": "More actions"
     },
     "timeline": {
       "empty": "No activity recorded yet.",
@@ -546,7 +572,13 @@
         "invalidStatus": "Invalid status.",
         "noChanges": "No changes provided.",
         "saved": "Saved."
-      }
+      },
+      "overviewTitle": "Responsibility overview",
+      "overviewSubtitle": "Progress across customer-owned controls.",
+      "howItWorksTitle": "How this works",
+      "howItWorksBody": "Shared-responsibility controls are generated from the vendor's certifications and matching frameworks. Update status, assign an owner, add notes, and attach evidence for each customer-owned control. Changes feed the Your compliance score on the Compliance tab.",
+      "emptyTitle": "No customer responsibilities",
+      "emptyDescription": "Customer responsibilities are created when a vendor certification maps to a framework with shared-responsibility controls."
     },
     "loadError": "An unexpected error occurred. Please try again or contact support.",
     "stats": {

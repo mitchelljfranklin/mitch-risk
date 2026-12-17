@@ -80,10 +80,11 @@ docker compose up -d
 - Expiry and revocation — revoke a link and it stops working immediately
 
 ### Vendors
-- CSV bulk import/export with upsert support (include `id` or `externalid` to update existing vendors)
+- CSV bulk import/export with upsert support (include `id` or `externalid` to update existing vendors), plus a multi-section single-vendor CSV export (risk summary, assessments, certifications, responsibilities, framework coverage, findings)
 - Optional **external ID** field to cross-reference vendors in other systems
+- Portfolio summary cards on the Vendors list (total, assessed/never-assessed, average score with quarter delta, permission-gated open findings)
 - Drag-and-drop file upload for attachments and certifications
-- Vendor detail pages with certifications, attachments, assessments, and framework compliance views
+- Vendor detail pages with KPI strip, risk profile band (inherent risk level, residual score and RAG band, trend, residual score history chart), two-column overview, certifications, and tabs: Overview, Compliance, Responsibilities, Findings, Assessments
 - Side-by-side vendor comparison
 - Bulk send assessments to multiple vendors via 3-step wizard
 
@@ -136,15 +137,16 @@ docker compose up -d
 - 5 event types: ASSESSMENT_SUBMITTED, ASSESSMENT_OVERDUE, FINDING_CREATED, FINDING_RESOLVED, CERTIFICATION_EXPIRING
 
 ### Inherent Risk
-- Pre-assessment risk score based on vendor tier, data sensitivity, contract value, and geographic risk
-- Displayed alongside residual (post-assessment) score on vendor detail pages
-- Contract value and geographic risk fields on vendor create/edit forms
+- Pre-assessment risk level derived from vendor tier and data sensitivity
+- Displayed in the vendor risk profile band alongside residual (post-assessment) score, RAG band, trend, and score history
+- Contract value and geographic risk fields on vendor create/edit forms for reporting context
 
 ### Customer Responsibility Tracking
 - Auto-generated checklists of your obligations when vendors hold SOC 2 or ISO 27001 certifications
 - Track status (Pending / In Progress / Completed / Not Applicable) per control
 - Assign items to team members, add notes, attach evidence files
-- Split compliance view — Vendor compliance + Your compliance side by side
+- Dedicated Responsibilities tab with summary sidebar and progress bar
+- Split compliance view — Vendor compliance + Your compliance side by side on the Compliance tab, with a link to Responsibilities
 - Risk register integration — filter to see all responsibility actions across vendors
 - Admin-controlled shared responsibility markers on framework controls
 - CSV framework import supports `is_shared_responsibility` column
