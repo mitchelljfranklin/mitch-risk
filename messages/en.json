@@ -1701,8 +1701,18 @@
       "save": "Save scoring",
       "success": "Scoring settings saved.",
       "errors": {
-        "invalidInput": "Invalid input."
-      }
+        "invalidInput": "Invalid input.",
+        "thresholdOrder": "Amber threshold must be lower than the green threshold."
+      },
+      "riskWeightsHint": "Higher weights give compliant answers more influence on scores; finding severity follows the question's risk tier.",
+      "amberHint": "Must be lower than the green threshold.",
+      "greenHint": "Default 0.85 (85%).",
+      "previewTitle": "Live preview",
+      "previewAria": "RAG bands: red below {amber}%, amber from {amber}% to {green}%, green at or above {green}%",
+      "redBand": "Red < {value}%",
+      "amberBand": "Amber {amber}–{green}%",
+      "greenBand": "Green ≥ {value}%",
+      "appliesImmediately": "Applies to existing scores immediately; no recalculation job is needed."
     },
     "scheduling": {
       "metaTitle": "Admin — Scheduling",
@@ -1904,9 +1914,9 @@
       "title": "API",
       "subtitle": "Programmatic access to the REST API.",
       "cardTitle": "API access",
-      "cardDescription": "Generate API keys for programmatic access to the REST API. Keys use Bearer authentication and can be restricted by IP address. Keys are shown only once when created.",
+      "cardDescription": "Generate API keys for programmatic access to the REST API. Keys use Bearer authentication, are limited to permissions you hold, and can be restricted by IP address and rate limit. Keys are shown only once when created.",
       "enabled": "Enable API key authentication",
-      "enabledHint": "API keys allow external tools to call the REST API without a browser login. Keys have full access to every endpoint and remain valid independently of the account that created them. Keys are shown only once and cannot be retrieved later. Keys created before the lookup prefix update were disabled for security and must be regenerated.",
+      "enabledHint": "API keys allow external tools to call the REST API without a browser login. Each key carries the permissions selected at creation, which can never exceed the creator's permissions, and stays valid until revoked, deleted, or expired. Keys are shown only once and cannot be retrieved later.",
       "saving": "Saving...",
       "save": "Save",
       "docs": "API documentation →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "Key name is required.",
         "permissionsRequired": "Select at least one permission or enable full access.",
         "invalidInput": "Invalid input."
-      }
+      },
+      "noPermissions": "No permissions"
     },
     "webhooks": {
       "metaTitle": "Admin — Webhooks",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "Automatic checks are off.",
       "updatesReleaseNotes": "View release notes",
       "updatesCheckFailedHint": "The last check could not reach GitHub. Try again later.",
-      "updatesNotChecked": "Not checked yet"
+      "updatesNotChecked": "Not checked yet",
+      "schedulerTitle": "Scheduler",
+      "schedulerEnabled": "Enabled",
+      "schedulerDisabled": "Disabled",
+      "schedulerLastRun": "Last scheduled run",
+      "schedulerNever": "Never",
+      "schedulerHintEnabled": "Built-in scheduled jobs run every five minutes.",
+      "schedulerHintDisabled": "Built-in scheduling is off; trigger {endpoint} from an external scheduler.",
+      "schedulerManage": "Manage scheduling"
     }
   },
   "NotFound": {

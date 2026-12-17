@@ -67,6 +67,10 @@ test.describe("settings hardening regression", () => {
     await signInAsAdmin(page);
     await page.goto("/admin/storage");
 
+    const provider = page.getByRole("combobox", { name: "Provider" });
+    await provider.click();
+    await page.getByRole("option", { name: "Amazon S3" }).click();
+
     const secret = "S3CR3T-e2e-0123456789-abcdef";
     await page.getByLabel("Bucket").fill("e2e-bucket");
     await page.getByLabel("Access key ID").fill("AKIA-E2E");

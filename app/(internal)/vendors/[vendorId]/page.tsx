@@ -1648,7 +1648,7 @@ export default async function VendorDetailPage({
                         {
                           key: "completed",
                           value: responsibilityCompliance.completed,
-                          className: "bg-[var(--rag-green)]",
+                          className: "bg-success",
                         },
                         {
                           key: "inProgress",

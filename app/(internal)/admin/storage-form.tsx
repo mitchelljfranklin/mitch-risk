@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -23,7 +23,10 @@ type StorageFormProps = {
   defaults: StorageSettingsView;
 };
 
-const initialState: { ok: boolean; message: string } | undefined = undefined;
+const initialState:
+  { ok: boolean; message: string; field?: string } | undefined = undefined;
+
+type StorageProvider = StorageSettingsView["provider"];
 
 export function StorageForm({ defaults }: StorageFormProps) {
   const translations = useTranslations("Admin.storage.form");
@@ -32,115 +35,152 @@ export function StorageForm({ defaults }: StorageFormProps) {
     initialState,
   );
   useActionFeedback(state);
+  const [provider, setProvider] = useState<StorageProvider>(defaults.provider);
+
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
 
   return (
     <form action={formAction} className="grid gap-6">
       <div className="grid gap-4 sm:max-w-md">
-        <div className="grid gap-2">
-          <Label htmlFor="storage-provider">{translations("provider")}</Label>
-          <Select
-            key={defaults.provider}
-            name="provider"
-            defaultValue={defaults.provider}
+        <FormField
+          label={translations("provider")}
+          htmlFor="storage-provider"
+          helpText={translations("providerHint")}
+          error={fieldError("provider")}
+        >
+          {(controlProps) => (
+            <Select
+              name="provider"
+              value={provider}
+              onValueChange={(value) =>
+                setProvider(
+                  value === "s3" || value === "azure" ? value : "local",
+                )
+              }
+            >
+              <SelectTrigger {...controlProps}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="local">{translations("local")}</SelectItem>
+                <SelectItem value="s3">{translations("s3")}</SelectItem>
+                <SelectItem value="azure">{translations("azure")}</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
+      </div>
+
+      <div
+        className={provider === "s3" ? "grid gap-6" : "hidden"}
+        aria-hidden={provider !== "s3" ? true : undefined}
+      >
+        <Separator />
+        <div className="grid gap-4 sm:max-w-md">
+          <h3 className="text-sm font-medium">{translations("s3Title")}</h3>
+          <FormField
+            label={translations("bucket")}
+            htmlFor="s3-bucket"
+            error={fieldError("s3Bucket")}
           >
-            <SelectTrigger id="storage-provider">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="local">{translations("local")}</SelectItem>
-              <SelectItem value="s3">{translations("s3")}</SelectItem>
-              <SelectItem value="azure">{translations("azure")}</SelectItem>
-            </SelectContent>
-          </Select>
-          <p className="text-muted-foreground text-xs">
-            {translations("providerHint")}
-          </p>
+            <Input
+              id="s3-bucket"
+              name="s3Bucket"
+              defaultValue={defaults.s3Bucket}
+              disabled={provider !== "s3"}
+            />
+          </FormField>
+          <FormField
+            label={translations("region")}
+            htmlFor="s3-region"
+            error={fieldError("s3Region")}
+          >
+            <Input
+              id="s3-region"
+              name="s3Region"
+              defaultValue={defaults.s3Region}
+              placeholder={translations("regionPlaceholder")}
+              disabled={provider !== "s3"}
+            />
+          </FormField>
+          <FormField
+            label={translations("accessKeyId")}
+            htmlFor="s3-accessKeyId"
+            error={fieldError("s3AccessKeyId")}
+          >
+            <Input
+              id="s3-accessKeyId"
+              name="s3AccessKeyId"
+              defaultValue={defaults.s3AccessKeyId}
+              disabled={provider !== "s3"}
+            />
+          </FormField>
+          <FormField
+            label={translations("secretAccessKey")}
+            htmlFor="s3-secretAccessKey"
+            helpText={translations("secretHint")}
+            error={fieldError("s3SecretAccessKey")}
+          >
+            <Input
+              id="s3-secretAccessKey"
+              name="s3SecretAccessKey"
+              type="password"
+              defaultValue=""
+              placeholder={defaults.s3SecretConfigured ? "········" : ""}
+              disabled={provider !== "s3"}
+            />
+          </FormField>
         </div>
       </div>
 
-      <Separator />
-
-      <div className="grid gap-4 sm:max-w-md">
-        <h3 className="text-sm font-medium">{translations("s3Title")}</h3>
-        <div className="grid gap-2">
-          <Label htmlFor="s3-bucket">{translations("bucket")}</Label>
-          <Input
-            id="s3-bucket"
-            name="s3Bucket"
-            defaultValue={defaults.s3Bucket}
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="s3-region">{translations("region")}</Label>
-          <Input
-            id="s3-region"
-            name="s3Region"
-            defaultValue={defaults.s3Region}
-            placeholder={translations("regionPlaceholder")}
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="s3-accessKeyId">{translations("accessKeyId")}</Label>
-          <Input
-            id="s3-accessKeyId"
-            name="s3AccessKeyId"
-            defaultValue={defaults.s3AccessKeyId}
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="s3-secretAccessKey">
-            {translations("secretAccessKey")}
-          </Label>
-          <Input
-            id="s3-secretAccessKey"
-            name="s3SecretAccessKey"
-            type="password"
-            defaultValue=""
-            placeholder={defaults.s3SecretConfigured ? "········" : ""}
-          />
-          <p className="text-muted-foreground text-xs">
-            {translations("secretHint")}
-          </p>
+      <div
+        className={provider === "azure" ? "grid gap-6" : "hidden"}
+        aria-hidden={provider !== "azure" ? true : undefined}
+      >
+        <Separator />
+        <div className="grid gap-4 sm:max-w-md">
+          <h3 className="text-sm font-medium">{translations("azureTitle")}</h3>
+          <FormField
+            label={translations("containerName")}
+            htmlFor="azure-containerName"
+            error={fieldError("azureContainerName")}
+          >
+            <Input
+              id="azure-containerName"
+              name="azureContainerName"
+              defaultValue={defaults.azureContainerName}
+              disabled={provider !== "azure"}
+            />
+          </FormField>
+          <FormField
+            label={translations("connectionString")}
+            htmlFor="azure-connectionString"
+            helpText={translations("secretHint")}
+            error={fieldError("azureConnectionString")}
+          >
+            <Input
+              id="azure-connectionString"
+              name="azureConnectionString"
+              type="password"
+              defaultValue=""
+              placeholder={
+                defaults.azureConnectionStringConfigured ? "········" : ""
+              }
+              disabled={provider !== "azure"}
+            />
+          </FormField>
         </div>
       </div>
 
-      <Separator />
-
-      <div className="grid gap-4 sm:max-w-md">
-        <h3 className="text-sm font-medium">{translations("azureTitle")}</h3>
-        <div className="grid gap-2">
-          <Label htmlFor="azure-containerName">
-            {translations("containerName")}
-          </Label>
-          <Input
-            id="azure-containerName"
-            name="azureContainerName"
-            defaultValue={defaults.azureContainerName}
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="azure-connectionString">
-            {translations("connectionString")}
-          </Label>
-          <Input
-            id="azure-connectionString"
-            name="azureConnectionString"
-            type="password"
-            defaultValue=""
-            placeholder={
-              defaults.azureConnectionStringConfigured ? "········" : ""
-            }
-          />
-          <p className="text-muted-foreground text-xs">
-            {translations("secretHint")}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={isPending} className="w-fit">
+          <Save aria-hidden="true" className="size-4" />
+          {isPending ? translations("saving") : translations("save")}
+        </Button>
       </div>
-
-      <Button type="submit" disabled={isPending} className="w-fit">
-        <Save aria-hidden="true" className="size-4" />
-        {isPending ? translations("saving") : translations("save")}
-      </Button>
     </form>
   );
 }

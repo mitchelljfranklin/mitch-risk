@@ -132,7 +132,9 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
 | `TableFrame` | `components/data-table-shell.tsx` | Bordered scrollable table frame; use `embedded` inside `SettingsSection` |
 | `StatCard` / `ScoreStatCard` | `components/stat-card.tsx` | Summary value, label, note, optional trend |
-| `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states |
+| `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states; pass `action` to render the primary next step inside the empty state |
+| `FormField` | `components/ui/form-field.tsx` | Label, control, helper text below the control, and inline error with `aria-describedby`/`aria-invalid` wiring |
+| `InfoCallout` | `components/info-callout.tsx` | Definition, explanation, and warning callouts with semantic info/warning/neutral tones |
 | `Pagination` | `components/pagination.tsx` | Page navigation; use `showRange` for “Showing X–Y of Z” |
 | `ConfirmDialog` | `components/confirm-dialog.tsx` | Destructive confirmation tied to a form id |
 | `AssessmentStatusBadge` | `components/assessment-status-badge.tsx` | Semantic assessment status pill |
@@ -154,16 +156,25 @@ Reference: `app/(internal)/assessments/page.tsx`, `app/(internal)/vendors/page.t
 
 **Settings page**
 
-`PageHeader` → `SettingsSection` per group, with labels, inputs, and a save action.
+`PageHeader` + `SettingsSection` per group. Use `FormField` for every control so labels,
+helper text below the field, and inline errors are wired with `aria-describedby` and
+`aria-invalid`; validation also appears as a toast, controls stack on mobile, and the save
+action sits in a consistent footer row.
 
-Reference: `app/(internal)/admin/general`, `app/(internal)/admin/appearance`.
+Reference: `app/(internal)/admin/general`, `app/(internal)/admin/scoring`, `app/(internal)/admin/storage`.
 
 **Create/edit page**
 
-`Breadcrumbs` → `PageHeader` → `SettingsSection` with the form.
+`Breadcrumbs` + `PageHeader` + `SettingsSection` with the form.
 
 Reference: `app/(internal)/assessments/new/page.tsx`,
 `app/(internal)/vendors/[vendorId]/assessments/new/page.tsx`.
+
+**Empty state**
+
+Use `EmptyState` with an optional `action` for the next step, rather than placing buttons in
+a separate wrapper beside it. Definitions use `InfoCallout` rather than ad hoc tinted
+paragraphs.
 
 **Slide-over editor**
 

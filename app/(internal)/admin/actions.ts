@@ -84,7 +84,8 @@ import {
   toggleWebhookEndpoint,
 } from "@/lib/db/webhooks";
 
-export type SettingsActionState = { ok: boolean; message: string } | undefined;
+export type SettingsActionState =
+  { ok: boolean; message: string; field?: string } | undefined;
 
 const testRecipientSchema = z.email("Enter a valid recipient email address.");
 
@@ -138,7 +139,11 @@ export async function saveOrganizationSettings(
     } else if (field === "supportEmail") {
       message = translations("errors.invalidEmail");
     }
-    return { ok: false, message };
+    return {
+      ok: false,
+      message,
+      field: typeof field === "string" ? field : undefined,
+    };
   }
 
   const before = await getOrganizationSettings();
@@ -180,6 +185,7 @@ export async function saveEmailSettings(
     return {
       ok: false,
       message,
+      field: typeof field === "string" ? field : undefined,
     };
   }
 
@@ -227,6 +233,7 @@ export async function sendSmtpTestAction(
     return {
       ok: false,
       message: translations("errors.invalidRecipient"),
+      field: "recipient",
     };
   }
 
@@ -288,7 +295,11 @@ export async function saveEmailTemplateAction(
       field === "body"
         ? translations("errors.bodyRequired")
         : translations("errors.subjectRequired");
-    return { ok: false, message };
+    return {
+      ok: false,
+      message,
+      field: field === "body" ? "body" : "subject",
+    };
   }
 
   const before = await getEmailTemplateSettings();
@@ -356,17 +367,51 @@ export async function saveScoringSettings(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.scoring");
 
+  const weightEntries = [
+    ["criticalWeight", "CRITICAL", 10],
+    ["highWeight", "HIGH", 6],
+    ["mediumWeight", "MEDIUM", 3],
+    ["lowWeight", "LOW", 1],
+  ] as const;
+  const riskWeights: Record<string, number> = {};
+  for (const [fieldName, key, fallback] of weightEntries) {
+    const value = Number(formData.get(fieldName) ?? fallback);
+    if (!Number.isFinite(value) || value < 0) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: fieldName,
+      };
+    }
+    riskWeights[key] = value;
+  }
+  const amber = Number(formData.get("ragAmber") ?? 0.6);
+  const green = Number(formData.get("ragGreen") ?? 0.85);
+  if (!Number.isFinite(amber) || amber < 0 || amber > 1) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "ragAmber",
+    };
+  }
+  if (!Number.isFinite(green) || green < 0 || green > 1) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "ragGreen",
+    };
+  }
+  if (amber >= green) {
+    return {
+      ok: false,
+      message: translations("errors.thresholdOrder"),
+      field: "ragAmber",
+    };
+  }
+
   const parsed = scoringSettingsSchema.safeParse({
-    riskWeights: {
-      CRITICAL: Number(formData.get("criticalWeight") ?? 10),
-      HIGH: Number(formData.get("highWeight") ?? 6),
-      MEDIUM: Number(formData.get("mediumWeight") ?? 3),
-      LOW: Number(formData.get("lowWeight") ?? 1),
-    },
-    ragThresholds: {
-      amber: Number(formData.get("ragAmber") ?? 0.6),
-      green: Number(formData.get("ragGreen") ?? 0.85),
-    },
+    riskWeights,
+    ragThresholds: { amber, green },
   });
   if (!parsed.success) {
     return {
@@ -376,6 +421,13 @@ export async function saveScoringSettings(
   }
 
   const before = await getScoringSettings();
+  const weightsChanged = (["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const).some(
+    (weight) => before.riskWeights[weight] !== parsed.data.riskWeights[weight],
+  );
+  if (weightsChanged) {
+    const { rescoreScoredAssessments } = await import("@/lib/db/scoring");
+    await rescoreScoredAssessments(parsed.data.riskWeights);
+  }
   await updateScoringSettings(parsed.data);
   const user = await getCurrentUser();
   if (user) {
@@ -413,15 +465,37 @@ export async function saveSsoSettings(
   const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.signIn");
 
+  const before = await getSsoSettings();
+  const entraIdEnabled = formData.get("entraIdEnabled") === "on";
+  const googleEnabled = formData.get("googleEnabled") === "on";
+  const oidcEnabled = formData.get("oidcEnabled") === "on";
+  const readProviderValue = (
+    name: string,
+    enabled: boolean,
+    fallback: string,
+  ) =>
+    enabled && formData.has(name) ? String(formData.get(name) ?? "") : fallback;
   const parsed = ssoSettingsSchema.safeParse({
-    entraIdEnabled: formData.get("entraIdEnabled") === "on",
-    entraIdClientId: formData.get("entraIdClientId") ?? "",
-    googleEnabled: formData.get("googleEnabled") === "on",
-    googleClientId: formData.get("googleClientId") ?? "",
-    oidcEnabled: formData.get("oidcEnabled") === "on",
-    oidcName: formData.get("oidcName") ?? "",
-    oidcIssuer: formData.get("oidcIssuer") ?? "",
-    oidcClientId: formData.get("oidcClientId") ?? "",
+    entraIdEnabled,
+    entraIdClientId: readProviderValue(
+      "entraIdClientId",
+      entraIdEnabled,
+      before.entraIdClientId,
+    ),
+    googleEnabled,
+    googleClientId: readProviderValue(
+      "googleClientId",
+      googleEnabled,
+      before.googleClientId,
+    ),
+    oidcEnabled,
+    oidcName: readProviderValue("oidcName", oidcEnabled, before.oidcName),
+    oidcIssuer: readProviderValue("oidcIssuer", oidcEnabled, before.oidcIssuer),
+    oidcClientId: readProviderValue(
+      "oidcClientId",
+      oidcEnabled,
+      before.oidcClientId,
+    ),
     autoProvisionRoleId: formData.get("autoProvisionRoleId") ?? "",
     allowedDomain: formData.get("allowedDomain") ?? "",
     disableLocalAuth: formData.get("disableLocalAuth") === "on",
@@ -442,16 +516,20 @@ export async function saveSsoSettings(
       return {
         ok: false,
         message: translations("errors.invalidInput"),
+        field: "autoProvisionRoleId",
       };
     }
   }
 
-  const entraIdClientSecret =
-    (formData.get("entraIdClientSecret") as string) || "";
-  const googleClientSecret =
-    (formData.get("googleClientSecret") as string) || "";
-  const oidcClientSecret = (formData.get("oidcClientSecret") as string) || "";
-  const before = await getSsoSettings();
+  const entraIdClientSecret = entraIdEnabled
+    ? (formData.get("entraIdClientSecret") as string) || ""
+    : "";
+  const googleClientSecret = googleEnabled
+    ? (formData.get("googleClientSecret") as string) || ""
+    : "";
+  const oidcClientSecret = oidcEnabled
+    ? (formData.get("oidcClientSecret") as string) || ""
+    : "";
 
   await updateSsoSettings(parsed.data);
 
@@ -549,12 +627,14 @@ export async function saveAppearanceSettings(
     return {
       ok: false,
       message: translations("errors.primaryHex"),
+      field: "primaryHex",
     };
   }
   if (secondaryHex && !/^#[0-9a-fA-F]{6}$/.test(secondaryHex)) {
     return {
       ok: false,
       message: translations("errors.secondaryHex"),
+      field: "secondaryHex",
     };
   }
 
@@ -568,13 +648,21 @@ export async function saveAppearanceSettings(
     logoKey = "";
   } else if (logoFile && logoFile.size > 0) {
     if (logoFile.size > 2 * 1024 * 1024) {
-      return { ok: false, message: translations("errors.logoTooLarge") };
+      return {
+        ok: false,
+        message: translations("errors.logoTooLarge"),
+        field: "logoFile",
+      };
     }
     if (
       !logoFile.type.startsWith("image/") ||
       isDangerousUploadMime(logoFile.type)
     ) {
-      return { ok: false, message: translations("errors.logoImage") };
+      return {
+        ok: false,
+        message: translations("errors.logoImage"),
+        field: "logoFile",
+      };
     }
 
     // The declared MIME type is client-controlled, so the extension
@@ -585,6 +673,7 @@ export async function saveAppearanceSettings(
       return {
         ok: false,
         message: translations("errors.logoFormat"),
+        field: "logoFile",
       };
     }
     const buffer = Buffer.from(await logoFile.arrayBuffer());
@@ -592,6 +681,7 @@ export async function saveAppearanceSettings(
       return {
         ok: false,
         message: translations("errors.logoContent"),
+        field: "logoFile",
       };
     }
 
@@ -661,13 +751,17 @@ export async function saveAppearanceSettings(
 export async function createApiKeyAction(
   previousState: SettingsActionState,
   formData: FormData,
-): Promise<{ ok: boolean; message: string; key?: string }> {
+): Promise<{ ok: boolean; message: string; key?: string; field?: string }> {
   const user = await requirePermission(PERMISSIONS.API_MANAGE);
   const translations = await getTranslations("Admin.api");
 
   const name = (formData.get("name") as string)?.trim();
   if (!name) {
-    return { ok: false, message: translations("errors.nameRequired") };
+    return {
+      ok: false,
+      message: translations("errors.nameRequired"),
+      field: "name",
+    };
   }
 
   const expiresIn = (formData.get("expiresIn") as string) || "";
@@ -687,6 +781,7 @@ export async function createApiKeyAction(
       message: hasFullAccess
         ? translations("errors.permissionsRequired")
         : translations("errors.invalidInput"),
+      field: "permissions",
     };
   }
   const permissions = resolvedPermissions.permissions;
@@ -835,10 +930,18 @@ export async function saveSchedulingSettings(
   const reminderStr = (formData.get("reminderDays") as string) || "";
 
   if (isNaN(escalationDays) || escalationDays < 1) {
-    return { ok: false, message: translations("errors.escalationInvalid") };
+    return {
+      ok: false,
+      message: translations("errors.escalationInvalid"),
+      field: "escalationDays",
+    };
   }
   if (isNaN(defaultDueDays) || defaultDueDays < 1) {
-    return { ok: false, message: translations("errors.defaultDueInvalid") };
+    return {
+      ok: false,
+      message: translations("errors.defaultDueInvalid"),
+      field: "defaultDueDays",
+    };
   }
 
   const reminders = reminderStr
@@ -866,6 +969,7 @@ export async function saveSchedulingSettings(
       return {
         ok: false,
         message: translations("errors.boardPackRecipientsRequired"),
+        field: "boardPackRecipients",
       };
     }
     if (invalidRecipients.length > 0) {
@@ -874,6 +978,7 @@ export async function saveSchedulingSettings(
         message: translations("errors.boardPackRecipientsInvalid", {
           emails: invalidRecipients.join(", "),
         }),
+        field: "boardPackRecipients",
       };
     }
     const frequency =
@@ -890,12 +995,14 @@ export async function saveSchedulingSettings(
       return {
         ok: false,
         message: translations("errors.boardPackDayInvalid"),
+        field: "boardPackDayOfWeek",
       };
     }
     if (Number.isNaN(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28) {
       return {
         ok: false,
         message: translations("errors.boardPackDayInvalid"),
+        field: "boardPackDayOfMonth",
       };
     }
     boardPackUpdate = {
@@ -995,6 +1102,7 @@ export async function saveSignInSecuritySettings(
     return {
       ok: false,
       message: translations("errors.loginRateInvalid"),
+      field: "loginRateLimit",
     };
   }
   if (
@@ -1005,6 +1113,7 @@ export async function saveSignInSecuritySettings(
     return {
       ok: false,
       message: translations("errors.autoLogoutInvalid"),
+      field: "sessionTimeoutMinutes",
     };
   }
 
@@ -1064,6 +1173,7 @@ export async function saveRateLimitSettings(
         message: translations("errors.minimum", {
           field: translations(`fields.${field}.label`),
         }),
+        field,
       };
     }
     rateLimits[field] = value;
@@ -1107,7 +1217,11 @@ export async function saveUploadSettings(
     10,
   );
   if (isNaN(maxUploadMb) || maxUploadMb < 1 || maxUploadMb > MAX_UPLOAD_MB) {
-    return { ok: false, message: translations("errors.maxUploadInvalid") };
+    return {
+      ok: false,
+      message: translations("errors.maxUploadInvalid"),
+      field: "maxUploadMb",
+    };
   }
 
   const allowedExtensions = formData.getAll("allowedExtensions").map(String);
@@ -1151,7 +1265,11 @@ export async function saveAuditRetentionSettings(
     10,
   );
   if (isNaN(auditRetention) || auditRetention < 0) {
-    return { ok: false, message: translations("errors.retentionInvalid") };
+    return {
+      ok: false,
+      message: translations("errors.retentionInvalid"),
+      field: "auditRetention",
+    };
   }
 
   const { updateAuditRetention } = await import("@/lib/settings");
@@ -1187,6 +1305,7 @@ export async function saveEmailLogRetentionSettings(
     return {
       ok: false,
       message: translations("errors.retentionInvalid"),
+      field: "emailLogRetention",
     };
   }
 
@@ -1341,25 +1460,33 @@ export async function retryEmailSendAction(
 }
 
 export async function saveStorageSettings(
-  _previousState: { ok: boolean; message: string } | undefined,
+  _previousState: SettingsActionState,
   formData: FormData,
-): Promise<{ ok: boolean; message: string }> {
+): Promise<SettingsActionState> {
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.storage");
 
   const existing = await getStorageSettings();
-  const providedS3Secret = String(formData.get("s3SecretAccessKey") ?? "");
-  const providedAzureConnectionString = String(
-    formData.get("azureConnectionString") ?? "",
-  );
+  const provider = String(formData.get("provider") ?? existing.provider);
+  const providedS3Secret =
+    provider === "s3" ? String(formData.get("s3SecretAccessKey") ?? "") : "";
+  const providedAzureConnectionString =
+    provider === "azure"
+      ? String(formData.get("azureConnectionString") ?? "")
+      : "";
+  const readStorageValue = (name: string, fallback: string) =>
+    formData.has(name) ? String(formData.get(name) ?? "") : fallback;
   const raw: Record<string, string> = {
-    provider: String(formData.get("provider") ?? "local"),
-    s3Bucket: String(formData.get("s3Bucket") ?? ""),
-    s3Region: String(formData.get("s3Region") ?? ""),
-    s3AccessKeyId: String(formData.get("s3AccessKeyId") ?? ""),
+    provider,
+    s3Bucket: readStorageValue("s3Bucket", existing.s3Bucket),
+    s3Region: readStorageValue("s3Region", existing.s3Region),
+    s3AccessKeyId: readStorageValue("s3AccessKeyId", existing.s3AccessKeyId),
     s3SecretAccessKey: providedS3Secret,
     azureConnectionString: providedAzureConnectionString,
-    azureContainerName: String(formData.get("azureContainerName") ?? ""),
+    azureContainerName: readStorageValue(
+      "azureContainerName",
+      existing.azureContainerName,
+    ),
   };
 
   if (raw.s3SecretAccessKey === "") {
@@ -1374,6 +1501,7 @@ export async function saveStorageSettings(
     return {
       ok: false,
       message: translations("errors.invalidInput"),
+      field: "provider",
     };
   }
 
@@ -1413,7 +1541,8 @@ export async function saveStorageSettings(
   return { ok: true, message: translations("success") };
 }
 
-export type WebhookActionState = { ok?: boolean; message?: string } | undefined;
+export type WebhookActionState =
+  { ok?: boolean; message?: string; field?: string } | undefined;
 
 function isWebhookEvent(value: string): value is WebhookEvent {
   return (WEBHOOK_EVENT_VALUES as readonly string[]).includes(value);
@@ -1440,14 +1569,26 @@ export async function createWebhookAction(
   const events = formData.getAll("events").map(String);
 
   if (!url) {
-    return { ok: false, message: translations("errors.urlRequired") };
+    return {
+      ok: false,
+      message: translations("errors.urlRequired"),
+      field: "url",
+    };
   }
 
   if (url.length > 500) {
-    return { ok: false, message: translations("errors.urlTooLong") };
+    return {
+      ok: false,
+      message: translations("errors.urlTooLong"),
+      field: "url",
+    };
   }
   if (name.length > 100) {
-    return { ok: false, message: translations("errors.nameTooLong") };
+    return {
+      ok: false,
+      message: translations("errors.nameTooLong"),
+      field: "name",
+    };
   }
 
   const targetValidation = await validateWebhookTargetWithDns(url);
@@ -1455,15 +1596,24 @@ export async function createWebhookAction(
     return {
       ok: false,
       message: translations(`errors.${targetValidation.code}`),
+      field: "url",
     };
   }
 
   if (!isWebhookPlatform(platform)) {
-    return { ok: false, message: translations("errors.unknownPlatform") };
+    return {
+      ok: false,
+      message: translations("errors.unknownPlatform"),
+      field: "platform",
+    };
   }
   const validEvents = [...new Set(events.filter(isWebhookEvent))];
   if (validEvents.length === 0) {
-    return { ok: false, message: translations("errors.eventRequired") };
+    return {
+      ok: false,
+      message: translations("errors.eventRequired"),
+      field: "events",
+    };
   }
 
   const secret = randomBytes(32).toString("hex");

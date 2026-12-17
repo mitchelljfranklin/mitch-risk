@@ -1701,8 +1701,18 @@
       "save": "Guardar puntuación",
       "success": "Configuración de puntuación guardada.",
       "errors": {
-        "invalidInput": "Entrada no válida."
-      }
+        "invalidInput": "Entrada no válida.",
+        "thresholdOrder": "El umbral ámbar debe ser inferior al umbral verde."
+      },
+      "riskWeightsHint": "Los pesos más altos dan más influencia a las respuestas conformes en las puntuaciones; la severidad de los hallazgos sigue el nivel de riesgo de la pregunta.",
+      "amberHint": "Debe ser inferior al umbral verde.",
+      "greenHint": "Predeterminado 0,85 (85 %).",
+      "previewTitle": "Vista previa en vivo",
+      "previewAria": "Bandas RAG: rojo por debajo de {amber} %, ámbar de {amber} % a {green} %, verde a partir de {green} %",
+      "redBand": "Rojo < {value} %",
+      "amberBand": "Ámbar {amber}–{green} %",
+      "greenBand": "Verde ≥ {value} %",
+      "appliesImmediately": "Se aplica de inmediato a las puntuaciones existentes; no se necesita ningún trabajo de recálculo."
     },
     "scheduling": {
       "metaTitle": "Administración — Programación",
@@ -1904,9 +1914,9 @@
       "title": "API",
       "subtitle": "Acceso programático a la API REST.",
       "cardTitle": "Acceso a la API",
-      "cardDescription": "Genera claves de API para acceder programáticamente a la API REST. Las claves usan autenticación Bearer y se pueden restringir por dirección IP. Solo se muestran una vez al crearlas.",
+      "cardDescription": "Genera claves API para acceso programático a la API REST. Las claves usan autenticación Bearer, se limitan a los permisos que posees y pueden restringirse por dirección IP y límite de velocidad. Las claves solo se muestran una vez al crearse.",
       "enabled": "Activar la autenticación con clave de API",
-      "enabledHint": "Las claves de API permiten que herramientas externas llamen a la API REST sin iniciar sesión en el navegador. Las claves tienen acceso completo a todos los endpoints y siguen siendo válidas independientemente de la cuenta que las creó. Solo se muestran una vez y no se pueden recuperar después. Las claves creadas antes de la actualización del prefijo de búsqueda se desactivaron por seguridad y deben regenerarse.",
+      "enabledHint": "Las claves API permiten a herramientas externas llamar a la API REST sin iniciar sesión en el navegador. Cada clave tiene los permisos seleccionados al crearse, que nunca superan los del creador, y sigue válida hasta revocarse, eliminarse o caducar. Las claves solo se muestran una vez y no se pueden recuperar.",
       "saving": "Guardando...",
       "save": "Guardar",
       "docs": "Documentación de la API →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "El nombre de la clave es obligatorio.",
         "permissionsRequired": "Selecciona al menos un permiso o activa el acceso completo.",
         "invalidInput": "Entrada no válida."
-      }
+      },
+      "noPermissions": "Sin permisos"
     },
     "webhooks": {
       "metaTitle": "Administración — Webhooks",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "Las comprobaciones automáticas están desactivadas.",
       "updatesReleaseNotes": "Ver notas de la versión",
       "updatesCheckFailedHint": "La última comprobación no pudo conectar con GitHub. Inténtalo más tarde.",
-      "updatesNotChecked": "Aún no comprobado"
+      "updatesNotChecked": "Aún no comprobado",
+      "schedulerTitle": "Programador",
+      "schedulerEnabled": "Activado",
+      "schedulerDisabled": "Desactivado",
+      "schedulerLastRun": "Última ejecución programada",
+      "schedulerNever": "Nunca",
+      "schedulerHintEnabled": "Los trabajos programados integrados se ejecutan cada cinco minutos.",
+      "schedulerHintDisabled": "La programación integrada está desactivada; activa {endpoint} desde un programador externo.",
+      "schedulerManage": "Gestionar programación"
     }
   },
   "NotFound": {

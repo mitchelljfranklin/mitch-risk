@@ -19,6 +19,7 @@ import {
 import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
+import { InfoCallout } from "@/components/info-callout";
 import { FilterField } from "@/components/filter-field";
 import { PageHeader } from "@/components/page-header";
 import { ProgressBar } from "@/components/progress-bar";
@@ -44,6 +45,7 @@ import {
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -569,23 +571,14 @@ export default function StyleGuidePage() {
                 emptyText="No vendors found."
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="sg-email">Email</Label>
-              <Input
-                id="sg-email"
-                type="email"
-                defaultValue="not-an-email"
-                aria-invalid="true"
-                aria-describedby="sg-email-error"
-              />
-              <p
-                id="sg-email-error"
-                className="text-destructive text-sm"
-                role="alert"
-              >
-                Enter a valid email address.
-              </p>
-            </div>
+            <FormField
+              label="Email"
+              htmlFor="sg-email"
+              helpText="We only use this address for account notices."
+              error="Enter a valid email address."
+            >
+              <Input id="sg-email" type="email" defaultValue="not-an-email" />
+            </FormField>
             <div className="flex items-center gap-2">
               <Checkbox id="sg-overdue" defaultChecked />
               <Label htmlFor="sg-overdue">Overdue only</Label>
@@ -630,11 +623,22 @@ export default function StyleGuidePage() {
           </CardContent>
         </Card>
 
+        <InfoCallout title="Definition pattern">
+          Use InfoCallout for definitions, explanations, and warning notes
+          instead of ad hoc tinted paragraphs.
+        </InfoCallout>
+
         <EmptyState
           icon="vendors"
           title="No vendors yet"
           description="Add a vendor to start tracking third-party risk."
           compact
+          action={
+            <Button size="sm">
+              <Plus aria-hidden="true" className="size-4" />
+              Add vendor
+            </Button>
+          }
         />
       </section>
 

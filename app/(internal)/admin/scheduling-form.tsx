@@ -6,6 +6,7 @@ import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -78,6 +79,11 @@ export function SchedulingForm({
     reminderOffsetDays.join(", "),
   );
 
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
+
   const cronLabel = (() => {
     if (!cronLastRun) return translations("never");
     const then = new Date(cronLastRun);
@@ -107,11 +113,12 @@ export function SchedulingForm({
           .join(",")}
       />
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="reminderDays">{translations("reminderLabel")}</Label>
-        <p className="text-muted-foreground text-xs">
-          {translations("reminderHint")}
-        </p>
+      <FormField
+        label={translations("reminderLabel")}
+        htmlFor="reminderDays"
+        helpText={translations("reminderHint")}
+        error={fieldError("reminderDays")}
+      >
         <Input
           id="reminderDays"
           value={reminderDays}
@@ -119,15 +126,14 @@ export function SchedulingForm({
           placeholder={translations("reminderPlaceholder")}
           className="w-48"
         />
-      </div>
+      </FormField>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="escalationDays">
-          {translations("escalationLabel")}
-        </Label>
-        <p className="text-muted-foreground text-xs">
-          {translations("escalationHint")}
-        </p>
+      <FormField
+        label={translations("escalationLabel")}
+        htmlFor="escalationDays"
+        helpText={translations("escalationHint")}
+        error={fieldError("escalationDays")}
+      >
         <Input
           id="escalationDays"
           name="escalationDays"
@@ -136,15 +142,14 @@ export function SchedulingForm({
           defaultValue={escalationAfterDays}
           className="w-32"
         />
-      </div>
+      </FormField>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="defaultDueDays">
-          {translations("defaultDueLabel")}
-        </Label>
-        <p className="text-muted-foreground text-xs">
-          {translations("defaultDueHint")}
-        </p>
+      <FormField
+        label={translations("defaultDueLabel")}
+        htmlFor="defaultDueDays"
+        helpText={translations("defaultDueHint")}
+        error={fieldError("defaultDueDays")}
+      >
         <Input
           id="defaultDueDays"
           name="defaultDueDays"
@@ -153,7 +158,7 @@ export function SchedulingForm({
           defaultValue={defaultDueInDays}
           className="w-32"
         />
-      </div>
+      </FormField>
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
@@ -192,13 +197,12 @@ export function SchedulingForm({
             </p>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="boardPackRecipients">
-              {translations("boardPack.recipientsLabel")}
-            </Label>
-            <p className="text-muted-foreground text-xs">
-              {translations("boardPack.recipientsHint")}
-            </p>
+          <FormField
+            label={translations("boardPack.recipientsLabel")}
+            htmlFor="boardPackRecipients"
+            helpText={translations("boardPack.recipientsHint")}
+            error={fieldError("boardPackRecipients")}
+          >
             <Input
               key={boardPack.recipients}
               id="boardPackRecipients"
@@ -206,33 +210,35 @@ export function SchedulingForm({
               defaultValue={boardPack.recipients}
               placeholder="security@example.com, board@example.com"
             />
-          </div>
+          </FormField>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="boardPackFrequency">
-                {translations("boardPack.frequencyLabel")}
-              </Label>
-              <Select
-                name="boardPackFrequency"
-                defaultValue={boardPack.frequency}
-                onValueChange={(value) =>
-                  setFrequency(value === "weekly" ? "weekly" : "monthly")
-                }
-              >
-                <SelectTrigger id="boardPackFrequency">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="weekly">
-                    {translations("boardPack.frequencyWeekly")}
-                  </SelectItem>
-                  <SelectItem value="monthly">
-                    {translations("boardPack.frequencyMonthly")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <FormField
+              label={translations("boardPack.frequencyLabel")}
+              htmlFor="boardPackFrequency"
+            >
+              {(controlProps) => (
+                <Select
+                  name="boardPackFrequency"
+                  defaultValue={boardPack.frequency}
+                  onValueChange={(value) =>
+                    setFrequency(value === "weekly" ? "weekly" : "monthly")
+                  }
+                >
+                  <SelectTrigger {...controlProps}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="weekly">
+                      {translations("boardPack.frequencyWeekly")}
+                    </SelectItem>
+                    <SelectItem value="monthly">
+                      {translations("boardPack.frequencyMonthly")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
             {frequency === "weekly" ? (
               <>
                 <input
@@ -240,27 +246,30 @@ export function SchedulingForm({
                   name="boardPackDayOfMonth"
                   value={boardPack.dayOfMonth}
                 />
-                <div className="grid gap-2">
-                  <Label htmlFor="boardPackDayOfWeek">
-                    {translations("boardPack.dayOfWeekLabel")}
-                  </Label>
-                  <Select
-                    key={`boardPackDayOfWeek-${boardPack.dayOfWeek}`}
-                    name="boardPackDayOfWeek"
-                    defaultValue={String(boardPack.dayOfWeek)}
-                  >
-                    <SelectTrigger id="boardPackDayOfWeek">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {weekdayOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <FormField
+                  label={translations("boardPack.dayOfWeekLabel")}
+                  htmlFor="boardPackDayOfWeek"
+                  error={fieldError("boardPackDayOfWeek")}
+                >
+                  {(controlProps) => (
+                    <Select
+                      key={`boardPackDayOfWeek-${boardPack.dayOfWeek}`}
+                      name="boardPackDayOfWeek"
+                      defaultValue={String(boardPack.dayOfWeek)}
+                    >
+                      <SelectTrigger {...controlProps}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {weekdayOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </FormField>
               </>
             ) : (
               <>
@@ -269,10 +278,11 @@ export function SchedulingForm({
                   name="boardPackDayOfWeek"
                   value={boardPack.dayOfWeek}
                 />
-                <div className="grid gap-2">
-                  <Label htmlFor="boardPackDayOfMonth">
-                    {translations("boardPack.dayOfMonthLabel")}
-                  </Label>
+                <FormField
+                  label={translations("boardPack.dayOfMonthLabel")}
+                  htmlFor="boardPackDayOfMonth"
+                  error={fieldError("boardPackDayOfMonth")}
+                >
                   <Input
                     key={`boardPackDayOfMonth-${boardPack.dayOfMonth}`}
                     id="boardPackDayOfMonth"
@@ -283,7 +293,7 @@ export function SchedulingForm({
                     defaultValue={boardPack.dayOfMonth}
                     className="w-32"
                   />
-                </div>
+                </FormField>
               </>
             )}
           </div>
@@ -296,7 +306,7 @@ export function SchedulingForm({
         </div>
       ) : null}
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending} size="sm">
           <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}

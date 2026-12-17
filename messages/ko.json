@@ -1701,8 +1701,18 @@
       "save": "점수 저장",
       "success": "점수 설정이 저장되었습니다.",
       "errors": {
-        "invalidInput": "입력이 잘못되었습니다."
-      }
+        "invalidInput": "입력이 잘못되었습니다.",
+        "thresholdOrder": "황색 임계값은 녹색 임계값보다 낮아야 합니다."
+      },
+      "riskWeightsHint": "가중치가 높을수록 적합 응답이 점수에 더 큰 영향을 줍니다. 발견 사항의 심각도는 질문의 위험 등급을 따릅니다.",
+      "amberHint": "녹색 임계값보다 낮아야 합니다.",
+      "greenHint": "기본값 0.85(85%).",
+      "previewTitle": "실시간 미리보기",
+      "previewAria": "RAG 구간: 빨강 {amber}% 미만, 황색 {amber}%~{green}%, 녹색 {green}% 이상",
+      "redBand": "빨강 < {value}%",
+      "amberBand": "황색 {amber}–{green}%",
+      "greenBand": "녹색 ≥ {value}%",
+      "appliesImmediately": "기존 점수에 즉시 적용되며 재계산 작업이 필요하지 않습니다."
     },
     "scheduling": {
       "metaTitle": "관리자 — 일정 예약",
@@ -1904,9 +1914,9 @@
       "title": "API",
       "subtitle": "REST API에 프로그래밍 방식으로 액세스합니다.",
       "cardTitle": "API 액세스",
-      "cardDescription": "REST API에 프로그래밍 방식으로 액세스하기 위한 API 키를 생성합니다. 키는 Bearer 인증을 사용하며 IP 주소로 제한될 수 있습니다. 키는 생성 시 한 번만 표시됩니다.",
+      "cardDescription": "REST API 프로그래밍 방식 액세스용 API 키를 생성합니다. 키는 Bearer 인증을 사용하며 보유한 권한으로 제한되고 IP 주소 및 속도 제한으로 제한할 수 있습니다. 키는 생성 시 한 번만 표시됩니다.",
       "enabled": "API 키 인증 활성화",
-      "enabledHint": "API 키를 사용하면 외부 도구가 브라우저 로그인 없이 REST API를 호출할 수 있습니다. 키는 모든 엔드포인트에 대한 전체 액세스 권한을 가지며 이를 생성한 계정과 관계없이 유효한 상태를 유지합니다. 키는 한 번만 표시되며 나중에 검색할 수 없습니다. 조회 접두사 업데이트 전에 생성된 키는 보안을 위해 비활성화되었으므로 다시 생성해야 합니다.",
+      "enabledHint": "API 키를 사용하면 외부 도구가 브라우저 로그인 없이 REST API를 호출할 수 있습니다. 각 키는 생성 시 선택한 권한을 가지며 생성자의 권한을 초과할 수 없고 철회, 삭제 또는 만료될 때까지 유효합니다. 키는 한 번만 표시되며 다시 검색할 수 없습니다.",
       "saving": "절약...",
       "save": "구하다",
       "docs": "API 문서 →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "키 이름이 필요합니다.",
         "permissionsRequired": "권한을 하나 이상 선택하거나 전체 액세스를 활성화하세요.",
         "invalidInput": "입력이 잘못되었습니다."
-      }
+      },
+      "noPermissions": "권한 없음"
     },
     "webhooks": {
       "metaTitle": "관리자 — 웹훅",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "자동 확인이 꺼져 있습니다.",
       "updatesReleaseNotes": "릴리스 노트 보기",
       "updatesCheckFailedHint": "마지막 확인에서 GitHub에 연결하지 못했습니다. 나중에 다시 시도하세요.",
-      "updatesNotChecked": "아직 확인하지 않음"
+      "updatesNotChecked": "아직 확인하지 않음",
+      "schedulerTitle": "스케줄러",
+      "schedulerEnabled": "사용",
+      "schedulerDisabled": "사용 안 함",
+      "schedulerLastRun": "최근 예약 실행",
+      "schedulerNever": "없음",
+      "schedulerHintEnabled": "내장 예약 작업이 5분마다 실행됩니다.",
+      "schedulerHintDisabled": "내장 예약이 꺼져 있습니다. 외부 스케줄러에서 {endpoint}를 호출하세요.",
+      "schedulerManage": "예약 관리"
     }
   },
   "NotFound": {

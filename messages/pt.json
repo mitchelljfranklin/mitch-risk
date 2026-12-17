@@ -1701,8 +1701,18 @@
       "save": "Salvar pontuação",
       "success": "Configurações de pontuação salvas.",
       "errors": {
-        "invalidInput": "Entrada inválida."
-      }
+        "invalidInput": "Entrada inválida.",
+        "thresholdOrder": "O limite âmbar deve ser menor que o limite verde."
+      },
+      "riskWeightsHint": "Pesos maiores dão mais influência às respostas conformes nas pontuações; a severidade dos achados segue o nível de risco da pergunta.",
+      "amberHint": "Deve ser menor que o limite verde.",
+      "greenHint": "Padrão 0,85 (85%).",
+      "previewTitle": "Pré-visualização ao vivo",
+      "previewAria": "Faixas RAG: vermelho abaixo de {amber}%, âmbar de {amber}% a {green}%, verde a partir de {green}%",
+      "redBand": "Vermelho < {value}%",
+      "amberBand": "Âmbar {amber}–{green}%",
+      "greenBand": "Verde ≥ {value}%",
+      "appliesImmediately": "Aplica-se imediatamente às pontuações existentes; nenhum trabalho de recálculo é necessário."
     },
     "scheduling": {
       "metaTitle": "Administrador – Agendamento",
@@ -1904,9 +1914,9 @@
       "title": "API",
       "subtitle": "Acesso programático à API REST.",
       "cardTitle": "Acesso à API",
-      "cardDescription": "Gere chaves de API para acesso programático à API REST. As chaves usam autenticação de portador e podem ser restritas por endereço IP. As chaves são mostradas apenas uma vez quando criadas.",
+      "cardDescription": "Gere chaves de API para acesso programático à API REST. As chaves usam autenticação Bearer, ficam limitadas às permissões que você possui e podem ser restringidas por endereço IP e limite de taxa. As chaves são exibidas apenas uma vez na criação.",
       "enabled": "Habilitar autenticação de chave API",
-      "enabledHint": "As chaves de API permitem que ferramentas externas chamem a API REST sem fazer login no navegador. As chaves têm acesso total a todos os endpoints e permanecem válidas independentemente da conta que as criou. As chaves são mostradas apenas uma vez e não podem ser recuperadas posteriormente. As chaves criadas antes da atualização do prefixo de pesquisa foram desativadas por questões de segurança e devem ser regeneradas.",
+      "enabledHint": "Chaves de API permitem que ferramentas externas chamem a API REST sem login no navegador. Cada chave carrega as permissões selecionadas na criação, que nunca excedem as do criador, e permanece válida até ser revogada, excluída ou expirada. As chaves são exibidas apenas uma vez e não podem ser recuperadas.",
       "saving": "Salvando...",
       "save": "Salvar",
       "docs": "Documentação da API →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "O nome da chave é obrigatório.",
         "permissionsRequired": "Selecione pelo menos uma permissão ou habilite o acesso total.",
         "invalidInput": "Entrada inválida."
-      }
+      },
+      "noPermissions": "Sem permissões"
     },
     "webhooks": {
       "metaTitle": "Administrador – Webhooks",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "As verificações automáticas estão desativadas.",
       "updatesReleaseNotes": "Ver notas de versão",
       "updatesCheckFailedHint": "A última verificação não conseguiu contactar o GitHub. Tente novamente mais tarde.",
-      "updatesNotChecked": "Ainda não verificado"
+      "updatesNotChecked": "Ainda não verificado",
+      "schedulerTitle": "Agendador",
+      "schedulerEnabled": "Ativado",
+      "schedulerDisabled": "Desativado",
+      "schedulerLastRun": "Última execução agendada",
+      "schedulerNever": "Nunca",
+      "schedulerHintEnabled": "Tarefas agendadas integradas são executadas a cada cinco minutos.",
+      "schedulerHintDisabled": "O agendamento integrado está desativado; acione {endpoint} por um agendador externo.",
+      "schedulerManage": "Gerenciar agendamento"
     }
   },
   "NotFound": {

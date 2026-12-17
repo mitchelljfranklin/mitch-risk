@@ -6,6 +6,7 @@ import { SectionCard } from "@/components/section-card";
 import { getBuildInfo, getUptimeSeconds } from "@/lib/build-info";
 import { getUpdateState } from "@/lib/updates";
 import { prisma } from "@/lib/prisma";
+import { getCronSettings } from "@/lib/settings";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { checkForUpdateAction, saveUpdateSettingsAction } from "./actions";
 
@@ -34,9 +35,18 @@ export async function HealthTab() {
   const formatter = await getFormatter();
   const build = getBuildInfo();
   const uptime = getUptimeSeconds();
-  const dbStatus = await getDbStatus();
   const memoryUsage = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
-  const updateState = await getUpdateState();
+  const [dbStatus, updateState, cronSettings, cronLastRunRow] =
+    await Promise.all([
+      getDbStatus(),
+      getUpdateState(),
+      getCronSettings(),
+      prisma.appSetting.findUnique({ where: { key: "cron.lastRun" } }),
+    ]);
+  const cronLastRun =
+    cronLastRunRow && typeof cronLastRunRow.value === "string"
+      ? cronLastRunRow.value
+      : null;
   const updateStatusKey =
     !updateState.checkedAt && !updateState.latestVersion
       ? "updatesNotChecked"
@@ -104,6 +114,53 @@ export async function HealthTab() {
             </span>
             <span className="text-xs">{memoryUsage} MB</span>
           </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard title={translations("schedulerTitle")}>
+        <div className="grid gap-3 text-sm">
+          <p className="text-muted-foreground text-xs">
+            {cronSettings.internalSchedulerEnabled
+              ? translations("schedulerHintEnabled")
+              : translations("schedulerHintDisabled", {
+                  endpoint: "/api/cron/run",
+                })}
+          </p>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">
+              {translations("status")}
+            </span>
+            <Badge
+              className={
+                cronSettings.internalSchedulerEnabled
+                  ? "bg-success/10 text-success-text"
+                  : "bg-muted text-muted-foreground"
+              }
+            >
+              {cronSettings.internalSchedulerEnabled
+                ? translations("schedulerEnabled")
+                : translations("schedulerDisabled")}
+            </Badge>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">
+              {translations("schedulerLastRun")}
+            </span>
+            <span className="text-xs">
+              {cronLastRun
+                ? formatter.dateTime(new Date(cronLastRun), {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })
+                : translations("schedulerNever")}
+            </span>
+          </div>
+          <Link
+            href="/admin/scheduling"
+            className="text-primary-text w-fit text-xs hover:underline"
+          >
+            {translations("schedulerManage")}
+          </Link>
         </div>
       </SectionCard>
 

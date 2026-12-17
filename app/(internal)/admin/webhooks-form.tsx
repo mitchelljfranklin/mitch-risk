@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -66,6 +67,13 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
   );
   useActionFeedback(createState);
 
+  function fieldError(field: string): string | undefined {
+    if (!createState || createState.ok || createState.field !== field) {
+      return undefined;
+    }
+    return createState.message;
+  }
+
   const prevOkRef = useRef(createState?.ok);
 
   useEffect(() => {
@@ -97,48 +105,55 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
         >
           <h4 className="text-sm font-medium">{translations("newTitle")}</h4>
           <div className="grid gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="webhookName" className="text-xs">
-                {translations("name")}
-              </Label>
+            <FormField
+              label={translations("name")}
+              htmlFor="webhookName"
+              error={fieldError("name")}
+            >
               <Input
                 id="webhookName"
                 name="name"
                 placeholder={translations("namePlaceholder")}
               />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="webhookUrl" className="text-xs">
-                {translations("url")}
-              </Label>
+            </FormField>
+            <FormField
+              label={translations("url")}
+              htmlFor="webhookUrl"
+              error={fieldError("url")}
+            >
               <Input
                 id="webhookUrl"
                 name="url"
                 placeholder={translations("urlPlaceholder")}
                 required
               />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="webhookPlatform" className="text-xs">
-                {translations("platform")}
-              </Label>
-              <Select name="platform" defaultValue="GENERIC">
-                <SelectTrigger id="webhookPlatform">
-                  <SelectValue
-                    placeholder={translations("platformPlaceholder")}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {PLATFORM_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {translations(`platforms.${option.value}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">{translations("events")}</Label>
+            </FormField>
+            <FormField
+              label={translations("platform")}
+              htmlFor="webhookPlatform"
+              error={fieldError("platform")}
+            >
+              {(controlProps) => (
+                <Select name="platform" defaultValue="GENERIC">
+                  <SelectTrigger {...controlProps}>
+                    <SelectValue
+                      placeholder={translations("platformPlaceholder")}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PLATFORM_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {translations(`platforms.${option.value}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-xs font-medium">
+                {translations("events")}
+              </legend>
               <div className="flex flex-wrap gap-3">
                 {EVENT_VALUES.map((event) => (
                   <div key={event} className="flex items-center gap-2">
@@ -157,9 +172,14 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
                   </div>
                 ))}
               </div>
-            </div>
+              {fieldError("events") ? (
+                <p className="text-destructive text-xs" role="alert">
+                  {fieldError("events")}
+                </p>
+              ) : null}
+            </fieldset>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <SubmitButton
               type="submit"
               size="sm"

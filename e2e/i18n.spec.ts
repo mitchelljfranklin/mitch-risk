@@ -824,8 +824,8 @@ test.describe("internal shell", () => {
     ).toBeVisible();
     await expect(page.getByText("Pesos de riesgo (numéricos)")).toBeVisible();
     await expect(page.getByText("Umbrales RAG", { exact: true })).toBeVisible();
-    await expect(page.getByText("Verde ≥")).toBeVisible();
-    await expect(page.getByText("Ámbar ≥")).toBeVisible();
+    await expect(page.getByText("Verde ≥", { exact: true })).toBeVisible();
+    await expect(page.getByText("Ámbar ≥", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Guardar puntuación" }),
     ).toBeVisible();
@@ -868,15 +868,20 @@ test.describe("internal shell", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Almacenamiento" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("combobox", { name: "Proveedor" }),
-    ).toBeVisible();
+    const providerSelect = page.getByRole("combobox", { name: "Proveedor" });
+    await expect(providerSelect).toBeVisible();
+    await providerSelect.click();
+    await page.getByRole("option", { name: "Amazon S3" }).click();
     await expect(page.getByLabel("Bucket")).toBeVisible();
     await expect(page.getByLabel("Región")).toBeVisible();
     await expect(page.getByLabel("ID de clave de acceso")).toBeVisible();
     await expect(page.getByLabel("Clave de acceso secreta")).toBeVisible();
+    await expect(page.getByLabel("Nombre del contenedor")).toBeHidden();
+    await providerSelect.click();
+    await page.getByRole("option", { name: "Azure Blob" }).click();
     await expect(page.getByLabel("Nombre del contenedor")).toBeVisible();
     await expect(page.getByLabel("Cadena de conexión")).toBeVisible();
+    await expect(page.getByLabel("Bucket")).toBeHidden();
     await expect(
       page.getByLabel("Tamaño máximo de archivo (MB)"),
     ).toBeVisible();

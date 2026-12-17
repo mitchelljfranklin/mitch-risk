@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -39,44 +39,53 @@ export function OrganizationForm({
   );
   useActionFeedback(state);
 
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
+
   return (
     <form action={formAction} className="grid max-w-md gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="org-name">{translations("name")}</Label>
+      <FormField
+        label={translations("name")}
+        htmlFor="org-name"
+        error={fieldError("name")}
+      >
         <Input id="org-name" name="name" defaultValue={name} required />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="org-support-email">
-          {translations("supportEmail")}
-        </Label>
+      </FormField>
+      <FormField
+        label={translations("supportEmail")}
+        htmlFor="org-support-email"
+        error={fieldError("supportEmail")}
+      >
         <Input
           id="org-support-email"
           name="supportEmail"
           type="email"
           defaultValue={supportEmail}
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="org-default-locale">
-          {translations("defaultLanguage")}
-        </Label>
-        <Select name="defaultLocale" defaultValue={defaultLocale}>
-          <SelectTrigger id="org-default-locale">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {LOCALES.map((locale) => (
-              <SelectItem key={locale} value={locale}>
-                {LOCALE_LABELS[locale]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-muted-foreground text-xs">
-          {translations("defaultLanguageHint")}
-        </p>
-      </div>
-      <div className="flex items-center gap-3">
+      </FormField>
+      <FormField
+        label={translations("defaultLanguage")}
+        htmlFor="org-default-locale"
+        helpText={translations("defaultLanguageHint")}
+      >
+        {(controlProps) => (
+          <Select name="defaultLocale" defaultValue={defaultLocale}>
+            <SelectTrigger {...controlProps}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LOCALES.map((locale) => (
+                <SelectItem key={locale} value={locale}>
+                  {LOCALE_LABELS[locale]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </FormField>
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending} size="sm">
           <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}

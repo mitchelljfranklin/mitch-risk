@@ -60,7 +60,7 @@ import { toManagedStorageKey } from "@/lib/storage/keys";
 import { getField } from "@/lib/utils";
 
 export type TrustCenterActionState =
-  { ok: boolean; message: string } | undefined;
+  { ok: boolean; message: string; field?: string } | undefined;
 
 export async function saveTrustCenterSettings(
   _previousState: TrustCenterActionState,
@@ -79,10 +79,19 @@ export async function saveTrustCenterSettings(
   });
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
+    const field = firstIssue?.path[0];
     if (firstIssue?.path.includes("contactEmail")) {
-      return { ok: false, message: translations("errors.invalidEmail") };
+      return {
+        ok: false,
+        message: translations("errors.invalidEmail"),
+        field: "contactEmail",
+      };
     }
-    return { ok: false, message: translations("errors.invalidInput") };
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: typeof field === "string" ? field : undefined,
+    };
   }
 
   const before = await getTrustCenterSettings();

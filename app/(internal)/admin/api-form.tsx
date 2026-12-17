@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { Plus, Save } from "lucide-react";
 
@@ -9,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { CopyLink } from "@/components/copy-link";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
@@ -48,34 +49,36 @@ type ApiFormProps = {
 };
 
 export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
-  const router = useRouter();
   const translations = useTranslations("Admin.api");
   const dateFormatter = useFormatter();
-  const [showNewKey, setShowNewKey] = useState<string | null>(null);
-  const [, createAction, createPending] = useActionState(
-    (
-      prev: { ok: boolean; message: string; key?: string } | undefined,
-      data: FormData,
-    ) => {
-      const result = createApiKeyAction(prev, data);
-      // Read the one-time key and refresh the list from the resolved action
-      // promise (not a revalidatePath in the action, which would drop the
-      // returned key in production). This runs after the result is applied.
-      void result.then((resolved) => {
-        if (resolved?.ok) {
-          if (resolved.key) setShowNewKey(resolved.key);
-          router.refresh();
-        }
-      });
-      return result;
-    },
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [createState, createAction, createPending] = useActionState(
+    createApiKeyAction,
     undefined,
   );
+  useActionFeedback(createState);
   const [saveState, saveAction, savePending] = useActionState(
     saveApiSettingsAction,
     undefined,
   );
   useActionFeedback(saveState);
+  const showNewKey =
+    createState?.ok && createState.key && createState.key !== dismissedKey
+      ? createState.key
+      : null;
+
+  function createFieldError(field: string): string | undefined {
+    if (!createState || createState.ok || createState.field !== field) {
+      return undefined;
+    }
+    return createState.message;
+  }
+
+  const showCreateAlert =
+    createState &&
+    !createState.ok &&
+    createState.field !== "name" &&
+    createState.field !== "permissions";
 
   return (
     <div className="flex flex-col gap-6">
@@ -92,7 +95,7 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
         <p className="text-muted-foreground text-xs">
           {translations("enabledHint")}
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={savePending} size="sm">
             <Save aria-hidden="true" className="size-4" />
             {savePending ? translations("saving") : translations("save")}
@@ -120,27 +123,15 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
             <p className="text-muted-foreground mt-1 text-xs">
               {translations("keyCreatedHint")}
             </p>
-            <div className="mt-2 flex items-center gap-2">
-              <code className="bg-background rounded border px-3 py-1.5 font-mono text-xs break-all">
-                {showNewKey}
-              </code>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  navigator.clipboard.writeText(showNewKey);
-                }}
-              >
-                {translations("copy")}
-              </Button>
+            <div className="mt-2">
+              <CopyLink value={showNewKey} />
             </div>
             <Button
               type="button"
               size="sm"
               variant="outline"
               className="mt-3"
-              onClick={() => setShowNewKey(null)}
+              onClick={() => setDismissedKey(showNewKey)}
             >
               {translations("done")}
             </Button>
@@ -152,72 +143,74 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
           className="flex flex-col gap-3 rounded-md border p-4"
         >
           <h4 className="text-sm font-medium">{translations("createTitle")}</h4>
-          <div className="grid gap-3 sm:grid-cols-4">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="keyName" className="text-xs">
-                {translations("name")}
-              </Label>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <FormField
+              label={translations("name")}
+              htmlFor="keyName"
+              error={createFieldError("name")}
+            >
               <Input
                 id="keyName"
                 name="name"
                 placeholder={translations("namePlaceholder")}
                 required
               />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="expiresIn" className="text-xs">
-                {translations("expiry")}
-              </Label>
-              <Select name="expiresIn" defaultValue="90">
-                <SelectTrigger id="expiresIn" className="text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="30">
-                    {translations("expiryOptions.30")}
-                  </SelectItem>
-                  <SelectItem value="90">
-                    {translations("expiryOptions.90")}
-                  </SelectItem>
-                  <SelectItem value="180">
-                    {translations("expiryOptions.180")}
-                  </SelectItem>
-                  <SelectItem value="365">
-                    {translations("expiryOptions.365")}
-                  </SelectItem>
-                  <SelectItem value="permanent">
-                    {translations("expiryOptions.permanent")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="allowedIps" className="text-xs">
-                {translations("allowedIps")}
-              </Label>
+            </FormField>
+            <FormField label={translations("expiry")} htmlFor="expiresIn">
+              {(controlProps) => (
+                <Select name="expiresIn" defaultValue="90">
+                  <SelectTrigger {...controlProps}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="30">
+                      {translations("expiryOptions.30")}
+                    </SelectItem>
+                    <SelectItem value="90">
+                      {translations("expiryOptions.90")}
+                    </SelectItem>
+                    <SelectItem value="180">
+                      {translations("expiryOptions.180")}
+                    </SelectItem>
+                    <SelectItem value="365">
+                      {translations("expiryOptions.365")}
+                    </SelectItem>
+                    <SelectItem value="permanent">
+                      {translations("expiryOptions.permanent")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+            <FormField label={translations("allowedIps")} htmlFor="allowedIps">
               <Input
                 id="allowedIps"
                 name="allowedIps"
                 placeholder={translations("allowedIpsPlaceholder")}
-                className="text-xs"
               />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="rateLimit" className="text-xs">
-                {translations("rateLimit")}
-              </Label>
+            </FormField>
+            <FormField label={translations("rateLimit")} htmlFor="rateLimit">
               <Input
                 id="rateLimit"
                 name="rateLimit"
                 type="number"
                 min={1}
                 placeholder={translations("rateLimitPlaceholder")}
-                className="text-xs"
               />
-            </div>
+            </FormField>
           </div>
           <PermissionSelector allowedPermissions={allowedPermissions} />
-          <div className="flex items-center gap-3">
+          {createFieldError("permissions") ? (
+            <p className="text-destructive text-xs" role="alert">
+              {createFieldError("permissions")}
+            </p>
+          ) : null}
+          {showCreateAlert ? (
+            <p className="text-destructive text-xs" role="alert">
+              {createState?.message}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" disabled={createPending}>
               <Plus aria-hidden="true" className="size-4" />
               {createPending
@@ -236,10 +229,10 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
             {keys.map((key) => (
               <div
                 key={key.id}
-                className="flex items-center justify-between gap-3 p-3"
+                className="flex flex-wrap items-center justify-between gap-3 p-3"
               >
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-col">
+                  <div className="flex flex-wrap items-center gap-2">
                     <code className="font-mono text-xs">{key.prefix}</code>
                     <span className="text-sm font-medium">{key.name}</span>
                     {key.permissions && key.permissions.length > 0 ? (
@@ -253,8 +246,11 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
                         })}
                       </Badge>
                     ) : (
-                      <Badge variant="secondary" className="text-xs">
-                        {translations("fullAccess")}
+                      <Badge
+                        variant="secondary"
+                        className="bg-warning/10 text-warning-text text-xs"
+                      >
+                        {translations("noPermissions")}
                       </Badge>
                     )}
                     {key.disabled ? (

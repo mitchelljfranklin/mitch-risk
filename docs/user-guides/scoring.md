@@ -143,7 +143,7 @@ The computed score maps to a Red-Amber-Green band using configurable thresholds:
 | **Red** | < 60% | 0%–59% | Significant gaps — action needed, findings require remediation |
 | **Unscored** | — | — | No auto-scorable questions answered |
 
-The thresholds are configurable. If you want stricter scoring, raise the green threshold to 90%. If you tolerate more risk, lower it to 80%.
+The thresholds are configurable. If you want stricter scoring, raise the green threshold to 90%. If you tolerate more risk, lower it to 80%. The amber threshold must stay lower than the green threshold, and the Scoring form shows a live preview of the resulting bands as you edit them.
 
 ### RAG Colours
 
@@ -315,7 +315,8 @@ All scoring parameters are managed in-app under **Admin → Scoring** (requires 
 | **Green threshold** | 0.85 | 0–1 |
 | **Amber threshold** | 0.60 | 0–1 |
 
-"Not Applicable" answers are always excluded from scoring; there is no toggle.
+"Not Applicable" answers are always excluded from scoring; there is no toggle. Changes to weights
+and thresholds apply immediately to existing scores; no recalculation job is needed.
 
 RAG visual colours are fixed design tokens. Only the thresholds and risk weights above are
 configurable.

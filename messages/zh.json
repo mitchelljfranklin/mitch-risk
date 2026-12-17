@@ -1701,8 +1701,18 @@
       "save": "保存得分",
       "success": "已保存评分设置。",
       "errors": {
-        "invalidInput": "输入无效。"
-      }
+        "invalidInput": "输入无效。",
+        "thresholdOrder": "琥珀色阈值必须低于绿色阈值。"
+      },
+      "riskWeightsHint": "权重越高，符合的回答对分数的影响越大；发现事项的严重程度取决于问题的风险等级。",
+      "amberHint": "必须低于绿色阈值。",
+      "greenHint": "默认 0.85（85%）。",
+      "previewTitle": "实时预览",
+      "previewAria": "RAG 区间：红色低于 {amber}%，琥珀色 {amber}% 至 {green}%，绿色 {green}% 及以上",
+      "redBand": "红色 < {value}%",
+      "amberBand": "琥珀色 {amber}–{green}%",
+      "greenBand": "绿色 ≥ {value}%",
+      "appliesImmediately": "立即应用于现有分数；无需重新计算任务。"
     },
     "scheduling": {
       "metaTitle": "管理——日程安排",
@@ -1904,9 +1914,9 @@
       "title": "应用程序编程接口",
       "subtitle": "以编程方式访问 REST API。",
       "cardTitle": "API访问",
-      "cardDescription": "生成用于以编程方式访问 REST API 的 API 密钥。密钥使用承载身份验证，并且可以通过 IP 地址进行限制。密钥在创建时仅显示一次。",
+      "cardDescription": "生成用于以编程方式访问 REST API 的 API 密钥。密钥使用 Bearer 身份验证，受您拥有的权限限制，并可按 IP 地址和速率限制进行约束。密钥仅在创建时显示一次。",
       "enabled": "启用 API 密钥身份验证",
-      "enabledHint": "API 密钥允许外部工具无需登录浏览器即可调用 REST API。密钥可以完全访问每个端点，并且独立于创建它们的帐户而保持有效。密钥仅显示一次，以后无法检索。为了安全起见，在查找前缀更新之前创建的密钥已被禁用，并且必须重新生成。",
+      "enabledHint": "API 密钥允许外部工具无需浏览器登录即可调用 REST API。每个密钥携带创建时选择的权限，绝不会超过创建者的权限，并在撤销、删除或过期前保持有效。密钥仅显示一次且无法再次获取。",
       "saving": "保存...",
       "save": "节省",
       "docs": "API 文档 →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "密钥名称是必需的。",
         "permissionsRequired": "至少选择一项权限或启用完全访问权限。",
         "invalidInput": "输入无效。"
-      }
+      },
+      "noPermissions": "无权限"
     },
     "webhooks": {
       "metaTitle": "管理员 — Webhooks",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "自动检查已禁用。",
       "updatesReleaseNotes": "查看发行说明",
       "updatesCheckFailedHint": "上次检查无法连接 GitHub。请稍后再试。",
-      "updatesNotChecked": "尚未检查"
+      "updatesNotChecked": "尚未检查",
+      "schedulerTitle": "调度器",
+      "schedulerEnabled": "已启用",
+      "schedulerDisabled": "已禁用",
+      "schedulerLastRun": "上次计划运行",
+      "schedulerNever": "从未",
+      "schedulerHintEnabled": "内置计划任务每五分钟运行一次。",
+      "schedulerHintDisabled": "内置调度已关闭；请从外部调度器触发 {endpoint}。",
+      "schedulerManage": "管理调度"
     }
   },
   "NotFound": {

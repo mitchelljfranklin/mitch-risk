@@ -1701,8 +1701,18 @@
       "save": "Enregistrer le score",
       "success": "Paramètres de notation enregistrés.",
       "errors": {
-        "invalidInput": "Entrée invalide."
-      }
+        "invalidInput": "Entrée invalide.",
+        "thresholdOrder": "Le seuil ambre doit être inférieur au seuil vert."
+      },
+      "riskWeightsHint": "Des poids plus élevés donnent davantage d'influence aux réponses conformes sur les scores ; la gravité des constats suit le niveau de risque de la question.",
+      "amberHint": "Doit être inférieur au seuil vert.",
+      "greenHint": "Par défaut 0,85 (85 %).",
+      "previewTitle": "Aperçu en direct",
+      "previewAria": "Bandes RAG : rouge sous {amber} %, ambre de {amber} % à {green} %, vert à partir de {green} %",
+      "redBand": "Rouge < {value} %",
+      "amberBand": "Ambre {amber}–{green} %",
+      "greenBand": "Vert ≥ {value} %",
+      "appliesImmediately": "S'applique immédiatement aux scores existants ; aucune tâche de recalcul n'est nécessaire."
     },
     "scheduling": {
       "metaTitle": "Administrateur — Planification",
@@ -1904,9 +1914,9 @@
       "title": "API",
       "subtitle": "Accès programmatique à l'API REST.",
       "cardTitle": "Accès aux API",
-      "cardDescription": "Générez des clés API pour l'accès par programmation à l'API REST. Les clés utilisent l'authentification du porteur et peuvent être restreintes par l'adresse IP. Les clés ne sont affichées qu'une seule fois lors de leur création.",
+      "cardDescription": "Générez des clés API pour un accès programmatique à l'API REST. Les clés utilisent l'authentification Bearer, sont limitées aux autorisations que vous détenez et peuvent être restreintes par adresse IP et débit. Les clés ne sont affichées qu'une seule fois à la création.",
       "enabled": "Activer l'authentification par clé API",
-      "enabledHint": "Les clés API permettent à des outils externes d'appeler l'API REST sans connexion au navigateur. Les clés ont un accès complet à chaque point de terminaison et restent valides quel que soit le compte qui les a créées. Les clés ne sont affichées qu'une seule fois et ne peuvent pas être récupérées ultérieurement. Les clés créées avant la mise à jour du préfixe de recherche ont été désactivées pour des raisons de sécurité et doivent être régénérées.",
+      "enabledHint": "Les clés API permettent à des outils externes d'appeler l'API REST sans connexion par navigateur. Chaque clé porte les autorisations sélectionnées à sa création, qui ne peuvent jamais dépasser celles du créateur, et reste valide jusqu'à sa révocation, sa suppression ou son expiration. Les clés ne sont affichées qu'une seule fois et ne peuvent pas être récupérées.",
       "saving": "Économie...",
       "save": "Sauvegarder",
       "docs": "Documentation API →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "Le nom de la clé est requis.",
         "permissionsRequired": "Sélectionnez au moins une autorisation ou activez l’accès complet.",
         "invalidInput": "Entrée invalide."
-      }
+      },
+      "noPermissions": "Aucune autorisation"
     },
     "webhooks": {
       "metaTitle": "Administrateur — Webhooks",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "Les vérifications automatiques sont désactivées.",
       "updatesReleaseNotes": "Voir les notes de version",
       "updatesCheckFailedHint": "La dernière vérification n'a pas pu joindre GitHub. Réessayez plus tard.",
-      "updatesNotChecked": "Pas encore vérifié"
+      "updatesNotChecked": "Pas encore vérifié",
+      "schedulerTitle": "Planificateur",
+      "schedulerEnabled": "Activé",
+      "schedulerDisabled": "Désactivé",
+      "schedulerLastRun": "Dernière exécution planifiée",
+      "schedulerNever": "Jamais",
+      "schedulerHintEnabled": "Les tâches planifiées intégrées s'exécutent toutes les cinq minutes.",
+      "schedulerHintDisabled": "La planification intégrée est désactivée ; déclenchez {endpoint} depuis un planificateur externe.",
+      "schedulerManage": "Gérer la planification"
     }
   },
   "NotFound": {

@@ -1701,8 +1701,18 @@
       "save": "スコアを保存する",
       "success": "スコア設定が保存されました。",
       "errors": {
-        "invalidInput": "無効な入力です。"
-      }
+        "invalidInput": "無効な入力です。",
+        "thresholdOrder": "黄のしきい値は緑のしきい値より低くする必要があります。"
+      },
+      "riskWeightsHint": "重みが高いほど適合回答のスコアへの影響が大きくなります。所見の重大度は質問のリスクレベルに従います。",
+      "amberHint": "緑のしきい値より低くする必要があります。",
+      "greenHint": "既定 0.85（85%）。",
+      "previewTitle": "ライブプレビュー",
+      "previewAria": "RAG 帯：赤は {amber}% 未満、黄は {amber}% 以上 {green}% 未満、緑は {green}% 以上",
+      "redBand": "赤 < {value}%",
+      "amberBand": "黄 {amber}–{green}%",
+      "greenBand": "緑 ≥ {value}%",
+      "appliesImmediately": "既存のスコアにすぐ適用されます。再計算ジョブは不要です。"
     },
     "scheduling": {
       "metaTitle": "管理者 — スケジュール設定",
@@ -1904,9 +1914,9 @@
       "title": "API",
       "subtitle": "REST API へのプログラムによるアクセス。",
       "cardTitle": "APIアクセス",
-      "cardDescription": "REST API にプログラムでアクセスするための API キーを生成します。キーはベアラー認証を使用し、IP アドレスによって制限できます。キーは作成時に 1 回だけ表示されます。",
+      "cardDescription": "REST API へのプログラムアクセス用に API キーを生成します。キーは Bearer 認証を使用し、保有する権限に制限され、IP アドレスとレート制限で制限できます。キーは作成時に一度だけ表示されます。",
       "enabled": "APIキー認証を有効にする",
-      "enabledHint": "API キーを使用すると、外部ツールがブラウザーにログインせずに REST API を呼び出すことができます。キーはすべてのエンドポイントに完全にアクセスでき、キーを作成したアカウントとは関係なく有効なままです。キーは一度だけ表示され、後で取得することはできません。ルックアップ プレフィックスの更新前に作成されたキーはセキュリティのために無効になっているため、再生成する必要があります。",
+      "enabledHint": "API キーにより、外部ツールはブラウザログインなしで REST API を呼び出せます。各キーは作成時に選択した権限を持ち、作成者の権限を超えることはなく、取り消し・削除・期限切れまで有効です。キーは一度だけ表示され、後から取得できません。",
       "saving": "保存中...",
       "save": "保存",
       "docs": "APIドキュメント →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "キー名は必須です。",
         "permissionsRequired": "少なくとも 1 つの権限を選択するか、フルアクセスを有効にします。",
         "invalidInput": "無効な入力です。"
-      }
+      },
+      "noPermissions": "権限なし"
     },
     "webhooks": {
       "metaTitle": "管理者 — Webhook",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "自動確認は無効です。",
       "updatesReleaseNotes": "リリースノートを表示",
       "updatesCheckFailedHint": "前回の確認では GitHub に接続できませんでした。後でもう一度お試しください。",
-      "updatesNotChecked": "まだ確認していません"
+      "updatesNotChecked": "まだ確認していません",
+      "schedulerTitle": "スケジューラー",
+      "schedulerEnabled": "有効",
+      "schedulerDisabled": "無効",
+      "schedulerLastRun": "最終スケジュール実行",
+      "schedulerNever": "なし",
+      "schedulerHintEnabled": "組み込みのスケジュールジョブは 5 分ごとに実行されます。",
+      "schedulerHintDisabled": "組み込みスケジューリングは無効です。外部スケジューラーから {endpoint} をトリガーしてください。",
+      "schedulerManage": "スケジュール管理"
     }
   },
   "NotFound": {

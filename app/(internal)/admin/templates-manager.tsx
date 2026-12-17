@@ -8,8 +8,8 @@ import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetContent,
@@ -70,6 +70,13 @@ function TemplateEditorSheet({
   useActionFeedback(saveState);
   useActionFeedback(resetState);
 
+  function fieldError(field: string): string | undefined {
+    if (!saveState || saveState.ok || saveState.field !== field) {
+      return undefined;
+    }
+    return saveState.message;
+  }
+
   useEffect(() => {
     if (saveState?.ok || resetState?.ok) {
       onClose();
@@ -87,40 +94,50 @@ function TemplateEditorSheet({
 
       <form action={saveAction} className="flex flex-1 flex-col gap-4 px-4">
         <input type="hidden" name="type" value={definition.type} />
-        <div className="grid gap-2">
-          <Label htmlFor="template-subject">{translations("subject")}</Label>
+        <FormField
+          label={translations("subject")}
+          htmlFor="template-subject"
+          error={fieldError("subject")}
+        >
           <Input
             id="template-subject"
             name="subject"
             defaultValue={subject}
             required
           />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="template-body">{translations("body")}</Label>
-          <input type="hidden" name="body" value={liveBody} />
-          <MDEditor
-            value={liveBody}
-            onChange={(value) => setLiveBody(value ?? "")}
-            preview="edit"
-            height={300}
-            visibleDragbar={false}
-            textareaProps={{ id: "template-body" }}
-            extraCommands={[commands.codeEdit, commands.codePreview]}
-            commandsFilter={(cmd) => {
-              const name = cmd.name ?? "";
-              if (
-                ["fullscreen", "code", "code-block", "comment"].includes(name)
-              ) {
-                return false;
-              }
-              return cmd;
-            }}
-          />
-        </div>
-        <p className="text-muted-foreground text-xs">
-          {translations("editorHint", { tokens: TEMPLATE_TOKENS })}
-        </p>
+        </FormField>
+        <FormField
+          label={translations("body")}
+          htmlFor="template-body"
+          helpText={translations("editorHint", { tokens: TEMPLATE_TOKENS })}
+          error={fieldError("body")}
+        >
+          {(controlProps) => (
+            <>
+              <input type="hidden" name="body" value={liveBody} />
+              <MDEditor
+                value={liveBody}
+                onChange={(value) => setLiveBody(value ?? "")}
+                preview="edit"
+                height={300}
+                visibleDragbar={false}
+                textareaProps={controlProps}
+                extraCommands={[commands.codeEdit, commands.codePreview]}
+                commandsFilter={(cmd) => {
+                  const name = cmd.name ?? "";
+                  if (
+                    ["fullscreen", "code", "code-block", "comment"].includes(
+                      name,
+                    )
+                  ) {
+                    return false;
+                  }
+                  return cmd;
+                }}
+              />
+            </>
+          )}
+        </FormField>
 
         <SheetFooter className="px-0">
           <Button type="submit" disabled={isSaving}>

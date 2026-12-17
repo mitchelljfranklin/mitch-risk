@@ -26,7 +26,7 @@ The overall score maps to a red-amber-green band:
 | **Red** | < 60% | Significant risks — action needed |
 | **Unscored** | null | No scorable questions answered |
 
-Thresholds are configurable — e.g. if you want stricter scoring, raise the green threshold to 90%.
+Thresholds are configurable — e.g. if you want stricter scoring, raise the green threshold to 90%. The amber threshold must be lower than the green threshold, and the Scoring form shows a live preview of the resulting bands. Changes apply immediately to existing scores.
 
 ## Formula
 

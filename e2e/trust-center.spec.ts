@@ -118,8 +118,18 @@ async function enableTrustCenter(): Promise<void> {
   await updateTrustCenterSettings({ ...current, enabled: true });
 }
 
+async function waitForToastToClear(
+  page: import("@playwright/test").Page,
+  text: string,
+): Promise<void> {
+  await expect(page.getByText(text)).toBeVisible({ timeout: 15000 });
+  await page.mouse.move(0, 0);
+  await expect(page.getByText(text)).toHaveCount(0, { timeout: 8000 });
+}
+
 test.describe.serial("trust center journeys", () => {
   test("admin curates content through the manager", async ({ page }) => {
+    test.slow();
     await signInAsAdmin(page);
     await page.goto("/trust-center");
 
@@ -133,9 +143,7 @@ test.describe.serial("trust center journeys", () => {
     await page.locator("#badge-title").fill(BADGE_TITLE);
     await page.locator("#badge-issuer").fill("E2E Issuer");
     await page.getByRole("button", { name: "Save badge" }).click();
-    await expect(page.getByText("Badge saved.")).toBeVisible({
-      timeout: 15000,
-    });
+    await waitForToastToClear(page, "Badge saved.");
     // The sheet auto-closes on success (editor effect closes on state.ok).
 
     await expect(page.getByText(BADGE_TITLE).first()).toBeVisible();
@@ -150,9 +158,7 @@ test.describe.serial("trust center journeys", () => {
     await page.locator("#subprocessor-name").fill(SUBPROCESSOR_NAME);
     await page.locator("#subprocessor-purpose").fill("Cloud hosting");
     await page.getByRole("button", { name: "Save subprocessor" }).click();
-    await expect(page.getByText("Subprocessor saved.")).toBeVisible({
-      timeout: 15000,
-    });
+    await waitForToastToClear(page, "Subprocessor saved.");
 
     await expect(page.getByText(SUBPROCESSOR_NAME).first()).toBeVisible();
 
@@ -163,9 +169,7 @@ test.describe.serial("trust center journeys", () => {
       .locator("#section-body")
       .fill("Our **security** commitment statement.");
     await page.getByRole("button", { name: "Save section" }).click();
-    await expect(page.getByText("Section saved.")).toBeVisible({
-      timeout: 15000,
-    });
+    await waitForToastToClear(page, "Section saved.");
 
     await expect(page.getByText(SECTION_TITLE).first()).toBeVisible();
   });

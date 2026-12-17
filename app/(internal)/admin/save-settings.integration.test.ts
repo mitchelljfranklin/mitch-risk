@@ -23,7 +23,19 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
 
+vi.mock("@/lib/db/scoring", async () => {
+  const actual =
+    await vi.importActual<typeof import("@/lib/db/scoring")>(
+      "@/lib/db/scoring",
+    );
+  return {
+    ...actual,
+    rescoreScoredAssessments: vi.fn().mockResolvedValue(0),
+  };
+});
+
 import { getCurrentUser, requirePermission } from "@/lib/auth";
+import { rescoreScoredAssessments } from "@/lib/db/scoring";
 import { prisma } from "@/lib/prisma";
 import {
   getAssessmentSettings,
@@ -32,20 +44,30 @@ import {
   getCronSettings,
   getEmailLogRetention,
   getFileSettings,
+  getScoringSettings,
+  getSsoSecretConfigured,
+  getSsoSettings,
+  getStorageSettings,
   updateAssessmentSettings,
   updateAuditRetention,
   updateBoardPackSettings,
   updateCronSettings,
   updateFileSettings,
+  updateScoringSettings,
+  updateSsoSettings,
+  updateStorageSettings,
 } from "@/lib/settings";
 import {
   saveAuditRetentionSettings,
   saveEmailLogRetentionSettings,
-  retryEmailSendAction,
   saveRateLimitSettings,
+  saveScoringSettings,
   saveSchedulingSettings,
   saveSignInSecuritySettings,
+  saveSsoSettings,
+  saveStorageSettings,
   saveUploadSettings,
+  retryEmailSendAction,
 } from "./actions";
 import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 
@@ -93,6 +115,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await restoreSettingsFromSnapshot();
+  vi.mocked(rescoreScoredAssessments).mockReset().mockResolvedValue(0);
 });
 
 afterAll(async () => {
@@ -435,6 +458,160 @@ describe("settings save isolation (integration)", () => {
     expect(assessment.sessionTimeoutMinutes).toBe(55);
     expect(assessment.portalPageLoadsPerMin).toBe(41);
     expect(await getAuditRetention()).toBe(45);
+  });
+
+  it("rescores existing assessments only when risk weights change", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    const changedWeights = {
+      CRITICAL: 10,
+      HIGH: 2,
+      MEDIUM: 3,
+      LOW: 10,
+    };
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "2");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "10");
+    formData.set("ragAmber", "0.6");
+    formData.set("ragGreen", "0.85");
+
+    const result = await saveScoringSettings(undefined, formData);
+    expect(result?.ok).toBe(true);
+    expect(rescoreScoredAssessments).toHaveBeenCalledTimes(1);
+    expect(rescoreScoredAssessments).toHaveBeenCalledWith(changedWeights);
+
+    vi.mocked(rescoreScoredAssessments).mockClear();
+    const thresholdOnly = new FormData();
+    thresholdOnly.set("criticalWeight", "10");
+    thresholdOnly.set("highWeight", "2");
+    thresholdOnly.set("mediumWeight", "3");
+    thresholdOnly.set("lowWeight", "10");
+    thresholdOnly.set("ragAmber", "0.6");
+    thresholdOnly.set("ragGreen", "0.9");
+    const thresholdResult = await saveScoringSettings(undefined, thresholdOnly);
+    expect(thresholdResult?.ok).toBe(true);
+    expect(rescoreScoredAssessments).not.toHaveBeenCalled();
+  });
+
+  it("keeps previous risk weights when rescoring fails", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    vi.mocked(rescoreScoredAssessments).mockRejectedValueOnce(
+      new Error("rescore failed"),
+    );
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "2");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "10");
+    formData.set("ragAmber", "0.6");
+    formData.set("ragGreen", "0.85");
+
+    await expect(saveScoringSettings(undefined, formData)).rejects.toThrow(
+      "rescore failed",
+    );
+    expect((await getScoringSettings()).riskWeights).toEqual({
+      CRITICAL: 10,
+      HIGH: 6,
+      MEDIUM: 3,
+      LOW: 1,
+    });
+  });
+
+  it("rejects RAG thresholds where amber is not below green", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "6");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "1");
+    formData.set("ragAmber", "0.9");
+    formData.set("ragGreen", "0.85");
+
+    const result = await saveScoringSettings(undefined, formData);
+    expect(result?.ok).toBe(false);
+    expect(result?.field).toBe("ragAmber");
+    expect((await getScoringSettings()).ragThresholds).toEqual({
+      amber: 0.6,
+      green: 0.85,
+    });
+  });
+
+  it("preserves hidden storage provider settings when saving another provider", async () => {
+    await updateStorageSettings({
+      provider: "s3",
+      s3Bucket: "existing-bucket",
+      s3Region: "eu-west-1",
+      s3AccessKeyId: "existing-key",
+      s3SecretAccessKey: "existing-secret",
+      azureConnectionString: "existing-connection",
+      azureContainerName: "existing-container",
+    });
+    const formData = new FormData();
+    formData.set("provider", "local");
+    formData.set("s3SecretAccessKey", "draft-s3-secret");
+    formData.set("azureConnectionString", "draft-azure-connection");
+
+    const result = await saveStorageSettings(undefined, formData);
+    expect(result?.ok).toBe(true);
+    const storage = await getStorageSettings();
+    expect(storage.provider).toBe("local");
+    expect(storage.s3Bucket).toBe("existing-bucket");
+    expect(storage.s3SecretAccessKey).toBe("existing-secret");
+    expect(storage.azureConnectionString).toBe("existing-connection");
+    expect(storage.azureContainerName).toBe("existing-container");
+  });
+
+  it("preserves disabled SSO provider settings when saving", async () => {
+    await updateSsoSettings({
+      entraIdEnabled: true,
+      entraIdClientId: "existing-entra-client",
+      googleEnabled: true,
+      googleClientId: "existing-google-client",
+      oidcEnabled: true,
+      oidcName: "Existing OIDC",
+      oidcIssuer: "https://issuer.example.test",
+      oidcClientId: "existing-oidc-client",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("autoProvisionRoleId", "");
+    formData.set("allowedDomain", "");
+    formData.set("entraIdClientSecret", "draft-entra-secret");
+    const user = await prisma.user.findFirst({ select: { id: true } });
+    if (!user) throw new Error("no user available for the audit log");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: user.id,
+      permissions: ["settings:manage"],
+    } as never);
+
+    try {
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result?.ok).toBe(true);
+      const sso = await getSsoSettings();
+      expect(sso.entraIdEnabled).toBe(false);
+      expect(sso.entraIdClientId).toBe("existing-entra-client");
+      expect(sso.googleClientId).toBe("existing-google-client");
+      expect(sso.oidcIssuer).toBe("https://issuer.example.test");
+      expect(sso.oidcClientId).toBe("existing-oidc-client");
+      const configuredSecrets = await getSsoSecretConfigured();
+      expect(configuredSecrets.entraId).toBe(false);
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: { userId: user.id, action: "UPDATE_SETTINGS", entityId: "sso" },
+      });
+    }
   });
 
   it("records only the changed settings keys in the audit log", async () => {

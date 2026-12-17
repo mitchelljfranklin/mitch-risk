@@ -1701,8 +1701,18 @@
       "save": "Punkte speichern",
       "success": "Bewertungseinstellungen gespeichert.",
       "errors": {
-        "invalidInput": "Ungültige Eingabe."
-      }
+        "invalidInput": "Ungültige Eingabe.",
+        "thresholdOrder": "Der gelbe Schwellenwert muss unter dem grünen Schwellenwert liegen."
+      },
+      "riskWeightsHint": "Höhere Gewichte geben konformen Antworten mehr Einfluss auf die Bewertung; die Schwere von Feststellungen folgt der Risikostufe der Frage.",
+      "amberHint": "Muss unter dem grünen Schwellenwert liegen.",
+      "greenHint": "Standard 0,85 (85 %).",
+      "previewTitle": "Live-Vorschau",
+      "previewAria": "RAG-Bänder: Rot unter {amber} %, Gelb von {amber} % bis {green} %, Grün ab {green} %",
+      "redBand": "Rot < {value} %",
+      "amberBand": "Gelb {amber}–{green} %",
+      "greenBand": "Grün ≥ {value} %",
+      "appliesImmediately": "Gilt sofort für bestehende Bewertungen; kein Neuberechnungsjob erforderlich."
     },
     "scheduling": {
       "metaTitle": "Admin – Terminplanung",
@@ -1904,9 +1914,9 @@
       "title": "API",
       "subtitle": "Programmgesteuerter Zugriff auf die REST-API.",
       "cardTitle": "API-Zugriff",
-      "cardDescription": "Generieren Sie API-Schlüssel für den programmgesteuerten Zugriff auf die REST-API. Schlüssel verwenden die Bearer-Authentifizierung und können durch die IP-Adresse eingeschränkt werden. Schlüssel werden beim Erstellen nur einmal angezeigt.",
+      "cardDescription": "Erzeugen Sie API-Schlüssel für den programmatischen Zugriff auf die REST-API. Schlüssel verwenden Bearer-Authentifizierung, sind auf Ihre Berechtigungen beschränkt und lassen sich per IP-Adresse und Rate-Limit einschränken. Schlüssel werden nur einmal bei der Erstellung angezeigt.",
       "enabled": "Aktivieren Sie die API-Schlüsselauthentifizierung",
-      "enabledHint": "Mit API-Schlüsseln können externe Tools die REST-API ohne Browser-Anmeldung aufrufen. Schlüssel haben vollen Zugriff auf jeden Endpunkt und bleiben unabhängig vom Konto, das sie erstellt hat, gültig. Schlüssel werden nur einmal angezeigt und können später nicht mehr abgerufen werden. Schlüssel, die vor der Aktualisierung des Suchpräfixes erstellt wurden, wurden aus Sicherheitsgründen deaktiviert und müssen neu generiert werden.",
+      "enabledHint": "API-Schlüssel ermöglichen externen Tools den Aufruf der REST-API ohne Browser-Anmeldung. Jeder Schlüssel trägt die bei der Erstellung gewählten Berechtigungen, die niemals die des Erstellers überschreiten, und bleibt gültig, bis er widerrufen, gelöscht oder abgelaufen ist. Schlüssel werden nur einmal angezeigt und können nicht abgerufen werden.",
       "saving": "Sparen...",
       "save": "Speichern",
       "docs": "API-Dokumentation →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "Schlüsselname ist erforderlich.",
         "permissionsRequired": "Wählen Sie mindestens eine Berechtigung aus oder aktivieren Sie den Vollzugriff.",
         "invalidInput": "Ungültige Eingabe."
-      }
+      },
+      "noPermissions": "Keine Berechtigungen"
     },
     "webhooks": {
       "metaTitle": "Admin – Webhooks",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "Automatische Prüfungen sind deaktiviert.",
       "updatesReleaseNotes": "Versionshinweise anzeigen",
       "updatesCheckFailedHint": "Die letzte Prüfung konnte GitHub nicht erreichen. Versuchen Sie es später erneut.",
-      "updatesNotChecked": "Noch nicht geprüft"
+      "updatesNotChecked": "Noch nicht geprüft",
+      "schedulerTitle": "Planer",
+      "schedulerEnabled": "Aktiviert",
+      "schedulerDisabled": "Deaktiviert",
+      "schedulerLastRun": "Letzter geplanter Lauf",
+      "schedulerNever": "Nie",
+      "schedulerHintEnabled": "Integrierte geplante Aufgaben laufen alle fünf Minuten.",
+      "schedulerHintDisabled": "Integrierte Planung ist aus; lösen Sie {endpoint} über einen externen Planer aus.",
+      "schedulerManage": "Planung verwalten"
     }
   },
   "NotFound": {

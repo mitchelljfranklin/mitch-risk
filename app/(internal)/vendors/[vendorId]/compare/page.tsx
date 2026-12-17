@@ -106,23 +106,23 @@ export default async function ComparePage({
           description={translations("instructions")}
         />
         {sortedAssessments.length < 2 ? (
-          <div className="flex flex-col items-start gap-3">
-            <EmptyState
-              compact
-              icon="assessments"
-              title={translations("notEnoughAssessmentsForVendorTitle")}
-              description={translations("notEnoughAssessmentsForVendor")}
-            />
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/vendors/${vendorId}`}>
-                <ArrowLeft
-                  aria-hidden="true"
-                  className="size-4 rtl:rotate-180"
-                />
-                {translations("backToVendor")}
-              </Link>
-            </Button>
-          </div>
+          <EmptyState
+            compact
+            icon="assessments"
+            title={translations("notEnoughAssessmentsForVendorTitle")}
+            description={translations("notEnoughAssessmentsForVendor")}
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/vendors/${vendorId}`}>
+                  <ArrowLeft
+                    aria-hidden="true"
+                    className="size-4 rtl:rotate-180"
+                  />
+                  {translations("backToVendor")}
+                </Link>
+              </Button>
+            }
+          />
         ) : (
           <ComparePairForm
             leftName="left"

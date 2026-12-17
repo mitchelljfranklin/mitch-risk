@@ -30,7 +30,8 @@ function isUniqueConstraintError(error: unknown): boolean {
   );
 }
 
-export type UserActionState = { ok: boolean; message: string } | undefined;
+export type UserActionState =
+  { ok: boolean; message: string; field?: string } | undefined;
 
 export async function addUserAction(
   previousState: UserActionState,
@@ -55,12 +56,20 @@ export async function addUserAction(
     } else if (issue?.path[0] === "roleId") {
       messageKey = "errors.roleRequired";
     }
-    return { ok: false, message: translations(messageKey) };
+    return {
+      ok: false,
+      message: translations(messageKey),
+      field: typeof issue?.path[0] === "string" ? issue.path[0] : undefined,
+    };
   }
 
   const role = await getRole(parsed.data.roleId);
   if (!role) {
-    return { ok: false, message: translations("errors.roleNotFound") };
+    return {
+      ok: false,
+      message: translations("errors.roleNotFound"),
+      field: "roleId",
+    };
   }
   if (!arePermissionsSubset(role.permissions, actor.permissions)) {
     return { ok: false, message: translations("errors.invalidInput") };
@@ -71,7 +80,11 @@ export async function addUserAction(
     created = await createUser(parsed.data);
   } catch (error: unknown) {
     if (isUniqueConstraintError(error)) {
-      return { ok: false, message: translations("errors.emailExists") };
+      return {
+        ok: false,
+        message: translations("errors.emailExists"),
+        field: "email",
+      };
     }
     console.error(
       `[users] failed to create user ${parsed.data.email}:`,

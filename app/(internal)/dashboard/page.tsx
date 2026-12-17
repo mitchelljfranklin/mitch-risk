@@ -155,25 +155,27 @@ export default async function DashboardPage() {
 
       {vendorSummary.vendorCount === 0 ? (
         <SectionCard flush>
-          <EmptyState
-            icon="vendors"
-            title={translations("emptyTitle")}
-            description={
-              canCreateVendor
-                ? translations("emptyCanCreate")
-                : translations("emptyReadOnly")
-            }
-          />
-          {canCreateVendor ? (
-            <div className="pb-8 text-center">
-              <Link
-                href="/vendors/new"
-                className="text-primary-text text-sm hover:underline"
-              >
-                {translations("addVendor")}
-              </Link>
-            </div>
-          ) : null}
+          <div className="py-2">
+            <EmptyState
+              icon="vendors"
+              title={translations("emptyTitle")}
+              description={
+                canCreateVendor
+                  ? translations("emptyCanCreate")
+                  : translations("emptyReadOnly")
+              }
+              action={
+                canCreateVendor ? (
+                  <Button asChild size="sm">
+                    <Link href="/vendors/new">
+                      <Plus aria-hidden="true" className="size-4" />
+                      {translations("addVendor")}
+                    </Link>
+                  </Button>
+                ) : null
+              }
+            />
+          </div>
         </SectionCard>
       ) : (
         <>

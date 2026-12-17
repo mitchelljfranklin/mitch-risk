@@ -69,6 +69,15 @@ test.describe("shared composites", () => {
     await expect(page.getByText("TableFrame", { exact: true })).toBeVisible();
     await expect(page.getByText("Example row")).toBeVisible();
     await expect(page.getByText("No vendors yet")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Add vendor", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("We only use this address for account notices."),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Use InfoCallout for definitions"),
+    ).toBeVisible();
   });
 
   test("style guide does not overflow at 390px", async ({ page }) => {

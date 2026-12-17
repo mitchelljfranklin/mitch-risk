@@ -466,31 +466,31 @@ export function RiskRegisterList({
       >
         {!showResponsibility && result.mode === "findings" ? (
           result.findings.length === 0 && result.totalCount === 0 ? (
-            <div className="flex flex-col items-center gap-3">
-              <EmptyState
-                icon="findings"
-                title={
-                  hasFilters
-                    ? translations("emptyFilteredTitle")
-                    : translations("emptyTitle")
-                }
-                description={
-                  hasFilters
-                    ? translations("emptyFiltered")
-                    : translations("emptyDescription")
-                }
-              />
-              {hasFilters ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={clearFilters}
-                >
-                  {translations("filters.clear")}
-                </Button>
-              ) : null}
-            </div>
+            <EmptyState
+              icon="findings"
+              title={
+                hasFilters
+                  ? translations("emptyFilteredTitle")
+                  : translations("emptyTitle")
+              }
+              description={
+                hasFilters
+                  ? translations("emptyFiltered")
+                  : translations("emptyDescription")
+              }
+              action={
+                hasFilters ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={clearFilters}
+                  >
+                    {translations("filters.clear")}
+                  </Button>
+                ) : null
+              }
+            />
           ) : (
             <div className="flex flex-col gap-3">
               <Pagination
@@ -525,24 +525,24 @@ export function RiskRegisterList({
 
         {showResponsibility && result.mode === "responsibility" ? (
           result.actions.length === 0 ? (
-            <div className="flex flex-col items-center gap-3">
-              <EmptyState
-                compact
-                icon="frameworks"
-                title={responsibilityTranslations("title")}
-                description={translations("responsibility.noMatch")}
-              />
-              {hasFilters ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={clearFilters}
-                >
-                  {translations("filters.clear")}
-                </Button>
-              ) : null}
-            </div>
+            <EmptyState
+              compact
+              icon="frameworks"
+              title={responsibilityTranslations("title")}
+              description={translations("responsibility.noMatch")}
+              action={
+                hasFilters ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={clearFilters}
+                  >
+                    {translations("filters.clear")}
+                  </Button>
+                ) : null
+              }
+            />
           ) : (
             <div className="flex flex-col gap-3">
               {result.actions.map((action) => (

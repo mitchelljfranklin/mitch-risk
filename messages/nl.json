@@ -1701,8 +1701,18 @@
       "save": "Score opslaan",
       "success": "Score-instellingen opgeslagen.",
       "errors": {
-        "invalidInput": "Ongeldige invoer."
-      }
+        "invalidInput": "Ongeldige invoer.",
+        "thresholdOrder": "De amberdrempel moet lager zijn dan de groene drempel."
+      },
+      "riskWeightsHint": "Hogere gewichten geven conforme antwoorden meer invloed op scores; de ernst van bevindingen volgt het risiconiveau van de vraag.",
+      "amberHint": "Moet lager zijn dan de groene drempel.",
+      "greenHint": "Standaard 0,85 (85%).",
+      "previewTitle": "Live voorbeeld",
+      "previewAria": "RAG-banden: rood onder {amber}%, amber van {amber}% tot {green}%, groen vanaf {green}%",
+      "redBand": "Rood < {value}%",
+      "amberBand": "Amberkleurig {amber}–{green}%",
+      "greenBand": "Groen ≥ {value}%",
+      "appliesImmediately": "Geldt direct voor bestaande scores; er is geen herberekeningstaak nodig."
     },
     "scheduling": {
       "metaTitle": "Beheerder — Planning",
@@ -1904,9 +1914,9 @@
       "title": "API",
       "subtitle": "Programmatische toegang tot de REST API.",
       "cardTitle": "API-toegang",
-      "cardDescription": "Genereer API-sleutels voor programmatische toegang tot de REST API. Sleutels maken gebruik van Bearer-authenticatie en kunnen worden beperkt op basis van een IP-adres. Sleutels worden slechts één keer weergegeven wanneer ze worden gemaakt.",
+      "cardDescription": "Genereer API-sleutels voor programmatische toegang tot de REST-API. Sleutels gebruiken Bearer-authenticatie, zijn beperkt tot rechten die u bezit en kunnen worden beperkt op IP-adres en frequentielimiet. Sleutels worden slechts één keer bij aanmaak getoond.",
       "enabled": "Schakel API-sleutelverificatie in",
-      "enabledHint": "Met API-sleutels kunnen externe tools de REST API aanroepen zonder browseraanmelding. Sleutels hebben volledige toegang tot elk eindpunt en blijven geldig, onafhankelijk van het account dat ze heeft aangemaakt. Sleutels worden slechts één keer getoond en kunnen later niet meer worden opgehaald. Sleutels die vóór de update van het opzoekvoorvoegsel zijn gemaakt, zijn om veiligheidsredenen uitgeschakeld en moeten opnieuw worden gegenereerd.",
+      "enabledHint": "API-sleutels laten externe tools de REST-API aanroepen zonder browseraanmelding. Elke sleutel draagt de bij aanmaak gekozen rechten, die nooit meer mogen zijn dan die van de maker, en blijft geldig tot intrekking, verwijdering of vervaldatum. Sleutels worden slechts één keer getoond en kunnen niet worden opgehaald.",
       "saving": "Besparing...",
       "save": "Redden",
       "docs": "API-documentatie →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "Sleutelnaam is vereist.",
         "permissionsRequired": "Selecteer ten minste één machtiging of schakel volledige toegang in.",
         "invalidInput": "Ongeldige invoer."
-      }
+      },
+      "noPermissions": "Geen rechten"
     },
     "webhooks": {
       "metaTitle": "Beheerder — Webhooks",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "Automatische controles staan uit.",
       "updatesReleaseNotes": "Releaseopmerkingen bekijken",
       "updatesCheckFailedHint": "De laatste controle kon GitHub niet bereiken. Probeer het later opnieuw.",
-      "updatesNotChecked": "Nog niet gecontroleerd"
+      "updatesNotChecked": "Nog niet gecontroleerd",
+      "schedulerTitle": "Planning",
+      "schedulerEnabled": "Ingeschakeld",
+      "schedulerDisabled": "Uitgeschakeld",
+      "schedulerLastRun": "Laatste geplande run",
+      "schedulerNever": "Nooit",
+      "schedulerHintEnabled": "Ingebouwde geplande taken draaien elke vijf minuten.",
+      "schedulerHintDisabled": "Ingebouwde planning is uit; activeer {endpoint} via een externe scheduler.",
+      "schedulerManage": "Planning beheren"
     }
   },
   "NotFound": {

@@ -55,28 +55,30 @@ export default async function NewSelfAssessmentPage() {
           icon={ClipboardPenLine}
           title={translations("cardTitle")}
         >
-          <div className="flex flex-col items-center gap-4">
-            <EmptyState
-              icon="templates"
-              title={translations("emptyTitle")}
-              description={translations("emptyDescription")}
-            />
-            <div className="flex flex-wrap justify-center gap-2">
-              {canViewTemplates ? (
-                <Button asChild size="sm">
-                  <Link href="/templates">{translations("goToTemplates")}</Link>
-                </Button>
-              ) : null}
-              {canImportTemplates ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/templates/import">
-                    <Upload aria-hidden="true" className="size-4" />
-                    {translations("importTemplate")}
-                  </Link>
-                </Button>
-              ) : null}
-            </div>
-          </div>
+          <EmptyState
+            icon="templates"
+            title={translations("emptyTitle")}
+            description={translations("emptyDescription")}
+            action={
+              <>
+                {canViewTemplates ? (
+                  <Button asChild size="sm">
+                    <Link href="/templates">
+                      {translations("goToTemplates")}
+                    </Link>
+                  </Button>
+                ) : null}
+                {canImportTemplates ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/templates/import">
+                      <Upload aria-hidden="true" className="size-4" />
+                      {translations("importTemplate")}
+                    </Link>
+                  </Button>
+                ) : null}
+              </>
+            }
+          />
         </SettingsSection>
       ) : (
         <SettingsSection

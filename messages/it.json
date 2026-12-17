@@ -1701,8 +1701,18 @@
       "save": "Salva il punteggio",
       "success": "Impostazioni del punteggio salvate.",
       "errors": {
-        "invalidInput": "Immissione non valida."
-      }
+        "invalidInput": "Immissione non valida.",
+        "thresholdOrder": "La soglia ambra deve essere inferiore alla soglia verde."
+      },
+      "riskWeightsHint": "Pesi più alti danno maggiore influenza alle risposte conformi sui punteggi; la gravità dei rilievi segue il livello di rischio della domanda.",
+      "amberHint": "Deve essere inferiore alla soglia verde.",
+      "greenHint": "Predefinito 0,85 (85%).",
+      "previewTitle": "Anteprima live",
+      "previewAria": "Bande RAG: rosso sotto {amber}%, ambra da {amber}% a {green}%, verde a partire da {green}%",
+      "redBand": "Rosso < {value}%",
+      "amberBand": "Ambra {amber}–{green}%",
+      "greenBand": "Verde ≥ {value}%",
+      "appliesImmediately": "Si applica subito ai punteggi esistenti; non è necessario alcun ricalcolo."
     },
     "scheduling": {
       "metaTitle": "Amministrazione: pianificazione",
@@ -1904,9 +1914,9 @@
       "title": "API",
       "subtitle": "Accesso programmatico all'API REST.",
       "cardTitle": "Accesso all'API",
-      "cardDescription": "Genera chiavi API per l'accesso programmatico all'API REST. Le chiavi utilizzano l'autenticazione al portatore e possono essere limitate dall'indirizzo IP. Le chiavi vengono visualizzate solo una volta al momento della creazione.",
+      "cardDescription": "Genera chiavi API per l'accesso programmatico all'API REST. Le chiavi usano l'autenticazione Bearer, sono limitate alle autorizzazioni possedute e possono essere vincolate per indirizzo IP e limite di frequenza. Le chiavi vengono mostrate una sola volta alla creazione.",
       "enabled": "Abilita l'autenticazione della chiave API",
-      "enabledHint": "Le chiavi API consentono agli strumenti esterni di chiamare l'API REST senza effettuare l'accesso al browser. Le chiavi hanno accesso completo a ogni endpoint e rimangono valide indipendentemente dall'account che le ha create. Le chiavi vengono visualizzate solo una volta e non possono essere recuperate in seguito. Le chiavi create prima dell'aggiornamento del prefisso di ricerca sono state disabilitate per motivi di sicurezza e devono essere rigenerate.",
+      "enabledHint": "Le chiavi API consentono a strumenti esterni di chiamare l'API REST senza accesso dal browser. Ogni chiave porta le autorizzazioni selezionate alla creazione, che non possono mai superare quelle del creatore, e resta valida finché non viene revocata, eliminata o scade. Le chiavi vengono mostrate una sola volta e non possono essere recuperate.",
       "saving": "Risparmio...",
       "save": "Salva",
       "docs": "Documentazione API →",
@@ -1955,7 +1965,8 @@
         "nameRequired": "Il nome della chiave è obbligatorio.",
         "permissionsRequired": "Seleziona almeno un'autorizzazione o abilita l'accesso completo.",
         "invalidInput": "Immissione non valida."
-      }
+      },
+      "noPermissions": "Nessuna autorizzazione"
     },
     "webhooks": {
       "metaTitle": "Amministrazione: webhook",
@@ -2376,7 +2387,15 @@
       "updatesAutomaticOff": "I controlli automatici sono disattivati.",
       "updatesReleaseNotes": "Visualizza note di rilascio",
       "updatesCheckFailedHint": "L'ultima verifica non ha raggiunto GitHub. Riprova più tardi.",
-      "updatesNotChecked": "Non ancora verificato"
+      "updatesNotChecked": "Non ancora verificato",
+      "schedulerTitle": "Pianificatore",
+      "schedulerEnabled": "Abilitato",
+      "schedulerDisabled": "Disabilitato",
+      "schedulerLastRun": "Ultima esecuzione pianificata",
+      "schedulerNever": "Mai",
+      "schedulerHintEnabled": "I job pianificati integrati vengono eseguiti ogni cinque minuti.",
+      "schedulerHintDisabled": "La pianificazione integrata è disattivata; attiva {endpoint} da un pianificatore esterno.",
+      "schedulerManage": "Gestisci pianificazione"
     }
   },
   "NotFound": {

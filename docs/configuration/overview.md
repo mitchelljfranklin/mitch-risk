@@ -85,9 +85,9 @@ Configure how vendor responses are scored and how findings are generated.
 | Setting | Description |
 |---------|-------------|
 | **Risk weights** | Point values for CRITICAL, HIGH, MEDIUM, and LOW question weights |
-| **RAG thresholds** | Score boundaries for amber (below green threshold) and green (at or above) |
+| **RAG thresholds** | Score boundaries for amber (must be lower than green) and green (at or above), with a live preview of the resulting red/amber/green bands |
 
-"Not Applicable" answers are always excluded from scoring; there is no toggle.
+Changes to weights and thresholds apply immediately to existing scores; no recalculation job is needed. "Not Applicable" answers are always excluded from scoring; there is no toggle.
 
 See [Scoring Configuration](./scoring) for examples and formula details.
 
@@ -113,7 +113,7 @@ Configure where evidence files and attachments are stored, and what vendors can 
 
 | Setting | Description |
 |---------|-------------|
-| **Provider** | Local disk (default), AWS S3, or Azure Blob Storage |
+| **Provider** | Local disk (default), AWS S3, or Azure Blob Storage; provider-specific fields appear only for the selected provider and hidden settings are preserved |
 | **S3 settings** | Bucket name, region, access key ID, and secret access key |
 | **Azure settings** | Connection string and container name |
 | **Max upload size** | Maximum allowed file upload size (default 20 MB, maximum 100 MB) |
@@ -129,7 +129,7 @@ Configure how staff authenticate and how long they stay signed in.
 
 | Setting | Description |
 |---------|-------------|
-| **Provider toggles** | Enable/disable Microsoft Entra ID, Google Workspace, and generic OIDC independently |
+| **Provider toggles** | Enable/disable Microsoft Entra ID, Google Workspace, and generic OIDC independently; credential fields appear when the provider is enabled and saved values are preserved while disabled |
 | **Client credentials** | Client ID and secret for each provider (secrets encrypted at rest) |
 | **Auto-provision role** | Role assigned to users created on first SSO sign-in |
 | **Allowed domain** | Restrict SSO to a specific email domain (e.g. `@company.com`) |
@@ -181,11 +181,11 @@ Manage API keys for programmatic access.
 | **Enable API** | Global toggle to enable or disable all API access |
 | **Create key** | Generate API keys with optional expiry (30/90/180/365 days or permanent) |
 | **IP allowlisting** | Restrict keys to specific IPv4/IPv6 addresses or CIDR ranges |
-| **Permission scoping** | Restrict keys to specific permission groups (e.g., read-only audit key) or grant full access |
+| **Permission scoping** | Restrict keys to specific permission groups (e.g., read-only audit key) or select full access, which grants a snapshot of the creator's current permissions |
 | **Revoke** | Instantly disable a key without deleting it |
 | **Audit** | All key lifecycle events (create, revoke, enable, delete) are logged |
 
-API authentication supports Bearer tokens and session cookies. Full interactive documentation is available at `/docs`.
+Keys can never carry permissions the creator does not hold. Created keys remain valid until revoked, deleted, or expired, and survive deletion of the creating user. API authentication supports Bearer tokens and session cookies. Full interactive documentation is available at `/docs`.
 
 ---
 
@@ -213,4 +213,4 @@ Requires **Webhooks: manage** permission (Admin by default).
 
 ## Health
 
-System diagnostics for operators. Shows the current application status. The **Database** section shows whether the connection is healthy. The **Updates** section shows the current and latest stable release, whether an update is available, a release-notes link, and a **Check now** button. Automatic checks can be disabled; when enabled they use the public GitHub release feed at most once a day and send no instance data. Requires **Settings: manage** permission.
+System diagnostics for operators. Shows the current application status. The **Scheduler** section shows whether the built-in scheduler is enabled and when scheduled jobs last ran, with a link to Scheduling. The **Database** section shows whether the connection is healthy. The **Updates** section shows the current and latest stable release, whether an update is available, a release-notes link, and a **Check now** button. Automatic checks can be disabled; when enabled they use the public GitHub release feed at most once a day and send no instance data. Requires **Settings: manage** permission.

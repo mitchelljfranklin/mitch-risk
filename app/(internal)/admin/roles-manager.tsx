@@ -8,8 +8,8 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { TableFrame } from "@/components/data-table-shell";
 import {
@@ -245,6 +245,11 @@ function RoleEditorSheet({
   else submitLabel = translations("saveChanges");
   useActionFeedback(state);
 
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
+
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(role?.permissions ?? []),
   );
@@ -305,8 +310,11 @@ function RoleEditorSheet({
             <input key={key} type="hidden" name="permissions" value={key} />
           ))}
 
-          <div className="grid gap-2">
-            <Label htmlFor="role-name">{translations("name")}</Label>
+          <FormField
+            label={translations("name")}
+            htmlFor="role-name"
+            error={fieldError("name")}
+          >
             <Input
               id="role-name"
               name="name"
@@ -315,18 +323,19 @@ function RoleEditorSheet({
               maxLength={50}
               required
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="role-description">
-              {translations("description")}
-            </Label>
+          </FormField>
+          <FormField
+            label={translations("description")}
+            htmlFor="role-description"
+            error={fieldError("description")}
+          >
             <Input
               id="role-description"
               name="description"
               defaultValue={role?.description ?? ""}
               maxLength={200}
             />
-          </div>
+          </FormField>
 
           <PermissionMatrix
             selected={selected}

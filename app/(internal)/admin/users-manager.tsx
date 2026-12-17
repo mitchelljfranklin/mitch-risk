@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { TableFrame } from "@/components/data-table-shell";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -154,18 +155,32 @@ function NewUserForm({
   const defaultRole =
     roles.find((role) => role.name === "Reviewer") ?? roles[0];
 
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
+
   return (
     <form action={formAction} className="flex flex-1 flex-col gap-4 px-4">
-      <div className="grid gap-2">
-        <Label htmlFor="new-name">{translations("name")}</Label>
+      <FormField
+        label={translations("name")}
+        htmlFor="new-name"
+        error={fieldError("name")}
+      >
         <Input id="new-name" name="name" required />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="new-email">{translations("email")}</Label>
+      </FormField>
+      <FormField
+        label={translations("email")}
+        htmlFor="new-email"
+        error={fieldError("email")}
+      >
         <Input id="new-email" name="email" type="email" required />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="new-password">{translations("password")}</Label>
+      </FormField>
+      <FormField
+        label={translations("password")}
+        htmlFor="new-password"
+        error={fieldError("password")}
+      >
         <Input
           id="new-password"
           name="password"
@@ -174,22 +189,27 @@ function NewUserForm({
           minLength={12}
           required
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="new-role">{translations("role")}</Label>
-        <Select name="roleId" defaultValue={defaultRole?.id}>
-          <SelectTrigger id="new-role">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {roles.map((role) => (
-              <SelectItem key={role.id} value={role.id}>
-                {role.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      </FormField>
+      <FormField
+        label={translations("role")}
+        htmlFor="new-role"
+        error={fieldError("roleId")}
+      >
+        {(controlProps) => (
+          <Select name="roleId" defaultValue={defaultRole?.id}>
+            <SelectTrigger {...controlProps}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {roles.map((role) => (
+                <SelectItem key={role.id} value={role.id}>
+                  {role.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </FormField>
       <SheetFooter className="px-0">
         <Button type="submit" disabled={isPending}>
           {isPending ? translations("creating") : translations("create")}

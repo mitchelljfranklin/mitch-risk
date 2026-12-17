@@ -26,11 +26,9 @@ const ICONS: Record<TimelineEvent["type"], LucideIcon> = {
 
 const ICON_COLORS: Record<TimelineEvent["type"], string> = {
   assessment: "text-primary-text",
-  finding: "text-[var(--rag-red-text)]",
-  certification: "text-[var(--rag-green-text)]",
+  finding: "text-destructive-text",
+  certification: "text-success-text",
 };
-
-const ICON_SIZE = 23;
 
 export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
   const translations = useTranslations("Vendors.timeline");
@@ -50,17 +48,13 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
         return (
           <div key={event.id} className="relative flex gap-3 pb-4">
             {index < events.length - 1 ? (
-              <div
-                className="bg-border absolute top-6 h-full w-px"
-                style={{ insetInlineStart: `${Math.round(ICON_SIZE / 2)}px` }}
-              />
+              <div className="bg-border absolute start-3 top-6 h-full w-px" />
             ) : null}
 
             <div
-              className={`relative z-10 mt-0.5 flex shrink-0 items-center justify-center rounded-full border ${ICON_COLORS[event.type]} bg-background`}
-              style={{ width: `${ICON_SIZE}px`, height: `${ICON_SIZE}px` }}
+              className={`relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border ${ICON_COLORS[event.type]} bg-background`}
             >
-              <Icon className="size-3" />
+              <Icon aria-hidden="true" className="size-3" />
             </div>
 
             <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">

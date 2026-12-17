@@ -6,6 +6,7 @@ import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,6 +37,11 @@ export function TrustCenterSettingsForm({
   );
   useActionFeedback(state);
 
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
+
   return (
     <form action={action} className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -50,14 +56,15 @@ export function TrustCenterSettingsForm({
         </div>
         <p className="text-muted-foreground text-xs">
           {translations("enabledHint")}
-        </p>{" "}
+        </p>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="trustIntro">{translations("intro")}</Label>
-        <p className="text-muted-foreground text-xs">
-          {translations("introHint")}
-        </p>
+      <FormField
+        label={translations("intro")}
+        htmlFor="trustIntro"
+        helpText={translations("introHint")}
+        error={fieldError("intro")}
+      >
         <Textarea
           id="trustIntro"
           name="intro"
@@ -65,15 +72,14 @@ export function TrustCenterSettingsForm({
           defaultValue={intro}
           placeholder={translations("introPlaceholder")}
         />
-      </div>
+      </FormField>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="trustContactEmail">
-          {translations("contactEmail")}
-        </Label>
-        <p className="text-muted-foreground text-xs">
-          {translations("contactEmailHint")}
-        </p>
+      <FormField
+        label={translations("contactEmail")}
+        htmlFor="trustContactEmail"
+        helpText={translations("contactEmailHint")}
+        error={fieldError("contactEmail")}
+      >
         <Input
           id="trustContactEmail"
           name="contactEmail"
@@ -82,7 +88,7 @@ export function TrustCenterSettingsForm({
           placeholder={translations("contactEmailPlaceholder")}
           className="w-72"
         />
-      </div>
+      </FormField>
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
@@ -102,10 +108,11 @@ export function TrustCenterSettingsForm({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="trustPageLoadsPerMin">
-            {translations("pageLoads")}
-          </Label>
+        <FormField
+          label={translations("pageLoads")}
+          htmlFor="trustPageLoadsPerMin"
+          error={fieldError("pageLoadsPerMin")}
+        >
           <Input
             id="trustPageLoadsPerMin"
             name="pageLoadsPerMin"
@@ -115,11 +122,12 @@ export function TrustCenterSettingsForm({
             defaultValue={pageLoadsPerMin}
             className="w-32"
           />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="trustDownloadsPerMin">
-            {translations("downloads")}
-          </Label>
+        </FormField>
+        <FormField
+          label={translations("downloads")}
+          htmlFor="trustDownloadsPerMin"
+          error={fieldError("downloadsPerMin")}
+        >
           <Input
             id="trustDownloadsPerMin"
             name="downloadsPerMin"
@@ -129,10 +137,10 @@ export function TrustCenterSettingsForm({
             defaultValue={downloadsPerMin}
             className="w-32"
           />
-        </div>
+        </FormField>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending} size="sm">
           <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}

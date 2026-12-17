@@ -43,7 +43,7 @@ When SSO-only mode is enabled (local login hidden), a **break-glass URL** provid
 - Keys are bcrypt-hashed in the database; prefix enables indexed lookup without full table scan
 - IP allowlisting via CIDR (empty = all IPs allowed)
 - Configurable expiry (30/90/180/365 days or permanent)
-- Per-key permission scoping - a key can only be granted permissions the creator already holds; “full access” means the creator’s current set
+- Per-key permission scoping - a key can only be granted permissions the creator already holds at creation time; “full access” stores a snapshot of that permission set and never exceeds it
 - API key auth must be enabled globally under **Admin → API**
 
 ## Portal token security

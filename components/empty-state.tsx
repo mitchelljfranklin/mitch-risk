@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { cn } from "@/lib/utils";
 
 type EmptyStateProps = {
@@ -11,6 +13,7 @@ type EmptyStateProps = {
     | "email";
   title: string;
   description?: string;
+  action?: ReactNode;
   compact?: boolean;
 };
 
@@ -204,6 +207,7 @@ export function EmptyState({
   icon,
   title,
   description,
+  action,
   compact = false,
 }: EmptyStateProps) {
   const styles = compact ? SIZE.compact : SIZE.full;
@@ -222,6 +226,11 @@ export function EmptyState({
       <p className={`font-medium ${styles.text}`}>{title}</p>
       {description ? (
         <p className={`text-muted-foreground ${styles.desc}`}>{description}</p>
+      ) : null}
+      {action ? (
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+          {action}
+        </div>
       ) : null}
     </div>
   );
