@@ -3,8 +3,25 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 import { MAX_UPLOAD_MB } from "./lib/upload-limits";
 
+function resolveAllowedDevOrigins(): string[] {
+  const rawAppUrl = process.env.APP_URL?.trim();
+  if (!rawAppUrl) {
+    return [];
+  }
+  try {
+    const { hostname } = new URL(rawAppUrl);
+    return hostname && !hostname.includes("*") ? [hostname] : [];
+  } catch {
+    return [];
+  }
+}
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Dev-only: Next blocks HMR and dev resources from hostnames other than
+  // localhost. Allow the configured APP_URL hostname so testing through a local
+  // proxy or custom hostname works out of the box.
+  allowedDevOrigins: resolveAllowedDevOrigins(),
   outputFileTracingIncludes: {
     "/api/**/*": ["./lib/pdf/fonts/**/*"],
   },

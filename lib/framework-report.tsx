@@ -20,6 +20,7 @@ import {
   type PdfTranslate,
   translateOrRaw,
 } from "@/lib/pdf-i18n";
+import { reportDocumentMetadata } from "@/lib/pdf/report-kit";
 
 type RagThresholds = { green: number; amber: number };
 
@@ -189,18 +190,23 @@ function FrameworkReportDocument({
     controlsByDomain.set(control.domain, domainControls);
   }
 
+  const complianceTitle = translations("framework.complianceReport", {
+    frameworkName: data.frameworkName,
+    version: data.frameworkVersion,
+  });
+
   return (
-    <Document>
+    <Document
+      {...reportDocumentMetadata({
+        organizationName: data.organizationName,
+        title: complianceTitle,
+      })}
+    >
       <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
         <View style={styles.header}>
           <Text style={styles.orgName}>{data.organizationName}</Text>
           <Text style={styles.title}>{data.vendorName}</Text>
-          <Text style={styles.subtitle}>
-            {translations("framework.complianceReport", {
-              frameworkName: data.frameworkName,
-              version: data.frameworkVersion,
-            })}
-          </Text>
+          <Text style={styles.subtitle}>{complianceTitle}</Text>
           <Text style={styles.vendorInfo}>
             {data.vendorContact}
             {data.vendorTier

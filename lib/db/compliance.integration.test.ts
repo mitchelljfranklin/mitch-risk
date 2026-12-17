@@ -8,6 +8,7 @@ import {
   submitAssessment,
 } from "@/lib/db/assessments";
 import {
+  getDashboardData,
   getVendorDomainRadar,
   getVendorHeatmap,
   getVendorProfile,
@@ -144,6 +145,18 @@ describe("compliance domain and heatmap (integration)", () => {
     expect(domainEntry.frameworkName).toBe("ISO 27001");
     expect(domainEntry.controlCount).toBe(2);
     expect(domainEntry.complianceRatio).toBeCloseTo(0.5, 4);
+
+    const dashboard = await getDashboardData();
+    const dashboardVendor = dashboard.vendors.find(
+      (entry) => entry.id === vendor.id,
+    );
+    expect(dashboardVendor?.lastAssessedAt).toBeInstanceOf(Date);
+    const deficientControl = dashboard.topDeficientControls.find(
+      (entry) => entry.code === controls[1]!.code,
+    );
+    expect(deficientControl?.frameworkName).toBe("ISO 27001");
+    expect(deficientControl?.frameworkVersion).toBeTruthy();
+    expect(deficientControl?.domain).toBe(controls[1]!.domain);
   });
 
   it("heatmap returns rag=none for controls with no mapped questions", async () => {
@@ -471,5 +484,53 @@ describe("domain compliance radar (integration)", () => {
     await prisma.template.deleteMany({
       where: { name: TEMPLATE_NAME + " Radar 3" },
     });
+  });
+});
+
+describe("dashboard latest assessment selection (integration)", () => {
+  it("uses submission time rather than creation time for the latest assessment", async () => {
+    const vendor = await createVendor({
+      name: `${VENDOR_NAME} Latest`,
+      contactName: "",
+      contactEmail: "latest@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Created later, submitted earlier",
+          status: "COMPLETED",
+          score: 0.4,
+          createdAt: new Date("2026-02-01T00:00:00Z"),
+          submittedAt: new Date("2026-02-05T00:00:00Z"),
+          completedAt: new Date("2026-02-05T00:00:00Z"),
+        },
+      });
+      await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Created earlier, submitted later",
+          status: "COMPLETED",
+          score: 0.9,
+          createdAt: new Date("2026-01-01T00:00:00Z"),
+          submittedAt: new Date("2026-03-01T00:00:00Z"),
+          completedAt: new Date("2026-03-01T00:00:00Z"),
+        },
+      });
+
+      const dashboard = await getDashboardData();
+      const row = dashboard.vendors.find((entry) => entry.id === vendor.id);
+      expect(row?.latestAssessmentTitle).toBe(
+        "Created earlier, submitted later",
+      );
+      expect(row?.latestAssessmentDate).toEqual(
+        new Date("2026-03-01T00:00:00Z"),
+      );
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
   });
 });

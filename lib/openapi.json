@@ -783,6 +783,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "500": {
+            "description": "Report generation failed"
+          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           }
@@ -1396,11 +1399,266 @@
         }
       }
     },
+    "/vendors/{vendorId}/report": {
+      "get": {
+        "tags": ["Vendors"],
+        "summary": "Download vendor risk profile PDF",
+        "description": "Generates a PDF risk profile for one vendor. Requires vendors:view; callers with assessments:view also receive assessment history, findings, and framework compliance. Without assessments:view, assessment sections are omitted and the report contains vendor details, certifications, and notes.",
+        "operationId": "downloadVendorReport",
+        "parameters": [
+          {
+            "name": "vendorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF report",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "description": "Report generation failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/assessments/{assessmentId}/evidence-pack": {
+      "get": {
+        "tags": ["Assessments"],
+        "summary": "Download audit evidence pack PDF",
+        "description": "Generates an audit-oriented PDF evidence pack for one assessment, including assessment details, response summary, responses and review decisions, findings, evidence file metadata (files are not embedded), comments, and methodology notes.",
+        "operationId": "downloadAssessmentEvidencePack",
+        "parameters": [
+          {
+            "name": "assessmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF report",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "description": "Report generation failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/reports/frameworks": {
+      "get": {
+        "tags": ["Frameworks"],
+        "summary": "Download portfolio framework compliance and gaps PDF",
+        "description": "Generates a portfolio-wide PDF framework compliance and coverage-gap report using each vendor's latest assessment. Requires frameworks:view and assessments:view.",
+        "operationId": "downloadFrameworkPortfolioReport",
+        "responses": {
+          "200": {
+            "description": "PDF report",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "description": "Report generation failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/reports/risk-register": {
+      "get": {
+        "tags": ["Findings"],
+        "summary": "Download risk register PDF",
+        "description": "Generates a PDF report of findings with summary counts, severity breakdown, and remediation notes. Requires assessments:view. Optional filters mirror the risk register list.",
+        "operationId": "downloadRiskRegisterReport",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["OPEN", "REMEDIATED", "RISK_ACCEPTED"]
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+            }
+          },
+          {
+            "name": "vendorId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "200": {
+            "description": "PDF report",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "description": "Report generation failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/reports/obligations": {
+      "get": {
+        "tags": ["Vendors"],
+        "summary": "Download certificates, contracts and reassessments PDF",
+        "description": "Generates a PDF obligations schedule for certifications, contract renewals, and recurring assessments that are overdue or due within the next 60 days. Requires vendors:view; reassessments are included only when the caller also has assessments:view.",
+        "operationId": "downloadObligationsReport",
+        "responses": {
+          "200": {
+            "description": "PDF report",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "description": "Report generation failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/reports/assessment-operations": {
+      "get": {
+        "tags": ["Assessments"],
+        "summary": "Download assessment operations PDF",
+        "description": "Generates a PDF operations report for assessments with status breakdown, overdue assessments, awaiting-vendor responses, submitted or under-review assessments, and completed assessments from the last 12 months. Requires assessments:view.",
+        "operationId": "downloadAssessmentOperationsReport",
+        "responses": {
+          "200": {
+            "description": "PDF report",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "description": "Report generation failed"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/dashboard/report": {
       "get": {
         "tags": ["Dashboard"],
         "summary": "Download portfolio PDF report",
-        "description": "Generates a PDF report covering all vendors in the portfolio. Includes overall risk summary, vendor score distribution, top findings, and responsibility tracking overview.",
+        "description": "Generates a PDF report covering all vendors in the portfolio. With assessments:view it includes summary metrics, score distribution, open findings by severity, coverage, risk by tier, assessment status, needs-attention details, the full vendor table, top deficient controls, certificates and contracts, upcoming reassessments, and methodology notes. Callers with vendors:view only receive the vendor register, certificates and contracts, and methodology notes.",
         "operationId": "downloadPortfolioReport",
         "responses": {
           "200": {
@@ -1419,6 +1677,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "description": "Report generation failed"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -1471,6 +1732,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "500": {
+            "description": "Report generation failed"
+          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           }
@@ -1481,7 +1745,7 @@
       "get": {
         "tags": ["Automation"],
         "summary": "Trigger all scheduled jobs",
-        "description": "Runs vendor reminders, overdue escalations, certification/contract expiry notices, recurring assessment creation, audit/email log pruning, and the orphaned-file sweep. Intended for external schedulers when the built-in scheduler (default) is disabled in Settings → Scheduling. Safe to call more often than every five minutes: notification dedupe prevents duplicate emails.",
+        "description": "Runs vendor reminders, overdue escalations, certification/contract expiry notices, recurring assessment creation, scheduled portfolio board pack delivery, audit/email log pruning, and the orphaned-file sweep. Intended for external schedulers when the built-in scheduler (default) is disabled in Settings → Scheduling. Safe to call more often than every five minutes: notification dedupe prevents duplicate emails.",
         "operationId": "runScheduledJobs",
         "parameters": [
           {
@@ -1513,6 +1777,10 @@
                     },
                     "expiryNotices": {
                       "type": "integer"
+                    },
+                    "boardPacks": {
+                      "type": "integer",
+                      "description": "Recipients emailed the scheduled portfolio board pack (present when board pack delivery ran)"
                     },
                     "pruned": {
                       "type": "integer",
@@ -1776,7 +2044,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "API key authentication. Generate keys in Settings → API. Keys have the form `mrk_<prefix>.<secret>`; use the full value in the `Authorization` header as `Bearer mrk_<prefix>.<secret>`. Keys grant full access to every endpoint and remain valid independently of the account that created them. Keys can be IP-restricted and have configurable expiry. API key auth must be enabled by an admin first."
+        "description": "API key authentication. Generate keys in Settings → API. Keys have the form `mrk_<prefix>.<secret>`; use the full value in the `Authorization` header as `Bearer mrk_<prefix>.<secret>`. Each key carries a scoped subset of its creator's permissions (and may only be granted permissions the creator holds) and remains valid independently of the account that created it. Keys can be IP-restricted and have configurable expiry. API key auth must be enabled by an admin first."
       }
     },
     "responses": {
@@ -3270,12 +3538,52 @@
         "description": "Aggregated portfolio metrics for dashboards and BI tools",
         "properties": {
           "vendors": {
-            "type": "integer",
-            "description": "Total vendor count"
+            "type": "array",
+            "description": "Per-vendor portfolio summary rows",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "tier": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "overallScore": {
+                  "type": "number",
+                  "nullable": true,
+                  "format": "float"
+                },
+                "lastAssessedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "overdueCount": {
+                  "type": "integer"
+                },
+                "assessmentCount": {
+                  "type": "integer"
+                },
+                "latestAssessmentTitle": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "latestAssessmentDate": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                }
+              }
+            }
           },
           "vendorCount": {
             "type": "integer",
-            "description": "Alias for vendors"
+            "description": "Total vendor count"
           },
           "averageScore": {
             "type": "number",
@@ -3289,7 +3597,7 @@
           },
           "needsAttention": {
             "type": "integer",
-            "description": "Vendors with status overdue or score below threshold"
+            "description": "Assessments that are overdue or submitted and awaiting internal review"
           },
           "scoreDistribution": {
             "type": "object",
@@ -3311,32 +3619,56 @@
           },
           "topDeficientControls": {
             "type": "array",
-            "description": "Top 10 most-failed controls across the portfolio",
+            "description": "Top 10 mapped controls most often marked non-compliant in each vendor's latest assessment",
             "items": {
               "type": "object",
               "properties": {
-                "controlCode": {
+                "code": {
                   "type": "string"
                 },
-                "controlTitle": {
+                "title": {
                   "type": "string"
                 },
-                "failCount": {
+                "vendorCount": {
                   "type": "integer"
+                },
+                "frameworkName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "frameworkVersion": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "domain": {
+                  "type": "string",
+                  "nullable": true
                 }
               }
             }
           },
           "riskByTier": {
             "type": "array",
-            "description": "Vendor count by risk tier",
+            "description": "Vendor counts by risk tier and RAG score band",
             "items": {
               "type": "object",
               "properties": {
                 "tier": {
                   "type": "string"
                 },
-                "count": {
+                "green": {
+                  "type": "integer"
+                },
+                "amber": {
+                  "type": "integer"
+                },
+                "red": {
+                  "type": "integer"
+                },
+                "unscored": {
+                  "type": "integer"
+                },
+                "total": {
                   "type": "integer"
                 }
               }
@@ -3371,7 +3703,7 @@
           },
           "vendorsByTier": {
             "type": "object",
-            "description": "Vendor count by tier (keyed by tier name)",
+            "description": "Vendor count by tier (keyed by tier name; untiered vendors use Unspecified)",
             "properties": {
               "LOW": {
                 "type": "integer"
@@ -3384,6 +3716,83 @@
               },
               "CRITICAL": {
                 "type": "integer"
+              },
+              "Unspecified": {
+                "type": "integer"
+              }
+            }
+          },
+          "portfolioScoreTrend": {
+            "type": "array",
+            "description": "Monthly average score percentages",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "vendorTrend": {
+            "type": "string",
+            "enum": ["up", "down", "stable"]
+          },
+          "findingTrend": {
+            "type": "string",
+            "enum": ["up", "down", "stable"]
+          },
+          "scoreTrend": {
+            "type": "string",
+            "enum": ["up", "down", "stable"]
+          },
+          "attentionGroups": {
+            "type": "object",
+            "description": "Triage lists for overdue assessments and vendors below the amber threshold",
+            "properties": {
+              "overdue": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "vendorId": {
+                      "type": "string"
+                    },
+                    "vendorName": {
+                      "type": "string"
+                    },
+                    "overdueCount": {
+                      "type": "integer"
+                    },
+                    "mostOverdueAssessmentId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "mostOverdueDate": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date-time"
+                    }
+                  }
+                }
+              },
+              "belowThreshold": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "vendorId": {
+                      "type": "string"
+                    },
+                    "vendorName": {
+                      "type": "string"
+                    },
+                    "score": {
+                      "type": "number",
+                      "nullable": true,
+                      "format": "float"
+                    }
+                  }
+                }
+              },
+              "amberThreshold": {
+                "type": "number",
+                "format": "float"
               }
             }
           },

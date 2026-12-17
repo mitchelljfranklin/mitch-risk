@@ -2,7 +2,7 @@
 
 The **Portfolio overview** screen (`/reports/portfolio`) is the analytical and reporting companion to the dashboard. It collects the portfolio-wide views that answer how the vendor portfolio is doing and what systemic gaps need attention.
 
-Access requires **Vendors: view**, the same as the dashboard. Sections that depend on assessments and findings are hidden unless the role also has **Assessments: view**. The **Download PDF** action and `/api/dashboard/report` retain the existing **Vendors: view** permission, so the PDF includes portfolio-level assessment and finding aggregates for any user with that permission even when those sections are hidden on the page.
+Access requires **Vendors: view**, the same as the dashboard. Sections that depend on assessments and findings are hidden unless the role also has **Assessments: view**. The **Download PDF** action and `/api/dashboard/report` require **Vendors: view** and follow the caller's permissions: without **Assessments: view** the PDF contains only the vendor register, certificates and contracts, and methodology notes; with **Assessments: view** it also includes the assessment, finding, coverage, risk-by-tier, needs-attention, top-control, and reassessment sections.
 
 ## Summary strip
 
@@ -35,4 +35,6 @@ Breakdown cards use the same label/count progress-bar styling as the dashboard *
 
 ## Download PDF
 
-**Download PDF** generates the portfolio PDF report through the existing `/api/dashboard/report` endpoint. It includes overview stats (vendor count, average score, open findings, and needs attention), score distribution, vendors by tier, assessment status counts, the full vendor table sorted lowest score first, and top deficient controls for board presentations or periodic review meetings.
+**Obligations PDF** downloads the certificates, contracts, and reassessments schedule through `/api/reports/obligations` (see [PDF reports](./reports)).
+
+**Download PDF** generates the portfolio PDF report through the existing `/api/dashboard/report` endpoint. For callers with **Assessments: view**, it includes overview stats (vendor count, average score, open findings with critical count, and needs attention with overdue count), score distribution with configured RAG thresholds, open findings by severity, coverage, risk by tier, assessment status counts, needs-attention detail (submitted awaiting review, overdue assessments, vendors below the amber score threshold, and reassessments due or overdue), the full vendor table sorted lowest score first with last assessed date, open findings and overdue counts, top deficient controls with framework and domain, certificates and contracts due or overdue in the next 60 days, and methodology notes for board presentations, periodic review meetings, or external audit evidence. Without **Assessments: view**, the PDF is limited to the vendor register, certificates and contracts, and methodology notes.

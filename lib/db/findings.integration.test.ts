@@ -18,6 +18,7 @@ import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { createUser } from "@/lib/db/users";
 import {
   getFindingSummary,
+  listAllFindingsForReport,
   listFindings,
   listVendorFindings,
   updateFindingStatus,
@@ -141,6 +142,15 @@ describe("finding status workflow (integration)", () => {
     expect(after.status).toBe("REMEDIATED");
     expect(after.resolutionNote).toBe("Vendor provided MFA evidence.");
     expect(after.resolvedById).toBe(reviewer.id);
+
+    const reportFindings = await listAllFindingsForReport({
+      vendorId: vendor.id,
+    });
+    const reportFinding = reportFindings.find(
+      (entry) => entry.id === finding.id,
+    );
+    expect(reportFinding?.resolvedByName).toBe("P53 Reviewer");
+    expect(reportFinding?.assessmentTitle).toBe("P53 assessment");
   });
 
   it("clears resolver fields when a finding is reopened", async () => {
@@ -246,6 +256,30 @@ describe("risk register queries (integration)", () => {
     expect(summary.open).toBeGreaterThanOrEqual(2);
     expect(summary.openBySeverity.CRITICAL).toBeGreaterThanOrEqual(1);
     expect(summary.remediated).toBeGreaterThanOrEqual(1);
+  });
+
+  it("lists all findings for reports with priority ordering and filters", async () => {
+    const all = await listAllFindingsForReport({ vendorId });
+    expect(all.map((finding) => finding.title)).toEqual([
+      "Critical open",
+      "High open",
+      "Medium remediated",
+    ]);
+    expect(all[0]?.resolvedByName).toBeNull();
+
+    const openCritical = await listAllFindingsForReport({
+      vendorId,
+      status: "OPEN",
+      severity: "CRITICAL",
+    });
+    expect(openCritical.map((finding) => finding.title)).toEqual([
+      "Critical open",
+    ]);
+
+    const otherVendor = await listAllFindingsForReport({
+      vendorId: "missing-vendor",
+    });
+    expect(otherVendor).toEqual([]);
   });
 
   it("lists per-vendor findings open-first", async () => {

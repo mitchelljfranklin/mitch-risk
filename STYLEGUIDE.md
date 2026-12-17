@@ -102,6 +102,11 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
   injects RAG values.
 - Existing stored RAG values are ignored; they are removed from the settings schema and the
   Appearance form.
+- PDF reports map these CSS tokens through `lib/pdf/theme.ts` (`PDF_COLORS`) because
+  `@react-pdf/renderer` cannot read CSS variables. Semantic status and coverage elements use the
+  semantic `success`/`warning`/`info`/`destructive`/`primary` values, while scores, compliance,
+  severity, and risk use the fixed `rag*` values. PDF reports also register the bundled Noto font
+  family for the request locale and set the document direction for RTL locales.
 
 ### Spacing, radius, and page width
 

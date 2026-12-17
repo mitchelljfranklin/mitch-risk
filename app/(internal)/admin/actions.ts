@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
+import {
+  PERMISSIONS,
+  arePermissionsSubset,
+  hasPermission,
+} from "@/lib/permissions";
 import { resolveApiKeyPermissions } from "@/lib/api-key-policy";
 import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS, listAuditLogs } from "@/lib/db/audit";
@@ -15,6 +19,8 @@ import {
   parseEmailLogFilters,
 } from "@/lib/schemas/list-filters";
 import { getField } from "@/lib/utils";
+import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
+import { type BoardPackSettings } from "@/lib/settings/schema";
 import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 import type {
   WebhookEvent,
@@ -858,7 +864,7 @@ export async function saveSchedulingSettings(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.scheduling");
 
   const escalationDays = parseInt(
@@ -883,15 +889,81 @@ export async function saveSchedulingSettings(
     .map((day) => parseInt(day.trim(), 10))
     .filter((day) => !isNaN(day) && day >= 0);
 
-  const { updateAssessmentSettings, updateCronSettings } =
-    await import("@/lib/settings");
+  let boardPackUpdate: BoardPackSettings | null = null;
+  if (formData.has("boardPackConfigured")) {
+    if (
+      !hasPermission(actor.permissions, PERMISSIONS.ASSESSMENTS_VIEW) ||
+      !hasPermission(actor.permissions, PERMISSIONS.VENDORS_VIEW)
+    ) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackPermission"),
+      };
+    }
+    const boardPackEnabled = formData.get("boardPackEnabled") === "on";
+    const recipients = parseEmailList(
+      String(formData.get("boardPackRecipients") ?? ""),
+    );
+    const invalidRecipients = invalidEmailList(recipients);
+    if (boardPackEnabled && recipients.length === 0) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackRecipientsRequired"),
+      };
+    }
+    if (invalidRecipients.length > 0) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackRecipientsInvalid", {
+          emails: invalidRecipients.join(", "),
+        }),
+      };
+    }
+    const frequency =
+      formData.get("boardPackFrequency") === "weekly" ? "weekly" : "monthly";
+    const dayOfWeek = parseInt(
+      String(formData.get("boardPackDayOfWeek") ?? "1"),
+      10,
+    );
+    const dayOfMonth = parseInt(
+      String(formData.get("boardPackDayOfMonth") ?? "1"),
+      10,
+    );
+    if (Number.isNaN(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackDayInvalid"),
+      };
+    }
+    if (Number.isNaN(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackDayInvalid"),
+      };
+    }
+    boardPackUpdate = {
+      enabled: boardPackEnabled,
+      recipients: recipients.join(", "),
+      frequency,
+      dayOfWeek,
+      dayOfMonth,
+    };
+  }
+
+  const {
+    getBoardPackSettings,
+    updateAssessmentSettings,
+    updateBoardPackSettings,
+    updateCronSettings,
+  } = await import("@/lib/settings");
 
   // Persist only what this tab's form submits. Absent form fields must never
   // fall back to defaults here — each settings tab owns its own save action,
   // so defaults for other tabs' fields would silently reset their values.
-  const [currentCron, currentAssessment] = await Promise.all([
+  const [currentCron, currentAssessment, currentBoardPack] = await Promise.all([
     getCronSettings(),
     getAssessmentSettings(),
+    boardPackUpdate ? getBoardPackSettings() : Promise.resolve(null),
   ]);
   const internalSchedulerEnabled =
     formData.get("internalSchedulerEnabled") === "on";
@@ -903,6 +975,7 @@ export async function saveSchedulingSettings(
       escalationAfterDays: escalationDays,
       defaultDueInDays: defaultDueDays,
     }),
+    ...(boardPackUpdate ? [updateBoardPackSettings(boardPackUpdate)] : []),
   ]);
 
   const user = await getCurrentUser();
@@ -912,12 +985,26 @@ export async function saveSchedulingSettings(
       reminderOffsetDays: currentAssessment.reminderOffsetDays,
       escalationAfterDays: currentAssessment.escalationAfterDays,
       defaultDueInDays: currentAssessment.defaultDueInDays,
+      boardPackEnabled: currentBoardPack?.enabled,
+      boardPackRecipients: currentBoardPack?.recipients,
+      boardPackFrequency: currentBoardPack?.frequency,
+      boardPackDayOfWeek: currentBoardPack?.dayOfWeek,
+      boardPackDayOfMonth: currentBoardPack?.dayOfMonth,
     };
     const after = {
       internalSchedulerEnabled,
       reminderOffsetDays: normalizedReminders,
       escalationAfterDays: escalationDays,
       defaultDueInDays: defaultDueDays,
+      ...(boardPackUpdate
+        ? {
+            boardPackEnabled: boardPackUpdate.enabled,
+            boardPackRecipients: boardPackUpdate.recipients,
+            boardPackFrequency: boardPackUpdate.frequency,
+            boardPackDayOfWeek: boardPackUpdate.dayOfWeek,
+            boardPackDayOfMonth: boardPackUpdate.dayOfMonth,
+          }
+        : {}),
     };
     await logSettingsChanges(
       user.id,
@@ -1186,6 +1273,12 @@ export async function retryEmailSendAction(
     return {
       ok: false,
       message: translations("errors.resetSingleUse"),
+    };
+  }
+  if (log.type === "BOARD_PACK") {
+    return {
+      ok: false,
+      message: translations("errors.boardPackAutoRetry"),
     };
   }
 

@@ -150,6 +150,9 @@ test("dashboard hides assessment widgets without assessments:view", async ({
     await expect(
       page.getByRole("link", { name: "Download portfolio report as PDF" }),
     ).toBeVisible();
+    const pdfResponse = await page.request.get("/api/dashboard/report");
+    expect(pdfResponse.status()).toBe(200);
+    expect(pdfResponse.headers()["content-type"]).toContain("application/pdf");
     await expect(page.getByText(/Needs attention/)).toHaveCount(0);
     await expect(
       page.getByText("Highest-risk vendors", { exact: true }),

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Library, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { FileDown, Library, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
@@ -30,8 +30,13 @@ export default async function FrameworksPage({
 }: FrameworksPageProps) {
   const user = await requirePermission(PERMISSIONS.FRAMEWORKS_VIEW);
   const translations = await getTranslations("Frameworks.list");
+  const reportTranslations = await getTranslations("Reports");
   const [frameworks, sp] = await Promise.all([listFrameworks(), searchParams]);
   const canEdit = hasPermission(user.permissions, PERMISSIONS.FRAMEWORKS_EDIT);
+  const canViewReport = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
   const canDelete = hasPermission(
     user.permissions,
     PERMISSIONS.FRAMEWORKS_DELETE,
@@ -68,6 +73,14 @@ export default async function FrameworksPage({
                 {translations("gaps")}
               </Link>
             </Button>
+            {canViewReport ? (
+              <Button asChild variant="outline" size="sm">
+                <a href="/api/reports/frameworks" download>
+                  <FileDown aria-hidden="true" className="size-4" />
+                  {reportTranslations("downloadFrameworkPortfolio")}
+                </a>
+              </Button>
+            ) : null}
           </>
         }
       />

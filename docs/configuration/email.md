@@ -39,6 +39,8 @@ All email subjects and bodies are customisable under **Admin → Email → Email
 | **Reset** | Staff user requests password reset |
 | **Expiry** | Cron: certification or contract expiring |
 
+The scheduled **portfolio board pack** email and PDF attachment are generated from localized built-in text and are not editable in the Email templates editor; configure recipients and schedule under Admin → Scheduling.
+
 ## Email logging
 
 Every sent email creates a log entry with type, recipient, subject, and status (SENT / FAILED). Failed sends include the error message. View logs under **Admin → Email tracking**.

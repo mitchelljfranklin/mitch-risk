@@ -24,9 +24,19 @@ Your proxy **must forward** these headers:
 
 | Header | Purpose |
 |--------|---------|
-| `Host` / `X-Forwarded-Host` | Public hostname for auth callbacks and cookie domain |
+| `Host` / `X-Forwarded-Host` | Public hostname for auth callbacks, cookie domain, and Server Action origin checks |
 | `X-Forwarded-Proto` | `https` — so auth issues Secure cookies |
 | `X-Forwarded-For` | Client IP for rate limiting and API key allowlisting |
+
+## Server Actions and the Host Header
+
+Next.js rejects Server Action POSTs when the browser's `Origin` host does not match the app host, which it takes from `X-Forwarded-Host` (preferred) or `Host`. Forwarding the public hostname in both `Host` and `X-Forwarded-Host`, as the Caddy and nginx configurations below do, satisfies this check with no origin allowlist needed. `APP_URL` does not affect this check.
+
+If your proxy cannot preserve the public host (for example it rewrites `Host` to the internal upstream name and does not set `X-Forwarded-Host`), add the browser-visible host to `experimental.serverActions.allowedOrigins` in `next.config.ts` and rebuild. Including a non-default port is required (for example `risk.example.com:8443`). Otherwise dashboard forms and other writes fail with `Invalid Server Actions request` in the server log and a 500 response in the browser.
+
+When serving on a non-default port, make sure the host headers preserve it (in nginx use `$http_host` instead of `$host`), because the browser `Origin` header includes the port.
+
+In development, Next.js also blocks HMR and dev-only resources requested from non-local hostnames. The app adds the `APP_URL` hostname to `allowedDevOrigins` automatically, so a local proxy at your `APP_URL` host works; if you use a different hostname (for example a tunnel), add it to `allowedDevOrigins` in `next.config.ts` and restart the dev server.
 
 ## Caddy
 
@@ -88,5 +98,5 @@ When `CLIENT_IP_HEADER` is set, it takes priority over `X-Forwarded-For` resolut
 
 - **Never expose port 3000 publicly.** All traffic should go through the proxy.
 - The app does **not** set HSTS — your proxy should handle that.
-- The app uses `trustHost: true` in Auth.js, deriving origin and protocol from forwarded headers. Set `APP_URL` to your public HTTPS URL to ensure portal links and auth callbacks are correct.
+- The app uses `trustHost: true` in Auth.js, deriving origin and protocol from forwarded headers. In production `AUTH_URL` defaults to `APP_URL` (unless set explicitly), pinning OAuth callback and redirect origins to your public HTTPS URL; set `APP_URL` to your public HTTPS URL so portal links and auth callbacks are correct. In development `AUTH_URL` stays unset unless you set it explicitly, so the dev server follows the host/port you actually opened (localhost, LAN IP, or a local proxy) even when `APP_URL` points at a deployment.
 - If auth callbacks or portal links are pointing at `localhost`, verify `APP_URL` is set correctly and your proxy forwards the required headers.

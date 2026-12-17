@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Download,
   Hourglass,
   MessageSquare,
   Plus,
@@ -47,6 +48,7 @@ export default async function AssessmentsPage({
 }: AssessmentsPageProps) {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const translations = await getTranslations("Assessments.list");
+  const reportTranslations = await getTranslations("Reports");
   const newAssessmentTranslations = await getTranslations("Assessments.new");
   const searchParameters = await searchParams;
   const canViewVendors = hasPermission(
@@ -100,6 +102,12 @@ export default async function AssessmentsPage({
         actions={
           <>
             <AssessmentExportButton />
+            <Button asChild variant="outline" size="sm">
+              <a href="/api/reports/assessment-operations" download>
+                <Download aria-hidden="true" className="size-4" />
+                {reportTranslations("downloadAssessmentOperations")}
+              </a>
+            </Button>
             {canCreateAssessment ? (
               <Button asChild>
                 <Link href="/assessments/new">

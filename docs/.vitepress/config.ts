@@ -16,6 +16,7 @@ const sidebar = [
     items: [
       { text: "Dashboard", link: "/user-guides/dashboard" },
       { text: "Portfolio overview", link: "/user-guides/portfolio-overview" },
+      { text: "PDF reports", link: "/user-guides/reports" },
       { text: "Templates", link: "/user-guides/templates" },
       { text: "Assessments", link: "/user-guides/assessments" },
       { text: "Review & Findings", link: "/user-guides/review" },
@@ -49,6 +50,7 @@ const sidebar = [
       { text: "Findings", link: "/api-reference/findings" },
       { text: "Frameworks", link: "/api-reference/frameworks" },
       { text: "Dashboard", link: "/api-reference/dashboard" },
+      { text: "Reports", link: "/api-reference/reports" },
       { text: "Audit", link: "/api-reference/audit" },
       { text: "OpenAPI / Swagger", link: "/api-reference/openapi" },
     ],

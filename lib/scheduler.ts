@@ -35,6 +35,9 @@ function summariseRun(result: ScheduledJobsResult): string {
     `recurrences=${result.recurrences}`,
     `expiryNotices=${result.expiryNotices}`,
   ];
+  if (result.boardPacks !== undefined) {
+    parts.push(`boardPacks=${result.boardPacks}`);
+  }
   if (result.pruned !== undefined) parts.push(`auditPruned=${result.pruned}`);
   if (result.prunedEmails !== undefined) {
     parts.push(`emailsPruned=${result.prunedEmails}`);

@@ -90,6 +90,10 @@ Download vendor data as a CSV file from the Vendors page using the **Export CSV*
 
 The CSV includes columns: `id`, `name`, `externalid`, `contactname`, `contactemail`, `tier`, `website`, `notes`, `servicedescription`, `datasensitivity`, `contractrenewaldate`, `contractvalue`, `geographicrisk`, `tags`. The `id` or `externalid` column can be used to update vendors via import (see [Vendor Import](#vendor-import-csv)). Files are UTF-8 with a byte-order mark, so spreadsheets display accented characters and symbols correctly.
 
+## Vendor Risk Profile PDF
+
+Use **Download PDF** on a vendor page to generate a vendor risk profile. It includes vendor details, certifications with expiry status, overall score and last assessed date; with **Assessments: view** it also includes assessment history, framework compliance, and findings with resolution notes. See [PDF reports](./reports).
+
 ## Vendor Comparison
 
 Compare two vendors side-by-side or compare assessments from the same vendor to track changes over time:

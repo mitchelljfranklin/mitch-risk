@@ -50,7 +50,7 @@ Key SSO security features:
 | Session cookie name | `authjs.session-token` | Auth.js default |
 | Cookie flags | `httpOnly`, `secure` (in production), `sameSite: "lax"` | Set by Auth.js |
 | Trust host | `trustHost: true` | Required for correct cookie/redirect derivation behind a reverse proxy |
-| Callback URL | Derived from `APP_URL` or `AUTH_URL` env var | Override for proxied deployments |
+| Callback URL | Derived from `APP_URL` or `AUTH_URL` env var in production; in development Auth.js follows the request host unless `AUTH_URL` is set | Override for proxied deployments |
 | Session timeout | Server-enforced via `users.lastActiveAt` | The session callback rejects a request once the account has been idle for `sessionTimeoutMinutes` (0 = unlimited). Activity refreshes `lastActiveAt` at most once per minute. The JWT cookie itself uses Auth.js's 30-day envelope, but the database check makes it unusable after the idle window. Client-side idle timer provides a 60s countdown warning before sign-out |
 | Session revocation | `users.sessionVersion` checked on every request | Deleting the user, disabling the account, or changing the password invalidates every JWT issued before the change. A missing or stale generation clears the session and `getCurrentUser()` returns `null` |
 | Sign-out | Session cookie cleared; JWT stays valid until `exp` | Stateless JWTs have no server-side session record, so a copied token remains usable until the configured timeout (default 30 minutes). Force immediate revocation with a password change, account disable, or deletion; keep the session timeout finite |
@@ -316,7 +316,7 @@ If `APP_ENCRYPTION_KEY` changes (making stored secrets undecryptable), the platf
 A **nonce-based, strict-dynamic CSP** is applied via `proxy.ts` only to **document GET requests**. This deliberate scoping ensures Server Action POSTs and RSC payloads are not disrupted by CSP header rewrites.
 
 ```
-script-src: 'self' 'nonce-<random>' 'strict-dynamic' <cdn> ('unsafe-eval' in dev only)
+script-src: 'self' 'nonce-<random>' 'strict-dynamic' <cdn> 'unsafe-eval'
 style-src:  'self' 'unsafe-inline' <cdn>
 img-src:    'self' data: blob:
 font-src:   'self' data:
@@ -330,7 +330,7 @@ frame-ancestors: 'none'
 - Nonce generated via `crypto.randomUUID()` per document request
 - `cdn.jsdelivr.net` is allowed in script-src, style-src, img-src, font-src for the Swagger UI CDN at `/docs`
 - `'unsafe-inline'` on style-src is required for Tailwind CSS / shadcn/ui runtime styles
-- `'unsafe-eval'` is allowed only in development mode (Next.js dev server requirement)
+- `'unsafe-eval'` is included in `script-src` because Next.js RSC and charting libraries require it
 - No `upgrade-insecure-requests` — deliberately omitted per design to support HTTP-accessed self-hosted deployments
 
 ### 7.2 Security Headers

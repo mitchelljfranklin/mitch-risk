@@ -72,6 +72,7 @@ Unexpected errors always return a generic 500 — no stack traces or internal st
 | [Findings](./findings) | GET, PATCH | Findings list and status updates |
 | [Frameworks](./frameworks) | GET, DELETE | Framework list, detail with controls, and delete |
 | [Dashboard](./dashboard) | GET | Portfolio metrics aggregation |
+| [Reports](./reports) | GET | PDF report downloads (scoped by caller permissions) |
 | [Audit](./audit) | GET | Audit log query with pagination and filters |
 
 ## Full Documentation

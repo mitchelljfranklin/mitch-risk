@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveAuthUrl, isTrustedProxyConfigured } from "@/lib/env";
+import {
+  deriveAuthUrl,
+  isTrustedProxyConfigured,
+  resolveAuthUrl,
+} from "@/lib/env";
 
 describe("deriveAuthUrl", () => {
   it("falls back to APP_URL when AUTH_URL is unset", () => {
@@ -25,6 +29,58 @@ describe("deriveAuthUrl", () => {
     expect(
       deriveAuthUrl("  https://auth.example.com  ", "https://risk.example.com"),
     ).toBe("https://auth.example.com");
+  });
+});
+
+describe("resolveAuthUrl", () => {
+  it("derives AUTH_URL from APP_URL in production when unset", () => {
+    expect(
+      resolveAuthUrl({
+        nodeEnv: "production",
+        existingAuthUrl: undefined,
+        appUrl: "https://risk.example.com",
+      }),
+    ).toBe("https://risk.example.com");
+  });
+
+  it("keeps an explicit AUTH_URL in production", () => {
+    expect(
+      resolveAuthUrl({
+        nodeEnv: "production",
+        existingAuthUrl: " https://auth.example.com ",
+        appUrl: "https://risk.example.com",
+      }),
+    ).toBe("https://auth.example.com");
+  });
+
+  it("leaves AUTH_URL unset in development even with a non-local APP_URL", () => {
+    expect(
+      resolveAuthUrl({
+        nodeEnv: "development",
+        existingAuthUrl: undefined,
+        appUrl: "https://risk.example.com",
+      }),
+    ).toBeUndefined();
+  });
+
+  it("treats empty or whitespace AUTH_URL as unset in development", () => {
+    expect(
+      resolveAuthUrl({
+        nodeEnv: "development",
+        existingAuthUrl: "   ",
+        appUrl: "https://risk.example.com",
+      }),
+    ).toBeUndefined();
+  });
+
+  it("keeps an explicit AUTH_URL in development", () => {
+    expect(
+      resolveAuthUrl({
+        nodeEnv: "development",
+        existingAuthUrl: " http://localhost:4000 ",
+        appUrl: "https://risk.example.com",
+      }),
+    ).toBe("http://localhost:4000");
   });
 });
 

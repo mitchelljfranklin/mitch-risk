@@ -41,6 +41,7 @@ export type RegisterFinding = {
   status: FindingStatus;
   controlCodes: string[];
   resolutionNote: string | null;
+  resolvedByName: string | null;
   createdAt: Date;
   resolvedAt: Date | null;
   assessmentId: string;
@@ -59,12 +60,7 @@ export type FindingFilters = {
   page?: number;
 };
 
-export async function listFindings(filters: FindingFilters = {}): Promise<{
-  findings: RegisterFinding[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-}> {
+function buildFindingWhere(filters: FindingFilters): Prisma.FindingWhereInput {
   const where: Prisma.FindingWhereInput = {};
   if (
     filters.status &&
@@ -81,6 +77,76 @@ export async function listFindings(filters: FindingFilters = {}): Promise<{
   if (filters.vendorId) {
     where.assessment = { vendorId: filters.vendorId };
   }
+  return where;
+}
+
+const FINDING_REPORT_SELECT = {
+  id: true,
+  title: true,
+  description: true,
+  severity: true,
+  status: true,
+  controlCodes: true,
+  resolutionNote: true,
+  createdAt: true,
+  resolvedAt: true,
+  resolvedBy: { select: { name: true } },
+  assessmentId: true,
+  assessment: {
+    select: {
+      title: true,
+      vendorId: true,
+      vendor: { select: { name: true } },
+    },
+  },
+} satisfies Prisma.FindingSelect;
+
+type FindingReportRow = Prisma.FindingGetPayload<{
+  select: typeof FINDING_REPORT_SELECT;
+}>;
+
+function toRegisterFinding(row: FindingReportRow): RegisterFinding {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    severity: row.severity,
+    status: row.status,
+    controlCodes: row.controlCodes,
+    resolutionNote: row.resolutionNote,
+    resolvedByName: row.resolvedBy?.name ?? null,
+    createdAt: row.createdAt,
+    resolvedAt: row.resolvedAt,
+    assessmentId: row.assessmentId,
+    assessmentTitle: row.assessment.title,
+    vendorId: row.assessment.vendorId,
+    vendorName: row.assessment.vendor.name,
+  };
+}
+
+export async function listAllFindingsForReport(
+  filters: FindingFilters = {},
+): Promise<RegisterFinding[]> {
+  const rows = await prisma.finding.findMany({
+    where: buildFindingWhere(filters),
+    orderBy: buildFindingOrderBy(
+      filters.sort &&
+        (FINDING_SORTS as readonly string[]).includes(filters.sort)
+        ? filters.sort
+        : "priority",
+    ),
+    select: FINDING_REPORT_SELECT,
+  });
+  return rows.map(toRegisterFinding);
+}
+
+export async function listFindings(filters: FindingFilters = {}): Promise<{
+  findings: RegisterFinding[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}> {
+  const where = buildFindingWhere(filters);
 
   const sort =
     filters.sort && (FINDING_SORTS as readonly string[]).includes(filters.sort)
@@ -93,25 +159,7 @@ export async function listFindings(filters: FindingFilters = {}): Promise<{
       orderBy: buildFindingOrderBy(sort),
       take: FINDINGS_PAGE_SIZE,
       skip: (pageNumber - 1) * FINDINGS_PAGE_SIZE,
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        severity: true,
-        status: true,
-        controlCodes: true,
-        resolutionNote: true,
-        createdAt: true,
-        resolvedAt: true,
-        assessmentId: true,
-        assessment: {
-          select: {
-            title: true,
-            vendorId: true,
-            vendor: { select: { name: true } },
-          },
-        },
-      },
+      select: FINDING_REPORT_SELECT,
     });
   const [initialRows, totalCount] = await Promise.all([
     findPage(page),
@@ -125,21 +173,7 @@ export async function listFindings(filters: FindingFilters = {}): Promise<{
     rows = await findPage(currentPage);
   }
 
-  const findings: RegisterFinding[] = rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    description: row.description,
-    severity: row.severity,
-    status: row.status,
-    controlCodes: row.controlCodes,
-    resolutionNote: row.resolutionNote,
-    createdAt: row.createdAt,
-    resolvedAt: row.resolvedAt,
-    assessmentId: row.assessmentId,
-    assessmentTitle: row.assessment.title,
-    vendorId: row.assessment.vendorId,
-    vendorName: row.assessment.vendor.name,
-  }));
+  const findings: RegisterFinding[] = rows.map(toRegisterFinding);
 
   return {
     findings,

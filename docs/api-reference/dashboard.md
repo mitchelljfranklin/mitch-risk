@@ -7,16 +7,20 @@ Retrieve aggregated portfolio metrics for the dashboard.
 | Method | Path | Permission | Purpose |
 |--------|------|------------|---------|
 | `GET` | `/api/v1/dashboard` | `vendors:view` | Portfolio metrics aggregation |
+| `GET` | `/api/dashboard/report` | `vendors:view` | Download portfolio PDF report (assessment sections require `assessments:view`) ([Reports](./reports)) |
+| `GET` | `/api/reports/obligations` | `vendors:view` | Download certificates, contracts and reassessments PDF (reassessments require `assessments:view`) ([Reports](./reports)) |
 
 ## Response
 
 The summary endpoint returns aggregated data across all vendors and assessments:
 
-- **Score distribution** — RAG breakdown (green/amber/red counts and percentages)
-- **Finding counts** — open, remediated, risk-accepted counts
-- **Top deficient controls** — most frequently non-compliant controls across all assessments
-- **Vendor metrics** — total vendors, assessed vendors, assessment count
+- **Score distribution** — RAG breakdown (green/amber/red/unscored counts)
+- **Findings** — `openFindings`, the count of currently open findings
+- **Top deficient controls** — most frequently non-compliant mapped controls in each vendor's latest assessment, including framework and domain
+- **Vendor rows** — each vendor's tier, score, last assessed date, assessment count, overdue count, and latest assessment metadata
+- **Risk by tier** — green/amber/red/unscored vendor counts and totals per risk tier
 - **Average score** — portfolio-wide average compliance score
+- **Needs attention** — assessments that are overdue or submitted and awaiting internal review
 
 ## Example
 

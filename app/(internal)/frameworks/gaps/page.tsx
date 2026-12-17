@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { TriangleAlert } from "lucide-react";
+import { FileDown, TriangleAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   listAllFrameworks,
   getAllMappedControlIds,
@@ -23,8 +24,13 @@ export async function generateMetadata() {
 }
 
 export default async function FrameworkGapsPage() {
-  await requirePermission(PERMISSIONS.FRAMEWORKS_VIEW);
+  const user = await requirePermission(PERMISSIONS.FRAMEWORKS_VIEW);
   const translations = await getTranslations("Frameworks.gaps");
+  const reportTranslations = await getTranslations("Reports");
+  const canViewReport = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
 
   const frameworks = await listAllFrameworks();
   const mappedControlIds = await getAllMappedControlIds();
@@ -43,6 +49,16 @@ export default async function FrameworkGapsPage() {
         icon={TriangleAlert}
         title={translations("title")}
         description={translations("subtitle")}
+        actions={
+          canViewReport ? (
+            <Button asChild variant="outline" size="sm">
+              <a href="/api/reports/frameworks" download>
+                <FileDown aria-hidden="true" className="size-4" />
+                {reportTranslations("downloadFrameworkPortfolio")}
+              </a>
+            </Button>
+          ) : null
+        }
       />
 
       {!hasAnyGaps ? (

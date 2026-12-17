@@ -47,7 +47,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Domain-level compliance heatmaps** per vendor per framework
 - **Per-framework control compliance view** with red/amber/green per control
 - **Compliance radar chart** per framework — risk-weighted domain compliance with current vs previous assessment overlay
-- **PDF compliance reports** per vendor/framework — domain compliance table (radar values) plus per-control heatmap, ready for auditors
+- **PDF compliance reports** per vendor/framework — domain compliance table (radar values) plus per-control heatmap, ready for auditors — and a portfolio-wide framework compliance and gaps report
 - **Framework gap report** — which controls have no question coverage across all templates
 
 ## Customer Responsibility Tracking
@@ -90,7 +90,9 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Open findings by severity**, **upcoming reviews**, and **coverage** in the dashboard rail
 - **Portfolio overview** screen with summary stats, compact Needs attention triage with slide-over lists, stacked portfolio health distribution, risk by tier, coverage gaps, drilldown bar breakdowns, top deficient controls, and highest-risk vendors
 - **Certificates & contracts** expiry and renewal tracking on Portfolio overview
-- **PDF portfolio report** and **CSV exports**
+- **PDF reports**: portfolio report, vendor risk profile, audit evidence pack, portfolio framework compliance and gaps, risk register, obligations schedule, and assessment operations — each scoped by the caller's permissions
+- **Scheduled portfolio board pack** delivered by email with the full portfolio PDF attached
+- **CSV exports**
 - **Sortable, filterable data tables** across vendors, assessments, findings, and audit log
 - **Sticky header** and **scroll-to-top** button
 

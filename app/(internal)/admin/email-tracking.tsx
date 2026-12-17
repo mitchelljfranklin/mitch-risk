@@ -46,6 +46,7 @@ const TYPE_VARIANT: Record<
   INVITE: "default",
   REMINDER: "secondary",
   ESCALATION: "destructive",
+  BOARD_PACK: "secondary",
   TEST: "outline",
 };
 
@@ -409,7 +410,9 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
         {log.sentBy?.name ?? translations("system")}
       </TableCell>
       <TableCell>
-        {log.status === "FAILED" && log.type !== "RESET" ? (
+        {log.status === "FAILED" &&
+        log.type !== "RESET" &&
+        log.type !== "BOARD_PACK" ? (
           <form action={action} className="inline">
             <input type="hidden" name="logId" value={log.id} />
             <Button

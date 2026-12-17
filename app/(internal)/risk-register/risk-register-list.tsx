@@ -2,7 +2,7 @@
 
 import { type FormEvent } from "react";
 import Link from "next/link";
-import { SlidersHorizontal } from "lucide-react";
+import { FileDown, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +47,7 @@ export function RiskRegisterList({
   vendors,
 }: RiskRegisterListProps) {
   const translations = useTranslations("RiskRegister");
+  const reportTranslations = useTranslations("Reports");
   const commonTranslations = useTranslations("Common");
   const responsibilityTranslations = useTranslations(
     "Vendors.customerResponsibility",
@@ -100,6 +101,15 @@ export function RiskRegisterList({
       ? responsibilityTranslations(`statuses.${status}`)
       : status,
   }));
+  const reportQuery = new URLSearchParams();
+  if (!showResponsibility) {
+    if (filters.status) reportQuery.set("status", filters.status);
+    if (filters.severity) reportQuery.set("severity", filters.severity);
+    if (filters.vendorId) reportQuery.set("vendorId", filters.vendorId);
+  }
+  const reportHref = `/api/reports/risk-register${
+    reportQuery.toString() ? `?${reportQuery.toString()}` : ""
+  }`;
   const backParam = buildBackParam(
     "/risk-register",
     {
@@ -196,6 +206,14 @@ export function RiskRegisterList({
                 onClick={clearFilters}
               >
                 {translations("filters.clear")}
+              </Button>
+            ) : null}
+            {!showResponsibility ? (
+              <Button asChild variant="outline" size="sm">
+                <a href={reportHref} download>
+                  <FileDown aria-hidden="true" className="size-4" />
+                  {reportTranslations("downloadRiskRegister")}
+                </a>
               </Button>
             ) : null}
           </>

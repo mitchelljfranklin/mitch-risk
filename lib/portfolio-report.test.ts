@@ -6,46 +6,119 @@ function dashboardFixture() {
   return {
     vendorCount: 2,
     averageScore: 0.72,
-    openFindings: 4,
     needsAttention: 1,
     scoreDistribution: { green: 1, amber: 1, red: 0, unscored: 0 },
-    vendorsByTier: { HIGH: 2 },
-    assessmentStatusCounts: { COMPLETED: 3, SENT: 1 },
+    assessmentStatusCounts: {
+      COMPLETED: 3,
+      SENT: 1,
+      SUBMITTED: 2,
+      OVERDUE: 1,
+    },
+    riskByTier: [
+      { tier: "HIGH", green: 1, amber: 1, red: 0, unscored: 0 },
+      { tier: "Unspecified", green: 0, amber: 0, red: 0, unscored: 1 },
+    ],
     vendors: [
       {
+        id: "vendor-1",
         name: "Vendor With Assessments",
         tier: "HIGH",
         overallScore: 0.9,
-        latestAssessmentDate: new Date("2026-08-01T00:00:00Z"),
+        lastAssessedAt: new Date("2026-08-02T00:00:00Z"),
         assessmentCount: 5,
+        overdueCount: 0,
       },
       {
+        id: "vendor-2",
         name: "Never Assessed Vendor",
         tier: null,
         overallScore: null,
-        latestAssessmentDate: null,
+        lastAssessedAt: null,
         assessmentCount: 0,
+        overdueCount: 2,
       },
     ],
+    attentionGroups: {
+      overdue: [
+        {
+          vendorName: "Newer Overdue",
+          overdueCount: 1,
+          mostOverdueDate: new Date("2026-08-10T00:00:00Z"),
+        },
+        {
+          vendorName: "Older Overdue",
+          overdueCount: 2,
+          mostOverdueDate: new Date("2026-06-01T00:00:00Z"),
+        },
+      ],
+      belowThreshold: [
+        { vendorName: "Higher Score", score: 0.55 },
+        { vendorName: "Lower Score", score: 0.4 },
+      ],
+    },
     topDeficientControls: [
       {
         code: "A.5.19",
         title: "Information security in supplier relationships",
         vendorCount: 2,
+        frameworkName: "ISO 27001",
+        frameworkVersion: "2022",
+        domain: "Supplier relationships",
       },
     ],
   };
 }
 
-const DEFAULT_THRESHOLDS = { greenPercent: 85, amberPercent: 60 };
+function optionsFixture() {
+  return {
+    findings: {
+      open: 4,
+      remediated: 2,
+      riskAccepted: 1,
+      openBySeverity: { CRITICAL: 1, HIGH: 1, MEDIUM: 2, LOW: 0 },
+    },
+    coverage: {
+      totalVendors: 2,
+      assessedInLast12Months: 1,
+      notAssessedInLast12Months: 0,
+      neverAssessed: 1,
+      mappedToFramework: 1,
+    },
+    openFindingsByVendor: {
+      "vendor-1": { openCount: 3 },
+    },
+    obligations: [
+      {
+        id: "cert-1",
+        type: "Certification" as const,
+        label: "SOC 2 Type II",
+        vendorName: "Vendor With Assessments",
+        date: new Date("2026-09-01T00:00:00Z"),
+        daysUntil: 6,
+      },
+    ],
+    reassessments: [
+      {
+        id: "assessment-1",
+        label: "Annual security review",
+        vendorName: "Vendor With Assessments",
+        date: new Date("2026-09-10T00:00:00Z"),
+        daysUntil: 15,
+      },
+    ],
+  };
+}
+
+const DEFAULT_THRESHOLDS = { green: 0.85, amber: 0.6 };
 
 describe("buildPortfolioPdfData", () => {
-  it("maps per-vendor assessment counts straight from the dashboard data", () => {
+  it("maps per-vendor assessment counts and last assessed dates", () => {
     const data = buildPortfolioPdfData(
       dashboardFixture(),
       "Acme",
       "2026-08-26",
       DEFAULT_THRESHOLDS,
+      optionsFixture(),
     );
 
     expect(data.organizationName).toBe("Acme");
@@ -56,19 +129,25 @@ describe("buildPortfolioPdfData", () => {
       (vendor) => vendor.name === "Vendor With Assessments",
     );
     expect(counted?.assessmentCount).toBe(5);
+    expect(counted?.lastAssessedAt).toEqual(new Date("2026-08-02T00:00:00Z"));
+    expect(counted?.openFindings).toBe(3);
 
     const unassessed = data.vendors.find(
       (vendor) => vendor.name === "Never Assessed Vendor",
     );
     expect(unassessed?.assessmentCount).toBe(0);
+    expect(unassessed?.lastAssessedAt).toBeNull();
+    expect(unassessed?.openFindings).toBe(0);
+    expect(unassessed?.overdueCount).toBe(2);
   });
 
-  it("maps top deficient controls with codes, titles and affected vendor counts", () => {
+  it("maps top deficient controls with framework, domain and affected counts", () => {
     const data = buildPortfolioPdfData(
       dashboardFixture(),
       "Acme",
       "2026-08-26",
       DEFAULT_THRESHOLDS,
+      optionsFixture(),
     );
 
     expect(data.topControls).toEqual([
@@ -76,6 +155,9 @@ describe("buildPortfolioPdfData", () => {
         code: "A.5.19",
         title: "Information security in supplier relationships",
         vendorCount: 2,
+        frameworkName: "ISO 27001",
+        frameworkVersion: "2022",
+        domain: "Supplier relationships",
       },
     ]);
   });
@@ -85,12 +167,111 @@ describe("buildPortfolioPdfData", () => {
       dashboardFixture(),
       "Acme",
       "2026-08-26",
-      { greenPercent: 90, amberPercent: 70 },
+      { green: 0.9, amber: 0.7 },
+      optionsFixture(),
     );
 
     expect(data.ragThresholds).toEqual({
+      green: 0.9,
+      amber: 0.7,
       greenPercent: 90,
       amberPercent: 70,
     });
+  });
+
+  it("keeps exact thresholds for score banding while rounding display percentages", () => {
+    const data = buildPortfolioPdfData(
+      dashboardFixture(),
+      "Acme",
+      "2026-08-26",
+      { green: 0.855, amber: 0.605 },
+      optionsFixture(),
+    );
+
+    expect(data.ragThresholds).toEqual({
+      green: 0.855,
+      amber: 0.605,
+      greenPercent: 86,
+      amberPercent: 61,
+    });
+  });
+
+  it("keeps overdue counts out of the total assessments and totals risk by tier", () => {
+    const data = buildPortfolioPdfData(
+      dashboardFixture(),
+      "Acme",
+      "2026-08-26",
+      DEFAULT_THRESHOLDS,
+      optionsFixture(),
+    );
+
+    expect(data.totalAssessments).toBe(6);
+    expect(data.overdueAssessments).toBe(1);
+    expect(data.submittedAwaitingReview).toBe(2);
+    expect(data.riskByTier).toEqual([
+      {
+        tier: "HIGH",
+        green: 1,
+        amber: 1,
+        red: 0,
+        unscored: 0,
+        total: 2,
+      },
+      {
+        tier: "Unspecified",
+        green: 0,
+        amber: 0,
+        red: 0,
+        unscored: 1,
+        total: 1,
+      },
+    ]);
+  });
+
+  it("orders attention entries for triage", () => {
+    const data = buildPortfolioPdfData(
+      dashboardFixture(),
+      "Acme",
+      "2026-08-26",
+      DEFAULT_THRESHOLDS,
+      optionsFixture(),
+    );
+
+    expect(
+      data.needsAttentionDetails.overdue.map((entry) => entry.vendorName),
+    ).toEqual(["Older Overdue", "Newer Overdue"]);
+    expect(
+      data.needsAttentionDetails.belowThreshold.map(
+        (entry) => entry.vendorName,
+      ),
+    ).toEqual(["Lower Score", "Higher Score"]);
+  });
+
+  it("maps findings, coverage, obligations and reassessments", () => {
+    const data = buildPortfolioPdfData(
+      dashboardFixture(),
+      "Acme",
+      "2026-08-26",
+      DEFAULT_THRESHOLDS,
+      optionsFixture(),
+    );
+
+    expect(data.findings).toEqual({
+      open: 4,
+      remediated: 2,
+      riskAccepted: 1,
+      openBySeverity: { CRITICAL: 1, HIGH: 1, MEDIUM: 2, LOW: 0 },
+    });
+    expect(data.coverage.mappedToFramework).toBe(1);
+    expect(data.obligations).toHaveLength(1);
+    expect(data.reassessments).toEqual([
+      {
+        id: "assessment-1",
+        label: "Annual security review",
+        vendorName: "Vendor With Assessments",
+        date: new Date("2026-09-10T00:00:00Z"),
+        daysUntil: 15,
+      },
+    ]);
   });
 });

@@ -118,6 +118,13 @@ export function listAllVendorsBasic() {
   });
 }
 
+export function listVendorDirectory() {
+  return prisma.vendor.findMany({
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, tier: true },
+  });
+}
+
 export function exportAllVendors() {
   return prisma.vendor.findMany({
     orderBy: { name: "asc" },
@@ -149,6 +156,32 @@ export function getVendor(id: string) {
         orderBy: { createdAt: "desc" },
         include: { template: { select: { name: true, version: true } } },
       },
+    },
+  });
+}
+
+export function getVendorReportBase(id: string) {
+  return prisma.vendor.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      externalId: true,
+      contactName: true,
+      contactEmail: true,
+      tier: true,
+      overallScore: true,
+      lastAssessedAt: true,
+      website: true,
+      notes: true,
+      serviceDescription: true,
+      dataSensitivity: true,
+      contractRenewalDate: true,
+      contractValue: true,
+      geographicRisk: true,
+      tags: true,
+      owner: { select: { id: true, name: true } },
+      _count: { select: { assessments: true } },
     },
   });
 }

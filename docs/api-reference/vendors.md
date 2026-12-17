@@ -6,6 +6,8 @@ Manage vendor records, scores, exports, and sub-resources.
 
 | Method | Path | Permission | Purpose |
 |--------|------|------------|---------|
+| `GET` | `/api/vendors/{vendorId}/report` | `vendors:view` (+ `assessments:view` for assessment sections) | Download vendor risk profile PDF ([Reports](./reports)) |
+| `GET` | `/api/vendors/{vendorId}/frameworks/{frameworkId}/report` | `vendors:view` | Download vendor framework compliance PDF ([Reports](./reports)) |
 | `GET` | `/api/v1/vendors` | `vendors:view` | List vendors (paginated), with optional `?query=`, `?tier=`, `?tag=`, `?externalId=`, `?page=`, and `?pageSize=` filters |
 | `GET` | `/api/v1/vendors/external/{externalId}` | `vendors:view` | Look up a vendor by its external ID (404 if not found) |
 | `POST` | `/api/v1/vendors/import` | `vendors:create` | Create a vendor from a JSON body |

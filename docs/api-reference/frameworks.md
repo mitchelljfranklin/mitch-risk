@@ -9,6 +9,7 @@ List, view, and delete compliance frameworks with control mappings.
 | `GET` | `/api/v1/frameworks` | `frameworks:view` | List all compliance frameworks |
 | `GET` | `/api/v1/frameworks/{id}` | `frameworks:view` | Framework detail with controls |
 | `DELETE` | `/api/v1/frameworks/{id}` | `frameworks:delete` | Permanently delete a framework and all its controls |
+| `GET` | `/api/reports/frameworks` | `frameworks:view` + `assessments:view` | Download portfolio framework compliance and gaps PDF ([Reports](./reports)) |
 
 ### Query Parameters — Detail
 

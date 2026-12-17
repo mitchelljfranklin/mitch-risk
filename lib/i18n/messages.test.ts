@@ -129,4 +129,17 @@ describe("message catalogs", () => {
       }
     }
   });
+
+  it("uses the organization name placeholder in PDF methodology notes", () => {
+    for (const locale of LOCALES) {
+      for (const key of [
+        "Pdf.portfolio.noteSnapshot",
+        "Pdf.evidencePack.evidenceNote",
+      ]) {
+        const value = readMessage(CATALOGS[locale], key);
+        expect(value, `${locale}.${key}`).toContain("{orgName}");
+        expect(value, `${locale}.${key}`).not.toMatch(/mitch|mecris/i);
+      }
+    }
+  });
 });

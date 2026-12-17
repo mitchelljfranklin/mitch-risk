@@ -1,6 +1,6 @@
 ﻿# Cron & Automation
 
-Mitch‑Risk handles scheduled maintenance automatically. By default the application runs its own scheduler — every five minutes it checks for due reminders, escalations, expiry notices, recurring assessments, log pruning, and orphaned file cleanup. No external cron job, Azure Function, or other scheduler is needed.
+Mitch-Risk handles scheduled maintenance automatically. By default the application runs its own scheduler - every five minutes it checks for due reminders, escalations, expiry notices, scheduled board pack delivery, recurring assessments, log pruning, and orphaned file cleanup. No external cron job, Azure Function, or other scheduler is needed.
 
 ## Built-in scheduler (default)
 
@@ -28,15 +28,16 @@ Run scheduled jobs from exactly one instance. If you scale horizontally, leave t
 | 1 | **Reminders** | Emails vendors when assessment is due in N days. Default offsets: 7 and 1 day before due. Configurable under Admin → Scheduling |
 | 2 | **Escalations** | Emails reviewer when assessment is overdue beyond threshold. Default: 3 days past due. Configurable under Admin → Scheduling |
 | 3 | **Expiry notices** | Emails risk owner when certification or contract is expiring. 30-day and 7-day windows |
-| 4 | **Recurring assessments** | Clones assessments set to quarterly/annual, sends new invitation, schedules next run |
-| 5 | **Audit log pruning** | Deletes audit entries older than retention period (configurable) |
-| 6 | **Email log pruning** | Deletes notification logs older than retention period (default: 14 days) |
-| 7 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence or attachment record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
-| 8 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
+| 4 | **Scheduled board pack** | Emails the full portfolio PDF report to configured recipients on the weekly/monthly UTC schedule configured under Admin → Scheduling. One send per scheduled day; requires SMTP |
+| 5 | **Recurring assessments** | Clones assessments set to quarterly/annual, sends new invitation, schedules next run |
+| 6 | **Audit log pruning** | Deletes audit entries older than retention period (configurable) |
+| 7 | **Email log pruning** | Deletes notification logs older than retention period (default: 14 days) |
+| 8 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence or attachment record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
+| 9 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
 
 ## Idempotency
 
-All notification jobs (reminders, escalations, expiry notices) check for existing sent logs before re-sending. A job can run multiple times without duplicate emails.
+All notification jobs (reminders, escalations, expiry notices, scheduled board pack) check for existing sent logs before re-sending. The board pack retries only recipients not yet delivered on the scheduled UTC day. A job can run multiple times without duplicate emails.
 
 ## Log retention
 

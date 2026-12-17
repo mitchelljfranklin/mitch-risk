@@ -73,7 +73,7 @@ See [Email Configuration](./email) for template token reference and SMTP setup.
 
 ## Email Tracking
 
-A read-only log of every email sent by the platform. Filter by status (SENT/FAILED), type (invite/reminder/escalation/etc.), recipient, or date range. Click **Clear** to reset all active filters. Failed sends can be retried. The **email log retention** policy (how long send records are kept) is configured on this page. Requires **Settings: manage** permission.
+A read-only log of every email sent by the platform. Filter by status (SENT/FAILED), type (invite/reminder/escalation/etc.), recipient, or date range. Click **Clear** to reset all active filters. Failed sends can be retried, except scheduled board pack deliveries which are retried automatically. The **email log retention** policy (how long send records are kept) is configured on this page. Requires **Settings: manage** permission.
 
 ---
 
@@ -101,6 +101,8 @@ Configure assessment deadlines, reminders, and escalation behaviour.
 | **Default due in days** | 21 | Default deadline for new assessments (can be overridden per assessment) |
 | **Reminder offsets** | 7, 1 | Days before the due date to send automatic reminder emails. Add multiple values (e.g. `7, 3, 1`) |
 | **Escalation after days** | 3 | Days past the due date before an escalation email is sent to the support address |
+| **Scheduled board pack** | Disabled | Emails the full portfolio PDF as an attachment to configured recipients weekly or monthly (UTC). Requires SMTP |
+| **Built-in scheduler** | Enabled | Runs reminders, escalations, expiry notices, recurrences, board pack delivery, pruning, and orphan cleanup every five minutes |
 
 ---
 

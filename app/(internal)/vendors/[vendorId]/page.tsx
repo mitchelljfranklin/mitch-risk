@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Building2, Download, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Building2,
+  Download,
+  FileDown,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { cache } from "react";
 
@@ -102,6 +109,7 @@ export default async function VendorDetailPage({
   const commonTranslations = await getTranslations("Common");
   const formTranslations = await getTranslations("Vendors.form");
   const timelineTranslations = await getTranslations("Vendors.timeline");
+  const reportTranslations = await getTranslations("Reports");
   const dateFormatter = await getFormatter();
   const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const canEditVendor = hasPermission(
@@ -341,6 +349,12 @@ export default async function VendorDetailPage({
               <a href={`/api/v1/vendors/${vendor.id}/export`} download>
                 <Download aria-hidden="true" className="size-4" />
                 {translations("exportCsv")}
+              </a>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <a href={`/api/vendors/${vendor.id}/report`} download>
+                <FileDown aria-hidden="true" className="size-4" />
+                {reportTranslations("downloadVendorProfile")}
               </a>
             </Button>
             {canDeleteVendor ? (

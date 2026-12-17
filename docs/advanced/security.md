@@ -74,13 +74,18 @@ Admin -> Health can check the public GitHub release feed for a newer stable rele
 The app uses a nonce-based `strict-dynamic` CSP:
 
 ```
-script-src 'self' 'nonce-<uuid>' 'strict-dynamic'
-style-src 'self' 'unsafe-inline'
+script-src 'self' 'nonce-<uuid>' 'strict-dynamic' https://cdn.jsdelivr.net 'unsafe-eval'
+style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net
+img-src 'self' data: blob: https://cdn.jsdelivr.net
+font-src 'self' data: https://cdn.jsdelivr.net
+connect-src 'self'
 object-src 'none'
-frame-ancestors 'none'
 base-uri 'self'
 form-action 'self'
+frame-ancestors 'none'
 ```
+
+The nonce-based CSP is applied only to full HTML document GET requests; API, RSC, and Server Action requests receive the baseline headers without rewriting their request headers. `cdn.jsdelivr.net` supports the Swagger UI page, and `'unsafe-eval'` is required by Next.js RSC and charting libraries.
 
 Additional headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
 

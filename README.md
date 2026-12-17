@@ -93,7 +93,7 @@ docker compose up -d
 - Auto-generates findings from non-compliant answers
 - Domain-level compliance heatmaps per vendor per framework
 - Compliance radar chart per framework — risk-weighted domain compliance, current vs previous
-- Framework compliance PDF reports for auditors (radar values + per-control heatmap)
+- Framework compliance PDF reports for auditors (per-vendor radar/heatmap and portfolio-wide compliance and gaps)
 
 ### Review & Collaboration
 - Approve, reject, or request clarification on each vendor answer
@@ -118,7 +118,9 @@ docker compose up -d
 - Recent assessments table, open findings by severity, upcoming reviews, coverage, and an assessment activity timeline
 - Portfolio overview with summary stats, compact Needs attention triage with slide-over lists, drilldown portfolio charts, coverage gaps, highest-risk vendors, top deficient controls, and certificates & contracts
 - Sortable, filterable data tables across vendors, assessments, findings, and audit log
-- PDF assessment reports, portfolio PDF report, framework compliance PDF reports, and CSV exports
+- PDF reports: assessment, audit evidence pack, vendor risk profile, portfolio, framework compliance and gaps, risk register, obligations, and assessment operations — all localized and permission-scoped
+- Scheduled portfolio board pack delivery with the full portfolio PDF attached (Admin → Scheduling; weekly or monthly)
+- CSV exports
 
 ### API
 - REST v1 under `/api/v1/` — vendors, assessments, findings, frameworks, dashboard, audit
@@ -264,7 +266,7 @@ The app is designed to run behind a TLS-terminating reverse proxy (Caddy, nginx,
 - Set `APP_URL` to your public HTTPS URL (e.g. `https://risk.example.com`)
 - Set `TRUSTED_PROXY_COUNT` to the number of trusted proxies (defaults to `0`; set to `1` behind a single proxy like Caddy/nginx)
 - Do not expose port 3000 publicly — route only through the proxy
-- `AUTH_URL` defaults to `APP_URL`; set explicitly only if auth must use a different origin
+- In production `AUTH_URL` defaults to `APP_URL`; in development it stays unset so Auth.js follows the request host/port. Set `AUTH_URL` explicitly only if auth must use a different origin
 
 **Caddy** (`Caddyfile`, `TRUSTED_PROXY_COUNT=1`):
 ```caddy
@@ -302,7 +304,7 @@ Jobs run inside the app by default — every five minutes, no external scheduler
 curl -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/run
 ```
 
-Triggers: vendor reminders, overdue escalations, recurring assessments, certification/contract expiry notices, audit log pruning, email log pruning, and orphaned file sweep.
+Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, recurring assessments, scheduled portfolio board pack delivery, audit log pruning, email log pruning, and orphaned file sweep.
 
 ### Testing
 

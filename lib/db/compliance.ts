@@ -1,6 +1,10 @@
 import { Prisma, type RiskWeight } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import {
+  assessmentTimestamp,
+  compareAssessmentsByLatest,
+} from "@/lib/latest-assessment";
 import { getScoringSettings } from "@/lib/settings";
 import {
   computeDomainCompliance,
@@ -126,8 +130,14 @@ export async function getVendorProfile(vendorId: string) {
     include: {
       assessments: {
         where: { status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] } },
-        orderBy: { submittedAt: "desc" },
-        select: { id: true, title: true, submittedAt: true, score: true },
+        select: {
+          id: true,
+          title: true,
+          submittedAt: true,
+          completedAt: true,
+          createdAt: true,
+          score: true,
+        },
       },
     },
   });
@@ -135,7 +145,8 @@ export async function getVendorProfile(vendorId: string) {
     return null;
   }
 
-  const latest = vendor.assessments[0];
+  const assessments = [...vendor.assessments].sort(compareAssessmentsByLatest);
+  const latest = assessments[0];
   let frameworkCompliance: FrameworkCompliance[] = [];
   if (latest) {
     frameworkCompliance = await getFrameworkCompliance(latest.id);
@@ -155,15 +166,15 @@ export async function getVendorProfile(vendorId: string) {
   return {
     overallScore: vendor.overallScore,
     lastAssessedAt: vendor.lastAssessedAt,
-    history: vendor.assessments.map((assessment) => ({
+    history: assessments.map((assessment) => ({
       id: assessment.id,
       title: assessment.title,
       submittedAt: assessment.submittedAt,
       score: assessment.score,
     })),
     trend: computeScoreTrend(
-      // The query returns newest-first; the regression expects oldest-first.
-      [...vendor.assessments].reverse().map((assessment) => assessment.score),
+      // Sorted newest-first above; the regression expects oldest-first.
+      [...assessments].reverse().map((assessment) => assessment.score),
     ),
     domainBreakdown,
     frameworkCompliance,
@@ -183,14 +194,19 @@ export async function getVendorHeatmap(
   vendorId: string,
   frameworkId: string,
 ): Promise<HeatmapControl[]> {
-  const latestAssessment = await prisma.assessment.findFirst({
+  const assessments = await prisma.assessment.findMany({
     where: {
       vendorId,
       status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
     },
-    orderBy: { submittedAt: "desc" },
-    select: { id: true },
+    select: {
+      id: true,
+      createdAt: true,
+      submittedAt: true,
+      completedAt: true,
+    },
   });
+  const latestAssessment = [...assessments].sort(compareAssessmentsByLatest)[0];
   if (!latestAssessment) {
     return [];
   }
@@ -283,15 +299,21 @@ export async function getVendorDomainRadar(
     controls.map((control) => [control.id, control.domain]),
   );
 
-  const assessments = await prisma.assessment.findMany({
+  const allAssessments = await prisma.assessment.findMany({
     where: {
       vendorId,
       status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
     },
-    orderBy: { submittedAt: "desc" },
-    take: 2,
-    select: { id: true },
+    select: {
+      id: true,
+      createdAt: true,
+      submittedAt: true,
+      completedAt: true,
+    },
   });
+  const assessments = [...allAssessments]
+    .sort(compareAssessmentsByLatest)
+    .slice(0, 2);
 
   const { riskWeights } = await getScoringSettings();
 
@@ -365,7 +387,16 @@ const TOP_DEFICIENT_CONTROL_LIMIT = 10;
 // with portfolio size.
 async function computeTopDeficientControls(
   allVendors: VendorWithAssessments[],
-): Promise<{ code: string; title: string; vendorCount: number }[]> {
+): Promise<
+  {
+    code: string;
+    title: string;
+    vendorCount: number;
+    frameworkName: string | null;
+    frameworkVersion: string | null;
+    domain: string | null;
+  }[]
+> {
   const latestPerVendor = new Map<string, string>();
   for (const vendor of allVendors) {
     const latest = vendor.assessments[0];
@@ -401,7 +432,13 @@ async function computeTopDeficientControls(
   const controlIds = rows.map((row) => row.control_id);
   const topControls = await prisma.control.findMany({
     where: { id: { in: controlIds } },
-    select: { id: true, code: true, title: true },
+    select: {
+      id: true,
+      code: true,
+      title: true,
+      domain: true,
+      framework: { select: { name: true, version: true } },
+    },
   });
   const controlMap = new Map(
     topControls.map((control) => [control.id, control]),
@@ -413,6 +450,9 @@ async function computeTopDeficientControls(
       code: control?.code ?? "?",
       title: control?.title ?? "Unknown",
       vendorCount: Number(row.vendor_count),
+      frameworkName: control?.framework.name ?? null,
+      frameworkVersion: control?.framework.version ?? null,
+      domain: control?.domain ?? null,
     };
   });
 }
@@ -427,11 +467,18 @@ export async function getDashboardData() {
       name: true,
       tier: true,
       overallScore: true,
+      lastAssessedAt: true,
       createdAt: true,
       assessments: {
         where: { status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] } },
-        orderBy: { createdAt: "desc" },
-        select: { id: true, title: true, createdAt: true, score: true },
+        select: {
+          id: true,
+          title: true,
+          createdAt: true,
+          submittedAt: true,
+          completedAt: true,
+          score: true,
+        },
       },
       _count: {
         select: {
@@ -445,6 +492,10 @@ export async function getDashboardData() {
       },
     },
   });
+
+  for (const vendor of allVendors) {
+    vendor.assessments.sort(compareAssessmentsByLatest);
+  }
 
   const [openFindings, needsAttention, statusGroups, overdueCount] =
     await Promise.all([
@@ -507,7 +558,9 @@ export async function getDashboardData() {
       .filter((assessment) => assessment.score !== null)
       .map((assessment) => ({
         score: assessment.score as number,
-        month: assessment.createdAt.toISOString().slice(0, 7),
+        month: new Date(assessmentTimestamp(assessment))
+          .toISOString()
+          .slice(0, 7),
       })),
   );
 
@@ -563,16 +616,22 @@ export async function getDashboardData() {
     assessmentCountGroups.map((group) => [group.vendorId, group._count._all]),
   );
 
-  const portfolio = allVendors.map((vendor) => ({
-    id: vendor.id,
-    name: vendor.name,
-    tier: vendor.tier,
-    overallScore: vendor.overallScore,
-    overdueCount: vendor._count.assessments,
-    assessmentCount: assessmentCountByVendor.get(vendor.id) ?? 0,
-    latestAssessmentTitle: vendor.assessments[0]?.title ?? null,
-    latestAssessmentDate: vendor.assessments[0]?.createdAt ?? null,
-  }));
+  const portfolio = allVendors.map((vendor) => {
+    const latestAssessment = vendor.assessments[0];
+    return {
+      id: vendor.id,
+      name: vendor.name,
+      tier: vendor.tier,
+      overallScore: vendor.overallScore,
+      overdueCount: vendor._count.assessments,
+      assessmentCount: assessmentCountByVendor.get(vendor.id) ?? 0,
+      latestAssessmentTitle: latestAssessment?.title ?? null,
+      latestAssessmentDate: latestAssessment
+        ? new Date(assessmentTimestamp(latestAssessment))
+        : null,
+      lastAssessedAt: vendor.lastAssessedAt,
+    };
+  });
 
   const vendorIdsWithOverdue = portfolio
     .filter((vendor) => vendor.overdueCount > 0)

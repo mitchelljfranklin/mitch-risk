@@ -79,6 +79,7 @@ export default async function AssessmentDetailPage({
 }: AssessmentDetailPageProps) {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const translations = await getTranslations("Assessments.detail");
+  const reportTranslations = await getTranslations("Reports");
   const commonTranslations = await getTranslations("Common");
   const dateFormatter = await getFormatter();
   const canCreate = hasPermission(
@@ -331,15 +332,26 @@ export default async function AssessmentDetailPage({
             {assessment.status === "SUBMITTED" ||
             assessment.status === "UNDER_REVIEW" ||
             assessment.status === "COMPLETED" ? (
-              <Button asChild variant="outline" size="sm">
-                <PendingLink
-                  href={`/api/assessments/${assessment.id}/pdf`}
-                  pendingLabel={translations("actions.preparingReport")}
-                >
-                  <FileDown aria-hidden="true" className="size-4" />
-                  {translations("actions.downloadPdf")}
-                </PendingLink>
-              </Button>
+              <>
+                <Button asChild variant="outline" size="sm">
+                  <PendingLink
+                    href={`/api/assessments/${assessment.id}/pdf`}
+                    pendingLabel={translations("actions.preparingReport")}
+                  >
+                    <FileDown aria-hidden="true" className="size-4" />
+                    {translations("actions.downloadPdf")}
+                  </PendingLink>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <PendingLink
+                    href={`/api/assessments/${assessment.id}/evidence-pack`}
+                    pendingLabel={translations("actions.preparingReport")}
+                  >
+                    <FileDown aria-hidden="true" className="size-4" />
+                    {reportTranslations("downloadEvidencePack")}
+                  </PendingLink>
+                </Button>
+              </>
             ) : null}
             {canDelete ? (
               <form

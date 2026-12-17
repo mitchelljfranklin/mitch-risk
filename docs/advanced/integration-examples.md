@@ -118,9 +118,16 @@ Example response fields:
   "openFindings": 12,
   "scoreDistribution": { "green": 25, "amber": 10, "red": 4, "unscored": 3 },
   "topDeficientControls": [
-    { "code": "A.5.29", "title": "Info security during disruption", "vendorCount": 8 }
+    {
+      "code": "A.5.29",
+      "title": "Info security during disruption",
+      "vendorCount": 8,
+      "frameworkName": "ISO 27001",
+      "frameworkVersion": "2022",
+      "domain": "Information security incident management"
+    }
   ],
-  "vendorsByTier": { "CRITICAL": 5, "HIGH": 12, "MEDIUM": 18, "LOW": 7 },
+  "vendorsByTier": { "CRITICAL": 5, "HIGH": 12, "MEDIUM": 18, "LOW": 7, "Unspecified": 0 },
   "assessmentStatusCounts": { "DRAFT": 3, "SENT": 8, "IN_PROGRESS": 5, "SUBMITTED": 2, "UNDER_REVIEW": 1, "COMPLETED": 30, "OVERDUE": 3 }
 }
 ```
@@ -171,7 +178,7 @@ Pull lightweight score summaries for all vendors — useful for monitoring dashb
 ```bash
 # Get all vendor IDs
 VENDOR_IDS=$(curl -sH "Authorization: Bearer $MRK_TOKEN" \
-  "$MRK_BASE/vendors" | jq -r '.[].id')
+  "$MRK_BASE/vendors" | jq -r '.entries[].id')
 
 for vendor in $VENDOR_IDS; do
   curl -sH "Authorization: Bearer $MRK_TOKEN" \

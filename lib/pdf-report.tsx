@@ -22,6 +22,7 @@ import {
   type PdfTranslate,
   translateOrRaw,
 } from "@/lib/pdf-i18n";
+import { reportDocumentMetadata } from "@/lib/pdf/report-kit";
 
 type AssessmentPdfData = {
   title: string;
@@ -170,7 +171,12 @@ function AssessmentPdfDocument({
   direction: "ltr" | "rtl";
 }) {
   return (
-    <Document>
+    <Document
+      {...reportDocumentMetadata({
+        organizationName: data.organizationName,
+        title: data.title,
+      })}
+    >
       <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
         {/* Header */}
         <View style={styles.header}>

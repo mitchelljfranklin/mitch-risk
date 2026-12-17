@@ -8,6 +8,7 @@ List and update findings across all assessments.
 |--------|------|------------|---------|
 | `GET` | `/api/v1/findings` | `assessments:view` | List findings with filters |
 | `PATCH` | `/api/v1/findings/{id}` | `assessments:review` | Update finding status |
+| `GET` | `/api/reports/risk-register` | `assessments:view` | Download risk register PDF ([Reports](./reports)) |
 
 ### Query Parameters — List
 

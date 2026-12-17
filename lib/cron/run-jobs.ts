@@ -1,15 +1,20 @@
-import { sendEmail } from "@/lib/email/mailer";
+import { sendBoardPackEmail, sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { createAssessment, sendAssessment } from "@/lib/db/assessments";
 import { listCertificationsExpiringOn } from "@/lib/db/certifications";
+import { isBoardPackDue, parseEmailList } from "@/lib/report-schedule";
 import {
   getAppearanceSettings,
   getAssessmentSettings,
+  getBoardPackLastSentOn,
+  getBoardPackSettings,
   getEmailSettings,
+  getOrganizationSettings,
   getAuditRetention,
   getEmailLogRetention,
   getUpdateSettings,
+  setBoardPackLastSentOn,
 } from "@/lib/settings";
 import { storage } from "@/lib/storage";
 import {
@@ -26,6 +31,7 @@ export type ScheduledJobsResult = {
   escalations: number;
   recurrences: number;
   expiryNotices: number;
+  boardPacks?: number;
   pruned?: number;
   prunedEmails?: number;
   prunedFiles?: number;
@@ -149,6 +155,64 @@ export function addUtcDays(dayStart: Date, days: number): Date {
 
 export function endOfUtcDay(dayStart: Date): Date {
   return new Date(addUtcDays(dayStart, 1).getTime() - 1);
+}
+
+export async function runBoardPackJob(now: Date): Promise<number | null> {
+  try {
+    const [boardPackSettings, boardPackLastSentOn] = await Promise.all([
+      getBoardPackSettings(),
+      getBoardPackLastSentOn(),
+    ]);
+    if (!isBoardPackDue(boardPackSettings, now, boardPackLastSentOn)) {
+      return null;
+    }
+    const recipients = parseEmailList(boardPackSettings.recipients);
+    if (recipients.length === 0) return null;
+    const dateLabel = now.toISOString().slice(0, 10);
+    const deliveredToday = await prisma.notificationLog.findMany({
+      where: {
+        type: "BOARD_PACK",
+        status: "SENT",
+        sentAt: { gte: utcDayStartOf(now) },
+      },
+      select: { sentTo: true },
+    });
+    const deliveredRecipients = new Set(
+      deliveredToday.map((entry) => entry.sentTo.toLowerCase()),
+    );
+    const pendingRecipients = recipients.filter(
+      (recipient) => !deliveredRecipients.has(recipient.toLowerCase()),
+    );
+    if (pendingRecipients.length === 0) {
+      await setBoardPackLastSentOn(dateLabel);
+      return 0;
+    }
+    const organization = await getOrganizationSettings();
+    const { generatePortfolioPdfForLocale } =
+      await import("@/lib/portfolio-report");
+    const pdfBuffer = await generatePortfolioPdfForLocale(
+      organization.defaultLocale,
+      { includeAssessmentData: true },
+    );
+    let sentCount = 0;
+    for (const recipient of pendingRecipients) {
+      const sent = await sendBoardPackEmail(recipient, pdfBuffer, {
+        filename: `portfolio-board-pack-${dateLabel}.pdf`,
+        date: dateLabel,
+      });
+      if (sent.ok) sentCount++;
+    }
+    if (sentCount === pendingRecipients.length) {
+      await setBoardPackLastSentOn(dateLabel);
+    }
+    return sentCount;
+  } catch (error) {
+    console.error(
+      "[cron] board pack job failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return null;
+  }
 }
 
 // Runs every scheduled job once: reminders, escalations, expiry notices,
@@ -402,6 +466,12 @@ export async function runScheduledJobs(
           result.expiryNotices++;
         }
       }
+    }
+
+    // --- scheduled board pack ---
+    const boardPackSent = await runBoardPackJob(now);
+    if (boardPackSent !== null) {
+      result.boardPacks = boardPackSent;
     }
   }
 

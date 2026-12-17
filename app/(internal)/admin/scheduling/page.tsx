@@ -4,8 +4,13 @@ import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
-import { getAssessmentSettings, getCronSettings } from "@/lib/settings";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import {
+  getAssessmentSettings,
+  getBoardPackLastSentOn,
+  getBoardPackSettings,
+  getCronSettings,
+} from "@/lib/settings";
 import { SchedulingForm } from "../scheduling-form";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +21,24 @@ export async function generateMetadata() {
 }
 
 export default async function AdminSchedulingPage() {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.scheduling");
+  const canConfigureBoardPack =
+    hasPermission(user.permissions, PERMISSIONS.ASSESSMENTS_VIEW) &&
+    hasPermission(user.permissions, PERMISSIONS.VENDORS_VIEW);
 
-  const [assessment, cronLastRunRow, cronSettings] = await Promise.all([
+  const [
+    assessment,
+    cronLastRunRow,
+    cronSettings,
+    boardPackSettings,
+    boardPackLastSentOn,
+  ] = await Promise.all([
     getAssessmentSettings(),
     prisma.appSetting.findUnique({ where: { key: "cron.lastRun" } }),
     getCronSettings(),
+    canConfigureBoardPack ? getBoardPackSettings() : Promise.resolve(null),
+    canConfigureBoardPack ? getBoardPackLastSentOn() : Promise.resolve(""),
   ]);
   const cronLastRun =
     cronLastRunRow && typeof cronLastRunRow.value === "string"
@@ -48,6 +64,19 @@ export default async function AdminSchedulingPage() {
           defaultDueInDays={assessment.defaultDueInDays}
           cronLastRun={cronLastRun}
           internalSchedulerEnabled={cronSettings.internalSchedulerEnabled}
+          canConfigureBoardPack={canConfigureBoardPack}
+          boardPack={
+            boardPackSettings
+              ? {
+                  enabled: boardPackSettings.enabled,
+                  recipients: boardPackSettings.recipients,
+                  frequency: boardPackSettings.frequency,
+                  dayOfWeek: boardPackSettings.dayOfWeek,
+                  dayOfMonth: boardPackSettings.dayOfMonth,
+                  lastSentOn: boardPackLastSentOn,
+                }
+              : null
+          }
         />
       </SettingsSection>
     </div>

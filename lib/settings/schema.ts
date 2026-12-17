@@ -210,6 +210,16 @@ export const cronSettingsSchema = z.object({
 
 export type CronSettings = z.infer<typeof cronSettingsSchema>;
 
+export const boardPackSettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+  recipients: z.string().default(""),
+  frequency: z.enum(["weekly", "monthly"]).default("monthly"),
+  dayOfWeek: z.coerce.number().int().min(0).max(6).default(1),
+  dayOfMonth: z.coerce.number().int().min(1).max(28).default(1),
+});
+
+export type BoardPackSettings = z.infer<typeof boardPackSettingsSchema>;
+
 export const trustCenterSettingsSchema = z.object({
   enabled: z.boolean().default(false),
   intro: z.string().default(""),

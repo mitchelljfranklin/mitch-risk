@@ -138,6 +138,10 @@ The assessment detail page shows:
 - **Evidence** — uploaded files with inline preview (PDFs open in a side sheet, images display in-line)
 - **Activity timeline** — interactive area chart showing assessment activity over time with configurable time range
 
+## Assessment Reports and Evidence Pack
+
+Submitted, under-review, and completed assessments expose two PDF actions: **Download PDF** (the assessment report) and **Audit evidence pack** (responses, review decisions, findings, evidence metadata, comments, and methodology notes). The assessments list also provides **Operations PDF** for the portfolio-wide assessment operations report. See [PDF reports](./reports).
+
 ## Comparing Assessments
 
 Compare two assessments to see what changed between submissions:

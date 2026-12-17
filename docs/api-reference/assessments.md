@@ -6,6 +6,9 @@ Query assessment lists and full assessment detail including questions, responses
 
 | Method | Path | Permission | Purpose |
 |--------|------|------------|---------|
+| `GET` | `/api/assessments/{assessmentId}/pdf` | `assessments:view` | Download assessment PDF ([Reports](./reports)) |
+| `GET` | `/api/assessments/{assessmentId}/evidence-pack` | `assessments:view` | Download audit evidence pack PDF ([Reports](./reports)) |
+| `GET` | `/api/reports/assessment-operations` | `assessments:view` | Download assessment operations PDF ([Reports](./reports)) |
 | `GET` | `/api/v1/assessments` | `assessments:view` | List assessments with filters and optional CSV export |
 | `GET` | `/api/v1/assessments/{id}` | `assessments:view` | Full assessment detail |
 

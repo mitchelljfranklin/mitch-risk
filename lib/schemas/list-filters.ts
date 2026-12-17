@@ -35,6 +35,7 @@ export const EMAIL_LOG_TYPES = [
   "CLARIFICATION",
   "RESET",
   "EXPIRY",
+  "BOARD_PACK",
   "TEST",
 ] as const;
 

@@ -9,7 +9,10 @@ import {
 } from "vitest";
 
 vi.mock("@/lib/auth", () => ({
-  requirePermission: vi.fn().mockResolvedValue(undefined),
+  requirePermission: vi.fn().mockResolvedValue({
+    id: "test-admin",
+    permissions: ["settings:manage", "assessments:view", "vendors:view"],
+  }),
   getCurrentUser: vi.fn().mockResolvedValue(null),
 }));
 
@@ -20,22 +23,25 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
 
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, requirePermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   getAssessmentSettings,
   getAuditRetention,
+  getBoardPackSettings,
   getCronSettings,
   getEmailLogRetention,
   getFileSettings,
   updateAssessmentSettings,
   updateAuditRetention,
+  updateBoardPackSettings,
   updateCronSettings,
   updateFileSettings,
 } from "@/lib/settings";
 import {
   saveAuditRetentionSettings,
   saveEmailLogRetentionSettings,
+  retryEmailSendAction,
   saveRateLimitSettings,
   saveSchedulingSettings,
   saveSignInSecuritySettings,
@@ -166,6 +172,27 @@ async function seedDistinctiveBaselines(): Promise<void> {
     defaultDueInDays: 40,
   });
   await updateCronSettings({ internalSchedulerEnabled: false });
+  await updateBoardPackSettings({
+    enabled: false,
+    recipients: "baseline@example.test",
+    frequency: "monthly",
+    dayOfWeek: 5,
+    dayOfMonth: 9,
+  });
+}
+
+function boardPackSchedulingFormData(): FormData {
+  const formData = schedulingFormData();
+  formData.set("boardPackConfigured", "1");
+  formData.set("boardPackEnabled", "on");
+  formData.set(
+    "boardPackRecipients",
+    "alpha@example.test; beta@example.test, alpha@example.test",
+  );
+  formData.set("boardPackFrequency", "weekly");
+  formData.set("boardPackDayOfWeek", "3");
+  formData.set("boardPackDayOfMonth", "15");
+  return formData;
 }
 
 describe("settings save isolation (integration)", () => {
@@ -198,6 +225,97 @@ describe("settings save isolation (integration)", () => {
     const files = await getFileSettings();
     expect(files.maxUploadMb).toBe(33);
     expect(files.allowedExtensions).toEqual(["png", "docx"]);
+
+    // The legacy scheduling payload does not include board-pack fields, so the
+    // board-pack configuration must be preserved untouched.
+    const boardPack = await getBoardPackSettings();
+    expect(boardPack.enabled).toBe(false);
+    expect(boardPack.recipients).toBe("baseline@example.test");
+    expect(boardPack.frequency).toBe("monthly");
+  });
+
+  it("saves and validates scheduled board pack settings", async () => {
+    await seedDistinctiveBaselines();
+
+    const result = await saveSchedulingSettings(
+      undefined,
+      boardPackSchedulingFormData(),
+    );
+    expect(result?.ok).toBe(true);
+
+    const boardPack = await getBoardPackSettings();
+    expect(boardPack).toEqual({
+      enabled: true,
+      recipients: "alpha@example.test, beta@example.test",
+      frequency: "weekly",
+      dayOfWeek: 3,
+      dayOfMonth: 15,
+    });
+
+    const invalidRecipients = boardPackSchedulingFormData();
+    invalidRecipients.set("boardPackRecipients", "not-an-email");
+    const invalidResult = await saveSchedulingSettings(
+      undefined,
+      invalidRecipients,
+    );
+    expect(invalidResult?.ok).toBe(false);
+    expect((await getBoardPackSettings()).recipients).toBe(
+      "alpha@example.test, beta@example.test",
+    );
+
+    const missingRecipients = boardPackSchedulingFormData();
+    missingRecipients.set("boardPackRecipients", " ");
+    const missingResult = await saveSchedulingSettings(
+      undefined,
+      missingRecipients,
+    );
+    expect(missingResult?.ok).toBe(false);
+
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: "settings-only-admin",
+      permissions: ["settings:manage"],
+    } as never);
+    const deniedResult = await saveSchedulingSettings(
+      undefined,
+      boardPackSchedulingFormData(),
+    );
+    expect(deniedResult?.ok).toBe(false);
+    expect((await getBoardPackSettings()).recipients).toBe(
+      "alpha@example.test, beta@example.test",
+    );
+
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: "assessments-admin-without-vendors",
+      permissions: ["settings:manage", "assessments:view"],
+    } as never);
+    const missingVendorsResult = await saveSchedulingSettings(
+      undefined,
+      boardPackSchedulingFormData(),
+    );
+    expect(missingVendorsResult?.ok).toBe(false);
+    expect((await getBoardPackSettings()).recipients).toBe(
+      "alpha@example.test, beta@example.test",
+    );
+  });
+
+  it("refuses to retry a failed board pack from email tracking", async () => {
+    const log = await prisma.notificationLog.create({
+      data: {
+        type: "BOARD_PACK",
+        sentTo: "board@example.test",
+        subject: "Board pack",
+        status: "FAILED",
+      },
+      select: { id: true },
+    });
+    try {
+      const formData = new FormData();
+      formData.set("logId", log.id);
+      const result = await retryEmailSendAction(undefined, formData);
+      expect(result?.ok).toBe(false);
+    } finally {
+      await prisma.notificationLog.deleteMany({ where: { id: log.id } });
+    }
   });
 
   it("saving sign-in security touches only its two fields", async () => {

@@ -47,6 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PortfolioOverviewPage() {
   const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("PortfolioOverview");
+  const reportTranslations = await getTranslations("Reports");
   const canViewAssessments = hasPermission(
     user.permissions,
     PERMISSIONS.ASSESSMENTS_VIEW,
@@ -85,16 +86,24 @@ export default async function PortfolioOverviewPage() {
         title={translations("title")}
         description={translations("description")}
         actions={
-          <Button asChild variant="outline" size="sm">
-            <a
-              href="/api/dashboard/report"
-              download
-              aria-label={translations("downloadPdfAria")}
-            >
-              <Download aria-hidden="true" className="size-4" />
-              {translations("downloadPdf")}
-            </a>
-          </Button>
+          <>
+            <Button asChild variant="outline" size="sm">
+              <a
+                href="/api/dashboard/report"
+                download
+                aria-label={translations("downloadPdfAria")}
+              >
+                <Download aria-hidden="true" className="size-4" />
+                {translations("downloadPdf")}
+              </a>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <a href="/api/reports/obligations" download>
+                <Download aria-hidden="true" className="size-4" />
+                {reportTranslations("downloadObligations")}
+              </a>
+            </Button>
+          </>
         }
       />
 

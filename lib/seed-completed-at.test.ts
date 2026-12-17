@@ -7,12 +7,21 @@ describe("demo seed completed assessments", () => {
     "%s sets completedAt whenever it marks an assessment COMPLETED",
     (file) => {
       const source = readFileSync(file, "utf8");
-      const completedLines = source
-        .split(/\r?\n/)
-        .filter((line) => line.includes('status: "COMPLETED"'));
-      expect(completedLines.length).toBeGreaterThan(0);
-      for (const line of completedLines) {
-        expect(line).toContain("completedAt");
+      const lines = source.split(/\r?\n/);
+      const completedLineIndexes: number[] = [];
+      for (const [index, line] of lines.entries()) {
+        if (line.includes('status: "COMPLETED"')) {
+          completedLineIndexes.push(index);
+        }
+      }
+      expect(completedLineIndexes.length).toBeGreaterThan(0);
+      for (const index of completedLineIndexes) {
+        const blockLines = [lines[index]];
+        for (let offset = index + 1; offset < lines.length; offset++) {
+          blockLines.push(lines[offset]);
+          if (lines[offset].includes("}")) break;
+        }
+        expect(blockLines.join("\n")).toContain("completedAt");
       }
     },
   );

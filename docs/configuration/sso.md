@@ -18,7 +18,7 @@ All three providers can be enabled at once; each appears as its own button on th
 
 ## Prerequisites
 
-1. **Set a public HTTPS URL.** `APP_URL` must be your real origin (e.g. `https://risk.example.com`). This determines the callback/redirect URI.
+1. **Set a public HTTPS URL.** `APP_URL` must be your real origin (e.g. `https://risk.example.com`). In production this determines the Auth.js callback/redirect URI unless `AUTH_URL` is set explicitly.
 2. **Admin access** to both Mitch‑Risk and your IdP.
 3. **Know your redirect URI:**
 
@@ -102,7 +102,7 @@ Once at least one provider works:
 | Symptom | Likely cause |
 |---|---|
 | `redirect_uri mismatch` | URI at IdP must exactly match `https://YOUR_DOMAIN/api/auth/callback/<provider>` — check https, host, no trailing slash. Confirm `APP_URL` |
-| Redirect shows `localhost:3000` | Auth.js deriving wrong host. Set `APP_URL` to your public HTTPS origin. Or set `AUTH_URL` explicitly |
+| Redirect shows `localhost:3000` | In production, Auth.js is deriving the wrong host. Set `APP_URL` to your public HTTPS origin (it feeds `AUTH_URL`), or set `AUTH_URL` explicitly. In development, set `AUTH_URL` explicitly only if you need to pin the origin |
 | Button doesn't appear | Provider not enabled, or required field blank (Custom OIDC needs both Issuer URL and Client ID) |
 | Discovery error (OIDC) | Issuer URL wrong. Verify `.well-known/openid-configuration` returns valid JSON |
 | Login succeeds at IdP but bounces back | Domain restriction mismatch, unverified email (`email_verified` is false or missing for Google/OIDC), no `email` claim, or an unknown user when **Restrict to domain** or the default role is unset |

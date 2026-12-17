@@ -40,7 +40,9 @@ The dashboard is available to any role with **Vendors: view**. Assessment- and f
 
 ## Portfolio overview and PDF report
 
-Use **Portfolio overview** in the sidebar (`/reports/portfolio`) for portfolio-level charts, the full Needs attention view, highest-risk vendors, top deficient controls, and certificates and contracts. Use **Download PDF** there to generate a PDF portfolio report containing overview stats, score distribution, vendors by tier, assessment status counts, the full vendor table sorted lowest score first, and top deficient controls for board presentations or periodic review meetings.
+Use **Portfolio overview** in the sidebar (`/reports/portfolio`) for portfolio-level charts, the full Needs attention view, highest-risk vendors, top deficient controls, and certificates and contracts. Use **Download PDF** there to generate a PDF portfolio report containing overview stats, score distribution and thresholds, open findings by severity, coverage, risk by tier, assessment status, needs-attention details with reassessments, the full vendor table sorted lowest score first, top deficient controls with framework mapping, certificates and contracts, and methodology notes for board presentations, periodic review meetings, or external audit evidence. Assessment, finding, coverage, risk-by-tier, needs-attention, top-control, and reassessment sections require **Assessments: view**; without it the PDF contains only the vendor register, certificates and contracts, and methodology notes.
+
+For the full report catalogue and permission-scoped PDF details, see [PDF reports](./reports). The Portfolio overview also provides an **Obligations PDF** for certificates, contracts, and reassessments.
 
 ## Keyboard Shortcuts
 

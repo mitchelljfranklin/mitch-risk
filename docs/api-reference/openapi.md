@@ -32,6 +32,7 @@ The REST API v1 covers:
 | Findings | List, update status |
 | Frameworks | List, get (with controls), delete |
 | Dashboard | Portfolio summary metrics |
+| Reports | PDF report downloads (scoped by caller permissions) |
 | Audit | Paginated audit log (JSON or CSV) |
 
 Authentication is via session cookie (web login) or Bearer token (API key).
