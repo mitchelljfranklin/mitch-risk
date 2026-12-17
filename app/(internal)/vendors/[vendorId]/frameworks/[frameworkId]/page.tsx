@@ -189,6 +189,24 @@ export default async function VendorHeatmapPage({
     thresholds,
   );
 
+  const sharedResponsibilityControls = controls.filter(
+    (control) => control.isSharedResponsibility,
+  ).length;
+  let largestGapDomain: { domain: string; current: number } | null = null;
+  for (const domain of radar.domains) {
+    if (
+      !largestGapDomain ||
+      domain.current < largestGapDomain.current ||
+      (domain.current === largestGapDomain.current &&
+        domain.domain.localeCompare(largestGapDomain.domain) < 0)
+    ) {
+      largestGapDomain = domain;
+    }
+  }
+  const largestGapBand = largestGapDomain
+    ? ragBand(largestGapDomain.current / 100, thresholds)
+    : "unscored";
+
   const statusLabel = (rag: string) => {
     if (rag === "green") return translations("statusCompliant");
     if (rag === "amber") return translations("statusPartial");
@@ -383,6 +401,48 @@ export default async function VendorHeatmapPage({
                     amber: Math.round(thresholds.amber * 100),
                   })}
                 </p>
+                <div className="border-border/60 flex flex-col gap-3 border-t pt-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">
+                        {translations("sharedResponsibilityControls")}
+                      </p>
+                      <p className="text-muted-foreground text-xs">
+                        {translations("sharedResponsibilityDescription")}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">
+                      {sharedResponsibilityControls}
+                    </span>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">
+                        {translations("largestGapDomain")}
+                      </p>
+                      <p className="text-muted-foreground text-xs break-words">
+                        {largestGapDomain
+                          ? `${largestGapDomain.domain} · ${largestGapDomain.current}%`
+                          : translations("largestGapEmpty")}
+                      </p>
+                    </div>
+                    {largestGapDomain ? (
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "shrink-0 tabular-nums",
+                          STATUS_BADGE_CLASSES[largestGapBand] ??
+                            STATUS_BADGE_CLASSES.none,
+                        )}
+                      >
+                        {largestGapDomain.current}%
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <InfoCallout tone="neutral">
+                    {translations("unmappedNote")}
+                  </InfoCallout>
+                </div>
               </div>
             </SectionCard>
           </div>
@@ -445,14 +505,21 @@ export default async function VendorHeatmapPage({
                             >
                               {statusLabel(control.rag)}
                             </Badge>
-                            <span className="text-muted-foreground w-12 shrink-0 text-end text-xs font-medium tabular-nums">
+                            <Badge
+                              variant="secondary"
+                              className={cn(
+                                "w-12 shrink-0 justify-center tabular-nums",
+                                STATUS_BADGE_CLASSES[control.rag] ??
+                                  STATUS_BADGE_CLASSES.none,
+                              )}
+                            >
                               {control.rag === "none"
                                 ? "—"
                                 : formatter.number(control.complianceRatio, {
                                     style: "percent",
                                     maximumFractionDigits: 0,
                                   })}
-                            </span>
+                            </Badge>
                             {canViewFrameworks ? (
                               <ChevronRight
                                 aria-hidden="true"

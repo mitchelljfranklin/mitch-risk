@@ -1337,7 +1337,12 @@
       "thresholdNote": "Les couleurs utilisent les seuils RAG configurés : Vert ≥ {green} %, Ambre ≥ {amber} %.",
       "controlsTitle": "Résultats des contrôles",
       "controlsDescription": "Sélectionnez un contrôle pour ouvrir son détail et ses conseils · groupé par domaine",
-      "domainMeta": "{count} contrôles · {percent}"
+      "domainMeta": "{count} contrôles · {percent}",
+      "sharedResponsibilityControls": "Contrôles à responsabilité partagée",
+      "sharedResponsibilityDescription": "Marqués dans la bibliothèque du référentiel",
+      "largestGapDomain": "Domaine au plus grand écart",
+      "largestGapEmpty": "Aucun domaine évalué pour l’instant",
+      "unmappedNote": "Les contrôles non associés à une question sont signalés séparément afin que les lacunes de couverture soient corrigées dans Modèles ou Référentiels → Lacunes."
     }
   },
   "RiskRegister": {

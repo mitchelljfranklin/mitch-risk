@@ -1337,7 +1337,12 @@
       "thresholdNote": "Farben nutzen die konfigurierten RAG-Schwellenwerte: Grün ≥ {green} %, Gelb ≥ {amber} %.",
       "controlsTitle": "Kontrollergebnisse",
       "controlsDescription": "Wählen Sie eine Kontrolle für Details und Hinweise · nach Domäne gruppiert",
-      "domainMeta": "{count} Kontrollen · {percent}"
+      "domainMeta": "{count} Kontrollen · {percent}",
+      "sharedResponsibilityControls": "Kontrollen mit geteilter Verantwortung",
+      "sharedResponsibilityDescription": "In der Framework-Bibliothek markiert",
+      "largestGapDomain": "Domäne mit größter Lücke",
+      "largestGapEmpty": "Noch keine bewerteten Domänen",
+      "unmappedNote": "Kontrollen ohne Zuordnung zu einer Frage werden separat gekennzeichnet, damit Abdeckungslücken in Vorlagen oder Frameworks → Lücken behoben werden können."
     }
   },
   "RiskRegister": {

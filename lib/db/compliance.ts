@@ -189,6 +189,7 @@ export type HeatmapControl = {
   domain: string;
   complianceRatio: number;
   rag: "green" | "amber" | "red" | "none";
+  isSharedResponsibility: boolean;
 };
 
 export async function getVendorHeatmap(
@@ -198,7 +199,13 @@ export async function getVendorHeatmap(
   const controls = await prisma.control.findMany({
     where: { frameworkId },
     orderBy: [{ order: "asc" }, { code: "asc" }],
-    select: { id: true, code: true, title: true, domain: true },
+    select: {
+      id: true,
+      code: true,
+      title: true,
+      domain: true,
+      isSharedResponsibility: true,
+    },
   });
   const frameworkControlIds = controls.map((control) => control.id);
   if (frameworkControlIds.length === 0) {
@@ -239,6 +246,7 @@ export async function getVendorHeatmap(
         code: control.code,
         title: control.title,
         domain: control.domain,
+        isSharedResponsibility: control.isSharedResponsibility,
       },
     ]),
   );
@@ -286,6 +294,7 @@ export async function getVendorHeatmap(
       domain: entry.domain,
       complianceRatio: ratio,
       rag,
+      isSharedResponsibility: entry.isSharedResponsibility,
     };
   });
 }

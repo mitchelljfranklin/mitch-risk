@@ -1337,7 +1337,12 @@
       "thresholdNote": "Colours use configured RAG thresholds: Green ≥ {green}%, Amber ≥ {amber}%.",
       "controlsTitle": "Control results",
       "controlsDescription": "Select a control to open its detail and guidance · grouped by domain",
-      "domainMeta": "{count} controls · {percent}"
+      "domainMeta": "{count} controls · {percent}",
+      "sharedResponsibilityControls": "Shared-responsibility controls",
+      "sharedResponsibilityDescription": "Marked in the framework library",
+      "largestGapDomain": "Largest gap domain",
+      "largestGapEmpty": "No assessed domains yet",
+      "unmappedNote": "Controls not mapped to any question are flagged separately so coverage gaps can be fixed in Templates or Frameworks → Gaps."
     }
   },
   "RiskRegister": {

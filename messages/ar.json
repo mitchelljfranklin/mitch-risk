@@ -1337,7 +1337,12 @@
       "thresholdNote": "تستخدم الألوان حدود RAG المُعدّة: أخضر ≥ {green}%، أصفر ≥ {amber}%.",
       "controlsTitle": "نتائج الضوابط",
       "controlsDescription": "اختر ضابطاً لفتح تفاصيله وإرشاداته · مجمعة حسب المجال",
-      "domainMeta": "{count} ضوابط · {percent}"
+      "domainMeta": "{count} ضوابط · {percent}",
+      "sharedResponsibilityControls": "ضوابط المسؤولية المشتركة",
+      "sharedResponsibilityDescription": "مُعلَّمة في مكتبة الإطار",
+      "largestGapDomain": "المجال الأكبر فجوة",
+      "largestGapEmpty": "لا توجد مجالات مُقيَّمة بعد",
+      "unmappedNote": "تُعلَّم الضوابط غير المرتبطة بأي سؤال بشكل منفصل حتى يمكن إصلاح فجوات التغطية في القوالب أو الأطر → الفجوات."
     }
   },
   "RiskRegister": {

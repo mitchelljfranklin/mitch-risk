@@ -1337,7 +1337,12 @@
       "thresholdNote": "色は設定済みの RAG しきい値を使用します：緑 ≥ {green}%、黄 ≥ {amber}%。",
       "controlsTitle": "統制結果",
       "controlsDescription": "統制を選択すると詳細とガイダンスを開きます · ドメイン別",
-      "domainMeta": "{count} 統制 · {percent}"
+      "domainMeta": "{count} 統制 · {percent}",
+      "sharedResponsibilityControls": "共有責任コントロール",
+      "sharedResponsibilityDescription": "フレームワークライブラリでマーク済み",
+      "largestGapDomain": "最大のギャップ領域",
+      "largestGapEmpty": "評価済みドメインはまだありません",
+      "unmappedNote": "質問にマッピングされていないコントロールは別途フラグ付けされ、カバレッジのギャップはテンプレートまたはフレームワーク → ギャップで修正できます。"
     }
   },
   "RiskRegister": {

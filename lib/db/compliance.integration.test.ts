@@ -251,6 +251,70 @@ describe("compliance domain and heatmap (integration)", () => {
     });
   });
 
+  it("returns shared-responsibility flags from the framework library", async () => {
+    const sharedControl = await prisma.control.findFirst({
+      where: { isSharedResponsibility: true },
+      select: { id: true, frameworkId: true },
+    });
+    if (!sharedControl) throw new Error("no shared control seeded");
+    const template = await createTemplate({
+      name: TEMPLATE_NAME + " Shared",
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Shared control question?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+        controlIds: [sharedControl.id],
+      }),
+    );
+    await publishTemplate(template.id);
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Shared",
+      contactName: "",
+      contactEmail: "shared@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await createAssessment(vendor.id, {
+      title: "Shared responsibility heatmap test",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal not found");
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: portal.questions[0].id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ]);
+    await submitAssessment(token);
+    const heatmap = await getVendorHeatmap(
+      vendor.id,
+      sharedControl.frameworkId,
+    );
+    const entry = heatmap.find((control) => control.id === sharedControl.id);
+    expect(entry).toBeDefined();
+    expect(entry?.isSharedResponsibility).toBe(true);
+    expect(heatmap.some((control) => !control.isSharedResponsibility)).toBe(
+      true,
+    );
+    await prisma.vendor.deleteMany({
+      where: { name: VENDOR_NAME + " Shared" },
+    });
+    await prisma.template.deleteMany({
+      where: { name: TEMPLATE_NAME + " Shared" },
+    });
+  });
+
   it("heatmap returns RAG based on thresholds", async () => {
     const controls = await prisma.control.findMany({
       where: { framework: { name: "ISO 27001" } },

@@ -9,7 +9,7 @@ export function InfoCallout({
   tone = "info",
   className,
 }: {
-  title: string;
+  title?: string;
   children: ReactNode;
   tone?: "info" | "warning" | "neutral";
   className?: string;
@@ -38,8 +38,13 @@ export function InfoCallout({
         <Icon aria-hidden="true" className="size-3.5" />
       </span>
       <div className="min-w-0">
-        <p className="text-foreground font-medium">{title}</p>
-        <div className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
+        {title ? <p className="text-foreground font-medium">{title}</p> : null}
+        <div
+          className={cn(
+            "text-muted-foreground text-xs leading-relaxed",
+            title && "mt-0.5",
+          )}
+        >
           {children}
         </div>
       </div>

@@ -34,7 +34,7 @@ When a vendor is SOC 2 or ISO 27001 certified, the certification's shared respon
 
 Only users with the **Frameworks: edit** permission can mark controls:
 
-1. Go to **Frameworks** → select a framework. A **Shared-responsibility controls** note explains that marking a control creates customer responsibility actions when a vendor certification matches the framework.
+1. Go to **Frameworks** → select a framework. A **Shared-responsibility controls** note explains that marking a control creates customer responsibility actions when a vendor certification matches the framework. The vendor framework results page also shows how many controls in that framework are marked as shared responsibility.
 2. In the controls list, check the "Shared" checkbox next to any control
 3. The change saves immediately and is audit logged
 

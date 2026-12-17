@@ -1337,7 +1337,12 @@
       "thresholdNote": "रंग कॉन्फ़िगर किए गए RAG थ्रेसहोल्ड का उपयोग करते हैं: हरा ≥ {green}%, अंबर ≥ {amber}%.",
       "controlsTitle": "नियंत्रण परिणाम",
       "controlsDescription": "विवरण और मार्गदर्शन खोलने के लिए नियंत्रण चुनें · डोमेन द्वारा समूहित",
-      "domainMeta": "{count} नियंत्रण · {percent}"
+      "domainMeta": "{count} नियंत्रण · {percent}",
+      "sharedResponsibilityControls": "साझा-जिम्मेदारी नियंत्रण",
+      "sharedResponsibilityDescription": "फ़्रेमवर्क लाइब्रेरी में चिह्नित",
+      "largestGapDomain": "सबसे बड़ा अंतर वाला डोमेन",
+      "largestGapEmpty": "अभी तक कोई मूल्यांकित डोमेन नहीं",
+      "unmappedNote": "किसी भी प्रश्न से मैप न किए गए नियंत्रण अलग से चिह्नित किए जाते हैं ताकि कवरेज अंतराल टेम्पलेट या फ़्रेमवर्क → अंतराल में ठीक किए जा सकें।"
     }
   },
   "RiskRegister": {

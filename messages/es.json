@@ -1337,7 +1337,12 @@
       "thresholdNote": "Los colores usan los umbrales RAG configurados: Verde ≥ {green}%, Ámbar ≥ {amber}%.",
       "controlsTitle": "Resultados de controles",
       "controlsDescription": "Selecciona un control para abrir su detalle y orientación · agrupado por dominio",
-      "domainMeta": "{count} controles · {percent}"
+      "domainMeta": "{count} controles · {percent}",
+      "sharedResponsibilityControls": "Controles de responsabilidad compartida",
+      "sharedResponsibilityDescription": "Marcados en la biblioteca del marco",
+      "largestGapDomain": "Dominio con mayor brecha",
+      "largestGapEmpty": "Aún no hay dominios evaluados",
+      "unmappedNote": "Los controles no asignados a ninguna pregunta se marcan por separado para que las brechas de cobertura se puedan corregir en Plantillas o Marcos → Brechas."
     }
   },
   "RiskRegister": {

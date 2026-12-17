@@ -1337,7 +1337,12 @@
       "thresholdNote": "As cores usam os limites RAG configurados: Verde ≥ {green}%, Âmbar ≥ {amber}%.",
       "controlsTitle": "Resultados de controles",
       "controlsDescription": "Selecione um controle para abrir detalhes e orientação · agrupado por domínio",
-      "domainMeta": "{count} controles · {percent}"
+      "domainMeta": "{count} controles · {percent}",
+      "sharedResponsibilityControls": "Controles de responsabilidade compartilhada",
+      "sharedResponsibilityDescription": "Marcados na biblioteca do framework",
+      "largestGapDomain": "Domínio com maior lacuna",
+      "largestGapEmpty": "Ainda não há domínios avaliados",
+      "unmappedNote": "Controles não mapeados para nenhuma pergunta são sinalizados separadamente para que lacunas de cobertura sejam corrigidas em Modelos ou Frameworks → Lacunas."
     }
   },
   "RiskRegister": {

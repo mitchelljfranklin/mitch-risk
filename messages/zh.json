@@ -1337,7 +1337,12 @@
       "thresholdNote": "颜色使用配置的 RAG 阈值：绿色 ≥ {green}%，黄色 ≥ {amber}%。",
       "controlsTitle": "控制项结果",
       "controlsDescription": "选择控制项以打开详情和指导 · 按域分组",
-      "domainMeta": "{count} 个控制项 · {percent}"
+      "domainMeta": "{count} 个控制项 · {percent}",
+      "sharedResponsibilityControls": "共同责任控制项",
+      "sharedResponsibilityDescription": "已在框架库中标记",
+      "largestGapDomain": "最大差距领域",
+      "largestGapEmpty": "尚无已评估的领域",
+      "unmappedNote": "未映射到任何问题的控制项会单独标记，以便在模板或框架 → 差距中修复覆盖差距。"
     }
   },
   "RiskRegister": {

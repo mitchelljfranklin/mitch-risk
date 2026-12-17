@@ -1337,7 +1337,12 @@
       "thresholdNote": "I colori usano le soglie RAG configurate: Verde ≥ {green}%, Ambra ≥ {amber}%.",
       "controlsTitle": "Risultati dei controlli",
       "controlsDescription": "Seleziona un controllo per aprire dettagli e indicazioni · raggruppati per dominio",
-      "domainMeta": "{count} controlli · {percent}"
+      "domainMeta": "{count} controlli · {percent}",
+      "sharedResponsibilityControls": "Controlli a responsabilità condivisa",
+      "sharedResponsibilityDescription": "Contrassegnati nella libreria del framework",
+      "largestGapDomain": "Dominio con il gap più ampio",
+      "largestGapEmpty": "Nessun dominio valutato ancora",
+      "unmappedNote": "I controlli non mappati a nessuna domanda sono segnalati separatamente così i gap di copertura possono essere risolti in Modelli o Framework → Gap."
     }
   },
   "RiskRegister": {

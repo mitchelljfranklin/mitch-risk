@@ -1337,7 +1337,12 @@
       "thresholdNote": "Kleuren gebruiken de ingestelde RAG-drempels: Groen ≥ {green}%, Amber ≥ {amber}%.",
       "controlsTitle": "Controleresultaten",
       "controlsDescription": "Selecteer een controle voor details en begeleiding · gegroepeerd per domein",
-      "domainMeta": "{count} controles · {percent}"
+      "domainMeta": "{count} controles · {percent}",
+      "sharedResponsibilityControls": "Controls met gedeelde verantwoordelijkheid",
+      "sharedResponsibilityDescription": "Gemarkeerd in de frameworkbibliotheek",
+      "largestGapDomain": "Domein met grootste hiaat",
+      "largestGapEmpty": "Nog geen beoordeelde domeinen",
+      "unmappedNote": "Controls die niet aan een vraag zijn gekoppeld, worden apart gemarkeerd zodat dekkingshiaten kunnen worden opgelost in Sjablonen of Frameworks → Hiaten."
     }
   },
   "RiskRegister": {
