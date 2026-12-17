@@ -889,7 +889,7 @@
         "sheetTitle": "指摘を更新",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "ステータス",
-        "sheetHint": "修復の証拠には必須です。リスク受容の場合は、このラベルが「リスク受容の根拠」に変わります。",
+        "sheetHint": "修復の証拠となる背景を追加します。リスク受容の場合は、このラベルが「リスク受容の根拠」に変わります。",
         "whatChangesTitle": "変更内容",
         "whatChangesBody": "指摘は評価へのリンクと統制コードを保持します。解決日と解決者が記録され、メモは PDF レポートと評価詳細に表示されます。",
         "saving": "保存中...",
@@ -1463,7 +1463,16 @@
       "assessmentAnswer": "評価の回答: ウェイト {weight}",
       "assessmentAnswerExpected": "評価の回答: ウェイト {weight} · 期待値 {answer}"
     },
-    "subtitleSorted": "すべてのベンダーの指摘を 1 か所に集約 · 優先度順"
+    "subtitleSorted": "すべてのベンダーの指摘を 1 か所に集約 · 優先度順",
+    "help": {
+      "title": "フィルターと並べ替えのヘルプ",
+      "description": "定義を短くまとめた説明",
+      "priorityLabel": "優先度",
+      "priorityBody": "未解決を先に、次にクリティカル → 高 → 中 → 低、その後は新しい順。",
+      "severityBody": "クリティカルを先に。指摘を生成した質問のリスクウェイトに相当します。",
+      "openBody": "修復待ちです。",
+      "riskAcceptedBody": "記録された根拠とともに受け入れられています。"
+    }
   },
   "SelfAssessment": {
     "metaTitle": "自己評価",

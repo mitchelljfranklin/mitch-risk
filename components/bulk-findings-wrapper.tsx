@@ -117,10 +117,15 @@ export function BulkFindingsWrapper({
             </span>
             <Select value={targetStatus} onValueChange={setTargetStatus}>
               <SelectTrigger
-                className="border-background/25 bg-background/10 text-background hover:bg-background/15 [&_svg:not([class*='text-'])]:text-background/70 h-8 w-44 text-xs"
+                className="border-background/25 bg-background/10 text-background hover:bg-background/15 [&_svg:not([class*='text-'])]:text-background/70 h-8 w-52 text-xs"
                 aria-label={translations("setStatus")}
               >
-                <SelectValue />
+                <span className="flex min-w-0 items-center gap-1">
+                  <span className="text-background/70">
+                    {translations("setStatus")}:
+                  </span>
+                  <SelectValue />
+                </span>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="REMEDIATED">

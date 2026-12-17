@@ -102,11 +102,11 @@ When the scoring engine re-runs (e.g. after a re-review):
 
 The Risk Register provides a cross-vendor view of findings and customer responsibilities:
 
-- **Segmented views** — Findings and Customer responsibilities each have their own heading badge, subtitle, linked statistics cards with explanatory notes, filters, callouts, and empty state; only the Findings view shows the risk register PDF action.
-- **Filter and sort** by status, severity, vendor, and sort order, with Clear and Previous / range / Next pagination in the filter bar.
-- **Finding cards** link to the vendor and assessment, show inline control-code pills, opened date and open age (or resolved date and resolver), severity/status badges, description, a suggested next step for open critical findings, remediation/risk-acceptance notes, and the assessment answer weight and expected answer.
+- **Segmented views** — Findings and Customer responsibilities each have their own heading badge, subtitle, statistics cards with explanatory notes, filters, callouts, and empty state; Findings KPI cards link to their matching filters, and only the Findings view shows the risk register PDF action.
+- **Filter and sort** by status, severity, vendor, and sort order, with Clear and Previous / range / Next pagination in the filter bar, plus a **Filters & sorting help** card explaining priority, severity, open, and risk-accepted definitions.
+- **Finding cards** link to the vendor and assessment, show inline control-code pills, opened date and open age (or resolved date and resolver), severity/status badges, description, a suggested next step for open critical findings, and remediation/risk-acceptance notes; open finding cards also show the assessment answer weight and expected answer.
 - **Bulk updates** use a dark selection bar showing the selected count on the page, a status selector, update confirmation, and clear selection; select-all-on-page supports indeterminate state.
-- **Slide-over status editor** — open a finding's **Update status** sheet to see its severity and set status, with a dynamic **Remediation note** / **Risk acceptance rationale** label and **Cancel** / **Save status** actions.
+- **Slide-over status editor** — open a finding's **Update status** sheet to see its severity and set status, with a dynamic **Remediation note** / **Risk acceptance rationale** label, evidence guidance, and **Cancel** / **Save status** actions.
 - **Customer responsibilities view** — summary cards with explanatory notes, shared-responsibility callout, evidence file counts, and last-updated timestamps on each action card.
 - **PDF export** — download findings from the page header in the Findings view
 

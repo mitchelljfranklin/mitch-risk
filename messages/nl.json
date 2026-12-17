@@ -889,7 +889,7 @@
         "sheetTitle": "Bevinding bijwerken",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Status",
-        "sheetHint": "Vereist voor herstelbewijs. Bij Risico geaccepteerd wordt dit label “Onderbouwing van risicoacceptatie”.",
+        "sheetHint": "Voeg context toe voor herstelbewijs. Bij Risico geaccepteerd wordt dit label “Onderbouwing van risicoacceptatie”.",
         "whatChangesTitle": "Wat verandert",
         "whatChangesBody": "De bevinding behoudt de koppeling met de beoordeling en controlecodes. Oplossingsdatum en -gebruiker worden vastgelegd; notities verschijnen in het PDF-rapport en beoordelingsdetail.",
         "saving": "Opslaan...",
@@ -1463,7 +1463,16 @@
       "assessmentAnswer": "Antwoord op beoordeling: gewicht {weight}",
       "assessmentAnswerExpected": "Antwoord op beoordeling: gewicht {weight} · Verwacht {answer}"
     },
-    "subtitleSorted": "Elke bevinding van uw leveranciers op één plek · gesorteerd op prioriteit"
+    "subtitleSorted": "Elke bevinding van uw leveranciers op één plek · gesorteerd op prioriteit",
+    "help": {
+      "title": "Hulp bij filters en sortering",
+      "description": "Definities in een korte uitleg",
+      "priorityLabel": "Prioriteit",
+      "priorityBody": "Eerst open, dan Kritiek → Hoog → Middel → Laag, dan nieuwste.",
+      "severityBody": "Kritiek eerst; gelijk aan het risicogewicht van de vraag die de bevinding heeft veroorzaakt.",
+      "openBody": "wacht op herstel.",
+      "riskAcceptedBody": "geaccepteerd met vastgelegde onderbouwing."
+    }
   },
   "SelfAssessment": {
     "metaTitle": "Zelfevaluatie",

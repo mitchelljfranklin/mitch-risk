@@ -29,6 +29,10 @@ test("risk register filters and responsibility mode update without a document re
     page.getByText("Filter to critical open findings", { exact: true }),
   ).toBeVisible();
   await expect(
+    page.getByRole("heading", { name: "Filters & sorting help" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Clear" })).toBeVisible();
+  await expect(
     page.getByRole("combobox", { name: "Filter findings by status" }),
   ).toContainText("All statuses");
   await expect(
@@ -52,6 +56,13 @@ test("risk register filters and responsibility mode update without a document re
     .click();
   await page.getByRole("option", { name: "Critical" }).click();
   await expect(page).toHaveURL(/severity=CRITICAL/);
+  await expectDocumentAlive(page);
+
+  await page
+    .getByRole("combobox", { name: "Filter findings by severity" })
+    .click();
+  await page.getByRole("option", { name: "All severities" }).click();
+  await expect(page).not.toHaveURL(/severity=/);
   await expectDocumentAlive(page);
 
   await page.getByRole("button", { name: /Customer responsibilities/ }).click();
@@ -102,14 +113,39 @@ test("bulk finding selection clears and applies a status update", async ({
     dueDate: "",
     reviewerId: "",
   });
+  const question = await prisma.assessmentQuestion.create({
+    data: {
+      assessmentId: assessment.id,
+      sectionTitle: "General",
+      text: "Is MFA enforced?",
+      type: "YES_NO",
+      riskWeight: "HIGH",
+      required: true,
+      expectedAnswer: "YES",
+      controlIds: [],
+      order: 1,
+    },
+    select: { id: true },
+  });
+  const response = await prisma.response.create({
+    data: {
+      assessmentId: assessment.id,
+      assessmentQuestionId: question.id,
+      value: "NO",
+      isCompliant: false,
+    },
+    select: { id: true },
+  });
   const finding = await prisma.finding.create({
     data: {
       assessmentId: assessment.id,
+      responseId: response.id,
       severity: "CRITICAL",
       status: "OPEN",
       title: `E2E Bulk Finding ${timestamp}`,
       description: "Bulk update fixture.",
       controlCodes: ["A.5.17"],
+      createdAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000),
     },
   });
 
@@ -124,14 +160,16 @@ test("bulk finding selection clears and applies a status update", async ({
     await expect(checkbox).toBeVisible();
     await expect(selectAll).toBeVisible();
     await expect(page.getByText("A.5.17", { exact: true })).toBeVisible();
-    await expect(page.getByText("Open 0 days", { exact: true })).toBeVisible();
+    await expect(page.getByText("Open 12 days", { exact: true })).toBeVisible();
     await expect(
       page.getByText(
         "Suggested next step: request remediation evidence and record the outcome in a remediation note.",
       ),
     ).toBeVisible();
     await expect(
-      page.getByText("Assessment answer: Critical weight", { exact: true }),
+      page.getByText("Assessment answer: Critical weight · Expected YES", {
+        exact: true,
+      }),
     ).toBeVisible();
     await checkbox.click();
     await expect(
@@ -180,7 +218,18 @@ test("bulk finding selection clears and applies a status update", async ({
     await page.getByRole("button", { name: "Update status" }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByText("Critical", { exact: true })).toBeVisible();
+    const severityBadge = sheet.getByText("Critical", { exact: true });
+    await expect(severityBadge).toBeVisible();
+    const closeButton = sheet.getByRole("button", {
+      name: "Close",
+      exact: true,
+    });
+    const [badgeBox, closeBox] = await Promise.all([
+      severityBadge.boundingBox(),
+      closeButton.boundingBox(),
+    ]);
+    if (!badgeBox || !closeBox) throw new Error("sheet header boxes missing");
+    expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(closeBox.x);
     await expect(
       sheet.getByRole("textbox", { name: "Risk acceptance rationale" }),
     ).toBeVisible();

@@ -100,7 +100,7 @@ export function FindingStatusSheet({
       >
         <SheetContent className="w-full overflow-y-auto sm:max-w-md">
           <SheetHeader>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3 pe-8">
               <div className="min-w-0 flex-1">
                 <SheetTitle>{translations("sheetTitle")}</SheetTitle>
                 <SheetDescription>

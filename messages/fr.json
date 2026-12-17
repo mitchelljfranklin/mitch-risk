@@ -889,7 +889,7 @@
         "sheetTitle": "Mettre à jour le constat",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Statut",
-        "sheetHint": "Obligatoire pour les preuves de remédiation. Pour Risque accepté, ce libellé devient « Justification d'acceptation du risque ».",
+        "sheetHint": "Ajoutez du contexte pour la preuve de remédiation. Pour Risque accepté, ce libellé devient « Justification d'acceptation du risque ».",
         "whatChangesTitle": "Ce qui change",
         "whatChangesBody": "Le constat conserve son évaluation et ses codes de contrôle. La date et le responsable de résolution sont enregistrés ; les notes apparaissent dans le rapport PDF et le détail de l'évaluation.",
         "saving": "Enregistrement...",
@@ -1463,7 +1463,16 @@
       "assessmentAnswer": "Réponse de l'évaluation : pondération {weight}",
       "assessmentAnswerExpected": "Réponse de l'évaluation : pondération {weight} · Attendu {answer}"
     },
-    "subtitleSorted": "Tous les constats de vos fournisseurs au même endroit · triés par priorité"
+    "subtitleSorted": "Tous les constats de vos fournisseurs au même endroit · triés par priorité",
+    "help": {
+      "title": "Aide sur les filtres et le tri",
+      "description": "Définitions présentées dans un court encart",
+      "priorityLabel": "Priorité",
+      "priorityBody": "Ouverts d'abord, puis Critique → Élevé → Moyen → Faible, puis les plus récents.",
+      "severityBody": "Critique d'abord ; correspond à la pondération de risque de la question ayant généré le constat.",
+      "openBody": "en attente de remédiation.",
+      "riskAcceptedBody": "accepté avec une justification enregistrée."
+    }
   },
   "SelfAssessment": {
     "metaTitle": "Auto-évaluation",

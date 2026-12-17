@@ -23,6 +23,8 @@ import { FilterField } from "@/components/filter-field";
 import { InfoCallout } from "@/components/info-callout";
 import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
+import { ProgressBar, type ProgressBarTone } from "@/components/progress-bar";
+import { SectionCard } from "@/components/section-card";
 import { StatCard } from "@/components/stat-card";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
@@ -43,6 +45,16 @@ import { cn } from "@/lib/utils";
 
 import { fetchRegisterListAction } from "./actions";
 import { type RegisterFilters, type RegisterResult } from "./register-data";
+
+const RESPONSIBILITY_STATUS_PROGRESS: Record<
+  string,
+  { value: number; tone: ProgressBarTone }
+> = {
+  PENDING: { value: 0, tone: "muted" },
+  IN_PROGRESS: { value: 50, tone: "warning" },
+  COMPLETED: { value: 100, tone: "success" },
+  NOT_APPLICABLE: { value: 100, tone: "muted" },
+};
 
 type RiskRegisterListProps = {
   initialResult: RegisterResult;
@@ -91,7 +103,8 @@ export function RiskRegisterList({
     filters.status ||
     filters.severity ||
     filters.vendorId ||
-    filters.responsibilityStatus,
+    filters.responsibilityStatus ||
+    filters.sort !== "priority",
   );
   const findingsTotal =
     summary.open + summary.remediated + summary.riskAccepted;
@@ -404,16 +417,14 @@ export function RiskRegisterList({
         onSubmit={handleFilterSubmit}
         trailing={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {hasFilters ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={clearFilters}
-              >
-                {translations("filters.clear")}
-              </Button>
-            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={clearFilters}
+            >
+              {translations("filters.clear")}
+            </Button>
             {!showResponsibility && result.mode === "findings" ? (
               <Pagination
                 variant="inline"
@@ -512,142 +523,191 @@ export function RiskRegisterList({
         ) : null}
       </FilterBar>
 
-      <div
-        aria-busy={isPending}
-        className={isPending ? "pointer-events-none opacity-60" : undefined}
-      >
-        {!showResponsibility && result.mode === "findings" ? (
-          result.findings.length === 0 && result.totalCount === 0 ? (
-            <EmptyState
-              icon="findings"
-              title={
-                hasFilters
-                  ? translations("emptyFilteredTitle")
-                  : translations("emptyTitle")
-              }
-              description={
-                hasFilters
-                  ? translations("emptyFiltered")
-                  : translations("emptyDescription")
-              }
-              action={
-                hasFilters ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={clearFilters}
-                  >
-                    {translations("filters.clear")}
-                  </Button>
-                ) : null
-              }
-            />
-          ) : (
-            <BulkFindingsWrapper
-              key={`${result.page}-${filters.status}-${filters.severity}-${filters.vendorId}-${filters.sort}`}
-              findings={result.findings}
-              canReview={canReview}
-              backParam={backParam}
-            />
-          )
-        ) : null}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px] xl:items-start">
+        <div
+          aria-busy={isPending}
+          className={isPending ? "pointer-events-none opacity-60" : undefined}
+        >
+          {!showResponsibility && result.mode === "findings" ? (
+            result.findings.length === 0 && result.totalCount === 0 ? (
+              <EmptyState
+                icon="findings"
+                title={
+                  hasFilters
+                    ? translations("emptyFilteredTitle")
+                    : translations("emptyTitle")
+                }
+                description={
+                  hasFilters
+                    ? translations("emptyFiltered")
+                    : translations("emptyDescription")
+                }
+                action={
+                  hasFilters ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={clearFilters}
+                    >
+                      {translations("filters.clear")}
+                    </Button>
+                  ) : null
+                }
+              />
+            ) : (
+              <BulkFindingsWrapper
+                key={`${result.page}-${filters.status}-${filters.severity}-${filters.vendorId}-${filters.sort}`}
+                findings={result.findings}
+                canReview={canReview}
+                backParam={backParam}
+              />
+            )
+          ) : null}
 
-        {showResponsibility && result.mode === "responsibility" ? (
-          result.actions.length === 0 ? (
-            <EmptyState
-              compact
-              icon="frameworks"
-              title={responsibilityTranslations("title")}
-              description={translations("responsibility.noMatch")}
-              action={
-                hasFilters ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={clearFilters}
-                  >
-                    {translations("filters.clear")}
-                  </Button>
-                ) : null
-              }
-            />
-          ) : (
-            <div className="flex flex-col gap-3">
-              {result.actions.map((action) => (
-                <section
-                  key={action.id}
-                  className="border-border/60 bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4 shadow-sm"
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {action.controlCode}
-                        </Badge>
-                        <h2 className="min-w-0 text-sm font-semibold">
-                          {action.controlTitle}
-                        </h2>
+          {showResponsibility && result.mode === "responsibility" ? (
+            result.actions.length === 0 ? (
+              <EmptyState
+                compact
+                icon="frameworks"
+                title={translations("views.responsibilities")}
+                description={translations("responsibility.noMatch")}
+                action={
+                  hasFilters ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={clearFilters}
+                    >
+                      {translations("filters.clear")}
+                    </Button>
+                  ) : null
+                }
+              />
+            ) : (
+              <div className="flex flex-col gap-3">
+                {result.actions.map((action) => {
+                  const statusLabel = responsibilityTranslations.has(
+                    `statuses.${action.status}`,
+                  )
+                    ? responsibilityTranslations(`statuses.${action.status}`)
+                    : action.status;
+                  const progress = RESPONSIBILITY_STATUS_PROGRESS[
+                    action.status
+                  ] ?? { value: 0, tone: "muted" as const };
+                  return (
+                    <section
+                      key={action.id}
+                      className="border-border/60 bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4 shadow-sm"
+                    >
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-xs"
+                            >
+                              {action.controlCode}
+                            </Badge>
+                            <h2 className="min-w-0 text-sm font-semibold">
+                              {action.controlTitle}
+                            </h2>
+                          </div>
+                          <Badge
+                            className={
+                              CUSTOMER_RESPONSIBILITY_STATUS_STYLES[
+                                action.status as keyof typeof CUSTOMER_RESPONSIBILITY_STATUS_STYLES
+                              ] ?? ""
+                            }
+                          >
+                            {statusLabel}
+                          </Badge>
+                        </div>
+                        <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+                          <Link
+                            href={`/vendors/${action.vendorId}?tab=responsibilities${backSuffix}`}
+                            className="text-primary-text font-medium hover:underline"
+                          >
+                            {action.vendorName ??
+                              translations("responsibility.vendorFallback")}
+                          </Link>
+                          {action.frameworkName ? (
+                            <span>· {action.frameworkName}</span>
+                          ) : null}
+                          {action.assignedToName ? (
+                            <span>
+                              ·{" "}
+                              {translations("responsibility.assignedTo", {
+                                name: action.assignedToName,
+                              })}
+                            </span>
+                          ) : null}
+                          <span>
+                            ·{" "}
+                            {translations("responsibility.evidenceFiles", {
+                              count: action.evidenceCount,
+                            })}
+                          </span>
+                          <span>
+                            ·{" "}
+                            {translations("responsibility.updated", {
+                              date: formatDate(action.updatedAt),
+                            })}
+                          </span>
+                        </p>
+                        {action.notes ? (
+                          <p className="text-muted-foreground text-sm">
+                            {action.notes}
+                          </p>
+                        ) : null}
+                        <ProgressBar
+                          value={progress.value}
+                          tone={progress.tone}
+                          label={`${action.controlTitle}: ${statusLabel}`}
+                          trackClassName="mt-1 h-1.5"
+                        />
                       </div>
-                      <Badge
-                        className={
-                          CUSTOMER_RESPONSIBILITY_STATUS_STYLES[
-                            action.status as keyof typeof CUSTOMER_RESPONSIBILITY_STATUS_STYLES
-                          ] ?? ""
-                        }
-                      >
-                        {responsibilityTranslations.has(
-                          `statuses.${action.status}`,
-                        )
-                          ? responsibilityTranslations(
-                              `statuses.${action.status}`,
-                            )
-                          : action.status}
-                      </Badge>
-                    </div>
-                    <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-                      <Link
-                        href={`/vendors/${action.vendorId}?tab=responsibilities${backSuffix}`}
-                        className="text-primary-text font-medium hover:underline"
-                      >
-                        {action.vendorName ??
-                          translations("responsibility.vendorFallback")}
-                      </Link>
-                      {action.frameworkName ? (
-                        <span>· {action.frameworkName}</span>
-                      ) : null}
-                      {action.assignedToName ? (
-                        <span>
-                          ·{" "}
-                          {translations("responsibility.assignedTo", {
-                            name: action.assignedToName,
-                          })}
-                        </span>
-                      ) : null}
-                      <span>
-                        ·{" "}
-                        {translations("responsibility.evidenceFiles", {
-                          count: action.evidenceCount,
-                        })}
-                      </span>
-                      <span>
-                        ·{" "}
-                        {translations("responsibility.updated", {
-                          date: formatDate(action.updatedAt),
-                        })}
-                      </span>
-                    </p>
-                    {action.notes ? (
-                      <p className="text-muted-foreground text-sm">
-                        {action.notes}
-                      </p>
-                    ) : null}
-                  </div>
-                </section>
-              ))}
-            </div>
-          )
+                    </section>
+                  );
+                })}
+              </div>
+            )
+          ) : null}
+        </div>
+
+        {!showResponsibility ? (
+          <aside className="min-w-0">
+            <SectionCard
+              title={translations("help.title")}
+              description={translations("help.description")}
+            >
+              <div className="text-muted-foreground flex flex-col gap-2.5 text-xs leading-relaxed">
+                <p>
+                  <strong className="text-foreground">
+                    {translations("help.priorityLabel")}
+                  </strong>{" "}
+                  — {translations("help.priorityBody")}
+                </p>
+                <p>
+                  <strong className="text-foreground">
+                    {translations("filters.severity")}
+                  </strong>{" "}
+                  — {translations("help.severityBody")}
+                </p>
+                <p>
+                  <strong className="text-foreground">
+                    {commonTranslations("findingStatuses.OPEN")}
+                  </strong>{" "}
+                  — {translations("help.openBody")}{" "}
+                  <strong className="text-foreground">
+                    {commonTranslations("findingStatuses.RISK_ACCEPTED")}
+                  </strong>{" "}
+                  — {translations("help.riskAcceptedBody")}
+                </p>
+              </div>
+            </SectionCard>
+          </aside>
         ) : null}
       </div>
     </div>

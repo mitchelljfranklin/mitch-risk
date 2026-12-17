@@ -66,6 +66,11 @@ test("risk register responsibility view hides findings and filters by responsibi
     await page.goto(`/risk-register?responsibility=1&vendorId=${vendor.id}`);
 
     await expect(page.getByText(action.controlTitle)).toBeVisible();
+    await expect(
+      page.getByRole("progressbar", {
+        name: /E2E responsibility-only control/,
+      }),
+    ).toBeVisible();
     await expect(page.getByText(/0 evidence files/)).toBeVisible();
     await expect(page.getByText(/Updated /)).toBeVisible();
     await expect(page.getByText(finding.title)).toHaveCount(0);

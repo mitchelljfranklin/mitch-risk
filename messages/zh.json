@@ -889,7 +889,7 @@
         "sheetTitle": "更新发现",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "状态",
-        "sheetHint": "修复证据必填。选择风险已接受时，此标签变为“风险接受理由”。",
+        "sheetHint": "添加修复证据的背景说明。选择风险已接受时，此标签变为“风险接受理由”。",
         "whatChangesTitle": "变更内容",
         "whatChangesBody": "发现保留其评估链接和控制项代码。记录解决日期和解决人；说明会显示在 PDF 报告和评估详情中。",
         "saving": "保存中...",
@@ -1463,7 +1463,16 @@
       "assessmentAnswer": "评估回答：{weight} 权重",
       "assessmentAnswerExpected": "评估回答：{weight} 权重 · 预期 {answer}"
     },
-    "subtitleSorted": "所有供应商的发现集中在一处 · 按优先级排序"
+    "subtitleSorted": "所有供应商的发现集中在一处 · 按优先级排序",
+    "help": {
+      "title": "筛选与排序帮助",
+      "description": "简要说明中的定义",
+      "priorityLabel": "优先级",
+      "priorityBody": "未解决优先，其次严重 → 高 → 中 → 低，然后最新。",
+      "severityBody": "严重优先；等于生成该发现的问题的风险权重。",
+      "openBody": "等待修复。",
+      "riskAcceptedBody": "已附记录理由接受。"
+    }
   },
   "SelfAssessment": {
     "metaTitle": "自我评估",

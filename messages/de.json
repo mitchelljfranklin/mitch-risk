@@ -889,7 +889,7 @@
         "sheetTitle": "Feststellung aktualisieren",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Status",
-        "sheetHint": "Erforderlich für Behebungsnachweise. Bei Risiko akzeptiert wird dieses Feld zu „Begründung der Risikoakzeptanz“.",
+        "sheetHint": "Fügen Sie Kontext für Behebungsnachweise hinzu. Bei Risiko akzeptiert wird dieses Feld zu „Begründung der Risikoakzeptanz“.",
         "whatChangesTitle": "Was sich ändert",
         "whatChangesBody": "Die Feststellung behält ihre Erhebungsverknüpfung und Kontrollcodes. Lösungsdatum und -person werden erfasst; Notizen erscheinen im PDF-Bericht und in den Erhebungsdetails.",
         "saving": "Speichern...",
@@ -1463,7 +1463,16 @@
       "assessmentAnswer": "Bewertungsantwort: Gewicht {weight}",
       "assessmentAnswerExpected": "Bewertungsantwort: Gewicht {weight} · Erwartet {answer}"
     },
-    "subtitleSorted": "Alle Feststellungen Ihrer Anbieter an einem Ort · nach Priorität sortiert"
+    "subtitleSorted": "Alle Feststellungen Ihrer Anbieter an einem Ort · nach Priorität sortiert",
+    "help": {
+      "title": "Hilfe zu Filtern & Sortierung",
+      "description": "Definitionen in einer kurzen Übersicht",
+      "priorityLabel": "Priorität",
+      "priorityBody": "Offen zuerst, dann Kritisch → Hoch → Mittel → Niedrig, dann neueste.",
+      "severityBody": "Kritisch zuerst; entspricht dem Risikogewicht der Frage, die die Feststellung erzeugt hat.",
+      "openBody": "wartet auf Behebung.",
+      "riskAcceptedBody": "mit dokumentierter Begründung akzeptiert."
+    }
   },
   "SelfAssessment": {
     "metaTitle": "Selbsteinschätzung",

@@ -154,6 +154,12 @@ describe("finding status workflow (integration)", () => {
     expect(reportFinding?.assessmentTitle).toBe("P53 assessment");
     expect(reportFinding?.expectedAnswer).toBe("YES");
     expect(reportFinding?.openDays).toBeGreaterThanOrEqual(0);
+    const listedFindings = await listFindings({ vendorId: vendor.id });
+    const listedFinding = listedFindings.findings.find(
+      (entry) => entry.id === finding.id,
+    );
+    expect(listedFinding?.expectedAnswer).toBe("YES");
+    expect(listedFinding?.openDays).toBeGreaterThanOrEqual(0);
   });
 
   it("clears resolver fields when a finding is reopened", async () => {

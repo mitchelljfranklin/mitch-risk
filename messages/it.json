@@ -889,7 +889,7 @@
         "sheetTitle": "Aggiorna rilievo",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Stato",
-        "sheetHint": "Obbligatoria per le evidenze di rimedio. Per Rischio accettato, questa etichetta diventa “Motivazione dell'accettazione del rischio”.",
+        "sheetHint": "Aggiungi contesto per l'evidenza di rimedio. Per Rischio accettato, questa etichetta diventa “Motivazione dell'accettazione del rischio”.",
         "whatChangesTitle": "Cosa cambia",
         "whatChangesBody": "Il rilievo mantiene il collegamento alla valutazione e i codici di controllo. Data e responsabile di risoluzione vengono registrati; le note compaiono nel report PDF e nel dettaglio della valutazione.",
         "saving": "Salvataggio...",
@@ -1463,7 +1463,16 @@
       "assessmentAnswer": "Risposta della valutazione: peso {weight}",
       "assessmentAnswerExpected": "Risposta della valutazione: peso {weight} · Atteso {answer}"
     },
-    "subtitleSorted": "Tutti i rilievi dei tuoi fornitori in un unico posto · ordinati per priorità"
+    "subtitleSorted": "Tutti i rilievi dei tuoi fornitori in un unico posto · ordinati per priorità",
+    "help": {
+      "title": "Guida a filtri e ordinamento",
+      "description": "Definizioni mostrate in un breve riquadro",
+      "priorityLabel": "Priorità",
+      "priorityBody": "Aperti prima, poi Critico → Alto → Medio → Basso, poi i più recenti.",
+      "severityBody": "Critico prima; corrisponde al peso di rischio della domanda che ha generato il rilievo.",
+      "openBody": "in attesa di rimedio.",
+      "riskAcceptedBody": "accettato con motivazione registrata."
+    }
   },
   "SelfAssessment": {
     "metaTitle": "Autovalutazione",

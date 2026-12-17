@@ -889,7 +889,7 @@
         "sheetTitle": "Actualizar hallazgo",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Estado",
-        "sheetHint": "Obligatoria para la evidencia de remediación. Para Riesgo aceptado, esta etiqueta pasa a ser «Justificación de aceptación del riesgo».",
+        "sheetHint": "Añade contexto para la evidencia de remediación. Para Riesgo aceptado, esta etiqueta pasa a ser «Justificación de aceptación del riesgo».",
         "whatChangesTitle": "Qué cambia",
         "whatChangesBody": "El hallazgo conserva su evaluación y códigos de control. Se registran fecha y responsable de resolución; las notas aparecen en el informe PDF y el detalle de la evaluación.",
         "saving": "Guardando...",
@@ -1463,7 +1463,16 @@
       "assessmentAnswer": "Respuesta de la evaluación: peso {weight}",
       "assessmentAnswerExpected": "Respuesta de la evaluación: peso {weight} · Esperado {answer}"
     },
-    "subtitleSorted": "Todos los hallazgos de tus proveedores en un solo lugar · ordenados por prioridad"
+    "subtitleSorted": "Todos los hallazgos de tus proveedores en un solo lugar · ordenados por prioridad",
+    "help": {
+      "title": "Ayuda de filtros y ordenación",
+      "description": "Definiciones mostradas en una breve sección",
+      "priorityLabel": "Prioridad",
+      "priorityBody": "Abiertos primero, luego Crítico → Alto → Medio → Bajo y después los más recientes.",
+      "severityBody": "Crítico primero; equivale al peso de riesgo de la pregunta que generó el hallazgo.",
+      "openBody": "pendiente de remediación.",
+      "riskAcceptedBody": "aceptado con justificación registrada."
+    }
   },
   "SelfAssessment": {
     "metaTitle": "Autoevaluación",

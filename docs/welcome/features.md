@@ -80,7 +80,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 ## Findings & Risk Register
 
-- **Cross-vendor risk register** — every finding across all vendors in one place, with linked KPI cards, priority filters, dark bulk-status selection, open-age and assessment-answer context, and a severity-aware status sheet
+- **Cross-vendor risk register** — every finding across all vendors in one place, with linked KPI cards, priority filters and sorting help, dark bulk-status selection, open-age and assessment-answer context, and a severity-aware status sheet
 - **Auto-generated findings** from non-compliant assessment answers
 - **Status lifecycle** — Open, Remediated, Risk Accepted
 - **Resolution notes** and resolver tracking

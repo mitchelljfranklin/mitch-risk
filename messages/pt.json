@@ -889,7 +889,7 @@
         "sheetTitle": "Atualizar achado",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Status",
-        "sheetHint": "Obrigatória para evidências de remediação. Para Risco aceito, este rótulo passa a ser “Justificativa de aceitação de risco”.",
+        "sheetHint": "Adicione contexto para a evidência de remediação. Para Risco aceito, este rótulo passa a ser “Justificativa de aceitação de risco”.",
         "whatChangesTitle": "O que muda",
         "whatChangesBody": "O achado mantém o vínculo com a avaliação e os códigos de controle. Data e responsável pela resolução são registrados; notas aparecem no relatório PDF e no detalhe da avaliação.",
         "saving": "Salvando...",
@@ -1463,7 +1463,16 @@
       "assessmentAnswer": "Resposta da avaliação: peso {weight}",
       "assessmentAnswerExpected": "Resposta da avaliação: peso {weight} · Esperado {answer}"
     },
-    "subtitleSorted": "Todos os achados dos seus fornecedores em um só lugar · ordenados por prioridade"
+    "subtitleSorted": "Todos os achados dos seus fornecedores em um só lugar · ordenados por prioridade",
+    "help": {
+      "title": "Ajuda de filtros e ordenação",
+      "description": "Definições apresentadas em um breve painel",
+      "priorityLabel": "Prioridade",
+      "priorityBody": "Abertos primeiro, depois Crítico → Alto → Médio → Baixo, depois os mais recentes.",
+      "severityBody": "Crítico primeiro; equivale ao peso de risco da pergunta que gerou o achado.",
+      "openBody": "aguardando remediação.",
+      "riskAcceptedBody": "aceito com justificativa registrada."
+    }
   },
   "SelfAssessment": {
     "metaTitle": "Auto-avaliação",

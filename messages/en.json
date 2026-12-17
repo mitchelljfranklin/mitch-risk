@@ -889,7 +889,7 @@
         "sheetTitle": "Update finding",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Status",
-        "sheetHint": "Required for remediation evidence. For Risk accepted, this label becomes “Risk acceptance rationale”.",
+        "sheetHint": "Add context for remediation evidence. For Risk accepted, this label becomes “Risk acceptance rationale”.",
         "whatChangesTitle": "What changes",
         "whatChangesBody": "The finding keeps its assessment link and control codes. Resolved date and resolver are recorded; remediation notes appear in the PDF report and assessment detail.",
         "saving": "Saving...",
@@ -1463,7 +1463,16 @@
       "assessmentAnswer": "Assessment answer: {weight} weight",
       "assessmentAnswerExpected": "Assessment answer: {weight} weight · Expected {answer}"
     },
-    "subtitleSorted": "Every finding across your vendors in one place · sorted by priority"
+    "subtitleSorted": "Every finding across your vendors in one place · sorted by priority",
+    "help": {
+      "title": "Filters & sorting help",
+      "description": "Definitions surfaced in a short disclosure",
+      "priorityLabel": "Priority",
+      "priorityBody": "Open first, then Critical → High → Medium → Low, then newest.",
+      "severityBody": "Critical first; equal to the question risk weight that generated the finding.",
+      "openBody": "awaiting remediation.",
+      "riskAcceptedBody": "accepted with a recorded rationale."
+    }
   },
   "SelfAssessment": {
     "metaTitle": "Self-assessment",

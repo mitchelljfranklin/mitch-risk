@@ -108,6 +108,11 @@ export async function updateResponsibilityAction(
     if (attachmentIndex !== -1) {
       changes.splice(attachmentIndex, 1);
     }
+  } else {
+    await prisma.customerResponsibilityAction.updateMany({
+      where: { id: actionId },
+      data: { updatedAt: new Date() },
+    });
   }
 
   const user = await getCurrentUser();
@@ -200,6 +205,10 @@ export async function removeResponsibilityAttachment(formData: FormData) {
   }
 
   await prisma.attachment.delete({ where: { id: attachmentId } });
+  await prisma.customerResponsibilityAction.updateMany({
+    where: { id: attachment.entityId },
+    data: { updatedAt: new Date() },
+  });
   const user = await getCurrentUser();
   if (user) {
     await logAudit(
