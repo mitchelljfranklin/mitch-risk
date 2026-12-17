@@ -238,6 +238,9 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     await decisionForm
       .getByLabel("Note for the vendor")
       .fill("Please confirm MFA coverage.");
+    await requiredCard
+      .getByRole("textbox", { name: "Add a comment" })
+      .fill("Draft comment survives save.");
     const reviewResponse = page.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
@@ -246,6 +249,9 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     );
     await decisionForm.getByRole("button", { name: "Save decision" }).click();
     await reviewResponse;
+    await expect(
+      requiredCard.getByText("Clarification requested", { exact: true }),
+    ).toBeVisible();
     await expect(
       decisionForm.getByRole("combobox", { name: "Review decision" }),
     ).toContainText("Request clarification");
@@ -256,8 +262,11 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
       "Please confirm MFA coverage.",
     );
     await expect(
-      requiredCard.getByText("Clarification requested", { exact: true }),
-    ).toBeVisible();
+      requiredCard.getByRole("textbox", { name: "Add a comment" }),
+    ).toHaveValue("Draft comment survives save.");
+    await expect(
+      requiredCard.getByRole("button", { name: "Collapse" }),
+    ).toBeFocused();
 
     await expect(
       page.getByText("Vendor access", { exact: true }),

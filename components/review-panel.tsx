@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
@@ -121,6 +121,109 @@ function CommentComposer({
   );
 }
 
+type ReviewDecisionEditorProps = {
+  assessmentId: string;
+  responseId: string;
+  answerText: string;
+  review: ReviewData;
+  onCancel: () => void;
+};
+
+function ReviewDecisionEditor({
+  assessmentId,
+  responseId,
+  answerText,
+  review,
+  onCancel,
+}: ReviewDecisionEditorProps) {
+  const translations = useTranslations("Assessments.detail.review");
+  const commonTranslations = useTranslations("Common");
+  const savedDecision =
+    review?.decision === "APPROVED" ||
+    review?.decision === "CLARIFICATION_REQUESTED"
+      ? review.decision
+      : "";
+  const [decision, setDecision] = useState(savedDecision);
+  const panelId = useId();
+  const decisionId = `${panelId}-decision`;
+  const answerId = `${panelId}-answer`;
+  const noteId = `${panelId}-note`;
+  const noteVisibilityLabel =
+    decision === "CLARIFICATION_REQUESTED"
+      ? translations("vendorOption")
+      : translations("internalOption");
+
+  return (
+    <form action={reviewAction} className="flex flex-col gap-3">
+      <input type="hidden" name="assessmentId" value={assessmentId} />
+      <input type="hidden" name="responseId" value={responseId} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={decisionId} className="text-xs font-medium">
+            {translations("reviewDecision")}
+          </label>
+          <Select
+            name="decision"
+            required
+            value={decision}
+            onValueChange={setDecision}
+          >
+            <SelectTrigger id={decisionId} className="h-9 w-full text-sm">
+              <SelectValue placeholder={translations("reviewPlaceholder")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="APPROVED">
+                {translations("approve")}
+              </SelectItem>
+              <SelectItem value="CLARIFICATION_REQUESTED">
+                {translations("requestClarification")}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={answerId} className="text-xs font-medium">
+            {translations("answerLabel")}
+          </label>
+          <Input
+            id={answerId}
+            value={answerText}
+            readOnly
+            className="bg-muted/40 h-9 text-sm"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <label htmlFor={noteId} className="text-xs font-medium">
+            {translations("noteLabel")}
+          </label>
+          <Textarea
+            id={noteId}
+            name="note"
+            defaultValue={review?.note ?? ""}
+            placeholder={translations("notePlaceholder")}
+            className="min-h-20 text-sm"
+            rows={3}
+          />
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            {translations("noteHint")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
+          <Badge variant="secondary" className="text-xs">
+            {noteVisibilityLabel}
+          </Badge>
+          <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+            {commonTranslations("cancel")}
+          </Button>
+          <SubmitButton type="submit" size="sm">
+            {translations("save")}
+          </SubmitButton>
+        </div>
+      </div>
+    </form>
+  );
+}
+
 export function ReviewPanel({
   assessmentId,
   questionId,
@@ -136,22 +239,23 @@ export function ReviewPanel({
 }: ReviewPanelProps) {
   const translations = useTranslations("Assessments.detail.review");
   const detailTranslations = useTranslations("Assessments.detail");
-  const commonTranslations = useTranslations("Common");
   const dateFormatter = useFormatter();
-  const savedDecision =
-    review?.decision === "APPROVED" ||
-    review?.decision === "CLARIFICATION_REQUESTED"
-      ? review.decision
-      : "";
-  const [decision, setDecision] = useState(savedDecision);
-  const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const decisionId = `${panelId}-decision`;
-  const answerId = `${panelId}-answer`;
-  const noteId = `${panelId}-note`;
+  const toggleButtonRef = useRef<HTMLButtonElement>(null);
+  const reviewVersion = JSON.stringify([
+    review?.decision ?? null,
+    review?.note ?? null,
+  ]);
+  const previousReviewVersionRef = useRef(reviewVersion);
+
+  useEffect(() => {
+    if (previousReviewVersionRef.current !== reviewVersion) {
+      previousReviewVersionRef.current = reviewVersion;
+      toggleButtonRef.current?.focus();
+    }
+  }, [reviewVersion]);
 
   function collapsePanel(options?: { restoreFocus?: boolean }) {
-    setDecision(savedDecision);
     onToggle();
     if (options?.restoreFocus) {
       toggleButtonRef.current?.focus();
@@ -199,10 +303,6 @@ export function ReviewPanel({
     );
   }
   const footerText = footerParts.join(" · ");
-  const noteVisibilityLabel =
-    decision === "CLARIFICATION_REQUESTED"
-      ? translations("vendorOption")
-      : translations("internalOption");
 
   return (
     <div className="mt-3 flex flex-col gap-2">
@@ -251,83 +351,14 @@ export function ReviewPanel({
           className="border-border/60 flex flex-col gap-3 border-t pt-3"
         >
           {isReviewable && canReview && responseId ? (
-            <form action={reviewAction} className="flex flex-col gap-3">
-              <input type="hidden" name="assessmentId" value={assessmentId} />
-              <input type="hidden" name="responseId" value={responseId} />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor={decisionId} className="text-xs font-medium">
-                    {translations("reviewDecision")}
-                  </label>
-                  <Select
-                    name="decision"
-                    required
-                    value={decision}
-                    onValueChange={setDecision}
-                  >
-                    <SelectTrigger
-                      id={decisionId}
-                      className="h-9 w-full text-sm"
-                    >
-                      <SelectValue
-                        placeholder={translations("reviewPlaceholder")}
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="APPROVED">
-                        {translations("approve")}
-                      </SelectItem>
-                      <SelectItem value="CLARIFICATION_REQUESTED">
-                        {translations("requestClarification")}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor={answerId} className="text-xs font-medium">
-                    {translations("answerLabel")}
-                  </label>
-                  <Input
-                    id={answerId}
-                    value={answerText}
-                    readOnly
-                    className="bg-muted/40 h-9 text-sm"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5 sm:col-span-2">
-                  <label htmlFor={noteId} className="text-xs font-medium">
-                    {translations("noteLabel")}
-                  </label>
-                  <Textarea
-                    id={noteId}
-                    name="note"
-                    defaultValue={review?.note ?? ""}
-                    placeholder={translations("notePlaceholder")}
-                    className="min-h-20 text-sm"
-                    rows={3}
-                  />
-                  <p className="text-muted-foreground text-xs leading-relaxed">
-                    {translations("noteHint")}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
-                  <Badge variant="secondary" className="text-xs">
-                    {noteVisibilityLabel}
-                  </Badge>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => collapsePanel({ restoreFocus: true })}
-                  >
-                    {commonTranslations("cancel")}
-                  </Button>
-                  <SubmitButton type="submit" size="sm">
-                    {translations("save")}
-                  </SubmitButton>
-                </div>
-              </div>
-            </form>
+            <ReviewDecisionEditor
+              key={reviewVersion}
+              assessmentId={assessmentId}
+              responseId={responseId}
+              answerText={answerText}
+              review={review}
+              onCancel={() => collapsePanel({ restoreFocus: true })}
+            />
           ) : review ? (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
