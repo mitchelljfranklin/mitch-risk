@@ -120,6 +120,8 @@ function baseFindings() {
       assessmentTitle: "Annual review",
       vendorId: "vendor-1",
       vendorName: "Acme, Inc",
+      expectedAnswer: null,
+      openDays: 10,
     },
     {
       id: "finding-2",
@@ -136,6 +138,8 @@ function baseFindings() {
       assessmentTitle: "Annual review",
       vendorId: "vendor-1",
       vendorName: "Acme, Inc",
+      expectedAnswer: null,
+      openDays: 0,
     },
   ];
 }

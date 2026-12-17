@@ -889,14 +889,15 @@
         "sheetTitle": "Update finding",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Status",
-        "resolutionNote": "Remediation note / risk acceptance rationale",
-        "sheetHint": "Add context for remediation evidence. For Risk accepted, record the acceptance rationale.",
+        "sheetHint": "Required for remediation evidence. For Risk accepted, this label becomes “Risk acceptance rationale”.",
         "whatChangesTitle": "What changes",
         "whatChangesBody": "The finding keeps its assessment link and control codes. Resolved date and resolver are recorded; remediation notes appear in the PDF report and assessment detail.",
         "saving": "Saving...",
         "saveStatus": "Save status",
         "saved": "Finding updated.",
-        "invalid": "Could not update finding."
+        "invalid": "Could not update finding.",
+        "remediationNoteLabel": "Remediation note",
+        "riskAcceptanceLabel": "Risk acceptance rationale"
       },
       "attachEvidence": {
         "trigger": "Attach",
@@ -1369,14 +1370,20 @@
       "open": "Open findings",
       "criticalOpen": "Critical open",
       "remediated": "Remediated",
-      "riskAccepted": "Risk accepted"
+      "riskAccepted": "Risk accepted",
+      "openNote": "{critical} critical · {high} high · {mediumLow} medium/low",
+      "criticalOpenNote": "Filter to critical open findings",
+      "remediatedNote": "Closed after review",
+      "riskAcceptedNote": "Accepted with rationale",
+      "pendingNote": "Not started",
+      "inProgressNote": "Work underway",
+      "completedNote": "Evidence available",
+      "notApplicableNote": "Excluded from progress"
     },
     "filters": {
       "status": "Status",
-      "allFindings": "All findings",
       "statusAriaLabel": "Filter findings by status",
       "severity": "Severity",
-      "anySeverity": "Any severity",
       "severityAriaLabel": "Filter findings by severity",
       "vendor": "Vendor",
       "allVendors": "All vendors",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "Sort findings",
       "clear": "Clear",
       "sorts": {
-        "priority": "Priority",
-        "newest": "Newest",
-        "severity": "Severity"
+        "priority": "Priority: open first, then severity",
+        "newest": "Newest first",
+        "severity": "Severity first"
       },
-      "allResponsibility": "All responsibility statuses"
+      "allResponsibility": "All responsibility statuses",
+      "allStatuses": "All statuses",
+      "allSeverities": "All severities"
     },
     "emptyFiltered": "No findings match the selected filters.",
     "emptyTitle": "No findings yet",
@@ -1399,7 +1408,12 @@
       "title": "Customer Responsibility",
       "noMatch": "No customer responsibility items match the selected filters.",
       "vendorFallback": "Vendor",
-      "assignedTo": "Assigned to {name}"
+      "assignedTo": "Assigned to {name}",
+      "badge": "Your obligations",
+      "subtitle": "Shared-responsibility actions generated from vendor certifications",
+      "howBody": "These controls are your own obligations from a vendor's shared-responsibility certification. They are not vendor findings. Open a vendor to track status, owner, notes, and evidence.",
+      "evidenceFiles": "{count, plural, one {# evidence file} other {# evidence files}}",
+      "updated": "Updated {date}"
     },
     "bulk": {
       "selected": "{count} selected",
@@ -1423,7 +1437,8 @@
       "selectAll": "Select all on this page",
       "selectAllHint": "Bulk updates apply status only; open a finding to add a rationale.",
       "setStatus": "Set status",
-      "applySelected": "{count, plural, one {Update # finding} other {Update # findings}}"
+      "applySelected": "{count, plural, one {Update # finding} other {Update # findings}}",
+      "selectedOnPage": "{count} selected on this page"
     },
     "error": {
       "title": "Something went wrong",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "No findings match",
     "card": {
       "opened": "Opened {date}",
-      "resolutionNote": "Resolution note:",
+      "resolutionNote": "Remediation note:",
       "riskAcceptanceNote": "Risk acceptance rationale:",
-      "resolvedBy": "Resolved {date} by {name}"
-    }
+      "resolvedBy": "Resolved {date} by {name}",
+      "openDays": "{days, plural, one {Open # day} other {Open # days}}",
+      "suggestedNextStep": "Suggested next step: request remediation evidence and record the outcome in a remediation note.",
+      "assessmentAnswer": "Assessment answer: {weight} weight",
+      "assessmentAnswerExpected": "Assessment answer: {weight} weight · Expected {answer}"
+    },
+    "subtitleSorted": "Every finding across your vendors in one place · sorted by priority"
   },
   "SelfAssessment": {
     "metaTitle": "Self-assessment",

@@ -889,14 +889,15 @@
         "sheetTitle": "खामी अपडेट करें",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "स्थिति",
-        "resolutionNote": "सुधार नोट / जोखिम स्वीकृति तर्क",
-        "sheetHint": "सुधार प्रमाण के लिए संदर्भ जोड़ें। जोखिम स्वीकृत के लिए स्वीकृति तर्क दर्ज करें।",
+        "sheetHint": "सुधार प्रमाण के लिए आवश्यक। जोखिम स्वीकृत के लिए यह लेबल 'जोखिम स्वीकृति का तर्क' बन जाता है।",
         "whatChangesTitle": "क्या बदलता है",
         "whatChangesBody": "खामी अपना मूल्यांकन लिंक और नियंत्रण कोड रखती है। समाधान तिथि और समाधानकर्ता दर्ज होते हैं; नोट PDF रिपोर्ट और मूल्यांकन विवरण में दिखते हैं।",
         "saving": "सहेज रहे हैं...",
         "saveStatus": "स्थिति सहेजें",
         "saved": "खामी अपडेट हुई।",
-        "invalid": "खामी अपडेट नहीं हो सकी।"
+        "invalid": "खामी अपडेट नहीं हो सकी।",
+        "remediationNoteLabel": "सुधार नोट",
+        "riskAcceptanceLabel": "जोखिम स्वीकृति का तर्क"
       },
       "attachEvidence": {
         "trigger": "संलग्न करना",
@@ -1369,14 +1370,20 @@
       "open": "खुले निष्कर्ष",
       "criticalOpen": "गंभीर खुला",
       "remediated": "सुलझाया",
-      "riskAccepted": "जोखिम स्वीकार किया गया"
+      "riskAccepted": "जोखिम स्वीकार किया गया",
+      "openNote": "{critical} गंभीर · {high} उच्च · {mediumLow} मध्यम/निम्न",
+      "criticalOpenNote": "खुली गंभीर खामियों के लिए फ़िल्टर करें",
+      "remediatedNote": "समीक्षा के बाद बंद",
+      "riskAcceptedNote": "तर्क के साथ स्वीकृत",
+      "pendingNote": "शुरू नहीं हुआ",
+      "inProgressNote": "कार्य जारी है",
+      "completedNote": "प्रमाण उपलब्ध है",
+      "notApplicableNote": "प्रगति से बाहर"
     },
     "filters": {
       "status": "स्थिति",
-      "allFindings": "सभी निष्कर्ष",
       "statusAriaLabel": "स्थिति के आधार पर निष्कर्षों को फ़िल्टर करें",
       "severity": "गंभीरता",
-      "anySeverity": "कोई भी गंभीरता",
       "severityAriaLabel": "गंभीरता के आधार पर निष्कर्षों को फ़िल्टर करें",
       "vendor": "विक्रेता",
       "allVendors": "सभी विक्रेता",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "निष्कर्षों को क्रमबद्ध करें",
       "clear": "स्पष्ट",
       "sorts": {
-        "priority": "प्राथमिकता",
-        "newest": "नवीनतम",
-        "severity": "गंभीरता"
+        "priority": "प्राथमिकता: खुले पहले, फिर गंभीरता",
+        "newest": "नवीनतम पहले",
+        "severity": "गंभीरता पहले"
       },
-      "allResponsibility": "सभी जिम्मेदारी स्थितियाँ"
+      "allResponsibility": "सभी जिम्मेदारी स्थितियाँ",
+      "allStatuses": "सभी स्थितियाँ",
+      "allSeverities": "सभी गंभीरताएँ"
     },
     "emptyFiltered": "कोई भी निष्कर्ष चयनित फ़िल्टर से मेल नहीं खाता।",
     "emptyTitle": "अभी तक कोई निष्कर्ष नहीं निकला",
@@ -1399,7 +1408,12 @@
       "title": "ग्राहक उत्तरदायित्व",
       "noMatch": "कोई भी ग्राहक उत्तरदायित्व आइटम चयनित फ़िल्टर से मेल नहीं खाता।",
       "vendorFallback": "विक्रेता",
-      "assignedTo": "को सौंपना {name}"
+      "assignedTo": "को सौंपना {name}",
+      "badge": "आपके दायित्व",
+      "subtitle": "विक्रेता प्रमाणन से बनाई गई साझा-जिम्मेदारी कार्रवाइयाँ",
+      "howBody": "ये नियंत्रण विक्रेता के साझा-जिम्मेदारी प्रमाणन से उत्पन्न आपके स्वयं के दायित्व हैं, विक्रेता की खामियाँ नहीं। स्थिति, स्वामी, नोट्स और प्रमाण ट्रैक करने के लिए विक्रेता खोलें।",
+      "evidenceFiles": "{count, plural, one {# प्रमाण फ़ाइल} other {# प्रमाण फ़ाइलें}}",
+      "updated": "{date} को अद्यतित"
     },
     "bulk": {
       "selected": "{count} चयनित",
@@ -1423,7 +1437,8 @@
       "selectAll": "इस पृष्ठ पर सभी चुनें",
       "selectAllHint": "बल्क अपडेट केवल स्थिति लागू करते हैं; तर्क जोड़ने के लिए खामी खोलें।",
       "setStatus": "स्थिति सेट करें",
-      "applySelected": "{count, plural, one {# खामी अपडेट करें} other {# खामियाँ अपडेट करें}}"
+      "applySelected": "{count, plural, one {# खामी अपडेट करें} other {# खामियाँ अपडेट करें}}",
+      "selectedOnPage": "इस पृष्ठ पर {count} चयनित"
     },
     "error": {
       "title": "कुछ गलत हो गया",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "कोई खामी मेल नहीं खाती",
     "card": {
       "opened": "{date} को खोला गया",
-      "resolutionNote": "समाधान नोट:",
+      "resolutionNote": "सुधार नोट:",
       "riskAcceptanceNote": "जोखिम स्वीकृति तर्क:",
-      "resolvedBy": "{date} को {name} द्वारा हल किया गया"
-    }
+      "resolvedBy": "{date} को {name} द्वारा हल किया गया",
+      "openDays": "{days, plural, one {# दिन से खुला} other {# दिनों से खुला}}",
+      "suggestedNextStep": "सुझाया गया अगला कदम: सुधार प्रमाण माँगें और परिणाम सुधार नोट में दर्ज करें।",
+      "assessmentAnswer": "मूल्यांकन उत्तर: भार {weight}",
+      "assessmentAnswerExpected": "मूल्यांकन उत्तर: भार {weight} · अपेक्षित {answer}"
+    },
+    "subtitleSorted": "आपके सभी विक्रेताओं की हर खामी एक ही स्थान पर · प्राथमिकता के अनुसार क्रमबद्ध"
   },
   "SelfAssessment": {
     "metaTitle": "आत्म मूल्यांकन",

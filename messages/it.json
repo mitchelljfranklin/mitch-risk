@@ -889,14 +889,15 @@
         "sheetTitle": "Aggiorna rilievo",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Stato",
-        "resolutionNote": "Nota di rimedio / motivazione di accettazione del rischio",
-        "sheetHint": "Aggiungi contesto per l'evidenza di rimedio. Per Rischio accettato, registra la motivazione di accettazione.",
+        "sheetHint": "Obbligatoria per le evidenze di rimedio. Per Rischio accettato, questa etichetta diventa “Motivazione dell'accettazione del rischio”.",
         "whatChangesTitle": "Cosa cambia",
         "whatChangesBody": "Il rilievo mantiene il collegamento alla valutazione e i codici di controllo. Data e responsabile di risoluzione vengono registrati; le note compaiono nel report PDF e nel dettaglio della valutazione.",
         "saving": "Salvataggio...",
         "saveStatus": "Salva stato",
         "saved": "Rilievo aggiornato.",
-        "invalid": "Impossibile aggiornare il rilievo."
+        "invalid": "Impossibile aggiornare il rilievo.",
+        "remediationNoteLabel": "Nota di rimedio",
+        "riskAcceptanceLabel": "Motivazione dell'accettazione del rischio"
       },
       "attachEvidence": {
         "trigger": "Allegare",
@@ -1369,14 +1370,20 @@
       "open": "Risultati aperti",
       "criticalOpen": "Apertura critica",
       "remediated": "Rimediato",
-      "riskAccepted": "Rischio accettato"
+      "riskAccepted": "Rischio accettato",
+      "openNote": "{critical} critici · {high} alti · {mediumLow} medi/bassi",
+      "criticalOpenNote": "Filtra i rilievi critici aperti",
+      "remediatedNote": "Chiusi dopo la revisione",
+      "riskAcceptedNote": "Accettati con motivazione",
+      "pendingNote": "Non iniziato",
+      "inProgressNote": "Lavoro in corso",
+      "completedNote": "Evidenze disponibili",
+      "notApplicableNote": "Escluso dall'avanzamento"
     },
     "filters": {
       "status": "Stato",
-      "allFindings": "Tutti i risultati",
       "statusAriaLabel": "Filtra i risultati per stato",
       "severity": "Gravità",
-      "anySeverity": "Qualsiasi gravità",
       "severityAriaLabel": "Filtra i risultati per gravità",
       "vendor": "Fornitore",
       "allVendors": "Tutti i fornitori",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "Ordina i risultati",
       "clear": "Chiaro",
       "sorts": {
-        "priority": "Priorità",
-        "newest": "Più recente",
-        "severity": "Gravità"
+        "priority": "Priorità: aperti prima, poi gravità",
+        "newest": "Più recenti prima",
+        "severity": "Gravità prima"
       },
-      "allResponsibility": "Tutti gli stati di responsabilità"
+      "allResponsibility": "Tutti gli stati di responsabilità",
+      "allStatuses": "Tutti gli stati",
+      "allSeverities": "Tutte le gravità"
     },
     "emptyFiltered": "Nessun risultato corrisponde ai filtri selezionati.",
     "emptyTitle": "Nessun risultato ancora",
@@ -1399,7 +1408,12 @@
       "title": "Responsabilità del cliente",
       "noMatch": "Nessun elemento di responsabilità del cliente corrisponde ai filtri selezionati.",
       "vendorFallback": "Fornitore",
-      "assignedTo": "Assegnato a {name}"
+      "assignedTo": "Assegnato a {name}",
+      "badge": "I tuoi obblighi",
+      "subtitle": "Azioni a responsabilità condivisa generate dalle certificazioni dei fornitori",
+      "howBody": "Questi controlli sono i tuoi obblighi derivanti da una certificazione a responsabilità condivisa di un fornitore. Non sono rilievi del fornitore. Apri un fornitore per monitorare stato, responsabile, note ed evidenze.",
+      "evidenceFiles": "{count, plural, one {# file di evidenza} other {# file di evidenza}}",
+      "updated": "Aggiornato {date}"
     },
     "bulk": {
       "selected": "{count} selezionato",
@@ -1423,7 +1437,8 @@
       "selectAll": "Seleziona tutto in questa pagina",
       "selectAllHint": "Gli aggiornamenti in blocco applicano solo lo stato; apri un rilievo per aggiungere una motivazione.",
       "setStatus": "Imposta stato",
-      "applySelected": "{count, plural, one {Aggiorna # rilievo} other {Aggiorna # rilievi}}"
+      "applySelected": "{count, plural, one {Aggiorna # rilievo} other {Aggiorna # rilievi}}",
+      "selectedOnPage": "{count} selezionati in questa pagina"
     },
     "error": {
       "title": "Qualcosa è andato storto",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "Nessun rilievo corrisponde",
     "card": {
       "opened": "Aperto {date}",
-      "resolutionNote": "Nota di risoluzione:",
+      "resolutionNote": "Nota di rimedio:",
       "riskAcceptanceNote": "Motivazione di accettazione del rischio:",
-      "resolvedBy": "Risolto {date} da {name}"
-    }
+      "resolvedBy": "Risolto {date} da {name}",
+      "openDays": "{days, plural, one {Aperto da # giorno} other {Aperto da # giorni}}",
+      "suggestedNextStep": "Passo successivo consigliato: richiedi le evidenze di rimedio e registra l'esito in una nota di rimedio.",
+      "assessmentAnswer": "Risposta della valutazione: peso {weight}",
+      "assessmentAnswerExpected": "Risposta della valutazione: peso {weight} · Atteso {answer}"
+    },
+    "subtitleSorted": "Tutti i rilievi dei tuoi fornitori in un unico posto · ordinati per priorità"
   },
   "SelfAssessment": {
     "metaTitle": "Autovalutazione",

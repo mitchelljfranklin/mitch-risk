@@ -826,6 +826,7 @@ export default async function AssessmentDetailPage({
                             assessmentTitle={assessment.title}
                             currentStatus={finding.status}
                             currentNote={finding.resolutionNote ?? ""}
+                            severity={finding.severity}
                           />
                         </div>
                       ) : null}

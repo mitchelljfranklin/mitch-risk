@@ -889,14 +889,15 @@
         "sheetTitle": "Feststellung aktualisieren",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Status",
-        "resolutionNote": "Lösungsnotiz / Begründung der Risikoakzeptanz",
-        "sheetHint": "Fügen Sie Kontext für Behebungsnachweise hinzu. Bei Risiko akzeptiert die Akzeptanzbegründung erfassen.",
+        "sheetHint": "Erforderlich für Behebungsnachweise. Bei Risiko akzeptiert wird dieses Feld zu „Begründung der Risikoakzeptanz“.",
         "whatChangesTitle": "Was sich ändert",
         "whatChangesBody": "Die Feststellung behält ihre Erhebungsverknüpfung und Kontrollcodes. Lösungsdatum und -person werden erfasst; Notizen erscheinen im PDF-Bericht und in den Erhebungsdetails.",
         "saving": "Speichern...",
         "saveStatus": "Status speichern",
         "saved": "Feststellung aktualisiert.",
-        "invalid": "Feststellung konnte nicht aktualisiert werden."
+        "invalid": "Feststellung konnte nicht aktualisiert werden.",
+        "remediationNoteLabel": "Behebungsnotiz",
+        "riskAcceptanceLabel": "Begründung der Risikoakzeptanz"
       },
       "attachEvidence": {
         "trigger": "Befestigen",
@@ -1369,14 +1370,20 @@
       "open": "Offene Befunde",
       "criticalOpen": "Kritisch offen",
       "remediated": "Behoben",
-      "riskAccepted": "Risiko akzeptiert"
+      "riskAccepted": "Risiko akzeptiert",
+      "openNote": "{critical} kritisch · {high} hoch · {mediumLow} mittel/niedrig",
+      "criticalOpenNote": "Auf kritische offene Feststellungen filtern",
+      "remediatedNote": "Nach Prüfung geschlossen",
+      "riskAcceptedNote": "Mit Begründung akzeptiert",
+      "pendingNote": "Nicht begonnen",
+      "inProgressNote": "In Bearbeitung",
+      "completedNote": "Nachweise verfügbar",
+      "notApplicableNote": "Vom Fortschritt ausgeschlossen"
     },
     "filters": {
       "status": "Status",
-      "allFindings": "Alle Erkenntnisse",
       "statusAriaLabel": "Ergebnisse nach Status filtern",
       "severity": "Schwere",
-      "anySeverity": "Jeder Schweregrad",
       "severityAriaLabel": "Filtern Sie die Ergebnisse nach Schweregrad",
       "vendor": "Anbieter",
       "allVendors": "Alle Anbieter",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "Ergebnisse sortieren",
       "clear": "Klar",
       "sorts": {
-        "priority": "Priorität",
-        "newest": "Neueste",
-        "severity": "Schwere"
+        "priority": "Priorität: offen zuerst, dann Schweregrad",
+        "newest": "Neueste zuerst",
+        "severity": "Schweregrad zuerst"
       },
-      "allResponsibility": "Alle Verantwortungsstatus"
+      "allResponsibility": "Alle Verantwortungsstatus",
+      "allStatuses": "Alle Status",
+      "allSeverities": "Alle Schweregrade"
     },
     "emptyFiltered": "Keine Ergebnisse entsprechen den ausgewählten Filtern.",
     "emptyTitle": "Noch keine Erkenntnisse",
@@ -1399,7 +1408,12 @@
       "title": "Kundenverantwortung",
       "noMatch": "Keine Kundenverantwortungselemente entsprechen den ausgewählten Filtern.",
       "vendorFallback": "Anbieter",
-      "assignedTo": "Zugewiesen an {name}"
+      "assignedTo": "Zugewiesen an {name}",
+      "badge": "Ihre Pflichten",
+      "subtitle": "Aktionen mit geteilter Verantwortung aus Anbieterzertifizierungen",
+      "howBody": "Diese Kontrollen sind Ihre eigenen Pflichten aus einer Zertifizierung mit geteilter Verantwortung eines Anbieters. Sie sind keine Anbieterfeststellungen. Öffnen Sie einen Anbieter, um Status, Verantwortliche, Notizen und Nachweise zu verfolgen.",
+      "evidenceFiles": "{count, plural, one {# Nachweisdatei} other {# Nachweisdateien}}",
+      "updated": "Aktualisiert {date}"
     },
     "bulk": {
       "selected": "{count} ausgewählt",
@@ -1423,7 +1437,8 @@
       "selectAll": "Alle auf dieser Seite auswählen",
       "selectAllHint": "Massenaktualisierungen ändern nur den Status; öffnen Sie eine Feststellung, um eine Begründung hinzuzufügen.",
       "setStatus": "Status setzen",
-      "applySelected": "{count, plural, one {# Feststellung aktualisieren} other {# Feststellungen aktualisieren}}"
+      "applySelected": "{count, plural, one {# Feststellung aktualisieren} other {# Feststellungen aktualisieren}}",
+      "selectedOnPage": "{count} auf dieser Seite ausgewählt"
     },
     "error": {
       "title": "Etwas ist schief gelaufen",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "Keine Feststellungen gefunden",
     "card": {
       "opened": "Eröffnet am {date}",
-      "resolutionNote": "Lösungsnotiz:",
+      "resolutionNote": "Behebungsnotiz:",
       "riskAcceptanceNote": "Begründung der Risikoakzeptanz:",
-      "resolvedBy": "Gelöst am {date} durch {name}"
-    }
+      "resolvedBy": "Gelöst am {date} durch {name}",
+      "openDays": "{days, plural, one {Seit # Tag offen} other {Seit # Tagen offen}}",
+      "suggestedNextStep": "Nächster Schritt: Behebungsnachweise anfordern und das Ergebnis in einer Behebungsnotiz festhalten.",
+      "assessmentAnswer": "Bewertungsantwort: Gewicht {weight}",
+      "assessmentAnswerExpected": "Bewertungsantwort: Gewicht {weight} · Erwartet {answer}"
+    },
+    "subtitleSorted": "Alle Feststellungen Ihrer Anbieter an einem Ort · nach Priorität sortiert"
   },
   "SelfAssessment": {
     "metaTitle": "Selbsteinschätzung",

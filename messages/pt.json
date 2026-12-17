@@ -889,14 +889,15 @@
         "sheetTitle": "Atualizar achado",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Status",
-        "resolutionNote": "Nota de remediação / justificativa de aceitação de risco",
-        "sheetHint": "Adicione contexto para a evidência de remediação. Para Risco aceito, registre a justificativa de aceitação.",
+        "sheetHint": "Obrigatória para evidências de remediação. Para Risco aceito, este rótulo passa a ser “Justificativa de aceitação de risco”.",
         "whatChangesTitle": "O que muda",
         "whatChangesBody": "O achado mantém o vínculo com a avaliação e os códigos de controle. Data e responsável pela resolução são registrados; notas aparecem no relatório PDF e no detalhe da avaliação.",
         "saving": "Salvando...",
         "saveStatus": "Salvar status",
         "saved": "Achado atualizado.",
-        "invalid": "Não foi possível atualizar o achado."
+        "invalid": "Não foi possível atualizar o achado.",
+        "remediationNoteLabel": "Nota de remediação",
+        "riskAcceptanceLabel": "Justificativa de aceitação de risco"
       },
       "attachEvidence": {
         "trigger": "Anexar",
@@ -1369,14 +1370,20 @@
       "open": "Descobertas abertas",
       "criticalOpen": "Abertura crítica",
       "remediated": "Corrigido",
-      "riskAccepted": "Risco aceito"
+      "riskAccepted": "Risco aceito",
+      "openNote": "{critical} críticos · {high} altos · {mediumLow} médios/baixos",
+      "criticalOpenNote": "Filtrar achados críticos abertos",
+      "remediatedNote": "Fechados após revisão",
+      "riskAcceptedNote": "Aceitos com justificativa",
+      "pendingNote": "Não iniciado",
+      "inProgressNote": "Trabalho em andamento",
+      "completedNote": "Evidências disponíveis",
+      "notApplicableNote": "Excluído do progresso"
     },
     "filters": {
       "status": "Status",
-      "allFindings": "Todas as descobertas",
       "statusAriaLabel": "Filtrar descobertas por status",
       "severity": "Gravidade",
-      "anySeverity": "Qualquer gravidade",
       "severityAriaLabel": "Filtrar descobertas por gravidade",
       "vendor": "Fornecedor",
       "allVendors": "Todos os fornecedores",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "Classificar descobertas",
       "clear": "Claro",
       "sorts": {
-        "priority": "Prioridade",
-        "newest": "Mais recente",
-        "severity": "Gravidade"
+        "priority": "Prioridade: abertos primeiro, depois gravidade",
+        "newest": "Mais recentes primeiro",
+        "severity": "Gravidade primeiro"
       },
-      "allResponsibility": "Todos os estados de responsabilidade"
+      "allResponsibility": "Todos os estados de responsabilidade",
+      "allStatuses": "Todos os status",
+      "allSeverities": "Todas as gravidades"
     },
     "emptyFiltered": "Nenhuma descoberta corresponde aos filtros selecionados.",
     "emptyTitle": "Nenhuma descoberta ainda",
@@ -1399,7 +1408,12 @@
       "title": "Responsabilidade do Cliente",
       "noMatch": "Nenhum item de responsabilidade do cliente corresponde aos filtros selecionados.",
       "vendorFallback": "Fornecedor",
-      "assignedTo": "Atribuído a {name}"
+      "assignedTo": "Atribuído a {name}",
+      "badge": "Suas obrigações",
+      "subtitle": "Ações de responsabilidade compartilhada geradas a partir de certificações de fornecedores",
+      "howBody": "Estes controles são suas próprias obrigações de uma certificação de responsabilidade compartilhada de um fornecedor. Não são achados do fornecedor. Abra um fornecedor para acompanhar status, responsável, notas e evidências.",
+      "evidenceFiles": "{count, plural, one {# arquivo de evidência} other {# arquivos de evidência}}",
+      "updated": "Atualizado {date}"
     },
     "bulk": {
       "selected": "{count} selecionado",
@@ -1423,7 +1437,8 @@
       "selectAll": "Selecionar tudo nesta página",
       "selectAllHint": "Atualizações em massa aplicam apenas status; abra um achado para adicionar justificativa.",
       "setStatus": "Definir status",
-      "applySelected": "{count, plural, one {Atualizar # achado} other {Atualizar # achados}}"
+      "applySelected": "{count, plural, one {Atualizar # achado} other {Atualizar # achados}}",
+      "selectedOnPage": "{count} selecionados nesta página"
     },
     "error": {
       "title": "Algo deu errado",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "Nenhum achado corresponde",
     "card": {
       "opened": "Aberto em {date}",
-      "resolutionNote": "Nota de resolução:",
+      "resolutionNote": "Nota de remediação:",
       "riskAcceptanceNote": "Justificativa de aceitação de risco:",
-      "resolvedBy": "Resolvido em {date} por {name}"
-    }
+      "resolvedBy": "Resolvido em {date} por {name}",
+      "openDays": "{days, plural, one {Aberto há # dia} other {Aberto há # dias}}",
+      "suggestedNextStep": "Próximo passo sugerido: solicite evidências de remediação e registre o resultado em uma nota de remediação.",
+      "assessmentAnswer": "Resposta da avaliação: peso {weight}",
+      "assessmentAnswerExpected": "Resposta da avaliação: peso {weight} · Esperado {answer}"
+    },
+    "subtitleSorted": "Todos os achados dos seus fornecedores em um só lugar · ordenados por prioridade"
   },
   "SelfAssessment": {
     "metaTitle": "Auto-avaliação",

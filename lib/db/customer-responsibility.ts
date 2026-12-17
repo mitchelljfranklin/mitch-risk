@@ -365,6 +365,8 @@ export type ResponsibilityActionWithVendor = {
   assignedToName: string | null;
   notes: string | null;
   createdAt: Date;
+  updatedAt: Date;
+  evidenceCount: number;
 };
 
 export async function listAllResponsibilityActions(
@@ -393,8 +395,24 @@ export async function listAllResponsibilityActions(
       assignedTo: { select: { name: true } },
       notes: true,
       createdAt: true,
+      updatedAt: true,
     },
   });
+  const actionIds = rows.map((row) => row.id);
+  const attachmentCounts =
+    actionIds.length > 0
+      ? await prisma.attachment.groupBy({
+          by: ["entityId"],
+          where: {
+            entityType: "CustomerResponsibilityAction",
+            entityId: { in: actionIds },
+          },
+          _count: { _all: true },
+        })
+      : [];
+  const attachmentCountByAction = new Map(
+    attachmentCounts.map((group) => [group.entityId, group._count._all]),
+  );
   return rows.map((row) => ({
     id: row.id,
     vendorId: row.vendorId,
@@ -406,5 +424,7 @@ export async function listAllResponsibilityActions(
     assignedToName: row.assignedTo?.name ?? null,
     notes: row.notes,
     createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    evidenceCount: attachmentCountByAction.get(row.id) ?? 0,
   }));
 }

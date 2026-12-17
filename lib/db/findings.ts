@@ -12,6 +12,7 @@ import {
   type FindingSort,
 } from "@/lib/schemas/assessment";
 import { RISK_WEIGHTS } from "@/lib/schemas/template";
+import { formatResponseValue } from "@/lib/utils";
 
 export function getFinding(id: string) {
   return prisma.finding.findUnique({ where: { id } });
@@ -48,6 +49,8 @@ export type RegisterFinding = {
   assessmentTitle: string;
   vendorId: string;
   vendorName: string;
+  expectedAnswer: string | null;
+  openDays: number;
 };
 
 const FINDINGS_PAGE_SIZE = 20;
@@ -99,11 +102,30 @@ const FINDING_REPORT_SELECT = {
       vendor: { select: { name: true } },
     },
   },
+  response: {
+    select: {
+      assessmentQuestion: {
+        select: { expectedAnswer: true },
+      },
+    },
+  },
 } satisfies Prisma.FindingSelect;
 
 type FindingReportRow = Prisma.FindingGetPayload<{
   select: typeof FINDING_REPORT_SELECT;
 }>;
+
+function formatFindingExpectedAnswer(
+  value: Prisma.JsonValue | null | undefined,
+): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const formatted = formatResponseValue(value).trim();
+  return formatted.length > 0 && formatted !== "—" ? formatted : null;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function toRegisterFinding(row: FindingReportRow): RegisterFinding {
   return {
@@ -121,6 +143,13 @@ function toRegisterFinding(row: FindingReportRow): RegisterFinding {
     assessmentTitle: row.assessment.title,
     vendorId: row.assessment.vendorId,
     vendorName: row.assessment.vendor.name,
+    expectedAnswer: formatFindingExpectedAnswer(
+      row.response?.assessmentQuestion.expectedAnswer,
+    ),
+    openDays: Math.max(
+      0,
+      Math.floor((Date.now() - row.createdAt.getTime()) / DAY_MS),
+    ),
   };
 }
 

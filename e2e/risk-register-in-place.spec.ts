@@ -17,6 +17,36 @@ test("risk register filters and responsibility mode update without a document re
   await page.goto("/risk-register");
   await markDocumentAlive(page);
 
+  await expect(
+    page.getByText("Findings", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Every finding across your vendors in one place · sorted by priority",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Filter to critical open findings", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Filter findings by status" }),
+  ).toContainText("All statuses");
+  await expect(
+    page.getByRole("combobox", { name: "Filter findings by severity" }),
+  ).toContainText("All severities");
+  await expect(
+    page.locator('a[href="/risk-register?status=OPEN"]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('a[href="/risk-register?status=OPEN&severity=CRITICAL"]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('a[href="/risk-register?status=REMEDIATED"]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('a[href="/risk-register?status=RISK_ACCEPTED"]'),
+  ).toBeVisible();
+
   await page
     .getByRole("combobox", { name: "Filter findings by severity" })
     .click();
@@ -28,7 +58,10 @@ test("risk register filters and responsibility mode update without a document re
   await expect(page).toHaveURL(/responsibility=1/);
   await expectDocumentAlive(page);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Customer Responsibility" }),
+    page.getByRole("heading", { level: 1, name: "Customer responsibilities" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Your obligations", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Download PDF" })).toHaveCount(0);
 
@@ -72,11 +105,11 @@ test("bulk finding selection clears and applies a status update", async ({
   const finding = await prisma.finding.create({
     data: {
       assessmentId: assessment.id,
-      severity: "HIGH",
+      severity: "CRITICAL",
       status: "OPEN",
       title: `E2E Bulk Finding ${timestamp}`,
       description: "Bulk update fixture.",
-      controlCodes: [],
+      controlCodes: ["A.5.17"],
     },
   });
 
@@ -90,17 +123,37 @@ test("bulk finding selection clears and applies a status update", async ({
     });
     await expect(checkbox).toBeVisible();
     await expect(selectAll).toBeVisible();
+    await expect(page.getByText("A.5.17", { exact: true })).toBeVisible();
+    await expect(page.getByText("Open 0 days", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(
+        "Suggested next step: request remediation evidence and record the outcome in a remediation note.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Assessment answer: Critical weight", { exact: true }),
+    ).toBeVisible();
     await checkbox.click();
-    await expect(page.getByText("1 selected", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("1 selected on this page", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("· 1 selected", { exact: true })).toBeVisible();
     await expect(selectAll).toHaveAttribute("aria-checked", "true");
 
     await page.getByRole("button", { name: "Clear selection" }).click();
-    await expect(page.getByText("1 selected", { exact: true })).toHaveCount(0);
+    await expect(
+      page.getByText("1 selected on this page", { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByText("· 1 selected", { exact: true })).toHaveCount(
+      0,
+    );
     await expect(checkbox).toHaveAttribute("aria-checked", "false");
 
     await selectAll.click();
     await expect(checkbox).toHaveAttribute("aria-checked", "true");
-    const toolbar = page.getByText("1 selected", { exact: true }).locator("..");
+    const toolbar = page
+      .getByText("1 selected on this page", { exact: true })
+      .locator("..");
     await toolbar.getByRole("combobox").click();
     await page.getByRole("option", { name: "Risk accepted" }).click();
     await toolbar.getByRole("button", { name: "Update 1 finding" }).click();
@@ -120,17 +173,21 @@ test("bulk finding selection clears and applies a status update", async ({
         return updated?.status;
       })
       .toBe("RISK_ACCEPTED");
-    await expect(page.getByText("1 selected", { exact: true })).toHaveCount(0);
+    await expect(
+      page.getByText("1 selected on this page", { exact: true }),
+    ).toHaveCount(0);
 
     await page.getByRole("button", { name: "Update status" }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
+    await expect(sheet.getByText("Critical", { exact: true })).toBeVisible();
+    await expect(
+      sheet.getByRole("textbox", { name: "Risk acceptance rationale" }),
+    ).toBeVisible();
     await sheet.getByRole("combobox").click();
     await page.getByRole("option", { name: "Remediated" }).click();
     await sheet
-      .getByRole("textbox", {
-        name: "Remediation note / risk acceptance rationale",
-      })
+      .getByRole("textbox", { name: "Remediation note" })
       .fill("Evidence verified by reviewer.");
     await sheet.getByRole("button", { name: "Save status" }).click();
     await expect(sheet).toBeHidden();

@@ -3377,6 +3377,15 @@
             "type": "string",
             "nullable": true
           },
+          "resolvedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "resolvedByName": {
+            "type": "string",
+            "nullable": true
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -3392,6 +3401,15 @@
           },
           "vendorName": {
             "type": "string"
+          },
+          "expectedAnswer": {
+            "type": "string",
+            "nullable": true,
+            "description": "Expected answer from the assessment question that raised the finding"
+          },
+          "openDays": {
+            "type": "integer",
+            "description": "Whole days since the finding was opened"
           }
         }
       },

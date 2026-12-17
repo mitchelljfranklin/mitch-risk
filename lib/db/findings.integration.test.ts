@@ -152,6 +152,8 @@ describe("finding status workflow (integration)", () => {
     );
     expect(reportFinding?.resolvedByName).toBe("P53 Reviewer");
     expect(reportFinding?.assessmentTitle).toBe("P53 assessment");
+    expect(reportFinding?.expectedAnswer).toBe("YES");
+    expect(reportFinding?.openDays).toBeGreaterThanOrEqual(0);
   });
 
   it("clears resolver fields when a finding is reopened", async () => {

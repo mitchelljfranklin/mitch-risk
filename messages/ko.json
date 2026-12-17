@@ -889,14 +889,15 @@
         "sheetTitle": "발견 사항 업데이트",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "상태",
-        "resolutionNote": "시정 메모 / 위험 수용 근거",
-        "sheetHint": "시정 증거에 필요한 맥락을 추가하세요. 위험 수용의 경우 수용 근거를 기록하세요.",
+        "sheetHint": "시정 증빙에 필요합니다. 위험 수용의 경우 이 레이블이 '위험 수용 근거'로 바뀝니다.",
         "whatChangesTitle": "변경 사항",
         "whatChangesBody": "발견 사항은 평가 링크와 통제 코드를 유지합니다. 해결 날짜와 해결자가 기록되며 메모는 PDF 보고서와 평가 세부 정보에 표시됩니다.",
         "saving": "저장 중...",
         "saveStatus": "상태 저장",
         "saved": "발견 사항이 업데이트되었습니다.",
-        "invalid": "발견 사항을 업데이트할 수 없습니다."
+        "invalid": "발견 사항을 업데이트할 수 없습니다.",
+        "remediationNoteLabel": "시정 메모",
+        "riskAcceptanceLabel": "위험 수용 근거"
       },
       "attachEvidence": {
         "trigger": "붙이다",
@@ -1369,14 +1370,20 @@
       "open": "발견 항목 열기",
       "criticalOpen": "크리티컬 오픈",
       "remediated": "해결됨",
-      "riskAccepted": "위험 감수"
+      "riskAccepted": "위험 감수",
+      "openNote": "치명적 {critical} · 높음 {high} · 보통/낮음 {mediumLow}",
+      "criticalOpenNote": "열린 치명적 발견 항목으로 필터",
+      "remediatedNote": "검토 후 종료됨",
+      "riskAcceptedNote": "근거와 함께 수용됨",
+      "pendingNote": "시작 전",
+      "inProgressNote": "작업 진행 중",
+      "completedNote": "증빙 준비됨",
+      "notApplicableNote": "진행률에서 제외"
     },
     "filters": {
       "status": "상태",
-      "allFindings": "모든 발견 항목",
       "statusAriaLabel": "상태별로 발견 항목 필터링",
       "severity": "심각성",
-      "anySeverity": "모든 심각도",
       "severityAriaLabel": "심각도별로 발견 항목 필터링",
       "vendor": "공급업체",
       "allVendors": "모든 공급업체",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "발견 항목 정렬",
       "clear": "분명한",
       "sorts": {
-        "priority": "우선 사항",
-        "newest": "최신",
-        "severity": "심각성"
+        "priority": "우선순위: 열린 항목 먼저, 그다음 심각도",
+        "newest": "최신순",
+        "severity": "심각도순"
       },
-      "allResponsibility": "모든 책임 상태"
+      "allResponsibility": "모든 책임 상태",
+      "allStatuses": "모든 상태",
+      "allSeverities": "모든 심각도"
     },
     "emptyFiltered": "선택한 필터와 일치하는 발견 항목이 없습니다.",
     "emptyTitle": "아직 발견된 항목이 없습니다.",
@@ -1399,7 +1408,12 @@
       "title": "고객의 책임",
       "noMatch": "선택한 필터와 일치하는 고객 책임 항목이 없습니다.",
       "vendorFallback": "공급업체",
-      "assignedTo": "할당됨 {name}"
+      "assignedTo": "할당됨 {name}",
+      "badge": "귀하의 의무",
+      "subtitle": "공급업체 인증에서 생성된 공동 책임 조치",
+      "howBody": "이 통제 항목은 공급업체의 공동 책임 인증에서 비롯된 귀하의 의무이며 공급업체 발견 항목이 아닙니다. 공급업체를 열어 상태, 담당자, 메모 및 증빙을 추적하세요.",
+      "evidenceFiles": "{count}개 증빙 파일",
+      "updated": "{date} 업데이트됨"
     },
     "bulk": {
       "selected": "{count} 선택된",
@@ -1423,7 +1437,8 @@
       "selectAll": "이 페이지 모두 선택",
       "selectAllHint": "일괄 업데이트는 상태만 변경합니다. 근거를 추가하려면 발견 사항을 여세요.",
       "setStatus": "상태 설정",
-      "applySelected": "{count, plural, one {발견 사항 #개 업데이트} other {발견 사항 #개 업데이트}}"
+      "applySelected": "{count, plural, one {발견 사항 #개 업데이트} other {발견 사항 #개 업데이트}}",
+      "selectedOnPage": "이 페이지에서 {count}개 선택됨"
     },
     "error": {
       "title": "문제가 발생했습니다.",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "일치하는 발견 사항 없음",
     "card": {
       "opened": "{date}에 시작",
-      "resolutionNote": "해결 메모:",
+      "resolutionNote": "시정 메모:",
       "riskAcceptanceNote": "위험 수용 근거:",
-      "resolvedBy": "{date}에 {name}이(가) 해결"
-    }
+      "resolvedBy": "{date}에 {name}이(가) 해결",
+      "openDays": "{days}일째 열림",
+      "suggestedNextStep": "권장 다음 단계: 시정 증빙을 요청하고 결과를 시정 메모에 기록하세요.",
+      "assessmentAnswer": "평가 답변: 가중치 {weight}",
+      "assessmentAnswerExpected": "평가 답변: 가중치 {weight} · 예상 {answer}"
+    },
+    "subtitleSorted": "모든 공급업체의 발견 항목을 한곳에서 · 우선순위순 정렬"
   },
   "SelfAssessment": {
     "metaTitle": "자기평가",

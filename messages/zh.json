@@ -889,14 +889,15 @@
         "sheetTitle": "更新发现",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "状态",
-        "resolutionNote": "修复说明 / 风险接受理由",
-        "sheetHint": "添加修复证据的背景说明。对于风险已接受，记录接受理由。",
+        "sheetHint": "修复证据必填。选择风险已接受时，此标签变为“风险接受理由”。",
         "whatChangesTitle": "变更内容",
         "whatChangesBody": "发现保留其评估链接和控制项代码。记录解决日期和解决人；说明会显示在 PDF 报告和评估详情中。",
         "saving": "保存中...",
         "saveStatus": "保存状态",
         "saved": "发现已更新。",
-        "invalid": "无法更新发现。"
+        "invalid": "无法更新发现。",
+        "remediationNoteLabel": "修复备注",
+        "riskAcceptanceLabel": "风险接受理由"
       },
       "attachEvidence": {
         "trigger": "附",
@@ -1369,14 +1370,20 @@
       "open": "开放调查结果",
       "criticalOpen": "关键开放",
       "remediated": "已修复",
-      "riskAccepted": "接受风险"
+      "riskAccepted": "接受风险",
+      "openNote": "严重 {critical} · 高 {high} · 中/低 {mediumLow}",
+      "criticalOpenNote": "筛选未解决的严重发现",
+      "remediatedNote": "审查后关闭",
+      "riskAcceptedNote": "附理由接受",
+      "pendingNote": "未开始",
+      "inProgressNote": "进行中",
+      "completedNote": "已有证据",
+      "notApplicableNote": "不计入进度"
     },
     "filters": {
       "status": "地位",
-      "allFindings": "所有发现",
       "statusAriaLabel": "按状态过滤结果",
       "severity": "严重性",
-      "anySeverity": "任何严重程度",
       "severityAriaLabel": "按严重性过滤结果",
       "vendor": "供应商",
       "allVendors": "所有供应商",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "对结果进行排序",
       "clear": "清除",
       "sorts": {
-        "priority": "优先事项",
-        "newest": "最新",
-        "severity": "严重性"
+        "priority": "优先级：未解决优先，其次严重程度",
+        "newest": "最新优先",
+        "severity": "严重程度优先"
       },
-      "allResponsibility": "所有责任状态"
+      "allResponsibility": "所有责任状态",
+      "allStatuses": "所有状态",
+      "allSeverities": "所有严重程度"
     },
     "emptyFiltered": "没有发现与所选过滤器匹配的结果。",
     "emptyTitle": "尚未发现任何结果",
@@ -1399,7 +1408,12 @@
       "title": "客户责任",
       "noMatch": "没有客户责任项目与所选过滤器匹配。",
       "vendorFallback": "供应商",
-      "assignedTo": "分配给 {name}"
+      "assignedTo": "分配给 {name}",
+      "badge": "您的义务",
+      "subtitle": "由供应商认证生成的共同责任行动",
+      "howBody": "这些控制项是供应商共同责任认证所产生的您自己的义务，并非供应商发现。打开供应商以跟踪状态、负责人、备注和证据。",
+      "evidenceFiles": "{count} 个证据文件",
+      "updated": "更新于 {date}"
     },
     "bulk": {
       "selected": "{count} 已选择",
@@ -1423,7 +1437,8 @@
       "selectAll": "选择此页全部",
       "selectAllHint": "批量更新仅应用状态；打开发现以添加理由。",
       "setStatus": "设置状态",
-      "applySelected": "{count, plural, other {更新 # 个发现}}"
+      "applySelected": "{count, plural, other {更新 # 个发现}}",
+      "selectedOnPage": "已在本页选择 {count} 项"
     },
     "error": {
       "title": "出了点问题",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "没有匹配的发现",
     "card": {
       "opened": "开启于 {date}",
-      "resolutionNote": "解决说明：",
+      "resolutionNote": "修复备注：",
       "riskAcceptanceNote": "风险接受理由：",
-      "resolvedBy": "由 {name} 于 {date} 解决"
-    }
+      "resolvedBy": "由 {name} 于 {date} 解决",
+      "openDays": "已开放 {days} 天",
+      "suggestedNextStep": "建议下一步：索取修复证据，并在修复备注中记录结果。",
+      "assessmentAnswer": "评估回答：{weight} 权重",
+      "assessmentAnswerExpected": "评估回答：{weight} 权重 · 预期 {answer}"
+    },
+    "subtitleSorted": "所有供应商的发现集中在一处 · 按优先级排序"
   },
   "SelfAssessment": {
     "metaTitle": "自我评估",

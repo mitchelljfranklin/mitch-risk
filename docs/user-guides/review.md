@@ -102,11 +102,12 @@ When the scoring engine re-runs (e.g. after a re-review):
 
 The Risk Register provides a cross-vendor view of findings and customer responsibilities:
 
-- **Segmented views** — Findings and Customer responsibilities each have their own heading, statistics cards, filters, callouts, and empty state; only the Findings view shows the risk register PDF action.
-- **Filter** by status, severity, vendor, and sort order
-- **Finding cards** link to the vendor and assessment, show control codes, opened date, resolution/risk-acceptance notes, and resolver
-- **Bulk updates** with select-all-on-page, indeterminate selection state, and a confirmation before applying status to selected findings
-- **Slide-over status editor** — open a finding's **Update status** sheet to set status and remediation note / risk acceptance rationale
+- **Segmented views** — Findings and Customer responsibilities each have their own heading badge, subtitle, linked statistics cards with explanatory notes, filters, callouts, and empty state; only the Findings view shows the risk register PDF action.
+- **Filter and sort** by status, severity, vendor, and sort order, with Clear and Previous / range / Next pagination in the filter bar.
+- **Finding cards** link to the vendor and assessment, show inline control-code pills, opened date and open age (or resolved date and resolver), severity/status badges, description, a suggested next step for open critical findings, remediation/risk-acceptance notes, and the assessment answer weight and expected answer.
+- **Bulk updates** use a dark selection bar showing the selected count on the page, a status selector, update confirmation, and clear selection; select-all-on-page supports indeterminate state.
+- **Slide-over status editor** — open a finding's **Update status** sheet to see its severity and set status, with a dynamic **Remediation note** / **Risk acceptance rationale** label and **Cancel** / **Save status** actions.
+- **Customer responsibilities view** — summary cards with explanatory notes, shared-responsibility callout, evidence file counts, and last-updated timestamps on each action card.
 - **PDF export** — download findings from the page header in the Findings view
 
 The Risk Register aggregates findings from all vendors, making it the central place to track outstanding risks across your vendor portfolio.

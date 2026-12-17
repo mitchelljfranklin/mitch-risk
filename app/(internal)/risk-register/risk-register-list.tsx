@@ -7,10 +7,11 @@ import {
   CircleCheck,
   Clock,
   Download,
+  Flag,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export function RiskRegisterList({
     "Vendors.customerResponsibility",
   );
   const reportTranslations = useTranslations("Reports");
+  const dateFormatter = useFormatter();
   const {
     result,
     filters,
@@ -165,6 +167,15 @@ export function RiskRegisterList({
     );
   }
 
+  function formatDate(date: Date | string): string {
+    return dateFormatter.dateTime(new Date(date), {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  }
+
   function readField(data: FormData, key: string): string | undefined {
     const value = data.get(key);
     return value === null ? undefined : String(value);
@@ -228,16 +239,25 @@ export function RiskRegisterList({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        icon={showResponsibility ? ShieldCheck : ShieldAlert}
+        icon={showResponsibility ? ShieldCheck : Flag}
         title={
-          showResponsibility
-            ? responsibilityTranslations("title")
-            : translations("title")
+          <span className="flex flex-wrap items-center gap-2">
+            {showResponsibility
+              ? translations("views.responsibilities")
+              : translations("title")}
+            <Badge variant="secondary" className="text-xs">
+              {showResponsibility
+                ? translations("responsibility.badge")
+                : translations("views.findings")}
+            </Badge>
+          </span>
         }
         description={
           showResponsibility
-            ? responsibilityTranslations("overviewSubtitle")
-            : translations("subtitle")
+            ? translations("responsibility.subtitle")
+            : filters.sort === "priority"
+              ? translations("subtitleSorted")
+              : translations("subtitle")
         }
         actions={
           !showResponsibility ? (
@@ -298,24 +318,28 @@ export function RiskRegisterList({
             <StatCard
               label={responsibilityTranslations("statuses.PENDING")}
               value={responsibilitySummary.pending}
+              note={translations("stats.pendingNote")}
               icon={<Clock aria-hidden="true" className="size-4" />}
               tone="warning"
             />
             <StatCard
               label={responsibilityTranslations("statuses.IN_PROGRESS")}
               value={responsibilitySummary.inProgress}
+              note={translations("stats.inProgressNote")}
               icon={<Clock aria-hidden="true" className="size-4" />}
               tone="info"
             />
             <StatCard
               label={responsibilityTranslations("statuses.COMPLETED")}
               value={responsibilitySummary.completed}
+              note={translations("stats.completedNote")}
               icon={<CircleCheck aria-hidden="true" className="size-4" />}
               tone="success"
             />
             <StatCard
               label={responsibilityTranslations("statuses.NOT_APPLICABLE")}
               value={responsibilitySummary.notApplicable}
+              note={translations("stats.notApplicableNote")}
               icon={<ShieldCheck aria-hidden="true" className="size-4" />}
               tone="neutral"
             />
@@ -325,26 +349,39 @@ export function RiskRegisterList({
             <StatCard
               label={translations("stats.open")}
               value={summary.open}
+              note={translations("stats.openNote", {
+                critical: summary.openBySeverity.CRITICAL,
+                high: summary.openBySeverity.HIGH,
+                mediumLow:
+                  summary.openBySeverity.MEDIUM + summary.openBySeverity.LOW,
+              })}
               icon={<AlertTriangle aria-hidden="true" className="size-4" />}
               tone="warning"
+              href="/risk-register?status=OPEN"
             />
             <StatCard
               label={translations("stats.criticalOpen")}
               value={summary.openBySeverity.CRITICAL}
+              note={translations("stats.criticalOpenNote")}
               icon={<ShieldAlert aria-hidden="true" className="size-4" />}
               tone="danger"
+              href="/risk-register?status=OPEN&severity=CRITICAL"
             />
             <StatCard
               label={translations("stats.remediated")}
               value={summary.remediated}
+              note={translations("stats.remediatedNote")}
               icon={<CircleCheck aria-hidden="true" className="size-4" />}
               tone="success"
+              href="/risk-register?status=REMEDIATED"
             />
             <StatCard
               label={translations("stats.riskAccepted")}
               value={summary.riskAccepted}
+              note={translations("stats.riskAcceptedNote")}
               icon={<ShieldCheck aria-hidden="true" className="size-4" />}
               tone="neutral"
+              href="/risk-register?status=RISK_ACCEPTED"
             />
           </>
         )}
@@ -358,7 +395,7 @@ export function RiskRegisterList({
         }
       >
         {showResponsibility
-          ? responsibilityTranslations("howItWorksBody")
+          ? translations("responsibility.howBody")
           : translations("howFindingsBody")}
       </InfoCallout>
 
@@ -366,16 +403,31 @@ export function RiskRegisterList({
         key={formResetKey}
         onSubmit={handleFilterSubmit}
         trailing={
-          hasFilters ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={clearFilters}
-            >
-              {translations("filters.clear")}
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {hasFilters ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={clearFilters}
+              >
+                {translations("filters.clear")}
+              </Button>
+            ) : null}
+            {!showResponsibility && result.mode === "findings" ? (
+              <Pagination
+                variant="inline"
+                page={result.page}
+                pageSize={result.pageSize}
+                totalCount={result.totalCount}
+                itemLabel={translations("items")}
+                showRange
+                onPageChange={(nextPage) =>
+                  refresh(getLatestFilters(), nextPage)
+                }
+              />
+            ) : null}
+          </div>
         }
       >
         {showResponsibility ? (
@@ -400,7 +452,7 @@ export function RiskRegisterList({
               name="status"
               defaultValue={filters.status}
               key={`status-${filters.status}`}
-              emptyOptionLabel={translations("filters.allFindings")}
+              emptyOptionLabel={translations("filters.allStatuses")}
               id="status"
               className="w-40"
               ariaLabel={translations("filters.statusAriaLabel")}
@@ -417,7 +469,7 @@ export function RiskRegisterList({
               name="severity"
               defaultValue={filters.severity}
               key={`severity-${filters.severity}`}
-              emptyOptionLabel={translations("filters.anySeverity")}
+              emptyOptionLabel={translations("filters.allSeverities")}
               id="severity"
               className="w-40"
               ariaLabel={translations("filters.severityAriaLabel")}
@@ -492,34 +544,12 @@ export function RiskRegisterList({
               }
             />
           ) : (
-            <div className="flex flex-col gap-3">
-              <Pagination
-                page={result.page}
-                pageSize={result.pageSize}
-                totalCount={result.totalCount}
-                itemLabel={translations("items")}
-                showRange
-                onPageChange={(nextPage) =>
-                  refresh(getLatestFilters(), nextPage)
-                }
-              />
-              <BulkFindingsWrapper
-                key={`${result.page}-${filters.status}-${filters.severity}-${filters.vendorId}-${filters.sort}`}
-                findings={result.findings}
-                canReview={canReview}
-                backParam={backParam}
-              />
-              <Pagination
-                page={result.page}
-                pageSize={result.pageSize}
-                totalCount={result.totalCount}
-                itemLabel={translations("items")}
-                showRange
-                onPageChange={(nextPage) =>
-                  refresh(getLatestFilters(), nextPage)
-                }
-              />
-            </div>
+            <BulkFindingsWrapper
+              key={`${result.page}-${filters.status}-${filters.severity}-${filters.vendorId}-${filters.sort}`}
+              findings={result.findings}
+              canReview={canReview}
+              backParam={backParam}
+            />
           )
         ) : null}
 
@@ -550,29 +580,63 @@ export function RiskRegisterList({
                   key={action.id}
                   className="border-border/60 bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4 shadow-sm"
                 >
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline" className="font-mono text-xs">
-                        {action.controlCode}
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <Badge variant="outline" className="font-mono text-xs">
+                          {action.controlCode}
+                        </Badge>
+                        <h2 className="min-w-0 text-sm font-semibold">
+                          {action.controlTitle}
+                        </h2>
+                      </div>
+                      <Badge
+                        className={
+                          CUSTOMER_RESPONSIBILITY_STATUS_STYLES[
+                            action.status as keyof typeof CUSTOMER_RESPONSIBILITY_STATUS_STYLES
+                          ] ?? ""
+                        }
+                      >
+                        {responsibilityTranslations.has(
+                          `statuses.${action.status}`,
+                        )
+                          ? responsibilityTranslations(
+                              `statuses.${action.status}`,
+                            )
+                          : action.status}
                       </Badge>
-                      <h2 className="min-w-0 text-sm font-semibold">
-                        {action.controlTitle}
-                      </h2>
                     </div>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
                       <Link
                         href={`/vendors/${action.vendorId}?tab=responsibilities${backSuffix}`}
-                        className="hover:text-foreground font-medium hover:underline"
+                        className="text-primary-text font-medium hover:underline"
                       >
                         {action.vendorName ??
                           translations("responsibility.vendorFallback")}
                       </Link>
-                      {action.frameworkName ? ` · ${action.frameworkName}` : ""}
-                      {action.assignedToName
-                        ? ` · ${translations("responsibility.assignedTo", {
+                      {action.frameworkName ? (
+                        <span>· {action.frameworkName}</span>
+                      ) : null}
+                      {action.assignedToName ? (
+                        <span>
+                          ·{" "}
+                          {translations("responsibility.assignedTo", {
                             name: action.assignedToName,
-                          })}`
-                        : ""}
+                          })}
+                        </span>
+                      ) : null}
+                      <span>
+                        ·{" "}
+                        {translations("responsibility.evidenceFiles", {
+                          count: action.evidenceCount,
+                        })}
+                      </span>
+                      <span>
+                        ·{" "}
+                        {translations("responsibility.updated", {
+                          date: formatDate(action.updatedAt),
+                        })}
+                      </span>
                     </p>
                     {action.notes ? (
                       <p className="text-muted-foreground text-sm">
@@ -580,17 +644,6 @@ export function RiskRegisterList({
                       </p>
                     ) : null}
                   </div>
-                  <Badge
-                    className={
-                      CUSTOMER_RESPONSIBILITY_STATUS_STYLES[
-                        action.status as keyof typeof CUSTOMER_RESPONSIBILITY_STATUS_STYLES
-                      ] ?? ""
-                    }
-                  >
-                    {responsibilityTranslations.has(`statuses.${action.status}`)
-                      ? responsibilityTranslations(`statuses.${action.status}`)
-                      : action.status}
-                  </Badge>
                 </section>
               ))}
             </div>

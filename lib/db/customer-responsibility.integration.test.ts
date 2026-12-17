@@ -14,6 +14,9 @@ const VENDOR_NAME = "P77 Responsibility Vendor";
 const USER_EMAIL = "p77-responsibility-owner@example.test";
 
 async function cleanup() {
+  await prisma.attachment.deleteMany({
+    where: { storageKey: "mitch-risk/test/register-evidence.pdf" },
+  });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME } });
   await prisma.user.deleteMany({ where: { email: USER_EMAIL } });
 }
@@ -63,6 +66,21 @@ describe("customer responsibility assignee projections", () => {
         },
       ],
     });
+    const actionWithEvidence =
+      await prisma.customerResponsibilityAction.findFirstOrThrow({
+        where: { vendorId: vendor.id, controlCode: "CC6.1" },
+        select: { id: true },
+      });
+    await prisma.attachment.create({
+      data: {
+        entityType: "CustomerResponsibilityAction",
+        entityId: actionWithEvidence.id,
+        fileName: "register-evidence.pdf",
+        storageKey: "mitch-risk/test/register-evidence.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 12,
+      },
+    });
 
     const vendorActions = await listActionsByVendor(vendor.id);
     expect(vendorActions.map((action) => action.assignedToName)).toEqual([
@@ -79,5 +97,11 @@ describe("customer responsibility assignee projections", () => {
       "P77 Owner",
       null,
     ]);
+    expect(registerActions.map((action) => action.evidenceCount)).toEqual([
+      1, 0,
+    ]);
+    expect(
+      registerActions.every((action) => action.updatedAt instanceof Date),
+    ).toBe(true);
   });
 });

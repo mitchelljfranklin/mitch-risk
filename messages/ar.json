@@ -889,14 +889,15 @@
         "sheetTitle": "تحديث النتيجة",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "الحالة",
-        "resolutionNote": "ملاحظة المعالجة / مبرر قبول المخاطر",
-        "sheetHint": "أضف سياقاً لدليل المعالجة. بالنسبة لـ مخاطر مقبولة، سجّل مبرر القبول.",
+        "sheetHint": "مطلوبة لأدلة المعالجة. عند اختيار مخاطر مقبولة يصبح هذا التسمية «مبرر قبول المخاطر».",
         "whatChangesTitle": "ما الذي يتغير",
         "whatChangesBody": "تحتفظ النتيجة برابط التقييم ورموز الضوابط. يُسجَّل تاريخ الحل والمحلّل؛ وتظهر الملاحظات في تقرير PDF وتفاصيل التقييم.",
         "saving": "جارٍ الحفظ...",
         "saveStatus": "حفظ الحالة",
         "saved": "تم تحديث النتيجة.",
-        "invalid": "تعذر تحديث النتيجة."
+        "invalid": "تعذر تحديث النتيجة.",
+        "remediationNoteLabel": "ملاحظة المعالجة",
+        "riskAcceptanceLabel": "مبرر قبول المخاطر"
       },
       "attachEvidence": {
         "trigger": "نعلق",
@@ -1369,14 +1370,20 @@
       "open": "النتائج المفتوحة",
       "criticalOpen": "حرجة مفتوحة",
       "remediated": "تم علاجه",
-      "riskAccepted": "تم قبول المخاطر"
+      "riskAccepted": "تم قبول المخاطر",
+      "openNote": "{critical} حرجة · {high} عالية · {mediumLow} متوسطة/منخفضة",
+      "criticalOpenNote": "تصفية النتائج الحرجة المفتوحة",
+      "remediatedNote": "أُغلقت بعد المراجعة",
+      "riskAcceptedNote": "مقبولة مع مبرر",
+      "pendingNote": "لم تبدأ",
+      "inProgressNote": "العمل جارٍ",
+      "completedNote": "الدليل متاح",
+      "notApplicableNote": "مستبعد من التقدم"
     },
     "filters": {
       "status": "حالة",
-      "allFindings": "جميع النتائج",
       "statusAriaLabel": "تصفية النتائج حسب الحالة",
       "severity": "خطورة",
-      "anySeverity": "أي شدة",
       "severityAriaLabel": "تصفية النتائج حسب الخطورة",
       "vendor": "مورد",
       "allVendors": "جميع الموردين",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "فرز النتائج",
       "clear": "واضح",
       "sorts": {
-        "priority": "أولوية",
-        "newest": "الأحدث",
-        "severity": "خطورة"
+        "priority": "الأولوية: المفتوحة أولًا ثم الخطورة",
+        "newest": "الأحدث أولًا",
+        "severity": "الخطورة أولًا"
       },
-      "allResponsibility": "كل حالات المسؤولية"
+      "allResponsibility": "كل حالات المسؤولية",
+      "allStatuses": "جميع الحالات",
+      "allSeverities": "جميع مستويات الخطورة"
     },
     "emptyFiltered": "لا توجد نتائج تتطابق مع عوامل التصفية المحددة.",
     "emptyTitle": "لا توجد نتائج حتى الآن",
@@ -1399,7 +1408,12 @@
       "title": "مسؤولية العملاء",
       "noMatch": "لا توجد عناصر مسؤولية العميل تتطابق مع عوامل التصفية المحددة.",
       "vendorFallback": "مورد",
-      "assignedTo": "المخصصة ل {name}"
+      "assignedTo": "المخصصة ل {name}",
+      "badge": "التزاماتك",
+      "subtitle": "إجراءات المسؤولية المشتركة المُنشأة من شهادات الموردين",
+      "howBody": "هذه الضوابط هي التزاماتك الخاصة الناشئة عن شهادة مسؤولية مشتركة لمورّد، وليست نتائج خاصة بالمورّد. افتح المورّد لتتبّع الحالة والمسؤول والملاحظات والأدلة.",
+      "evidenceFiles": "{count, plural, one {# ملف دليل} other {# ملفات دليل}}",
+      "updated": "حُدّث {date}"
     },
     "bulk": {
       "selected": "{count} مختارة",
@@ -1423,7 +1437,8 @@
       "selectAll": "تحديد الكل في هذه الصفحة",
       "selectAllHint": "التحديثات الجماعية تطبق الحالة فقط؛ افتح النتيجة لإضافة مبرر.",
       "setStatus": "تعيين الحالة",
-      "applySelected": "{count, plural, one {تحديث # نتيجة} other {تحديث # نتائج}}"
+      "applySelected": "{count, plural, one {تحديث # نتيجة} other {تحديث # نتائج}}",
+      "selectedOnPage": "{count} محددة في هذه الصفحة"
     },
     "error": {
       "title": "حدث خطأ ما",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "لا توجد نتائج مطابقة",
     "card": {
       "opened": "فُتح في {date}",
-      "resolutionNote": "ملاحظة الحل:",
+      "resolutionNote": "ملاحظة المعالجة:",
       "riskAcceptanceNote": "مبرر قبول المخاطر:",
-      "resolvedBy": "حُلّ في {date} بواسطة {name}"
-    }
+      "resolvedBy": "حُلّ في {date} بواسطة {name}",
+      "openDays": "{days, plural, one {مفتوح منذ # يوم} other {مفتوح منذ # أيام}}",
+      "suggestedNextStep": "الخطوة التالية المقترحة: اطلب أدلة المعالجة وسجّل النتيجة في ملاحظة معالجة.",
+      "assessmentAnswer": "إجابة التقييم: وزن {weight}",
+      "assessmentAnswerExpected": "إجابة التقييم: وزن {weight} · المتوقع {answer}"
+    },
+    "subtitleSorted": "كل النتائج عبر مورديك في مكان واحد · مرتبة حسب الأولوية"
   },
   "SelfAssessment": {
     "metaTitle": "التقييم الذاتي",

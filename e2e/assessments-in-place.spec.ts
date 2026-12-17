@@ -166,7 +166,7 @@ test("a failed refresh rolls back the requested filters", async ({ page }) => {
   });
   await status.click();
   await page.getByRole("option", { name: "Draft", exact: true }).click();
-  await expect(status).toHaveText("");
+  await expect(status).toHaveText("All statuses");
   await expect(page).toHaveURL(/\/assessments$/);
 
   await page.getByRole("combobox", { name: "Rows" }).click();

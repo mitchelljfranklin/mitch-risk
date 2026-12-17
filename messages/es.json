@@ -889,14 +889,15 @@
         "sheetTitle": "Actualizar hallazgo",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Estado",
-        "resolutionNote": "Nota de remediación / justificación de aceptación de riesgo",
-        "sheetHint": "Añade contexto para la evidencia de remediación. Para Riesgo aceptado, registra la justificación de aceptación.",
+        "sheetHint": "Obligatoria para la evidencia de remediación. Para Riesgo aceptado, esta etiqueta pasa a ser «Justificación de aceptación del riesgo».",
         "whatChangesTitle": "Qué cambia",
         "whatChangesBody": "El hallazgo conserva su evaluación y códigos de control. Se registran fecha y responsable de resolución; las notas aparecen en el informe PDF y el detalle de la evaluación.",
         "saving": "Guardando...",
         "saveStatus": "Guardar estado",
         "saved": "Hallazgo actualizado.",
-        "invalid": "No se pudo actualizar el hallazgo."
+        "invalid": "No se pudo actualizar el hallazgo.",
+        "remediationNoteLabel": "Nota de remediación",
+        "riskAcceptanceLabel": "Justificación de aceptación del riesgo"
       },
       "attachEvidence": {
         "trigger": "Adjuntar",
@@ -1369,14 +1370,20 @@
       "open": "Hallazgos abiertos",
       "criticalOpen": "Críticos abiertos",
       "remediated": "Remediados",
-      "riskAccepted": "Riesgo aceptado"
+      "riskAccepted": "Riesgo aceptado",
+      "openNote": "{critical} críticos · {high} altos · {mediumLow} medios/bajos",
+      "criticalOpenNote": "Filtrar hallazgos críticos abiertos",
+      "remediatedNote": "Cerrados tras revisión",
+      "riskAcceptedNote": "Aceptados con justificación",
+      "pendingNote": "Sin iniciar",
+      "inProgressNote": "Trabajo en curso",
+      "completedNote": "Evidencia disponible",
+      "notApplicableNote": "Excluido del progreso"
     },
     "filters": {
       "status": "Estado",
-      "allFindings": "Todos los hallazgos",
       "statusAriaLabel": "Filtrar hallazgos por estado",
       "severity": "Gravedad",
-      "anySeverity": "Cualquier gravedad",
       "severityAriaLabel": "Filtrar hallazgos por gravedad",
       "vendor": "Proveedor",
       "allVendors": "Todos los proveedores",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "Ordenar hallazgos",
       "clear": "Limpiar",
       "sorts": {
-        "priority": "Prioridad",
-        "newest": "Más recientes",
-        "severity": "Gravedad"
+        "priority": "Prioridad: abiertos primero, luego gravedad",
+        "newest": "Más recientes primero",
+        "severity": "Gravedad primero"
       },
-      "allResponsibility": "Todos los estados de responsabilidad"
+      "allResponsibility": "Todos los estados de responsabilidad",
+      "allStatuses": "Todos los estados",
+      "allSeverities": "Todas las gravedades"
     },
     "emptyFiltered": "Ningún hallazgo coincide con los filtros seleccionados.",
     "emptyTitle": "Todavía no hay hallazgos",
@@ -1399,7 +1408,12 @@
       "title": "Responsabilidad del cliente",
       "noMatch": "Ningún elemento de responsabilidad del cliente coincide con los filtros seleccionados.",
       "vendorFallback": "Proveedor",
-      "assignedTo": "Asignado a {name}"
+      "assignedTo": "Asignado a {name}",
+      "badge": "Tus obligaciones",
+      "subtitle": "Acciones de responsabilidad compartida generadas a partir de certificaciones de proveedores",
+      "howBody": "Estos controles son tus propias obligaciones derivadas de una certificación de responsabilidad compartida del proveedor. No son hallazgos del proveedor. Abre un proveedor para gestionar el estado, el responsable, las notas y la evidencia.",
+      "evidenceFiles": "{count, plural, one {# archivo de evidencia} other {# archivos de evidencia}}",
+      "updated": "Actualizado {date}"
     },
     "bulk": {
       "selected": "{count, plural, one {# seleccionado} other {# seleccionados}}",
@@ -1423,7 +1437,8 @@
       "selectAll": "Seleccionar todo en esta página",
       "selectAllHint": "Las actualizaciones masivas solo aplican estado; abre un hallazgo para añadir una justificación.",
       "setStatus": "Establecer estado",
-      "applySelected": "{count, plural, one {Actualizar # hallazgo} other {Actualizar # hallazgos}}"
+      "applySelected": "{count, plural, one {Actualizar # hallazgo} other {Actualizar # hallazgos}}",
+      "selectedOnPage": "{count} seleccionados en esta página"
     },
     "error": {
       "title": "Algo salió mal",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "Ningún hallazgo coincide",
     "card": {
       "opened": "Abierto {date}",
-      "resolutionNote": "Nota de resolución:",
+      "resolutionNote": "Nota de remediación:",
       "riskAcceptanceNote": "Justificación de aceptación de riesgo:",
-      "resolvedBy": "Resuelto {date} por {name}"
-    }
+      "resolvedBy": "Resuelto {date} por {name}",
+      "openDays": "{days, plural, one {Abierto # día} other {Abierto # días}}",
+      "suggestedNextStep": "Siguiente paso sugerido: solicita evidencia de remediación y registra el resultado en una nota de remediación.",
+      "assessmentAnswer": "Respuesta de la evaluación: peso {weight}",
+      "assessmentAnswerExpected": "Respuesta de la evaluación: peso {weight} · Esperado {answer}"
+    },
+    "subtitleSorted": "Todos los hallazgos de tus proveedores en un solo lugar · ordenados por prioridad"
   },
   "SelfAssessment": {
     "metaTitle": "Autoevaluación",

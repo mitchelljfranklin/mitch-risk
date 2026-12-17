@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useFormatter } from "next-intl";
 import { Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 
@@ -84,6 +85,7 @@ type StatCardProps = {
   icon?: ReactNode;
   tone?: StatTone;
   note?: string;
+  href?: string;
 };
 
 export function StatCard({
@@ -97,6 +99,7 @@ export function StatCard({
   icon,
   tone = "neutral",
   note,
+  href,
 }: StatCardProps) {
   const formatter = useFormatter();
   const numericValue = value ?? 0;
@@ -120,8 +123,13 @@ export function StatCard({
         ? `${formattedValue} ${suffix}`
         : formattedValue;
 
-  return (
-    <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
+  const card = (
+    <div
+      className={cn(
+        "border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm transition-colors",
+        href && "hover:border-primary/30",
+      )}
+    >
       {icon ? (
         <div
           className={cn(
@@ -155,6 +163,18 @@ export function StatCard({
       </div>
     </div>
   );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="focus-visible:ring-ring block rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+      >
+        {card}
+      </Link>
+    );
+  }
+  return card;
 }
 
 type ScoreStatCardProps = {

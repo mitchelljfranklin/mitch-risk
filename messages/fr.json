@@ -889,14 +889,15 @@
         "sheetTitle": "Mettre à jour le constat",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Statut",
-        "resolutionNote": "Note de remédiation / justification d'acceptation du risque",
-        "sheetHint": "Ajoutez du contexte pour la preuve de remédiation. Pour Risque accepté, consignez la justification d'acceptation.",
+        "sheetHint": "Obligatoire pour les preuves de remédiation. Pour Risque accepté, ce libellé devient « Justification d'acceptation du risque ».",
         "whatChangesTitle": "Ce qui change",
         "whatChangesBody": "Le constat conserve son évaluation et ses codes de contrôle. La date et le responsable de résolution sont enregistrés ; les notes apparaissent dans le rapport PDF et le détail de l'évaluation.",
         "saving": "Enregistrement...",
         "saveStatus": "Enregistrer le statut",
         "saved": "Constat mis à jour.",
-        "invalid": "Impossible de mettre à jour le constat."
+        "invalid": "Impossible de mettre à jour le constat.",
+        "remediationNoteLabel": "Note de remédiation",
+        "riskAcceptanceLabel": "Justification d'acceptation du risque"
       },
       "attachEvidence": {
         "trigger": "Attacher",
@@ -1369,14 +1370,20 @@
       "open": "Résultats ouverts",
       "criticalOpen": "Ouverture critique",
       "remediated": "Corrigé",
-      "riskAccepted": "Risque accepté"
+      "riskAccepted": "Risque accepté",
+      "openNote": "{critical} critiques · {high} élevés · {mediumLow} moyens/faibles",
+      "criticalOpenNote": "Filtrer les constats critiques ouverts",
+      "remediatedNote": "Clôturés après revue",
+      "riskAcceptedNote": "Acceptés avec justification",
+      "pendingNote": "Non commencé",
+      "inProgressNote": "Travail en cours",
+      "completedNote": "Preuves disponibles",
+      "notApplicableNote": "Exclu de la progression"
     },
     "filters": {
       "status": "Statut",
-      "allFindings": "Tous les résultats",
       "statusAriaLabel": "Filtrer les résultats par statut",
       "severity": "Gravité",
-      "anySeverity": "Toute gravité",
       "severityAriaLabel": "Filtrer les résultats par gravité",
       "vendor": "Fournisseur",
       "allVendors": "Tous les fournisseurs",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "Trier les résultats",
       "clear": "Clair",
       "sorts": {
-        "priority": "Priorité",
-        "newest": "Le plus récent",
-        "severity": "Gravité"
+        "priority": "Priorité : ouverts d'abord, puis gravité",
+        "newest": "Plus récents d'abord",
+        "severity": "Gravité d'abord"
       },
-      "allResponsibility": "Tous les statuts de responsabilité"
+      "allResponsibility": "Tous les statuts de responsabilité",
+      "allStatuses": "Tous les statuts",
+      "allSeverities": "Toutes les gravités"
     },
     "emptyFiltered": "Aucun résultat ne correspond aux filtres sélectionnés.",
     "emptyTitle": "Aucun résultat pour l'instant",
@@ -1399,7 +1408,12 @@
       "title": "Responsabilité du client",
       "noMatch": "Aucun élément de responsabilité client ne correspond aux filtres sélectionnés.",
       "vendorFallback": "Fournisseur",
-      "assignedTo": "Attribué à {name}"
+      "assignedTo": "Attribué à {name}",
+      "badge": "Vos obligations",
+      "subtitle": "Actions à responsabilité partagée générées à partir des certifications fournisseurs",
+      "howBody": "Ces contrôles sont vos propres obligations issues d'une certification à responsabilité partagée d'un fournisseur. Ce ne sont pas des constats fournisseur. Ouvrez un fournisseur pour suivre le statut, le responsable, les notes et les preuves.",
+      "evidenceFiles": "{count, plural, one {# fichier de preuve} other {# fichiers de preuve}}",
+      "updated": "Mis à jour {date}"
     },
     "bulk": {
       "selected": "{count} choisi",
@@ -1423,7 +1437,8 @@
       "selectAll": "Sélectionner tout sur cette page",
       "selectAllHint": "Les mises à jour groupées ne modifient que le statut ; ouvrez un constat pour ajouter une justification.",
       "setStatus": "Définir le statut",
-      "applySelected": "{count, plural, one {Mettre à jour # constat} other {Mettre à jour # constats}}"
+      "applySelected": "{count, plural, one {Mettre à jour # constat} other {Mettre à jour # constats}}",
+      "selectedOnPage": "{count} sélectionnés sur cette page"
     },
     "error": {
       "title": "Quelque chose s'est mal passé",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "Aucun constat ne correspond",
     "card": {
       "opened": "Ouvert le {date}",
-      "resolutionNote": "Note de résolution :",
+      "resolutionNote": "Note de remédiation :",
       "riskAcceptanceNote": "Justification d'acceptation du risque :",
-      "resolvedBy": "Résolu le {date} par {name}"
-    }
+      "resolvedBy": "Résolu le {date} par {name}",
+      "openDays": "{days, plural, one {Ouvert depuis # jour} other {Ouvert depuis # jours}}",
+      "suggestedNextStep": "Prochaine étape suggérée : demandez les preuves de remédiation et consignez le résultat dans une note de remédiation.",
+      "assessmentAnswer": "Réponse de l'évaluation : pondération {weight}",
+      "assessmentAnswerExpected": "Réponse de l'évaluation : pondération {weight} · Attendu {answer}"
+    },
+    "subtitleSorted": "Tous les constats de vos fournisseurs au même endroit · triés par priorité"
   },
   "SelfAssessment": {
     "metaTitle": "Auto-évaluation",

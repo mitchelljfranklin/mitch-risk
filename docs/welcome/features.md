@@ -62,7 +62,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Dedicated Responsibilities tab** with summary sidebar (status counts, progress bar, how-it-works note)
 - **Progress bar** per certification with RAG colouring using configured thresholds
 - **Split compliance view** — Vendor compliance, Your compliance, and latest assessment cards, framework compliance cards with assessed controls and gaps, and domain compliance bars with framework/domain control counts and a configured RAG legend on the Compliance tab
-- **Risk register integration** — segmented Findings / Customer responsibilities views with view-specific headings, statistics, filters, and callouts
+- **Risk register integration** — segmented Findings / Customer responsibilities views with view-specific headings and badges, linked note-bearing statistics cards, filters, callouts, compact finding cards, and detail-rich responsibility cards
 - **Admin-controlled** — mark any control in any framework as shared responsibility
 - **CSV framework import** supports `is_shared_responsibility` column
 
@@ -80,13 +80,13 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 ## Findings & Risk Register
 
-- **Cross-vendor risk register** — every finding across all vendors in one place
+- **Cross-vendor risk register** — every finding across all vendors in one place, with linked KPI cards, priority filters, dark bulk-status selection, open-age and assessment-answer context, and a severity-aware status sheet
 - **Auto-generated findings** from non-compliant assessment answers
 - **Status lifecycle** — Open, Remediated, Risk Accepted
 - **Resolution notes** and resolver tracking
 - **Filter by** severity, status, vendor, framework
 - **Bulk status update** with select-all-on-page and per-finding slide-over status editor
-- **Customer responsibility actions** — segmented risk register view with vendor links, framework labels, status filtering, and notes
+- **Customer responsibility actions** — segmented risk register view with vendor links, framework labels, status filtering, evidence counts, updated dates, and notes
 
 ## Dashboard & Reporting
 

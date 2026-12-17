@@ -69,4 +69,6 @@ curl -X PATCH \
   http://localhost:3000/api/v1/findings/{finding-id}
 ```
 
+Each finding in the list includes its vendor and assessment references, control codes, severity, status, created/resolved dates, resolver, resolution note, the source question's `expectedAnswer` when available, and `openDays` so clients can reproduce the register's open-age label.
+
 > Full request/response schemas are available in the Swagger UI at `/docs` on your running instance.

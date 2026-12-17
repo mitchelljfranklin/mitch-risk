@@ -889,14 +889,15 @@
         "sheetTitle": "Bevinding bijwerken",
         "sheetDescription": "{title} · {vendor} · {assessment}",
         "statusLabel": "Status",
-        "resolutionNote": "Oplossingsnotitie / onderbouwing risicoacceptatie",
-        "sheetHint": "Voeg context toe voor herstelbewijs. Bij Risico geaccepteerd de acceptatieonderbouwing vastleggen.",
+        "sheetHint": "Vereist voor herstelbewijs. Bij Risico geaccepteerd wordt dit label “Onderbouwing van risicoacceptatie”.",
         "whatChangesTitle": "Wat verandert",
         "whatChangesBody": "De bevinding behoudt de koppeling met de beoordeling en controlecodes. Oplossingsdatum en -gebruiker worden vastgelegd; notities verschijnen in het PDF-rapport en beoordelingsdetail.",
         "saving": "Opslaan...",
         "saveStatus": "Status opslaan",
         "saved": "Bevinding bijgewerkt.",
-        "invalid": "Bevinding kon niet worden bijgewerkt."
+        "invalid": "Bevinding kon niet worden bijgewerkt.",
+        "remediationNoteLabel": "Herstelnotitie",
+        "riskAcceptanceLabel": "Onderbouwing van risicoacceptatie"
       },
       "attachEvidence": {
         "trigger": "Bijvoegen",
@@ -1369,14 +1370,20 @@
       "open": "Bevindingen openen",
       "criticalOpen": "Kritisch geopend",
       "remediated": "Gesaneerd",
-      "riskAccepted": "Risico geaccepteerd"
+      "riskAccepted": "Risico geaccepteerd",
+      "openNote": "{critical} kritiek · {high} hoog · {mediumLow} middel/laag",
+      "criticalOpenNote": "Filter op kritieke open bevindingen",
+      "remediatedNote": "Gesloten na beoordeling",
+      "riskAcceptedNote": "Geaccepteerd met onderbouwing",
+      "pendingNote": "Niet gestart",
+      "inProgressNote": "Werk in uitvoering",
+      "completedNote": "Bewijs beschikbaar",
+      "notApplicableNote": "Uitgesloten van voortgang"
     },
     "filters": {
       "status": "Status",
-      "allFindings": "Alle bevindingen",
       "statusAriaLabel": "Filter bevindingen op status",
       "severity": "Ernst",
-      "anySeverity": "Elke ernst",
       "severityAriaLabel": "Filter bevindingen op ernst",
       "vendor": "Leverancier",
       "allVendors": "Alle leveranciers",
@@ -1385,11 +1392,13 @@
       "sortAriaLabel": "Sorteer bevindingen",
       "clear": "Duidelijk",
       "sorts": {
-        "priority": "Prioriteit",
-        "newest": "Nieuwste",
-        "severity": "Ernst"
+        "priority": "Prioriteit: eerst open, dan ernst",
+        "newest": "Nieuwste eerst",
+        "severity": "Ernst eerst"
       },
-      "allResponsibility": "Alle verantwoordelijkheidsstatussen"
+      "allResponsibility": "Alle verantwoordelijkheidsstatussen",
+      "allStatuses": "Alle statussen",
+      "allSeverities": "Alle ernstniveaus"
     },
     "emptyFiltered": "Er zijn geen bevindingen die overeenkomen met de geselecteerde filters.",
     "emptyTitle": "Nog geen bevindingen",
@@ -1399,7 +1408,12 @@
       "title": "Verantwoordelijkheid van de klant",
       "noMatch": "Er zijn geen klantverantwoordelijkheidsitems die overeenkomen met de geselecteerde filters.",
       "vendorFallback": "Leverancier",
-      "assignedTo": "Toegewezen aan {name}"
+      "assignedTo": "Toegewezen aan {name}",
+      "badge": "Uw verplichtingen",
+      "subtitle": "Acties met gedeelde verantwoordelijkheid gegenereerd uit leverancierscertificeringen",
+      "howBody": "Deze controles zijn uw eigen verplichtingen uit een certificering met gedeelde verantwoordelijkheid van een leverancier. Het zijn geen leveranciersbevindingen. Open een leverancier om status, eigenaar, notities en bewijs te volgen.",
+      "evidenceFiles": "{count, plural, one {# bewijsbestand} other {# bewijsbestanden}}",
+      "updated": "Bijgewerkt {date}"
     },
     "bulk": {
       "selected": "{count} gekozen",
@@ -1423,7 +1437,8 @@
       "selectAll": "Alles op deze pagina selecteren",
       "selectAllHint": "Bulkupdates wijzigen alleen de status; open een bevinding om een onderbouwing toe te voegen.",
       "setStatus": "Status instellen",
-      "applySelected": "{count, plural, one {# bevinding bijwerken} other {# bevindingen bijwerken}}"
+      "applySelected": "{count, plural, one {# bevinding bijwerken} other {# bevindingen bijwerken}}",
+      "selectedOnPage": "{count} geselecteerd op deze pagina"
     },
     "error": {
       "title": "Er is iets misgegaan",
@@ -1440,10 +1455,15 @@
     "emptyFilteredTitle": "Geen bevindingen gevonden",
     "card": {
       "opened": "Geopend op {date}",
-      "resolutionNote": "Oplossingsnotitie:",
+      "resolutionNote": "Herstelnotitie:",
       "riskAcceptanceNote": "Onderbouwing risicoacceptatie:",
-      "resolvedBy": "Opgelost op {date} door {name}"
-    }
+      "resolvedBy": "Opgelost op {date} door {name}",
+      "openDays": "{days, plural, one {# dag open} other {# dagen open}}",
+      "suggestedNextStep": "Voorgestelde volgende stap: vraag herstelbewijs op en leg de uitkomst vast in een herstelnotitie.",
+      "assessmentAnswer": "Antwoord op beoordeling: gewicht {weight}",
+      "assessmentAnswerExpected": "Antwoord op beoordeling: gewicht {weight} · Verwacht {answer}"
+    },
+    "subtitleSorted": "Elke bevinding van uw leveranciers op één plek · gesorteerd op prioriteit"
   },
   "SelfAssessment": {
     "metaTitle": "Zelfevaluatie",

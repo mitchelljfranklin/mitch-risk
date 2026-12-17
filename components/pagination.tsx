@@ -16,6 +16,7 @@ type PaginationProps = {
   itemLabel: string;
   showRange?: boolean;
   summary?: ReactNode;
+  variant?: "default" | "inline";
   onPageChange?: (page: number) => void;
 };
 
@@ -27,6 +28,7 @@ export function Pagination({
   itemLabel,
   showRange = false,
   summary,
+  variant = "default",
   onPageChange,
 }: PaginationProps) {
   const translations = useTranslations("Common.pagination");
@@ -45,70 +47,88 @@ export function Pagination({
 
   if (totalCount === 0) return null;
 
+  const summaryContent = summary
+    ? summary
+    : showRange
+      ? translations("showingRange", {
+          start,
+          end,
+          totalCount,
+          itemLabel,
+        })
+      : translations("pageOf", {
+          page: currentPage,
+          totalPages,
+          totalCount,
+          itemLabel,
+        });
+  const previousButton =
+    currentPage > 1 ? (
+      onPageChange ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => onPageChange(currentPage - 1)}
+        >
+          {translations("previous")}
+        </Button>
+      ) : (
+        <Button asChild variant="outline" size="sm">
+          <Link href={hrefForPage(currentPage - 1)} rel="prev">
+            {translations("previous")}
+          </Link>
+        </Button>
+      )
+    ) : (
+      <Button type="button" variant="outline" size="sm" disabled>
+        {translations("previous")}
+      </Button>
+    );
+  const nextButton =
+    currentPage < totalPages ? (
+      onPageChange ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => onPageChange(currentPage + 1)}
+        >
+          {translations("next")}
+        </Button>
+      ) : (
+        <Button asChild variant="outline" size="sm">
+          <Link href={hrefForPage(currentPage + 1)} rel="next">
+            {translations("next")}
+          </Link>
+        </Button>
+      )
+    ) : (
+      <Button type="button" variant="outline" size="sm" disabled>
+        {translations("next")}
+      </Button>
+    );
+
+  if (variant === "inline") {
+    return (
+      <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
+        {previousButton}
+        <span className="text-muted-foreground px-1 text-xs tabular-nums">
+          {summaryContent}
+        </span>
+        {nextButton}
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-center justify-between gap-3">
       <p className="text-muted-foreground text-xs" aria-live="polite">
-        {summary
-          ? summary
-          : showRange
-            ? translations("showingRange", {
-                start,
-                end,
-                totalCount,
-                itemLabel,
-              })
-            : translations("pageOf", {
-                page: currentPage,
-                totalPages,
-                totalCount,
-                itemLabel,
-              })}
+        {summaryContent}
       </p>
       <div className="flex items-center gap-2">
-        {currentPage > 1 ? (
-          onPageChange ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onPageChange(currentPage - 1)}
-            >
-              {translations("previous")}
-            </Button>
-          ) : (
-            <Button asChild variant="outline" size="sm">
-              <Link href={hrefForPage(currentPage - 1)} rel="prev">
-                {translations("previous")}
-              </Link>
-            </Button>
-          )
-        ) : (
-          <Button variant="outline" size="sm" disabled>
-            {translations("previous")}
-          </Button>
-        )}
-        {currentPage < totalPages ? (
-          onPageChange ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onPageChange(currentPage + 1)}
-            >
-              {translations("next")}
-            </Button>
-          ) : (
-            <Button asChild variant="outline" size="sm">
-              <Link href={hrefForPage(currentPage + 1)} rel="next">
-                {translations("next")}
-              </Link>
-            </Button>
-          )
-        ) : (
-          <Button variant="outline" size="sm" disabled>
-            {translations("next")}
-          </Button>
-        )}
+        {previousButton}
+        {nextButton}
       </div>
     </div>
   );

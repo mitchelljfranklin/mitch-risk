@@ -649,11 +649,13 @@ test.describe("internal shell", () => {
     ).toBeVisible();
     await expect(
       page.getByText(
-        "Todos los hallazgos de tus proveedores en un solo lugar.",
+        "Todos los hallazgos de tus proveedores en un solo lugar · ordenados por prioridad",
       ),
     ).toBeVisible();
     await expect(page.getByText("Hallazgos abiertos")).toBeVisible();
-    await expect(page.getByText("Críticos abiertos")).toBeVisible();
+    await expect(
+      page.getByText("Críticos abiertos", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("Remediados")).toBeVisible();
     await expect(page.getByText("Riesgo aceptado").first()).toBeVisible();
     await expect(

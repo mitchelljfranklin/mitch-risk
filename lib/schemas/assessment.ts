@@ -128,7 +128,7 @@ export const SEVERITY_LABELS: Record<string, string> = {
 };
 
 export const FINDING_STATUS_STYLES: Record<string, string> = {
-  OPEN: "bg-destructive/10 text-destructive-text",
+  OPEN: "bg-muted text-muted-foreground",
   REMEDIATED: "bg-success/10 text-success-text",
   RISK_ACCEPTED: "bg-muted text-muted-foreground",
 };
