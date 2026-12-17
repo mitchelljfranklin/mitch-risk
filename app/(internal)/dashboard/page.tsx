@@ -222,6 +222,7 @@ export default async function DashboardPage() {
                   />
                   <RecentAssessmentsCard
                     assessments={overview.recentAssessments}
+                    className="xl:flex-1"
                   />
                 </div>
                 <div className="flex min-w-0 flex-col gap-4">

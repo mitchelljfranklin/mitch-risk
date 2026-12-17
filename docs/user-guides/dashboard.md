@@ -22,7 +22,7 @@ The **Risk posture** chart covers the trailing 12 months and has two views:
 
 ## Recent Assessments
 
-The **Recent assessments** table shows the five most recent non-draft assessments ordered by their latest activity. Columns show the vendor, template, status, progress, and score. **View all** opens the assessments list.
+The **Recent assessments** table shows up to ten non-draft assessments ordered by their latest activity; on smaller screens only the first five rows are displayed. Columns show the vendor, template, status, progress, and score. **View all** opens the assessments list.
 
 ## Right Rail
 

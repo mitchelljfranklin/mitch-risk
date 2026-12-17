@@ -579,16 +579,21 @@ describe("getDashboardOverviewData (integration)", () => {
     ).toBe(true);
   });
 
-  it("returns the five most recent non-draft assessments", () => {
-    expect(result.recentAssessments.map((assessment) => assessment.id)).toEqual(
-      [
-        assessmentA3.id,
-        assessmentA4.id,
-        assessmentB3.id,
-        assessmentB4.id,
-        assessmentA2.id,
-      ],
+  it("returns up to ten recent non-draft assessments", () => {
+    const recentIds = result.recentAssessments.map(
+      (assessment) => assessment.id,
     );
+    expect(recentIds.slice(0, 8)).toEqual([
+      assessmentA3.id,
+      assessmentA4.id,
+      assessmentB3.id,
+      assessmentB4.id,
+      assessmentA2.id,
+      assessmentB2.id,
+      assessmentA1.id,
+      assessmentB1.id,
+    ]);
+    expect(recentIds.length).toBeLessThanOrEqual(10);
 
     const mostRecent = result.recentAssessments[0]!;
     expect(mostRecent.vendorName).toBe(VENDOR_A);
@@ -789,7 +794,7 @@ describe("getDashboardOverviewData (integration)", () => {
     ]);
   });
 
-  it("orders recent assessments across all activity timestamps and caps at five", async () => {
+  it("orders recent assessments across all activity timestamps and caps at ten", async () => {
     const bulkVendor = await createVendorFixture(
       VENDOR_BULK,
       new Date("2030-01-01T00:00:00.000Z"),
@@ -820,7 +825,7 @@ describe("getDashboardOverviewData (integration)", () => {
     }
 
     const bulkResult = await getDashboardOverviewData({ now: NOW });
-    expect(bulkResult.recentAssessments).toHaveLength(5);
+    expect(bulkResult.recentAssessments).toHaveLength(10);
     expect(
       bulkResult.recentAssessments.map((assessment) => assessment.id),
     ).toEqual([
@@ -829,6 +834,11 @@ describe("getDashboardOverviewData (integration)", () => {
       fillerAssessments[23]!.id,
       fillerAssessments[22]!.id,
       fillerAssessments[21]!.id,
+      fillerAssessments[20]!.id,
+      fillerAssessments[19]!.id,
+      fillerAssessments[18]!.id,
+      fillerAssessments[17]!.id,
+      fillerAssessments[16]!.id,
     ]);
   });
 });

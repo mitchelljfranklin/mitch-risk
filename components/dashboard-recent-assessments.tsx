@@ -17,6 +17,7 @@ import { type DashboardRecentAssessment } from "@/lib/db/dashboard-overview";
 
 type RecentAssessmentsCardProps = {
   assessments: DashboardRecentAssessment[];
+  className?: string;
 };
 
 function progressTone(status: DashboardRecentAssessment["status"]) {
@@ -31,6 +32,7 @@ function progressTone(status: DashboardRecentAssessment["status"]) {
 
 export async function RecentAssessmentsCard({
   assessments,
+  className,
 }: RecentAssessmentsCardProps) {
   const translations = await getTranslations(
     "Dashboard.overview.recentAssessments",
@@ -38,6 +40,7 @@ export async function RecentAssessmentsCard({
 
   return (
     <SectionCard
+      className={className}
       title={translations("title")}
       actions={
         <Link
@@ -70,10 +73,13 @@ export async function RecentAssessmentsCard({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {assessments.map((assessment) => {
+            {assessments.map((assessment, index) => {
               const templateLabel = assessment.templateName ?? assessment.title;
               return (
-                <TableRow key={assessment.id}>
+                <TableRow
+                  key={assessment.id}
+                  className={index >= 5 ? "hidden xl:table-row" : undefined}
+                >
                   <TableCell>
                     <div className="flex flex-col gap-0.5">
                       <Link
