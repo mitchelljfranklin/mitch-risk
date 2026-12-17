@@ -825,7 +825,9 @@
           "pending": "In sospeso",
           "unanswered": "Senza risposta"
         },
-        "progressHint": "{count} domande senza risposta. In sospeso riguarda le risposte salvate senza decisione; le domande senza risposta sono conteggiate nei totali ma non richiedono una decisione di revisione."
+        "progressHint": "{count} domande senza risposta. In sospeso riguarda le risposte salvate senza decisione; le domande senza risposta sono conteggiate nei totali ma non richiedono una decisione di revisione.",
+        "weightMeta": "Peso: {weight}",
+        "sectionScore": "Punteggio della sezione {percent}%"
       },
       "sender": {
         "password": "Password del portale (facoltativa)",
@@ -856,7 +858,7 @@
         "approve": "Approvare",
         "requestClarification": "Richiedi chiarimenti",
         "notePlaceholder": "Nota facoltativa (visibile al fornitore se richiesto chiarimento)",
-        "save": "Salva",
+        "save": "Salva decisione",
         "vendor": "fornitore",
         "internal": "interno",
         "replyPlaceholder": "Rispondere",
@@ -866,7 +868,12 @@
         "commentPlaceholder": "Aggiungi un commento",
         "comment": "Commento",
         "commentCount": "{count,plural,one{# commento} other{# commenti}}",
-        "previousReview": "Recensione precedente ({decision}): {note}"
+        "previousReview": "Recensione precedente ({decision}): {note}",
+        "reviewDecision": "Decisione di revisione",
+        "answerLabel": "Risposta",
+        "noteLabel": "Nota per il fornitore",
+        "noteHint": "Le note di chiarimento sono visibili al fornitore; le note sulle risposte approvate restano interne. Cambiare una decisione archivia la precedente nota visibile al fornitore come commento.",
+        "reviewedBy": "Revisionato da {name} · {date}"
       },
       "findingStatus": {
         "resolutionNotePlaceholder": "Aggiungi note di risoluzione o la motivazione di accettazione…",

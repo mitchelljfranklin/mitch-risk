@@ -825,7 +825,9 @@
           "pending": "En attente",
           "unanswered": "Sans réponse"
         },
-        "progressHint": "{count} questions sans réponse. En attente couvre les réponses enregistrées sans décision ; les questions sans réponse sont comptées dans les totaux mais ne nécessitent pas de décision de revue."
+        "progressHint": "{count} questions sans réponse. En attente couvre les réponses enregistrées sans décision ; les questions sans réponse sont comptées dans les totaux mais ne nécessitent pas de décision de revue.",
+        "weightMeta": "Pondération : {weight}",
+        "sectionScore": "Score de la section {percent}%"
       },
       "sender": {
         "password": "Mot de passe du portail (facultatif)",
@@ -856,7 +858,7 @@
         "approve": "Approuver",
         "requestClarification": "Demander des éclaircissements",
         "notePlaceholder": "Note facultative (visible par le fournisseur si des éclaircissements sont demandés)",
-        "save": "Sauvegarder",
+        "save": "Enregistrer la décision",
         "vendor": "fournisseur",
         "internal": "interne",
         "replyPlaceholder": "Répondre",
@@ -866,7 +868,12 @@
         "commentPlaceholder": "Ajouter un commentaire",
         "comment": "Commentaire",
         "commentCount": "{count,plural,one{# commentaire} other{# commentaires}}",
-        "previousReview": "Examen précédent ({decision}): {note}"
+        "previousReview": "Examen précédent ({decision}): {note}",
+        "reviewDecision": "Décision de révision",
+        "answerLabel": "Réponse",
+        "noteLabel": "Note pour le fournisseur",
+        "noteHint": "Les notes de demande de précision sont visibles par le fournisseur ; les notes sur les réponses approuvées restent internes. Modifier une décision archive la précédente note visible par le fournisseur en tant que commentaire.",
+        "reviewedBy": "Révisé par {name} · {date}"
       },
       "findingStatus": {
         "resolutionNotePlaceholder": "Ajoutez des notes de résolution ou la justification d'acceptation…",

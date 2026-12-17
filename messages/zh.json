@@ -825,7 +825,9 @@
           "pending": "待处理",
           "unanswered": "未回答"
         },
-        "progressHint": "{count} 个未回答的问题。待处理涵盖已保存但未决定的回答；未回答的问题计入总数但不需要审查决定。"
+        "progressHint": "{count} 个未回答的问题。待处理涵盖已保存但未决定的回答；未回答的问题计入总数但不需要审查决定。",
+        "weightMeta": "权重：{weight}",
+        "sectionScore": "部分得分 {percent}%"
       },
       "sender": {
         "password": "门户密码（可选）",
@@ -856,7 +858,7 @@
         "approve": "批准",
         "requestClarification": "要求澄清",
         "notePlaceholder": "可选注释（如果需要澄清，供应商可以看到）",
-        "save": "节省",
+        "save": "保存决定",
         "vendor": "供应商",
         "internal": "内部的",
         "replyPlaceholder": "回复",
@@ -866,7 +868,12 @@
         "commentPlaceholder": "添加评论",
         "comment": "评论",
         "commentCount": "{count,plural,one{# 评论} other{# 评论}}",
-        "previousReview": "之前的评论（{decision}): {note}"
+        "previousReview": "之前的评论（{decision}): {note}",
+        "reviewDecision": "审核决定",
+        "answerLabel": "回答",
+        "noteLabel": "给供应商的备注",
+        "noteHint": "澄清备注对供应商可见；已批准回答的备注仅限内部。更改决定会将之前对供应商可见的备注归档为评论。",
+        "reviewedBy": "审核人：{name} · {date}"
       },
       "findingStatus": {
         "resolutionNotePlaceholder": "添加解决说明或风险接受理由…",

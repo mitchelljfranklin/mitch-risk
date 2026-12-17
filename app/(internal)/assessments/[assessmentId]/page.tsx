@@ -224,6 +224,11 @@ export default async function AssessmentDetailPage({
                 ? {
                     decision: response.review.decision,
                     note: response.review.note,
+                    reviewerName:
+                      response.review.reviewer?.name ??
+                      response.review.reviewer?.email ??
+                      null,
+                    createdAt: response.review.createdAt.toISOString(),
                   }
                 : null,
             }
@@ -570,6 +575,7 @@ export default async function AssessmentDetailPage({
               <AssessmentReviewWorkspace
                 assessmentId={assessment.id}
                 questions={workspaceQuestions}
+                sectionScores={sectionScores}
                 initialFilter={reviewFilter}
                 counts={reviewCounts}
                 canReview={canReview}

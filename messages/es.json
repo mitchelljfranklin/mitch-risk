@@ -825,7 +825,9 @@
           "pending": "Pendientes",
           "unanswered": "Sin responder"
         },
-        "progressHint": "{count} preguntas sin responder. Pendiente cubre respuestas guardadas sin decisión; las preguntas sin responder se incluyen en los totales pero no requieren decisión de revisión."
+        "progressHint": "{count} preguntas sin responder. Pendiente cubre respuestas guardadas sin decisión; las preguntas sin responder se incluyen en los totales pero no requieren decisión de revisión.",
+        "weightMeta": "Peso: {weight}",
+        "sectionScore": "Puntuación de la sección {percent}%"
       },
       "sender": {
         "password": "Contraseña del portal (opcional)",
@@ -856,7 +858,7 @@
         "approve": "Aprobar",
         "requestClarification": "Solicitar aclaración",
         "notePlaceholder": "Nota opcional (visible para el proveedor si se solicita aclaración)",
-        "save": "Guardar",
+        "save": "Guardar decisión",
         "vendor": "proveedor",
         "internal": "interno",
         "replyPlaceholder": "Responder",
@@ -866,7 +868,12 @@
         "commentPlaceholder": "Añadir un comentario",
         "comment": "Comentar",
         "commentCount": "{count, plural, one {# comentario} other {# comentarios}}",
-        "previousReview": "Revisión anterior ({decision}): {note}"
+        "previousReview": "Revisión anterior ({decision}): {note}",
+        "reviewDecision": "Decisión de revisión",
+        "answerLabel": "Respuesta",
+        "noteLabel": "Nota para el proveedor",
+        "noteHint": "Las notas de aclaración son visibles para el proveedor; las notas en respuestas aprobadas permanecen internas. Cambiar una decisión archiva la nota visible para el proveedor anterior como comentario.",
+        "reviewedBy": "Revisado por {name} · {date}"
       },
       "findingStatus": {
         "resolutionNotePlaceholder": "Añade notas de resolución o la justificación de aceptación…",

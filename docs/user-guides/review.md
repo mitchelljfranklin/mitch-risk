@@ -13,10 +13,11 @@ The assessment detail page shows the full lifecycle (Draft → Awaiting vendor �
 Each answerable question can be reviewed individually:
 
 1. Open a submitted assessment; the first decision moves it from **Submitted** to **Under review**.
-2. Use the in-place response filters — **All**, **Pending**, **Approved**, **Clarification**, **Unanswered** — or search responses. **Next pending** jumps to the next response still needing a decision. Sections can be collapsed and show reviewed/total counts.
+2. Use the in-place response filters — **All**, **Pending**, **Approved**, **Clarification**, **Unanswered** — or search responses. **Next pending** jumps to the next response still needing a decision. Sections can be collapsed and show reviewed/total counts. Each response card shows badges for question type and section, the status, answer, expected answer, risk weight, section score, evidence, and reviewer attribution; expand it to edit the decision and comments.
 3. For each question, the reviewer can:
    - **Approve** — accept the answer as compliant
    - **Request Clarification** — request clarification with a vendor-visible note
+   The expanded review panel shows **Review decision** beside a read-only **Answer**, followed by **Note for the vendor** and guidance explaining that clarification notes are vendor-visible, approved-answer notes stay internal, and changing a decision archives the previous vendor-visible note as a comment. The visibility badge follows the selected decision, and **Cancel** collapses the panel without saving.
 4. Review progress totals include unanswered questions and show a stacked split of approved, clarification, pending, and unanswered responses. Unanswered questions do not block finalizing because they have no saved vendor response; pending and clarification requested answers still need a decision.
 5. After all saved non-N/A answers are approved, **Finalize** completes the assessment. The guidance callout shows how many saved responses still need a decision while finalizing is blocked.
 

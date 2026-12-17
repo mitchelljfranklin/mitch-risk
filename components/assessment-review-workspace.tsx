@@ -15,6 +15,7 @@ import {
   matchesReviewFilter,
   type ReviewCounts,
   type ReviewFilter,
+  type SectionScore,
 } from "@/lib/assessment-review";
 import { replaceFilterQuery } from "@/lib/nav";
 import { cn, formatResponseValue } from "@/lib/utils";
@@ -39,7 +40,12 @@ export type WorkspaceQuestion = {
     value: unknown;
     isNotApplicable: boolean;
     isCompliant: boolean | null;
-    review: { decision: string; note: string | null } | null;
+    review: {
+      decision: string;
+      note: string | null;
+      reviewerName: string | null;
+      createdAt: string;
+    } | null;
   } | null;
   evidence: {
     id: string;
@@ -54,6 +60,7 @@ export type WorkspaceQuestion = {
 type AssessmentReviewWorkspaceProps = {
   assessmentId: string;
   questions: WorkspaceQuestion[];
+  sectionScores: SectionScore[];
   initialFilter: ReviewFilter;
   counts: ReviewCounts;
   canReview: boolean;
@@ -64,6 +71,7 @@ type AssessmentReviewWorkspaceProps = {
 export function AssessmentReviewWorkspace({
   assessmentId,
   questions,
+  sectionScores,
   initialFilter,
   counts,
   canReview,
@@ -76,6 +84,9 @@ export function AssessmentReviewWorkspace({
   const [filter, setFilter] = useState<ReviewFilter>(initialFilter);
   const [query, setQuery] = useState("");
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(
+    new Set(),
+  );
+  const [expandedQuestions, setExpandedQuestions] = useState<Set<string>>(
     new Set(),
   );
 
@@ -144,6 +155,14 @@ export function AssessmentReviewWorkspace({
     return stats;
   }, [questions]);
 
+  const sectionScoreByTitle = useMemo(() => {
+    const scores = new Map<string, number | null>();
+    for (const section of sectionScores) {
+      scores.set(section.sectionTitle, section.score);
+    }
+    return scores;
+  }, [sectionScores]);
+
   const nextPendingQuestion = questions.find((question) => {
     const response = question.response ?? undefined;
     if (!response || response.isNotApplicable) return false;
@@ -167,6 +186,18 @@ export function AssessmentReviewWorkspace({
         next.delete(sectionTitle);
       } else {
         next.add(sectionTitle);
+      }
+      return next;
+    });
+  }
+
+  function toggleQuestion(questionId: string) {
+    setExpandedQuestions((previous) => {
+      const next = new Set(previous);
+      if (next.has(questionId)) {
+        next.delete(questionId);
+      } else {
+        next.add(questionId);
       }
       return next;
     });
@@ -246,19 +277,44 @@ export function AssessmentReviewWorkspace({
         notApplicable: counts.notApplicable,
       })}
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2"
-            />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={translations("searchPlaceholder")}
-              aria-label={translations("searchLabel")}
-              className="h-8 w-48 ps-8 text-xs"
-            />
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2"
+          />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={translations("searchPlaceholder")}
+            aria-label={translations("searchLabel")}
+            className="h-8 w-48 ps-8 text-xs"
+          />
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={translations("filters.label")}
+            className="bg-muted flex w-fit max-w-full flex-wrap items-center rounded-lg p-1"
+          >
+            {filterOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={filter === option.value}
+                onClick={() => selectFilter(option.value)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                  filter === option.value
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
           {canReview && isReviewable ? (
             <Button
@@ -272,31 +328,6 @@ export function AssessmentReviewWorkspace({
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Button>
           ) : null}
-        </div>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <div
-          role="group"
-          aria-label={translations("filters.label")}
-          className="bg-muted flex w-fit max-w-full flex-wrap items-center rounded-lg p-1"
-        >
-          {filterOptions.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={filter === option.value}
-              onClick={() => selectFilter(option.value)}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                filter === option.value
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
         </div>
 
         {groupedVisible.length === 0 ? (
@@ -345,64 +376,91 @@ export function AssessmentReviewWorkspace({
                       const response = question.response;
                       const review = response?.review ?? null;
                       const questionComments = question.comments;
-                      const accentClass =
-                        response?.isCompliant === false
-                          ? "[border-inline-start:4px_solid_var(--rag-red)]"
-                          : response?.isCompliant === true
-                            ? "[border-inline-start:4px_solid_var(--rag-green)]"
-                            : response?.isNotApplicable
-                              ? "[border-inline-start:4px_solid_var(--muted-foreground)]"
-                              : "[border-inline-start:4px_solid_var(--border)]";
+                      const expanded = expandedQuestions.has(question.id);
+                      const sectionScore =
+                        sectionScoreByTitle.get(sectionTitle) ?? null;
+                      const typeLabel = commonTranslations.has(
+                        `questionTypes.${question.type}`,
+                      )
+                        ? commonTranslations(`questionTypes.${question.type}`)
+                        : question.type;
+                      const riskWeightLabel = commonTranslations.has(
+                        `tiers.${question.riskWeight}`,
+                      )
+                        ? commonTranslations(`tiers.${question.riskWeight}`)
+                        : question.riskWeight;
+                      const typeBadgeClass =
+                        response?.isCompliant === true
+                          ? "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]"
+                          : response?.isCompliant === false
+                            ? "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]"
+                            : "";
                       const answerText = response?.isNotApplicable
                         ? translations("notApplicable")
                         : response
                           ? formatResponseValue(response.value)
                           : translations("statusUnanswered");
+                      const answerMetaParts: string[] = [];
+                      if (question.expectedAnswer) {
+                        answerMetaParts.push(
+                          translations("expected", {
+                            answer: question.expectedAnswer,
+                          }),
+                        );
+                      }
+                      answerMetaParts.push(
+                        translations("weightMeta", {
+                          weight: riskWeightLabel,
+                        }),
+                      );
+                      if (sectionScore !== null) {
+                        answerMetaParts.push(
+                          translations("sectionScore", {
+                            percent: Math.round(sectionScore * 100),
+                          }),
+                        );
+                      }
                       return (
                         <article
                           key={question.id}
                           id={`question-${question.id}`}
                           className={cn(
-                            "bg-card scroll-mt-24 rounded-lg border p-4",
-                            accentClass,
+                            "bg-card scroll-mt-24 rounded-xl border p-4 transition-shadow",
+                            expanded
+                              ? "border-primary/40 ring-primary/10 ring-2"
+                              : "border-border/60",
                           )}
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="flex min-w-0 flex-wrap items-center gap-2">
-                              <Badge variant="outline" className="text-xs">
-                                {commonTranslations.has(
-                                  `questionTypes.${question.type}`,
-                                )
-                                  ? commonTranslations(
-                                      `questionTypes.${question.type}`,
-                                    )
-                                  : question.type}
+                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                              <Badge
+                                variant="secondary"
+                                className={cn("text-xs", typeBadgeClass)}
+                              >
+                                {typeLabel}
                               </Badge>
                               <Badge variant="secondary" className="text-xs">
-                                {commonTranslations.has(
-                                  `tiers.${question.riskWeight}`,
-                                )
-                                  ? commonTranslations(
-                                      `tiers.${question.riskWeight}`,
-                                    )
-                                  : question.riskWeight}
+                                {question.sectionTitle}
                               </Badge>
-                              <h4 className="min-w-0 text-sm font-medium">
+                              <h4 className="min-w-0 text-sm font-semibold">
                                 {question.text}
                               </h4>
                             </div>
                             {statusBadge(question)}
                           </div>
 
-                          <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-                            <strong className="text-sm">{answerText}</strong>
-                            {question.expectedAnswer ? (
-                              <span className="text-muted-foreground text-xs">
-                                {translations("expected", {
-                                  answer: question.expectedAnswer,
-                                })}
+                          <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-sm">
+                            <strong className="text-sm break-words whitespace-pre-wrap">
+                              {answerText}
+                            </strong>
+                            {answerMetaParts.map((part, index) => (
+                              <span
+                                key={`${part}-${index}`}
+                                className="text-muted-foreground text-xs"
+                              >
+                                · {part}
                               </span>
-                            ) : null}
+                            ))}
                           </div>
 
                           {question.evidence.length > 0 ? (
@@ -478,11 +536,14 @@ export function AssessmentReviewWorkspace({
                             assessmentId={assessmentId}
                             questionId={question.id}
                             responseId={response?.id ?? null}
+                            answerText={answerText}
                             review={
                               review
                                 ? {
                                     decision: review.decision,
                                     note: review.note,
+                                    reviewerName: review.reviewerName,
+                                    createdAt: review.createdAt,
                                   }
                                 : null
                             }
@@ -490,6 +551,8 @@ export function AssessmentReviewWorkspace({
                             replies={question.replies}
                             canReview={canReview}
                             isReviewable={isReviewable}
+                            expanded={expanded}
+                            onToggle={() => toggleQuestion(question.id)}
                           />
                         </article>
                       );

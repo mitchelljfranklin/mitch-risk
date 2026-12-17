@@ -825,7 +825,9 @@
           "pending": "Ausstehend",
           "unanswered": "Unbeantwortet"
         },
-        "progressHint": "{count} unbeantwortete Fragen. Ausstehend umfasst gespeicherte Antworten ohne Entscheidung; unbeantwortete Fragen zählen in Summen, erfordern aber keine Prüfentscheidung."
+        "progressHint": "{count} unbeantwortete Fragen. Ausstehend umfasst gespeicherte Antworten ohne Entscheidung; unbeantwortete Fragen zählen in Summen, erfordern aber keine Prüfentscheidung.",
+        "weightMeta": "Gewicht: {weight}",
+        "sectionScore": "Abschnittswert {percent}%"
       },
       "sender": {
         "password": "Portalpasswort (optional)",
@@ -856,7 +858,7 @@
         "approve": "Genehmigen",
         "requestClarification": "Bitten Sie um Klarstellung",
         "notePlaceholder": "Optionaler Hinweis (für den Anbieter sichtbar, wenn eine Klarstellung erforderlich ist)",
-        "save": "Speichern",
+        "save": "Entscheidung speichern",
         "vendor": "Anbieter",
         "internal": "intern",
         "replyPlaceholder": "Antwort",
@@ -866,7 +868,12 @@
         "commentPlaceholder": "Fügen Sie einen Kommentar hinzu",
         "comment": "Kommentar",
         "commentCount": "{count,plural,one{# Kommentar} other{# Kommentare}}",
-        "previousReview": "Vorherige Rezension ({decision}): {note}"
+        "previousReview": "Vorherige Rezension ({decision}): {note}",
+        "reviewDecision": "Prüfentscheidung",
+        "answerLabel": "Antwort",
+        "noteLabel": "Hinweis für den Anbieter",
+        "noteHint": "Rückfragehinweise sind für den Anbieter sichtbar; Hinweise zu genehmigten Antworten bleiben intern. Das Ändern einer Entscheidung archiviert den vorherigen anbieter-sichtbaren Hinweis als Kommentar.",
+        "reviewedBy": "Geprüft von {name} · {date}"
       },
       "findingStatus": {
         "resolutionNotePlaceholder": "Lösungsnotizen oder Begründung der Risikoakzeptanz hinzufügen…",

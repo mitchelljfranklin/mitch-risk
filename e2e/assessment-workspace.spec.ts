@@ -18,6 +18,7 @@ import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
+import { E2E_ADMIN_EMAIL } from "./global-setup";
 import { signInAsAdmin } from "./helpers";
 
 function buildQuestion(
@@ -98,6 +99,23 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     ]);
     await submitAssessment(token);
 
+    const adminUser = await prisma.user.findUniqueOrThrow({
+      where: { email: E2E_ADMIN_EMAIL },
+      select: { id: true },
+    });
+    const requiredResponse = await prisma.response.findUniqueOrThrow({
+      where: { assessmentQuestionId: required.id },
+      select: { id: true },
+    });
+    await prisma.answerReview.create({
+      data: {
+        responseId: requiredResponse.id,
+        reviewerId: adminUser.id,
+        decision: "APPROVED",
+        note: "MFA enforcement verified.",
+      },
+    });
+
     const storageKey = toManagedStorageKey(
       `e2e/assessment-workspace-${timestamp}.pdf`,
     );
@@ -133,6 +151,43 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
       page.getByText("Submitted", { exact: true }).first(),
     ).toBeVisible();
     await expect(page.getByText("Review progress")).toBeVisible();
+
+    const requiredCard = page
+      .locator("article")
+      .filter({ hasText: requiredQuestion });
+    await expect(requiredCard).toContainText("Expected YES");
+    await expect(requiredCard).toContainText("Medium weight");
+    await expect(requiredCard).toContainText("Section score 100%");
+    await expect(
+      requiredCard.getByText("Approved", { exact: true }),
+    ).toBeVisible();
+    await expect(requiredCard.getByText(/Reviewed by E2E Admin/)).toBeVisible();
+    await requiredCard.getByRole("button", { name: "Expand" }).click();
+    await expect(
+      requiredCard.getByRole("combobox", { name: "Review decision" }),
+    ).toBeVisible();
+    await expect(requiredCard.getByLabel("Answer")).toHaveValue("YES");
+    await expect(requiredCard.getByLabel("Note for the vendor")).toHaveValue(
+      "MFA enforcement verified.",
+    );
+    const decisionForm = requiredCard.locator(
+      'form:has(select[name="decision"])',
+    );
+    await expect(
+      decisionForm.getByText("Internal", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      decisionForm.getByRole("button", { name: "Save decision" }),
+    ).toBeVisible();
+    await decisionForm.getByRole("combobox").click();
+    await page
+      .getByRole("listbox")
+      .getByRole("option", { name: "Request clarification" })
+      .click();
+    await expect(
+      decisionForm.getByText("Visible to vendor", { exact: true }),
+    ).toBeVisible();
+    await decisionForm.getByRole("button", { name: "Cancel" }).click();
 
     const filters = page.getByRole("group", { name: "Review filters" });
     await expect(

@@ -825,7 +825,9 @@
           "pending": "Openstaand",
           "unanswered": "Onbeantwoord"
         },
-        "progressHint": "{count} onbeantwoorde vragen. Openstaand dekt opgeslagen antwoorden zonder beslissing; onbeantwoorde vragen tellen mee in totalen maar vereisen geen beoordelingsbeslissing."
+        "progressHint": "{count} onbeantwoorde vragen. Openstaand dekt opgeslagen antwoorden zonder beslissing; onbeantwoorde vragen tellen mee in totalen maar vereisen geen beoordelingsbeslissing.",
+        "weightMeta": "Gewicht: {weight}",
+        "sectionScore": "Sectiescore {percent}%"
       },
       "sender": {
         "password": "Portaalwachtwoord (optioneel)",
@@ -856,7 +858,7 @@
         "approve": "Goedkeuren",
         "requestClarification": "Vraag om opheldering",
         "notePlaceholder": "Optionele opmerking (zichtbaar voor de leverancier als om verduidelijking wordt gevraagd)",
-        "save": "Redden",
+        "save": "Beslissing opslaan",
         "vendor": "leverancier",
         "internal": "intern",
         "replyPlaceholder": "Antwoord",
@@ -866,7 +868,12 @@
         "commentPlaceholder": "Voeg een opmerking toe",
         "comment": "Opmerking",
         "commentCount": "{count,plural,one{# opmerking} other{# opmerkingen}}",
-        "previousReview": "Vorige recensie ({decision}): {note}"
+        "previousReview": "Vorige recensie ({decision}): {note}",
+        "reviewDecision": "Beoordelingsbeslissing",
+        "answerLabel": "Antwoord",
+        "noteLabel": "Opmerking voor de leverancier",
+        "noteHint": "Opmerkingen bij verzoeken om verduidelijking zijn zichtbaar voor de leverancier; opmerkingen bij goedgekeurde antwoorden blijven intern. Een beslissing wijzigen archiveert de vorige voor de leverancier zichtbare opmerking als reactie.",
+        "reviewedBy": "Beoordeeld door {name} · {date}"
       },
       "findingStatus": {
         "resolutionNotePlaceholder": "Voeg oplossingsnotities of onderbouwing van risicoacceptatie toe…",

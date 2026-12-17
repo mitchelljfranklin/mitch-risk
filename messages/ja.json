@@ -825,7 +825,9 @@
           "pending": "保留",
           "unanswered": "未回答"
         },
-        "progressHint": "{count} 件の未回答の質問。保留は決定のない保存済み回答を対象とします。未回答の質問は合計に含まれますが、レビュー決定は不要です。"
+        "progressHint": "{count} 件の未回答の質問。保留は決定のない保存済み回答を対象とします。未回答の質問は合計に含まれますが、レビュー決定は不要です。",
+        "weightMeta": "ウェイト: {weight}",
+        "sectionScore": "セクションスコア {percent}%"
       },
       "sender": {
         "password": "ポータルのパスワード (オプション)",
@@ -856,7 +858,7 @@
         "approve": "承認する",
         "requestClarification": "説明の要求",
         "notePlaceholder": "オプションのメモ (説明が要求された場合にベンダーに表示されます)",
-        "save": "保存",
+        "save": "決定を保存",
         "vendor": "ベンダー",
         "internal": "内部",
         "replyPlaceholder": "返事",
@@ -866,7 +868,12 @@
         "commentPlaceholder": "コメントを追加する",
         "comment": "コメント",
         "commentCount": "{count,plural,one{# コメント} other{# コメント}}",
-        "previousReview": "以前のレビュー ({decision}): {note}"
+        "previousReview": "以前のレビュー ({decision}): {note}",
+        "reviewDecision": "レビュー判断",
+        "answerLabel": "回答",
+        "noteLabel": "ベンダーへのメモ",
+        "noteHint": "確認依頼のメモはベンダーに表示されます。承認された回答へのメモは内部扱いです。判断を変更すると、以前のベンダー表示メモがコメントとしてアーカイブされます。",
+        "reviewedBy": "{name} がレビュー · {date}"
       },
       "findingStatus": {
         "resolutionNotePlaceholder": "解決メモまたはリスク受容の根拠を入力…",

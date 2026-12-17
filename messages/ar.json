@@ -825,7 +825,9 @@
           "pending": "معلّقة",
           "unanswered": "بدون إجابة"
         },
-        "progressHint": "{count} سؤالًا بدون إجابة. تغطي المعلّقة الإجابات المحفوظة بدون قرار؛ وتُحتسب الأسئلة بدون إجابة في المجاميع لكنها لا تتطلب قرار مراجعة."
+        "progressHint": "{count} سؤالًا بدون إجابة. تغطي المعلّقة الإجابات المحفوظة بدون قرار؛ وتُحتسب الأسئلة بدون إجابة في المجاميع لكنها لا تتطلب قرار مراجعة.",
+        "weightMeta": "الوزن: {weight}",
+        "sectionScore": "درجة القسم {percent}%"
       },
       "sender": {
         "password": "كلمة مرور البوابة (اختياري)",
@@ -856,7 +858,7 @@
         "approve": "يعتمد",
         "requestClarification": "طلب التوضيح",
         "notePlaceholder": "ملاحظة اختيارية (مرئية للمورد في حالة طلب التوضيح)",
-        "save": "يحفظ",
+        "save": "حفظ القرار",
         "vendor": "مورد",
         "internal": "داخلي",
         "replyPlaceholder": "رد",
@@ -866,7 +868,12 @@
         "commentPlaceholder": "أضف تعليقا",
         "comment": "تعليق",
         "commentCount": "{count,plural,one{# تعليق} other{# تعليقات}}",
-        "previousReview": "المراجعة السابقة ({decision}): {note}"
+        "previousReview": "المراجعة السابقة ({decision}): {note}",
+        "reviewDecision": "قرار المراجعة",
+        "answerLabel": "الإجابة",
+        "noteLabel": "ملاحظة للمورّد",
+        "noteHint": "ملاحظات طلب التوضيح مرئية للمورّد؛ أما ملاحظات الإجابات المعتمدة فتبقى داخلية. يؤدي تغيير القرار إلى أرشفة الملاحظة السابقة المرئية للمورّد كتعليق.",
+        "reviewedBy": "راجعه {name} · {date}"
       },
       "findingStatus": {
         "resolutionNotePlaceholder": "أضف ملاحظات الحل أو مبرر قبول المخاطر…",

@@ -825,7 +825,9 @@
           "pending": "Pending",
           "unanswered": "Unanswered"
         },
-        "progressHint": "{count} unanswered questions. Pending covers saved responses without a decision; unanswered questions are included in totals but do not require a review decision."
+        "progressHint": "{count} unanswered questions. Pending covers saved responses without a decision; unanswered questions are included in totals but do not require a review decision.",
+        "weightMeta": "{weight} weight",
+        "sectionScore": "Section score {percent}%"
       },
       "sender": {
         "password": "Portal password (optional)",
@@ -856,7 +858,7 @@
         "approve": "Approve",
         "requestClarification": "Request clarification",
         "notePlaceholder": "Optional note (visible to vendor if clarification requested)",
-        "save": "Save",
+        "save": "Save decision",
         "vendor": "vendor",
         "internal": "internal",
         "replyPlaceholder": "Reply",
@@ -866,7 +868,12 @@
         "commentPlaceholder": "Add a comment",
         "comment": "Comment",
         "commentCount": "{count, plural, one {# comment} other {# comments}}",
-        "previousReview": "Previous review ({decision}): {note}"
+        "previousReview": "Previous review ({decision}): {note}",
+        "reviewDecision": "Review decision",
+        "answerLabel": "Answer",
+        "noteLabel": "Note for the vendor",
+        "noteHint": "Clarification notes are vendor-visible; notes on approved answers stay internal. Changing a decision archives the previous vendor-visible note as a comment.",
+        "reviewedBy": "Reviewed by {name} · {date}"
       },
       "findingStatus": {
         "resolutionNotePlaceholder": "Add resolution notes or risk acceptance rationale…",

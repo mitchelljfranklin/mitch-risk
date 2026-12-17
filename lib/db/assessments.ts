@@ -370,7 +370,15 @@ export function getAssessment(id: string) {
       template: { select: { name: true, version: true } },
       reviewer: { select: { id: true, name: true, email: true } },
       questions: { orderBy: { order: "asc" } },
-      responses: { include: { review: true } },
+      responses: {
+        include: {
+          review: {
+            include: {
+              reviewer: { select: { name: true, email: true } },
+            },
+          },
+        },
+      },
       evidence: true,
       findings: {
         orderBy: { severity: "asc" },
