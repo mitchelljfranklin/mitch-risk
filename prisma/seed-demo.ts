@@ -391,7 +391,8 @@ async function main() {
       assessmentIndex < assessmentCountForVendor;
       assessmentIndex++
     ) {
-      const date = assessmentIndex === 0 ? randomDate(0, 6) : randomDate(3, 6); // Second assessment is older
+      const date =
+        assessmentIndex === 0 ? randomDate(0, 11) : randomDate(3, 11); // Second assessment is older
       const assessment = await createAssessment(vendorId, {
         title: `${TEMPLATE_TITLE_MAP[templateId] ?? "ISO 27001"} assessment`,
         templateId,
@@ -489,7 +490,12 @@ async function main() {
         if (statusRoll < 0.4) {
           await prisma.assessment.update({
             where: { id: assessment.id },
-            data: { status: "COMPLETED", completedAt: new Date() },
+            data: {
+              status: "COMPLETED",
+              submittedAt: date,
+              completedAt: date,
+              updatedAt: date,
+            },
           });
         } else if (statusRoll < 0.7) {
           await prisma.assessment.update({
