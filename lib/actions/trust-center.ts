@@ -8,6 +8,12 @@ import { type z } from "zod";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
+import {
+  getTrustCenterSettings,
+  updateTrustCenterSettings,
+} from "@/lib/settings";
+import { trustCenterSettingsSchema } from "@/lib/settings/schema";
 import { prisma } from "@/lib/prisma";
 import {
   createTrustBadge,
@@ -55,6 +61,52 @@ import { getField } from "@/lib/utils";
 
 export type TrustCenterActionState =
   { ok: boolean; message: string } | undefined;
+
+export async function saveTrustCenterSettings(
+  _previousState: TrustCenterActionState,
+  formData: FormData,
+): Promise<TrustCenterActionState> {
+  await requirePermission(PERMISSIONS.TRUSTCENTER_MANAGE);
+  const translations = await getTranslations("Admin.trustCenter");
+
+  const parsed = trustCenterSettingsSchema.safeParse({
+    enabled: formData.get("enabled") !== null,
+    intro: (formData.get("intro") as string) ?? "",
+    contactEmail: (formData.get("contactEmail") as string) ?? "",
+    includeInInvites: formData.get("includeInInvites") !== null,
+    pageLoadsPerMin: (formData.get("pageLoadsPerMin") as string) || "30",
+    downloadsPerMin: (formData.get("downloadsPerMin") as string) || "30",
+  });
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    if (firstIssue?.path.includes("contactEmail")) {
+      return { ok: false, message: translations("errors.invalidEmail") };
+    }
+    return { ok: false, message: translations("errors.invalidInput") };
+  }
+
+  const before = await getTrustCenterSettings();
+  await updateTrustCenterSettings(parsed.data);
+  const user = await getCurrentUser();
+  if (user) {
+    const changes = changedAuditFields(
+      before as Record<string, unknown>,
+      parsed.data as Record<string, unknown>,
+      Object.keys(parsed.data),
+    );
+    if (changes.length > 0) {
+      await logAudit(
+        user.id,
+        AUDIT_ACTIONS.UPDATE_SETTINGS,
+        "Setting",
+        "trustcenter",
+        auditChangesMeta(changes),
+      );
+    }
+  }
+
+  return { ok: true, message: translations("success") };
+}
 
 class TrustCenterValidationError extends Error {
   constructor(message: string) {

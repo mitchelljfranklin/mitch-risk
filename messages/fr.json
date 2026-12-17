@@ -174,15 +174,16 @@
         "Unspecified": "Indéterminé"
       },
       "activity": {
-        "title": "Activité d'évaluation",
-        "noActivity": "Aucune activité pendant cette période",
+        "title": "Évaluations créées",
+        "noActivity": "Aucune évaluation créée sur cette période.",
         "timeRange": "Sélectionnez une plage horaire",
         "ranges": {
           "90d": "3 derniers mois",
           "30d": "30 derniers jours",
           "7d": "7 derniers jours"
         },
-        "assessments": "Évaluations"
+        "assessments": "Évaluations",
+        "description": "Évaluations non brouillon créées par jour · UTC"
       },
       "breakdownLabel": "{label} : {count}",
       "noAssessments": "Aucune évaluation pour l'instant.",
@@ -200,11 +201,12 @@
         "averageScore": "Score moyen",
         "scoreDelta": "{delta} pts par rapport au trimestre précédent",
         "noChange": "Aucune évolution par rapport au trimestre précédent",
-        "noPriorQuarter": "Aucun trimestre précédent"
+        "noPriorQuarter": "Aucun trimestre précédent",
+        "averageScoreDefinition": "Moyenne de la dernière évaluation notée de chaque fournisseur"
       },
       "riskPosture": {
         "title": "Posture de risque",
-        "descriptionScore": "Score moyen des fournisseurs sur les évaluations terminées",
+        "descriptionScore": "Moyenne de la dernière évaluation notée de chaque fournisseur · 12 derniers mois",
         "descriptionFindings": "Nouveaux constats par rapport aux constats résolus chaque mois",
         "score": "Score",
         "findings": "Constats",
@@ -253,7 +255,12 @@
         "neverAssessed": "Jamais évalués",
         "mapped": "Associés à un référentiel",
         "ofTotal": "{covered} sur {total}",
-        "vendorCount": "{count, plural, one {# fournisseur} other {# fournisseurs}}"
+        "vendorCount": "{count, plural, one {# fournisseur} other {# fournisseurs}}",
+        "description": "L’actualité et le mappage aux référentiels sont deux mesures distinctes.",
+        "stale": "Obsolète (plus de 12 mois)",
+        "mappedHint": "Les catégories d’actualité totalisent tous les fournisseurs. Le mappage aux référentiels se chevauche : il indique si la dernière évaluation notée contient au moins une question liée à un référentiel.",
+        "empty": "Aucun fournisseur n’est encore suivi.",
+        "rowLabel": "{label} : {covered} sur {total, plural, one {# fournisseur} other {# fournisseurs}}"
       }
     }
   },
@@ -720,7 +727,18 @@
       },
       "meta": {
         "due": " · exigible {date}",
-        "reviewer": " · critique {name}"
+        "reviewer": " · critique {name}",
+        "notSet": "Non défini",
+        "dueDate": "Échéance",
+        "sent": "Envoyée",
+        "submitted": "Soumise",
+        "recurrence": "Récurrence",
+        "nextReview": "prochaine {date}",
+        "recurrences": {
+          "NONE": "Aucune",
+          "QUARTERLY": "Trimestrielle",
+          "ANNUAL": "Annuelle"
+        }
       },
       "draft": {
         "createLinkTitle": "Créer un lien fournisseur",
@@ -742,20 +760,32 @@
         "revokeTitle": "Révoquer le lien du fournisseur ?",
         "revokeDescription": "Le fournisseur ne pourra plus accéder au questionnaire. Vous pourrez régénérer le lien ultérieurement si nécessaire.",
         "revokedTitle": "Lien du fournisseur",
-        "revokedDescription": "Le lien a été révoqué."
+        "revokedDescription": "Le lien a été révoqué.",
+        "active": "Lien actif",
+        "inactive": "Aucun lien actif",
+        "regenerateTitle": "Régénérer le lien fournisseur ?",
+        "regenerateDescription": "L’ancien lien cessera immédiatement de fonctionner et un nouveau lien sans connexion sera généré. Partagez le nouveau lien avec le fournisseur.",
+        "decryptFailedDescription": "Le lien fournisseur existant est illisible. Régénérez le lien pour émettre une nouvelle URL."
       },
       "score": {
         "title": "Score",
         "low": "Faible risque",
         "moderate": "Risque modéré",
-        "high": "Risque élevé"
+        "high": "Risque élevé",
+        "subtitle": "Réponses pondérées · seuils dans Admin → Scoring",
+        "legend": "{band} · Vert ≥ {green} % · Ambre ≥ {amber} %",
+        "sectionMeta": "{percent} % · {count, plural, one {# question} other {# questions}}",
+        "notScored": "Non noté",
+        "howTitle": "Comment est-ce calculé ?",
+        "howBody": "Les réponses conformes gagnent le poids de risque de leur question ; les non conformes gagnent 0. Les N/A et types non notables sont exclus. Les seuils sont configurés dans Admin → Scoring."
       },
       "findings": {
         "summary": "Constats ({count} · {open, plural, one {# ouvert} other {# ouverts}})",
         "deletedUser": "Utilisateur supprimé",
         "noneTitle": "Résultats",
         "allCompliant": "Toutes les réponses sont conformes – aucun résultat.",
-        "automatedDescription": "La réponse du fournisseur n'a pas répondu à la réponse attendue."
+        "automatedDescription": "La réponse du fournisseur n'a pas répondu à la réponse attendue.",
+        "viewInRegister": "Voir dans le registre →"
       },
       "responses": {
         "title": "Réponses",
@@ -765,12 +795,36 @@
           "all": "Tous",
           "pending": "En attente ({count})",
           "approved": "Approuvé ({count})",
-          "clarification": "Précision ({count})"
+          "clarification": "Précision ({count})",
+          "allWithCount": "Toutes ({count})",
+          "unanswered": "Sans réponse ({count})",
+          "label": "Filtres de revue"
         },
         "notApplicable": "N / A",
         "evidenceAlt": "Dossier de preuve : {fileName}",
         "viewPdf": "Voir le PDF : {fileName} ↗",
-        "attachToVendor": "Joindre au fournisseur"
+        "attachToVendor": "Joindre au fournisseur",
+        "summaryTotal": "{approved} sur {total} réponses notables approuvées · {pending} en attente · {clarification} clarification · {unanswered} sans réponse · {notApplicable} N/A",
+        "searchPlaceholder": "Rechercher des réponses…",
+        "searchLabel": "Rechercher des réponses",
+        "nextPending": "Suivante en attente",
+        "sectionSummary": "{reviewed} sur {total} examinées",
+        "expandSection": "Développer la section",
+        "collapseSection": "Réduire la section",
+        "statusPending": "En attente",
+        "statusUnanswered": "Sans réponse",
+        "expected": "Attendu {answer}",
+        "noMatches": "Aucune réponse ne correspond à ce filtre.",
+        "progressTitle": "Progression de la revue",
+        "progressDescription": "Inclut les questions sans réponse",
+        "progressAria": "Répartition des décisions de revue",
+        "progress": {
+          "approved": "Approuvées",
+          "clarification": "Clarification",
+          "pending": "En attente",
+          "unanswered": "Sans réponse"
+        },
+        "progressHint": "{count} questions sans réponse. En attente couvre les réponses enregistrées sans décision ; les questions sans réponse sont comptées dans les totaux mais ne nécessitent pas de décision de revue."
       },
       "sender": {
         "password": "Mot de passe du portail (facultatif)",
@@ -855,6 +909,28 @@
         "title": "Échec du chargement de l'évaluation",
         "description": "Une erreur s'est produite lors du chargement de cette évaluation. Veuillez réessayer.",
         "retry": "Essayer à nouveau"
+      },
+      "lifecycle": {
+        "label": "Cycle de vie de l’évaluation"
+      },
+      "guidance": {
+        "draftTitle": "Évaluation brouillon",
+        "draftBody": "Vérifiez les questions, l’échéance et les paramètres du portail avant l’envoi. L’envoi génère un lien sécurisé et envoie un courriel au contact fournisseur ; générer un lien seul vous permet de le partager manuellement.",
+        "pendingTitle": "{count, plural, one {# réponse doit encore recevoir une décision avant finalisation} other {# réponses doivent encore recevoir une décision avant finalisation}}",
+        "pendingBody": "La finalisation exige que chaque réponse enregistrée non N/A soit approuvée. Approuver ou demander une clarification fait passer l’évaluation de Soumise à En revue. Les questions sans réponse figurent dans les totaux pour visibilité mais ne bloquent pas la finalisation. Utilisez Renvoyer au fournisseur pour qu’il modifie ses réponses ; le lien est prolongé de 30 jours.",
+        "readyTitle": "Prête à finaliser",
+        "readyBody": "Toutes les réponses enregistrées sont approuvées. Finalisez l'évaluation pour la marquer comme terminée.",
+        "completedTitle": "Évaluation terminée",
+        "completedBody": "Cette évaluation est finalisée. Rouvrez la revue si un évaluateur doit modifier une décision.",
+        "awaitingTitle": "En attente de réponse du fournisseur",
+        "awaitingBody": "Le fournisseur peut modifier ses réponses via le lien actif du portail. Les réponses sont notées dès sa soumission."
+      },
+      "vendorAccess": {
+        "title": "Accès fournisseur",
+        "description": "État du lien, destinataire et conseils d’export",
+        "draftDescription": "Contrôle le lien du portail et le destinataire",
+        "openPortal": "Ouvrir le portail",
+        "exportHint": "Télécharger le PDF est le rapport d’évaluation mis en forme. Le dossier de preuves d’audit regroupe réponses, décisions de revue, constats, index des preuves et commentaires pour l’export d’audit."
       }
     },
     "errors": {
@@ -1371,7 +1447,11 @@
         "publishFirst": "Publiez d’abord un modèle pour démarrer une auto-évaluation.",
         "starting": "Départ...",
         "start": "Commencer l'évaluation"
-      }
+      },
+      "emptyTitle": "Aucun modèle publié",
+      "emptyDescription": "Publiez ou importez un modèle de questionnaire avant de lancer une auto-évaluation.",
+      "goToTemplates": "Aller aux modèles",
+      "importTemplate": "Importer un modèle"
     }
   },
   "Admin": {
@@ -2392,7 +2472,7 @@
     "selectVendor": "Sélectionnez un fournisseur",
     "compare": "Comparer",
     "notEnoughAssessmentsTitle": "Pas assez d'évaluations",
-    "notEnoughAssessmentsDescription": "Les deux fournisseurs doivent avoir au moins une évaluation terminée ou en cours d’évaluation pour pouvoir comparer.",
+    "notEnoughAssessmentsDescription": "Les deux fournisseurs doivent avoir au moins une évaluation notée (soumise, en revue ou terminée) pour être comparés.",
     "comparisonSubtitle": "{vendorA} contre {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "Question",
@@ -2410,11 +2490,19 @@
     "notFound": "Fournisseur introuvable",
     "title": "Comparez les évaluations",
     "breadcrumb": "Comparez les évaluations",
-    "instructions": "Sélectionnez deux évaluations sur la page du fournisseur pour les comparer côte à côte. Après en avoir ouvert deux, ajoutez cette page à vos favoris avec ?left=[id]&right=[id].",
+    "instructions": "Choisissez deux évaluations à comparer côte à côte. Vous pouvez marquer l’URL obtenue avec ?left=[id]&right=[id].",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) contre {rightTitle} ({rightStatus})",
     "question": "Question",
     "changed": "modifié",
-    "notApplicable": "N / A"
+    "notApplicable": "N / A",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "Évaluation de gauche",
+    "rightLabel": "Évaluation de droite",
+    "selectAssessment": "Sélectionner une évaluation",
+    "compare": "Comparer",
+    "notEnoughAssessmentsForVendorTitle": "Pas assez d’évaluations",
+    "notEnoughAssessmentsForVendor": "Ce fournisseur a besoin d’au moins deux évaluations pour les comparer côte à côte.",
+    "backToVendor": "Retour au fournisseur"
   },
   "Profile": {
     "metaTitle": "Profil",
@@ -2452,9 +2540,9 @@
   "TrustCenterManager": {
     "metaTitle": "Centre de confiance",
     "title": "Centre de confiance",
-    "subtitle": "Publiez des badges de conformité, des documents de sécurité, des sous-traitants secondaires et des sections narratives sur la page de votre centre de confiance public.",
+    "subtitle": "Gérez la page publique sur /trust et ses paramètres.",
     "viewPublic": "Afficher la page publique",
-    "disabledBanner": "Le centre de confiance est actuellement désactivé. Activez-le dans Paramètres → Centre de confidentialité — jusque-là, la page publique affiche un message introuvable.",
+    "disabledBanner": "Le Trust Center est actuellement désactivé. Activez-le dans l’onglet Paramètres ; d’ici là, la page publique affiche un message introuvable.",
     "errorDescription": "Le gestionnaire du centre de confiance n'a pas pu être chargé. Veuillez réessayer.",
     "common": {
       "edit": "Modifier",
@@ -2573,7 +2661,12 @@
       "fileType": "Ce type de fichier n'est pas accepté.",
       "imageFetchFailed": "L'URL de l'image n'a pas pu être récupérée.",
       "imageContent": "L'URL de l'image doit renvoyer du contenu PNG, JPG, GIF ou WebP."
-    }
+    },
+    "disabled": "Désactivé",
+    "tabContent": "Contenu",
+    "tabSettings": "Paramètres",
+    "publishingTitle": "Modèle de publication",
+    "publishingBody": "Les éléments sont initialement non publiés et masqués sur /trust. Réorganisez chaque bloc avec les contrôles de sa ligne ; les modifications sont publiées immédiatement car la page publique est rendue dynamiquement."
   },
   "Shell": {
     "noAccess": {
@@ -2816,7 +2909,9 @@
       "missingRequired": "{count,plural,one{S'il vous plaît répondre # question obligatoire avant de soumettre.} other{S'il vous plaît répondre # questions requises avant de soumettre.}}",
       "linkInvalid": "Ce lien n'est plus valide.",
       "vendorAuthor": "Fournisseur"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "Preuve soumise : {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2965,7 +3060,14 @@
       "noteSnapshot": "Instantané : Les chiffres reflètent les données enregistrées dans {orgName} au {date} et peuvent évoluer à mesure que les évaluations, résultats et fiches fournisseurs sont mis à jour.",
       "submittedAwaitingReview": "Soumises en attente de revue ({count})",
       "submittedAwaitingReviewDescription": "Évaluations soumises en attente de revue interne.",
-      "noteRestricted": "Accès : Les sections sur les évaluations, résultats, couverture et scores sont omises car votre rôle ne dispose pas de l'autorisation de consulter les évaluations."
+      "noteRestricted": "Accès : Les sections sur les évaluations, résultats, couverture et scores sont omises car votre rôle ne dispose pas de l'autorisation de consulter les évaluations.",
+      "needsAttentionBreakdown": "Détail de l’attention requise",
+      "unreviewedSubmissions": "Soumissions non examinées",
+      "overdueAssessmentsLabel": "Évaluations en retard",
+      "belowThresholdLabel": "Sous le seuil de score",
+      "reassessmentsLabel": "Réévaluations dues ou en retard",
+      "clarificationsLabel": "Clarifications en attente du fournisseur",
+      "failedEmailsLabel": "Courriels échoués (24 h)"
     },
     "commonValues": {
       "RESTRICTED": "Limité",
@@ -3221,11 +3323,13 @@
       "openFindings": "Constats ouverts",
       "needsAttention": "À traiter",
       "criticalOpen": "{count, plural, one {# critique} other {# critiques}}",
-      "overdue": "{count, plural, one {# en retard} other {# en retard}}"
+      "overdue": "{count, plural, one {# en retard} other {# en retard}}",
+      "averageDefinition": "Moyenne de la dernière évaluation notée de chaque fournisseur",
+      "attentionAreas": "{count, plural, one {Sur # domaine} other {Sur # domaines}}"
     },
     "coverage": {
       "title": "Couverture",
-      "description": "Couverture des évaluations sur le portefeuille fournisseurs",
+      "description": "Les catégories d’actualité sont exclusives ; le mappage aux référentiels se chevauche.",
       "assessed": "Évalués au cours des 12 derniers mois",
       "stale": "Non évalués au cours des 12 derniers mois",
       "neverAssessed": "Jamais évalués",
@@ -3233,9 +3337,13 @@
       "ofTotal": "{covered} sur {total}",
       "rowLabel": "{label} : {covered} sur {total, plural, one {# fournisseur} other {# fournisseurs}}",
       "viewVendors": "Voir les fournisseurs",
-      "empty": "Aucun fournisseur suivi pour l'instant."
+      "empty": "Aucun fournisseur suivi pour l'instant.",
+      "mappedHint": "La dernière évaluation notée contient au moins une question liée à un contrôle de référentiel. Se chevauche avec l’actualité ci-dessus."
     },
-    "topControlsEmpty": "Aucun contrôle non conforme associé dans les évaluations actuelles."
+    "topControlsEmpty": "Aucun contrôle non conforme associé dans les évaluations actuelles.",
+    "descriptionRestricted": "Certificats et contrats",
+    "restrictedTitle": "Les analyses d’évaluation sont masquées",
+    "restrictedBody": "Les scores, constats, la couverture et les analyses d’attention requise du portefeuille nécessitent Évaluations : voir. Vous pouvez toujours voir les certificats, contrats et la sortie PDF autorisée pour votre rôle."
   },
   "Reports": {
     "downloadVendorProfile": "Télécharger le PDF",

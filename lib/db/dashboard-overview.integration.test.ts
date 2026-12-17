@@ -179,7 +179,10 @@ describe("getDashboardOverviewData (integration)", () => {
   beforeAll(async () => {
     await cleanup();
     const baselineCompletedAssessments = await prisma.assessment.findMany({
-      where: { status: "COMPLETED", score: { not: null } },
+      where: {
+        status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
+        score: { not: null },
+      },
       select: {
         id: true,
         vendorId: true,
@@ -200,8 +203,8 @@ describe("getDashboardOverviewData (integration)", () => {
             vendorId: assessment.vendorId,
             score: assessment.score,
             completedAt:
-              assessment.completedAt ??
               assessment.submittedAt ??
+              assessment.completedAt ??
               assessment.createdAt,
           },
         ];

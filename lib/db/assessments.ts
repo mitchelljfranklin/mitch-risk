@@ -669,7 +669,13 @@ export function getAssessmentByToken(token: string) {
       questions: { orderBy: { order: "asc" } },
       responses: { include: { review: true } },
       evidence: {
-        select: { id: true, fileName: true, assessmentQuestionId: true },
+        select: {
+          id: true,
+          fileName: true,
+          assessmentQuestionId: true,
+          mimeType: true,
+          note: true,
+        },
       },
       comments: { orderBy: { createdAt: "asc" } },
     },

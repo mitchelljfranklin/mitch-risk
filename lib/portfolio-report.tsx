@@ -7,6 +7,7 @@ import {
   renderToBuffer,
 } from "@react-pdf/renderer";
 import { formatPercent } from "@/lib/utils";
+import { summarizeAttention, type AttentionCounts } from "@/lib/attention";
 import { type Locale } from "@/lib/i18n/config";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import { reportDocumentMetadata } from "@/lib/pdf/report-kit";
@@ -82,6 +83,7 @@ type PortfolioPdfData = {
   vendorCount: number;
   averageScore: number | null;
   needsAttention: number;
+  needsAttentionBreakdown: AttentionCounts;
   submittedAwaitingReview: number;
   scoreDistribution: ScoreDistribution;
   findings: {
@@ -296,6 +298,13 @@ const styles = StyleSheet.create({
     fontSize: 8.5,
     color: PDF_COLORS.subtle,
     marginTop: 8,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 9,
+    color: PDF_COLORS.foreground,
+    marginTop: 5,
   },
   warningLine: {
     fontSize: 8.5,
@@ -987,8 +996,46 @@ function NeedsAttentionPageContents({
     0,
   );
   const belowThreshold = data.needsAttentionDetails.belowThreshold;
+  const breakdown = data.needsAttentionBreakdown;
+  const breakdownLines: { label: string; count: number }[] = [
+    {
+      label: translations("portfolio.unreviewedSubmissions"),
+      count: breakdown.unreviewed,
+    },
+    {
+      label: translations("portfolio.overdueAssessmentsLabel"),
+      count: breakdown.overdueAssessments,
+    },
+    {
+      label: translations("portfolio.belowThresholdLabel"),
+      count: breakdown.belowThreshold,
+    },
+    {
+      label: translations("portfolio.reassessmentsLabel"),
+      count: breakdown.reassessments,
+    },
+    {
+      label: translations("portfolio.clarificationsLabel"),
+      count: breakdown.clarifications,
+    },
+    {
+      label: translations("portfolio.failedEmailsLabel"),
+      count: breakdown.failedEmails,
+    },
+  ];
   return (
     <>
+      <View style={styles.sectionCard} wrap={false}>
+        <Text style={styles.cardTitle}>
+          {translations("portfolio.needsAttentionBreakdown")}
+        </Text>
+        {breakdownLines.map((line) => (
+          <View key={line.label} style={styles.summaryRow}>
+            <Text>{line.label}</Text>
+            <Text>{line.count}</Text>
+          </View>
+        ))}
+      </View>
       <View style={styles.sectionCard} wrap={false}>
         <Text style={styles.cardTitle}>
           {translations("portfolio.submittedAwaitingReview", {
@@ -1739,6 +1786,7 @@ type PortfolioDashboardInput = {
   vendorCount: number;
   averageScore: number | null;
   needsAttention: number;
+  attentionBreakdown?: AttentionCounts;
   scoreDistribution: ScoreDistribution;
   assessmentStatusCounts: Record<string, number>;
   vendors: {
@@ -1814,6 +1862,16 @@ export function buildPortfolioPdfData(
     greenPercent: Math.round(ragThresholds.green * 100),
     amberPercent: Math.round(ragThresholds.amber * 100),
   };
+  const needsAttentionBreakdown: AttentionCounts =
+    dashboard.attentionBreakdown ?? {
+      unreviewed: submittedAwaitingReview,
+      overdueAssessments: overdueAssessments,
+      belowThreshold: dashboard.attentionGroups.belowThreshold.length,
+      reassessments: options.reassessments.length,
+      clarifications: 0,
+      failedEmails: 0,
+    };
+  const needsAttention = summarizeAttention(needsAttentionBreakdown).totalItems;
 
   return {
     organizationName,
@@ -1821,7 +1879,8 @@ export function buildPortfolioPdfData(
     ragThresholds: ragThresholdDisplay,
     vendorCount: dashboard.vendorCount,
     averageScore: dashboard.averageScore,
-    needsAttention: dashboard.needsAttention,
+    needsAttention,
+    needsAttentionBreakdown,
     submittedAwaitingReview,
     scoreDistribution: dashboard.scoreDistribution,
     findings: {
@@ -1898,6 +1957,7 @@ export function buildPortfolioPdfData(
 
 type GeneratePortfolioPdfOptions = {
   includeAssessmentData: boolean;
+  includeFailedEmails?: boolean;
 };
 
 function buildVendorOnlyDashboard(
@@ -1929,6 +1989,7 @@ function buildVendorOnlyDashboard(
 
 async function loadPortfolioPdfData(
   includeAssessmentData: boolean,
+  includeFailedEmails: boolean,
 ): Promise<PortfolioPdfData> {
   const { getDashboardData } = await import("@/lib/db/compliance");
   const { listVendorDirectory } = await import("@/lib/db/vendors");
@@ -1945,7 +2006,7 @@ async function loadPortfolioPdfData(
       includeAssessmentData ? undefined : ["Certification", "Contract"],
     ),
     includeAssessmentData
-      ? getDashboardData()
+      ? getDashboardData({ includeFailedEmails })
       : listVendorDirectory().then((vendors) =>
           buildVendorOnlyDashboard(vendors),
         ),
@@ -2052,7 +2113,10 @@ export async function generatePortfolioPdf(
   options: GeneratePortfolioPdfOptions,
 ): Promise<Buffer> {
   const runtime = await createPdfRuntime();
-  const data = await loadPortfolioPdfData(options.includeAssessmentData);
+  const data = await loadPortfolioPdfData(
+    options.includeAssessmentData,
+    options.includeFailedEmails ?? true,
+  );
   return renderPortfolioPdf(data, runtime, options.includeAssessmentData);
 }
 
@@ -2061,6 +2125,9 @@ export async function generatePortfolioPdfForLocale(
   options: GeneratePortfolioPdfOptions,
 ): Promise<Buffer> {
   const runtime = await createPdfRuntimeForLocale(locale);
-  const data = await loadPortfolioPdfData(options.includeAssessmentData);
+  const data = await loadPortfolioPdfData(
+    options.includeAssessmentData,
+    options.includeFailedEmails ?? true,
+  );
   return renderPortfolioPdf(data, runtime, options.includeAssessmentData);
 }

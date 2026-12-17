@@ -6,7 +6,15 @@ function dashboardFixture() {
   return {
     vendorCount: 2,
     averageScore: 0.72,
-    needsAttention: 1,
+    needsAttention: 8,
+    attentionBreakdown: {
+      unreviewed: 2,
+      overdueAssessments: 1,
+      belowThreshold: 2,
+      reassessments: 1,
+      clarifications: 1,
+      failedEmails: 1,
+    },
     scoreDistribution: { green: 1, amber: 1, red: 0, unscored: 0 },
     assessmentStatusCounts: {
       COMPLETED: 3,
@@ -226,6 +234,22 @@ describe("buildPortfolioPdfData", () => {
         total: 1,
       },
     ]);
+  });
+
+  it("keeps the needs-attention total aligned with its six-category breakdown", () => {
+    const data = buildPortfolioPdfData(
+      dashboardFixture(),
+      "Acme",
+      "2026-08-26",
+      DEFAULT_THRESHOLDS,
+      optionsFixture(),
+    );
+    const breakdownTotal = Object.values(data.needsAttentionBreakdown).reduce(
+      (sum, value) => sum + value,
+      0,
+    );
+    expect(data.needsAttention).toBe(breakdownTotal);
+    expect(data.needsAttentionBreakdown.failedEmails).toBe(1);
   });
 
   it("orders attention entries for triage", () => {

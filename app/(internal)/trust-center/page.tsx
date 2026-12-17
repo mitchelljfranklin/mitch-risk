@@ -1,23 +1,28 @@
 import Link from "next/link";
-import { ExternalLink, ShieldCheck } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/page-header";
+import { ArrowLeft, ExternalLink, ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { InfoCallout } from "@/components/info-callout";
+import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
+import { UrlTabs } from "@/components/url-tabs";
+import { BadgesManager } from "@/components/trust-center/badges-manager";
+import { DocumentsManager } from "@/components/trust-center/documents-manager";
+import { SectionsManager } from "@/components/trust-center/sections-manager";
+import { TrustCenterSettingsForm } from "@/components/trust-center/settings-form";
+import { SubprocessorsManager } from "@/components/trust-center/subprocessors-manager";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
-import { getTrustCenterSettings } from "@/lib/settings";
 import {
   listTrustCenterBadges,
   listTrustCenterDocuments,
   listTrustCenterSections,
   listTrustCenterSubprocessors,
 } from "@/lib/db/trust-center";
-
-import { BadgesManager } from "@/components/trust-center/badges-manager";
-import { DocumentsManager } from "@/components/trust-center/documents-manager";
-import { SectionsManager } from "@/components/trust-center/sections-manager";
-import { SubprocessorsManager } from "@/components/trust-center/subprocessors-manager";
+import { getTrustCenterSettings } from "@/lib/settings";
 
 export async function generateMetadata() {
   const translations = await getTranslations("TrustCenterManager");
@@ -27,6 +32,9 @@ export async function generateMetadata() {
 export default async function TrustCenterPage() {
   await requirePermission(PERMISSIONS.TRUSTCENTER_MANAGE);
   const translations = await getTranslations("TrustCenterManager");
+  const settingsTranslations = await getTranslations("Admin.trustCenter");
+  const shellTranslations = await getTranslations("Shell.admin");
+  const allowedTabs = ["content", "settings"];
 
   const [badges, documents, subprocessors, sections, settings] =
     await Promise.all([
@@ -41,30 +49,94 @@ export default async function TrustCenterPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         icon={ShieldCheck}
-        title={translations("title")}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            {translations("title")}
+            <Badge
+              variant="secondary"
+              className={
+                settings.enabled
+                  ? "bg-success/10 text-success-text"
+                  : "bg-muted text-muted-foreground"
+              }
+            >
+              {settings.enabled
+                ? translations("common.published")
+                : translations("disabled")}
+            </Badge>
+          </span>
+        }
         description={translations("subtitle")}
         actions={
-          settings.enabled ? (
+          <>
+            {settings.enabled ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/trust" target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="size-4" />
+                  {translations("viewPublic")}
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild variant="outline" size="sm">
-              <Link href="/trust" target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="size-4" />
-                {translations("viewPublic")}
+              <Link href="/">
+                <ArrowLeft
+                  aria-hidden="true"
+                  className="size-4 rtl:rotate-180"
+                />
+                {shellTranslations("backToWorkspace")}
               </Link>
             </Button>
-          ) : null
+          </>
         }
       />
 
       {!settings.enabled ? (
-        <div className="border-warning/50 bg-warning/10 rounded-md border px-4 py-3 text-sm">
+        <InfoCallout tone="warning" title={translations("disabled")}>
           {translations("disabledBanner")}
-        </div>
+        </InfoCallout>
       ) : null}
 
-      <BadgesManager badges={badges} />
-      <DocumentsManager documents={documents} />
-      <SubprocessorsManager subprocessors={subprocessors} />
-      <SectionsManager sections={sections} />
+      <UrlTabs
+        defaultTab="content"
+        allowedTabs={allowedTabs}
+        scrollable
+        className="max-w-full"
+      >
+        <TabsList>
+          <TabsTrigger value="content">
+            {translations("tabContent")}
+          </TabsTrigger>
+          <TabsTrigger value="settings">
+            {translations("tabSettings")}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="content" className="mt-4 flex flex-col gap-6">
+          <InfoCallout title={translations("publishingTitle")}>
+            {translations("publishingBody")}
+          </InfoCallout>
+          <BadgesManager badges={badges} />
+          <DocumentsManager documents={documents} />
+          <SubprocessorsManager subprocessors={subprocessors} />
+          <SectionsManager sections={sections} />
+        </TabsContent>
+
+        <TabsContent value="settings" className="mt-4">
+          <SectionCard
+            title={settingsTranslations("cardTitle")}
+            description={settingsTranslations("cardDescription")}
+          >
+            <TrustCenterSettingsForm
+              enabled={settings.enabled}
+              intro={settings.intro}
+              contactEmail={settings.contactEmail}
+              includeInInvites={settings.includeInInvites}
+              pageLoadsPerMin={settings.pageLoadsPerMin}
+              downloadsPerMin={settings.downloadsPerMin}
+            />
+          </SectionCard>
+        </TabsContent>
+      </UrlTabs>
     </div>
   );
 }

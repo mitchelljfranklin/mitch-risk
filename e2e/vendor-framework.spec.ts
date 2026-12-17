@@ -196,6 +196,14 @@ test("vendor compliance tab and framework results use comparison-first views", a
       page.getByRole("link", { name: "Back to framework results" }),
     ).toBeVisible();
 
+    await page.goto(`/vendors/${vendor.id}/compare`);
+    await expect(
+      page.getByText("Not enough assessments").first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Back to vendor" }),
+    ).toHaveAttribute("href", `/vendors/${vendor.id}`);
+
     const actorContext = await browser.newContext();
     const actorPage = await actorContext.newPage();
     try {

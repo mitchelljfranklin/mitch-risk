@@ -248,6 +248,58 @@ test.describe.serial("trust center journeys", () => {
     expect(restored?.status()).toBe(200);
   });
 
+  test("settings live in the unified workspace and legacy admin route redirects", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin/trust-center");
+    await expect(page).toHaveURL(/\/trust-center\?tab=settings$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Trust Center/ }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Enable the trust center")).toBeVisible();
+    await expect(
+      page.getByLabel("Public page loads / min (per IP)"),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Document downloads / min (per IP)"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Save trust center" }),
+    ).toBeVisible();
+
+    const before = await getTrustCenterSettings();
+    const updatedEmail = `e2e-trust-settings-${Date.now()}@example.test`;
+    try {
+      await page.getByLabel("Contact email").fill(updatedEmail);
+      await page.getByLabel("Public page loads / min (per IP)").fill("41");
+      await page.getByLabel("Document downloads / min (per IP)").fill("42");
+      await page.getByRole("button", { name: "Save trust center" }).click();
+      await expect(page.getByText("Trust center settings saved.")).toBeVisible({
+        timeout: 15000,
+      });
+      await expect
+        .poll(async () => (await getTrustCenterSettings()).contactEmail)
+        .toBe(updatedEmail);
+      const saved = await getTrustCenterSettings();
+      expect(saved.pageLoadsPerMin).toBe(41);
+      expect(saved.downloadsPerMin).toBe(42);
+      await page.reload();
+      await expect(page.getByLabel("Contact email")).toHaveValue(updatedEmail);
+      await expect(
+        page.getByLabel("Public page loads / min (per IP)"),
+      ).toHaveValue("41");
+    } finally {
+      await updateTrustCenterSettings(before);
+    }
+
+    await page.getByRole("tab", { name: "Content" }).click();
+    await expect(page).toHaveURL(/tab=content/);
+    await expect(
+      page.getByRole("heading", { name: "Compliance badges" }),
+    ).toBeVisible();
+  });
+
   test("viewer role cannot reach the manager", async ({ page }) => {
     await signInAsViewer(page);
 

@@ -1,20 +1,12 @@
 import { Scale } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ComparePairForm } from "@/components/compare-pair-form";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -29,6 +21,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
 import { getVendor, listVendorOptions } from "@/lib/db/vendors";
 import { ScoreBadge } from "@/components/score-badge";
+import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
 import { formatResponseValue } from "@/lib/utils";
 import { compareResponses } from "@/lib/compare";
 import { getScoringSettings } from "@/lib/settings";
@@ -56,9 +49,40 @@ export default async function CompareVendorsPage({
   );
   const statusTranslations = await getTranslations("Common.assessmentStatuses");
   const { a: vendorAId, b: vendorBId } = await searchParams;
+  const vendorOptions = await listVendorOptions();
+  const pickerOptions = vendorOptions.map((vendor) => ({
+    value: vendor.id,
+    label: vendor.name,
+  }));
+
+  function renderPicker(leftValue?: string, rightValue?: string) {
+    if (vendorOptions.length < 2) {
+      return (
+        <EmptyState
+          compact
+          icon="vendors"
+          title={translations("notEnoughVendorsTitle")}
+          description={translations("notEnoughVendorsDescription")}
+        />
+      );
+    }
+    return (
+      <ComparePairForm
+        leftName="a"
+        rightName="b"
+        leftLabel={translations("vendorA")}
+        rightLabel={translations("vendorB")}
+        leftOptions={pickerOptions}
+        rightOptions={pickerOptions}
+        leftValue={leftValue}
+        rightValue={rightValue}
+        placeholder={translations("selectVendor")}
+        submitLabel={translations("compare")}
+      />
+    );
+  }
 
   if (!vendorAId || !vendorBId) {
-    const vendorOptions = await listVendorOptions();
     return (
       <div className="flex flex-col gap-6">
         <Breadcrumbs
@@ -72,53 +96,13 @@ export default async function CompareVendorsPage({
           title={translations("title")}
           description={translations("subtitle")}
         />
-
-        {vendorOptions.length < 2 ? (
-          <EmptyState
-            compact
-            icon="vendors"
-            title={translations("notEnoughVendorsTitle")}
-            description={translations("notEnoughVendorsDescription")}
-          />
-        ) : (
-          <form className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="a">{translations("vendorA")}</Label>
-              <Select name="a" defaultValue={vendorAId ?? undefined}>
-                <SelectTrigger id="a" className="w-56">
-                  <SelectValue placeholder={translations("selectVendor")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {vendorOptions.map((vendor) => (
-                    <SelectItem key={vendor.id} value={vendor.id}>
-                      {vendor.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="b">{translations("vendorB")}</Label>
-              <Select name="b" defaultValue={vendorBId ?? undefined}>
-                <SelectTrigger id="b" className="w-56">
-                  <SelectValue placeholder={translations("selectVendor")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {vendorOptions.map((vendor) => (
-                    <SelectItem key={vendor.id} value={vendor.id}>
-                      {vendor.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" size="sm" className="mb-px">
-              {translations("compare")}
-            </Button>
-          </form>
-        )}
+        {renderPicker(vendorAId, vendorBId)}
       </div>
     );
+  }
+
+  if (vendorAId === vendorBId) {
+    redirect(`/vendors/${vendorAId}/compare`);
   }
 
   const [vendorA, vendorB] = await Promise.all([
@@ -128,26 +112,19 @@ export default async function CompareVendorsPage({
 
   if (!vendorA || !vendorB) notFound();
 
-  const completedA = vendorA.assessments
+  const scoredStatuses = new Set(["SUBMITTED", "UNDER_REVIEW", "COMPLETED"]);
+  const completedA = [...vendorA.assessments]
     .filter(
       (assessment) =>
-        assessment.status === "COMPLETED" ||
-        assessment.status === "UNDER_REVIEW",
+        scoredStatuses.has(assessment.status) && assessment.score !== null,
     )
-    .sort(
-      (x, y) =>
-        (y.submittedAt?.getTime() ?? 0) - (x.submittedAt?.getTime() ?? 0),
-    )[0];
-  const completedB = vendorB.assessments
+    .sort(compareAssessmentsByLatest)[0];
+  const completedB = [...vendorB.assessments]
     .filter(
       (assessment) =>
-        assessment.status === "COMPLETED" ||
-        assessment.status === "UNDER_REVIEW",
+        scoredStatuses.has(assessment.status) && assessment.score !== null,
     )
-    .sort(
-      (x, y) =>
-        (y.submittedAt?.getTime() ?? 0) - (x.submittedAt?.getTime() ?? 0),
-    )[0];
+    .sort(compareAssessmentsByLatest)[0];
 
   if (!completedA || !completedB) {
     return (
@@ -166,6 +143,7 @@ export default async function CompareVendorsPage({
             vendorB: vendorB.name,
           })}
         />
+        {renderPicker(vendorAId, vendorBId)}
         <EmptyState
           compact
           icon="assessments"
@@ -228,6 +206,8 @@ export default async function CompareVendorsPage({
           vendorB: vendorB.name,
         })}
       />
+
+      {renderPicker(vendorAId, vendorBId)}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <SectionCard

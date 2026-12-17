@@ -7,6 +7,7 @@ import { getClientIp } from "@/lib/client-ip";
 import { PORTAL_AUTH_COOKIE, isPortalGateSatisfied } from "@/lib/portal-access";
 import { rateLimit } from "@/lib/rate-limit";
 import { isNoteVisibleToVendor } from "@/lib/portal";
+import { formatResponseValue } from "@/lib/utils";
 import {
   getAppearanceSettings,
   getAssessmentSettings,
@@ -222,6 +223,14 @@ export default async function PortalPage({ params }: PortalPageProps) {
       sectionQuestions.push(question);
       submittedSections.set(question.sectionTitle, sectionQuestions);
     }
+    const submittedEvidence = new Map<string, typeof assessment.evidence>();
+    for (const item of assessment.evidence) {
+      if (!item.assessmentQuestionId) continue;
+      const evidenceForQuestion =
+        submittedEvidence.get(item.assessmentQuestionId) ?? [];
+      evidenceForQuestion.push(item);
+      submittedEvidence.set(item.assessmentQuestionId, evidenceForQuestion);
+    }
 
     return (
       <PortalShell
@@ -265,12 +274,12 @@ export default async function PortalPage({ params }: PortalPageProps) {
                         (comment.visibility === "VENDOR" ||
                           comment.authorType === "VENDOR"),
                     );
-                    let answerText = "—";
+                    let answerText = translations("notAnsweredShort");
                     if (response) {
                       if (response.isNotApplicable) {
                         answerText = translations("notApplicableShort");
                       } else {
-                        answerText = String(response.value ?? "—");
+                        answerText = formatResponseValue(response.value);
                       }
                     }
                     return (
@@ -282,6 +291,47 @@ export default async function PortalPage({ params }: PortalPageProps) {
                         <p className="text-muted-foreground text-sm">
                           {answerText}
                         </p>
+                        {(submittedEvidence.get(question.id) ?? []).length >
+                        0 ? (
+                          <div className="flex flex-col gap-1.5">
+                            {(submittedEvidence.get(question.id) ?? []).map(
+                              (item) => {
+                                const isImage = /^image\//.test(item.mimeType);
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className="flex flex-col gap-1"
+                                  >
+                                    {isImage ? (
+                                      <img
+                                        src={`/api/portal/${encodeURIComponent(token)}/files/${item.id}?inline=true`}
+                                        alt={
+                                          item.note ??
+                                          translations("submittedEvidenceAlt", {
+                                            fileName: item.fileName,
+                                          })
+                                        }
+                                        loading="lazy"
+                                        width={400}
+                                        height={256}
+                                        className="max-h-64 rounded-md border object-contain"
+                                      />
+                                    ) : (
+                                      <a
+                                        href={`/api/portal/${encodeURIComponent(token)}/files/${item.id}?inline=true`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-primary-text text-xs hover:underline"
+                                      >
+                                        {item.fileName}
+                                      </a>
+                                    )}
+                                  </div>
+                                );
+                              },
+                            )}
+                          </div>
+                        ) : null}
                         {review ? (
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge

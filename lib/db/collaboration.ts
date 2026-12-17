@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { hasStoredAnswer } from "@/lib/assessment-review";
 import { expiryFromNow } from "@/lib/tokens";
 import { refreshVendorScore } from "@/lib/db/scoring";
 
@@ -114,7 +115,10 @@ export async function finalizeAssessment(
     include: { review: true },
   });
 
-  const unreviewed = responses.filter(
+  const savedResponses = responses.filter((response) =>
+    hasStoredAnswer(response.value),
+  );
+  const unreviewed = savedResponses.filter(
     (response) => !response.review || response.review.decision !== "APPROVED",
   ).length;
 

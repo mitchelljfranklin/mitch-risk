@@ -149,12 +149,6 @@ export const ADMIN_SECTION_GROUPS: readonly AdminSectionGroup[] = [
     label: "Platform",
     sections: [
       {
-        key: "trustCenter",
-        label: "Trust Center",
-        href: "/admin/trust-center",
-        permission: PERMISSIONS.TRUSTCENTER_MANAGE,
-      },
-      {
         key: "auditLog",
         label: "Audit log",
         href: "/admin/audit",

@@ -22,7 +22,26 @@ import {
 } from "@/lib/db/templates";
 import { createVendor } from "@/lib/db/vendors";
 import { prisma } from "@/lib/prisma";
+import { buildPortfolioPdfData } from "@/lib/portfolio-report";
 import { type QuestionInput } from "@/lib/schemas/template";
+
+function sumAttentionBreakdown(breakdown: {
+  unreviewed: number;
+  overdueAssessments: number;
+  belowThreshold: number;
+  reassessments: number;
+  clarifications: number;
+  failedEmails: number;
+}): number {
+  return (
+    breakdown.unreviewed +
+    breakdown.overdueAssessments +
+    breakdown.belowThreshold +
+    breakdown.reassessments +
+    breakdown.clarifications +
+    breakdown.failedEmails
+  );
+}
 
 const VENDOR_NAME = "P18 Compliance Vendor";
 const TEMPLATE_NAME = "P18 Compliance Template";
@@ -616,6 +635,68 @@ describe("domain compliance radar (integration)", () => {
     await prisma.template.deleteMany({
       where: { name: TEMPLATE_NAME + " Radar 3" },
     });
+  });
+});
+
+describe("dashboard attention summary (integration)", () => {
+  it("gates failed email attention by settings permission", async () => {
+    const log = await prisma.notificationLog.create({
+      data: {
+        type: "TEST",
+        sentTo: "attention-test@example.test",
+        subject: "Attention test",
+        status: "FAILED",
+        sentAt: new Date(),
+      },
+      select: { id: true },
+    });
+    try {
+      const withFailed = await getDashboardData({ includeFailedEmails: true });
+      const withoutFailed = await getDashboardData({
+        includeFailedEmails: false,
+      });
+      expect(withFailed.attentionBreakdown.failedEmails).toBeGreaterThanOrEqual(
+        1,
+      );
+      expect(withoutFailed.attentionBreakdown.failedEmails).toBe(0);
+      expect(withFailed.needsAttention).toBeGreaterThan(
+        withoutFailed.needsAttention,
+      );
+      expect(sumAttentionBreakdown(withFailed.attentionBreakdown)).toBe(
+        withFailed.needsAttention,
+      );
+
+      const pdfData = buildPortfolioPdfData(
+        withFailed,
+        "Attention Org",
+        "2026-01-01",
+        { green: 0.85, amber: 0.6 },
+        {
+          findings: {
+            open: withFailed.openFindings,
+            remediated: 0,
+            riskAccepted: 0,
+            openBySeverity: { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 },
+          },
+          coverage: {
+            totalVendors: withFailed.vendorCount,
+            assessedInLast12Months: 0,
+            notAssessedInLast12Months: 0,
+            neverAssessed: withFailed.vendorCount,
+            mappedToFramework: 0,
+          },
+          openFindingsByVendor: {},
+          obligations: [],
+          reassessments: [],
+        },
+      );
+      expect(pdfData.needsAttention).toBe(withFailed.needsAttention);
+      expect(pdfData.needsAttentionBreakdown).toEqual(
+        withFailed.attentionBreakdown,
+      );
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
   });
 });
 

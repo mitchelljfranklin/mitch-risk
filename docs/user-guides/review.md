@@ -4,31 +4,36 @@ After a vendor submits their assessment, the review process begins. Reviewers ex
 
 ## Review Workflow
 
+### Lifecycle workspace
+
+The assessment detail page shows the full lifecycle (Draft → Awaiting vendor → In progress → Submitted → Under review → Completed), a status guidance callout, and metadata. Under-review and completed assessments use a sidebar layout with the in-place responses workspace on the left and score, review progress, findings, and vendor access cards on the right.
+
 ### Per-Question Review
 
-Each response can be individually reviewed:
+Each answerable question can be reviewed individually:
 
-1. Open the assessment and enter **Under Review** status.
-2. For each question, the reviewer can:
+1. Open a submitted assessment; the first decision moves it from **Submitted** to **Under review**.
+2. Use the in-place response filters — **All**, **Pending**, **Approved**, **Clarification**, **Unanswered** — or search responses. **Next pending** jumps to the next response still needing a decision. Sections can be collapsed and show reviewed/total counts.
+3. For each question, the reviewer can:
    - **Approve** — accept the answer as compliant
-   - **Request Clarification** — send the assessment back to the vendor with a note
-3. After all questions are reviewed, **finalize** the assessment to complete it.
+   - **Request Clarification** — request clarification with a vendor-visible note
+4. Review progress totals include unanswered questions and show a stacked split of approved, clarification, pending, and unanswered responses. Unanswered questions do not block finalizing because they have no saved vendor response; pending and clarification requested answers still need a decision.
+5. After all saved non-N/A answers are approved, **Finalize** completes the assessment. The guidance callout shows how many saved responses still need a decision while finalizing is blocked.
 
 ### Send Back to Vendor
 
-When a reviewer requests clarification:
+When a reviewer sends an assessment back:
 - The assessment transitions to `IN_PROGRESS`
-- The portal reopens for the vendor
-- The vendor can edit their response and re-submit
-- The reviewer's clarification note is visible to the vendor
+- The portal reopens for the vendor and the link expires in 30 days
+- The vendor can edit their responses and resubmit
+- The reviewer's message is included in the email, and clarification notes are visible to the vendor
 - This loop can repeat as needed until the reviewer approves
 
 ### Finalizing
 
 When the reviewer finalizes the assessment:
 - Status changes to `COMPLETED`
-- Scoring engine runs and generates/updates findings
-- Vendor's overall score is updated
+- Vendor's overall score is refreshed
 - Audit trail records the finalization
 
 ## Comments
@@ -38,12 +43,12 @@ Comments support collaboration between reviewers and vendors:
 | Visibility | Visible To | Use Case |
 |------------|------------|----------|
 | **Internal** | Staff only | Reviewer notes, team discussion, risk decisions |
-| **Vendor** | Staff + Vendor (read-only in portal) | Clarification requests, feedback on answers |
+| **Vendor** | Staff + Vendor (vendors can read vendor-visible comments in both the editable and submitted portals, and can reply to existing threads/clarification requests while the assessment is editable) |
 
 - Comments are **threaded** — reply to existing comments
 - Comments are **per-question** — each question has its own comment thread
 - Internal comments are **never** rendered in the vendor portal
-- After submission, vendors can still view vendor-visible comments
+- After submission, vendors can still view vendor-visible comments in the submitted portal. Internal comments are never rendered in either portal view.
 
 ## Findings
 
@@ -94,13 +99,13 @@ When the scoring engine re-runs (e.g. after a re-review):
 
 ## Risk Register
 
-The Risk Register provides a **cross-vendor view** of all findings:
+The Risk Register provides a cross-vendor view of findings and customer responsibilities:
 
-- **Filter** by vendor, framework, severity, status, date range
-- **Sort** by severity, date, vendor, control code
-- **Severity-accented cards** showing finding details at a glance
-- **Inline status updates** — change finding status directly from the register
-- **Export** — download findings as CSV
-- **Linked** — click through to the assessment and vendor detail
+- **Segmented views** — Findings and Customer responsibilities each have their own heading, statistics cards, filters, callouts, and empty state; only the Findings view shows the risk register PDF action.
+- **Filter** by status, severity, vendor, and sort order
+- **Finding cards** link to the vendor and assessment, show control codes, opened date, resolution/risk-acceptance notes, and resolver
+- **Bulk updates** with select-all-on-page, indeterminate selection state, and a confirmation before applying status to selected findings
+- **Slide-over status editor** — open a finding's **Update status** sheet to set status and remediation note / risk acceptance rationale
+- **PDF export** — download findings from the page header in the Findings view
 
 The Risk Register aggregates findings from all vendors, making it the central place to track outstanding risks across your vendor portfolio.

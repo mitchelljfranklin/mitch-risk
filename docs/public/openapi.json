@@ -3597,7 +3597,31 @@
           },
           "needsAttention": {
             "type": "integer",
-            "description": "Assessments that are overdue or submitted and awaiting internal review"
+            "description": "Open attention items across unreviewed submissions, overdue assessments, below-threshold vendors, reassessments due within 60 days, clarifications, and (only when the caller has settings:manage) failed emails in the last 24 hours"
+          },
+          "attentionBreakdown": {
+            "type": "object",
+            "description": "Per-category counts used to compute needsAttention; failedEmails is 0 when the caller lacks settings:manage",
+            "properties": {
+              "unreviewed": {
+                "type": "integer"
+              },
+              "overdueAssessments": {
+                "type": "integer"
+              },
+              "belowThreshold": {
+                "type": "integer"
+              },
+              "reassessments": {
+                "type": "integer"
+              },
+              "clarifications": {
+                "type": "integer"
+              },
+              "failedEmails": {
+                "type": "integer"
+              }
+            }
           },
           "scoreDistribution": {
             "type": "object",

@@ -1,12 +1,14 @@
-import { notFound } from "next/navigation";
-import { ClipboardPenLine } from "lucide-react";
+import Link from "next/link";
+import { ClipboardPenLine, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
+import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listPublishedTemplates } from "@/lib/db/templates";
 import { findOrCreateInternalVendor } from "@/lib/db/vendors";
 
@@ -27,10 +29,14 @@ export default async function NewSelfAssessmentPage() {
   const vendor = await findOrCreateInternalVendor(user.id, "My Organization");
 
   const templates = await listPublishedTemplates();
-
-  if (templates.length === 0) {
-    notFound();
-  }
+  const canViewTemplates = hasPermission(
+    user.permissions,
+    PERMISSIONS.TEMPLATES_VIEW,
+  );
+  const canImportTemplates = hasPermission(
+    user.permissions,
+    PERMISSIONS.TEMPLATES_EDIT,
+  );
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -44,18 +50,48 @@ export default async function NewSelfAssessmentPage() {
         ]}
       />
       <PageHeader icon={ClipboardPenLine} title={translations("title")} />
-      <SettingsSection
-        icon={ClipboardPenLine}
-        title={translations("cardTitle")}
-      >
-        <NewSelfAssessmentForm
-          vendorId={vendor.id}
-          templates={templates.map((template) => ({
-            id: template.id,
-            label: `${template.name} v${template.version}`,
-          }))}
-        />
-      </SettingsSection>
+      {templates.length === 0 ? (
+        <SettingsSection
+          icon={ClipboardPenLine}
+          title={translations("cardTitle")}
+        >
+          <div className="flex flex-col items-center gap-4">
+            <EmptyState
+              icon="templates"
+              title={translations("emptyTitle")}
+              description={translations("emptyDescription")}
+            />
+            <div className="flex flex-wrap justify-center gap-2">
+              {canViewTemplates ? (
+                <Button asChild size="sm">
+                  <Link href="/templates">{translations("goToTemplates")}</Link>
+                </Button>
+              ) : null}
+              {canImportTemplates ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/templates/import">
+                    <Upload aria-hidden="true" className="size-4" />
+                    {translations("importTemplate")}
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </SettingsSection>
+      ) : (
+        <SettingsSection
+          icon={ClipboardPenLine}
+          title={translations("cardTitle")}
+        >
+          <NewSelfAssessmentForm
+            vendorId={vendor.id}
+            templates={templates.map((template) => ({
+              id: template.id,
+              label: `${template.name} v${template.version}`,
+            }))}
+          />
+        </SettingsSection>
+      )}
     </div>
   );
 }

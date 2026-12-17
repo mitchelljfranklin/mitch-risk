@@ -284,7 +284,7 @@ The scoring system feeds multiple dashboard views:
 | **Vendor list** | Summary cards for total vendors, assessed/never-assessed, average score with quarter delta, and permission-gated open findings; vendor rows show a RAG percentage badge and card view shows a compact RAG score ring |
 | **Dashboard top metrics** | Vendors monitored, open findings, assessments in flight, and average latest scored assessment score |
 | **Dashboard risk posture toggle** | Trailing 12-month score trend with target line, or monthly new versus resolved findings |
-| **Dashboard recent assessments & activity** | Latest non-draft assessments by activity and an assessment activity area chart with 7/30/90-day range |
+| **Dashboard recent assessments & assessments created** | Latest non-draft assessments by activity and an **Assessments created** per-day chart (UTC) with a visible Y-axis and 7/30/90-day range |
 | **Portfolio overview** | Summary strip, Needs attention triage, certificates & contracts, portfolio health distribution, risk by tier, coverage, open findings by severity, assessment status, highest-risk vendors, and top deficient controls |
 | **Portfolio health** | RAG distribution across all scored vendors (Green/Amber/Red/Unscored) using configured thresholds |
 | **Open findings by severity** | Findings broken down by severity (CRITICAL/HIGH/MEDIUM/LOW) |

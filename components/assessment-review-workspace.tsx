@@ -1,0 +1,505 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ArrowRight, ChevronDown, ChevronUp, Search } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { AttachEvidenceButton } from "@/components/attach-evidence-button";
+import { EvidencePreview } from "@/components/evidence-preview";
+import { ReviewPanel } from "@/components/review-panel";
+import { SectionCard } from "@/components/section-card";
+import {
+  matchesReviewFilter,
+  type ReviewCounts,
+  type ReviewFilter,
+} from "@/lib/assessment-review";
+import { replaceFilterQuery } from "@/lib/nav";
+import { cn, formatResponseValue } from "@/lib/utils";
+
+export type WorkspaceComment = {
+  id: string;
+  authorName: string;
+  body: string;
+  visibility: string;
+  createdAt: string;
+};
+
+export type WorkspaceQuestion = {
+  id: string;
+  sectionTitle: string;
+  text: string;
+  type: string;
+  riskWeight: string;
+  expectedAnswer: string | null;
+  response: {
+    id: string;
+    value: unknown;
+    isNotApplicable: boolean;
+    isCompliant: boolean | null;
+    review: { decision: string; note: string | null } | null;
+  } | null;
+  evidence: {
+    id: string;
+    fileName: string;
+    mimeType: string;
+    note: string | null;
+  }[];
+  comments: WorkspaceComment[];
+  replies: Record<string, WorkspaceComment[]>;
+};
+
+type AssessmentReviewWorkspaceProps = {
+  assessmentId: string;
+  questions: WorkspaceQuestion[];
+  initialFilter: ReviewFilter;
+  counts: ReviewCounts;
+  canReview: boolean;
+  isReviewable: boolean;
+  canEditVendor: boolean;
+};
+
+export function AssessmentReviewWorkspace({
+  assessmentId,
+  questions,
+  initialFilter,
+  counts,
+  canReview,
+  isReviewable,
+  canEditVendor,
+}: AssessmentReviewWorkspaceProps) {
+  const translations = useTranslations("Assessments.detail.responses");
+  const commonTranslations = useTranslations("Common");
+  const reviewTranslations = useTranslations("Assessments.detail.review");
+  const [filter, setFilter] = useState<ReviewFilter>(initialFilter);
+  const [query, setQuery] = useState("");
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(
+    new Set(),
+  );
+
+  const filterOptions: { value: ReviewFilter; label: string }[] = [
+    {
+      value: "all",
+      label: translations("filters.allWithCount", { count: counts.total }),
+    },
+    {
+      value: "pending",
+      label: translations("filters.pending", { count: counts.pending }),
+    },
+    {
+      value: "approved",
+      label: translations("filters.approved", { count: counts.approved }),
+    },
+    {
+      value: "clarification",
+      label: translations("filters.clarification", {
+        count: counts.clarification,
+      }),
+    },
+    {
+      value: "unanswered",
+      label: translations("filters.unanswered", { count: counts.unanswered }),
+    },
+  ];
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleQuestions = questions.filter((question) => {
+    if (!matchesReviewFilter(question.response ?? undefined, filter)) {
+      return false;
+    }
+    if (!normalizedQuery) return true;
+    return (
+      question.text.toLowerCase().includes(normalizedQuery) ||
+      question.sectionTitle.toLowerCase().includes(normalizedQuery)
+    );
+  });
+
+  const groupedVisibleMap = new Map<string, WorkspaceQuestion[]>();
+  for (const question of visibleQuestions) {
+    const existing = groupedVisibleMap.get(question.sectionTitle) ?? [];
+    existing.push(question);
+    groupedVisibleMap.set(question.sectionTitle, existing);
+  }
+  const groupedVisible = [...groupedVisibleMap.entries()];
+
+  const sectionStats = useMemo(() => {
+    const stats = new Map<string, { total: number; reviewed: number }>();
+    for (const question of questions) {
+      const entry = stats.get(question.sectionTitle) ?? {
+        total: 0,
+        reviewed: 0,
+      };
+      entry.total += 1;
+      if (
+        question.response &&
+        !question.response.isNotApplicable &&
+        question.response.review
+      ) {
+        entry.reviewed += 1;
+      }
+      stats.set(question.sectionTitle, entry);
+    }
+    return stats;
+  }, [questions]);
+
+  const nextPendingQuestion = questions.find((question) => {
+    const response = question.response ?? undefined;
+    if (!response || response.isNotApplicable) return false;
+    return (
+      matchesReviewFilter(response, "pending") ||
+      matchesReviewFilter(response, "clarification")
+    );
+  });
+
+  function selectFilter(nextFilter: ReviewFilter) {
+    setFilter(nextFilter);
+    replaceFilterQuery({
+      review: nextFilter === "all" ? undefined : nextFilter,
+    });
+  }
+
+  function toggleSection(sectionTitle: string) {
+    setCollapsedSections((previous) => {
+      const next = new Set(previous);
+      if (next.has(sectionTitle)) {
+        next.delete(sectionTitle);
+      } else {
+        next.add(sectionTitle);
+      }
+      return next;
+    });
+  }
+
+  function goToNextPending() {
+    if (!nextPendingQuestion) return;
+    selectFilter("all");
+    setQuery("");
+    setCollapsedSections((previous) => {
+      const next = new Set(previous);
+      next.delete(nextPendingQuestion.sectionTitle);
+      return next;
+    });
+    window.setTimeout(() => {
+      document
+        .getElementById(`question-${nextPendingQuestion.id}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 0);
+  }
+
+  function statusBadge(question: WorkspaceQuestion) {
+    const response = question.response;
+    if (response?.isNotApplicable) {
+      return (
+        <Badge variant="secondary" className="text-xs">
+          {translations("notApplicable")}
+        </Badge>
+      );
+    }
+    if (!response || matchesReviewFilter(response, "unanswered")) {
+      return (
+        <Badge
+          variant="secondary"
+          className="bg-warning/10 text-warning-text text-xs"
+        >
+          {translations("statusUnanswered")}
+        </Badge>
+      );
+    }
+    if (response.review?.decision === "APPROVED") {
+      return (
+        <Badge
+          variant="secondary"
+          className="bg-success/10 text-success-text text-xs"
+        >
+          {reviewTranslations("approved")}
+        </Badge>
+      );
+    }
+    if (response.review?.decision === "CLARIFICATION_REQUESTED") {
+      return (
+        <Badge
+          variant="secondary"
+          className="bg-warning/10 text-warning-text text-xs"
+        >
+          {reviewTranslations("clarificationRequested")}
+        </Badge>
+      );
+    }
+    return (
+      <Badge variant="secondary" className="bg-info/10 text-info-text text-xs">
+        {translations("statusPending")}
+      </Badge>
+    );
+  }
+
+  return (
+    <SectionCard
+      title={translations("title")}
+      description={translations("summaryTotal", {
+        total: counts.total,
+        approved: counts.approved,
+        pending: counts.pending,
+        clarification: counts.clarification,
+        unanswered: counts.unanswered,
+        notApplicable: counts.notApplicable,
+      })}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2"
+            />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={translations("searchPlaceholder")}
+              aria-label={translations("searchLabel")}
+              className="h-8 w-48 ps-8 text-xs"
+            />
+          </div>
+          {canReview && isReviewable ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!nextPendingQuestion}
+              onClick={goToNextPending}
+            >
+              {translations("nextPending")}
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Button>
+          ) : null}
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div
+          role="group"
+          aria-label={translations("filters.label")}
+          className="bg-muted flex w-fit max-w-full flex-wrap items-center rounded-lg p-1"
+        >
+          {filterOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={filter === option.value}
+              onClick={() => selectFilter(option.value)}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                filter === option.value
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        {groupedVisible.length === 0 ? (
+          <p className="text-muted-foreground py-6 text-center text-sm">
+            {translations("noMatches")}
+          </p>
+        ) : (
+          groupedVisible.map(([sectionTitle, sectionQuestions]) => {
+            const collapsed = collapsedSections.has(sectionTitle);
+            const stats = sectionStats.get(sectionTitle) ?? {
+              total: sectionQuestions.length,
+              reviewed: 0,
+            };
+            return (
+              <section key={sectionTitle} className="flex flex-col gap-3">
+                <div className="border-border/60 flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold">{sectionTitle}</h3>
+                    <p className="text-muted-foreground text-xs">
+                      {translations("sectionSummary", {
+                        reviewed: stats.reviewed,
+                        total: stats.total,
+                      })}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={!collapsed}
+                    onClick={() => toggleSection(sectionTitle)}
+                  >
+                    {collapsed ? (
+                      <ChevronDown aria-hidden="true" className="size-3.5" />
+                    ) : (
+                      <ChevronUp aria-hidden="true" className="size-3.5" />
+                    )}
+                    {collapsed
+                      ? translations("expandSection")
+                      : translations("collapseSection")}
+                  </Button>
+                </div>
+
+                {!collapsed
+                  ? sectionQuestions.map((question) => {
+                      const response = question.response;
+                      const review = response?.review ?? null;
+                      const questionComments = question.comments;
+                      const accentClass =
+                        response?.isCompliant === false
+                          ? "[border-inline-start:4px_solid_var(--rag-red)]"
+                          : response?.isCompliant === true
+                            ? "[border-inline-start:4px_solid_var(--rag-green)]"
+                            : response?.isNotApplicable
+                              ? "[border-inline-start:4px_solid_var(--muted-foreground)]"
+                              : "[border-inline-start:4px_solid_var(--border)]";
+                      const answerText = response?.isNotApplicable
+                        ? translations("notApplicable")
+                        : response
+                          ? formatResponseValue(response.value)
+                          : translations("statusUnanswered");
+                      return (
+                        <article
+                          key={question.id}
+                          id={`question-${question.id}`}
+                          className={cn(
+                            "bg-card scroll-mt-24 rounded-lg border p-4",
+                            accentClass,
+                          )}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                              <Badge variant="outline" className="text-xs">
+                                {commonTranslations.has(
+                                  `questionTypes.${question.type}`,
+                                )
+                                  ? commonTranslations(
+                                      `questionTypes.${question.type}`,
+                                    )
+                                  : question.type}
+                              </Badge>
+                              <Badge variant="secondary" className="text-xs">
+                                {commonTranslations.has(
+                                  `tiers.${question.riskWeight}`,
+                                )
+                                  ? commonTranslations(
+                                      `tiers.${question.riskWeight}`,
+                                    )
+                                  : question.riskWeight}
+                              </Badge>
+                              <h4 className="min-w-0 text-sm font-medium">
+                                {question.text}
+                              </h4>
+                            </div>
+                            {statusBadge(question)}
+                          </div>
+
+                          <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+                            <strong className="text-sm">{answerText}</strong>
+                            {question.expectedAnswer ? (
+                              <span className="text-muted-foreground text-xs">
+                                {translations("expected", {
+                                  answer: question.expectedAnswer,
+                                })}
+                              </span>
+                            ) : null}
+                          </div>
+
+                          {question.evidence.length > 0 ? (
+                            <div className="mt-2 flex flex-col gap-1.5">
+                              {question.evidence.map((item) => {
+                                const isImage = /^image\//.test(item.mimeType);
+                                const isPdf =
+                                  item.mimeType === "application/pdf";
+                                if (isImage) {
+                                  return (
+                                    <img
+                                      key={item.id}
+                                      src={`/api/files/${item.id}?inline=true`}
+                                      alt={
+                                        item.note ??
+                                        translations("evidenceAlt", {
+                                          fileName: item.fileName,
+                                        })
+                                      }
+                                      loading="lazy"
+                                      width={400}
+                                      height={256}
+                                      className="max-h-64 rounded-md border object-contain"
+                                    />
+                                  );
+                                }
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className="flex items-center"
+                                  >
+                                    <a
+                                      href={`/api/files/${item.id}?inline=true`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-primary-text text-xs hover:underline"
+                                    >
+                                      {isPdf
+                                        ? translations("viewPdf", {
+                                            fileName: item.fileName,
+                                          })
+                                        : item.fileName}
+                                    </a>
+                                    <EvidencePreview
+                                      evidenceId={item.id}
+                                      fileName={item.fileName}
+                                      mimeType={item.mimeType}
+                                    >
+                                      <span />
+                                    </EvidencePreview>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : null}
+
+                          {canEditVendor && question.evidence.length > 0 ? (
+                            <div className="mt-2 flex flex-col gap-1.5">
+                              <span className="text-muted-foreground text-xs">
+                                {translations("attachToVendor")}
+                              </span>
+                              {question.evidence.map((item) => (
+                                <AttachEvidenceButton
+                                  key={item.id}
+                                  evidenceId={item.id}
+                                  fileName={item.fileName}
+                                />
+                              ))}
+                            </div>
+                          ) : null}
+
+                          <ReviewPanel
+                            assessmentId={assessmentId}
+                            questionId={question.id}
+                            responseId={response?.id ?? null}
+                            review={
+                              review
+                                ? {
+                                    decision: review.decision,
+                                    note: review.note,
+                                  }
+                                : null
+                            }
+                            topLevelComments={questionComments}
+                            replies={question.replies}
+                            canReview={canReview}
+                            isReviewable={isReviewable}
+                          />
+                        </article>
+                      );
+                    })
+                  : null}
+              </section>
+            );
+          })
+        )}
+      </div>
+    </SectionCard>
+  );
+}

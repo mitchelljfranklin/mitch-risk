@@ -73,7 +73,6 @@ const SECTION_ICONS: Record<string, ComponentType> = {
   "/admin/rate-limits": Gauge,
   "/admin/api": Braces,
   "/admin/webhooks": Webhook,
-  "/admin/trust-center": ShieldEllipsis,
   "/admin/audit": ScrollText,
   "/admin/health": HeartPulse,
 };
@@ -285,7 +284,7 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
         </SidebarGroup>
       ) : null}
 
-      {canManage ? (
+      {canManage || canManageTrustCenter ? (
         <SidebarGroup>
           <SidebarGroupLabel>{translations("groups.manage")}</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -303,14 +302,16 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ) : null}
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isAdminActive}>
-                  <Link href="/admin">
-                    <NavIcon icon={Settings} active={isAdminActive} />
-                    <span>{translations("admin")}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {canManage ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isAdminActive}>
+                    <Link href="/admin">
+                      <NavIcon icon={Settings} active={isAdminActive} />
+                      <span>{translations("admin")}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

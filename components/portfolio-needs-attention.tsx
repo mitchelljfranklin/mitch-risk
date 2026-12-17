@@ -24,6 +24,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { ScoreBadge } from "@/components/score-badge";
+import { summarizeAttention } from "@/lib/attention";
 import { type ScoreThresholds } from "@/lib/utils";
 import { SectionCard } from "@/components/section-card";
 import { useActionSheet } from "@/hooks/use-action-sheet";
@@ -191,7 +192,15 @@ export function PortfolioNeedsAttention({
     });
   }
 
-  const totalItems = rows.reduce((sum, row) => sum + row.count, 0);
+  const attentionSummary = summarizeAttention({
+    unreviewed: unreviewedCount,
+    overdueAssessments: totalOverdueAssessments,
+    belowThreshold: belowThresholdGroups.length,
+    reassessments: reassessments.length,
+    clarifications: clarificationCount,
+    failedEmails: failedEmailCount,
+  });
+  const totalItems = attentionSummary.totalItems;
   if (totalItems === 0) {
     return (
       <SectionCard title={translations("attention.title")}>
@@ -340,7 +349,7 @@ export function PortfolioNeedsAttention({
         title={translations("attention.title")}
         description={translations("attention.triage.summary", {
           count: totalItems,
-          areas: rows.length,
+          areas: attentionSummary.areas,
         })}
       >
         <div className="flex flex-col divide-y overflow-hidden rounded-lg border">

@@ -77,7 +77,8 @@ The vendor portal is a no-login experience:
 - **Auto-save** — progress is persisted as the vendor answers, with a visible save indicator and retry banner if saving fails
 - **Conditional logic** — only relevant questions are shown; `equals`/`notEquals` comparisons are case-insensitive
 - **Section stepping** — multi-section questionnaires show one section per page with Back/Continue navigation and a review page before submission
-- **Read-only after submission** — vendor can view their answers but not edit
+- **Read-only after submission** — vendors can view formatted answers, submitted evidence files (images inline, other files linked), and vendor-visible comments. Submitted evidence files are served through a token-scoped portal route, so vendors can open them without a staff login.
+- **Vendor-visible comments while editable** — clarification notes and vendor-visible comment threads appear in the editable portal, and vendors can reply to existing threads or clarification requests
 - **Send-back-to-vendor** — reviewer can reopen the portal for clarification
 
 ## Recurring Assessments
@@ -128,15 +129,18 @@ After scoring, the engine reconciles findings:
 
 ## Assessment Detail View
 
-The assessment detail page shows:
-- **Status and metadata** — current phase, due date, sent date, submitted date, recurrence
-- **Score summary** — RAG badge, overall percentage, breakdown by domain
-- **Question list** — all questions with vendor answers and review decisions
-- **Review panel** — collapsible per-question review with approve/clarify actions
-- **Comments** — threaded, per-question, with internal/vendor visibility control
-- **Findings panel** — linked findings with status and control codes
-- **Evidence** — uploaded files with inline preview (PDFs open in a side sheet, images display in-line)
-- **Activity timeline** — interactive area chart showing assessment activity over time with configurable time range
+The assessment detail page is a lifecycle workspace:
+
+- **Lifecycle stepper** — Draft, Awaiting vendor, In progress, Submitted, Under review, and Completed, with completed and current steps highlighted.
+- **Status guidance** — a callout explains the current phase. Drafts explain sending vs generating a link; submitted/under-review assessments show how many responses still need a decision before finalizing; completed assessments explain reopening review.
+- **Metadata** — due date, sent timestamp, submitted timestamp, and recurrence with next review date.
+- **Draft layout** — Draft details/settings editor alongside a **Vendor access** card for sending to the vendor, generating a link only, custom recipients, and an optional portal password.
+- **Responses workspace** — in-place review filter switch (All, Pending, Approved, Clarification, Unanswered) with live counts, search, **Next pending**, and collapsible sections with reviewed/total counts. Each response card shows the answer, expected answer, risk weight, evidence with preview/attach actions, and the collapsible review panel for decisions and threaded comments.
+- **Score card** — RAG score badge and progress bar using the configured thresholds from Admin → Scoring, per-section weighted progress bars, and a calculation definition callout.
+- **Review progress card** — stacked bar and legend for approved, clarification requested, pending saved responses, and unanswered questions, with all answerable questions (including unanswered) in the totals.
+- **Findings card** — linked findings with severity/status badges, control codes, resolution notes, and the slide-over status editor; a link opens the filtered risk register.
+- **Vendor access card** — active link state, password-protected badge, expiry, copy/open portal actions, extend 30 days, regenerate with confirmation, and revoke. Non-edit roles do not see a false revoked message; regeneration is confirmed because it invalidates the previous link immediately.
+- **Export guidance** — Download PDF is the formatted assessment report; Audit evidence pack bundles answers, review decisions, findings, evidence index, and comments for audit export.
 
 ## Assessment Reports and Evidence Pack
 
@@ -146,7 +150,8 @@ Submitted, under-review, and completed assessments expose two PDF actions: **Dow
 
 Compare two assessments to see what changed between submissions:
 
-- **Same-vendor over time** — pick two assessments for the same vendor to see score trend and which answers changed
+- **Same-vendor over time** — pick two assessments for the same vendor from the compare page selector to see score trend and which answers changed. If the vendor has fewer than two assessments, an empty state links back to the vendor instead of a dead end.
+- **Cross-vendor picker** — choose Vendor A and Vendor B on the compare page. The pickers remain available above results and error states, and selecting the same vendor redirects to that vendor's assessment comparison. Scored assessments include submitted, under-review, and completed statuses.
 - **Compliance change badges** — arrows show whether each answer's compliance improved (↑), degraded (↓), or stayed the same
 - **Answer diff** — side-by-side comparison showing previous and current answers for each question
 - Navigate from the vendor detail page via **Compare last two** or from the assessment list

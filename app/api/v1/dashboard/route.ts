@@ -12,8 +12,12 @@ export async function GET(request: Request) {
       return apiError("Forbidden", 403);
 
     void request;
+    const includeFailedEmails = authResultHasPermission(
+      auth,
+      PERMISSIONS.SETTINGS_MANAGE,
+    );
     const [data, responsibilitySummary] = await Promise.all([
-      getDashboardData(),
+      getDashboardData({ includeFailedEmails }),
       getPortfolioResponsibilitySummary(),
     ]);
     return Response.json({

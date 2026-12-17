@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   AlertTriangle,
   Building2,
@@ -11,20 +12,22 @@ import { getTranslations } from "next-intl/server";
 
 import {
   AssessmentStatusCard,
-  OpenFindingsBySeverityCard,
   RiskByTierCard,
 } from "@/components/portfolio-breakdown-cards";
+import { OpenFindingsBySeverityCard } from "@/components/open-findings-by-severity-card";
 import { PortfolioNeedsAttention } from "@/components/portfolio-needs-attention";
-import { PortfolioCoverageCard } from "@/components/portfolio-coverage-card";
 import { PortfolioHealthCard } from "@/components/portfolio-health-card";
 import {
   HighestRiskVendorsCard,
   TopDeficientControlsCard,
 } from "@/components/portfolio-insights";
 import { PortfolioObligationsCard } from "@/components/portfolio-obligations-card";
+import { CoverageFreshnessCard } from "@/components/coverage-freshness-card";
+import { InfoCallout } from "@/components/info-callout";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
+import { summarizeAttention } from "@/lib/attention";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getDashboardData } from "@/lib/db/compliance";
@@ -34,7 +37,6 @@ import {
 } from "@/lib/db/dashboard-overview";
 import { listUpcomingKeyDates } from "@/lib/db/dashboard";
 import { getFindingSummary } from "@/lib/db/findings";
-import { getNotificationCounts } from "@/lib/db/notifications";
 import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -57,34 +59,45 @@ export default async function PortfolioOverviewPage() {
     PERMISSIONS.SETTINGS_MANAGE,
   );
 
+  const coverageTranslations = await getTranslations(
+    "PortfolioOverview.coverage",
+  );
   const [
     obligations,
     dashboardData,
     findingSummary,
     upcomingReassessments,
-    notificationCounts,
     scoringSettings,
     coverage,
   ] = await Promise.all([
     listUpcomingKeyDates(60, null, ["Certification", "Contract"]),
-    canViewAssessments ? getDashboardData() : Promise.resolve(null),
+    canViewAssessments
+      ? getDashboardData({ includeFailedEmails: canManageSettings })
+      : Promise.resolve(null),
     canViewAssessments ? getFindingSummary() : Promise.resolve(null),
     canViewAssessments
       ? listUpcomingKeyDates(60, null, ["Reassessment"])
       : Promise.resolve([]),
-    canViewAssessments ? getNotificationCounts() : Promise.resolve(null),
     canViewAssessments ? getScoringSettings() : Promise.resolve(null),
     canViewAssessments
       ? getPortfolioCoverage()
       : Promise.resolve<DashboardCoverage | null>(null),
   ]);
 
+  const attentionSummary = dashboardData
+    ? summarizeAttention(dashboardData.attentionBreakdown)
+    : { totalItems: 0, areas: 0 };
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         icon={PieChart}
         title={translations("title")}
-        description={translations("description")}
+        description={
+          canViewAssessments
+            ? translations("description")
+            : translations("descriptionRestricted")
+        }
         actions={
           <>
             <Button asChild variant="outline" size="sm">
@@ -107,11 +120,7 @@ export default async function PortfolioOverviewPage() {
         }
       />
 
-      {dashboardData &&
-      findingSummary &&
-      notificationCounts &&
-      scoringSettings &&
-      coverage ? (
+      {dashboardData && findingSummary && scoringSettings && coverage ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
@@ -127,6 +136,7 @@ export default async function PortfolioOverviewPage() {
                   : Math.round(dashboardData.averageScore * 100)
               }
               format="percent"
+              note={translations("summary.averageDefinition")}
               icon={<Gauge className="size-4" />}
               tone="accent"
             />
@@ -141,9 +151,9 @@ export default async function PortfolioOverviewPage() {
             />
             <StatCard
               label={translations("summary.needsAttention")}
-              value={dashboardData.needsAttention}
-              note={translations("summary.overdue", {
-                count: dashboardData.assessmentStatusCounts.OVERDUE ?? 0,
+              value={attentionSummary.totalItems}
+              note={translations("summary.attentionAreas", {
+                count: attentionSummary.areas,
               })}
               icon={<ShieldAlert className="size-4" />}
               tone="warning"
@@ -159,13 +169,11 @@ export default async function PortfolioOverviewPage() {
                 }
                 keyDates={upcomingReassessments}
                 amberThreshold={dashboardData.attentionGroups.amberThreshold}
-                unreviewedCount={notificationCounts.unreviewedSubmissions}
+                unreviewedCount={dashboardData.attentionBreakdown.unreviewed}
                 clarificationCount={
-                  notificationCounts.clarificationsAwaitingVendor
+                  dashboardData.attentionBreakdown.clarifications
                 }
-                failedEmailCount={
-                  canManageSettings ? notificationCounts.failedEmails : 0
-                }
+                failedEmailCount={dashboardData.attentionBreakdown.failedEmails}
                 thresholds={scoringSettings.ragThresholds}
               />
             </div>
@@ -188,7 +196,35 @@ export default async function PortfolioOverviewPage() {
             />
             <RiskByTierCard riskByTier={dashboardData.riskByTier} />
             <div className="min-w-0 lg:col-span-2 2xl:col-span-1">
-              <PortfolioCoverageCard coverage={coverage} />
+              <CoverageFreshnessCard
+                coverage={coverage}
+                labels={{
+                  title: coverageTranslations("title"),
+                  description: coverageTranslations("description"),
+                  assessed: coverageTranslations("assessed"),
+                  stale: coverageTranslations("stale"),
+                  neverAssessed: coverageTranslations("neverAssessed"),
+                  mapped: coverageTranslations("mapped"),
+                  mappedHint: coverageTranslations("mappedHint"),
+                  empty: coverageTranslations("empty"),
+                  ofTotal: (covered, total) =>
+                    coverageTranslations("ofTotal", { covered, total }),
+                  rowLabel: (label, covered, total) =>
+                    coverageTranslations("rowLabel", {
+                      label,
+                      covered,
+                      total,
+                    }),
+                }}
+                actions={
+                  <Link
+                    href="/vendors"
+                    className="text-muted-foreground hover:text-primary-text text-xs font-normal"
+                  >
+                    {coverageTranslations("viewVendors")}
+                  </Link>
+                }
+              />
             </div>
           </div>
 
@@ -213,7 +249,12 @@ export default async function PortfolioOverviewPage() {
           </div>
         </>
       ) : (
-        <PortfolioObligationsCard items={obligations} />
+        <>
+          <InfoCallout tone="warning" title={translations("restrictedTitle")}>
+            {translations("restrictedBody")}
+          </InfoCallout>
+          <PortfolioObligationsCard items={obligations} />
+        </>
       )}
     </div>
   );

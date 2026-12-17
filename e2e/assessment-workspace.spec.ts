@@ -1,0 +1,170 @@
+import { expect, test } from "@playwright/test";
+
+import {
+  createAssessment,
+  getAssessmentByToken,
+  saveResponses,
+  sendAssessment,
+  submitAssessment,
+} from "@/lib/db/assessments";
+import {
+  addQuestion,
+  addSection,
+  createTemplate,
+  publishTemplate,
+} from "@/lib/db/templates";
+import { createVendor, deleteVendor } from "@/lib/db/vendors";
+import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
+import { prisma } from "@/lib/prisma";
+import { type QuestionInput } from "@/lib/schemas/template";
+import { signInAsAdmin } from "./helpers";
+
+function buildQuestion(
+  overrides: Partial<QuestionInput> & Pick<QuestionInput, "text" | "type">,
+): QuestionInput {
+  return {
+    helpText: "",
+    riskWeight: "MEDIUM",
+    required: true,
+    options: [],
+    expectedAnswer: "",
+    conditionalLogic: { match: "all", rules: [] },
+    controlIds: [],
+    ...overrides,
+  };
+}
+
+test("assessment detail is a lifecycle workspace with in-place review tools", async ({
+  page,
+}) => {
+  const timestamp = Date.now();
+  const template = await createTemplate({
+    name: `E2E Assessment Workspace ${timestamp}`,
+    description: "",
+  });
+  const section = await addSection(template.id, "General");
+  const requiredQuestion = `Do you enforce MFA ${timestamp}?`;
+  const optionalQuestion = `Describe your access policy ${timestamp}`;
+  await addQuestion(
+    section.id,
+    buildQuestion({
+      text: requiredQuestion,
+      type: "YES_NO",
+      expectedAnswer: "YES",
+    }),
+  );
+  await addQuestion(
+    section.id,
+    buildQuestion({
+      text: optionalQuestion,
+      type: "FREE_TEXT",
+      required: false,
+    }),
+  );
+  await publishTemplate(template.id);
+
+  const vendor = await createVendor({
+    name: `E2E Assessment Workspace Vendor ${timestamp}`,
+    contactName: "",
+    contactEmail: "assessment-workspace@example.test",
+    tier: "HIGH",
+    website: "",
+    notes: "",
+  });
+
+  let evidenceStorageKey: string | null = null;
+
+  try {
+    const assessment = await createAssessment(vendor.id, {
+      title: `E2E Assessment Workspace Assessment ${timestamp}`,
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal not found");
+    const required = portal.questions.find(
+      (question) => question.text === requiredQuestion,
+    );
+    if (!required) throw new Error("required question not found");
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: required.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ]);
+    await submitAssessment(token);
+
+    const storageKey = toManagedStorageKey(
+      `e2e/assessment-workspace-${timestamp}.pdf`,
+    );
+    evidenceStorageKey = storageKey;
+    const evidenceBytes = Buffer.from("%PDF-1.4\n");
+    await storage.save(storageKey, evidenceBytes);
+    const evidence = await prisma.evidence.create({
+      data: {
+        assessmentId: assessment.id,
+        assessmentQuestionId: required.id,
+        fileName: "policy.pdf",
+        storageKey,
+        mimeType: "application/pdf",
+        sizeBytes: evidenceBytes.length,
+      },
+      select: { id: true },
+    });
+
+    const vendorFile = await page.request.get(
+      `/api/portal/${encodeURIComponent(token)}/files/${evidence.id}?inline=true`,
+    );
+    expect(vendorFile.status()).toBe(200);
+    expect(vendorFile.headers()["content-type"]).toContain("application/pdf");
+
+    await signInAsAdmin(page);
+    await page.goto(`/assessments/${assessment.id}`);
+
+    await expect(
+      page.getByRole("list", { name: "Assessment lifecycle" }),
+    ).toBeVisible();
+    await expect(page.getByText("Due date", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Submitted", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByText("Review progress")).toBeVisible();
+
+    const filters = page.getByRole("group", { name: "Review filters" });
+    await expect(
+      filters.getByRole("button", { name: "All (2)" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await filters.getByRole("button", { name: "Unanswered (1)" }).click();
+    await expect(page.getByText(optionalQuestion)).toBeVisible();
+    await expect(page.getByText(requiredQuestion)).toHaveCount(0);
+
+    await page.getByRole("textbox", { name: "Search responses" }).fill("MFA");
+    await filters.getByRole("button", { name: "All (2)" }).click();
+    await expect(page.getByText(requiredQuestion)).toBeVisible();
+    await expect(page.getByText(optionalQuestion)).toHaveCount(0);
+    await page.getByRole("textbox", { name: "Search responses" }).fill("");
+
+    await page.getByRole("button", { name: "Collapse section" }).click();
+    await expect(page.getByText(requiredQuestion)).toHaveCount(0);
+    await page.getByRole("button", { name: "Expand section" }).click();
+    await expect(page.getByText(requiredQuestion)).toBeVisible();
+
+    await expect(
+      page.getByText("Vendor access", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Active link", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open portal" })).toBeVisible();
+  } finally {
+    if (evidenceStorageKey) {
+      await storage.delete(evidenceStorageKey).catch(() => {
+        // file already gone
+      });
+    }
+    await deleteVendor(vendor.id);
+    await prisma.template.deleteMany({ where: { id: template.id } });
+  }
+});

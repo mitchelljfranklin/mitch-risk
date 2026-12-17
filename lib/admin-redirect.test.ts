@@ -12,6 +12,10 @@ describe("settings tab redirect map", () => {
       ALL_ADMIN_SECTIONS.map((section) => section.href),
     );
     for (const [tab, href] of Object.entries(SETTINGS_TAB_REDIRECTS)) {
+      if (tab === "trust-center") {
+        expect(href).toBe("/trust-center?tab=settings");
+        continue;
+      }
       expect(adminHrefs.has(href), `tab "${tab}" targets missing ${href}`).toBe(
         true,
       );

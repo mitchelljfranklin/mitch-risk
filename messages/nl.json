@@ -174,15 +174,16 @@
         "Unspecified": "Niet gespecificeerd"
       },
       "activity": {
-        "title": "Beoordelingsactiviteit",
-        "noActivity": "Geen activiteit in deze periode",
+        "title": "Gemaakte assessments",
+        "noActivity": "Geen assessments gemaakt in deze periode.",
         "timeRange": "Selecteer een tijdbereik",
         "ranges": {
           "90d": "Laatste 3 maanden",
           "30d": "Laatste 30 dagen",
           "7d": "Laatste 7 dagen"
         },
-        "assessments": "Beoordelingen"
+        "assessments": "Beoordelingen",
+        "description": "Niet-concept assessments gemaakt per dag · UTC"
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "Nog geen beoordelingen.",
@@ -200,11 +201,12 @@
         "averageScore": "Gemiddelde score",
         "scoreDelta": "{delta} punten t.o.v. vorig kwartaal",
         "noChange": "Geen wijziging t.o.v. vorig kwartaal",
-        "noPriorQuarter": "Geen vorig kwartaal"
+        "noPriorQuarter": "Geen vorig kwartaal",
+        "averageScoreDefinition": "Gemiddelde van de laatst gescoorde assessment per leverancier"
       },
       "riskPosture": {
         "title": "Risicopositie",
-        "descriptionScore": "Gemiddelde leveranciersscore over afgeronde beoordelingen",
+        "descriptionScore": "Gemiddelde van de laatst gescoorde assessment per leverancier · laatste 12 maanden",
         "descriptionFindings": "Nieuwe versus opgeloste bevindingen per maand",
         "score": "Score",
         "findings": "Bevindingen",
@@ -253,7 +255,12 @@
         "neverAssessed": "Nooit beoordeeld",
         "mapped": "Gekoppeld aan een framework",
         "ofTotal": "{covered} van {total}",
-        "vendorCount": "{count, plural, one {# leverancier} other {# leveranciers}}"
+        "vendorCount": "{count, plural, one {# leverancier} other {# leveranciers}}",
+        "description": "Actualiteit en framework-mapping zijn verschillende maatstaven.",
+        "stale": "Verouderd (ouder dan 12 maanden)",
+        "mappedHint": "De actualiteitsgroepen tellen op tot alle leveranciers. Framework-mapping overlapt: het meet of de laatst gescoorde assessment minstens één vraag bevat die aan een framework is gekoppeld.",
+        "empty": "Er worden nog geen leveranciers gevolgd.",
+        "rowLabel": "{label}: {covered} van {total, plural, one {# leverancier} other {# leveranciers}}"
       }
     }
   },
@@ -720,7 +727,18 @@
       },
       "meta": {
         "due": " · vanwege {date}",
-        "reviewer": " · recensent {name}"
+        "reviewer": " · recensent {name}",
+        "notSet": "Niet ingesteld",
+        "dueDate": "Vervaldatum",
+        "sent": "Verzonden",
+        "submitted": "Ingediend door leverancier",
+        "recurrence": "Herhaling",
+        "nextReview": "volgende {date}",
+        "recurrences": {
+          "NONE": "Geen",
+          "QUARTERLY": "Per kwartaal",
+          "ANNUAL": "Jaarlijks"
+        }
       },
       "draft": {
         "createLinkTitle": "Leverancierslink maken",
@@ -742,20 +760,32 @@
         "revokeTitle": "Leverancierslink intrekken?",
         "revokeDescription": "De leverancier heeft geen toegang meer tot de vragenlijst. Indien nodig kunt u de koppeling later opnieuw genereren.",
         "revokedTitle": "Leverancierslink",
-        "revokedDescription": "De link is ingetrokken."
+        "revokedDescription": "De link is ingetrokken.",
+        "active": "Actieve link",
+        "inactive": "Geen actieve link",
+        "regenerateTitle": "Leverancierslink opnieuw genereren?",
+        "regenerateDescription": "De oude link stopt onmiddellijk met werken en er wordt een nieuwe link zonder login aangemaakt. Deel de nieuwe link met de leverancier.",
+        "decryptFailedDescription": "De bestaande leverancierslink kan niet worden gelezen. Genereer de link opnieuw om een nieuwe URL uit te geven."
       },
       "score": {
         "title": "Scoren",
         "low": "Laag risico",
         "moderate": "Matig risico",
-        "high": "Hoog risico"
+        "high": "Hoog risico",
+        "subtitle": "Gewogen antwoorden · drempels in Admin → Scoring",
+        "legend": "{band} · Groen ≥ {green}% · Amber ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, one {# vraag} other {# vragen}}",
+        "notScored": "Niet gescoord",
+        "howTitle": "Hoe wordt dit berekend?",
+        "howBody": "Conforme antwoorden krijgen het risicogewicht van hun vraag; niet-conforme antwoorden krijgen 0. N/A en niet-scoorbare typen worden uitgesloten. Drempels worden ingesteld in Admin → Scoring."
       },
       "findings": {
         "summary": "Bevindingen ({count} · {open, plural, one {# open} other {# open}})",
         "deletedUser": "Gebruiker verwijderd",
         "noneTitle": "Bevindingen",
         "allCompliant": "Alle antwoorden voldoen – geen bevindingen.",
-        "automatedDescription": "Het antwoord van de leverancier voldeed niet aan het verwachte antwoord."
+        "automatedDescription": "Het antwoord van de leverancier voldeed niet aan het verwachte antwoord.",
+        "viewInRegister": "Bekijk in register →"
       },
       "responses": {
         "title": "Reacties",
@@ -765,12 +795,36 @@
           "all": "Alle",
           "pending": "In behandeling ({count})",
           "approved": "Goedgekeurd ({count})",
-          "clarification": "Verduidelijking ({count})"
+          "clarification": "Verduidelijking ({count})",
+          "allWithCount": "Alle ({count})",
+          "unanswered": "Onbeantwoord ({count})",
+          "label": "Beoordelingsfilters"
         },
         "notApplicable": "N.v.t",
         "evidenceAlt": "Bewijsdossier: {fileName}",
         "viewPdf": "PDF bekijken: {fileName} ↗",
-        "attachToVendor": "Koppelen aan leverancier"
+        "attachToVendor": "Koppelen aan leverancier",
+        "summaryTotal": "{approved} van {total} beantwoordbare antwoorden goedgekeurd · {pending} openstaand · {clarification} verduidelijking · {unanswered} onbeantwoord · {notApplicable} N/A",
+        "searchPlaceholder": "Antwoorden zoeken…",
+        "searchLabel": "Antwoorden zoeken",
+        "nextPending": "Volgende openstaande",
+        "sectionSummary": "{reviewed} van {total} beoordeeld",
+        "expandSection": "Sectie uitklappen",
+        "collapseSection": "Sectie inklappen",
+        "statusPending": "Openstaand",
+        "statusUnanswered": "Onbeantwoord",
+        "expected": "Verwacht {answer}",
+        "noMatches": "Geen antwoorden komen overeen met dit filter.",
+        "progressTitle": "Beoordelingsvoortgang",
+        "progressDescription": "Inclusief onbeantwoorde vragen",
+        "progressAria": "Verdeling van beoordelingsbeslissingen",
+        "progress": {
+          "approved": "Goedgekeurd",
+          "clarification": "Verduidelijking",
+          "pending": "Openstaand",
+          "unanswered": "Onbeantwoord"
+        },
+        "progressHint": "{count} onbeantwoorde vragen. Openstaand dekt opgeslagen antwoorden zonder beslissing; onbeantwoorde vragen tellen mee in totalen maar vereisen geen beoordelingsbeslissing."
       },
       "sender": {
         "password": "Portaalwachtwoord (optioneel)",
@@ -855,6 +909,28 @@
         "title": "Kan beoordeling niet laden",
         "description": "Er is een fout opgetreden bij het laden van deze beoordeling. Probeer het opnieuw.",
         "retry": "Probeer het opnieuw"
+      },
+      "lifecycle": {
+        "label": "Assessmentlevenscyclus"
+      },
+      "guidance": {
+        "draftTitle": "Conceptassessment",
+        "draftBody": "Controleer vragen, vervaldatum en portaalinstellingen voordat u verzendt. Verzenden maakt een veilige link en mailt de leverancierscontactpersoon; alleen de link genereren laat u handmatig delen.",
+        "pendingTitle": "{count, plural, one {# antwoord heeft nog een beslissing nodig voordat kan worden afgerond} other {# antwoorden hebben nog een beslissing nodig voordat kan worden afgerond}}",
+        "pendingBody": "Afronden vereist dat elk opgeslagen niet-N/A-antwoord is goedgekeurd. Goedkeuren of verduidelijking aanvragen verplaatst de assessment van Ingediend naar In beoordeling. Onbeantwoorde vragen tellen mee in totalen voor zichtbaarheid maar blokkeren afronden niet. Gebruik Terug naar leverancier als antwoorden moeten worden bewerkt; de link wordt 30 dagen verlengd.",
+        "readyTitle": "Klaar om af te ronden",
+        "readyBody": "Alle opgeslagen antwoorden zijn goedgekeurd. Rond de assessment af om deze als voltooid te markeren.",
+        "completedTitle": "Assessment voltooid",
+        "completedBody": "Deze assessment is afgerond. Heropen de beoordeling als een beoordelaar een beslissing moet wijzigen.",
+        "awaitingTitle": "Wachten op leveranciersantwoord",
+        "awaitingBody": "De leverancier kan antwoorden bewerken via de actieve portaal-link. Antwoorden worden gescoord zodra ze zijn ingediend."
+      },
+      "vendorAccess": {
+        "title": "Leverancierstoegang",
+        "description": "Linkstatus, ontvanger en exportrichtlijnen",
+        "draftDescription": "Beheert de portaal-link en ontvanger",
+        "openPortal": "Portaal openen",
+        "exportHint": "PDF downloaden is het opgemaakte assessmentrapport. Het audit-bewijspakket bundelt antwoorden, beoordelingsbeslissingen, bevindingen, bewijsindex en opmerkingen voor audit-export."
       }
     },
     "errors": {
@@ -1371,7 +1447,11 @@
         "publishFirst": "Publiceer eerst een sjabloon om een ​​zelfevaluatie te starten.",
         "starting": "Beginnen...",
         "start": "Beoordeling starten"
-      }
+      },
+      "emptyTitle": "Geen gepubliceerde sjablonen",
+      "emptyDescription": "Publiceer of importeer een vragenlijstsjabloon voordat u een zelfevaluatie start.",
+      "goToTemplates": "Naar sjablonen",
+      "importTemplate": "Sjabloon importeren"
     }
   },
   "Admin": {
@@ -2392,7 +2472,7 @@
     "selectVendor": "Selecteer een leverancier",
     "compare": "Vergelijken",
     "notEnoughAssessmentsTitle": "Niet genoeg beoordelingen",
-    "notEnoughAssessmentsDescription": "Beide leveranciers moeten ten minste één voltooide of nog te beoordelen beoordeling hebben om te kunnen vergelijken.",
+    "notEnoughAssessmentsDescription": "Beide leveranciers moeten minstens één gescoorde assessment hebben (ingediend, in beoordeling of voltooid) om te vergelijken.",
     "comparisonSubtitle": "{vendorA} versus {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "Vraag",
@@ -2410,11 +2490,19 @@
     "notFound": "Leverancier niet gevonden",
     "title": "Vergelijk beoordelingen",
     "breadcrumb": "Vergelijk beoordelingen",
-    "instructions": "Selecteer twee beoordelingen op de leverancierspagina om ze naast elkaar te vergelijken. Nadat u er twee heeft geopend, maakt u een bladwijzer voor deze pagina met ?left=[id]&right=[id].",
+    "instructions": "Kies twee assessments om naast elkaar te vergelijken. U kunt de resulterende URL opslaan met ?left=[id]&right=[id].",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) versus {rightTitle} ({rightStatus})",
     "question": "Vraag",
     "changed": "veranderd",
-    "notApplicable": "N.v.t"
+    "notApplicable": "N.v.t",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "Linkerassessment",
+    "rightLabel": "Rechterassessment",
+    "selectAssessment": "Selecteer een assessment",
+    "compare": "Vergelijken",
+    "notEnoughAssessmentsForVendorTitle": "Niet genoeg assessments",
+    "notEnoughAssessmentsForVendor": "Deze leverancier heeft minstens twee assessments nodig om ze naast elkaar te vergelijken.",
+    "backToVendor": "Terug naar leverancier"
   },
   "Profile": {
     "metaTitle": "Profiel",
@@ -2452,9 +2540,9 @@
   "TrustCenterManager": {
     "metaTitle": "Vertrouwenscentrum",
     "title": "Vertrouwenscentrum",
-    "subtitle": "Publiceer nalevingsbadges, beveiligingsdocumenten, subverwerkers en verhalende secties op uw openbare vertrouwenscentrumpagina.",
+    "subtitle": "Beheer de openbare pagina op /trust en de instellingen.",
     "viewPublic": "Bekijk openbare pagina",
-    "disabledBanner": "Het vertrouwenscentrum is momenteel uitgeschakeld. Schakel het in via Instellingen → Vertrouwenscentrum — tot die tijd toont de openbare pagina een niet-gevonden bericht.",
+    "disabledBanner": "Het Trust Center is momenteel uitgeschakeld. Schakel het in op het tabblad Instellingen — tot die tijd toont de openbare pagina een niet-gevonden-melding.",
     "errorDescription": "De beheerder van het vertrouwenscentrum kan niet worden geladen. Probeer het opnieuw.",
     "common": {
       "edit": "Bewerking",
@@ -2573,7 +2661,12 @@
       "fileType": "Dit bestandstype wordt niet geaccepteerd.",
       "imageFetchFailed": "Afbeeldings-URL kan niet worden opgehaald.",
       "imageContent": "Afbeeldings-URL moet PNG-, JPG-, GIF- of WebP-inhoud retourneren."
-    }
+    },
+    "disabled": "Uitgeschakeld",
+    "tabContent": "Inhoud",
+    "tabSettings": "Instellingen",
+    "publishingTitle": "Publicatiemodel",
+    "publishingBody": "Items beginnen niet-gepubliceerd en zijn verborgen op /trust. Herorden elk blok met de bedieningselementen op de rij; wijzigingen staan direct live omdat de openbare pagina dynamisch wordt gerenderd."
   },
   "Shell": {
     "noAccess": {
@@ -2816,7 +2909,9 @@
       "missingRequired": "{count,plural,one{Geef alstublieft antwoord # verplichte vraag voordat u deze indient.} other{Geef alstublieft antwoord # vereiste vragen voordat u deze indient.}}",
       "linkInvalid": "Deze link is niet langer geldig.",
       "vendorAuthor": "Leverancier"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "Ingediend bewijs: {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2965,7 +3060,14 @@
       "noteSnapshot": "Momentopname: De cijfers weerspiegelen gegevens vastgelegd in {orgName} op {date} en kunnen veranderen wanneer beoordelingen, bevindingen en leveranciersgegevens worden bijgewerkt.",
       "submittedAwaitingReview": "Ingediend in afwachting van beoordeling ({count})",
       "submittedAwaitingReviewDescription": "Ingediende beoordelingen die wachten op interne beoordeling.",
-      "noteRestricted": "Toegang: Secties voor beoordelingen, bevindingen, dekking en scores zijn weggelaten omdat uw rol geen toestemming heeft om beoordelingen te bekijken."
+      "noteRestricted": "Toegang: Secties voor beoordelingen, bevindingen, dekking en scores zijn weggelaten omdat uw rol geen toestemming heeft om beoordelingen te bekijken.",
+      "needsAttentionBreakdown": "Uitsplitsing aandacht vereist",
+      "unreviewedSubmissions": "Onbeoordeelde indieningen",
+      "overdueAssessmentsLabel": "Achterstallige assessments",
+      "belowThresholdLabel": "Onder scoredrempel",
+      "reassessmentsLabel": "Herbeoordelingen verschuldigd of achterstallig",
+      "clarificationsLabel": "Verduidelijkingen wachtend op leverancier",
+      "failedEmailsLabel": "Mislukte e-mails (24 u)"
     },
     "commonValues": {
       "RESTRICTED": "Beperkt",
@@ -3221,11 +3323,13 @@
       "openFindings": "Open bevindingen",
       "needsAttention": "Aandacht nodig",
       "criticalOpen": "{count, plural, one {# kritiek} other {# kritiek}}",
-      "overdue": "{count, plural, one {# achterstallig} other {# achterstallig}}"
+      "overdue": "{count, plural, one {# achterstallig} other {# achterstallig}}",
+      "averageDefinition": "Gemiddelde van de laatst gescoorde assessment per leverancier",
+      "attentionAreas": "{count, plural, one {In # gebied} other {In # gebieden}}"
     },
     "coverage": {
       "title": "Dekking",
-      "description": "Beoordelingsdekking binnen het leveranciersportfolio",
+      "description": "Actualiteitsgroepen sluiten elkaar uit; framework-mapping overlapt.",
       "assessed": "Beoordeeld in de afgelopen 12 maanden",
       "stale": "Niet beoordeeld in de afgelopen 12 maanden",
       "neverAssessed": "Nooit beoordeeld",
@@ -3233,9 +3337,13 @@
       "ofTotal": "{covered} van {total}",
       "rowLabel": "{label}: {covered} van {total, plural, one {# leverancier} other {# leveranciers}}",
       "viewVendors": "Leveranciers bekijken",
-      "empty": "Er worden nog geen leveranciers gemonitord."
+      "empty": "Er worden nog geen leveranciers gemonitord.",
+      "mappedHint": "De laatst gescoorde assessment heeft minstens één vraag die aan een frameworkcontrole is gekoppeld. Overlapt met actualiteit hierboven."
     },
-    "topControlsEmpty": "Geen gekoppelde niet-conforme controles in de huidige beoordelingen."
+    "topControlsEmpty": "Geen gekoppelde niet-conforme controles in de huidige beoordelingen.",
+    "descriptionRestricted": "Certificaten en contracten",
+    "restrictedTitle": "Assessmentanalyses zijn verborgen",
+    "restrictedBody": "Portfolioscores, bevindingen, dekking en analyses voor aandacht vereist vereisen Assessments: bekijken. U kunt nog wel certificaten, contracten en de voor uw rol toegestane PDF-uitvoer bekijken."
   },
   "Reports": {
     "downloadVendorProfile": "PDF downloaden",

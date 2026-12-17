@@ -14,8 +14,8 @@ import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/stat-card";
-import { CoverageCard } from "@/components/dashboard-coverage-card";
-import { OpenFindingsCard } from "@/components/dashboard-open-findings";
+import { CoverageFreshnessCard } from "@/components/coverage-freshness-card";
+import { OpenFindingsBySeverityCard } from "@/components/open-findings-by-severity-card";
 import { RecentAssessmentsCard } from "@/components/dashboard-recent-assessments";
 import { UpcomingReviewsCard } from "@/components/dashboard-upcoming-reviews";
 import { EmptyState } from "@/components/empty-state";
@@ -67,8 +67,13 @@ function generateContributionDays(dates: Date[]) {
   const days: { date: string; count: number }[] = [];
   const today = new Date();
   for (let index = 365; index >= 0; index--) {
-    const date = new Date(today);
-    date.setDate(date.getDate() - index);
+    const date = new Date(
+      Date.UTC(
+        today.getUTCFullYear(),
+        today.getUTCMonth(),
+        today.getUTCDate() - index,
+      ),
+    );
     const dateKey = date.toISOString().slice(0, 10);
     days.push({ date: dateKey, count: assessmentsByDay.get(dateKey) ?? 0 });
   }
@@ -80,6 +85,9 @@ export default async function DashboardPage() {
   const translations = await getTranslations("Dashboard");
   const overviewTranslations = await getTranslations(
     "Dashboard.overview.stats",
+  );
+  const coverageTranslations = await getTranslations(
+    "Dashboard.overview.coverage",
   );
   const canCreateVendor = hasPermission(
     user.permissions,
@@ -226,11 +234,31 @@ export default async function DashboardPage() {
                   />
                 </div>
                 <div className="flex min-w-0 flex-col gap-4">
-                  <OpenFindingsCard
+                  <OpenFindingsBySeverityCard
                     findingsBySeverity={overview.openFindingsBySeverity}
                   />
                   <UpcomingReviewsCard reviews={overview.upcomingReviews} />
-                  <CoverageCard coverage={overview.coverage} />
+                  <CoverageFreshnessCard
+                    coverage={overview.coverage}
+                    labels={{
+                      title: coverageTranslations("title"),
+                      description: coverageTranslations("description"),
+                      assessed: coverageTranslations("assessed"),
+                      stale: coverageTranslations("stale"),
+                      neverAssessed: coverageTranslations("neverAssessed"),
+                      mapped: coverageTranslations("mapped"),
+                      mappedHint: coverageTranslations("mappedHint"),
+                      empty: coverageTranslations("empty"),
+                      ofTotal: (covered, total) =>
+                        coverageTranslations("ofTotal", { covered, total }),
+                      rowLabel: (label, covered, total) =>
+                        coverageTranslations("rowLabel", {
+                          label,
+                          covered,
+                          total,
+                        }),
+                    }}
+                  />
                 </div>
               </div>
 

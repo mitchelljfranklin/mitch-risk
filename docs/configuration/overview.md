@@ -2,7 +2,7 @@
 
 All operational settings in Mitch‑Risk are managed through the in-app **Admin** area (the gear icon in the header). There are no YAML config files, no environment variables to tweak after deployment, and no manual database edits required. Every option is configurable via the UI by users with the relevant admin permission.
 
-The Admin area is organised into seven groups and sixteen sections. Each section lives on its own page, and the sidebar shows only the sections your role can access:
+The Admin area is organised into seven groups and fifteen sections. Each section lives on its own page, and the sidebar shows only the sections your role can access:
 
 - **Workspace** — General, Appearance
 - **Email** — Email (SMTP + templates), Email tracking
@@ -10,13 +10,13 @@ The Admin area is organised into seven groups and sixteen sections. Each section
 - **Files** — Storage (backend + upload constraints)
 - **Access & security** — Users, Roles, Sign-in (SSO + sessions), Rate limits
 - **Integrations** — API, Webhooks
-- **Platform** — Trust Center, Audit log, Health
+- **Platform** — Audit log, Health
 
 ---
 
 ## Trust Center
 
-Configure and enable the public trust center page at `/trust` — see the [Trust Center guide](/user-guides/trust-center). Content itself (badges, documents, subprocessors, sections) is curated under **Manage → Trust center**.
+Configure and enable the public trust center page at `/trust` — see the [Trust Center guide](/user-guides/trust-center). Content and settings are managed together under **Manage → Trust Center** (Content and Settings tabs).
 
 | Setting | Description |
 |---------|-------------|

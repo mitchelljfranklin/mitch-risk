@@ -850,7 +850,8 @@ export function PortalQuestionnaire({
           const isClarifying =
             reviewByQuestionId[question.id]?.decision ===
             "CLARIFICATION_REQUESTED";
-          if (questionComments.length === 0 && !isClarifying) {
+          const canReply = isClarifying || questionComments.length > 0;
+          if (!canReply) {
             return null;
           }
           return (
@@ -861,12 +862,18 @@ export function PortalQuestionnaire({
                       key={comment.id}
                       className="text-muted-foreground text-xs"
                     >
-                      <span className="font-medium">{comment.authorName}</span>·{" "}
-                      {comment.body}
+                      <span className="font-medium">{comment.authorName}</span>
+                      {" · "}
+                      {dateFormatter.dateTime(new Date(comment.createdAt), {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                      <p className="mt-0.5 text-sm">{comment.body}</p>
                     </div>
                   ))
                 : null}
-              {isClarifying ? (
+              {canReply ? (
                 <div className="flex items-start gap-2">
                   <Textarea
                     className="min-h-16 text-xs"

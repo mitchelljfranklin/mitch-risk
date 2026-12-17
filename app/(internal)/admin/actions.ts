@@ -38,7 +38,6 @@ import {
   getScoringSettings,
   getSsoSettings,
   getStorageSettings,
-  getTrustCenterSettings,
   getUpdateSettings,
   updateEmailSettings,
   updateEmailTemplateFields,
@@ -61,7 +60,6 @@ import {
   scoringSettingsSchema,
   ssoSettingsSchema,
   storageSettingsSchema,
-  trustCenterSettingsSchema,
 } from "@/lib/settings/schema";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -816,47 +814,6 @@ export async function saveApiSettingsAction(
   // No revalidatePath: this result is consumed by useActionState. Revalidating
   // the current route races with the returned state in production builds and can
   // drop the success toast. The client refreshes after handling the result.
-  return { ok: true, message: translations("success") };
-}
-
-export async function saveTrustCenterSettings(
-  previousState: SettingsActionState,
-  formData: FormData,
-): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.TRUSTCENTER_MANAGE);
-  const translations = await getTranslations("Admin.trustCenter");
-
-  const parsed = trustCenterSettingsSchema.safeParse({
-    enabled: formData.get("enabled") !== null,
-    intro: (formData.get("intro") as string) ?? "",
-    contactEmail: (formData.get("contactEmail") as string) ?? "",
-    includeInInvites: formData.get("includeInInvites") !== null,
-    pageLoadsPerMin: (formData.get("pageLoadsPerMin") as string) || "30",
-    downloadsPerMin: (formData.get("downloadsPerMin") as string) || "30",
-  });
-  if (!parsed.success) {
-    const firstIssue = parsed.error.issues[0];
-    if (firstIssue?.path.includes("contactEmail")) {
-      return { ok: false, message: translations("errors.invalidEmail") };
-    }
-    return { ok: false, message: translations("errors.invalidInput") };
-  }
-
-  const { updateTrustCenterSettings } = await import("@/lib/settings");
-  const before = await getTrustCenterSettings();
-  await updateTrustCenterSettings(parsed.data);
-
-  const user = await getCurrentUser();
-  if (user) {
-    await logSettingsChanges(
-      user.id,
-      "trustcenter",
-      before,
-      parsed.data,
-      Object.keys(parsed.data),
-    );
-  }
-
   return { ok: true, message: translations("success") };
 }
 

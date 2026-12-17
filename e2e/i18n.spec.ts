@@ -240,7 +240,7 @@ test.describe("internal shell", () => {
         name: "Resumen de riesgo de proveedores",
       }),
     ).toBeVisible();
-    await expect(page.getByText("Actividad de evaluaciones")).toBeVisible();
+    await expect(page.getByText("Evaluaciones creadas")).toBeVisible();
   });
 
   test("translates the vendors list", async ({ page }) => {
@@ -973,12 +973,15 @@ test.describe("internal shell", () => {
     await page.getByRole("button", { name: "Cancelar" }).click();
 
     await page.goto("/admin/trust-center");
+    await expect(page).toHaveURL(/\/trust-center\?tab=settings$/);
 
     await expect(
       page.getByRole("heading", { level: 1, name: "Trust Center" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Configuración de la página pública de cumplimiento."),
+      page.getByText(
+        "Gestiona la página pública en /trust y su configuración.",
+      ),
     ).toBeVisible();
     await expect(page.getByLabel("Activar el Trust Center")).toBeVisible();
     await expect(page.getByLabel("Correo de contacto")).toBeVisible();

@@ -73,4 +73,4 @@ The platform is open source. You can modify the code, add new framework librarie
 
 ## Can I publish our own security posture to vendors?
 
-Yes — the Trust Center is a public page at `/trust` where you share compliance badges, security documents, subprocessors and narrative sections. Curate it under **Manage → Trust center**, enable it in **Admin → Trust Center**, and optionally link it from vendor invite emails. See the [Trust Center guide](/user-guides/trust-center).
+Yes — the Trust Center is a public page at `/trust` where you share compliance badges, security documents, subprocessors and narrative sections. Manage content and settings under **Manage → Trust Center** (Content and Settings tabs), and optionally link it from vendor invite emails. See the [Trust Center guide](/user-guides/trust-center).

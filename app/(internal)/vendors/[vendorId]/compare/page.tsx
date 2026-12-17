@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Scale } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Scale } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,6 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ComparePairForm } from "@/components/compare-pair-form";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
@@ -20,7 +23,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
 import { getVendor } from "@/lib/db/vendors";
-
+import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
 import { formatResponseValue } from "@/lib/utils";
 import { compareResponses } from "@/lib/compare";
 
@@ -61,36 +64,87 @@ export default async function ComparePage({
   const vendor = await getVendor(vendorId);
   if (!vendor) notFound();
 
-  if (!leftId || !rightId) {
+  const sortedAssessments = [...vendor.assessments].sort(
+    compareAssessmentsByLatest,
+  );
+  const pickerOptions = sortedAssessments.map((assessment) => ({
+    value: assessment.id,
+    label: translations("assessmentOption", {
+      title: assessment.title,
+      status: statusTranslations.has(assessment.status)
+        ? statusTranslations(assessment.status)
+        : assessment.status.toLowerCase(),
+    }),
+  }));
+
+  const validLeftId =
+    leftId && sortedAssessments.some((assessment) => assessment.id === leftId)
+      ? leftId
+      : undefined;
+  const validRightId =
+    rightId && sortedAssessments.some((assessment) => assessment.id === rightId)
+      ? rightId
+      : undefined;
+
+  const breadcrumbs = (
+    <Breadcrumbs
+      segments={[
+        { label: shellTranslations("vendors"), href: "/vendors" },
+        { label: vendor.name, href: `/vendors/${vendorId}` },
+        { label: translations("breadcrumb") },
+      ]}
+    />
+  );
+
+  if (!validLeftId || !validRightId) {
     return (
       <div className="flex flex-col gap-6">
-        <Breadcrumbs
-          segments={[
-            { label: shellTranslations("vendors"), href: "/vendors" },
-            { label: vendor.name, href: `/vendors/${vendorId}` },
-            { label: translations("breadcrumb") },
-          ]}
-        />
+        {breadcrumbs}
         <PageHeader
           icon={Scale}
           title={translations("title")}
           description={translations("instructions")}
         />
-        <EmptyState
-          compact
-          icon="assessments"
-          title={translations("title")}
-          description={translations("instructions")}
-        />
+        {sortedAssessments.length < 2 ? (
+          <div className="flex flex-col items-start gap-3">
+            <EmptyState
+              compact
+              icon="assessments"
+              title={translations("notEnoughAssessmentsForVendorTitle")}
+              description={translations("notEnoughAssessmentsForVendor")}
+            />
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/vendors/${vendorId}`}>
+                <ArrowLeft
+                  aria-hidden="true"
+                  className="size-4 rtl:rotate-180"
+                />
+                {translations("backToVendor")}
+              </Link>
+            </Button>
+          </div>
+        ) : (
+          <ComparePairForm
+            leftName="left"
+            rightName="right"
+            leftLabel={translations("leftLabel")}
+            rightLabel={translations("rightLabel")}
+            leftOptions={pickerOptions}
+            rightOptions={pickerOptions}
+            leftValue={validLeftId}
+            rightValue={validRightId}
+            placeholder={translations("selectAssessment")}
+            submitLabel={translations("compare")}
+          />
+        )}
       </div>
     );
   }
 
   const [left, right] = await Promise.all([
-    getAssessment(leftId),
-    getAssessment(rightId),
+    getAssessment(validLeftId),
+    getAssessment(validRightId),
   ]);
-
   if (!left || left.vendorId !== vendorId) notFound();
   if (!right || right.vendorId !== vendorId) notFound();
 
@@ -111,13 +165,7 @@ export default async function ComparePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <Breadcrumbs
-        segments={[
-          { label: shellTranslations("vendors"), href: "/vendors" },
-          { label: vendor.name, href: `/vendors/${vendorId}` },
-          { label: translations("breadcrumb") },
-        ]}
-      />
+      {breadcrumbs}
       <PageHeader
         icon={Scale}
         title={translations("title")}
@@ -132,6 +180,21 @@ export default async function ComparePage({
             : right.status.toLowerCase(),
         })}
       />
+
+      {sortedAssessments.length >= 2 ? (
+        <ComparePairForm
+          leftName="left"
+          rightName="right"
+          leftLabel={translations("leftLabel")}
+          rightLabel={translations("rightLabel")}
+          leftOptions={pickerOptions}
+          rightOptions={pickerOptions}
+          leftValue={validLeftId}
+          rightValue={validRightId}
+          placeholder={translations("selectAssessment")}
+          submitLabel={translations("compare")}
+        />
+      ) : null}
 
       <SectionCard flush>
         <Table>

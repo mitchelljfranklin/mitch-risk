@@ -174,15 +174,16 @@
         "Unspecified": "Nicht spezifiziert"
       },
       "activity": {
-        "title": "Bewertungsaktivität",
-        "noActivity": "Keine Aktivität in diesem Zeitraum",
+        "title": "Erstellte Erhebungen",
+        "noActivity": "In diesem Zeitraum wurden keine Erhebungen erstellt.",
         "timeRange": "Wählen Sie einen Zeitbereich aus",
         "ranges": {
           "90d": "Letzte 3 Monate",
           "30d": "Letzte 30 Tage",
           "7d": "Letzte 7 Tage"
         },
-        "assessments": "Beurteilungen"
+        "assessments": "Beurteilungen",
+        "description": "Nicht-Entwurf-Erhebungen pro Tag erstellt · UTC"
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "Noch keine Bewertungen.",
@@ -200,11 +201,12 @@
         "averageScore": "Durchschnittliche Bewertung",
         "scoreDelta": "{delta} Pkt. gegenüber dem Vorquartal",
         "noChange": "Keine Änderung gegenüber dem Vorquartal",
-        "noPriorQuarter": "Kein Vorquartal"
+        "noPriorQuarter": "Kein Vorquartal",
+        "averageScoreDefinition": "Mittel der letzten bewerteten Erhebung jedes Anbieters"
       },
       "riskPosture": {
         "title": "Risikolage",
-        "descriptionScore": "Durchschnittliche Anbieterbewertung abgeschlossener Bewertungen",
+        "descriptionScore": "Mittel der letzten bewerteten Erhebung jedes Anbieters · letzte 12 Monate",
         "descriptionFindings": "Neue gegenüber behobenen Feststellungen pro Monat",
         "score": "Bewertung",
         "findings": "Feststellungen",
@@ -253,7 +255,12 @@
         "neverAssessed": "Nie bewertet",
         "mapped": "Einem Framework zugeordnet",
         "ofTotal": "{covered} von {total}",
-        "vendorCount": "{count, plural, one {# Anbieter} other {# Anbieter}}"
+        "vendorCount": "{count, plural, one {# Anbieter} other {# Anbieter}}",
+        "description": "Aktualität und Framework-Zuordnung sind unterschiedliche Kennzahlen.",
+        "stale": "Veraltet (älter als 12 Monate)",
+        "mappedHint": "Die Aktualitätsgruppen summieren sich zu allen Anbietern. Die Framework-Zuordnung überlappt: Sie misst, ob die letzte bewertete Erhebung mindestens eine framework-verknüpfte Frage enthält.",
+        "empty": "Es werden noch keine Anbieter verfolgt.",
+        "rowLabel": "{label}: {covered} von {total, plural, one {# Anbieter} other {# Anbietern}}"
       }
     }
   },
@@ -720,7 +727,18 @@
       },
       "meta": {
         "due": " · fällig {date}",
-        "reviewer": " · Rezensent {name}"
+        "reviewer": " · Rezensent {name}",
+        "notSet": "Nicht festgelegt",
+        "dueDate": "Fälligkeitsdatum",
+        "sent": "Gesendet",
+        "submitted": "Eingereicht",
+        "recurrence": "Wiederholung",
+        "nextReview": "nächste {date}",
+        "recurrences": {
+          "NONE": "Keine",
+          "QUARTERLY": "Vierteljährlich",
+          "ANNUAL": "Jährlich"
+        }
       },
       "draft": {
         "createLinkTitle": "Anbieterlink erstellen",
@@ -742,20 +760,32 @@
         "revokeTitle": "Anbieterlink widerrufen?",
         "revokeDescription": "Der Anbieter hat dann keinen Zugriff mehr auf den Fragebogen. Sie können den Link später bei Bedarf neu generieren.",
         "revokedTitle": "Anbieterlink",
-        "revokedDescription": "Der Link wurde widerrufen."
+        "revokedDescription": "Der Link wurde widerrufen.",
+        "active": "Aktiver Link",
+        "inactive": "Kein aktiver Link",
+        "regenerateTitle": "Anbieter-Link neu generieren?",
+        "regenerateDescription": "Der bisherige Link funktioniert sofort nicht mehr und ein neuer Link ohne Anmeldung wird erzeugt. Teilen Sie den neuen Link mit dem Anbieter.",
+        "decryptFailedDescription": "Der vorhandene Anbieter-Link kann nicht gelesen werden. Generieren Sie den Link neu, um eine neue URL auszugeben."
       },
       "score": {
         "title": "Punktzahl",
         "low": "Geringes Risiko",
         "moderate": "Mäßiges Risiko",
-        "high": "Hohes Risiko"
+        "high": "Hohes Risiko",
+        "subtitle": "Gewichtete Antworten · Schwellenwerte unter Admin → Scoring",
+        "legend": "{band} · Grün ≥ {green} % · Gelb ≥ {amber} %",
+        "sectionMeta": "{percent} % · {count, plural, one {# Frage} other {# Fragen}}",
+        "notScored": "Nicht bewertet",
+        "howTitle": "Wie wird das berechnet?",
+        "howBody": "Konforme Antworten erhalten das Risikogewicht ihrer Frage; nicht konforme erhalten 0. N/A und nicht bewertbare Typen werden ausgeschlossen. Schwellenwerte werden unter Admin → Scoring konfiguriert."
       },
       "findings": {
         "summary": "Erkenntnisse ({count} · {open, plural, one {# offen} other {# offen}})",
         "deletedUser": "Gelöschter Benutzer",
         "noneTitle": "Erkenntnisse",
         "allCompliant": "Alle Antworten konform – keine Ergebnisse.",
-        "automatedDescription": "Die Antwort des Anbieters entsprach nicht den Erwartungen."
+        "automatedDescription": "Die Antwort des Anbieters entsprach nicht den Erwartungen.",
+        "viewInRegister": "Im Register anzeigen →"
       },
       "responses": {
         "title": "Antworten",
@@ -765,12 +795,36 @@
           "all": "Alle",
           "pending": "Ausstehend ({count})",
           "approved": "Genehmigt ({count})",
-          "clarification": "Klarstellung ({count})"
+          "clarification": "Klarstellung ({count})",
+          "allWithCount": "Alle ({count})",
+          "unanswered": "Unbeantwortet ({count})",
+          "label": "Prüfungsfilter"
         },
         "notApplicable": "N / A",
         "evidenceAlt": "Beweisdatei: {fileName}",
         "viewPdf": "PDF ansehen: {fileName} ↗",
-        "attachToVendor": "An den Anbieter anhängen"
+        "attachToVendor": "An den Anbieter anhängen",
+        "summaryTotal": "{approved} von {total} beantwortbaren Antworten genehmigt · {pending} ausstehend · {clarification} Klärung · {unanswered} unbeantwortet · {notApplicable} N/A",
+        "searchPlaceholder": "Antworten suchen…",
+        "searchLabel": "Antworten suchen",
+        "nextPending": "Nächste ausstehende",
+        "sectionSummary": "{reviewed} von {total} geprüft",
+        "expandSection": "Abschnitt ausklappen",
+        "collapseSection": "Abschnitt einklappen",
+        "statusPending": "Ausstehend",
+        "statusUnanswered": "Unbeantwortet",
+        "expected": "Erwartet {answer}",
+        "noMatches": "Keine Antworten entsprechen diesem Filter.",
+        "progressTitle": "Prüfungsfortschritt",
+        "progressDescription": "Enthält unbeantwortete Fragen",
+        "progressAria": "Verteilung der Prüfentscheidungen",
+        "progress": {
+          "approved": "Genehmigt",
+          "clarification": "Klärung",
+          "pending": "Ausstehend",
+          "unanswered": "Unbeantwortet"
+        },
+        "progressHint": "{count} unbeantwortete Fragen. Ausstehend umfasst gespeicherte Antworten ohne Entscheidung; unbeantwortete Fragen zählen in Summen, erfordern aber keine Prüfentscheidung."
       },
       "sender": {
         "password": "Portalpasswort (optional)",
@@ -855,6 +909,28 @@
         "title": "Die Bewertung konnte nicht geladen werden",
         "description": "Beim Laden dieser Bewertung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
         "retry": "Versuchen Sie es erneut"
+      },
+      "lifecycle": {
+        "label": "Erhebungslebenszyklus"
+      },
+      "guidance": {
+        "draftTitle": "Entwurfserhebung",
+        "draftBody": "Prüfen Sie Fragen, Fälligkeitsdatum und Portaleinstellungen vor dem Senden. Senden erzeugt einen sicheren Link und mailt den Anbieterkontakt; nur Link erzeugen ermöglicht manuelles Teilen.",
+        "pendingTitle": "{count, plural, one {# Antwort benötigt vor dem Abschluss noch eine Entscheidung} other {# Antworten benötigen vor dem Abschluss noch eine Entscheidung}}",
+        "pendingBody": "Abschließen erfordert, dass jede gespeicherte Nicht-N/A-Antwort genehmigt ist. Genehmigen oder Klärung anfordern verschiebt die Erhebung von Eingereicht zu In Prüfung. Unbeantwortete Fragen werden aus Transparenz mitgezählt, blockieren aber nicht. Nutzen Sie An Anbieter zurückgeben, wenn Antworten bearbeitet werden müssen; der Link wird um 30 Tage verlängert.",
+        "readyTitle": "Bereit zum Abschließen",
+        "readyBody": "Alle gespeicherten Antworten sind genehmigt. Schließen Sie die Erhebung ab, um sie als abgeschlossen zu markieren.",
+        "completedTitle": "Erhebung abgeschlossen",
+        "completedBody": "Diese Erhebung ist abgeschlossen. Öffnen Sie die Prüfung erneut, wenn eine Entscheidung geändert werden muss.",
+        "awaitingTitle": "Warten auf Anbieterantwort",
+        "awaitingBody": "Der Anbieter kann seine Antworten über den aktiven Portallink bearbeiten. Antworten werden bei Einreichung sofort bewertet."
+      },
+      "vendorAccess": {
+        "title": "Anbieterzugang",
+        "description": "Linkstatus, Empfänger und Export-Hinweise",
+        "draftDescription": "Steuert den Portallink und Empfänger",
+        "openPortal": "Portal öffnen",
+        "exportHint": "PDF herunterladen ist der formatierte Erhebungsbericht. Das Audit-Nachweispaket bündelt Antworten, Prüfentscheidungen, Feststellungen, Nachweisindex und Kommentare für den Audit-Export."
       }
     },
     "errors": {
@@ -1371,7 +1447,11 @@
         "publishFirst": "Veröffentlichen Sie zunächst eine Vorlage, um eine Selbsteinschätzung zu starten.",
         "starting": "Beginnt...",
         "start": "Bewertung starten"
-      }
+      },
+      "emptyTitle": "Keine veröffentlichten Vorlagen",
+      "emptyDescription": "Veröffentlichen oder importieren Sie eine Fragebogenvorlage, bevor Sie eine Selbstbewertung starten.",
+      "goToTemplates": "Zu Vorlagen",
+      "importTemplate": "Vorlage importieren"
     }
   },
   "Admin": {
@@ -2392,7 +2472,7 @@
     "selectVendor": "Wählen Sie einen Anbieter aus",
     "compare": "Vergleichen",
     "notEnoughAssessmentsTitle": "Nicht genügend Beurteilungen",
-    "notEnoughAssessmentsDescription": "Für den Vergleich muss bei beiden Anbietern mindestens eine abgeschlossene oder noch nicht überprüfte Bewertung vorliegen.",
+    "notEnoughAssessmentsDescription": "Beide Anbieter müssen mindestens eine bewertete Erhebung (eingereicht, in Prüfung oder abgeschlossen) haben, um verglichen zu werden.",
     "comparisonSubtitle": "{vendorA} vs {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "Frage",
@@ -2410,11 +2490,19 @@
     "notFound": "Anbieter nicht gefunden",
     "title": "Vergleichen Sie Einschätzungen",
     "breadcrumb": "Vergleichen Sie Einschätzungen",
-    "instructions": "Wählen Sie auf der Anbieterseite zwei Bewertungen aus, um sie nebeneinander zu vergleichen. Nachdem Sie zwei geöffnet haben, setzen Sie ein Lesezeichen für diese Seite mit ?left=[id]&right=[id].",
+    "instructions": "Wählen Sie zwei Erhebungen zum Vergleich nebeneinander. Sie können die resultierende URL mit ?left=[id]&right=[id] speichern.",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) vs {rightTitle} ({rightStatus})",
     "question": "Frage",
     "changed": "geändert",
-    "notApplicable": "N / A"
+    "notApplicable": "N / A",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "Linke Erhebung",
+    "rightLabel": "Rechte Erhebung",
+    "selectAssessment": "Erhebung auswählen",
+    "compare": "Vergleichen",
+    "notEnoughAssessmentsForVendorTitle": "Nicht genug Erhebungen",
+    "notEnoughAssessmentsForVendor": "Dieser Anbieter benötigt mindestens zwei Erhebungen, um sie nebeneinander zu vergleichen.",
+    "backToVendor": "Zurück zum Anbieter"
   },
   "Profile": {
     "metaTitle": "Profil",
@@ -2452,9 +2540,9 @@
   "TrustCenterManager": {
     "metaTitle": "Vertrauenszentrum",
     "title": "Vertrauenszentrum",
-    "subtitle": "Veröffentlichen Sie Compliance-Abzeichen, Sicherheitsdokumente, Unterauftragsverarbeiter und narrative Abschnitte auf Ihrer öffentlichen Trustcenter-Seite.",
+    "subtitle": "Verwalten Sie die öffentliche Seite unter /trust und ihre Einstellungen.",
     "viewPublic": "Öffentliche Seite anzeigen",
-    "disabledBanner": "Das Trustcenter ist derzeit deaktiviert. Aktivieren Sie es unter Einstellungen → Vertrauensstellungscenter – bis dahin wird auf der öffentlichen Seite die Meldung „Nicht gefunden“ angezeigt.",
+    "disabledBanner": "Das Trust Center ist derzeit deaktiviert. Aktivieren Sie es im Tab Einstellungen — bis dahin zeigt die öffentliche Seite eine Nicht-gefunden-Meldung.",
     "errorDescription": "Der Trustcenter-Manager konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
     "common": {
       "edit": "Bearbeiten",
@@ -2573,7 +2661,12 @@
       "fileType": "Dieser Dateityp wird nicht akzeptiert.",
       "imageFetchFailed": "Die Bild-URL konnte nicht abgerufen werden.",
       "imageContent": "Die Bild-URL muss PNG-, JPG-, GIF- oder WebP-Inhalte zurückgeben."
-    }
+    },
+    "disabled": "Deaktiviert",
+    "tabContent": "Inhalt",
+    "tabSettings": "Einstellungen",
+    "publishingTitle": "Veröffentlichungsmodell",
+    "publishingBody": "Elemente beginnen unveröffentlicht und werden auf /trust ausgeblendet. Ordnen Sie jeden Block über die Steuerelemente der jeweiligen Zeile neu an; Änderungen sind sofort live, da die öffentliche Seite dynamisch gerendert wird."
   },
   "Shell": {
     "noAccess": {
@@ -2816,7 +2909,9 @@
       "missingRequired": "{count,plural,one{Bitte antworten Sie # erforderliche Frage vor dem Absenden.} other{Bitte antworten Sie # Bitte stellen Sie vor dem Absenden die erforderlichen Fragen.}}",
       "linkInvalid": "Dieser Link ist nicht mehr gültig.",
       "vendorAuthor": "Anbieter"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "Eingereichter Nachweis: {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2965,7 +3060,14 @@
       "noteSnapshot": "Momentaufnahme: Die Zahlen spiegeln die in {orgName} am {date} erfassten Daten wider und können sich ändern, wenn Bewertungen, Befunde und Anbieterdaten aktualisiert werden.",
       "submittedAwaitingReview": "Eingereicht, ausstehende Prüfung ({count})",
       "submittedAwaitingReviewDescription": "Eingereichte Bewertungen, die auf eine interne Prüfung warten.",
-      "noteRestricted": "Zugriff: Bewertungs-, Befund-, Abdeckungs- und Punktzahlabschnitte sind ausgeblendet, da Ihre Rolle keine Berechtigung zur Anzeige von Bewertungen hat."
+      "noteRestricted": "Zugriff: Bewertungs-, Befund-, Abdeckungs- und Punktzahlabschnitte sind ausgeblendet, da Ihre Rolle keine Berechtigung zur Anzeige von Bewertungen hat.",
+      "needsAttentionBreakdown": "Aufschlüsselung Handlungsbedarf",
+      "unreviewedSubmissions": "Ungeprüfte Einreichungen",
+      "overdueAssessmentsLabel": "Überfällige Erhebungen",
+      "belowThresholdLabel": "Unter Score-Schwellenwert",
+      "reassessmentsLabel": "Fällige oder überfällige Neubewertungen",
+      "clarificationsLabel": "Klärungen ausstehend beim Anbieter",
+      "failedEmailsLabel": "Fehlgeschlagene E-Mails (24 Std.)"
     },
     "commonValues": {
       "RESTRICTED": "Eingeschränkt",
@@ -3221,11 +3323,13 @@
       "openFindings": "Offene Feststellungen",
       "needsAttention": "Handlungsbedarf",
       "criticalOpen": "{count, plural, one {# kritisch} other {# kritisch}}",
-      "overdue": "{count, plural, one {# überfällig} other {# überfällig}}"
+      "overdue": "{count, plural, one {# überfällig} other {# überfällig}}",
+      "averageDefinition": "Mittel der letzten bewerteten Erhebung jedes Anbieters",
+      "attentionAreas": "{count, plural, one {Über # Bereich} other {Über # Bereiche}}"
     },
     "coverage": {
       "title": "Abdeckung",
-      "description": "Bewertungsabdeckung im Anbieterportfolio",
+      "description": "Aktualitätsgruppen schließen sich aus; die Framework-Zuordnung überlappt sie.",
       "assessed": "In den letzten 12 Monaten bewertet",
       "stale": "In den letzten 12 Monaten nicht bewertet",
       "neverAssessed": "Nie bewertet",
@@ -3233,9 +3337,13 @@
       "ofTotal": "{covered} von {total}",
       "rowLabel": "{label}: {covered} von {total, plural, one {# Anbieter} other {# Anbietern}}",
       "viewVendors": "Anbieter anzeigen",
-      "empty": "Es werden noch keine Anbieter überwacht."
+      "empty": "Es werden noch keine Anbieter überwacht.",
+      "mappedHint": "Die letzte bewertete Erhebung enthält mindestens eine einer Framework-Kontrolle zugeordnete Frage. Überlappt mit der Aktualität oben."
     },
-    "topControlsEmpty": "Keine zugeordneten nicht konformen Kontrollen in den aktuellen Bewertungen."
+    "topControlsEmpty": "Keine zugeordneten nicht konformen Kontrollen in den aktuellen Bewertungen.",
+    "descriptionRestricted": "Zertifikate und Verträge",
+    "restrictedTitle": "Erhebungsanalysen sind ausgeblendet",
+    "restrictedBody": "Portfolio-Scores, Feststellungen, Abdeckung und Analysen zum Handlungsbedarf erfordern Erhebungen: Anzeigen. Sie können weiterhin Zertifikate, Verträge und die für Ihre Rolle zulässige PDF-Ausgabe anzeigen."
   },
   "Reports": {
     "downloadVendorProfile": "PDF herunterladen",

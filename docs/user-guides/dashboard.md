@@ -11,7 +11,7 @@ Four stat cards at the top of the dashboard give you an at-a-glance summary:
 | **Vendors monitored** | Total vendor count, with the number added this calendar quarter |
 | **Open findings** | Unresolved findings across all vendors, with the number closed this calendar month |
 | **Assessments in flight** | Assessments in `SENT`, `IN_PROGRESS`, `SUBMITTED`, or `UNDER_REVIEW`, with the number awaiting the vendor (`SENT`) |
-| **Average score** | Average of each vendor's latest scored assessment score, with the point change versus the same latest-per-vendor average at the end of the previous calendar quarter (or "No prior quarter" when unavailable) |
+| **Average score** | Mean of each vendor's latest scored assessment (status Submitted, Under review, or Completed with a score), with the point change versus the same latest-per-vendor average at the end of the previous calendar quarter (or "No prior quarter" when unavailable). The same definition is used on the Portfolio overview. |
 
 ## Risk Posture
 
@@ -26,13 +26,13 @@ The **Recent assessments** table shows up to ten non-draft assessments ordered b
 
 ## Right Rail
 
-- **Open findings** — severity bars and counts for critical, high, medium, and low open findings, with an **Open** link to the risk register.
+- **Open findings** — the shared severity breakdown card with critical, high, medium, and low counts; each row links to the filtered risk register and the card links to all open findings.
 - **Upcoming reviews** — assessment due dates and recurring reassessment dates in the next 30 days, with relative day labels.
-- **Coverage** — how many vendors were assessed in the last 12 months, how many were never assessed, and how many have a framework-mapped latest scored assessment.
+- **Coverage** — freshness buckets (assessed in the last 12 months, stale older than 12 months, never assessed) with progress bars, followed by a separate secondary framework-mapping count. The note explains that freshness buckets sum to total vendors while framework mapping overlaps them (it measures whether the latest scored assessment has at least one framework-linked question).
 
-## Assessment Activity
+## Assessments Created
 
-A full-width interactive area chart at the bottom of the dashboard shows assessment activity over time, with a configurable time range selector (7 days, 30 days, 90 days). Hover over data points to see the date and assessment count.
+A full-width interactive area chart at the bottom of the dashboard shows the count of non-draft assessments created per day in UTC. Use the time range selector (7, 30, or 90 days); the chart has a visible Y-axis, localized tooltips, and shows an explicit empty state when no assessments were created in the selected range.
 
 ## Access and visibility
 

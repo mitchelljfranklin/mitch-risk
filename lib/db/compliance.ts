@@ -1,5 +1,6 @@
 import { Prisma, type RiskWeight } from "../../prisma/generated/prisma/client";
 
+import { summarizeAttention } from "@/lib/attention";
 import { prisma } from "@/lib/prisma";
 import {
   assessmentTimestamp,
@@ -545,7 +546,10 @@ async function computeTopDeficientControls(
   });
 }
 
-export async function getDashboardData() {
+export async function getDashboardData(
+  options: { includeFailedEmails?: boolean } = {},
+) {
+  const includeFailedEmails = options.includeFailedEmails ?? true;
   const now = new Date();
 
   const allVendors = await prisma.vendor.findMany({
@@ -585,28 +589,16 @@ export async function getDashboardData() {
     vendor.assessments.sort(compareAssessmentsByLatest);
   }
 
-  const [openFindings, needsAttention, statusGroups, overdueCount] =
-    await Promise.all([
-      prisma.finding.count({ where: { status: "OPEN" } }),
-      prisma.assessment.count({
-        where: {
-          OR: [
-            { status: "SUBMITTED" },
-            {
-              status: { in: ["SENT", "IN_PROGRESS", "SUBMITTED"] },
-              dueDate: { lt: now },
-            },
-          ],
-        },
-      }),
-      prisma.assessment.groupBy({ by: ["status"], _count: { _all: true } }),
-      prisma.assessment.count({
-        where: {
-          status: { in: ["SENT", "IN_PROGRESS"] },
-          dueDate: { lt: now },
-        },
-      }),
-    ]);
+  const [openFindings, statusGroups, overdueCount] = await Promise.all([
+    prisma.finding.count({ where: { status: "OPEN" } }),
+    prisma.assessment.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.assessment.count({
+      where: {
+        status: { in: ["SENT", "IN_PROGRESS"] },
+        dueDate: { lt: now },
+      },
+    }),
+  ]);
 
   const assessmentStatusCounts: Record<string, number> = {
     DRAFT: 0,
@@ -625,6 +617,45 @@ export async function getDashboardData() {
     await getScoringSettings()
   ).ragThresholds;
   const ragThresholds = { green: greenThreshold, amber: amberThreshold };
+
+  const reassessmentHorizon = new Date(
+    now.getTime() + 60 * 24 * 60 * 60 * 1000,
+  );
+  const failedEmailSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const [reassessmentCount, clarificationCount, failedEmailCount] =
+    await Promise.all([
+      prisma.assessment.count({
+        where: {
+          status: { not: "DRAFT" },
+          recurrence: { not: "NONE" },
+          nextRunAt: { not: null, lte: reassessmentHorizon },
+        },
+      }),
+      prisma.assessment.count({
+        where: {
+          status: "IN_PROGRESS",
+          responses: {
+            some: { review: { decision: { not: "APPROVED" } } },
+          },
+        },
+      }),
+      prisma.notificationLog.count({
+        where: { status: "FAILED", sentAt: { gte: failedEmailSince } },
+      }),
+    ]);
+  const attentionBreakdown = {
+    unreviewed: assessmentStatusCounts.SUBMITTED ?? 0,
+    overdueAssessments: overdueCount,
+    belowThreshold: allVendors.filter(
+      (vendor) =>
+        vendor.overallScore !== null && vendor.overallScore < amberThreshold,
+    ).length,
+    reassessments: reassessmentCount,
+    clarifications: clarificationCount,
+    failedEmails: includeFailedEmails ? failedEmailCount : 0,
+  };
+  const needsAttentionSummary = summarizeAttention(attentionBreakdown);
+  const needsAttention = needsAttentionSummary.totalItems;
 
   const riskByTier = computeRiskByTier(
     allVendors.map((vendor) => ({
@@ -775,6 +806,7 @@ export async function getDashboardData() {
     averageScore,
     openFindings,
     needsAttention,
+    attentionBreakdown,
     scoreDistribution: distribution,
     topDeficientControls: topDeficient,
     riskByTier,

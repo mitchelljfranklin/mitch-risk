@@ -15,6 +15,10 @@ export async function GET(request: Request) {
           auth,
           PERMISSIONS.ASSESSMENTS_VIEW,
         ),
+        includeFailedEmails: authResultHasPermission(
+          auth,
+          PERMISSIONS.SETTINGS_MANAGE,
+        ),
       }),
   });
 }

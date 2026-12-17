@@ -174,15 +174,16 @@
         "Unspecified": "غير محدد"
       },
       "activity": {
-        "title": "نشاط التقييم",
-        "noActivity": "لا يوجد نشاط في هذه الفترة",
+        "title": "التقييمات المُنشأة",
+        "noActivity": "لم تُنشأ تقييمات في هذه الفترة.",
         "timeRange": "حدد نطاقًا زمنيًا",
         "ranges": {
           "90d": "آخر 3 أشهر",
           "30d": "آخر 30 يومًا",
           "7d": "آخر 7 أيام"
         },
-        "assessments": "التقييمات"
+        "assessments": "التقييمات",
+        "description": "التقييمات غير المسودة المُنشأة يوميًا · UTC"
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "لا توجد تقييمات بعد.",
@@ -200,11 +201,12 @@
         "averageScore": "متوسط الدرجة",
         "scoreDelta": "{delta} نقطة مقارنة بالربع السابق",
         "noChange": "لا تغيير مقارنة بالربع السابق",
-        "noPriorQuarter": "لا يوجد ربع سابق"
+        "noPriorQuarter": "لا يوجد ربع سابق",
+        "averageScoreDefinition": "متوسط أحدث تقييم مُقيَّم لكل مورّد"
       },
       "riskPosture": {
         "title": "وضع المخاطر",
-        "descriptionScore": "متوسط درجة الموردين عبر التقييمات المكتملة",
+        "descriptionScore": "متوسط أحدث تقييم مُقيَّم لكل مورّد · آخر 12 شهرًا",
         "descriptionFindings": "النتائج الجديدة مقابل النتائج المحلولة شهريًا",
         "score": "الدرجة",
         "findings": "النتائج",
@@ -253,7 +255,12 @@
         "neverAssessed": "لم يتم تقييمهم مطلقًا",
         "mapped": "مرتبطون بإطار عمل",
         "ofTotal": "{covered} من {total}",
-        "vendorCount": "{count, plural, zero {لا يوجد موردون} one {مورد واحد} two {موردان} few {# موردين} many {# موردًا} other {# مورد}}"
+        "vendorCount": "{count, plural, zero {لا يوجد موردون} one {مورد واحد} two {موردان} few {# موردين} many {# موردًا} other {# مورد}}",
+        "description": "الحداثة وربط الأطر مقيسان مختلفان.",
+        "stale": "قديم (أكثر من 12 شهرًا)",
+        "mappedHint": "تجمع مجموعات الحداثة جميع المورّدين. أما ربط الأطر فيتداخل: يقيس ما إذا كان أحدث تقييم مُقيَّم يتضمن سؤالًا واحدًا على الأقل مرتبطًا بإطار.",
+        "empty": "لا يوجد مورّدون تحت المتابعة بعد.",
+        "rowLabel": "{label}: {covered} من {total, plural, other {# مورّد}}"
       }
     }
   },
@@ -720,7 +727,18 @@
       },
       "meta": {
         "due": " · حق {date}",
-        "reviewer": " · المراجع {name}"
+        "reviewer": " · المراجع {name}",
+        "notSet": "غير محدد",
+        "dueDate": "تاريخ الاستحقاق",
+        "sent": "مُرسل",
+        "submitted": "أرسله المورّد",
+        "recurrence": "التكرار",
+        "nextReview": "التالي {date}",
+        "recurrences": {
+          "NONE": "بلا",
+          "QUARTERLY": "ربع سنوي",
+          "ANNUAL": "سنوي"
+        }
       },
       "draft": {
         "createLinkTitle": "إنشاء رابط المورد",
@@ -742,20 +760,32 @@
         "revokeTitle": "هل تريد إلغاء رابط المورد؟",
         "revokeDescription": "لن يتمكن المورد بعد الآن من الوصول إلى الاستبيان. يمكنك إعادة إنشاء الرابط لاحقًا إذا لزم الأمر.",
         "revokedTitle": "رابط المورد",
-        "revokedDescription": "لقد تم إبطال الرابط."
+        "revokedDescription": "لقد تم إبطال الرابط.",
+        "active": "رابط نشط",
+        "inactive": "لا رابط نشط",
+        "regenerateTitle": "إعادة إنشاء رابط المورّد؟",
+        "regenerateDescription": "سيتوقف الرابط السابق فورًا وستُنشأ وصلة جديدة بدون تسجيل دخول. شارك الرابط الجديد مع المورّد.",
+        "decryptFailedDescription": "تعذّرت قراءة رابط المورّد الحالي. أعد إنشاء الرابط لإصدار عنوان URL جديد."
       },
       "score": {
         "title": "نتيجة",
         "low": "مخاطر منخفضة",
         "moderate": "خطر معتدل",
-        "high": "مخاطر عالية"
+        "high": "مخاطر عالية",
+        "subtitle": "إجابات مرجّحة · العتبات في Admin → Scoring",
+        "legend": "{band} · أخضر ≥ {green}% · كهرماني ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, other {# سؤال}}",
+        "notScored": "غير مُقيَّم",
+        "howTitle": "كيف يُحسب؟",
+        "howBody": "تحصل الإجابات المطابقة على وزن المخاطر للسؤال؛ وغير المطابقة على 0. تُستثنى N/A والأنواع غير القابلة للتقييم. تُضبط العتبات في Admin → Scoring."
       },
       "findings": {
         "summary": "النتائج ({count} · {open, plural, one {# مفتوح} other {# مفتوحة}})",
         "deletedUser": "المستخدم المحذوف",
         "noneTitle": "النتائج",
         "allCompliant": "جميع الإجابات متوافقة - لا توجد نتائج.",
-        "automatedDescription": "لم تلبي إجابة المورد الاستجابة المتوقعة."
+        "automatedDescription": "لم تلبي إجابة المورد الاستجابة المتوقعة.",
+        "viewInRegister": "عرض في السجل →"
       },
       "responses": {
         "title": "الردود",
@@ -765,12 +795,36 @@
           "all": "الجميع",
           "pending": "قيد الانتظار ({count})",
           "approved": "موافقة ({count})",
-          "clarification": "إيضاح ({count})"
+          "clarification": "إيضاح ({count})",
+          "allWithCount": "الكل ({count})",
+          "unanswered": "بدون إجابة ({count})",
+          "label": "عوامل تصفية المراجعة"
         },
         "notApplicable": "لا يوجد",
         "evidenceAlt": "ملف الأدلة: {fileName}",
         "viewPdf": "عرض ملف PDF: {fileName} ↗",
-        "attachToVendor": "نعلق على المورد"
+        "attachToVendor": "نعلق على المورد",
+        "summaryTotal": "{approved} من {total} إجابة قابلة للإجابة معتمدة · {pending} معلّقة · {clarification} توضيح · {unanswered} بدون إجابة · {notApplicable} N/A",
+        "searchPlaceholder": "ابحث في الإجابات…",
+        "searchLabel": "ابحث في الإجابات",
+        "nextPending": "التالي المعلّق",
+        "sectionSummary": "{reviewed} من {total} تمت مراجعتها",
+        "expandSection": "توسيع القسم",
+        "collapseSection": "طي القسم",
+        "statusPending": "معلّق",
+        "statusUnanswered": "بدون إجابة",
+        "expected": "المتوقع {answer}",
+        "noMatches": "لا توجد إجابات تطابق هذا العامل.",
+        "progressTitle": "تقدم المراجعة",
+        "progressDescription": "يتضمن الأسئلة بدون إجابة",
+        "progressAria": "توزيع قرارات المراجعة",
+        "progress": {
+          "approved": "معتمدة",
+          "clarification": "توضيح",
+          "pending": "معلّقة",
+          "unanswered": "بدون إجابة"
+        },
+        "progressHint": "{count} سؤالًا بدون إجابة. تغطي المعلّقة الإجابات المحفوظة بدون قرار؛ وتُحتسب الأسئلة بدون إجابة في المجاميع لكنها لا تتطلب قرار مراجعة."
       },
       "sender": {
         "password": "كلمة مرور البوابة (اختياري)",
@@ -855,6 +909,28 @@
         "title": "فشل تحميل التقييم",
         "description": "حدث خطأ أثناء تحميل هذا التقييم. يرجى المحاولة مرة أخرى.",
         "retry": "حاول ثانية"
+      },
+      "lifecycle": {
+        "label": "دورة حياة التقييم"
+      },
+      "guidance": {
+        "draftTitle": "تقييم مسودة",
+        "draftBody": "راجع الأسئلة وتاريخ الاستحقاق وإعدادات البوابة قبل الإرسال. الإرسال يُنشئ رابطًا آمنًا ويرسل بريدًا لجهة اتصال المورّد؛ إنشاء الرابط فقط يتيح مشاركته يدويًا.",
+        "pendingTitle": "{count, plural, other {# إجابة لا تزال تحتاج قرارًا قبل الإنهاء}}",
+        "pendingBody": "يتطلب الإنهاء اعتماد كل إجابة محفوظة غير N/A. اعتماد الإجابة أو طلب توضيح ينقل التقييم من مُرسل إلى قيد المراجعة. تُحتسب الأسئلة بدون إجابة في المجاميع للاطلاع لكنها لا تعيق الإنهاء. استخدم الإعادة إلى المورّد عندما يحتاج إلى تعديل الإجابات؛ يُجدَّد الرابط لمدة 30 يومًا.",
+        "readyTitle": "جاهز للإنهاء",
+        "readyBody": "جميع الإجابات المحفوظة معتمدة. أنهِ التقييم لوسمه كمكتمل.",
+        "completedTitle": "اكتمل التقييم",
+        "completedBody": "هذا التقييم مُنهى. أعد فتح المراجعة إذا احتاج المراجع إلى تغيير قرار.",
+        "awaitingTitle": "بانتظار رد المورّد",
+        "awaitingBody": "يمكن للمورّد تعديل إجاباته عبر رابط البوابة النشط. تُقيَّم الإجابات فور إرسالها."
+      },
+      "vendorAccess": {
+        "title": "وصول المورّد",
+        "description": "حالة الرابط والمستلم وإرشادات التصدير",
+        "draftDescription": "يتحكم في رابط البوابة والمستلم",
+        "openPortal": "فتح البوابة",
+        "exportHint": "تنزيل PDF هو تقرير التقييم المنسّق. تجمّع حزمة أدلة التدقيق الإجابات وقرارات المراجعة والملاحظات وفهرس الأدلة والتعليقات لتصدير التدقيق."
       }
     },
     "errors": {
@@ -1371,7 +1447,11 @@
         "publishFirst": "انشر النموذج أولاً لبدء التقييم الذاتي.",
         "starting": "جارٍ البدء...",
         "start": "ابدأ التقييم"
-      }
+      },
+      "emptyTitle": "لا قوالب منشورة",
+      "emptyDescription": "انشر أو استورد قالب استبيان قبل بدء تقييم ذاتي.",
+      "goToTemplates": "إلى القوالب",
+      "importTemplate": "استيراد قالب"
     }
   },
   "Admin": {
@@ -2392,7 +2472,7 @@
     "selectVendor": "حدد موردًا",
     "compare": "يقارن",
     "notEnoughAssessmentsTitle": "ليس هناك تقييمات كافية",
-    "notEnoughAssessmentsDescription": "يجب أن يكون لدى كلا الموردين تقييم واحد مكتمل أو قيد المراجعة على الأقل للمقارنة.",
+    "notEnoughAssessmentsDescription": "يجب أن يمتلك كلا المورّدين تقييمًا مُقيَّمًا واحدًا على الأقل (مُرسل أو قيد المراجعة أو مكتمل) للمقارنة.",
     "comparisonSubtitle": "{vendorA} مقابل {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "سؤال",
@@ -2410,11 +2490,19 @@
     "notFound": "لم يتم العثور على المورد",
     "title": "قارن التقييمات",
     "breadcrumb": "قارن التقييمات",
-    "instructions": "حدد تقييمين من صفحة المورد لمقارنتهما جنبًا إلى جنب. بعد فتح صفحتين، قم بوضع إشارة مرجعية على هذه الصفحة باستخدام ?left=[id]&right=[id].",
+    "instructions": "اختر تقييمين للمقارنة جنبًا إلى جنب. يمكنك حفظ عنوان URL الناتج باستخدام ?left=[id]&right=[id].",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) مقابل {rightTitle} ({rightStatus})",
     "question": "سؤال",
     "changed": "تغير",
-    "notApplicable": "لا يوجد"
+    "notApplicable": "لا يوجد",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "التقييم الأيسر",
+    "rightLabel": "التقييم الأيمن",
+    "selectAssessment": "اختر تقييمًا",
+    "compare": "مقارنة",
+    "notEnoughAssessmentsForVendorTitle": "تقييمات غير كافية",
+    "notEnoughAssessmentsForVendor": "يحتاج هذا المورّد إلى تقييمين على الأقل لمقارنتهما جنبًا إلى جنب.",
+    "backToVendor": "العودة إلى المورّد"
   },
   "Profile": {
     "metaTitle": "حساب تعريفي",
@@ -2452,9 +2540,9 @@
   "TrustCenterManager": {
     "metaTitle": "مركز الثقة",
     "title": "مركز الثقة",
-    "subtitle": "انشر شارات الامتثال ومستندات الأمان والمعالجات الفرعية والأقسام السردية على صفحة مركز الثقة العام لديك.",
+    "subtitle": "إدارة الصفحة العامة على /trust وإعداداتها.",
     "viewPublic": "عرض الصفحة العامة",
-    "disabledBanner": "مركز الثقة معطل حاليًا. قم بتمكينه في الإعدادات → مركز التوثيق — حتى تظهر الصفحة العامة رسالة لم يتم العثور عليها.",
+    "disabledBanner": "مركز الثقة معطل حالياً. فعّله من علامة تبويب الإعدادات — حتى ذلك الحين تعرض الصفحة العامة رسالة عدم العثور.",
     "errorDescription": "تعذر تحميل مدير مركز الثقة. يرجى المحاولة مرة أخرى.",
     "common": {
       "edit": "يحرر",
@@ -2573,7 +2661,12 @@
       "fileType": "هذا النوع من الملفات غير مقبول.",
       "imageFetchFailed": "تعذر جلب عنوان URL للصورة.",
       "imageContent": "يجب أن يعرض عنوان URL للصورة محتوى PNG أو JPG أو GIF أو WebP."
-    }
+    },
+    "disabled": "معطل",
+    "tabContent": "المحتوى",
+    "tabSettings": "الإعدادات",
+    "publishingTitle": "نموذج النشر",
+    "publishingBody": "تبدأ العناصر غير منشورة وتكون مخفية من /trust. أعد ترتيب كل كتلة باستخدام عناصر التحكم في كل صف؛ تُنشر التغييرات فوراً لأن الصفحة العامة تُعرض ديناميكياً."
   },
   "Shell": {
     "noAccess": {
@@ -2816,7 +2909,9 @@
       "missingRequired": "{count,plural,one{الرجاء الإجابة # السؤال المطلوب قبل التقديم.} other{الرجاء الإجابة # الأسئلة المطلوبة قبل التقديم.}}",
       "linkInvalid": "هذا الرابط لم يعد صالحا.",
       "vendorAuthor": "مورد"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "دليل مُرسل: {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2965,7 +3060,14 @@
       "noteSnapshot": "لقطة: تعكس الأرقام البيانات المسجلة في {orgName} حتى {date} وقد تتغير مع تحديث التقييمات والنتائج وسجلات الموردين.",
       "submittedAwaitingReview": "مقدمة بانتظار المراجعة ({count})",
       "submittedAwaitingReviewDescription": "تقييمات مقدمة تنتظر المراجعة الداخلية.",
-      "noteRestricted": "الوصول: تم حذف أقسام التقييمات والنتائج والتغطية والدرجات لأن دورك لا يملك إذن عرض التقييمات."
+      "noteRestricted": "الوصول: تم حذف أقسام التقييمات والنتائج والتغطية والدرجات لأن دورك لا يملك إذن عرض التقييمات.",
+      "needsAttentionBreakdown": "تفصيل ما يتطلب الانتباه",
+      "unreviewedSubmissions": "إرسالات لم تُراجع",
+      "overdueAssessmentsLabel": "تقييمات متأخرة",
+      "belowThresholdLabel": "أقل من عتبة التقييم",
+      "reassessmentsLabel": "إعادات تقييم مستحقة أو متأخرة",
+      "clarificationsLabel": "توضيحات بانتظار المورّد",
+      "failedEmailsLabel": "رسائل بريد فاشلة (24 ساعة)"
     },
     "commonValues": {
       "RESTRICTED": "مقيد",
@@ -3221,11 +3323,13 @@
       "openFindings": "النتائج المفتوحة",
       "needsAttention": "يحتاج إلى انتباه",
       "criticalOpen": "{count, plural, one {# حرجة} other {# حرجة}}",
-      "overdue": "{count, plural, one {# متأخرة} other {# متأخرة}}"
+      "overdue": "{count, plural, one {# متأخرة} other {# متأخرة}}",
+      "averageDefinition": "متوسط أحدث تقييم مُقيَّم لكل مورّد",
+      "attentionAreas": "{count, plural, other {# مجالات}}"
     },
     "coverage": {
       "title": "التغطية",
-      "description": "تغطية التقييمات عبر محفظة الموردين",
+      "description": "مجموعات الحداثة متبادلة الاستبعاد؛ وربط الأطر يتداخل.",
       "assessed": "تم تقييمهم خلال الأشهر الـ12 الماضية",
       "stale": "لم يتم تقييمهم خلال الأشهر الـ12 الماضية",
       "neverAssessed": "لم يتم تقييمهم مطلقًا",
@@ -3233,9 +3337,13 @@
       "ofTotal": "{covered} من {total}",
       "rowLabel": "{label}: {covered} من {total, plural, one {# مورد} other {# مورد}}",
       "viewVendors": "عرض الموردين",
-      "empty": "لا تتم مراقبة أي موردين بعد."
+      "empty": "لا تتم مراقبة أي موردين بعد.",
+      "mappedHint": "يحتوي أحدث تقييم مُقيَّم على سؤال واحد على الأقل مرتبط بضابط إطار. يتداخل مع الحداثة أعلاه."
     },
-    "topControlsEmpty": "لا توجد ضوابط غير ممتثلة مرتبطة بالتقييمات الحالية."
+    "topControlsEmpty": "لا توجد ضوابط غير ممتثلة مرتبطة بالتقييمات الحالية.",
+    "descriptionRestricted": "الشهادات والعقود",
+    "restrictedTitle": "تحليلات التقييم مخفية",
+    "restrictedBody": "تتطلب درجات المحفظة والملاحظات والتغطية وتحليلات ما يتطلب الانتباه صلاحية التقييمات: عرض. لا يزال بإمكانك عرض الشهادات والعقود ومخرجات PDF المسموح بها لدورك."
   },
   "Reports": {
     "downloadVendorProfile": "تنزيل PDF",

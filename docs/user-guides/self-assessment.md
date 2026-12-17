@@ -10,7 +10,7 @@ Self-assessment uses a built-in internal vendor record called **"My Organization
 2. Click **Start new assessment**
 3. Choose a published template — e.g. the seeded **ISO 27001 Full** questionnaire
 4. Give it a title and optional due date
-5. Click **Start assessment**
+5. Click **Start assessment**. If no templates are published, the new self-assessment page shows an empty state with links to Templates or Import a template instead of a not-found page.
 
 The platform creates an assessment for "My Organization" and redirects you to the vendor portal. You answer the questions just like any external vendor would — auto-save, conditional logic, section-by-section navigation, Markdown help text, and all.
 

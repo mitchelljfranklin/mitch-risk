@@ -174,15 +174,16 @@
         "Unspecified": "지정되지 않음"
       },
       "activity": {
-        "title": "평가 활동",
-        "noActivity": "이 기간에는 활동이 없습니다.",
+        "title": "생성된 평가",
+        "noActivity": "이 기간에 생성된 평가가 없습니다.",
         "timeRange": "기간을 선택하세요.",
         "ranges": {
           "90d": "지난 3개월",
           "30d": "지난 30일",
           "7d": "지난 7일"
         },
-        "assessments": "평가"
+        "assessments": "평가",
+        "description": "일별 생성된 비초안 평가 · UTC"
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "아직 평가가 없습니다.",
@@ -200,11 +201,12 @@
         "averageScore": "평균 점수",
         "scoreDelta": "전 분기 대비 {delta}점",
         "noChange": "전 분기 대비 변화 없음",
-        "noPriorQuarter": "이전 분기 데이터 없음"
+        "noPriorQuarter": "이전 분기 데이터 없음",
+        "averageScoreDefinition": "각 벤더의 최신 점수화된 평가 평균"
       },
       "riskPosture": {
         "title": "위험 태세",
-        "descriptionScore": "완료된 평가의 공급업체 평균 점수",
+        "descriptionScore": "각 벤더의 최신 점수화된 평가 평균 · 최근 12개월",
         "descriptionFindings": "월별 신규 발견 사항 대 해결된 발견 사항",
         "score": "점수",
         "findings": "발견 사항",
@@ -253,7 +255,12 @@
         "neverAssessed": "평가된 적 없음",
         "mapped": "프레임워크에 매핑됨",
         "ofTotal": "{total}개 중 {covered}개",
-        "vendorCount": "{count, plural, one {공급업체 #개} other {공급업체 #개}}"
+        "vendorCount": "{count, plural, one {공급업체 #개} other {공급업체 #개}}",
+        "description": "최신성과 프레임워크 매핑은 서로 다른 지표입니다.",
+        "stale": "오래됨(12개월 초과)",
+        "mappedHint": "최신성 그룹은 전체 벤더를 합산합니다. 프레임워크 매핑은 중복됩니다. 최신 점수화된 평가에 프레임워크 연계 질문이 하나 이상 있는지 측정합니다.",
+        "empty": "아직 추적 중인 벤더가 없습니다.",
+        "rowLabel": "{label}: {covered}/{total, plural, other {#개 벤더}}"
       }
     }
   },
@@ -720,7 +727,18 @@
       },
       "meta": {
         "due": " · 로 인한 {date}",
-        "reviewer": " · 리뷰어 {name}"
+        "reviewer": " · 리뷰어 {name}",
+        "notSet": "미설정",
+        "dueDate": "마감일",
+        "sent": "발송됨",
+        "submitted": "벤더 제출",
+        "recurrence": "반복",
+        "nextReview": "다음 {date}",
+        "recurrences": {
+          "NONE": "없음",
+          "QUARTERLY": "분기별",
+          "ANNUAL": "연간"
+        }
       },
       "draft": {
         "createLinkTitle": "공급업체 링크 생성",
@@ -742,20 +760,32 @@
         "revokeTitle": "공급업체 링크를 취소하시겠습니까?",
         "revokeDescription": "공급업체는 더 이상 설문지에 액세스할 수 없습니다. 필요한 경우 나중에 링크를 다시 생성할 수 있습니다.",
         "revokedTitle": "공급업체 링크",
-        "revokedDescription": "링크가 취소되었습니다."
+        "revokedDescription": "링크가 취소되었습니다.",
+        "active": "활성 링크",
+        "inactive": "활성 링크 없음",
+        "regenerateTitle": "벤더 링크를 재생성할까요?",
+        "regenerateDescription": "이전 링크는 즉시 작동 중지되며 로그인 없는 새 링크가 생성됩니다. 새 링크를 벤더와 공유하세요.",
+        "decryptFailedDescription": "기존 벤더 링크를 읽을 수 없습니다. 링크를 재생성하여 새 URL을 발급하세요."
       },
       "score": {
         "title": "점수",
         "low": "낮은 위험",
         "moderate": "보통 위험",
-        "high": "위험"
+        "high": "위험",
+        "subtitle": "가중 응답 · 임계값은 Admin → Scoring",
+        "legend": "{band} · 녹색 ≥ {green}% · 황색 ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, other {#개 질문}}",
+        "notScored": "점수 없음",
+        "howTitle": "어떻게 계산되나요?",
+        "howBody": "적합 응답은 질문의 위험 가중치를 얻고 부적합 응답은 0입니다. N/A 및 점수화 불가 유형은 제외됩니다. 임계값은 Admin → Scoring에서 설정합니다."
       },
       "findings": {
         "summary": "조사 결과 ({count} · {open, plural, one {# 미해결} other {# 미해결}})",
         "deletedUser": "삭제된 사용자",
         "noneTitle": "조사 결과",
         "allCompliant": "모든 답변이 규정을 준수합니다. 결과가 없습니다.",
-        "automatedDescription": "공급업체의 답변이 예상한 답변을 충족하지 못했습니다."
+        "automatedDescription": "공급업체의 답변이 예상한 답변을 충족하지 못했습니다.",
+        "viewInRegister": "레지스터에서 보기 →"
       },
       "responses": {
         "title": "응답",
@@ -765,12 +795,36 @@
           "all": "모두",
           "pending": "보류 중 ({count})",
           "approved": "승인됨({count})",
-          "clarification": "설명 ({count})"
+          "clarification": "설명 ({count})",
+          "allWithCount": "전체 ({count})",
+          "unanswered": "미응답 ({count})",
+          "label": "검토 필터"
         },
         "notApplicable": "해당 없음",
         "evidenceAlt": "증거 파일: {fileName}",
         "viewPdf": "PDF 보기: {fileName} ↗",
-        "attachToVendor": "공급업체에 연결"
+        "attachToVendor": "공급업체에 연결",
+        "summaryTotal": "응답 가능 {total}개 중 {approved}개 승인 · {pending}개 대기 · {clarification}개 설명 요청 · {unanswered}개 미응답 · {notApplicable}개 N/A",
+        "searchPlaceholder": "응답 검색…",
+        "searchLabel": "응답 검색",
+        "nextPending": "다음 대기",
+        "sectionSummary": "{total}개 중 {reviewed}개 검토됨",
+        "expandSection": "섹션 펼치기",
+        "collapseSection": "섹션 접기",
+        "statusPending": "대기",
+        "statusUnanswered": "미응답",
+        "expected": "예상 {answer}",
+        "noMatches": "이 필터와 일치하는 응답이 없습니다.",
+        "progressTitle": "검토 진행률",
+        "progressDescription": "미응답 질문 포함",
+        "progressAria": "검토 결정 분포",
+        "progress": {
+          "approved": "승인됨",
+          "clarification": "설명 요청",
+          "pending": "대기",
+          "unanswered": "미응답"
+        },
+        "progressHint": "미응답 질문 {count}개. 대기는 결정이 없는 저장된 응답을 대상으로 합니다. 미응답 질문은 합계에 포함되지만 검토 결정이 필요하지 않습니다."
       },
       "sender": {
         "password": "포털 비밀번호(선택사항)",
@@ -855,6 +909,28 @@
         "title": "평가를 로드하지 못했습니다.",
         "description": "이 평가를 로드하는 동안 오류가 발생했습니다. 다시 시도해 주세요.",
         "retry": "다시 시도하세요"
+      },
+      "lifecycle": {
+        "label": "평가 수명 주기"
+      },
+      "guidance": {
+        "draftTitle": "초안 평가",
+        "draftBody": "발송 전에 질문, 마감일, 포털 설정을 검토하세요. 발송은 보안 링크를 생성하고 벤더 담당자에게 이메일을 보냅니다. 링크만 생성하면 수동으로 공유할 수 있습니다.",
+        "pendingTitle": "{count, plural, other {#개 응답이 확정 전에 결정이 필요합니다}}",
+        "pendingBody": "확정하려면 저장된 N/A가 아닌 모든 응답이 승인되어야 합니다. 응답을 승인하거나 설명을 요청하면 평가가 제출됨에서 검토 중으로 이동합니다. 미응답 질문은 가시성을 위해 합계에 포함되지만 확정을 막지 않습니다. 응답 수정이 필요하면 벤더에게 반려를 사용하세요. 링크가 30일로 갱신됩니다.",
+        "readyTitle": "확정 준비 완료",
+        "readyBody": "저장된 모든 응답이 승인되었습니다. 평가를 확정하여 완료로 표시하세요.",
+        "completedTitle": "평가 완료",
+        "completedBody": "이 평가는 확정되었습니다. 검토자가 결정을 변경해야 하면 검토를 다시 여세요.",
+        "awaitingTitle": "벤더 응답 대기 중",
+        "awaitingBody": "벤더는 활성 포털 링크로 응답을 편집할 수 있습니다. 응답은 제출 즉시 점수화됩니다."
+      },
+      "vendorAccess": {
+        "title": "벤더 액세스",
+        "description": "링크 상태, 수신자 및 내보내기 안내",
+        "draftDescription": "포털 링크와 수신자를 관리",
+        "openPortal": "포털 열기",
+        "exportHint": "PDF 다운로드는 형식화된 평가 보고서입니다. 감사 증거 패키지는 응답, 검토 결정, 발견 사항, 증거 색인, 댓글을 감사 내보내기용으로 묶습니다."
       }
     },
     "errors": {
@@ -1371,7 +1447,11 @@
         "publishFirst": "자체 평가를 시작하려면 먼저 템플릿을 게시하세요.",
         "starting": "시작 중...",
         "start": "평가 시작"
-      }
+      },
+      "emptyTitle": "게시된 템플릿 없음",
+      "emptyDescription": "자기 평가를 시작하기 전에 설문 템플릿을 게시하거나 가져오세요.",
+      "goToTemplates": "템플릿으로 이동",
+      "importTemplate": "템플릿 가져오기"
     }
   },
   "Admin": {
@@ -2392,7 +2472,7 @@
     "selectVendor": "공급업체 선택",
     "compare": "비교하다",
     "notEnoughAssessmentsTitle": "평가가 충분하지 않음",
-    "notEnoughAssessmentsDescription": "두 공급업체 모두 비교할 평가를 하나 이상 완료했거나 검토 중이어야 합니다.",
+    "notEnoughAssessmentsDescription": "비교하려면 두 벤더 모두 점수화된 평가(제출됨, 검토 중 또는 완료)가 하나 이상 있어야 합니다.",
     "comparisonSubtitle": "{vendorA} 대 {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "질문",
@@ -2410,11 +2490,19 @@
     "notFound": "공급업체를 찾을 수 없습니다.",
     "title": "평가 비교",
     "breadcrumb": "평가 비교",
-    "instructions": "공급업체 페이지에서 두 가지 평가를 선택하여 나란히 비교해 보세요. 두 개를 연 후 이 페이지를 ?left=[id]&right=[id]로 북마크에 추가하세요.",
+    "instructions": "나란히 비교할 두 평가를 선택하세요. 결과 URL을 ?left=[id]&right=[id]로 저장할 수 있습니다.",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) 대 {rightTitle} ({rightStatus})",
     "question": "질문",
     "changed": "변경됨",
-    "notApplicable": "해당 없음"
+    "notApplicable": "해당 없음",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "왼쪽 평가",
+    "rightLabel": "오른쪽 평가",
+    "selectAssessment": "평가 선택",
+    "compare": "비교",
+    "notEnoughAssessmentsForVendorTitle": "평가 부족",
+    "notEnoughAssessmentsForVendor": "나란히 비교하려면 이 벤더에 평가가 두 개 이상 필요합니다.",
+    "backToVendor": "벤더로 돌아가기"
   },
   "Profile": {
     "metaTitle": "윤곽",
@@ -2452,9 +2540,9 @@
   "TrustCenterManager": {
     "metaTitle": "신뢰 센터",
     "title": "신뢰 센터",
-    "subtitle": "규정 준수 배지, 보안 문서, 하위 처리자 및 설명 섹션을 공공 신뢰 센터 페이지에 게시하세요.",
+    "subtitle": "/trust 공개 페이지와 설정을 관리합니다.",
     "viewPublic": "공개 페이지 보기",
-    "disabledBanner": "현재 신뢰 센터가 비활성화되어 있습니다. 설정 → 보안 센터에서 활성화하세요. 그때까지 공개 페이지에 찾을 수 없다는 메시지가 표시됩니다.",
+    "disabledBanner": "Trust Center가 현재 비활성화되어 있습니다. 설정 탭에서 활성화하세요. 그때까지 공개 페이지에는 찾을 수 없음 메시지가 표시됩니다.",
     "errorDescription": "보안 센터 관리자를 로드할 수 없습니다. 다시 시도해 주세요.",
     "common": {
       "edit": "편집하다",
@@ -2573,7 +2661,12 @@
       "fileType": "이 파일 형식은 허용되지 않습니다.",
       "imageFetchFailed": "이미지 URL을 가져올 수 없습니다.",
       "imageContent": "이미지 URL은 PNG, JPG, GIF 또는 WebP 콘텐츠를 반환해야 합니다."
-    }
+    },
+    "disabled": "비활성화됨",
+    "tabContent": "콘텐츠",
+    "tabSettings": "설정",
+    "publishingTitle": "게시 모델",
+    "publishingBody": "항목은 처음에는 게시되지 않으며 /trust에서 숨겨집니다. 각 행의 컨트롤로 블록 순서를 변경하세요. 공개 페이지가 동적으로 렌더링되므로 변경 사항은 즉시 반영됩니다."
   },
   "Shell": {
     "noAccess": {
@@ -2816,7 +2909,9 @@
       "missingRequired": "{count,plural,one{답변해주세요 # 제출하기 전에 필수 질문입니다.} other{답변해주세요 # 제출하기 전에 필수 질문이 있습니다.}}",
       "linkInvalid": "이 링크는 더 이상 유효하지 않습니다.",
       "vendorAuthor": "공급업체"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "제출된 증거: {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2965,7 +3060,14 @@
       "noteSnapshot": "스냅샷: 수치는 {date} 기준 {orgName}에 기록된 데이터를 반영하며, 평가·발견 항목·공급업체 정보가 업데이트되면 변경될 수 있습니다.",
       "submittedAwaitingReview": "검토 대기 중인 제출 ({count})",
       "submittedAwaitingReviewDescription": "내부 검토를 기다리는 제출된 평가.",
-      "noteRestricted": "액세스: 역할에 평가를 볼 권한이 없어 평가, 발견 항목, 범위 및 점수 섹션이 생략되었습니다."
+      "noteRestricted": "액세스: 역할에 평가를 볼 권한이 없어 평가, 발견 항목, 범위 및 점수 섹션이 생략되었습니다.",
+      "needsAttentionBreakdown": "주의 필요 항목 분석",
+      "unreviewedSubmissions": "미검토 제출물",
+      "overdueAssessmentsLabel": "기한 초과 평가",
+      "belowThresholdLabel": "점수 임계값 미만",
+      "reassessmentsLabel": "재평가 기한 도래 또는 초과",
+      "clarificationsLabel": "벤더 대기 중인 설명 요청",
+      "failedEmailsLabel": "실패한 이메일(24시간)"
     },
     "commonValues": {
       "RESTRICTED": "제한된",
@@ -3221,11 +3323,13 @@
       "openFindings": "미해결 발견 사항",
       "needsAttention": "조치 필요",
       "criticalOpen": "{count, plural, one {심각 #건} other {심각 #건}}",
-      "overdue": "{count, plural, one {기한 초과 #건} other {기한 초과 #건}}"
+      "overdue": "{count, plural, one {기한 초과 #건} other {기한 초과 #건}}",
+      "averageDefinition": "각 벤더의 최신 점수화된 평가 평균",
+      "attentionAreas": "{count, plural, other {#개 영역}}"
     },
     "coverage": {
       "title": "범위",
-      "description": "공급업체 포트폴리오의 평가 범위",
+      "description": "최신성 그룹은 상호 배타적이며 프레임워크 매핑은 중복됩니다.",
       "assessed": "최근 12개월 내 평가됨",
       "stale": "최근 12개월 내 평가되지 않음",
       "neverAssessed": "평가된 적 없음",
@@ -3233,9 +3337,13 @@
       "ofTotal": "{total}개 중 {covered}개",
       "rowLabel": "{label}: {total}개 공급업체 중 {covered}개",
       "viewVendors": "공급업체 보기",
-      "empty": "아직 모니터링 중인 공급업체가 없습니다."
+      "empty": "아직 모니터링 중인 공급업체가 없습니다.",
+      "mappedHint": "최신 점수화된 평가에 프레임워크 통제 항목과 매핑된 질문이 하나 이상 있습니다. 위 최신성과 중복됩니다."
     },
-    "topControlsEmpty": "현재 평가에 매핑된 비준수 통제가 없습니다."
+    "topControlsEmpty": "현재 평가에 매핑된 비준수 통제가 없습니다.",
+    "descriptionRestricted": "인증서 및 계약",
+    "restrictedTitle": "평가 분석이 숨겨졌습니다",
+    "restrictedBody": "포트폴리오 점수, 발견 사항, 적용 범위 및 주의 필요 분석에는 평가: 보기 권한이 필요합니다. 역할에 허용된 인증서, 계약 및 PDF 출력은 계속 볼 수 있습니다."
   },
   "Reports": {
     "downloadVendorProfile": "PDF 다운로드",

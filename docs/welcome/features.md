@@ -35,7 +35,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Vendor detail pages** with KPI strip, risk profile band (inherent risk level, residual score and RAG band, trend, residual score history chart), two-column overview, certifications, and tabs: Overview, Compliance, Responsibilities, Findings, Assessments
 - **Risk owner, data sensitivity, service description, contract renewal date, contract value, geographic risk**
 - **Custom tags** for grouping and filtering
-- **Side-by-side vendor comparison**
+- **Side-by-side vendor comparison** with persistent pickers and guidance when a vendor has fewer than two assessments
 - **Bulk send** assessments to multiple vendors via 3-step wizard
 - **Rows/Cards view toggle** (persisted per browser), with compact RAG score rings on vendor cards
 
@@ -68,6 +68,9 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 ## Review & Collaboration
 
+- **Assessment lifecycle workspace** — stepper, status guidance, metadata, in-place response filters/search/next pending, collapsible sections, stacked review progress including unanswered questions, configurable threshold score/section bars, findings slide-over, and unified Vendor access card with confirmed regeneration and non-edit-safe revoked state
+- **Draft workspace** — draft details editor beside the Vendor access send/generate-link controls
+- **Vendor-visible comments while editable** — comments and clarification notes in the editable portal with vendor replies; submitted portal shows formatted answers, evidence files, and vendor-visible comments
 - **Review decisions** — Approve each answer or Request clarification
 - **Threaded comments** with vendor visibility controls (Internal / Visible to vendor)
 - **Collapsible review panel** on assessment detail
@@ -87,11 +90,11 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 ## Dashboard & Reporting
 
-- **Operational dashboard** with vendors monitored, open findings, assessments in flight, and average score cards
+- **Operational dashboard** with vendors monitored, open findings, assessments in flight, and average score cards; shared metric definitions with Portfolio overview
 - **Risk posture chart** with a Score / Findings toggle and configurable green-threshold target line
-- **Recent assessments** table and an **Assessment activity** timeline with a time-range selector (7d/30d/90d)
-- **Open findings by severity**, **upcoming reviews**, and **coverage** in the dashboard rail
-- **Portfolio overview** screen with summary stats, compact Needs attention triage with slide-over lists, collapsed certificates & contracts preview with full-sheet view, stacked portfolio health distribution, risk by tier, coverage gaps, drilldown bar breakdowns, top deficient controls, and highest-risk vendors
+- **Recent assessments** table and an **Assessments created** per-day chart (UTC, visible Y-axis, 7/30/90-day selector, real empty state)
+- **Open findings by severity** (shared card), **upcoming reviews**, and **assessment coverage** (separate freshness buckets and overlapping framework mapping) in the dashboard rail
+- **Portfolio overview** screen with summary stats aligned to the Needs attention card, compact Needs attention triage with slide-over lists, restricted-view explanation when Assessments: view is missing, loading/error states, collapsed certificates & contracts preview, balanced analytics, shared coverage and severity cards, top deficient controls, and highest-risk vendors
 - **Certificates & contracts** expiry and renewal tracking on Portfolio overview and in the obligations PDF
 - **PDF reports**: portfolio report, vendor risk profile, audit evidence pack, portfolio framework compliance and gaps, risk register, obligations schedule, and assessment operations — each scoped by the caller's permissions
 - **Scheduled portfolio board pack** delivered by email with the full portfolio PDF attached
@@ -116,6 +119,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Markdown sections** for overviews, FAQs and disclosures
 - **Reorder every block** — chevron up/down controls in the manager
 - **Invite email footer** — optional trust-center link on every vendor invite
+- **Unified Trust Center workspace** — Content and Settings tabs (including page-load and document-download rate limits), legacy `/admin/trust-center` redirect, and one Manage sidebar entry
 - **Per-IP rate limits** for public page loads and document downloads
 
 ## API

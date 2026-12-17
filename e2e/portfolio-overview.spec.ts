@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { createUser } from "@/lib/db/users";
+import { PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { signInAsAdmin, signInAsViewer } from "./helpers";
 
@@ -101,6 +103,34 @@ test.describe("Portfolio overview", () => {
       await expect(
         page.getByText("Certificates & contracts", { exact: true }),
       ).toBeVisible();
+
+      const apiResponse = await page.request.get("/api/v1/dashboard");
+      expect(apiResponse.status()).toBe(200);
+      const apiData = (await apiResponse.json()) as {
+        needsAttention: number;
+        attentionBreakdown: Record<string, number>;
+      };
+      const breakdownValues = Object.values(apiData.attentionBreakdown);
+      const breakdownTotal = breakdownValues.reduce(
+        (sum, value) => sum + value,
+        0,
+      );
+      expect(apiData.needsAttention).toBe(breakdownTotal);
+      const areas = breakdownValues.filter((value) => value > 0).length;
+      const itemsLabel =
+        apiData.needsAttention === 1
+          ? "1 item"
+          : `${apiData.needsAttention} items`;
+      const areasLabel = areas === 1 ? "1 area" : `${areas} areas`;
+      await expect(
+        page.getByText(`${itemsLabel} · ${areasLabel}`).first(),
+      ).toBeVisible();
+
+      const pdfResponse = await page.request.get("/api/dashboard/report");
+      expect(pdfResponse.status()).toBe(200);
+      expect(pdfResponse.headers()["content-type"]).toContain(
+        "application/pdf",
+      );
     } finally {
       await prisma.notificationLog.deleteMany({ where: { id: failedLog.id } });
       await prisma.vendor.deleteMany({ where: { id: vendor.id } });
@@ -134,8 +164,65 @@ test.describe("Portfolio overview", () => {
       await expect(
         page.getByText("Certificates & contracts", { exact: true }),
       ).toBeVisible();
+
+      const apiResponse = await page.request.get("/api/v1/dashboard");
+      expect(apiResponse.status()).toBe(200);
+      const apiData = (await apiResponse.json()) as {
+        needsAttention: number;
+        attentionBreakdown: Record<string, number>;
+      };
+      const breakdownTotal = Object.values(apiData.attentionBreakdown).reduce(
+        (sum, value) => sum + value,
+        0,
+      );
+      expect(apiData.needsAttention).toBe(breakdownTotal);
+      expect(apiData.attentionBreakdown.failedEmails).toBe(0);
     } finally {
       await prisma.notificationLog.deleteMany({ where: { id: failedLog.id } });
+    }
+  });
+
+  test("restricted role sees what analytics are hidden and keeps obligations", async ({
+    browser,
+  }) => {
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const role = await prisma.role.create({
+      data: {
+        name: `E2E Portfolio Restricted ${suffix}`,
+        description: "vendors-only",
+        permissions: [PERMISSIONS.VENDORS_VIEW],
+      },
+    });
+    const email = `e2e-portfolio-restricted-${suffix}@example.test`;
+    await createUser({
+      name: "E2E Portfolio Restricted",
+      email,
+      password: "portfolio-restricted-12345",
+      roleId: role.id,
+    });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    try {
+      await page.goto("/login");
+      await page.getByLabel("Email").fill(email);
+      await page.getByLabel("Password").fill("portfolio-restricted-12345");
+      await page.getByRole("button", { name: "Sign in" }).click();
+      await page.waitForURL("**/dashboard");
+      await page.goto("/reports/portfolio");
+
+      await expect(
+        page.getByText("Assessment analytics are hidden"),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Certificates & contracts", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Needs attention" }),
+      ).toHaveCount(0);
+    } finally {
+      await context.close();
+      await prisma.user.deleteMany({ where: { email } });
+      await prisma.role.deleteMany({ where: { id: role.id } });
     }
   });
 

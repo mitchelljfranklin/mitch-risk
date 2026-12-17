@@ -104,11 +104,12 @@
         "averageScore": "Average score",
         "scoreDelta": "{delta} pts vs last quarter",
         "noChange": "No change vs last quarter",
-        "noPriorQuarter": "No prior quarter"
+        "noPriorQuarter": "No prior quarter",
+        "averageScoreDefinition": "Mean of each vendor's latest scored assessment"
       },
       "riskPosture": {
         "title": "Risk posture",
-        "descriptionScore": "Average vendor score across completed assessments",
+        "descriptionScore": "Average of each vendor's latest scored assessment · last 12 months",
         "descriptionFindings": "New versus resolved findings each month",
         "score": "Score",
         "findings": "Findings",
@@ -157,7 +158,12 @@
         "neverAssessed": "Never assessed",
         "mapped": "Mapped to a framework",
         "ofTotal": "{covered} of {total}",
-        "vendorCount": "{count, plural, one {# vendor} other {# vendors}}"
+        "vendorCount": "{count, plural, one {# vendor} other {# vendors}}",
+        "description": "Freshness and framework mapping are different measures.",
+        "stale": "Stale (older than 12 months)",
+        "mappedHint": "Freshness buckets sum to total vendors. Framework mapping overlaps them — it measures whether the latest scored assessment has at least one framework-linked question.",
+        "empty": "No vendors are being tracked yet.",
+        "rowLabel": "{label}: {covered} of {total, plural, one {# vendor} other {# vendors}}"
       }
     },
     "topControls": "Top deficient controls",
@@ -241,15 +247,16 @@
         "Unspecified": "Unspecified"
       },
       "activity": {
-        "title": "Assessment activity",
-        "noActivity": "No activity in this period",
+        "title": "Assessments created",
+        "noActivity": "No assessments created in this period.",
         "timeRange": "Select a time range",
         "ranges": {
           "90d": "Last 3 months",
           "30d": "Last 30 days",
           "7d": "Last 7 days"
         },
-        "assessments": "Assessments"
+        "assessments": "Assessments",
+        "description": "Count of non-draft assessments created per day · UTC"
       },
       "breakdownLabel": "{label}: {count}",
       "noAssessments": "No assessments yet.",
@@ -720,7 +727,18 @@
       },
       "meta": {
         "due": " · due {date}",
-        "reviewer": " · reviewer {name}"
+        "reviewer": " · reviewer {name}",
+        "notSet": "Not set",
+        "dueDate": "Due date",
+        "sent": "Sent",
+        "submitted": "Submitted",
+        "recurrence": "Recurrence",
+        "nextReview": "next {date}",
+        "recurrences": {
+          "NONE": "None",
+          "QUARTERLY": "Quarterly",
+          "ANNUAL": "Annual"
+        }
       },
       "draft": {
         "createLinkTitle": "Create vendor link",
@@ -742,20 +760,32 @@
         "revokeTitle": "Revoke vendor link?",
         "revokeDescription": "The vendor will no longer be able to access the questionnaire. You can regenerate the link later if needed.",
         "revokedTitle": "Vendor link",
-        "revokedDescription": "The link has been revoked."
+        "revokedDescription": "The link has been revoked.",
+        "active": "Active link",
+        "inactive": "No active link",
+        "regenerateTitle": "Regenerate vendor link?",
+        "regenerateDescription": "The previous link will stop working immediately and a new no-login link will be generated. Share the new link with the vendor.",
+        "decryptFailedDescription": "The existing vendor link cannot be read. Regenerate the link to issue a new URL."
       },
       "score": {
         "title": "Score",
         "low": "Low risk",
         "moderate": "Moderate risk",
-        "high": "High risk"
+        "high": "High risk",
+        "subtitle": "Weighted answers · thresholds from Admin → Scoring",
+        "legend": "{band} · Green ≥ {green}% · Amber ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, one {# question} other {# questions}}",
+        "notScored": "Not scored",
+        "howTitle": "How is this calculated?",
+        "howBody": "Compliant answers earn their question's risk weight; non-compliant answers earn 0. N/A and unscorable types are excluded. Thresholds are configured in Admin → Scoring."
       },
       "findings": {
         "summary": "Findings ({count} · {open, plural, one {# open} other {# open}})",
         "deletedUser": "Deleted user",
         "noneTitle": "Findings",
         "allCompliant": "All answers compliant — no findings.",
-        "automatedDescription": "The vendor's answer did not meet the expected response."
+        "automatedDescription": "The vendor's answer did not meet the expected response.",
+        "viewInRegister": "View in register →"
       },
       "responses": {
         "title": "Responses",
@@ -765,12 +795,36 @@
           "all": "All",
           "pending": "Pending ({count})",
           "approved": "Approved ({count})",
-          "clarification": "Clarification ({count})"
+          "clarification": "Clarification ({count})",
+          "allWithCount": "All ({count})",
+          "unanswered": "Unanswered ({count})",
+          "label": "Review filters"
         },
         "notApplicable": "N/A",
         "evidenceAlt": "Evidence file: {fileName}",
         "viewPdf": "View PDF: {fileName} ↗",
-        "attachToVendor": "Attach to vendor"
+        "attachToVendor": "Attach to vendor",
+        "summaryTotal": "{approved} of {total} answerable responses approved · {pending} pending · {clarification} clarification · {unanswered} unanswered · {notApplicable} N/A",
+        "searchPlaceholder": "Search responses…",
+        "searchLabel": "Search responses",
+        "nextPending": "Next pending",
+        "sectionSummary": "{reviewed} of {total} reviewed",
+        "expandSection": "Expand section",
+        "collapseSection": "Collapse section",
+        "statusPending": "Pending",
+        "statusUnanswered": "Unanswered",
+        "expected": "Expected {answer}",
+        "noMatches": "No responses match this filter.",
+        "progressTitle": "Review progress",
+        "progressDescription": "Includes unanswered questions",
+        "progressAria": "Review decision split",
+        "progress": {
+          "approved": "Approved",
+          "clarification": "Clarification",
+          "pending": "Pending",
+          "unanswered": "Unanswered"
+        },
+        "progressHint": "{count} unanswered questions. Pending covers saved responses without a decision; unanswered questions are included in totals but do not require a review decision."
       },
       "sender": {
         "password": "Portal password (optional)",
@@ -855,6 +909,28 @@
         "title": "Failed to load assessment",
         "description": "An error occurred while loading this assessment. Please try again.",
         "retry": "Try again"
+      },
+      "lifecycle": {
+        "label": "Assessment lifecycle"
+      },
+      "guidance": {
+        "draftTitle": "Draft assessment",
+        "draftBody": "Review the questions, due date, and portal settings below before sending. Sending generates a secure link and emails the vendor contact; generating a link only lets you share it manually.",
+        "pendingTitle": "{count, plural, one {# response still needs a decision before finalizing} other {# responses still need a decision before finalizing}}",
+        "pendingBody": "Finalize requires every saved non-N/A response to be approved. Approving or clarifying a response moves this assessment from Submitted to Under review. Unanswered questions are included in review totals for visibility but do not block finalization. Use Send back to vendor when the vendor needs to edit answers; the link resets to 30 days.",
+        "readyTitle": "Ready to finalize",
+        "readyBody": "Every saved response is approved. Finalize the assessment to mark it as completed.",
+        "completedTitle": "Assessment completed",
+        "completedBody": "This assessment is finalized. Reopen review if a reviewer needs to change a decision.",
+        "awaitingTitle": "Awaiting vendor response",
+        "awaitingBody": "The vendor can edit their answers using the active portal link. Answers are scored as soon as they submit."
+      },
+      "vendorAccess": {
+        "title": "Vendor access",
+        "description": "Link state, recipient, and export guidance",
+        "draftDescription": "Controls the portal link and recipient",
+        "openPortal": "Open portal",
+        "exportHint": "Download PDF is the formatted assessment report. Audit evidence pack bundles answers, review decisions, findings, evidence index, and comments for audit export."
       }
     },
     "errors": {
@@ -1371,7 +1447,11 @@
         "publishFirst": "Publish a template first to start a self-assessment.",
         "starting": "Starting...",
         "start": "Start assessment"
-      }
+      },
+      "emptyTitle": "No published templates",
+      "emptyDescription": "Publish or import a questionnaire template before starting a self-assessment.",
+      "goToTemplates": "Go to templates",
+      "importTemplate": "Import a template"
     }
   },
   "Admin": {
@@ -2392,7 +2472,7 @@
     "selectVendor": "Select a vendor",
     "compare": "Compare",
     "notEnoughAssessmentsTitle": "Not enough assessments",
-    "notEnoughAssessmentsDescription": "Both vendors must have at least one completed or under-review assessment to compare.",
+    "notEnoughAssessmentsDescription": "Both vendors must have at least one scored (submitted, under-review or completed) assessment to compare.",
     "comparisonSubtitle": "{vendorA} vs {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "Question",
@@ -2410,11 +2490,19 @@
     "notFound": "Vendor not found",
     "title": "Compare assessments",
     "breadcrumb": "Compare assessments",
-    "instructions": "Select two assessments from the vendor page to compare them side-by-side. After opening two, bookmark this page with ?left=[id]&right=[id].",
+    "instructions": "Choose two assessments to compare side by side. You can bookmark the resulting URL with ?left=[id]&right=[id].",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) vs {rightTitle} ({rightStatus})",
     "question": "Question",
     "changed": "changed",
-    "notApplicable": "N/A"
+    "notApplicable": "N/A",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "Left assessment",
+    "rightLabel": "Right assessment",
+    "selectAssessment": "Select an assessment",
+    "compare": "Compare",
+    "notEnoughAssessmentsForVendorTitle": "Not enough assessments",
+    "notEnoughAssessmentsForVendor": "This vendor needs at least two assessments before you can compare them side by side.",
+    "backToVendor": "Back to vendor"
   },
   "Profile": {
     "metaTitle": "Profile",
@@ -2452,9 +2540,9 @@
   "TrustCenterManager": {
     "metaTitle": "Trust Center",
     "title": "Trust Center",
-    "subtitle": "Publish compliance badges, security documents, subprocessors and narrative sections to your public trust center page.",
+    "subtitle": "Manage the public page at /trust and its settings.",
     "viewPublic": "View public page",
-    "disabledBanner": "The trust center is currently disabled. Enable it in Settings → Trust Center — until then the public page shows a not-found message.",
+    "disabledBanner": "The trust center is currently disabled. Enable it in the Settings tab — until then the public page shows a not-found message.",
     "errorDescription": "The trust center manager could not be loaded. Please try again.",
     "common": {
       "edit": "Edit",
@@ -2573,7 +2661,12 @@
       "fileType": "This file type is not accepted.",
       "imageFetchFailed": "Image URL could not be fetched.",
       "imageContent": "Image URL must return PNG, JPG, GIF or WebP content."
-    }
+    },
+    "disabled": "Disabled",
+    "tabContent": "Content",
+    "tabSettings": "Settings",
+    "publishingTitle": "Publishing model",
+    "publishingBody": "Items start unpublished and are hidden from /trust. Reorder every block with the controls on each row; changes go live immediately because the public page is rendered dynamically."
   },
   "Shell": {
     "noAccess": {
@@ -2816,7 +2909,9 @@
       "missingRequired": "{count, plural, one {Please answer # required question before submitting.} other {Please answer # required questions before submitting.}}",
       "linkInvalid": "This link is no longer valid.",
       "vendorAuthor": "Vendor"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "Submitted evidence: {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2965,7 +3060,14 @@
       "noteSnapshot": "Snapshot: Figures reflect data recorded in {orgName} as of {date} and may change as assessments, findings, and vendor records are updated.",
       "submittedAwaitingReview": "Submitted awaiting review ({count})",
       "submittedAwaitingReviewDescription": "Submitted assessments waiting for internal review.",
-      "noteRestricted": "Access: Assessment, finding, coverage, and scoring sections are omitted because your role does not have permission to view assessments."
+      "noteRestricted": "Access: Assessment, finding, coverage, and scoring sections are omitted because your role does not have permission to view assessments.",
+      "needsAttentionBreakdown": "Needs attention breakdown",
+      "unreviewedSubmissions": "Unreviewed submissions",
+      "overdueAssessmentsLabel": "Overdue assessments",
+      "belowThresholdLabel": "Below score threshold",
+      "reassessmentsLabel": "Reassessments due or overdue",
+      "clarificationsLabel": "Clarifications awaiting vendor",
+      "failedEmailsLabel": "Failed emails (24h)"
     },
     "commonValues": {
       "RESTRICTED": "Restricted",
@@ -3221,11 +3323,13 @@
       "openFindings": "Open findings",
       "needsAttention": "Needs attention",
       "criticalOpen": "{count, plural, one {# critical} other {# critical}}",
-      "overdue": "{count, plural, one {# overdue} other {# overdue}}"
+      "overdue": "{count, plural, one {# overdue} other {# overdue}}",
+      "averageDefinition": "Mean of each vendor's latest scored assessment",
+      "attentionAreas": "{count, plural, one {Across # area} other {Across # areas}}"
     },
     "coverage": {
       "title": "Coverage",
-      "description": "Assessment coverage across the vendor portfolio",
+      "description": "Freshness buckets are mutually exclusive; framework mapping overlaps them.",
       "assessed": "Assessed in last 12 months",
       "stale": "Not assessed in last 12 months",
       "neverAssessed": "Never assessed",
@@ -3233,9 +3337,13 @@
       "ofTotal": "{covered} of {total}",
       "rowLabel": "{label}: {covered} of {total, plural, one {# vendor} other {# vendors}}",
       "viewVendors": "View vendors",
-      "empty": "No vendors are being tracked yet."
+      "empty": "No vendors are being tracked yet.",
+      "mappedHint": "Latest scored assessment has at least one question mapped to a framework control. Overlaps with freshness above."
     },
-    "topControlsEmpty": "No mapped non-compliant controls in the current assessments."
+    "topControlsEmpty": "No mapped non-compliant controls in the current assessments.",
+    "descriptionRestricted": "Certificates and contracts",
+    "restrictedTitle": "Assessment analytics are hidden",
+    "restrictedBody": "Portfolio scores, findings, coverage, and needs-attention analytics require Assessments: view. You can still view certificates, contracts, and the PDF output permitted for your role."
   },
   "Reports": {
     "downloadVendorProfile": "Download PDF",

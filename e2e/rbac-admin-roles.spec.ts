@@ -74,7 +74,7 @@ test("dashboard stat cards render real (non-zero) counts", async ({ page }) => {
   await expect(value).not.toHaveText(/^0$/);
 
   const activityChart = page.locator(
-    '[data-slot="chart"][role="img"][aria-label^="Assessment activity"]',
+    '[data-slot="chart"][role="img"][aria-label^="Assessments created"]',
   );
   await expect(activityChart).toBeVisible();
   await expect(activityChart).toHaveAttribute("aria-label", /.+/);

@@ -4,10 +4,10 @@ The Trust Center is a public page at `/trust` where your organisation publishes 
 
 ## Enabling the Trust Center
 
-1. Go to **Admin → Trust Center**
-2. Tick **Enable the trust center** and save
+1. Open **Manage → Trust Center** in the sidebar and select the **Settings** tab.
+2. Tick **Enable the trust center** and save.
 
-While disabled, `/trust` returns a not-found message and nothing is served publicly.
+While disabled, `/trust` returns a not-found message and nothing is served publicly. The legacy `/admin/trust-center` URL redirects to `/trust-center?tab=settings`, and the duplicate Admin sidebar entry has been removed so content and settings live in one workspace.
 
 ## Curating content
 
@@ -47,7 +47,7 @@ Tick **Link to the trust center in vendor invite emails** and every assessment i
 
 ## Rate limits
 
-The public page loads and document downloads are rate-limited per IP (defaults: 30/min each). Adjust both under **Admin → Trust Center** if you expect heavy legitimate traffic.
+The public page loads and document downloads are rate-limited per IP (defaults: 30/min each). Adjust both in the Trust Center **Settings** tab. All Trust Center settings are saved together with audit logging of changed key names.
 
 ## Multi-instance note
 
