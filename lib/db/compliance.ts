@@ -562,9 +562,14 @@ async function computeTopDeficientControls(
 }
 
 export async function getDashboardData(
-  options: { includeFailedEmails?: boolean } = {},
+  options: {
+    includeFailedEmails?: boolean;
+    includeAssessmentAttentionLists?: boolean;
+  } = {},
 ) {
   const includeFailedEmails = options.includeFailedEmails ?? true;
+  const includeAssessmentAttentionLists =
+    options.includeAssessmentAttentionLists ?? true;
   const now = new Date();
 
   const allVendors = await prisma.vendor.findMany({
@@ -886,19 +891,23 @@ export async function getDashboardData(
           vendorName: vendor.name,
           score: vendor.overallScore,
         })),
-      unreviewed: unreviewedAssessments.map((assessment) => ({
-        id: assessment.id,
-        title: assessment.title,
-        vendorId: assessment.vendorId,
-        vendorName: assessment.vendor.name,
-        submittedAt: assessment.submittedAt,
-      })),
-      clarifications: clarificationAssessments.map((assessment) => ({
-        id: assessment.id,
-        title: assessment.title,
-        vendorId: assessment.vendorId,
-        vendorName: assessment.vendor.name,
-      })),
+      unreviewed: includeAssessmentAttentionLists
+        ? unreviewedAssessments.map((assessment) => ({
+            id: assessment.id,
+            title: assessment.title,
+            vendorId: assessment.vendorId,
+            vendorName: assessment.vendor.name,
+            submittedAt: assessment.submittedAt,
+          }))
+        : [],
+      clarifications: includeAssessmentAttentionLists
+        ? clarificationAssessments.map((assessment) => ({
+            id: assessment.id,
+            title: assessment.title,
+            vendorId: assessment.vendorId,
+            vendorName: assessment.vendor.name,
+          }))
+        : [],
       failedEmails: failedEmails.map((email) => ({
         id: email.id,
         sentTo: email.sentTo,

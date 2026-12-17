@@ -232,5 +232,9 @@ describe("GET /v1/dashboard", () => {
       },
       customerResponsibilitySummary: null,
     });
+    expect(mockedDashboard).toHaveBeenLastCalledWith({
+      includeFailedEmails: false,
+      includeAssessmentAttentionLists: false,
+    });
   });
 });

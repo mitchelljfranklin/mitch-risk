@@ -785,6 +785,115 @@ describe("dashboard attention summary (integration)", () => {
       await prisma.notificationLog.delete({ where: { id: log.id } });
     }
   });
+
+  it("returns permission-scoped triage lists with matching membership and order", async () => {
+    const vendorName = `${VENDOR_NAME} Attention Lists ${Date.now()}`;
+    const vendor = await createVendor({
+      name: vendorName,
+      contactName: "",
+      contactEmail: "attention-lists@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const olderSubmitted = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Attention Unreviewed Older",
+          status: "SUBMITTED",
+          submittedAt: new Date("2026-01-01T00:00:00Z"),
+          createdAt: new Date("2026-01-01T00:00:00Z"),
+        },
+        select: { id: true },
+      });
+      const newerSubmitted = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Attention Unreviewed Newer",
+          status: "SUBMITTED",
+          submittedAt: new Date("2026-02-01T00:00:00Z"),
+          createdAt: new Date("2026-02-01T00:00:00Z"),
+        },
+        select: { id: true },
+      });
+      const clarification = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Attention Clarification",
+          status: "IN_PROGRESS",
+        },
+        select: { id: true },
+      });
+      const question = await prisma.assessmentQuestion.create({
+        data: {
+          assessmentId: clarification.id,
+          sectionTitle: "General",
+          text: "Clarify this answer",
+          type: "YES_NO",
+          riskWeight: "MEDIUM",
+          required: true,
+          controlIds: [],
+          order: 1,
+        },
+        select: { id: true },
+      });
+      await prisma.response.create({
+        data: {
+          assessmentId: clarification.id,
+          assessmentQuestionId: question.id,
+          value: "YES",
+          isCompliant: true,
+          review: {
+            create: {
+              decision: "CLARIFICATION_REQUESTED",
+              note: "Please clarify.",
+            },
+          },
+        },
+      });
+
+      const dashboard = await getDashboardData({ includeFailedEmails: false });
+      const unreviewed = dashboard.attentionGroups.unreviewed.filter(
+        (entry) => entry.vendorId === vendor.id,
+      );
+      expect(unreviewed.map((entry) => entry.id)).toEqual([
+        olderSubmitted.id,
+        newerSubmitted.id,
+      ]);
+      expect(unreviewed.map((entry) => entry.title)).toEqual([
+        "Attention Unreviewed Older",
+        "Attention Unreviewed Newer",
+      ]);
+      expect(unreviewed.every((entry) => entry.vendorName === vendorName)).toBe(
+        true,
+      );
+      expect(
+        dashboard.attentionGroups.clarifications.filter(
+          (entry) => entry.vendorId === vendor.id,
+        ),
+      ).toEqual([
+        {
+          id: clarification.id,
+          title: "Attention Clarification",
+          vendorId: vendor.id,
+          vendorName,
+        },
+      ]);
+
+      const hiddenLists = await getDashboardData({
+        includeAssessmentAttentionLists: false,
+        includeFailedEmails: false,
+      });
+      expect(hiddenLists.attentionGroups.unreviewed).toEqual([]);
+      expect(hiddenLists.attentionGroups.clarifications).toEqual([]);
+      expect(hiddenLists.attentionBreakdown.unreviewed).toBeGreaterThanOrEqual(
+        2,
+      );
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
+  });
 });
 
 describe("dashboard latest assessment selection (integration)", () => {

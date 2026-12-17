@@ -356,6 +356,12 @@ test.describe("Portfolio overview", () => {
       await expect(
         attentionCard.getByRole("columnheader", { name: "Count" }),
       ).toBeVisible();
+      await expect(
+        attentionCard.getByText("Submitted assessments waiting for review"),
+      ).toBeVisible();
+      await expect(
+        attentionCard.getByText("Past due and not completed"),
+      ).toBeVisible();
       const initialBox = await attentionCard.boundingBox();
       if (!initialBox) throw new Error("attention card box missing");
 
@@ -393,7 +399,7 @@ test.describe("Portfolio overview", () => {
         "aria-label",
         /Overdue assessments.*\(2\)/,
       );
-      await overdueButton.click();
+      await attentionCard.getByText("Past due and not completed").click();
       const overdueDialog = page.getByRole("dialog");
       await expect(overdueDialog).toBeVisible();
       await expect(

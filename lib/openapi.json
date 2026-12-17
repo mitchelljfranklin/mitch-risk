@@ -3816,6 +3816,7 @@
               },
               "unreviewed": {
                 "type": "array",
+                "description": "Submitted assessments awaiting review; empty unless the caller has assessments:view",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -3841,6 +3842,7 @@
               },
               "clarifications": {
                 "type": "array",
+                "description": "Assessments with responses awaiting vendor clarification; empty unless the caller has assessments:view",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -3861,6 +3863,7 @@
               },
               "failedEmails": {
                 "type": "array",
+                "description": "Failed email delivery attempts in the last 24 hours; empty unless the caller has settings:manage",
                 "items": {
                   "type": "object",
                   "properties": {

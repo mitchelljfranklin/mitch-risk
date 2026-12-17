@@ -446,15 +446,24 @@ export function PortfolioNeedsAttention({
             {rows.map((row) => (
               <TableRow
                 key={row.key}
-                className="hover:bg-accent/40 focus-within:bg-accent/40 relative transition-colors"
+                className="hover:bg-accent/40 focus-within:bg-accent/40 cursor-pointer transition-colors"
+                onClick={(event) => {
+                  const trigger = event.currentTarget.querySelector("button");
+                  if (trigger) {
+                    openSheet(row.key, trigger);
+                  }
+                }}
               >
                 <TableCell className="ps-6 font-semibold whitespace-normal">
                   <button
                     type="button"
                     aria-haspopup="dialog"
                     aria-label={`${row.title}: ${row.description} (${row.count})`}
-                    onClick={(event) => openSheet(row.key, event.currentTarget)}
-                    className="focus-visible:ring-ring text-start font-semibold after:absolute after:inset-0 after:content-[''] focus-visible:rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openSheet(row.key, event.currentTarget);
+                    }}
+                    className="focus-visible:ring-ring text-start font-semibold focus-visible:rounded-sm focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {row.title}
                   </button>
