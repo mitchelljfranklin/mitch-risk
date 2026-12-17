@@ -176,6 +176,11 @@ test("removing a responsibility attachment does not submit the update form", asy
     await expect(confirmDialog).toBeHidden();
     await expect(fileLink).toBeVisible();
 
+    const beforeDelete =
+      await prisma.customerResponsibilityAction.findUniqueOrThrow({
+        where: { id: action.id },
+        select: { updatedAt: true },
+      });
     await deleteButton.click();
     await expect(confirmDialog).toBeVisible();
     await confirmDialog
@@ -183,6 +188,16 @@ test("removing a responsibility attachment does not submit the update form", asy
       .click();
 
     await expect(fileLink).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const updated =
+          await prisma.customerResponsibilityAction.findUniqueOrThrow({
+            where: { id: action.id },
+            select: { updatedAt: true },
+          });
+        return updated.updatedAt.getTime();
+      })
+      .toBeGreaterThan(beforeDelete.updatedAt.getTime());
     await expect(page.getByText("E2E responsibility control")).toBeVisible();
   } finally {
     await deleteVendor(vendor.id);
