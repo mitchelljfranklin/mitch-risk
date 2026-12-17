@@ -548,7 +548,19 @@
         "saved": "Gespeichert."
       }
     },
-    "loadError": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut oder wenden Sie sich an den Support."
+    "loadError": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut oder wenden Sie sich an den Support.",
+    "stats": {
+      "totalVendors": "Anbieter gesamt",
+      "assessed": "Bewertet",
+      "averageScore": "Durchschnittliche Bewertung",
+      "openFindings": "Offene Feststellungen",
+      "addedThisQuarter": "{count, plural, one {# in diesem Quartal hinzugefügt} other {# in diesem Quartal hinzugefügt}}",
+      "neverAssessedCount": "{count, plural, one {# nie bewertet} other {# nie bewertet}}",
+      "scoreDelta": "{delta} Pkt. gegenüber dem Vorquartal",
+      "noChange": "Keine Änderung gegenüber dem Vorquartal",
+      "noPriorQuarter": "Kein Vorquartal",
+      "openFindingsNote": "{critical} kritisch, {high} hoch"
+    }
   },
   "Assessments": {
     "list": {

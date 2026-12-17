@@ -548,7 +548,19 @@
         "saved": "Enregistré."
       }
     },
-    "loadError": "Une erreur inattendue s'est produite. Veuillez réessayer ou contacter l'assistance."
+    "loadError": "Une erreur inattendue s'est produite. Veuillez réessayer ou contacter l'assistance.",
+    "stats": {
+      "totalVendors": "Total des fournisseurs",
+      "assessed": "Évalué",
+      "averageScore": "Score moyen",
+      "openFindings": "Constats ouverts",
+      "addedThisQuarter": "{count, plural, one {# ajouté ce trimestre} other {# ajoutés ce trimestre}}",
+      "neverAssessedCount": "{count, plural, one {# jamais évalué} other {# jamais évalués}}",
+      "scoreDelta": "{delta} pts par rapport au trimestre précédent",
+      "noChange": "Aucune évolution par rapport au trimestre précédent",
+      "noPriorQuarter": "Aucun trimestre précédent",
+      "openFindingsNote": "{critical} critiques, {high} élevés"
+    }
   },
   "Assessments": {
     "list": {

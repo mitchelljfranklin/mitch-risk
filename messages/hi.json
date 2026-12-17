@@ -548,7 +548,19 @@
         "saved": "सहेजा गया."
       }
     },
-    "loadError": "एक अप्रत्याशित त्रुटि हुई। कृपया पुनः प्रयास करें या सहायता से संपर्क करें।"
+    "loadError": "एक अप्रत्याशित त्रुटि हुई। कृपया पुनः प्रयास करें या सहायता से संपर्क करें।",
+    "stats": {
+      "totalVendors": "कुल विक्रेता",
+      "assessed": "मूल्यांकित",
+      "averageScore": "औसत स्कोर",
+      "openFindings": "खुली खामियाँ",
+      "addedThisQuarter": "{count, plural, one {इस तिमाही में # जोड़ा गया} other {इस तिमाही में # जोड़े गए}}",
+      "neverAssessedCount": "{count, plural, one {# मूल्यांकित नहीं} other {# मूल्यांकित नहीं}}",
+      "scoreDelta": "पिछली तिमाही की तुलना में {delta} अंक",
+      "noChange": "पिछली तिमाही की तुलना में कोई बदलाव नहीं",
+      "noPriorQuarter": "पिछली तिमाही का डेटा नहीं",
+      "openFindingsNote": "{critical} गंभीर, {high} उच्च"
+    }
   },
   "Assessments": {
     "list": {

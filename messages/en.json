@@ -548,7 +548,19 @@
         "saved": "Saved."
       }
     },
-    "loadError": "An unexpected error occurred. Please try again or contact support."
+    "loadError": "An unexpected error occurred. Please try again or contact support.",
+    "stats": {
+      "totalVendors": "Total vendors",
+      "assessed": "Assessed",
+      "averageScore": "Average score",
+      "openFindings": "Open findings",
+      "addedThisQuarter": "{count, plural, one {# added this quarter} other {# added this quarter}}",
+      "neverAssessedCount": "{count, plural, one {# never assessed} other {# never assessed}}",
+      "scoreDelta": "{delta} pts vs last quarter",
+      "noChange": "No change vs last quarter",
+      "noPriorQuarter": "No prior quarter",
+      "openFindingsNote": "{critical} critical, {high} high"
+    }
   },
   "Assessments": {
     "list": {

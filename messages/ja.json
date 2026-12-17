@@ -548,7 +548,19 @@
         "saved": "保存されました。"
       }
     },
-    "loadError": "予期しないエラーが発生しました。もう一度試すか、サポートにお問い合わせください。"
+    "loadError": "予期しないエラーが発生しました。もう一度試すか、サポートにお問い合わせください。",
+    "stats": {
+      "totalVendors": "ベンダー合計",
+      "assessed": "評価済み",
+      "averageScore": "平均スコア",
+      "openFindings": "未解決の指摘",
+      "addedThisQuarter": "{count, plural, one {今四半期に#件追加} other {今四半期に#件追加}}",
+      "neverAssessedCount": "{count, plural, one {未評価 # 社} other {未評価 # 社}}",
+      "scoreDelta": "前四半期比 {delta} ポイント",
+      "noChange": "前四半期比 変化なし",
+      "noPriorQuarter": "前四半期のデータなし",
+      "openFindingsNote": "致命的 {critical}、高 {high}"
+    }
   },
   "Assessments": {
     "list": {

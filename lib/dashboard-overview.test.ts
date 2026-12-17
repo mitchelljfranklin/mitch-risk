@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addUtcMonths,
+  buildScoreDeltaNote,
   computeAverageLatestCompletedScorePercent,
   computeFindingTrend,
   computeLatestCompletedScoreTrend,
@@ -233,6 +234,21 @@ describe("computeQuarterAverageDeltaPoints", () => {
     );
 
     expect(delta).toBe(0);
+  });
+});
+
+describe("buildScoreDeltaNote", () => {
+  const labels = {
+    noPriorQuarter: "No prior quarter",
+    noChange: "No change vs last quarter",
+    scoreDelta: (delta: string) => `${delta} pts vs last quarter`,
+  };
+
+  it("formats missing, zero, positive, and negative deltas", () => {
+    expect(buildScoreDeltaNote(null, labels)).toBe("No prior quarter");
+    expect(buildScoreDeltaNote(0, labels)).toBe("No change vs last quarter");
+    expect(buildScoreDeltaNote(4, labels)).toBe("+4 pts vs last quarter");
+    expect(buildScoreDeltaNote(-3, labels)).toBe("-3 pts vs last quarter");
   });
 });
 

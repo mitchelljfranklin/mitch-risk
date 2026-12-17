@@ -28,6 +28,8 @@ The overall score is automatically updated whenever an assessment for this vendo
 
 The vendors list view shows all vendors in a table with columns for name, tier, and score. **Click any column header** to sort the table — click again to reverse the order. A sort dropdown is also available in the filter bar with options to sort by name, tier, or score. Use the **View toggle** to switch between table rows and card layout.
 
+Above the list, portfolio-wide summary cards (unaffected by list filters) show total vendors and additions this quarter, assessed versus never-assessed vendors, the portfolio average score compared with the previous quarter, and open findings with critical/high counts when present. The open findings card requires **Assessments: view**.
+
 Your search, tier, and sort filters are preserved when you navigate into a vendor and back — the breadcrumb and back links remember your previous view. The same applies to the active tab on a vendor's detail page and the framework compliance view.
 
 ## Certifications

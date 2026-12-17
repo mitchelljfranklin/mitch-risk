@@ -28,6 +28,7 @@ import {
   getDashboardVendorSummary,
   listRecentAssessmentActivityDates,
 } from "@/lib/db/dashboard-overview";
+import { buildScoreDeltaNote } from "@/lib/dashboard-overview";
 
 const RiskPostureCard = dynamicImport(
   () =>
@@ -102,18 +103,14 @@ export default async function DashboardPage() {
   const contributionDays = generateContributionDays(recentAssessmentDates);
   let averageScoreNote = "";
   if (overview) {
-    const scoreDelta = overview.averageScoreQuarterDeltaPoints;
-    if (scoreDelta === null) {
-      averageScoreNote = overviewTranslations("noPriorQuarter");
-    } else if (scoreDelta === 0) {
-      averageScoreNote = overviewTranslations("noChange");
-    } else {
-      const signedDelta =
-        scoreDelta > 0 ? `+${scoreDelta}` : String(scoreDelta);
-      averageScoreNote = overviewTranslations("scoreDelta", {
-        delta: signedDelta,
-      });
-    }
+    averageScoreNote = buildScoreDeltaNote(
+      overview.averageScoreQuarterDeltaPoints,
+      {
+        noPriorQuarter: overviewTranslations("noPriorQuarter"),
+        noChange: overviewTranslations("noChange"),
+        scoreDelta: (delta) => overviewTranslations("scoreDelta", { delta }),
+      },
+    );
   }
 
   return (

@@ -548,7 +548,19 @@
         "saved": "저장되었습니다."
       }
     },
-    "loadError": "예상치 못한 오류가 발생했습니다. 다시 시도하거나 지원팀에 문의하세요."
+    "loadError": "예상치 못한 오류가 발생했습니다. 다시 시도하거나 지원팀에 문의하세요.",
+    "stats": {
+      "totalVendors": "전체 공급업체",
+      "assessed": "평가됨",
+      "averageScore": "평균 점수",
+      "openFindings": "미해결 발견 사항",
+      "addedThisQuarter": "{count, plural, one {이번 분기에 #개 추가} other {이번 분기에 #개 추가}}",
+      "neverAssessedCount": "{count, plural, one {미평가 #개} other {미평가 #개}}",
+      "scoreDelta": "전 분기 대비 {delta}점",
+      "noChange": "전 분기 대비 변화 없음",
+      "noPriorQuarter": "이전 분기 데이터 없음",
+      "openFindingsNote": "크리티컬 {critical}, 높음 {high}"
+    }
   },
   "Assessments": {
     "list": {

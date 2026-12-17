@@ -548,7 +548,19 @@
         "saved": "Opgeslagen."
       }
     },
-    "loadError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning."
+    "loadError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning.",
+    "stats": {
+      "totalVendors": "Totaal aantal leveranciers",
+      "assessed": "Beoordeeld",
+      "averageScore": "Gemiddelde score",
+      "openFindings": "Open bevindingen",
+      "addedThisQuarter": "{count, plural, one {# dit kwartaal toegevoegd} other {# dit kwartaal toegevoegd}}",
+      "neverAssessedCount": "{count, plural, one {# nooit beoordeeld} other {# nooit beoordeeld}}",
+      "scoreDelta": "{delta} punten t.o.v. vorig kwartaal",
+      "noChange": "Geen wijziging t.o.v. vorig kwartaal",
+      "noPriorQuarter": "Geen vorig kwartaal",
+      "openFindingsNote": "{critical} kritiek, {high} hoog"
+    }
   },
   "Assessments": {
     "list": {

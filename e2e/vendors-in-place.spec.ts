@@ -15,6 +15,11 @@ test("vendor list filters, sorting and clearing update without a document reload
   await page.goto("/vendors");
   await markDocumentAlive(page);
 
+  await expect(page.getByText("Total vendors", { exact: true })).toBeVisible();
+  await expect(page.getByText("Assessed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Average score", { exact: true })).toBeVisible();
+  await expect(page.getByText("Open findings", { exact: true })).toBeVisible();
+
   await page.getByRole("combobox", { name: "Sort vendors" }).click();
   await page.getByRole("option", { name: "Name (Z–A)" }).click();
   await expect(page).toHaveURL(/sort=name-desc/);

@@ -548,7 +548,19 @@
         "saved": "Guardado."
       }
     },
-    "loadError": "Se produjo un error inesperado. Inténtalo de nuevo o contacta con soporte."
+    "loadError": "Se produjo un error inesperado. Inténtalo de nuevo o contacta con soporte.",
+    "stats": {
+      "totalVendors": "Total de proveedores",
+      "assessed": "Evaluado",
+      "averageScore": "Puntuación media",
+      "openFindings": "Hallazgos abiertos",
+      "addedThisQuarter": "{count, plural, one {# añadido este trimestre} other {# añadidos este trimestre}}",
+      "neverAssessedCount": "{count, plural, one {# sin evaluar} other {# sin evaluar}}",
+      "scoreDelta": "{delta} pts vs. trimestre anterior",
+      "noChange": "Sin cambios vs. trimestre anterior",
+      "noPriorQuarter": "Sin trimestre anterior",
+      "openFindingsNote": "{critical} críticos, {high} altos"
+    }
   },
   "Assessments": {
     "list": {

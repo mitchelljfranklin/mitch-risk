@@ -5,6 +5,7 @@ import {
   getVendor,
   getVendorByExternalId,
   getVendorForExport,
+  getVendorListStats,
   listVendors,
   updateVendor,
 } from "@/lib/db/vendors";
@@ -18,12 +19,15 @@ const VENDOR_A = "P27 Vendor Alpha";
 const VENDOR_B = "P27 Vendor Beta";
 const VENDOR_C = "P67 Vendor Gamma";
 const VENDOR_D = "P70 Export Vendor";
+const VENDOR_STATS = "P71 Stats Vendor";
 const OWNER_EMAIL = "p67-owner@example.test";
 const EXPORT_OWNER_EMAIL = "p70-owner@example.test";
 
 async function cleanup() {
   await prisma.vendor.deleteMany({
-    where: { name: { in: [VENDOR_A, VENDOR_B, VENDOR_C, VENDOR_D] } },
+    where: {
+      name: { in: [VENDOR_A, VENDOR_B, VENDOR_C, VENDOR_D, VENDOR_STATS] },
+    },
   });
   await prisma.user.deleteMany({
     where: { email: { in: [OWNER_EMAIL, EXPORT_OWNER_EMAIL] } },
@@ -216,6 +220,41 @@ describe("vendor profile enrichment (integration)", () => {
     const vendor = await getVendor(vendors[0].id);
     expect(vendor).not.toBeNull();
     expect(vendor?.ownerId).toBeNull();
+  });
+});
+
+describe("vendor list summary stats (integration)", () => {
+  it("counts new and assessed vendors and excludes in-review scores from the average", async () => {
+    const before = await getVendorListStats();
+    const vendor = await createVendor({
+      name: VENDOR_STATS,
+      contactName: "",
+      contactEmail: "stats@example.test",
+      tier: "LOW",
+      website: "",
+      notes: "",
+    });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "In-review scored assessment",
+        status: "UNDER_REVIEW",
+        submittedAt: new Date(),
+        score: 0.99,
+      },
+    });
+
+    const after = await getVendorListStats();
+    expect(after.totalVendors).toBe(before.totalVendors + 1);
+    expect(after.assessedVendors).toBe(before.assessedVendors);
+    expect(after.neverAssessedVendors).toBe(before.neverAssessedVendors + 1);
+    expect(after.vendorsAddedThisQuarter).toBe(
+      before.vendorsAddedThisQuarter + 1,
+    );
+    expect(after.averageScorePercent).toBe(before.averageScorePercent);
+    expect(after.averageScoreQuarterDeltaPoints).toBe(
+      before.averageScoreQuarterDeltaPoints,
+    );
   });
 });
 

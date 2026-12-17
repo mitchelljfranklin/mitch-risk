@@ -1,16 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { Building2, Columns2, Plus, Send, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  Building2,
+  CheckCircle2,
+  Columns2,
+  Gauge,
+  Plus,
+  Send,
+  Upload,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
+import { StatCard } from "@/components/stat-card";
 import { VendorExportButton } from "@/components/vendor-export-button";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { listVendors } from "@/lib/db/vendors";
-import { getOpenFindingsSummaryByVendor } from "@/lib/db/findings";
+import { getVendorListStats, listVendors } from "@/lib/db/vendors";
+import { buildScoreDeltaNote } from "@/lib/dashboard-overview";
+import {
+  getFindingSummary,
+  getOpenFindingsSummaryByVendor,
+} from "@/lib/db/findings";
 import { parseVendorListFilters } from "@/lib/schemas/list-filters";
 import { parseListView, VENDOR_VIEW_COOKIE } from "@/lib/view-preference";
 
@@ -31,6 +45,7 @@ type VendorsPageProps = {
 export default async function VendorsPage({ searchParams }: VendorsPageProps) {
   const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("Vendors");
+  const statsTranslations = await getTranslations("Vendors.stats");
   const canCreateVendor = hasPermission(
     user.permissions,
     PERMISSIONS.VENDORS_CREATE,
@@ -53,21 +68,45 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     page: searchParameters.page,
   });
 
-  const {
-    vendors,
-    totalCount,
-    page: resolvedPage,
-    pageSize,
-  } = await listVendors({
-    query: safeFilters.query || undefined,
-    tier: safeFilters.tier || undefined,
-    sort: safeFilters.sort,
-    page: safeFilters.page,
-    pageSize: safeFilters.pageSize,
-  });
+  const [
+    { vendors, totalCount, page: resolvedPage, pageSize },
+    vendorStats,
+    findingSummary,
+  ] = await Promise.all([
+    listVendors({
+      query: safeFilters.query || undefined,
+      tier: safeFilters.tier || undefined,
+      sort: safeFilters.sort,
+      page: safeFilters.page,
+      pageSize: safeFilters.pageSize,
+    }),
+    getVendorListStats(),
+    canViewFindings ? getFindingSummary() : Promise.resolve(null),
+  ]);
   const findingsByVendor = canViewFindings
     ? await getOpenFindingsSummaryByVendor(vendors.map((vendor) => vendor.id))
     : {};
+
+  const averageScoreNote =
+    vendorStats.averageScorePercent === null
+      ? undefined
+      : buildScoreDeltaNote(vendorStats.averageScoreQuarterDeltaPoints, {
+          noPriorQuarter: statsTranslations("noPriorQuarter"),
+          noChange: statsTranslations("noChange"),
+          scoreDelta: (delta) => statsTranslations("scoreDelta", { delta }),
+        });
+  const showOpenFindingsCard = canViewFindings && findingSummary !== null;
+  const criticalOrHighOpen = findingSummary
+    ? findingSummary.openBySeverity.CRITICAL +
+      findingSummary.openBySeverity.HIGH
+    : 0;
+  const openFindingsNote =
+    findingSummary && criticalOrHighOpen > 0
+      ? statsTranslations("openFindingsNote", {
+          critical: findingSummary.openBySeverity.CRITICAL,
+          high: findingSummary.openBySeverity.HIGH,
+        })
+      : undefined;
 
   const cookieStore = await cookies();
   const view = parseListView(cookieStore.get(VENDOR_VIEW_COOKIE)?.value);
@@ -116,6 +155,48 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
           </>
         }
       />
+
+      <div
+        className={`grid gap-4 sm:grid-cols-2 ${
+          showOpenFindingsCard ? "lg:grid-cols-4" : "lg:grid-cols-3"
+        }`}
+      >
+        <StatCard
+          label={statsTranslations("totalVendors")}
+          value={vendorStats.totalVendors}
+          note={statsTranslations("addedThisQuarter", {
+            count: vendorStats.vendorsAddedThisQuarter,
+          })}
+          icon={<Building2 aria-hidden="true" className="size-4" />}
+          tone="accent"
+        />
+        <StatCard
+          label={statsTranslations("assessed")}
+          value={vendorStats.assessedVendors}
+          note={statsTranslations("neverAssessedCount", {
+            count: vendorStats.neverAssessedVendors,
+          })}
+          icon={<CheckCircle2 aria-hidden="true" className="size-4" />}
+          tone="success"
+        />
+        <StatCard
+          label={statsTranslations("averageScore")}
+          value={vendorStats.averageScorePercent}
+          format="percent"
+          note={averageScoreNote}
+          icon={<Gauge aria-hidden="true" className="size-4" />}
+          tone="accent"
+        />
+        {showOpenFindingsCard && findingSummary ? (
+          <StatCard
+            label={statsTranslations("openFindings")}
+            value={findingSummary.open}
+            note={openFindingsNote}
+            icon={<AlertTriangle aria-hidden="true" className="size-4" />}
+            tone="danger"
+          />
+        ) : null}
+      </div>
 
       <VendorsList
         initialResult={{

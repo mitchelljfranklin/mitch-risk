@@ -548,7 +548,19 @@
         "saved": "已保存。"
       }
     },
-    "loadError": "发生意外错误。请重试或联系支持人员。"
+    "loadError": "发生意外错误。请重试或联系支持人员。",
+    "stats": {
+      "totalVendors": "供应商总数",
+      "assessed": "已评估",
+      "averageScore": "平均得分",
+      "openFindings": "未关闭发现",
+      "addedThisQuarter": "{count, plural, one {本季度新增 # 家} other {本季度新增 # 家}}",
+      "neverAssessedCount": "{count, plural, one {# 家未评估} other {# 家未评估}}",
+      "scoreDelta": "{delta} 分，较上季度",
+      "noChange": "较上季度无变化",
+      "noPriorQuarter": "无上季度数据",
+      "openFindingsNote": "严重 {critical}，高 {high}"
+    }
   },
   "Assessments": {
     "list": {

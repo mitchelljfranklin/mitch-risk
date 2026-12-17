@@ -8,12 +8,18 @@ import {
 
 import { prisma } from "@/lib/prisma";
 import {
+  addUtcMonths,
+  startOfUtcQuarter,
+  type CompletedScoreSample,
+} from "@/lib/dashboard-overview";
+import {
   clampPageToTotal,
   normalisePage,
   normalisePageSize,
 } from "@/lib/pagination";
 import { storage } from "@/lib/storage";
 import { type VendorInput, type VendorSort } from "@/lib/schemas/vendor";
+import { buildVendorListStats, type VendorListStats } from "@/lib/vendor-stats";
 
 const DEFAULT_PAGE_SIZE = 25;
 
@@ -102,6 +108,60 @@ export async function listVendors(filters?: VendorListFilters) {
   }
 
   return { vendors, totalCount, page, pageSize };
+}
+
+export async function getVendorListStats(
+  now: Date = new Date(),
+): Promise<VendorListStats> {
+  const currentQuarterStart = startOfUtcQuarter(now);
+  const nextQuarterStart = addUtcMonths(currentQuarterStart, 3);
+  const [
+    totalVendors,
+    assessedVendors,
+    vendorsAddedThisQuarter,
+    completedAssessments,
+  ] = await Promise.all([
+    prisma.vendor.count(),
+    prisma.vendor.count({ where: { lastAssessedAt: { not: null } } }),
+    prisma.vendor.count({
+      where: {
+        createdAt: { gte: currentQuarterStart, lt: nextQuarterStart },
+      },
+    }),
+    prisma.assessment.findMany({
+      where: { status: "COMPLETED", score: { not: null } },
+      select: {
+        id: true,
+        vendorId: true,
+        score: true,
+        submittedAt: true,
+        completedAt: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  const completedSamples: CompletedScoreSample[] = [];
+  for (const assessment of completedAssessments) {
+    if (assessment.score === null) continue;
+    completedSamples.push({
+      assessmentId: assessment.id,
+      vendorId: assessment.vendorId,
+      score: assessment.score,
+      completedAt:
+        assessment.completedAt ??
+        assessment.submittedAt ??
+        assessment.createdAt,
+    });
+  }
+
+  return buildVendorListStats({
+    totalVendors,
+    assessedVendors,
+    vendorsAddedThisQuarter,
+    completedSamples,
+    now,
+  });
 }
 
 export function listVendorOptions() {

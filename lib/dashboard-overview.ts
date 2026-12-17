@@ -165,6 +165,19 @@ export function computeQuarterAverageDeltaPoints(
   return currentAverage - previousAverage;
 }
 
+export function buildScoreDeltaNote(
+  delta: number | null,
+  labels: {
+    noPriorQuarter: string;
+    noChange: string;
+    scoreDelta: (delta: string) => string;
+  },
+): string {
+  if (delta === null) return labels.noPriorQuarter;
+  if (delta === 0) return labels.noChange;
+  return labels.scoreDelta(delta > 0 ? `+${delta}` : String(delta));
+}
+
 export function resolveDaysUntil(date: Date, now: Date): number {
   const differenceMs = date.getTime() - now.getTime();
   if (differenceMs >= 0) {

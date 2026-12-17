@@ -548,7 +548,19 @@
         "saved": "Salvato."
       }
     },
-    "loadError": "Si è verificato un errore imprevisto. Riprova o contatta l'assistenza."
+    "loadError": "Si è verificato un errore imprevisto. Riprova o contatta l'assistenza.",
+    "stats": {
+      "totalVendors": "Totale fornitori",
+      "assessed": "Valutato",
+      "averageScore": "Punteggio medio",
+      "openFindings": "Rilievi aperti",
+      "addedThisQuarter": "{count, plural, one {# aggiunto questo trimestre} other {# aggiunti questo trimestre}}",
+      "neverAssessedCount": "{count, plural, one {# mai valutato} other {# mai valutati}}",
+      "scoreDelta": "{delta} punti rispetto al trimestre precedente",
+      "noChange": "Nessun cambiamento rispetto al trimestre precedente",
+      "noPriorQuarter": "Nessun trimestre precedente",
+      "openFindingsNote": "{critical} critici, {high} alti"
+    }
   },
   "Assessments": {
     "list": {

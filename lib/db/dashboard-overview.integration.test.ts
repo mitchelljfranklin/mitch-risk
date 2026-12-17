@@ -20,6 +20,7 @@ import {
   getPortfolioCoverage,
   listRecentAssessmentActivityDates,
 } from "@/lib/db/dashboard-overview";
+import { getVendorListStats } from "@/lib/db/vendors";
 import { prisma } from "@/lib/prisma";
 import { getScoringSettings } from "@/lib/settings";
 
@@ -484,6 +485,21 @@ describe("getDashboardOverviewData (integration)", () => {
     }
     expect(result.targetScorePercent).toBe(
       Math.round(scoringSettings.ragThresholds.green * 100),
+    );
+  });
+
+  it("matches the vendor list summary cards to the dashboard overview", async () => {
+    const stats = await getVendorListStats(NOW);
+
+    expect(stats.totalVendors).toBe(result.vendorCount);
+    expect(stats.vendorsAddedThisQuarter).toBe(result.vendorsAddedThisQuarter);
+    expect(stats.neverAssessedVendors).toBe(result.coverage.neverAssessed);
+    expect(stats.assessedVendors).toBe(
+      result.vendorCount - result.coverage.neverAssessed,
+    );
+    expect(stats.averageScorePercent).toBe(result.averageScorePercent);
+    expect(stats.averageScoreQuarterDeltaPoints).toBe(
+      result.averageScoreQuarterDeltaPoints,
     );
   });
 

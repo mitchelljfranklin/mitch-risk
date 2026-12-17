@@ -80,7 +80,7 @@ test("dashboard stat cards render real (non-zero) counts", async ({ page }) => {
   await expect(activityChart).toHaveAttribute("aria-label", /.+/);
 });
 
-test("dashboard hides assessment widgets without assessments:view", async ({
+test("assessment widgets are hidden on dashboard and vendors without assessments:view", async ({
   browser,
 }) => {
   const suffix = Date.now();
@@ -137,6 +137,18 @@ test("dashboard hides assessment widgets without assessments:view", async ({
     ).toHaveCount(0);
     await expect(page.getByText("Coverage", { exact: true })).toHaveCount(0);
     await expect(page.locator('[data-slot="chart"][role="img"]')).toHaveCount(
+      0,
+    );
+
+    await page.goto("/vendors");
+    await expect(
+      page.getByText("Total vendors", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Assessed", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Average score", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Open findings", { exact: true })).toHaveCount(
       0,
     );
 
