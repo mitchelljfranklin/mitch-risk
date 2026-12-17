@@ -39,7 +39,7 @@ import { CertificationsManager } from "@/components/certifications-manager";
 import { CustomerResponsibilityManager } from "@/components/customer-responsibility-manager";
 import { EmptyState } from "@/components/empty-state";
 import { FlashToast } from "@/components/flash-toast";
-import { ProgressBar } from "@/components/progress-bar";
+import { ProgressBar, StackedProgressBar } from "@/components/progress-bar";
 import { ScoreStatCard } from "@/components/stat-card";
 import { VendorActionsMenu } from "@/components/vendor-actions-menu";
 import { requirePermission } from "@/lib/auth";
@@ -57,6 +57,7 @@ import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsib
 import { buildVendorTimeline } from "@/lib/db/vendor-timeline";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UrlTabs } from "@/components/url-tabs";
+import { assessmentTimestamp } from "@/lib/latest-assessment";
 import { resolveBackHref } from "@/lib/nav";
 import { ragBand } from "@/lib/dashboard-insights";
 import {
@@ -373,12 +374,9 @@ export default async function VendorDetailPage({
   );
   const ragThresholds = scoringSettings.ragThresholds;
   const overallBand = ragBand(vendor.overallScore, ragThresholds);
-  const sortedAssessments = [...vendor.assessments].sort((first, second) => {
-    const firstDate = first.completedAt ?? first.submittedAt ?? first.createdAt;
-    const secondDate =
-      second.completedAt ?? second.submittedAt ?? second.createdAt;
-    return secondDate.getTime() - firstDate.getTime();
-  });
+  const sortedAssessments = [...vendor.assessments].sort(
+    (first, second) => assessmentTimestamp(second) - assessmentTimestamp(first),
+  );
   const responsibilityCompleted = responsibilityCompliance
     ? responsibilityCompliance.completed +
       responsibilityCompliance.notApplicable
@@ -493,7 +491,7 @@ export default async function VendorDetailPage({
               </Button>
             ) : null}
             {canCreateAssessment ? (
-              <Button asChild>
+              <Button asChild size="sm">
                 <Link href={`/vendors/${vendor.id}/assessments/new`}>
                   <Plus aria-hidden="true" className="size-4" />
                   {translations("assessments.new")}
@@ -1386,6 +1384,7 @@ export default async function VendorDetailPage({
                 <CustomerResponsibilityManager
                   vendorId={vendor.id}
                   canEdit={canEditVendor}
+                  thresholds={ragThresholds}
                 />
               </div>
               <div className="flex min-w-0 flex-col gap-6">
@@ -1396,6 +1395,48 @@ export default async function VendorDetailPage({
                   )}
                 >
                   <div className="flex flex-col gap-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-subtext text-2xl leading-none font-bold tabular-nums">
+                        {responsibilityCompliance.percent}%
+                      </span>
+                      <Badge variant="secondary">
+                        {bandTranslations(
+                          ragBand(
+                            responsibilityCompliance.percent / 100,
+                            ragThresholds,
+                          ),
+                        )}
+                      </Badge>
+                    </div>
+                    <StackedProgressBar
+                      label={customerResponsibilityTranslations("progress", {
+                        completed: responsibilityCompleted,
+                        total: responsibilityCompliance.total,
+                        percent: responsibilityCompliance.percent,
+                      })}
+                      segments={[
+                        {
+                          key: "completed",
+                          value: responsibilityCompliance.completed,
+                          className: "bg-[var(--rag-green)]",
+                        },
+                        {
+                          key: "inProgress",
+                          value: responsibilityCompliance.inProgress,
+                          className: "bg-info",
+                        },
+                        {
+                          key: "pending",
+                          value: responsibilityCompliance.pending,
+                          className: "bg-warning",
+                        },
+                        {
+                          key: "notApplicable",
+                          value: responsibilityCompliance.notApplicable,
+                          className: "bg-muted-foreground/35",
+                        },
+                      ]}
+                    />
                     <div className="flex flex-col gap-2">
                       <div className="flex items-baseline justify-between gap-3 text-sm">
                         <span className="text-muted-foreground">
@@ -1427,31 +1468,17 @@ export default async function VendorDetailPage({
                           {responsibilityCompliance.pending}
                         </span>
                       </div>
-                      {responsibilityCompliance.notApplicable > 0 ? (
-                        <div className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="text-muted-foreground">
-                            {customerResponsibilityTranslations(
-                              "statuses.NOT_APPLICABLE",
-                            )}
-                          </span>
-                          <span className="font-semibold tabular-nums">
-                            {responsibilityCompliance.notApplicable}
-                          </span>
-                        </div>
-                      ) : null}
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="text-muted-foreground">
+                          {customerResponsibilityTranslations(
+                            "statuses.NOT_APPLICABLE",
+                          )}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {responsibilityCompliance.notApplicable}
+                        </span>
+                      </div>
                     </div>
-                    <ProgressBar
-                      value={responsibilityCompliance.percent}
-                      label={customerResponsibilityTranslations("progress", {
-                        completed: responsibilityCompleted,
-                        total: responsibilityCompliance.total,
-                        percent: responsibilityCompliance.percent,
-                      })}
-                      className={ragProgressClass(
-                        responsibilityCompliance.percent / 100,
-                        ragThresholds,
-                      )}
-                    />
                     <span className="text-muted-foreground text-xs">
                       {customerResponsibilityTranslations("progress", {
                         completed: responsibilityCompleted,
@@ -1471,16 +1498,25 @@ export default async function VendorDetailPage({
               </div>
             </div>
           ) : (
-            <SectionCard title={customerResponsibilityTranslations("title")}>
-              <EmptyState
-                compact
-                icon="frameworks"
-                title={customerResponsibilityTranslations("emptyTitle")}
-                description={customerResponsibilityTranslations(
-                  "emptyDescription",
-                )}
-              />
-            </SectionCard>
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(280px,0.85fr)] lg:items-start">
+              <SectionCard title={customerResponsibilityTranslations("title")}>
+                <EmptyState
+                  compact
+                  icon="frameworks"
+                  title={customerResponsibilityTranslations("emptyTitle")}
+                  description={customerResponsibilityTranslations(
+                    "emptyDescription",
+                  )}
+                />
+              </SectionCard>
+              <SectionCard
+                title={customerResponsibilityTranslations("howItWorksTitle")}
+              >
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  {customerResponsibilityTranslations("howItWorksBody")}
+                </p>
+              </SectionCard>
+            </div>
           )}
         </TabsContent>
 

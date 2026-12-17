@@ -28,6 +28,21 @@ export function listUsers() {
   });
 }
 
+export function listAssignableUsers() {
+  return prisma.user.findMany({
+    where: { disabled: false },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+}
+
+export function getAssignableUser(id: string) {
+  return prisma.user.findFirst({
+    where: { id, disabled: false },
+    select: { id: true },
+  });
+}
+
 export function listUsersFull() {
   return prisma.user.findMany({
     orderBy: { name: "asc" },

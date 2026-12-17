@@ -11,13 +11,13 @@ Four stat cards at the top of the dashboard give you an at-a-glance summary:
 | **Vendors monitored** | Total vendor count, with the number added this calendar quarter |
 | **Open findings** | Unresolved findings across all vendors, with the number closed this calendar month |
 | **Assessments in flight** | Assessments in `SENT`, `IN_PROGRESS`, `SUBMITTED`, or `UNDER_REVIEW`, with the number awaiting the vendor (`SENT`) |
-| **Average score** | Average of each vendor's latest completed assessment score, with the point change versus the same latest-per-vendor average at the end of the previous calendar quarter (or "No prior quarter" when unavailable) |
+| **Average score** | Average of each vendor's latest scored assessment score, with the point change versus the same latest-per-vendor average at the end of the previous calendar quarter (or "No prior quarter" when unavailable) |
 
 ## Risk Posture
 
 The **Risk posture** chart covers the trailing 12 months and has two views:
 
-- **Score** — a monthly area chart of the average vendor score from completed assessments. Each vendor contributes its latest completed score as of that month's end. A dashed target line shows the configured green RAG threshold from Admin → Scoring.
+- **Score** — a monthly area chart of the average vendor score from scored assessments. Each vendor contributes its latest scored assessment as of that month's end. A dashed target line shows the configured green RAG threshold from Admin → Scoring.
 - **Findings** — grouped monthly bars comparing new findings (`createdAt`) with resolved findings (`resolvedAt`). Both remediated and risk-accepted findings count as resolved.
 
 ## Recent Assessments

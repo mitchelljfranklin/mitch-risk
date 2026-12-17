@@ -5,6 +5,7 @@ import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
+import { type ScoreThresholds } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -17,6 +18,7 @@ import { type DashboardRecentAssessment } from "@/lib/db/dashboard-overview";
 
 type RecentAssessmentsCardProps = {
   assessments: DashboardRecentAssessment[];
+  thresholds: ScoreThresholds;
   className?: string;
 };
 
@@ -32,6 +34,7 @@ function progressTone(status: DashboardRecentAssessment["status"]) {
 
 export async function RecentAssessmentsCard({
   assessments,
+  thresholds,
   className,
 }: RecentAssessmentsCardProps) {
   const translations = await getTranslations(
@@ -136,7 +139,11 @@ export async function RecentAssessmentsCard({
                     </div>
                   </TableCell>
                   <TableCell className="text-end">
-                    <ScoreBadge score={assessment.score} size="sm" />
+                    <ScoreBadge
+                      score={assessment.score}
+                      thresholds={thresholds}
+                      size="sm"
+                    />
                   </TableCell>
                 </TableRow>
               );

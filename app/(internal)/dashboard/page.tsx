@@ -29,6 +29,7 @@ import {
   listRecentAssessmentActivityDates,
 } from "@/lib/db/dashboard-overview";
 import { buildScoreDeltaNote } from "@/lib/dashboard-overview";
+import { getScoringSettings } from "@/lib/settings";
 
 const RiskPostureCard = dynamicImport(
   () =>
@@ -92,11 +93,12 @@ export default async function DashboardPage() {
   const oneYearAgo = new Date();
   oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
-  const [overview, recentAssessmentDates] = await Promise.all([
+  const [overview, recentAssessmentDates, scoringSettings] = await Promise.all([
     canViewAssessments ? getDashboardOverviewData() : Promise.resolve(null),
     canViewAssessments
       ? listRecentAssessmentActivityDates(oneYearAgo)
       : Promise.resolve([]),
+    getScoringSettings(),
   ]);
   const vendorSummary = overview ?? (await getDashboardVendorSummary());
 
@@ -219,6 +221,7 @@ export default async function DashboardPage() {
                   />
                   <RecentAssessmentsCard
                     assessments={overview.recentAssessments}
+                    thresholds={scoringSettings.ragThresholds}
                     className="xl:flex-1"
                   />
                 </div>

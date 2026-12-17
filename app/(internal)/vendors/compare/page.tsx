@@ -31,6 +31,7 @@ import { getVendor, listVendorOptions } from "@/lib/db/vendors";
 import { ScoreBadge } from "@/components/score-badge";
 import { formatResponseValue } from "@/lib/utils";
 import { compareResponses } from "@/lib/compare";
+import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -175,9 +176,10 @@ export default async function CompareVendorsPage({
     );
   }
 
-  const [assessmentA, assessmentB] = await Promise.all([
+  const [assessmentA, assessmentB, scoringSettings] = await Promise.all([
     getAssessment(completedA.id),
     getAssessment(completedB.id),
+    getScoringSettings(),
   ]);
 
   if (!assessmentA || !assessmentB) notFound();
@@ -230,7 +232,13 @@ export default async function CompareVendorsPage({
       <div className="grid gap-4 sm:grid-cols-2">
         <SectionCard
           title={vendorA.name}
-          actions={<ScoreBadge score={aScore} size="lg" />}
+          actions={
+            <ScoreBadge
+              score={aScore}
+              thresholds={scoringSettings.ragThresholds}
+              size="lg"
+            />
+          }
         >
           <p className="text-muted-foreground text-xs">
             {translations("statusLabel", {
@@ -243,7 +251,13 @@ export default async function CompareVendorsPage({
         </SectionCard>
         <SectionCard
           title={vendorB.name}
-          actions={<ScoreBadge score={bScore} size="lg" />}
+          actions={
+            <ScoreBadge
+              score={bScore}
+              thresholds={scoringSettings.ragThresholds}
+              size="lg"
+            />
+          }
         >
           <p className="text-muted-foreground text-xs">
             {translations("statusLabel", {

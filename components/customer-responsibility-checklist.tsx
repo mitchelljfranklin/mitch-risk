@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
@@ -27,7 +26,7 @@ import {
   removeResponsibilityAttachment,
 } from "@/lib/actions/customer-responsibility";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { cn } from "@/lib/utils";
+import { cn, ragProgressClass, type ScoreThresholds } from "@/lib/utils";
 import { ChevronDown, ChevronUp, Paperclip, Save, Trash2 } from "lucide-react";
 
 const STATUS_OPTIONS = [
@@ -42,9 +41,15 @@ type ActionView = {
   controlCode: string;
   controlTitle: string;
   status: string;
+  assignedToId: string | null;
   assignedToName: string | null;
   notes: string | null;
   completedAt: Date | null;
+};
+
+type AssignableUser = {
+  id: string;
+  name: string;
 };
 
 type CertGroup = {
@@ -64,11 +69,15 @@ export function CustomerResponsibilityChecklist({
   vendorId,
   canEdit,
   attachments,
+  users,
+  thresholds,
 }: {
   groups: CertGroup[];
   vendorId: string;
   canEdit: boolean;
   attachments?: Map<string, AttachmentView[]>;
+  users: AssignableUser[];
+  thresholds: ScoreThresholds;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -79,6 +88,8 @@ export function CustomerResponsibilityChecklist({
           vendorId={vendorId}
           canEdit={canEdit}
           attachments={attachments}
+          users={users}
+          thresholds={thresholds}
         />
       ))}
     </div>
@@ -90,11 +101,15 @@ function ChecklistCard({
   vendorId,
   canEdit,
   attachments,
+  users,
+  thresholds,
 }: {
   group: CertGroup;
   vendorId: string;
   canEdit: boolean;
   attachments?: Map<string, AttachmentView[]>;
+  users: AssignableUser[];
+  thresholds: ScoreThresholds;
 }) {
   const [expanded, setExpanded] = useState(true);
   const contentId = useId();
@@ -128,17 +143,17 @@ function ChecklistCard({
                 size="sm"
                 aria-expanded={expanded}
                 aria-controls={expanded ? contentId : undefined}
-                className="h-6 shrink-0 px-1.5 text-xs"
+                className="shrink-0"
                 onClick={() => setExpanded((prev) => !prev)}
               >
                 {expanded ? (
                   <>
-                    <ChevronUp className="size-3" />
+                    <ChevronUp aria-hidden="true" className="size-3" />
                     {translations("collapse")}
                   </>
                 ) : (
                   <>
-                    <ChevronDown className="size-3" />
+                    <ChevronDown aria-hidden="true" className="size-3" />
                     {translations("expand")}
                   </>
                 )}
@@ -155,13 +170,7 @@ function ChecklistCard({
               total,
               percent,
             })}
-            className={
-              percent >= 100
-                ? "bg-[var(--rag-green)]"
-                : percent >= 50
-                  ? "bg-[var(--rag-amber)]"
-                  : "bg-[var(--rag-red)]"
-            }
+            className={ragProgressClass(percent / 100, thresholds)}
           />
         </div>
       }
@@ -181,6 +190,7 @@ function ChecklistCard({
                   vendorId={vendorId}
                   canEdit={canEdit}
                   existingAttachments={attachments?.get(action.id) ?? []}
+                  users={users}
                 />
               ))}
             </div>
@@ -196,15 +206,18 @@ function ActionRow({
   vendorId,
   canEdit,
   existingAttachments,
+  users,
 }: {
   action: ActionView;
   vendorId: string;
   canEdit: boolean;
   existingAttachments: AttachmentView[];
+  users: AssignableUser[];
 }) {
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   const translations = useTranslations("Vendors.customerResponsibility");
+  const detailTranslations = useTranslations("Vendors.detail");
   const attachmentTranslations = useTranslations("Vendors.attachments");
   const commonTranslations = useTranslations("Common");
   const [state, formAction, isPending] = useActionState(
@@ -250,29 +263,27 @@ function ActionRow({
               ? translations(`statuses.${action.status}`)
               : action.status}
           </Badge>
-          {canEdit ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-expanded={expanded}
-              aria-controls={expanded ? detailsId : undefined}
-              className="h-6 shrink-0 px-1.5 text-xs"
-              onClick={() => setExpanded((prev) => !prev)}
-            >
-              {expanded ? (
-                <>
-                  <ChevronUp className="size-3" />
-                  {translations("collapse")}
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="size-3" />
-                  {translations("expand")}
-                </>
-              )}
-            </Button>
-          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-expanded={expanded}
+            aria-controls={expanded ? detailsId : undefined}
+            className="shrink-0"
+            onClick={() => setExpanded((prev) => !prev)}
+          >
+            {expanded ? (
+              <>
+                <ChevronUp aria-hidden="true" className="size-3" />
+                {translations("collapse")}
+              </>
+            ) : (
+              <>
+                <ChevronDown aria-hidden="true" className="size-3" />
+                {translations("expand")}
+              </>
+            )}
+          </Button>
         </div>
       </div>
 
@@ -296,139 +307,179 @@ function ActionRow({
                   >
                     {attachment.displayName ?? attachment.fileName}
                   </a>
-                  <form
-                    id={`remove-responsibility-attachment-${attachment.id}`}
-                    action={removeResponsibilityAttachment}
-                  >
-                    <input
-                      type="hidden"
-                      name="attachmentId"
-                      value={attachment.id}
-                    />
-                    <input type="hidden" name="vendorId" value={vendorId} />
-                    <ConfirmDialog
-                      title={attachmentTranslations("deleteTitle")}
-                      description={attachmentTranslations("deleteDescription", {
-                        name: attachment.displayName ?? attachment.fileName,
-                      })}
-                      formId={`remove-responsibility-attachment-${attachment.id}`}
+                  {canEdit ? (
+                    <form
+                      id={`remove-responsibility-attachment-${attachment.id}`}
+                      action={removeResponsibilityAttachment}
                     >
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0"
-                        aria-label={commonTranslations("delete")}
+                      <input
+                        type="hidden"
+                        name="attachmentId"
+                        value={attachment.id}
+                      />
+                      <input type="hidden" name="vendorId" value={vendorId} />
+                      <ConfirmDialog
+                        title={attachmentTranslations("deleteTitle")}
+                        description={attachmentTranslations(
+                          "deleteDescription",
+                          {
+                            name: attachment.displayName ?? attachment.fileName,
+                          },
+                        )}
+                        formId={`remove-responsibility-attachment-${attachment.id}`}
                       >
-                        <Trash2 className="size-3" />
-                      </Button>
-                    </ConfirmDialog>
-                  </form>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="size-8 p-0"
+                          aria-label={commonTranslations("delete")}
+                        >
+                          <Trash2 aria-hidden="true" className="size-3.5" />
+                        </Button>
+                      </ConfirmDialog>
+                    </form>
+                  ) : null}
                 </div>
               ))}
             </div>
           ) : null}
 
-          <form action={formAction} className="flex flex-col gap-3">
-            <input type="hidden" name="actionId" value={action.id} />
-            <input type="hidden" name="vendorId" value={vendorId} />
+          {canEdit ? (
+            <form action={formAction} className="flex flex-col gap-3">
+              <input type="hidden" name="actionId" value={action.id} />
+              <input type="hidden" name="vendorId" value={vendorId} />
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1">
-                <Label
-                  htmlFor={`responsibility-status-${action.id}`}
-                  className="text-xs"
-                >
-                  {translations("status")}
-                </Label>
-                <Select
-                  key={action.status}
-                  name="status"
-                  defaultValue={action.status}
-                >
-                  <SelectTrigger
-                    id={`responsibility-status-${action.id}`}
-                    className="h-7 text-xs"
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={`responsibility-status-${action.id}`}>
+                    {translations("status")}
+                  </Label>
+                  <Select
+                    key={action.status}
+                    name="status"
+                    defaultValue={action.status}
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {translations.has(`statuses.${option}`)
-                          ? translations(`statuses.${option}`)
-                          : option}
+                    <SelectTrigger id={`responsibility-status-${action.id}`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {translations.has(`statuses.${option}`)
+                            ? translations(`statuses.${option}`)
+                            : option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={`responsibility-assigned-${action.id}`}>
+                    {translations("assignedToLabel")}
+                  </Label>
+                  <Select
+                    key={action.assignedToId ?? "__unassigned__"}
+                    name="assignedToId"
+                    defaultValue={action.assignedToId ?? "__unassigned__"}
+                  >
+                    <SelectTrigger id={`responsibility-assigned-${action.id}`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__unassigned__">
+                        {detailTranslations("overview.unassigned")}
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      {users.map((user) => (
+                        <SelectItem key={user.id} value={user.id}>
+                          {user.name}
+                        </SelectItem>
+                      ))}
+                      {action.assignedToId &&
+                      !users.some((user) => user.id === action.assignedToId) ? (
+                        <SelectItem value={action.assignedToId}>
+                          {action.assignedToName ?? action.assignedToId}
+                        </SelectItem>
+                      ) : null}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <div className="flex flex-col gap-1">
+
+              <div className="flex flex-col gap-1.5">
                 <Label
-                  htmlFor={`responsibility-assigned-${action.id}`}
-                  className="text-xs"
+                  htmlFor={`responsibility-attachment-${action.id}`}
+                  className="flex items-center gap-1"
                 >
-                  {translations("assignedToLabel")}
+                  <Paperclip aria-hidden="true" className="size-3" />
+                  {translations("attachment")}
                 </Label>
-                <Input
-                  id={`responsibility-assigned-${action.id}`}
-                  name="assignedToId"
-                  placeholder={translations("assignedToPlaceholder")}
-                  defaultValue={action.assignedToName ?? ""}
-                  className="h-7 text-xs"
+                <input
+                  id={`responsibility-attachment-${action.id}`}
+                  name="attachmentFile"
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
+                  className="text-muted-foreground file:border-input file:bg-background file:text-foreground w-full min-w-0 cursor-pointer text-sm file:me-2 file:cursor-pointer file:rounded-md file:border file:px-3 file:py-1 file:text-sm"
                 />
               </div>
-            </div>
 
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor={`responsibility-attachment-${action.id}`}
-                className="flex items-center gap-1 text-xs"
-              >
-                <Paperclip className="size-3" />
-                {translations("attachment")}
-              </Label>
-              <input
-                id={`responsibility-attachment-${action.id}`}
-                name="attachmentFile"
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
-                className="text-muted-foreground file:border-input file:bg-background file:text-foreground w-full min-w-0 cursor-pointer text-xs file:me-2 file:cursor-pointer file:rounded-md file:border file:px-2 file:py-0.5 file:text-xs"
-              />
-            </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`responsibility-notes-${action.id}`}>
+                  {translations("notes")}
+                </Label>
+                <Textarea
+                  id={`responsibility-notes-${action.id}`}
+                  name="notes"
+                  defaultValue={action.notes ?? ""}
+                  rows={3}
+                  placeholder={translations("notesPlaceholder")}
+                />
+              </div>
 
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor={`responsibility-notes-${action.id}`}
-                className="text-xs"
-              >
-                {translations("notes")}
-              </Label>
-              <Textarea
-                id={`responsibility-notes-${action.id}`}
-                name="notes"
-                defaultValue={action.notes ?? ""}
-                rows={2}
-                className="text-xs"
-                placeholder={translations("notesPlaceholder")}
-              />
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button type="submit" disabled={isPending} size="sm">
-                <Save aria-hidden="true" className="size-4" />
-                {isPending ? translations("saving") : translations("save")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setExpanded(false)}
-              >
-                {translations("cancel")}
-              </Button>
-            </div>
-          </form>
+              <div className="flex items-center gap-2">
+                <Button type="submit" disabled={isPending} size="sm">
+                  <Save aria-hidden="true" className="size-4" />
+                  {isPending ? translations("saving") : translations("save")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setExpanded(false)}
+                >
+                  {translations("cancel")}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-muted-foreground text-xs">
+                  {translations("status")}
+                </dt>
+                <dd>
+                  {translations.has(`statuses.${action.status}`)
+                    ? translations(`statuses.${action.status}`)
+                    : action.status}
+                </dd>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-muted-foreground text-xs">
+                  {translations("assignedToLabel")}
+                </dt>
+                <dd>
+                  {action.assignedToName ??
+                    detailTranslations("overview.unassigned")}
+                </dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:col-span-2">
+                <dt className="text-muted-foreground text-xs">
+                  {translations("notes")}
+                </dt>
+                <dd>{action.notes ?? "—"}</dd>
+              </div>
+            </dl>
+          )}
         </div>
       ) : null}
     </div>

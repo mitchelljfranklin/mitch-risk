@@ -571,7 +571,8 @@
         "missingFields": "Fehlende Pflichtfelder.",
         "invalidStatus": "Ungültiger Status.",
         "noChanges": "Keine Änderungen vorgesehen.",
-        "saved": "Gespeichert."
+        "saved": "Gespeichert.",
+        "invalidAssignee": "Der ausgewählte Benutzer ist nicht verfügbar."
       },
       "overviewTitle": "Übersicht der Zuständigkeiten",
       "overviewSubtitle": "Fortschritt der kundenverantworteten Kontrollen.",

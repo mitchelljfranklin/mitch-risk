@@ -166,6 +166,7 @@ export default async function PortfolioOverviewPage() {
                 failedEmailCount={
                   canManageSettings ? notificationCounts.failedEmails : 0
                 }
+                thresholds={scoringSettings.ragThresholds}
               />
             </div>
             <div className="min-w-0">
@@ -201,7 +202,10 @@ export default async function PortfolioOverviewPage() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <HighestRiskVendorsCard vendors={dashboardData.vendors} />
+            <HighestRiskVendorsCard
+              vendors={dashboardData.vendors}
+              thresholds={scoringSettings.ragThresholds}
+            />
             <TopDeficientControlsCard
               controls={dashboardData.topDeficientControls}
               totalVendors={dashboardData.vendorCount}

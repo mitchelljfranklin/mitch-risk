@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
+import { type ScoreThresholds } from "@/lib/utils";
 
 type DeficientControlSummary = {
   code: string;
@@ -76,8 +77,10 @@ export async function TopDeficientControlsCard({
 
 export async function HighestRiskVendorsCard({
   vendors,
+  thresholds,
 }: {
   vendors: PortfolioVendorSummary[];
+  thresholds: ScoreThresholds;
 }) {
   const translations = await getTranslations("Dashboard");
   const commonTranslations = await getTranslations("Common");
@@ -150,7 +153,11 @@ export async function HighestRiskVendorsCard({
                     }
                   />
                 ) : null}
-                <ScoreBadge score={vendor.overallScore} size="sm" />
+                <ScoreBadge
+                  score={vendor.overallScore}
+                  thresholds={thresholds}
+                  size="sm"
+                />
               </div>
             </Link>
           ))}

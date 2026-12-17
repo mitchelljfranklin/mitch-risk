@@ -5,7 +5,7 @@ import { createAssessment } from "@/lib/db/assessments";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
-import { signInAsAdmin } from "./helpers";
+import { signInAsAdmin, signInAsViewer } from "./helpers";
 
 const VENDOR_PREFIX = "E2E Responsibility Attachment";
 
@@ -141,7 +141,14 @@ test("removing a responsibility attachment does not submit the update form", asy
     await expandButton.click();
     await expect(page.getByText("responsibility-evidence.pdf")).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Status" })).toBeVisible();
-    await expect(page.getByLabel("Assigned to")).toBeVisible();
+    const assignee = page.getByRole("combobox", { name: "Assigned to" });
+    await expect(assignee).toBeVisible();
+    await assignee.click();
+    await expect(page.getByRole("option", { name: "E2E Admin" })).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: "Unassigned" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.getByLabel("Attachment")).toBeVisible();
     await expect(page.getByLabel("Notes")).toBeVisible();
 
@@ -165,6 +172,62 @@ test("removing a responsibility attachment does not submit the update form", asy
 
     await expect(fileLink).toHaveCount(0);
     await expect(page.getByText("E2E responsibility control")).toBeVisible();
+  } finally {
+    await deleteVendor(vendor.id);
+  }
+});
+
+test("read-only users can expand responsibilities and inspect notes and evidence", async ({
+  page,
+}) => {
+  const vendor = await createVendor({
+    name: `${VENDOR_PREFIX} Viewer ${Date.now()}`,
+    contactName: "",
+    contactEmail: "responsibility-viewer@example.test",
+    tier: "",
+    website: "",
+    notes: "",
+  });
+  const action = await prisma.customerResponsibilityAction.create({
+    data: {
+      vendorId: vendor.id,
+      controlCode: "E2E-READ-1",
+      frameworkName: "E2E Framework",
+      controlTitle: "E2E read-only responsibility control",
+      status: "COMPLETED",
+      notes: "Evidence reviewed by the team.",
+    },
+  });
+  const storageKey = toManagedStorageKey(
+    `e2e/responsibility-viewer-${Date.now()}.pdf`,
+  );
+  const contents = Buffer.from("%PDF-1.4\n");
+  await storage.save(storageKey, contents);
+  await prisma.attachment.create({
+    data: {
+      entityType: "CustomerResponsibilityAction",
+      entityId: action.id,
+      fileName: "viewer-evidence.pdf",
+      storageKey,
+      mimeType: "application/pdf",
+      sizeBytes: contents.length,
+    },
+  });
+
+  try {
+    await signInAsViewer(page);
+    await page.goto(`/vendors/${vendor.id}`);
+    await page.getByRole("tab", { name: /Responsibilities/ }).click();
+    await expect(page).toHaveURL(/tab=responsibilities/);
+    const expandButton = page.getByRole("button", { name: "Expand" }).first();
+    await expect(expandButton).toBeVisible();
+    await expandButton.click();
+    await expect(
+      page.getByText("Evidence reviewed by the team."),
+    ).toBeVisible();
+    await expect(page.getByText("viewer-evidence.pdf")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
   } finally {
     await deleteVendor(vendor.id);
   }

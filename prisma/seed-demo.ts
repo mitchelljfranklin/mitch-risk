@@ -18,7 +18,7 @@ import {
 } from "../lib/db/assessments";
 import { createVendor } from "../lib/db/vendors";
 import { createCertification } from "../lib/db/certifications";
-import { scoreAssessment } from "../lib/db/scoring";
+import { refreshVendorScore, scoreAssessment } from "../lib/db/scoring";
 
 const DEMO_PREFIX = "Demo ";
 const SHOULD_RESET = process.argv.includes("--reset");
@@ -548,16 +548,15 @@ async function main() {
   console.log("\nUpdating vendor portfolio scores...");
   const scoredVendors = await prisma.assessment.groupBy({
     by: ["vendorId"],
-    where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] } },
-    _avg: { score: true },
+    where: {
+      status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
+      score: { not: null },
+    },
   });
   for (const scoredVendor of scoredVendors) {
-    if (scoredVendor._avg.score !== null) {
-      await prisma.vendor.update({
-        where: { id: scoredVendor.vendorId },
-        data: { overallScore: scoredVendor._avg.score },
-      });
-    }
+    await prisma.$transaction((tx) =>
+      refreshVendorScore(tx, scoredVendor.vendorId),
+    );
   }
   console.log(`  Updated ${scoredVendors.length} vendor scores.`);
 

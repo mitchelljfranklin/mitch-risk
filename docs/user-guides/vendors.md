@@ -20,9 +20,9 @@ Vendors are the third-party organisations you assess. The vendor record stores p
 | **Geographic Risk** | Geographic risk level: `NONE`, `LOW`, `MEDIUM`, `HIGH` |
 | **Tags** | Comma-separated labels for grouping and filtering (e.g. `saas, critical, finance`) |
 | **Notes** | Free-form notes about the vendor relationship |
-| **Overall Score** | Average of all completed assessments (0–100%) |
+| **Overall Score** | Score of the latest scored assessment (0–100%) |
 
-The overall score is automatically updated whenever an assessment for this vendor is completed. It is the average score across all completed assessments for the vendor.
+The overall score is automatically updated whenever an assessment for this vendor is submitted and scored. It is the score of the latest scored assessment, and portfolio averages use the mean of each vendor's latest scored assessment.
 
 ## Vendor List
 

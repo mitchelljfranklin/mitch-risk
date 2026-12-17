@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock-up — Dashboard &amp; Portfolio overview refinements</title>
+    <link rel="stylesheet" href="ui-review.css" />
+  </head>
+  <body>
+    <div class="mockup-bar">
+      <span
+        ><strong>UI review mock-up</strong> · Dashboard &amp; Portfolio overview
+        alignment</span
+      >
+      <span>1440px desktop</span>
+    </div>
+    <div class="mockup-tabs" role="tablist" aria-label="Mock-up views">
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="true"
+        data-tab-target="dashboard"
+      >
+        Dashboard
+      </button>
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="false"
+        data-tab-target="portfolio"
+      >
+        Portfolio overview
+      </button>
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="false"
+        data-tab-target="restricted"
+      >
+        Portfolio restricted view
+      </button>
+    </div>
+
+    <section class="mockup-panel" data-tab-panel="dashboard">
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">m</span> mitch-risk</div>
+          <div class="nav-label">Overview</div>
+          <div class="nav-item active">
+            <span class="nav-dot"></span> Dashboard
+          </div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Portfolio overview
+          </div>
+          <div class="nav-label">Risk</div>
+          <div class="nav-item"><span class="nav-dot"></span> Vendors</div>
+          <div class="nav-item"><span class="nav-dot"></span> Assessments</div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Risk register
+          </div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Self-assessment
+          </div>
+          <div class="nav-label">Frameworks</div>
+          <div class="nav-item"><span class="nav-dot"></span> Frameworks</div>
+          <div class="nav-item"><span class="nav-dot"></span> Templates</div>
+          <div class="nav-label">Manage</div>
+          <div class="nav-item"><span class="nav-dot"></span> Trust Center</div>
+          <div class="nav-item"><span class="nav-dot"></span> Admin</div>
+          <div class="sidebar-note">
+            Mock-up recommendation: Dashboard = “what needs action now”.
+            Definitions are surfaced for average score, target line, coverage
+            buckets and activity metric; duplicate portfolio charts are removed.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="page">
+            <div class="page-header">
+              <div class="header-identity">
+                <div class="header-icon">▦</div>
+                <div>
+                  <h1 class="page-title">Vendor risk overview</h1>
+                  <p class="page-subtitle">
+                    12 vendors tracked · operational view for today’s triage
+                  </p>
+                </div>
+              </div>
+              <div class="header-actions">
+                <button class="btn sm">+ New vendor</button
+                ><button class="btn sm primary">Assessments</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-icon">▤</div>
+                <div>
+                  <div class="kpi-value">12</div>
+                  <div class="kpi-label">Vendors monitored</div>
+                  <div class="kpi-note">2 added this quarter</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon danger">!</div>
+                <div>
+                  <div class="kpi-value">14</div>
+                  <div class="kpi-label">Open findings</div>
+                  <div class="kpi-note">4 closed this month</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon info">◷</div>
+                <div>
+                  <div class="kpi-value">5</div>
+                  <div class="kpi-label">Assessments in flight</div>
+                  <div class="kpi-note">2 awaiting vendor</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon success">%</div>
+                <div>
+                  <div class="kpi-value">76%</div>
+                  <div class="kpi-label">Average score</div>
+                  <div class="kpi-note">
+                    +3 pts vs last quarter ·
+                    <a
+                      class="card-link"
+                      title="Mean of each vendor's latest completed score"
+                      >definition</a
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-sidebar">
+              <div class="stack">
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Risk posture</h2>
+                      <p class="card-subtitle">
+                        Score view: average of each vendor’s latest completed
+                        score · last 12 months
+                      </p>
+                    </div>
+                    <div class="tabs" role="tablist">
+                      <button class="tab" aria-selected="true">Score</button
+                      ><button class="tab">Findings</button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="fake-chart">
+                      <div class="grid-line" style="top: 18%"></div>
+                      <div class="grid-line" style="top: 48%"></div>
+                      <div class="grid-line" style="top: 78%"></div>
+                      <span class="axis-label" style="top: 14%">100%</span
+                      ><span class="axis-label" style="top: 44%">75%</span
+                      ><span class="axis-label" style="top: 74%">50%</span>
+                      <svg
+                        viewBox="0 0 600 180"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                      >
+                        <polyline
+                          points="40,120 130,104 220,112 310,92 400,84 490,74 570,66"
+                          fill="none"
+                          stroke="var(--primary)"
+                          stroke-width="2.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                        <polygon
+                          points="40,120 130,104 220,112 310,92 400,84 490,74 570,66 570,170 40,170"
+                          fill="var(--primary)"
+                          opacity="0.1"
+                        />
+                        <line
+                          x1="40"
+                          y1="52"
+                          x2="570"
+                          y2="52"
+                          stroke="var(--rag-green)"
+                          stroke-width="1.5"
+                          stroke-dasharray="5 4"
+                        />
+                      </svg>
+                      <span
+                        class="axis-label"
+                        style="
+                          top: 24%;
+                          left: 48%;
+                          background: white;
+                          padding: 1px 4px;
+                          border-radius: 4px;
+                          color: var(--rag-green-text);
+                        "
+                        >Green threshold ≥ 85%</span
+                      >
+                    </div>
+                    <div class="row between" style="margin-top: 10px">
+                      <span class="small muted"
+                        >Each month uses each vendor’s latest completed score as
+                        of month end; vendors without a completed score are
+                        excluded.</span
+                      ><span class="badge neutral">Last 12 months</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Recent assessments</h2>
+                      <p class="card-subtitle">
+                        Latest activity across non-draft assessments
+                      </p>
+                    </div>
+                    <a class="card-link" href="/assessments">View all →</a>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="table">
+                      <thead>
+                        <tr>
+                          <th>Vendor</th>
+                          <th>Template</th>
+                          <th>Status</th>
+                          <th>Progress</th>
+                          <th>Score</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <strong>Acme Cloud</strong>
+                            <div class="small muted">ISO 27001 review</div>
+                          </td>
+                          <td>ISO 27001 v2</td>
+                          <td><span class="badge info">Under review</span></td>
+                          <td>
+                            <div class="progress sm" style="width: 120px">
+                              <div
+                                class="progress-fill"
+                                style="width: 100%"
+                              ></div>
+                            </div>
+                          </td>
+                          <td><span class="score-pill amber">69%</span></td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <strong>Northwind</strong>
+                            <div class="small muted">SOC 2 review</div>
+                          </td>
+                          <td>SOC 2 v2</td>
+                          <td>
+                            <span class="badge primary">Awaiting vendor</span>
+                          </td>
+                          <td>
+                            <div class="progress sm" style="width: 120px">
+                              <div
+                                class="progress-fill"
+                                style="width: 40%"
+                              ></div>
+                            </div>
+                          </td>
+                          <td><span class="score-pill">—</span></td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <strong>Globex</strong>
+                            <div class="small muted">Annual review</div>
+                          </td>
+                          <td>Essential Eight v1</td>
+                          <td>
+                            <span class="badge warning">In progress</span>
+                          </td>
+                          <td>
+                            <div class="progress sm" style="width: 120px">
+                              <div
+                                class="progress-fill"
+                                style="width: 72%"
+                              ></div>
+                            </div>
+                          </td>
+                          <td><span class="score-pill">—</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="card-body" style="padding-top: 10px">
+                    <span class="small muted"
+                      >Showing 3 of 5 recent assessments.
+                      <a class="card-link" href="#">View all</a></span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Open findings by severity</h2>
+                      <p class="card-subtitle">
+                        All vendors · click a row to filter the register
+                      </p>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <a class="bar-row" href="#" style="display: block"
+                      ><div class="bar-row-header">
+                        <span class="bar-row-label"
+                          ><span class="dot red"></span> Critical</span
+                        ><span class="bar-row-meta">4</span>
+                      </div>
+                      <div class="progress sm">
+                        <div
+                          class="progress-fill red"
+                          style="width: 29%"
+                        ></div></div
+                    ></a>
+                    <a class="bar-row" href="#" style="display: block"
+                      ><div class="bar-row-header">
+                        <span class="bar-row-label"
+                          ><span class="dot amber"></span> High</span
+                        ><span class="bar-row-meta">6</span>
+                      </div>
+                      <div class="progress sm">
+                        <div
+                          class="progress-fill amber"
+                          style="width: 43%"
+                        ></div></div
+                    ></a>
+                    <a class="bar-row" href="#" style="display: block"
+                      ><div class="bar-row-header">
+                        <span class="bar-row-label"
+                          ><span class="dot blue"></span> Medium</span
+                        ><span class="bar-row-meta">3</span>
+                      </div>
+                      <div class="progress sm">
+                        <div
+                          class="progress-fill blue"
+                          style="width: 21%"
+                        ></div></div
+                    ></a>
+                    <a class="bar-row" href="#" style="display: block"
+                      ><div class="bar-row-header">
+                        <span class="bar-row-label"
+                          ><span class="dot green"></span> Low</span
+                        ><span class="bar-row-meta">1</span>
+                      </div>
+                      <div class="progress sm">
+                        <div
+                          class="progress-fill green"
+                          style="width: 7%"
+                        ></div></div
+                    ></a>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Upcoming reviews</h2>
+                      <p class="card-subtitle">
+                        Next 30 days · due dates and recurring reassessments
+                      </p>
+                    </div>
+                  </div>
+                  <div class="card-body stack-sm">
+                    <div class="metric-row">
+                      <div>
+                        <div class="metric-title">ISO 27001 review</div>
+                        <div class="metric-desc">
+                          Acme Cloud · due 20 Jun 2026
+                        </div>
+                      </div>
+                      <span class="badge warning">In 8 days</span>
+                    </div>
+                    <div class="metric-row">
+                      <div>
+                        <div class="metric-title">Annual review</div>
+                        <div class="metric-desc">
+                          Globex · recurrence 1 Jul 2026
+                        </div>
+                      </div>
+                      <span class="badge neutral">In 19 days</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Assessment coverage</h2>
+                      <p class="card-subtitle">
+                        Freshness and framework mapping are different measures
+                      </p>
+                    </div>
+                  </div>
+                  <div class="card-body stack-sm">
+                    <div class="row between">
+                      <span>Assessed in last 12 months</span
+                      ><strong>8 of 12</strong>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill green" style="width: 67%"></div>
+                    </div>
+                    <div class="row between">
+                      <span>Stale (older than 12 months)</span
+                      ><strong>2 of 12</strong>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill amber" style="width: 17%"></div>
+                    </div>
+                    <div class="row between">
+                      <span>Never assessed</span><strong>2 of 12</strong>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill red" style="width: 17%"></div>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="row between">
+                      <span
+                        >Mapped to a framework (latest scored assessment)</span
+                      ><strong>7 of 12</strong>
+                    </div>
+                    <p class="hint">
+                      Freshness buckets sum to total vendors. Framework mapping
+                      overlaps them — it measures whether the latest scored
+                      assessment has at least one framework-linked question.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Assessments created</h2>
+                  <p class="card-subtitle">
+                    Count of non-draft assessments created per day · last 90
+                    days · UTC
+                  </p>
+                </div>
+                <div
+                  class="select-like"
+                  style="min-height: 30px; padding: 5px 9px; font-size: 11px"
+                >
+                  Last 90 days <span>⌄</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="fake-chart" style="height: 150px">
+                  <div class="grid-line" style="top: 20%"></div>
+                  <div class="grid-line" style="top: 55%"></div>
+                  <div class="grid-line" style="top: 85%"></div>
+                  <span class="axis-label" style="top: 15%">4</span
+                  ><span class="axis-label" style="top: 50%">2</span
+                  ><span class="axis-label" style="top: 80%">0</span>
+                  <svg
+                    viewBox="0 0 600 150"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <polyline
+                      points="40,112 100,100 160,112 220,76 280,94 340,112 400,66 460,88 520,100 570,82"
+                      fill="none"
+                      stroke="var(--primary)"
+                      stroke-width="2"
+                    />
+                  </svg>
+                </div>
+                <p class="hint" style="margin-top: 8px">
+                  Tooltip uses localized labels (“Assessments”), with a visible
+                  Y-axis and a real empty state when no assessments were created
+                  in the range. Metric is clearly labeled creation date rather
+                  than mixed activity.
+                </p>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section class="mockup-panel" data-tab-panel="portfolio" hidden>
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">m</span> mitch-risk</div>
+          <div class="nav-label">Overview</div>
+          <div class="nav-item"><span class="nav-dot"></span> Dashboard</div>
+          <div class="nav-item active">
+            <span class="nav-dot"></span> Portfolio overview
+          </div>
+          <div class="nav-label">Risk</div>
+          <div class="nav-item"><span class="nav-dot"></span> Vendors</div>
+          <div class="nav-item"><span class="nav-dot"></span> Assessments</div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Risk register
+          </div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Self-assessment
+          </div>
+          <div class="nav-label">Frameworks</div>
+          <div class="nav-item"><span class="nav-dot"></span> Frameworks</div>
+          <div class="nav-item"><span class="nav-dot"></span> Templates</div>
+          <div class="nav-label">Manage</div>
+          <div class="nav-item"><span class="nav-dot"></span> Trust Center</div>
+          <div class="nav-item"><span class="nav-dot"></span> Admin</div>
+          <div class="sidebar-note">
+            Portfolio = programme health and reporting. It uses the same metric
+            definitions and shared cards as Dashboard, with balanced 3-column
+            analytics at xl.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="page">
+            <div class="page-header">
+              <div class="header-identity">
+                <div class="header-icon">◔</div>
+                <div>
+                  <h1 class="page-title">Portfolio overview</h1>
+                  <p class="page-subtitle">
+                    Portfolio-level analytics, attention items, and upcoming
+                    obligations
+                  </p>
+                </div>
+              </div>
+              <div class="header-actions">
+                <button class="btn sm">Download portfolio PDF</button
+                ><button class="btn sm">Download obligations PDF</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-icon">▤</div>
+                <div>
+                  <div class="kpi-value">12</div>
+                  <div class="kpi-label">Vendors</div>
+                  <div class="kpi-note">2 added this quarter</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon success">%</div>
+                <div>
+                  <div class="kpi-value">76%</div>
+                  <div class="kpi-label">Average score</div>
+                  <div class="kpi-note">
+                    +3 pts vs last quarter · same definition as Dashboard
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon danger">!</div>
+                <div>
+                  <div class="kpi-value">14</div>
+                  <div class="kpi-label">Open findings</div>
+                  <div class="kpi-note">
+                    4 critical · links to filtered register
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon warning">◷</div>
+                <div>
+                  <div class="kpi-value">9</div>
+                  <div class="kpi-label">Open attention items</div>
+                  <div class="kpi-note">
+                    Across 4 areas · matches Needs attention card
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="card" style="grid-column: span 2">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Needs attention</h2>
+                    <p class="card-subtitle">
+                      9 open items across 4 areas · each row opens its detail
+                      sheet
+                    </p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>Area</th>
+                        <th>What</th>
+                        <th>Count</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><strong>Unreviewed submissions</strong></td>
+                        <td>Submitted assessments waiting for review</td>
+                        <td>2</td>
+                        <td>›</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Overdue assessments</strong></td>
+                        <td>Past due and not completed</td>
+                        <td>1</td>
+                        <td>›</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Below score threshold</strong></td>
+                        <td>Vendors below Amber threshold (60%)</td>
+                        <td>2</td>
+                        <td>›</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Reassessments due / overdue</strong></td>
+                        <td>Recurring reviews next 60 days or overdue</td>
+                        <td>2</td>
+                        <td>›</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Clarifications awaiting vendor</strong></td>
+                        <td>Vendor responses pending</td>
+                        <td>1</td>
+                        <td>›</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Failed emails (24h)</strong></td>
+                        <td>Admin only · retry from Email tracking</td>
+                        <td>1</td>
+                        <td>›</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Certificates &amp; contracts</h2>
+                    <p class="card-subtitle">
+                      Overdue or due within the next 60 days
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body stack-sm">
+                  <div class="metric-row">
+                    <div>
+                      <div class="metric-title">SOC 2 Type II</div>
+                      <div class="metric-desc">
+                        Acme Cloud · expired 2 days ago
+                      </div>
+                    </div>
+                    <span class="badge danger">Overdue</span>
+                  </div>
+                  <div class="metric-row">
+                    <div>
+                      <div class="metric-title">ISO 27001</div>
+                      <div class="metric-desc">
+                        Acme Cloud · expires 23 Jan 2027
+                      </div>
+                    </div>
+                    <span class="badge neutral">In 37 days</span>
+                  </div>
+                  <a class="card-link" href="#">View all 6 →</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Portfolio health</h2>
+                    <p class="card-subtitle">
+                      Thresholds: Green ≥ 85%, Amber ≥ 60%
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body stack-sm">
+                  <div class="row">
+                    <strong class="tabular" style="font-size: 20px">12</strong
+                    ><span class="muted small">vendors</span>
+                  </div>
+                  <div class="stacked" aria-label="Score distribution">
+                    <span
+                      style="width: 58%; background: var(--rag-green)"
+                    ></span
+                    ><span
+                      style="width: 25%; background: var(--rag-amber)"
+                    ></span
+                    ><span style="width: 8%; background: var(--rag-red)"></span
+                    ><span
+                      style="width: 9%; background: var(--rag-unscored)"
+                    ></span>
+                  </div>
+                  <div class="row between small">
+                    <span class="legend-item"
+                      ><span class="dot green"></span> Green</span
+                    ><span>7 vendors · 58%</span>
+                  </div>
+                  <div class="row between small">
+                    <span class="legend-item"
+                      ><span class="dot amber"></span> Amber</span
+                    ><span>3 vendors · 25%</span>
+                  </div>
+                  <div class="row between small">
+                    <span class="legend-item"
+                      ><span class="dot red"></span> Red</span
+                    ><span>1 vendor · 8%</span>
+                  </div>
+                  <div class="row between small">
+                    <span class="legend-item"
+                      ><span class="dot grey"></span> Unscored</span
+                    ><span>1 vendor · 9%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Risk by tier</h2>
+                    <p class="card-subtitle">
+                      RAG distribution within each vendor tier
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body stack">
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label">Critical</span
+                      ><span class="bar-row-meta">2 vendors</span>
+                    </div>
+                    <div class="stacked" style="height: 8px">
+                      <span
+                        style="width: 50%; background: var(--rag-green)"
+                      ></span
+                      ><span
+                        style="width: 50%; background: var(--rag-amber)"
+                      ></span>
+                    </div>
+                    <div class="small muted">
+                      Green 1 · Amber 1 · Red 0 · Unscored 0
+                    </div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label">High</span
+                      ><span class="bar-row-meta">4 vendors</span>
+                    </div>
+                    <div class="stacked" style="height: 8px">
+                      <span
+                        style="width: 50%; background: var(--rag-green)"
+                      ></span
+                      ><span
+                        style="width: 25%; background: var(--rag-amber)"
+                      ></span
+                      ><span
+                        style="width: 25%; background: var(--rag-unscored)"
+                      ></span>
+                    </div>
+                    <div class="small muted">
+                      Green 2 · Amber 1 · Red 0 · Unscored 1
+                    </div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label">Unspecified</span
+                      ><span class="bar-row-meta">6 vendors</span>
+                    </div>
+                    <div class="stacked" style="height: 8px">
+                      <span
+                        style="width: 67%; background: var(--rag-green)"
+                      ></span
+                      ><span
+                        style="width: 17%; background: var(--rag-amber)"
+                      ></span
+                      ><span
+                        style="width: 16%; background: var(--rag-red)"
+                      ></span>
+                    </div>
+                    <div class="small muted">
+                      Not filterable by tier · totals shown as text
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Assessment freshness</h2>
+                    <p class="card-subtitle">
+                      Mutually exclusive · totals 12 vendors
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body stack-sm">
+                  <div class="row between">
+                    <span>Assessed in last 12 months</span
+                    ><strong>8 of 12</strong>
+                  </div>
+                  <div class="progress">
+                    <div class="progress-fill green" style="width: 67%"></div>
+                  </div>
+                  <div class="row between">
+                    <span>Stale (older than 12 months)</span
+                    ><strong>2 of 12</strong>
+                  </div>
+                  <div class="progress">
+                    <div class="progress-fill amber" style="width: 17%"></div>
+                  </div>
+                  <div class="row between">
+                    <span>Never assessed</span><strong>2 of 12</strong>
+                  </div>
+                  <div class="progress">
+                    <div class="progress-fill red" style="width: 17%"></div>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="row between">
+                    <span><strong>Framework mapping</strong> (secondary)</span
+                    ><strong>7 of 12</strong>
+                  </div>
+                  <p class="hint">
+                    Latest scored assessment has at least one question mapped to
+                    a framework control. Overlaps with freshness above.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Open findings by severity</h2>
+                    <p class="card-subtitle">
+                      Shared with Dashboard · rows link to filtered register
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label"
+                        ><span class="dot red"></span> Critical</span
+                      ><span class="bar-row-meta">4 · 29%</span>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill red" style="width: 29%"></div>
+                    </div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label"
+                        ><span class="dot amber"></span> High</span
+                      ><span class="bar-row-meta">6 · 43%</span>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill amber" style="width: 43%"></div>
+                    </div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label"
+                        ><span class="dot blue"></span> Medium</span
+                      ><span class="bar-row-meta">3 · 21%</span>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill blue" style="width: 21%"></div>
+                    </div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label"
+                        ><span class="dot green"></span> Low</span
+                      ><span class="bar-row-meta">1 · 7%</span>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill green" style="width: 7%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Assessment status</h2>
+                    <p class="card-subtitle">
+                      Overdue is a subset of in-flight statuses, not an extra
+                      status
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label">Completed</span
+                      ><span class="bar-row-meta">9 · 47%</span>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill green" style="width: 47%"></div>
+                    </div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label">Submitted</span
+                      ><span class="bar-row-meta">3 · 16%</span>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill blue" style="width: 16%"></div>
+                    </div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label">Under review</span
+                      ><span class="bar-row-meta">2 · 11%</span>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill blue" style="width: 11%"></div>
+                    </div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-row-header">
+                      <span class="bar-row-label"
+                        >Awaiting vendor / In progress</span
+                      ><span class="bar-row-meta">5 · 26%</span>
+                    </div>
+                    <div class="progress sm">
+                      <div class="progress-fill amber" style="width: 26%"></div>
+                    </div>
+                  </div>
+                  <div class="row" style="margin-top: 10px">
+                    <span class="status-pill gap">1 overdue assessment</span>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Top deficient controls</h2>
+                    <p class="card-subtitle">
+                      Controls most often non-compliant in latest assessments
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body stack-sm">
+                  <div class="metric-row">
+                    <div>
+                      <div class="metric-title">
+                        A.5.17 Authentication information
+                      </div>
+                      <div class="metric-desc">
+                        ISO 27001 · non-compliant for 4 of 12 vendors
+                      </div>
+                    </div>
+                    <span class="badge danger">4</span>
+                  </div>
+                  <div class="metric-row">
+                    <div>
+                      <div class="metric-title">A.8.13 Information backup</div>
+                      <div class="metric-desc">
+                        ISO 27001 · non-compliant for 3 of 12 vendors
+                      </div>
+                    </div>
+                    <span class="badge danger">3</span>
+                  </div>
+                  <div class="metric-row">
+                    <div>
+                      <div class="metric-title">CC6.3 Access removal</div>
+                      <div class="metric-desc">
+                        SOC 2 · non-compliant for 3 of 12 vendors
+                      </div>
+                    </div>
+                    <span class="badge danger">3</span>
+                  </div>
+                  <p class="hint">
+                    Denominator is all vendors; framework and domain shown per
+                    row. Link to filtered risk register.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Highest-risk vendors</h2>
+                  <p class="card-subtitle">
+                    Sorted by lowest overall score · unscored vendors last
+                  </p>
+                </div>
+                <a class="card-link" href="#"
+                  >View all vendors sorted low → high →</a
+                >
+              </div>
+              <div class="card-body stack-sm">
+                <div class="metric-row">
+                  <div>
+                    <div class="metric-title">Acme Cloud</div>
+                    <div class="metric-desc">
+                      Latest assessment 12 Nov 2026 · score 45% ·
+                      <span class="badge rag-blue">High tier</span>
+                      <span class="badge danger">1 overdue</span>
+                    </div>
+                  </div>
+                  <span class="score-pill red">45%</span>
+                </div>
+                <div class="metric-row">
+                  <div>
+                    <div class="metric-title">Digital Reach</div>
+                    <div class="metric-desc">
+                      Latest assessment 3 Sep 2026 · score 52% ·
+                      <span class="badge neutral">Medium tier</span>
+                    </div>
+                  </div>
+                  <span class="score-pill red">52%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section class="mockup-panel" data-tab-panel="restricted" hidden>
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">m</span> mitch-risk</div>
+          <div class="nav-label">Overview</div>
+          <div class="nav-item"><span class="nav-dot"></span> Dashboard</div>
+          <div class="nav-item active">
+            <span class="nav-dot"></span> Portfolio overview
+          </div>
+          <div class="nav-label">Risk</div>
+          <div class="nav-item"><span class="nav-dot"></span> Vendors</div>
+          <div class="sidebar-note">
+            Restricted view for Vendors: view without Assessments: view. Screen
+            explains what is hidden and still gives the allowed obligations
+            view.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="page">
+            <div class="page-header">
+              <div class="header-identity">
+                <div class="header-icon">◔</div>
+                <div>
+                  <h1 class="page-title">Portfolio overview</h1>
+                  <p class="page-subtitle">
+                    Certificates, contracts, and reassessments
+                  </p>
+                </div>
+              </div>
+              <div class="header-actions">
+                <button class="btn sm">Download portfolio PDF</button
+                ><button class="btn sm">Download obligations PDF</button>
+              </div>
+            </div>
+            <div class="info-callout warning">
+              <span class="callout-icon">!</span>
+              <div>
+                <strong>Assessment analytics are hidden</strong>
+                <p>
+                  Portfolio scores, findings, coverage, and needs-attention
+                  analytics require <strong>Assessments: view</strong>. You can
+                  still view certificates, contracts, and the PDF output
+                  permitted for your role.
+                </p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Certificates &amp; contracts</h2>
+                  <p class="card-subtitle">
+                    Overdue or due within the next 60 days
+                  </p>
+                </div>
+              </div>
+              <div class="card-body stack-sm">
+                <div class="metric-row">
+                  <div>
+                    <div class="metric-title">SOC 2 Type II</div>
+                    <div class="metric-desc">
+                      Acme Cloud · expired 2 days ago
+                    </div>
+                  </div>
+                  <span class="badge danger">Overdue</span>
+                </div>
+                <div class="metric-row">
+                  <div>
+                    <div class="metric-title">ISO 27001</div>
+                    <div class="metric-desc">
+                      Acme Cloud · expires 23 Jan 2027
+                    </div>
+                  </div>
+                  <span class="badge neutral">In 37 days</span>
+                </div>
+                <a class="card-link" href="#">View all obligations →</a>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <script>
+      document.querySelectorAll("[data-tab-target]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const target = button.getAttribute("data-tab-target");
+          document.querySelectorAll("[data-tab-target]").forEach((item) => {
+            item.setAttribute(
+              "aria-selected",
+              item === button ? "true" : "false",
+            );
+          });
+          document.querySelectorAll("[data-tab-panel]").forEach((panel) => {
+            panel.hidden = panel.getAttribute("data-tab-panel") !== target;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

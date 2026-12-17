@@ -21,7 +21,7 @@ import { ViewToggle } from "@/components/view-toggle";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
-import { formatPercent } from "@/lib/utils";
+import { formatPercent, type ScoreThresholds } from "@/lib/utils";
 import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
 import { parseVendorListFilters } from "@/lib/schemas/list-filters";
 import {
@@ -49,12 +49,14 @@ type VendorsListProps = {
   initialResult: VendorListResult;
   initialFilters: VendorListQuery;
   view: ListView;
+  thresholds: ScoreThresholds;
 };
 
 export function VendorsList({
   initialResult,
   initialFilters,
   view,
+  thresholds,
 }: VendorsListProps) {
   const translations = useTranslations("Vendors");
   const listTranslations = useTranslations("Vendors.list");
@@ -344,6 +346,7 @@ export function VendorsList({
                           <div className="flex shrink-0 flex-col items-end gap-1.5">
                             <ScoreRing
                               score={vendor.overallScore}
+                              thresholds={thresholds}
                               ariaLabel={scoreLabel}
                             />
                             {vendorFindings?.severityDots.length ? (
@@ -387,6 +390,7 @@ export function VendorsList({
             page={page}
             pageSize={pageSize}
             totalCount={totalCount}
+            thresholds={thresholds}
             onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
           />
         )}

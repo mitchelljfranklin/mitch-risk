@@ -43,13 +43,15 @@ import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
 import { env } from "@/lib/env";
 import { decryptAccessToken } from "@/lib/tokens";
+import { ragBand } from "@/lib/dashboard-insights";
+import { getScoringSettings } from "@/lib/settings";
 import {
   FINDING_STATUS_STYLES,
   SEVERITY_ACCENT,
   SEVERITY_STYLES,
 } from "@/lib/schemas/assessment";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
-import { cn, formatResponseValue } from "@/lib/utils";
+import { cn, formatResponseValue, ragProgressClass } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -100,22 +102,27 @@ export default async function AssessmentDetailPage({
     PERMISSIONS.VENDORS_EDIT,
   );
   const { assessmentId } = await params;
-  const assessment = await getAssessment(assessmentId);
+  const [assessment, scoringSettings] = await Promise.all([
+    getAssessment(assessmentId),
+    getScoringSettings(),
+  ]);
   if (!assessment) {
     notFound();
   }
 
   const searchParameters = await searchParams;
   const reviewFilter = searchParameters.review ?? "all";
+  const ragThresholds = scoringSettings.ragThresholds;
 
   const isDraft = assessment.status === "DRAFT";
   const isReviewable =
     assessment.status === "SUBMITTED" || assessment.status === "UNDER_REVIEW";
   const isCompleted = assessment.status === "COMPLETED";
-  const portalToken = canEdit
-    ? decryptAccessToken(assessment.accessToken)
-    : null;
-  const hasPortalToken = Boolean(portalToken);
+  const hasAccessToken = Boolean(assessment.accessToken);
+  const portalToken =
+    canEdit && assessment.accessToken
+      ? decryptAccessToken(assessment.accessToken)
+      : null;
   const portalUrl = portalToken ? `${env.APP_URL}/portal/${portalToken}` : null;
 
   // Review progress across answerable (non-N/A) responses.
@@ -222,23 +229,14 @@ export default async function AssessmentDetailPage({
   }
 
   function riskLabel(score: number): string {
-    if (score >= 0.85) {
+    const band = ragBand(score, ragThresholds);
+    if (band === "green") {
       return translations("score.low");
     }
-    if (score >= 0.6) {
+    if (band === "amber") {
       return translations("score.moderate");
     }
     return translations("score.high");
-  }
-
-  function scoreBarClass(score: number): string {
-    if (score >= 0.85) {
-      return "bg-[var(--rag-green)]";
-    }
-    if (score >= 0.6) {
-      return "bg-[var(--rag-amber)]";
-    }
-    return "bg-[var(--rag-red)]";
   }
 
   return (
@@ -473,7 +471,7 @@ export default async function AssessmentDetailPage({
         </SectionCard>
       ) : null}
 
-      {!isDraft && !hasPortalToken ? (
+      {!isDraft && (!hasAccessToken || (canEdit && !portalToken)) ? (
         <SectionCard title={translations("link.revokedTitle")}>
           <div className="flex flex-col gap-3">
             <p className="text-muted-foreground text-sm">
@@ -499,7 +497,11 @@ export default async function AssessmentDetailPage({
         <SectionCard title={translations("score.title")}>
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline gap-3">
-              <ScoreBadge score={assessment.score} size="lg" />
+              <ScoreBadge
+                score={assessment.score}
+                size="lg"
+                thresholds={ragThresholds}
+              />
               <span className="text-muted-foreground text-sm">
                 {riskLabel(assessment.score)}
               </span>
@@ -508,7 +510,7 @@ export default async function AssessmentDetailPage({
               <ProgressBar
                 value={Math.round(assessment.score * 100)}
                 label={translations("score.title")}
-                className={scoreBarClass(assessment.score)}
+                className={ragProgressClass(assessment.score, ragThresholds)}
               />
             </div>
           </div>
@@ -678,6 +680,13 @@ export default async function AssessmentDetailPage({
               const topLevelComments = questionComments.filter(
                 (comment) => !comment.parentId,
               );
+              const questionReplies: typeof repliesRecord = {};
+              for (const comment of topLevelComments) {
+                const commentReplies = repliesRecord[comment.id];
+                if (commentReplies) {
+                  questionReplies[comment.id] = commentReplies;
+                }
+              }
               return (
                 <div key={question.id} className="contents">
                   {showSectionHeader ? (
@@ -779,7 +788,7 @@ export default async function AssessmentDetailPage({
                       visibility: comment.visibility,
                       createdAt: comment.createdAt.toISOString(),
                     }))}
-                    replies={repliesRecord}
+                    replies={questionReplies}
                     canReview={canReview}
                     isReviewable={isReviewable}
                   />

@@ -7,12 +7,14 @@ import {
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
+import { sendBackToVendor } from "@/lib/db/collaboration";
 import {
   addQuestion,
   addSection,
   createTemplate,
   publishTemplate,
 } from "@/lib/db/templates";
+import { refreshVendorScore } from "@/lib/db/scoring";
 import { createVendor } from "@/lib/db/vendors";
 import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
@@ -36,7 +38,7 @@ function buildQuestion(
 }
 
 async function cleanup() {
-  await prisma.vendor.deleteMany({ where: { name: VENDOR } });
+  await prisma.vendor.deleteMany({ where: { name: { startsWith: VENDOR } } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE } });
 }
 
@@ -120,5 +122,95 @@ describe("scoring and findings (integration)", () => {
       where: { id: vendor.id },
     });
     expect(updatedVendor.overallScore).toBe(0);
+  });
+
+  it("uses the latest completed assessment score and timestamp for the vendor", async () => {
+    const vendor = await createVendor({
+      name: `${VENDOR} Latest`,
+      contactName: "",
+      contactEmail: "p4-latest@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const created = await prisma.assessment.createManyAndReturn({
+        data: [
+          {
+            vendorId: vendor.id,
+            title: "Older completed",
+            status: "COMPLETED",
+            score: 0.4,
+            submittedAt: new Date("2026-01-02T00:00:00Z"),
+            completedAt: new Date("2026-01-03T00:00:00Z"),
+          },
+          {
+            vendorId: vendor.id,
+            title: "Latest submitted",
+            status: "SUBMITTED",
+            score: 0.9,
+            submittedAt: new Date("2026-03-02T00:00:00Z"),
+            completedAt: null,
+          },
+          {
+            vendorId: vendor.id,
+            title: "Missing score",
+            status: "COMPLETED",
+            score: null,
+            submittedAt: new Date("2026-05-02T00:00:00Z"),
+            completedAt: new Date("2026-05-03T00:00:00Z"),
+          },
+          {
+            vendorId: vendor.id,
+            title: "In flight",
+            status: "IN_PROGRESS",
+            score: 0.1,
+            submittedAt: new Date("2026-04-02T00:00:00Z"),
+          },
+        ],
+      });
+
+      await prisma.$transaction((tx) => refreshVendorScore(tx, vendor.id));
+
+      const refreshed = await prisma.vendor.findUniqueOrThrow({
+        where: { id: vendor.id },
+        select: { overallScore: true, lastAssessedAt: true },
+      });
+      expect(refreshed.overallScore).toBe(0.9);
+      expect(refreshed.lastAssessedAt).toEqual(
+        new Date("2026-03-02T00:00:00Z"),
+      );
+
+      const submitted = created.find(
+        (assessment) => assessment.title === "Latest submitted",
+      );
+      if (!submitted) throw new Error("submitted assessment missing");
+      await sendBackToVendor(submitted.id);
+
+      const afterSendBack = await prisma.vendor.findUniqueOrThrow({
+        where: { id: vendor.id },
+        select: { overallScore: true, lastAssessedAt: true },
+      });
+      expect(afterSendBack.overallScore).toBe(0.4);
+      expect(afterSendBack.lastAssessedAt).toEqual(
+        new Date("2026-01-02T00:00:00Z"),
+      );
+
+      await prisma.assessment.deleteMany({
+        where: {
+          vendorId: vendor.id,
+          status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
+        },
+      });
+      await prisma.$transaction((tx) => refreshVendorScore(tx, vendor.id));
+      const cleared = await prisma.vendor.findUniqueOrThrow({
+        where: { id: vendor.id },
+        select: { overallScore: true, lastAssessedAt: true },
+      });
+      expect(cleared.overallScore).toBeNull();
+      expect(cleared.lastAssessedAt).toBeNull();
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
   });
 });

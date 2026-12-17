@@ -571,7 +571,8 @@
         "missingFields": "Faltan campos obligatorios.",
         "invalidStatus": "Estado no válido.",
         "noChanges": "No se han proporcionado cambios.",
-        "saved": "Guardado."
+        "saved": "Guardado.",
+        "invalidAssignee": "El usuario seleccionado no está disponible."
       },
       "overviewTitle": "Resumen de responsabilidades",
       "overviewSubtitle": "Progreso de los controles del cliente.",

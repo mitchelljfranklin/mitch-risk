@@ -24,6 +24,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { ScoreBadge } from "@/components/score-badge";
+import { type ScoreThresholds } from "@/lib/utils";
 import { SectionCard } from "@/components/section-card";
 import { useActionSheet } from "@/hooks/use-action-sheet";
 import { cn } from "@/lib/utils";
@@ -73,6 +74,7 @@ type PortfolioNeedsAttentionProps = {
   unreviewedCount: number;
   clarificationCount: number;
   failedEmailCount: number;
+  thresholds: ScoreThresholds;
 };
 
 const TONE_CLASSES: Record<AttentionTone, { icon: string; badge: string }> = {
@@ -101,6 +103,7 @@ export function PortfolioNeedsAttention({
   unreviewedCount,
   clarificationCount,
   failedEmailCount,
+  thresholds,
 }: PortfolioNeedsAttentionProps) {
   const translations = useTranslations("Dashboard");
   const dateFormatter = useFormatter();
@@ -280,7 +283,7 @@ export function PortfolioNeedsAttention({
             </p>
           </div>
           {entry.score !== null ? (
-            <ScoreBadge score={entry.score} size="sm" />
+            <ScoreBadge score={entry.score} thresholds={thresholds} size="sm" />
           ) : null}
           <ChevronRight
             aria-hidden="true"

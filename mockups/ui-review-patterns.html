@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock-up — Cross-cutting patterns &amp; Trust Center</title>
+    <link rel="stylesheet" href="ui-review.css" />
+  </head>
+  <body>
+    <div class="mockup-bar">
+      <span
+        ><strong>UI review mock-up</strong> · Explanation, empty-state &amp;
+        Trust Center patterns</span
+      >
+      <span>Reusable patterns across the app</span>
+    </div>
+    <div class="mockup-tabs" role="tablist" aria-label="Mock-up views">
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="true"
+        data-tab-target="patterns"
+      >
+        Explanation &amp; empty-state patterns
+      </button>
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="false"
+        data-tab-target="trust-manager"
+      >
+        Trust Center manager (unified)
+      </button>
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="false"
+        data-tab-target="trust-public"
+      >
+        Public Trust Center refinement
+      </button>
+    </div>
+
+    <section class="mockup-panel" data-tab-panel="patterns">
+      <div class="main" style="padding-top: 24px">
+        <div class="page">
+          <div class="page-header">
+            <div class="header-identity">
+              <div class="header-icon">i</div>
+              <div>
+                <h1 class="page-title">Information &amp; state patterns</h1>
+                <p class="page-subtitle">
+                  Reusable ways to define metrics, explain workflows, and guide
+                  the next action.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pattern-grid">
+            <div class="stack">
+              <h2 class="section-heading">
+                1. InfoCallout — definitions &amp; method
+              </h2>
+              <div class="card">
+                <div class="card-body stack">
+                  <div class="info-callout">
+                    <span class="callout-icon">i</span>
+                    <div>
+                      <strong>Score definitions</strong>
+                      <p>
+                        <strong>Inherent risk</strong> blends vendor tier and
+                        data sensitivity before assessment.
+                        <strong>Residual / overall score</strong> is the
+                        assessed compliance score; higher is better. Framework
+                        and domain results use the latest scored assessment.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="info-callout neutral">
+                    <span class="callout-icon">i</span>
+                    <div>
+                      <strong>Coverage overlaps</strong>
+                      <p>
+                        Freshness buckets (assessed / stale / never) are
+                        mutually exclusive. “Mapped to a framework” overlaps
+                        them: it means the latest scored assessment has at least
+                        one framework-linked question.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="info-callout warning">
+                    <span class="callout-icon">!</span>
+                    <div>
+                      <strong>Finalize requirements</strong>
+                      <p>
+                        Every non-N/A answer must be approved before finalizing.
+                        Approve responses or request clarification; use
+                        <strong>Send back to vendor</strong> to reopen the
+                        questionnaire for editing.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <h2 class="section-heading" style="margin-top: 6px">
+                2. Inline definitions on KPIs
+              </h2>
+              <div
+                class="kpi-grid"
+                style="grid-template-columns: repeat(2, minmax(0, 1fr))"
+              >
+                <div class="kpi-card">
+                  <div class="kpi-icon success">%</div>
+                  <div>
+                    <div class="kpi-value">74%</div>
+                    <div class="kpi-label">Average score</div>
+                    <div class="kpi-note">
+                      Mean of each vendor’s latest completed score
+                    </div>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-icon warning">◷</div>
+                  <div>
+                    <div class="kpi-value">9</div>
+                    <div class="kpi-label">Needs attention</div>
+                    <div class="kpi-note">
+                      Open items across 4 areas — matches triage card
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <h2 class="section-heading" style="margin-top: 6px">
+                3. RAG legend &amp; threshold context
+              </h2>
+              <div class="card">
+                <div class="card-body stack-sm">
+                  <div class="row between">
+                    <strong class="small">Score bands</strong
+                    ><span class="small muted">From Admin → Scoring</span>
+                  </div>
+                  <div class="threshold-preview">
+                    <span class="red" style="width: 60%">Red &lt; 60%</span
+                    ><span class="amber" style="width: 25%">Amber 60–84%</span
+                    ><span class="green" style="width: 15%">Green ≥ 85%</span>
+                  </div>
+                  <div class="legend">
+                    <span class="legend-item"
+                      ><span class="dot red"></span> Critical risk</span
+                    ><span class="legend-item"
+                      ><span class="dot amber"></span> High risk</span
+                    ><span class="legend-item"
+                      ><span class="dot blue"></span> Medium risk</span
+                    ><span class="legend-item"
+                      ><span class="dot green"></span> Low risk bar</span
+                    ><span class="legend-item"
+                      ><span class="dot grey"></span> Not assessed / neutral
+                      badge</span
+                    >
+                  </div>
+                  <p class="hint">
+                    Alert explains that thresholds affect score badges, progress
+                    bars, heatmaps, dashboard charts, and PDF reports.
+                    Risk-level badges use Low neutral; Low bars/accents use
+                    green.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack">
+              <h2 class="section-heading">4. EmptyState variants</h2>
+              <div class="card">
+                <div class="card-body stack">
+                  <div class="empty-state">
+                    <div class="empty-icon">▤</div>
+                    <h3 class="empty-title">No frameworks yet</h3>
+                    <p class="empty-text">
+                      Import a framework library to start mapping questionnaire
+                      controls and seeing coverage gaps.
+                    </p>
+                    <div class="empty-actions">
+                      <button class="btn sm primary">Import framework</button
+                      ><button class="btn sm">Download template</button>
+                    </div>
+                  </div>
+                  <div class="empty-state">
+                    <div class="empty-icon">⌕</div>
+                    <h3 class="empty-title">No vendors match these filters</h3>
+                    <p class="empty-text">
+                      No vendors match tier High and search “cloud”.
+                    </p>
+                    <div class="empty-actions">
+                      <button class="btn sm">Clear filters</button>
+                    </div>
+                  </div>
+                  <div class="empty-state">
+                    <div class="empty-icon">◌</div>
+                    <h3 class="empty-title">No published templates</h3>
+                    <p class="empty-text">
+                      Publish a template before creating a self-assessment. You
+                      can import one or start from a built-in starter.
+                    </p>
+                    <div class="empty-actions">
+                      <a class="btn sm primary" href="#">Go to templates</a
+                      ><a class="btn sm" href="#">Import a template</a>
+                    </div>
+                  </div>
+                  <div class="empty-state">
+                    <div class="empty-icon">!</div>
+                    <h3 class="empty-title">Assessment analytics are hidden</h3>
+                    <p class="empty-text">
+                      Your role can view vendor obligations, but not
+                      assessment-derived analytics. Ask an admin for
+                      Assessments: view if you need the full portfolio view.
+                    </p>
+                    <div class="empty-actions">
+                      <button class="btn sm">View obligations</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <h2 class="section-heading" style="margin-top: 6px">
+                5. “How this works” card (reusable)
+              </h2>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">How findings work</h2>
+                    <p class="card-subtitle">
+                      Short, action-oriented explanation on first data screens
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body stack-sm small">
+                  <div class="row">
+                    <span class="step-badge">1</span
+                    ><span
+                      >A non-compliant answer raises a finding; severity
+                      inherits the question’s risk weight.</span
+                    >
+                  </div>
+                  <div class="row">
+                    <span class="step-badge">2</span
+                    ><span
+                      >Review the linked assessment and answer; control codes
+                      connect findings to frameworks.</span
+                    >
+                  </div>
+                  <div class="row">
+                    <span class="step-badge">3</span
+                    ><span
+                      >Record a remediation note or risk-acceptance rationale;
+                      status and resolver are audited.</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mockup-panel" data-tab-panel="trust-manager" hidden>
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">m</span> mitch-risk</div>
+          <div class="nav-label">Manage</div>
+          <div class="nav-item active">
+            <span class="nav-dot"></span> Trust Center
+          </div>
+          <div class="nav-label">Risk</div>
+          <div class="nav-item"><span class="nav-dot"></span> Vendors</div>
+          <div class="nav-item"><span class="nav-dot"></span> Assessments</div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Risk register
+          </div>
+          <div class="sidebar-note">
+            Mock-up recommendation: unify Trust Center content and settings in
+            one workspace with clearly separated tabs; remove duplicate Admin
+            sidebar entry or link directly between them.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="page">
+            <div class="page-header">
+              <div class="header-identity">
+                <div class="header-icon">◇</div>
+                <div>
+                  <h1 class="page-title">
+                    Trust Center <span class="badge success">Published</span>
+                  </h1>
+                  <p class="page-subtitle">
+                    Manage the public page at /trust and its settings.
+                  </p>
+                </div>
+              </div>
+              <div class="header-actions">
+                <a class="btn sm" href="#">View public page ↗</a
+                ><a class="btn sm" href="#">← Back to workspace</a>
+              </div>
+            </div>
+            <div class="tabs" role="tablist">
+              <button class="tab" aria-selected="true">Content</button>
+              <button class="tab">Settings</button>
+            </div>
+            <div class="info-callout">
+              <span class="callout-icon">i</span>
+              <div>
+                <strong>Publishing model</strong>
+                <p>
+                  Items start unpublished and are hidden from /trust. Reorder
+                  every block with the controls on each row; changes go live
+                  immediately because the public page is rendered dynamically.
+                </p>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Compliance badges</h2>
+                    <p class="card-subtitle">
+                      Shown in this order on /trust · 3 published of 4
+                    </p>
+                  </div>
+                  <button class="btn sm primary">+ New badge</button>
+                </div>
+                <div class="card-body stack-sm">
+                  <div class="finding-card">
+                    <div class="row between">
+                      <div class="row">
+                        <span class="badge primary">↑ ↓</span>
+                        <div>
+                          <strong>SOC 2 Type II</strong>
+                          <div class="small muted">
+                            Issuer · Expires 23 Jan 2027 · Published
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <button class="btn sm">Edit</button
+                        ><button class="btn sm danger">Delete</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="finding-card">
+                    <div class="row between">
+                      <div class="row">
+                        <span class="badge primary">↑ ↓</span>
+                        <div>
+                          <strong>ISO 27001</strong>
+                          <div class="small muted">
+                            Issuer · Expires 8 Jul 2027 · Published
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <button class="btn sm">Edit</button
+                        ><button class="btn sm danger">Delete</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Settings</h2>
+                    <p class="card-subtitle">
+                      Enable, intro, contact email, invite footer
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body stack">
+                  <div class="checkbox-row">
+                    <span class="checkbox checked">✓</span>
+                    <div>
+                      <strong>Enable trust center</strong>
+                      <div class="hint">
+                        When off, /trust returns a neutral not-found page and
+                        hides its traces.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Intro (Markdown)</label>
+                    <div class="textarea">
+                      Our commitment to security and privacy…
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Contact email</label>
+                    <div class="input">security@example.com</div>
+                    <span class="hint"
+                      >Shown at the foot of the public page; falls back to the
+                      support email.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label>Link in invite emails</label>
+                    <div class="checkbox-row">
+                      <span class="checkbox"> </span
+                      ><span
+                        >Add a trust-center footer to vendor invite emails at
+                        send time</span
+                      >
+                    </div>
+                  </div>
+                  <div class="row between">
+                    <span class="hint">Changes apply immediately.</span
+                    ><button class="btn sm primary">Save changes</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section class="mockup-panel" data-tab-panel="trust-public" hidden>
+      <div class="main" style="padding: 28px 20px 48px; background: #f3f4f8">
+        <div
+          style="
+            max-width: 760px;
+            margin: 0 auto;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+          "
+        >
+          <div
+            style="
+              padding: 30px 34px 22px;
+              background: linear-gradient(135deg, #ffffff 0%, #f5f6fb 100%);
+              border-bottom: 1px solid var(--border);
+            "
+          >
+            <div class="row between">
+              <div class="row">
+                <div class="header-icon">m</div>
+                <strong style="font-size: 15px">mitch-risk</strong>
+              </div>
+              <span class="badge neutral">Light / Dark</span>
+            </div>
+            <h1 style="margin: 24px 0 6px; font-size: 26px; line-height: 1.2">
+              Our commitment to security and privacy
+            </h1>
+            <p style="margin: 0; color: var(--muted); max-width: 560px">
+              We protect customer data with mature access controls, continuous
+              monitoring, and transparent incident response.
+            </p>
+          </div>
+          <main
+            id="main-content"
+            style="
+              padding: 26px 34px 34px;
+              display: flex;
+              flex-direction: column;
+              gap: 26px;
+            "
+          >
+            <section>
+              <h2 style="font-size: 17px; margin: 0 0 10px">Compliance</h2>
+              <div class="row" style="gap: 10px">
+                <div class="finding-card" style="width: 150px">
+                  <strong>SOC 2 Type II</strong>
+                  <div class="small muted">Issuer · Expires 23 Jan 2027</div>
+                  <div class="small">
+                    <a class="card-link" href="#">Verify ↗</a>
+                  </div>
+                </div>
+                <div class="finding-card" style="width: 150px">
+                  <strong>ISO 27001</strong>
+                  <div class="small muted">Issuer · Expires 8 Jul 2027</div>
+                  <div class="small">
+                    <a class="card-link" href="#">Verify ↗</a>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section>
+              <h2 style="font-size: 17px; margin: 0 0 10px">
+                Security documents
+              </h2>
+              <div class="finding-card stack-sm">
+                <div class="row between">
+                  <div>
+                    <strong>Information Security Policy</strong>
+                    <div class="small muted">Policy · PDF · 1.2 MB</div>
+                  </div>
+                  <button class="btn sm">Download</button>
+                </div>
+                <div class="finding-card">
+                  <div class="row between">
+                    <div>
+                      <strong>Penetration Test Summary 2026</strong>
+                      <div class="small muted">
+                        Security report · PDF · 2.4 MB
+                      </div>
+                    </div>
+                    <button class="btn sm">Download</button>
+                  </div>
+                </div>
+              </div>
+              <p class="hint" style="margin-top: 8px">
+                Descriptions wrap instead of truncating; file metadata uses
+                localized unit formatting; logo scales within max-width.
+              </p>
+            </section>
+            <section>
+              <h2 style="font-size: 17px; margin: 0 0 10px">Subprocessors</h2>
+              <div class="finding-card">
+                <div class="row between" style="align-items: flex-start">
+                  <div style="flex: 1">
+                    <strong>AWS</strong>
+                    <div class="small muted">Cloud hosting · Australia</div>
+                  </div>
+                  <div style="flex: 1">
+                    <strong>Purpose</strong>
+                    <div class="small">Hosting and backups</div>
+                  </div>
+                  <div style="flex: 1">
+                    <strong>Location</strong>
+                    <div class="small">ap-southeast-2</div>
+                  </div>
+                </div>
+              </div>
+              <p class="hint" style="margin-top: 8px">
+                On mobile the subprocessor table becomes stacked cards instead
+                of squeezing three wrapping columns.
+              </p>
+            </section>
+            <section>
+              <h2 style="font-size: 17px; margin: 0 0 8px">Overview</h2>
+              <div
+                class="prose-like small"
+                style="
+                  color: var(--subtle);
+                  display: flex;
+                  flex-direction: column;
+                  gap: 8px;
+                "
+              >
+                <p style="margin: 0">
+                  Admin-authored Markdown gets token-based heading, list, link,
+                  code, table, and blockquote styles through the shared markdown
+                  renderer.
+                </p>
+                <ul style="margin: 0; padding-inline-start: 18px">
+                  <li>Proper list padding for LTR/RTL</li>
+                  <li>No ad-hoc bracket selectors</li>
+                </ul>
+              </div>
+            </section>
+          </main>
+          <footer
+            style="
+              padding: 16px 34px;
+              border-top: 1px solid var(--border);
+              color: var(--muted);
+              font-size: 11px;
+            "
+          >
+            Questions? security@example.com
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      document.querySelectorAll("[data-tab-target]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const target = button.getAttribute("data-tab-target");
+          document.querySelectorAll("[data-tab-target]").forEach((item) => {
+            item.setAttribute(
+              "aria-selected",
+              item === button ? "true" : "false",
+            );
+          });
+          document.querySelectorAll("[data-tab-panel]").forEach((panel) => {
+            panel.hidden = panel.getAttribute("data-tab-panel") !== target;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

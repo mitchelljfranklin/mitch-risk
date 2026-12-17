@@ -20,6 +20,7 @@ import {
 } from "@/lib/assessment-filters";
 import { buildBackParam, replaceFilterQuery } from "@/lib/nav";
 import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
+import { type ScoreThresholds } from "@/lib/utils";
 import {
   ASSESSMENT_SORTS,
   ASSESSMENT_STATUS_LABELS,
@@ -42,6 +43,7 @@ type AssessmentsListProps = {
   initialResult: AssessmentListResult;
   initialFilters: AssessmentListFilters;
   canViewVendors: boolean;
+  thresholds: ScoreThresholds;
 };
 
 const ASSESSMENT_SCOPES: AssessmentScope[] = ["all", "mine", "overdue"];
@@ -50,6 +52,7 @@ export function AssessmentsList({
   initialResult,
   initialFilters,
   canViewVendors,
+  thresholds,
 }: AssessmentsListProps) {
   const translations = useTranslations("Assessments.list");
   const commonTranslations = useTranslations("Common");
@@ -350,6 +353,7 @@ export function AssessmentsList({
             backParam={backParam}
             sort={sort}
             canViewVendors={canViewVendors}
+            thresholds={thresholds}
             onSortChange={changeSort}
             page={page}
             pageSize={pageSize}

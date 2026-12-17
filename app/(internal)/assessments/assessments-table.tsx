@@ -29,6 +29,7 @@ import { DataTableShell } from "@/components/data-table-shell";
 import { Pagination } from "@/components/pagination";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
+import { type ScoreThresholds } from "@/lib/utils";
 import {
   type AssessmentSort,
   isAssessmentOverdue,
@@ -88,6 +89,7 @@ type AssessmentsTableProps = {
   backParam: string;
   sort: AssessmentSort;
   canViewVendors: boolean;
+  thresholds: ScoreThresholds;
   onSortChange: (sort: AssessmentSort) => void;
   page: number;
   pageSize: number;
@@ -100,6 +102,7 @@ export function AssessmentsTable({
   backParam,
   sort,
   canViewVendors,
+  thresholds,
   onSortChange,
   page,
   pageSize,
@@ -256,7 +259,13 @@ export function AssessmentsTable({
           title={translations("columns.score")}
         />
       ),
-      cell: ({ row }) => <ScoreBadge score={row.original.score} size="sm" />,
+      cell: ({ row }) => (
+        <ScoreBadge
+          score={row.original.score}
+          thresholds={thresholds}
+          size="sm"
+        />
+      ),
     },
     {
       id: "dueDate",

@@ -571,7 +571,8 @@
         "missingFields": "必須フィールドが欠落しています。",
         "invalidStatus": "無効なステータスです。",
         "noChanges": "変更は提供されません。",
-        "saved": "保存されました。"
+        "saved": "保存されました。",
+        "invalidAssignee": "選択したユーザーは利用できません。"
       },
       "overviewTitle": "責任範囲の概要",
       "overviewSubtitle": "顧客所有の管理項目の進捗。",

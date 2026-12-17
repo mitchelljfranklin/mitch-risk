@@ -7,6 +7,7 @@ import {
 } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { assessmentTimestamp } from "@/lib/latest-assessment";
 import {
   addUtcMonths,
   startOfUtcQuarter,
@@ -129,7 +130,10 @@ export async function getVendorListStats(
       },
     }),
     prisma.assessment.findMany({
-      where: { status: "COMPLETED", score: { not: null } },
+      where: {
+        status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
+        score: { not: null },
+      },
       select: {
         id: true,
         vendorId: true,
@@ -148,10 +152,7 @@ export async function getVendorListStats(
       assessmentId: assessment.id,
       vendorId: assessment.vendorId,
       score: assessment.score,
-      completedAt:
-        assessment.completedAt ??
-        assessment.submittedAt ??
-        assessment.createdAt,
+      completedAt: new Date(assessmentTimestamp(assessment)),
     });
   }
 

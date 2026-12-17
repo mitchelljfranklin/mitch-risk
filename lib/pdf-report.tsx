@@ -31,6 +31,7 @@ type AssessmentPdfData = {
   vendorContact: string;
   vendorTier: string | null;
   score: number | null;
+  thresholds: { green: number; amber: number };
   dueDate: Date | null;
   completedAt: Date | null;
   reviewerName: string | null;
@@ -127,10 +128,13 @@ const styles = StyleSheet.create({
   },
 });
 
-function scoreColor(score: number | null): string {
+function scoreColor(
+  score: number | null,
+  thresholds: { green: number; amber: number },
+): string {
   if (score === null) return "#6b7280";
-  if (score >= 0.85) return "#16a34a";
-  if (score >= 0.6) return "#d97706";
+  if (score >= thresholds.green) return "#16a34a";
+  if (score >= thresholds.amber) return "#d97706";
   return "#dc2626";
 }
 
@@ -210,7 +214,12 @@ function AssessmentPdfDocument({
           <Text style={styles.sectionTitle}>
             {translations("assessment.score")}
           </Text>
-          <Text style={[styles.scoreValue, { color: scoreColor(data.score) }]}>
+          <Text
+            style={[
+              styles.scoreValue,
+              { color: scoreColor(data.score, data.thresholds) },
+            ]}
+          >
             {data.score !== null
               ? formatPercent(data.score)
               : translations("common.notScored")}
@@ -407,11 +416,13 @@ export async function generateAssessmentPdf(
     dateTime: (value, options) => formatter.dateTime(value, options),
   };
   const { getAssessment } = await import("@/lib/db/assessments");
-  const { getOrganizationSettings } = await import("@/lib/settings");
+  const { getOrganizationSettings, getScoringSettings } =
+    await import("@/lib/settings");
 
-  const [assessment, organization] = await Promise.all([
+  const [assessment, organization, scoringSettings] = await Promise.all([
     getAssessment(assessmentId),
     getOrganizationSettings(),
+    getScoringSettings(),
   ]);
 
   if (!assessment) {
@@ -474,6 +485,7 @@ export async function generateAssessmentPdf(
     vendorContact: assessment.vendor.contactEmail,
     vendorTier: assessment.vendor.tier,
     score: assessment.score,
+    thresholds: scoringSettings.ragThresholds,
     dueDate: assessment.dueDate,
     completedAt: assessment.submittedAt,
     reviewerName: assessment.reviewer?.name ?? null,

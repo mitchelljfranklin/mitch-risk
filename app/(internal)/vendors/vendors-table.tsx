@@ -28,6 +28,7 @@ import { Pagination } from "@/components/pagination";
 import { ScoreBadge } from "@/components/score-badge";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
 import { type VendorSort } from "@/lib/schemas/vendor";
+import { type ScoreThresholds } from "@/lib/utils";
 
 import { type VendorRow } from "./vendor-rows";
 
@@ -63,6 +64,7 @@ type VendorsTableProps = {
   page: number;
   pageSize: number;
   totalCount: number;
+  thresholds: ScoreThresholds;
   onPageChange: (page: number) => void;
 };
 
@@ -74,6 +76,7 @@ export function VendorsTable({
   page,
   pageSize,
   totalCount,
+  thresholds,
   onPageChange,
 }: VendorsTableProps) {
   const translations = useTranslations("Vendors.list");
@@ -130,7 +133,11 @@ export function VendorsTable({
         <DataTableColumnHeader column={column} title={translations("score")} />
       ),
       cell: ({ row }) => (
-        <ScoreBadge score={row.original.overallScore} size="sm" />
+        <ScoreBadge
+          score={row.original.overallScore}
+          thresholds={thresholds}
+          size="sm"
+        />
       ),
     },
   ];

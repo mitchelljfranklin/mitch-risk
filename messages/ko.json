@@ -571,7 +571,8 @@
         "missingFields": "필수 입력란이 누락되었습니다.",
         "invalidStatus": "상태가 잘못되었습니다.",
         "noChanges": "제공된 변경사항이 없습니다.",
-        "saved": "저장되었습니다."
+        "saved": "저장되었습니다.",
+        "invalidAssignee": "선택한 사용자를 사용할 수 없습니다."
       },
       "overviewTitle": "책임 개요",
       "overviewSubtitle": "고객 소유 제어의 진행 상황.",

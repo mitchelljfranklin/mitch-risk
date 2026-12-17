@@ -571,7 +571,8 @@
         "missingFields": "Missing required fields.",
         "invalidStatus": "Invalid status.",
         "noChanges": "No changes provided.",
-        "saved": "Saved."
+        "saved": "Saved.",
+        "invalidAssignee": "Selected user is not available."
       },
       "overviewTitle": "Responsibility overview",
       "overviewSubtitle": "Progress across customer-owned controls.",

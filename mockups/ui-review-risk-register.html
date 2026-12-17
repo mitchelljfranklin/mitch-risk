@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock-up — Risk register &amp; responsibilities</title>
+    <link rel="stylesheet" href="ui-review.css" />
+  </head>
+  <body>
+    <div class="mockup-bar">
+      <span
+        ><strong>UI review mock-up</strong> · Risk register findings vs customer
+        responsibilities</span
+      >
+      <span>Populated state · 1440px desktop</span>
+    </div>
+    <div class="mockup-tabs" role="tablist" aria-label="Mock-up views">
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="true"
+        data-tab-target="findings"
+      >
+        Findings view
+      </button>
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="false"
+        data-tab-target="responsibilities"
+      >
+        Customer responsibilities view
+      </button>
+    </div>
+
+    <section class="mockup-panel" data-tab-panel="findings">
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">m</span> mitch-risk</div>
+          <div class="nav-label">Overview</div>
+          <div class="nav-item"><span class="nav-dot"></span> Dashboard</div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Portfolio overview
+          </div>
+          <div class="nav-label">Risk</div>
+          <div class="nav-item"><span class="nav-dot"></span> Vendors</div>
+          <div class="nav-item"><span class="nav-dot"></span> Assessments</div>
+          <div class="nav-item active">
+            <span class="nav-dot"></span> Risk register
+          </div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Self-assessment
+          </div>
+          <div class="nav-label">Frameworks</div>
+          <div class="nav-item"><span class="nav-dot"></span> Frameworks</div>
+          <div class="nav-item"><span class="nav-dot"></span> Templates</div>
+          <div class="nav-label">Manage</div>
+          <div class="nav-item"><span class="nav-dot"></span> Trust Center</div>
+          <div class="nav-item"><span class="nav-dot"></span> Admin</div>
+          <div class="sidebar-note">
+            Mock-up recommendation: make Findings and Customer responsibilities
+            distinct views with matching headings and stats, link findings to
+            vendor/assessment, and move status editing into a focused sheet.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="page">
+            <div class="page-header">
+              <div class="header-identity">
+                <div class="header-icon">⚑</div>
+                <div>
+                  <h1 class="page-title">
+                    Risk register <span class="badge neutral">Findings</span>
+                  </h1>
+                  <p class="page-subtitle">
+                    Every finding across your vendors in one place · sorted by
+                    priority
+                  </p>
+                </div>
+              </div>
+              <div class="header-actions">
+                <a class="btn sm" href="#">Download risk register PDF</a>
+              </div>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Register dataset">
+              <button class="tab" aria-selected="true">
+                Findings <span class="count">14</span>
+              </button>
+              <button class="tab">
+                Customer responsibilities <span class="count">8</span>
+              </button>
+            </div>
+
+            <div class="kpi-grid">
+              <a class="kpi-card" href="#"
+                ><div class="kpi-icon warning">!</div>
+                <div>
+                  <div class="kpi-value">14</div>
+                  <div class="kpi-label">Open findings</div>
+                  <div class="kpi-note">4 critical · 6 high · 4 medium/low</div>
+                </div></a
+              >
+              <a class="kpi-card" href="#"
+                ><div class="kpi-icon danger">!</div>
+                <div>
+                  <div class="kpi-value">4</div>
+                  <div class="kpi-label">Critical open</div>
+                  <div class="kpi-note">Filter to critical open findings</div>
+                </div></a
+              >
+              <a class="kpi-card" href="#"
+                ><div class="kpi-icon success">✓</div>
+                <div>
+                  <div class="kpi-value">22</div>
+                  <div class="kpi-label">Remediated</div>
+                  <div class="kpi-note">Closed after review</div>
+                </div></a
+              >
+              <a class="kpi-card" href="#"
+                ><div class="kpi-icon">◇</div>
+                <div>
+                  <div class="kpi-value">3</div>
+                  <div class="kpi-label">Risk accepted</div>
+                  <div class="kpi-note">Accepted with rationale</div>
+                </div></a
+              >
+            </div>
+
+            <div class="info-callout">
+              <span class="callout-icon">i</span>
+              <div>
+                <strong>How findings work</strong>
+                <p>
+                  Findings are raised automatically from non-compliant
+                  assessment answers; severity comes from the question’s risk
+                  weight. Mark a finding <strong>Remediated</strong> with a
+                  remediation note, or <strong>Risk accepted</strong> with a
+                  rationale. <strong>Customer responsibilities</strong> are your
+                  own shared-responsibility actions from vendor certifications —
+                  switch the view above to manage them.
+                </p>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <div class="field">
+                <label>Status</label>
+                <div class="select-like">All statuses <span>⌄</span></div>
+              </div>
+              <div class="field">
+                <label>Severity</label>
+                <div class="select-like">All severities <span>⌄</span></div>
+              </div>
+              <div class="field">
+                <label>Vendor</label>
+                <div class="select-like">All vendors <span>⌄</span></div>
+              </div>
+              <div class="field">
+                <label>Sort</label>
+                <div class="select-like">
+                  Priority: open first, then severity <span>⌄</span>
+                </div>
+              </div>
+              <div class="filter-actions">
+                <button class="btn sm">Clear</button>
+                <div class="pager">
+                  <button class="btn sm">Previous</button><span>1–20 of 14</span
+                  ><button class="btn sm">Next</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bulk-bar">
+              <div class="row">
+                <span class="checkbox checked">✓</span>
+                <strong>2 selected on this page</strong>
+                <span class="muted" style="color: #d1d5db">·</span>
+                <div class="select-like" style="min-width: 170px">
+                  Set status: Remediated <span>⌄</span>
+                </div>
+                <button class="btn sm">Update 2 findings</button>
+              </div>
+              <button class="btn sm ghost">Clear selection</button>
+            </div>
+
+            <div class="callout-grid">
+              <div class="stack">
+                <div class="row between">
+                  <div class="row">
+                    <span class="checkbox checked">✓</span
+                    ><strong class="small">Select all on this page</strong
+                    ><span class="muted small">· 2 selected</span>
+                  </div>
+                  <span class="muted small"
+                    >Bulk updates apply status only; open a finding to add a
+                    rationale.</span
+                  >
+                </div>
+
+                <div class="finding-card selected">
+                  <div class="finding-layout">
+                    <span class="checkbox checked">✓</span>
+                    <div class="finding-body">
+                      <div class="row between">
+                        <div class="finding-title">
+                          MFA not enforced for admin accounts
+                        </div>
+                        <div class="row">
+                          <span class="badge rag-red">Critical</span
+                          ><span class="badge neutral">Open</span>
+                        </div>
+                      </div>
+                      <div class="finding-meta">
+                        <a href="#">Acme Cloud</a> ·
+                        <a href="#">ISO 27001 review</a> ·
+                        <span class="code-pill">A.5.17</span> · Opened 2 Jun
+                        2026 · Open 12 days
+                      </div>
+                      <p class="finding-desc">
+                        Privileged access is not protected by multi-factor
+                        authentication across all administrator accounts.
+                      </p>
+                      <div class="finding-note">
+                        Suggested next step: request remediation evidence and
+                        record the outcome in a remediation note.
+                      </div>
+                      <div class="row between" style="margin-top: 9px">
+                        <span class="small muted"
+                          >Assessment answer: HIGH weight · Expected YES</span
+                        >
+                        <button class="btn sm">Update status</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="finding-card selected">
+                  <div class="finding-layout">
+                    <span class="checkbox checked">✓</span>
+                    <div class="finding-body">
+                      <div class="row between">
+                        <div class="finding-title">
+                          Backup restore procedure untested
+                        </div>
+                        <div class="row">
+                          <span class="badge rag-amber">High</span
+                          ><span class="badge neutral">Open</span>
+                        </div>
+                      </div>
+                      <div class="finding-meta">
+                        <a href="#">Acme Cloud</a> ·
+                        <a href="#">ISO 27001 review</a> ·
+                        <span class="code-pill">A.8.13</span> · Opened 2 Jun
+                        2026 · Open 12 days
+                      </div>
+                      <p class="finding-desc">
+                        Quarterly backup restore testing is not evidenced in the
+                        latest assessment response.
+                      </p>
+                      <div class="row between" style="margin-top: 9px">
+                        <span class="small muted"
+                          >Assessment answer: HIGH weight · Expected YES</span
+                        >
+                        <button class="btn sm">Update status</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="finding-card">
+                  <div class="finding-layout">
+                    <span class="checkbox"></span>
+                    <div class="finding-body">
+                      <div class="row between">
+                        <div class="finding-title">
+                          Access review not performed this quarter
+                        </div>
+                        <div class="row">
+                          <span class="badge rag-amber">High</span
+                          ><span class="badge success">Remediated</span>
+                        </div>
+                      </div>
+                      <div class="finding-meta">
+                        <a href="#">Northwind Analytics</a> ·
+                        <a href="#">SOC 2 review</a> ·
+                        <span class="code-pill">CC6.3</span> · Resolved 14 Jun
+                        2026 by Sam Carter
+                      </div>
+                      <div class="finding-note">
+                        <strong>Remediation note:</strong> Q2 access review
+                        evidence uploaded and approved.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="sheet-preview">
+                  <div class="sheet-header">
+                    <div class="row between">
+                      <h2 class="sheet-title">Update finding</h2>
+                      <span class="badge rag-red">Critical</span>
+                    </div>
+                    <p class="sheet-subtitle">
+                      MFA not enforced for admin accounts · Acme Cloud · ISO
+                      27001 review
+                    </p>
+                  </div>
+                  <div class="sheet-body">
+                    <div class="field">
+                      <label for="sheet-status">Status</label>
+                      <div class="select-like" id="sheet-status">
+                        Remediated <span>⌄</span>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="sheet-note">Remediation note</label>
+                      <div class="textarea" id="sheet-note">
+                        MFA is now enforced for all administrator accounts via
+                        the identity provider.
+                      </div>
+                      <span class="hint"
+                        >Required for remediation evidence. For Risk accepted,
+                        this label becomes “Risk acceptance rationale”.</span
+                      >
+                    </div>
+                    <div class="info-callout neutral">
+                      <span class="callout-icon">i</span>
+                      <div>
+                        <strong>What changes</strong>
+                        <p>
+                          The finding keeps its assessment link and control
+                          codes. Resolved date and resolver are recorded;
+                          remediation notes appear in the PDF report and
+                          assessment detail.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sheet-footer">
+                    <button class="btn sm">Cancel</button
+                    ><button class="btn sm primary">Save status</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Filters &amp; sorting help</h2>
+                      <p class="card-subtitle">
+                        Definitions surfaced in a short disclosure
+                      </p>
+                    </div>
+                  </div>
+                  <div class="card-body stack-sm small muted">
+                    <div>
+                      <strong>Priority</strong> — Open first, then Critical →
+                      High → Medium → Low, then newest.
+                    </div>
+                    <div>
+                      <strong>Severity</strong> — Critical first; equal to the
+                      question risk weight that generated the finding.
+                    </div>
+                    <div>
+                      <strong>Open</strong> — awaiting remediation.
+                      <strong>Risk accepted</strong> — accepted with a recorded
+                      rationale.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section class="mockup-panel" data-tab-panel="responsibilities" hidden>
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">m</span> mitch-risk</div>
+          <div class="nav-label">Risk</div>
+          <div class="nav-item"><span class="nav-dot"></span> Vendors</div>
+          <div class="nav-item"><span class="nav-dot"></span> Assessments</div>
+          <div class="nav-item active">
+            <span class="nav-dot"></span> Risk register
+          </div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Self-assessment
+          </div>
+          <div class="nav-label">Frameworks</div>
+          <div class="nav-item"><span class="nav-dot"></span> Frameworks</div>
+          <div class="nav-item"><span class="nav-dot"></span> Templates</div>
+          <div class="sidebar-note">
+            In this mode the title, subtitle, status cards, filter labels, and
+            empty state explain that these are customer-owned actions, not
+            vendor findings.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="page">
+            <div class="page-header">
+              <div class="header-identity">
+                <div class="header-icon">◎</div>
+                <div>
+                  <h1 class="page-title">
+                    Customer responsibilities
+                    <span class="badge neutral">Your obligations</span>
+                  </h1>
+                  <p class="page-subtitle">
+                    Shared-responsibility actions generated from vendor
+                    certifications
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Register dataset">
+              <button class="tab">
+                Findings <span class="count">14</span>
+              </button>
+              <button class="tab" aria-selected="true">
+                Customer responsibilities <span class="count">8</span>
+              </button>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-icon warning">◷</div>
+                <div>
+                  <div class="kpi-value">1</div>
+                  <div class="kpi-label">Pending</div>
+                  <div class="kpi-note">Not started</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon info">↻</div>
+                <div>
+                  <div class="kpi-value">2</div>
+                  <div class="kpi-label">In progress</div>
+                  <div class="kpi-note">Work underway</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon success">✓</div>
+                <div>
+                  <div class="kpi-value">3</div>
+                  <div class="kpi-label">Completed</div>
+                  <div class="kpi-note">Evidence available</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon">—</div>
+                <div>
+                  <div class="kpi-value">2</div>
+                  <div class="kpi-label">Not applicable</div>
+                  <div class="kpi-note">Excluded from progress</div>
+                </div>
+              </div>
+            </div>
+            <div class="info-callout">
+              <span class="callout-icon">i</span>
+              <div>
+                <strong>How this works</strong>
+                <p>
+                  These controls are your own obligations from a vendor’s
+                  shared-responsibility certification. They are not vendor
+                  findings. Open a vendor to track status, owner, notes, and
+                  evidence.
+                </p>
+              </div>
+            </div>
+            <div class="finding-card">
+              <div class="row between">
+                <div class="row">
+                  <span class="code-pill">CC6.1</span
+                  ><strong>Logical access security controls</strong>
+                </div>
+                <span class="status-pill info">In progress</span>
+              </div>
+              <div class="finding-meta">
+                <a href="#">Acme Cloud</a> · SOC 2 · Assigned to Sam Carter · 2
+                evidence files · Updated 3 Jun 2026
+              </div>
+              <div class="bar-row" style="margin-top: 8px">
+                <div class="progress sm">
+                  <div class="progress-fill amber" style="width: 63%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <script>
+      document.querySelectorAll("[data-tab-target]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const target = button.getAttribute("data-tab-target");
+          document.querySelectorAll("[data-tab-target]").forEach((item) => {
+            item.setAttribute(
+              "aria-selected",
+              item === button ? "true" : "false",
+            );
+          });
+          document.querySelectorAll("[data-tab-panel]").forEach((panel) => {
+            panel.hidden = panel.getAttribute("data-tab-panel") !== target;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

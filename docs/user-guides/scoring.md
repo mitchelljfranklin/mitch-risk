@@ -165,9 +165,9 @@ The vendor detail **Risk profile** band shows both concepts together, along with
 **How to read the gap:**
 - **Inherent high (75%) → Residual 69%**: The vendor handles sensitive data but their controls have gaps. The residual score (69%, Amber) confirms that risk is *partially* mitigated but follow-up is needed.
 - **Inherent high (75%) → Residual 92%**: The vendor is inherently high-risk in profile but their actual controls are strong. The residual score (92%, Green) indicates the risk is well-managed.
-- **Inherent medium (50%) → no residual score yet**: A medium-risk vendor with no completed assessments shows no residual score until an assessment is finalized; inherent risk remains the primary indicator.
+- **Inherent medium (50%) → no residual score yet**: A medium-risk vendor with no scored assessments shows no residual score until an assessment is submitted and scored; inherent risk remains the primary indicator.
 
-The residual score is only available after at least one assessment is **completed** (reviewer-finalized). Until then, the inherent risk is the primary risk indicator.
+The residual score is available once at least one assessment is **submitted and scored** (status Submitted, Under review, or Completed). Drafts, awaiting-vendor and in-progress assessments do not contribute. Until then, the inherent risk is the primary risk indicator.
 
 ## Compliance Radar
 
@@ -185,12 +185,12 @@ Each axis is one **domain** of the selected framework:
 
 ### Data source
 
-The radar reads the two most recent **completed** assessments (status *not* in Draft / Awaiting vendor / In progress) whose questions map to that framework's controls:
+The radar reads the two most recent **scored** assessments (status *not* in Draft / Awaiting vendor / In progress) whose questions map to that framework's controls:
 
 - **Current** — the latest such assessment
 - **Previous** — the one before it (only if it also mapped questions to this framework)
 
-If there is only one completed assessment, the radar renders a single series with a note — no fabricated "previous" data.
+If there is only one scored assessment, the radar renders a single series with a note — no fabricated "previous" data.
 
 ### Weighting
 
@@ -262,17 +262,18 @@ Manual findings have no `responseId` and are completely unaffected by scoring re
 
 ## Vendor Aggregate Score
 
-After each assessment is scored, the vendor's `overallScore` is recalculated as the **average of all completed assessments** for that vendor:
+After each assessment is scored, the vendor's `overallScore` is updated to the score of its **most recently scored assessment**:
 
 ```
-vendor.overallScore = avg(score of all COMPLETED assessments)
+vendor.overallScore = score of the latest scored assessment
 ```
 
-- Only `COMPLETED` assessments contribute — drafts, in-progress, and submitted-but-unreviewed assessments are excluded
-- The `lastAssessedAt` timestamp is updated to the most recent `submittedAt`
-- If a vendor has no completed assessments, `overallScore` is `null`
+- Scored assessments are `SUBMITTED`, `UNDER_REVIEW`, or `COMPLETED`; drafts, awaiting-vendor, and in-progress assessments are excluded
+- The `lastAssessedAt` timestamp is updated to that latest scored assessment's timestamp
+- If a vendor has no scored assessments, `overallScore` is `null`
+- Portfolio averages are the mean of each vendor's latest scored assessment, excluding vendors with no scored assessment
 
-This means the vendor's displayed score on the vendor list and dashboard reflects the **most current residual risk picture** across all questionnaires sent to that vendor.
+This means the vendor's displayed score on the vendor list, vendor detail, dashboard, portfolio overview, PDF reports, and exports reflects the **current residual risk picture** consistently across the app. Historical score history and trend still use prior scored assessments.
 
 ## Dashboard & Visualizations
 
@@ -281,7 +282,7 @@ The scoring system feeds multiple dashboard views:
 | View | What it shows |
 |---|---|
 | **Vendor list** | Summary cards for total vendors, assessed/never-assessed, average score with quarter delta, and permission-gated open findings; vendor rows show a RAG percentage badge and card view shows a compact RAG score ring |
-| **Dashboard top metrics** | Vendors monitored, open findings, assessments in flight, and average latest-completed score |
+| **Dashboard top metrics** | Vendors monitored, open findings, assessments in flight, and average latest scored assessment score |
 | **Dashboard risk posture toggle** | Trailing 12-month score trend with target line, or monthly new versus resolved findings |
 | **Dashboard recent assessments & activity** | Latest non-draft assessments by activity and an assessment activity area chart with 7/30/90-day range |
 | **Portfolio overview** | Summary strip, Needs attention triage, certificates & contracts, portfolio health distribution, risk by tier, coverage, open findings by severity, assessment status, highest-risk vendors, and top deficient controls |
@@ -342,6 +343,6 @@ See the [API Reference](../api-reference/overview) for full request/response sch
 | **Inherent Risk** | Pre-assessment risk from vendor profile | Average of tier weight and data sensitivity weight | On vendor create/update |
 | **Assessment Score** | Compliance on a single questionnaire | Weighted ratio of compliant answers | On assessment finalization |
 | **Residual Risk** | Post-assessment compliance/risk position | Shown as the weighted assessment score (higher is better compliance; lower residual risk) | On assessment finalization |
-| **Vendor Overall Score** | Average compliance across all assessments | Mean of all completed assessment scores | On each assessment finalization |
+| **Vendor Overall Score** | Current compliance posture | Score of the latest scored assessment | On each assessment submission/finalization |
 | **Finding** | A specific non-compliant answer or observation | Auto-generated per non-compliant response or manually created | On assessment finalization |
 | **Trend** | Direction of score movement over time | Linear regression on score history | On each assessment finalization |

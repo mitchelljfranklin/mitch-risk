@@ -571,7 +571,8 @@
         "missingFields": "Champs obligatoires manquants.",
         "invalidStatus": "Statut invalide.",
         "noChanges": "Aucun changement fourni.",
-        "saved": "Enregistré."
+        "saved": "Enregistré.",
+        "invalidAssignee": "L'utilisateur sélectionné n'est pas disponible."
       },
       "overviewTitle": "Vue d'ensemble des responsabilités",
       "overviewSubtitle": "Progression des contrôles du client.",

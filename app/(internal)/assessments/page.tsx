@@ -28,6 +28,7 @@ import {
   resolveAssessmentSort,
 } from "@/lib/assessment-filters";
 import { getVendor } from "@/lib/db/vendors";
+import { getScoringSettings } from "@/lib/settings";
 
 import { AssessmentsList } from "./assessments-list";
 import { toAssessmentRows } from "./assessment-rows";
@@ -70,11 +71,15 @@ export default async function AssessmentsPage({
     { canViewVendors },
   );
 
-  const [{ assessments, totalCount, page, pageSize }, summary] =
-    await Promise.all([
-      listAssessments({ ...filters, page: pageNumber, pageSize: listPageSize }),
-      getAssessmentSummary(),
-    ]);
+  const [
+    { assessments, totalCount, page, pageSize },
+    summary,
+    scoringSettings,
+  ] = await Promise.all([
+    listAssessments({ ...filters, page: pageNumber, pageSize: listPageSize }),
+    getAssessmentSummary(),
+    getScoringSettings(),
+  ]);
   const progressByAssessment = await getAssessmentProgressByIds(
     assessments.map((assessment) => assessment.id),
   );
@@ -181,6 +186,7 @@ export default async function AssessmentsPage({
           pageSize: listPageSize,
         }}
         canViewVendors={canViewVendors}
+        thresholds={scoringSettings.ragThresholds}
       />
     </div>
   );

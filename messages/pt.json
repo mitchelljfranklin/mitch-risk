@@ -571,7 +571,8 @@
         "missingFields": "Campos obrigatórios ausentes.",
         "invalidStatus": "Estado inválido.",
         "noChanges": "Nenhuma alteração fornecida.",
-        "saved": "Salvo."
+        "saved": "Salvo.",
+        "invalidAssignee": "O usuário selecionado não está disponível."
       },
       "overviewTitle": "Visão geral das responsabilidades",
       "overviewSubtitle": "Progresso dos controles de responsabilidade do cliente.",

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { expiryFromNow } from "@/lib/tokens";
+import { refreshVendorScore } from "@/lib/db/scoring";
 
 export function listComments(
   assessmentId: string,
@@ -68,18 +69,34 @@ export async function sendBackToVendor(
   assessmentId: string,
   tokenDays = 30,
 ): Promise<boolean> {
-  const updated = await prisma.assessment.updateMany({
-    where: {
-      id: assessmentId,
-      status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
-    },
-    data: {
-      status: "IN_PROGRESS",
-      tokenExpiresAt: expiryFromNow(tokenDays),
-      completedAt: null,
-    },
+  return prisma.$transaction(async (tx) => {
+    const assessment = await tx.assessment.findFirst({
+      where: {
+        id: assessmentId,
+        status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+      },
+      select: { vendorId: true },
+    });
+    if (!assessment) {
+      return false;
+    }
+    const updated = await tx.assessment.updateMany({
+      where: {
+        id: assessmentId,
+        status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+      },
+      data: {
+        status: "IN_PROGRESS",
+        tokenExpiresAt: expiryFromNow(tokenDays),
+        completedAt: null,
+      },
+    });
+    if (updated.count === 0) {
+      return false;
+    }
+    await refreshVendorScore(tx, assessment.vendorId);
+    return true;
   });
-  return updated.count > 0;
 }
 
 export function reopenReview(assessmentId: string) {

@@ -5,6 +5,7 @@ import {
 } from "../../prisma/generated/prisma/client";
 
 import { getAssessmentProgressByIds } from "@/lib/db/assessments";
+import { assessmentTimestamp } from "@/lib/latest-assessment";
 import {
   addUtcMonths,
   computeAverageLatestCompletedScorePercent,
@@ -302,7 +303,10 @@ export async function getDashboardOverviewData(
       select: { status: true, createdAt: true, resolvedAt: true },
     }),
     prisma.assessment.findMany({
-      where: { status: "COMPLETED", score: { not: null } },
+      where: {
+        status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
+        score: { not: null },
+      },
       select: {
         id: true,
         vendorId: true,
@@ -378,10 +382,7 @@ export async function getDashboardOverviewData(
 
   const completedSamples: CompletedScoreSample[] = completedAssessments
     .map((assessment) => {
-      const completedAt =
-        assessment.completedAt ??
-        assessment.submittedAt ??
-        assessment.createdAt;
+      const completedAt = new Date(assessmentTimestamp(assessment));
       if (assessment.score === null) {
         return null;
       }

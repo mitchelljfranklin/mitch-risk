@@ -11,6 +11,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { findOrCreateInternalVendor } from "@/lib/db/vendors";
 import { prisma } from "@/lib/prisma";
+import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -26,14 +27,17 @@ export default async function SelfAssessmentPage() {
 
   const vendor = await findOrCreateInternalVendor(user.id, "My Organization");
 
-  const assessments = await prisma.assessment.findMany({
-    where: { vendorId: vendor.id },
-    orderBy: { createdAt: "desc" },
-    include: {
-      template: { select: { name: true, version: true } },
-    },
-    take: 50,
-  });
+  const [assessments, scoringSettings] = await Promise.all([
+    prisma.assessment.findMany({
+      where: { vendorId: vendor.id },
+      orderBy: { createdAt: "desc" },
+      include: {
+        template: { select: { name: true, version: true } },
+      },
+      take: 50,
+    }),
+    getScoringSettings(),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -84,7 +88,11 @@ export default async function SelfAssessmentPage() {
               <div className="flex shrink-0 items-center gap-2">
                 <AssessmentStatusBadge status={assessment.status} />
                 {assessment.score !== null ? (
-                  <ScoreBadge score={assessment.score} size="sm" />
+                  <ScoreBadge
+                    score={assessment.score}
+                    thresholds={scoringSettings.ragThresholds}
+                    size="sm"
+                  />
                 ) : null}
               </div>
             </Link>

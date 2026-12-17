@@ -1,5 +1,9 @@
 import { computeTotalScore, scoreResponses } from "@/lib/scoring";
 import { prisma } from "@/lib/prisma";
+import {
+  assessmentTimestamp,
+  compareAssessmentsByLatest,
+} from "@/lib/latest-assessment";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
 import { getScoringSettings } from "@/lib/settings";
 import { dispatchWebhook } from "@/lib/webhooks";
@@ -12,20 +16,26 @@ export async function refreshVendorScore(
   client: Prisma.TransactionClient,
   vendorId: string,
 ): Promise<void> {
-  const aggregate = await client.assessment.aggregate({
+  const scoredAssessments = await client.assessment.findMany({
     where: {
       vendorId,
-      status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
+      status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
       score: { not: null },
     },
-    _avg: { score: true },
-    _max: { submittedAt: true },
+    select: {
+      id: true,
+      score: true,
+      submittedAt: true,
+      completedAt: true,
+      createdAt: true,
+    },
   });
+  const latest = [...scoredAssessments].sort(compareAssessmentsByLatest)[0];
   await client.vendor.update({
     where: { id: vendorId },
     data: {
-      overallScore: aggregate._avg.score ?? null,
-      lastAssessedAt: aggregate._max.submittedAt ?? null,
+      overallScore: latest?.score ?? null,
+      lastAssessedAt: latest ? new Date(assessmentTimestamp(latest)) : null,
     },
   });
 }

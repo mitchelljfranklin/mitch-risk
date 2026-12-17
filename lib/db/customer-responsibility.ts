@@ -19,10 +19,10 @@ export type CustomerResponsibilityActionView = {
   createdAt: Date;
 };
 
-export function listActionsByVendor(
+export async function listActionsByVendor(
   vendorId: string,
 ): Promise<CustomerResponsibilityActionView[]> {
-  return prisma.customerResponsibilityAction.findMany({
+  const rows = await prisma.customerResponsibilityAction.findMany({
     where: { vendorId },
     orderBy: { createdAt: "asc" },
     select: {
@@ -39,7 +39,21 @@ export function listActionsByVendor(
       completedAt: true,
       createdAt: true,
     },
-  }) as unknown as Promise<CustomerResponsibilityActionView[]>;
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    vendorId: row.vendorId,
+    certificationId: row.certificationId,
+    controlCode: row.controlCode,
+    frameworkName: row.frameworkName,
+    controlTitle: row.controlTitle,
+    status: row.status,
+    assignedToId: row.assignedToId,
+    assignedToName: row.assignedTo?.name ?? null,
+    notes: row.notes,
+    completedAt: row.completedAt,
+    createdAt: row.createdAt,
+  }));
 }
 
 export function matchFrameworkForCertification(
@@ -329,7 +343,7 @@ export async function listAllResponsibilityActions(
     (CUSTOMER_RESPONSIBILITY_STATUSES as readonly string[]).includes(status)
       ? (status as (typeof CUSTOMER_RESPONSIBILITY_STATUSES)[number])
       : undefined;
-  return prisma.customerResponsibilityAction.findMany({
+  const rows = await prisma.customerResponsibilityAction.findMany({
     where: {
       ...(vendorId ? { vendorId } : {}),
       ...(validStatus ? { status: validStatus } : {}),
@@ -345,5 +359,15 @@ export async function listAllResponsibilityActions(
       assignedTo: { select: { name: true } },
       createdAt: true,
     },
-  }) as unknown as Promise<ResponsibilityActionWithVendor[]>;
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    vendorId: row.vendorId,
+    vendorName: row.vendor.name,
+    controlCode: row.controlCode,
+    controlTitle: row.controlTitle,
+    status: row.status,
+    assignedToName: row.assignedTo?.name ?? null,
+    createdAt: row.createdAt,
+  }));
 }

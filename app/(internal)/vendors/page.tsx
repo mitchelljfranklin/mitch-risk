@@ -26,6 +26,7 @@ import {
   getOpenFindingsSummaryByVendor,
 } from "@/lib/db/findings";
 import { parseVendorListFilters } from "@/lib/schemas/list-filters";
+import { getScoringSettings } from "@/lib/settings";
 import { parseListView, VENDOR_VIEW_COOKIE } from "@/lib/view-preference";
 
 import { VendorsList } from "./vendors-list";
@@ -72,6 +73,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     { vendors, totalCount, page: resolvedPage, pageSize },
     vendorStats,
     findingSummary,
+    scoringSettings,
   ] = await Promise.all([
     listVendors({
       query: safeFilters.query || undefined,
@@ -82,6 +84,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     }),
     getVendorListStats(),
     canViewFindings ? getFindingSummary() : Promise.resolve(null),
+    getScoringSettings(),
   ]);
   const findingsByVendor = canViewFindings
     ? await getOpenFindingsSummaryByVendor(vendors.map((vendor) => vendor.id))
@@ -158,7 +161,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
 
       <div
         className={`grid gap-4 sm:grid-cols-2 ${
-          showOpenFindingsCard ? "lg:grid-cols-4" : "lg:grid-cols-3"
+          showOpenFindingsCard ? "xl:grid-cols-4" : "xl:grid-cols-3"
         }`}
       >
         <StatCard
@@ -213,6 +216,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
           pageSize: safeFilters.pageSize,
         }}
         view={view}
+        thresholds={scoringSettings.ragThresholds}
       />
     </div>
   );

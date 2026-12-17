@@ -571,7 +571,8 @@
         "missingFields": "Er ontbreken verplichte velden.",
         "invalidStatus": "Ongeldige status.",
         "noChanges": "Geen wijzigingen opgegeven.",
-        "saved": "Opgeslagen."
+        "saved": "Opgeslagen.",
+        "invalidAssignee": "De geselecteerde gebruiker is niet beschikbaar."
       },
       "overviewTitle": "Overzicht verantwoordelijkheden",
       "overviewSubtitle": "Voortgang van klantverantwoordelijke controles.",

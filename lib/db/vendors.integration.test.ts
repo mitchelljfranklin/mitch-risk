@@ -10,6 +10,7 @@ import {
   updateVendor,
 } from "@/lib/db/vendors";
 import { createCertification } from "@/lib/db/certifications";
+import { refreshVendorScore } from "@/lib/db/scoring";
 import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { createUser } from "@/lib/db/users";
 import { SYSTEM_ROLE_NAMES } from "@/lib/permissions";
@@ -224,7 +225,7 @@ describe("vendor profile enrichment (integration)", () => {
 });
 
 describe("vendor list summary stats (integration)", () => {
-  it("counts new and assessed vendors and excludes in-review scores from the average", async () => {
+  it("counts new and assessed vendors and includes in-review scored assessments in the average", async () => {
     const before = await getVendorListStats();
     const vendor = await createVendor({
       name: VENDOR_STATS,
@@ -243,18 +244,17 @@ describe("vendor list summary stats (integration)", () => {
         score: 0.99,
       },
     });
+    await prisma.$transaction((tx) => refreshVendorScore(tx, vendor.id));
 
     const after = await getVendorListStats();
     expect(after.totalVendors).toBe(before.totalVendors + 1);
-    expect(after.assessedVendors).toBe(before.assessedVendors);
-    expect(after.neverAssessedVendors).toBe(before.neverAssessedVendors + 1);
+    expect(after.assessedVendors).toBe(before.assessedVendors + 1);
+    expect(after.neverAssessedVendors).toBe(before.neverAssessedVendors);
     expect(after.vendorsAddedThisQuarter).toBe(
       before.vendorsAddedThisQuarter + 1,
     );
-    expect(after.averageScorePercent).toBe(before.averageScorePercent);
-    expect(after.averageScoreQuarterDeltaPoints).toBe(
-      before.averageScoreQuarterDeltaPoints,
-    );
+    expect(after.averageScorePercent).not.toBeNull();
+    expect(after.averageScorePercent).toBeGreaterThanOrEqual(99);
   });
 });
 

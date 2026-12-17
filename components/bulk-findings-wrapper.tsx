@@ -83,7 +83,7 @@ export function BulkFindingsWrapper({
   return (
     <div className="flex flex-col gap-3">
       {canReview && selectedCount > 0 ? (
-        <div className="bg-accent/40 sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-lg border p-3">
+        <div className="bg-accent/40 sticky top-14 z-10 flex flex-wrap items-center gap-3 rounded-lg border p-3">
           <span className="text-sm font-medium">
             {translations("selected", { count: selectedCount })}
           </span>
