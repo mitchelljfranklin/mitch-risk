@@ -454,12 +454,17 @@ describe("domain compliance radar (integration)", () => {
 
     const radar = await getVendorDomainRadar(vendor.id, control.frameworkId);
 
+    const domainControlCount = await prisma.control.count({
+      where: { frameworkId: control.frameworkId, domain: control.domain },
+    });
+
     expect(radar.hasPrevious).toBe(false);
     expect(radar.domains.length).toBeGreaterThan(0);
     for (const domain of radar.domains) {
       expect(domain.previous).toBeNull();
       expect(domain.current).toBe(100);
       expect(domain.currentRatio).toBe(1);
+      expect(domain.controlCount).toBe(domainControlCount);
     }
 
     const summaries = await getVendorFrameworkSummaries(vendor.id, [
@@ -475,6 +480,7 @@ describe("domain compliance radar (integration)", () => {
     expect(summaries[0]?.totalControlCount).toBeGreaterThanOrEqual(
       summaries[0]?.assessedControlCount ?? 0,
     );
+    expect(summaries[0]?.domains[0]?.controlCount).toBe(domainControlCount);
     expect(summaries[0]?.gapCount).toBe(0);
     expect(summaries[0]?.assessment?.title).toBe("Radar test");
 

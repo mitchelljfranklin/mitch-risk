@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total}개 통제 평가 · {gaps}개 격차",
         "frameworkNoData": "매핑 가능 — 이 프레임워크를 다루는 평가를 완료하면 결과가 표시됩니다.",
         "yourResponsibilitiesTitle": "고객 책임",
-        "yourResponsibilitiesSubtitle": "인증에서 생성된 공유 책임 통제"
+        "yourResponsibilitiesSubtitle": "인증에서 생성된 공유 책임 통제",
+        "controlsCount": "{count} 통제 항목"
       },
       "findings": {
         "title": "조사 결과",

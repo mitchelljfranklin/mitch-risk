@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} controls assessed · {gaps} gaps",
         "frameworkNoData": "Mapping available — complete an assessment that covers this framework to populate results.",
         "yourResponsibilitiesTitle": "Your responsibilities",
-        "yourResponsibilitiesSubtitle": "Shared-responsibility controls from certifications"
+        "yourResponsibilitiesSubtitle": "Shared-responsibility controls from certifications",
+        "controlsCount": "{count, plural, one {# control} other {# controls}}"
       },
       "findings": {
         "title": "Findings",

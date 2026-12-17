@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} controlli valutati · {gaps} lacune",
         "frameworkNoData": "Mappatura disponibile: completa una valutazione che copra questo framework per popolare i risultati.",
         "yourResponsibilitiesTitle": "Le tue responsabilità",
-        "yourResponsibilitiesSubtitle": "Controlli a responsabilità condivisa dalle certificazioni"
+        "yourResponsibilitiesSubtitle": "Controlli a responsabilità condivisa dalle certificazioni",
+        "controlsCount": "{count, plural, one {# controllo} other {# controlli}}"
       },
       "findings": {
         "title": "Risultati",

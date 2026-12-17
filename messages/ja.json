@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} 統制を評価 · {gaps} ギャップ",
         "frameworkNoData": "マッピングは利用可能です — このフレームワークを対象とする評価を完了すると結果が表示されます。",
         "yourResponsibilitiesTitle": "あなたの責任",
-        "yourResponsibilitiesSubtitle": "認証に基づく共有責任の統制"
+        "yourResponsibilitiesSubtitle": "認証に基づく共有責任の統制",
+        "controlsCount": "{count} 統制"
       },
       "findings": {
         "title": "調査結果",

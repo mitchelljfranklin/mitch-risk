@@ -48,11 +48,17 @@ test("vendor compliance tab and framework results use comparison-first views", a
     where: { frameworkId: framework.id },
     orderBy: [{ order: "asc" }, { code: "asc" }],
     take: 2,
-    select: { id: true },
+    select: { id: true, domain: true },
   });
   if (controls.length < 2) {
     throw new Error("ISO 27001 needs at least two controls for this test");
   }
+  const frameworkControlCount = await prisma.control.count({
+    where: { frameworkId: framework.id },
+  });
+  const domainControlCount = await prisma.control.count({
+    where: { frameworkId: framework.id, domain: controls[0].domain },
+  });
 
   const template = await createTemplate({
     name: `E2E Vendor Framework ${timestamp}`,
@@ -143,6 +149,12 @@ test("vendor compliance tab and framework results use comparison-first views", a
     await expect(
       page.getByText("Domain compliance", { exact: true }).first(),
     ).toBeVisible();
+    await expect(
+      page.getByText(`${frameworkControlCount} controls`, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(`50% · ${domainControlCount} controls`, { exact: true }),
+    ).toBeVisible();
     const frameworkLink = page.locator(
       `a[href^="/vendors/${vendor.id}/frameworks/${framework.id}"]`,
     );
@@ -192,13 +204,10 @@ test("vendor compliance tab and framework results use comparison-first views", a
     await expect(
       page.getByRole("heading", { name: "Control results" }),
     ).toBeVisible();
-    const totalControlCount = await prisma.control.count({
-      where: { frameworkId: framework.id },
-    });
     const controlLinks = page.locator(
       `a[href^="/frameworks/${framework.id}/controls/"]`,
     );
-    await expect(controlLinks).toHaveCount(totalControlCount);
+    await expect(controlLinks).toHaveCount(frameworkControlCount);
     await expect(
       controlLinks.nth(0).getByText("Compliant", { exact: true }),
     ).toBeVisible();

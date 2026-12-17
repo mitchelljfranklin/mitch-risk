@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} ضوابط مُقيَّمة · {gaps} فجوات",
         "frameworkNoData": "الربط متاح — أكمل تقييماً يغطي هذا الإطار لملء النتائج.",
         "yourResponsibilitiesTitle": "مسؤولياتك",
-        "yourResponsibilitiesSubtitle": "ضوابط المسؤولية المشتركة من الشهادات"
+        "yourResponsibilitiesSubtitle": "ضوابط المسؤولية المشتركة من الشهادات",
+        "controlsCount": "{count, plural, one {# ضابط} other {# ضوابط}}"
       },
       "findings": {
         "title": "النتائج",

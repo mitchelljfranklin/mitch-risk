@@ -394,9 +394,11 @@ export default async function VendorDetailPage({
       frameworkId: framework.frameworkId,
       frameworkName: framework.frameworkName,
       frameworkVersion: framework.frameworkVersion,
+      totalControlCount: framework.totalControlCount,
       domains: framework.domains.map((domain) => ({
         domain: domain.domain,
         complianceRatio: domain.currentRatio,
+        controlCount: domain.controlCount,
       })),
     }));
   const domainComplianceRows = domainComplianceFrameworks.flatMap((framework) =>
@@ -1346,10 +1348,9 @@ export default async function VendorDetailPage({
             <SectionCard
               title={translations("compliance.domainCompliance")}
               description={translations("compliance.domainComplianceSubtitle")}
-            >
-              {domainComplianceFrameworks.length > 0 ? (
-                <div className="flex flex-col gap-5">
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
+              actions={
+                domainComplianceFrameworks.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
                     <span className="text-muted-foreground flex items-center gap-1.5">
                       <span
                         aria-hidden="true"
@@ -1378,48 +1379,75 @@ export default async function VendorDetailPage({
                       })}
                     </span>
                   </div>
-                  {domainComplianceFrameworks.map((framework) => (
-                    <div
-                      key={framework.frameworkId}
-                      className="flex flex-col gap-2"
-                    >
-                      <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                        {framework.frameworkName}
-                        {framework.frameworkVersion
-                          ? ` ${framework.frameworkVersion}`
-                          : ""}
-                      </h3>
-                      {framework.domains.map((item) => {
-                        const ratioPercent = Math.round(
-                          item.complianceRatio * 100,
-                        );
-                        return (
-                          <div
-                            key={item.domain}
-                            className="flex flex-col gap-1"
-                          >
-                            <div className="flex items-center justify-between text-sm">
-                              <span>{item.domain}</span>
-                              <span className="text-muted-foreground">
-                                {dateFormatter.number(item.complianceRatio, {
-                                  style: "percent",
-                                  maximumFractionDigits: 0,
-                                })}
-                              </span>
+                ) : undefined
+              }
+            >
+              {domainComplianceFrameworks.length > 0 ? (
+                <div className="flex flex-col gap-5">
+                  {domainComplianceFrameworks.map(
+                    (framework, frameworkIndex) => (
+                      <div
+                        key={framework.frameworkId}
+                        className={cn(
+                          "flex flex-col gap-2",
+                          frameworkIndex > 0 &&
+                            "border-border/60 border-t pt-5",
+                        )}
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                            {framework.frameworkName}
+                            {framework.frameworkVersion
+                              ? ` ${framework.frameworkVersion}`
+                              : ""}
+                          </h3>
+                          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                            {translations("compliance.controlsCount", {
+                              count: framework.totalControlCount,
+                            })}
+                          </span>
+                        </div>
+                        {framework.domains.map((item) => {
+                          const ratioPercent = Math.round(
+                            item.complianceRatio * 100,
+                          );
+                          const percentLabel = dateFormatter.number(
+                            item.complianceRatio,
+                            {
+                              style: "percent",
+                              maximumFractionDigits: 0,
+                            },
+                          );
+                          return (
+                            <div
+                              key={item.domain}
+                              className="flex flex-col gap-1"
+                            >
+                              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                                <span className="min-w-0 font-medium break-words">
+                                  {item.domain}
+                                </span>
+                                <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                                  {percentLabel} ·{" "}
+                                  {translations("compliance.controlsCount", {
+                                    count: item.controlCount,
+                                  })}
+                                </span>
+                              </div>
+                              <ProgressBar
+                                value={ratioPercent}
+                                label={`${framework.frameworkName} ${item.domain}`}
+                                className={ragProgressClass(
+                                  item.complianceRatio,
+                                  ragThresholds,
+                                )}
+                              />
                             </div>
-                            <ProgressBar
-                              value={ratioPercent}
-                              label={`${framework.frameworkName} ${item.domain}`}
-                              className={ragProgressClass(
-                                item.complianceRatio,
-                                ragThresholds,
-                              )}
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ))}
+                          );
+                        })}
+                      </div>
+                    ),
+                  )}
                 </div>
               ) : (
                 <EmptyState

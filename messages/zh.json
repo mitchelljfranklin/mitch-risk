@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} 个控制项已评估 · {gaps} 个差距",
         "frameworkNoData": "映射可用——完成涵盖此框架的评估以填充结果。",
         "yourResponsibilitiesTitle": "您的责任",
-        "yourResponsibilitiesSubtitle": "来自认证的共同责任控制项"
+        "yourResponsibilitiesSubtitle": "来自认证的共同责任控制项",
+        "controlsCount": "{count} 个控制项"
       },
       "findings": {
         "title": "发现",

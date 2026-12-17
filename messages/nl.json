@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} controles beoordeeld · {gaps} hiaten",
         "frameworkNoData": "Koppeling beschikbaar — voltooi een beoordeling die dit framework dekt om resultaten te vullen.",
         "yourResponsibilitiesTitle": "Uw verantwoordelijkheden",
-        "yourResponsibilitiesSubtitle": "Controles met gedeelde verantwoordelijkheid uit certificeringen"
+        "yourResponsibilitiesSubtitle": "Controles met gedeelde verantwoordelijkheid uit certificeringen",
+        "controlsCount": "{count, plural, one {# controle} other {# controles}}"
       },
       "findings": {
         "title": "Bevindingen",

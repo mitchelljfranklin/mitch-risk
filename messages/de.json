@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} Kontrollen bewertet · {gaps} Lücken",
         "frameworkNoData": "Zuordnung verfügbar — schließen Sie eine Erhebung ab, die dieses Framework abdeckt, um Ergebnisse zu füllen.",
         "yourResponsibilitiesTitle": "Ihre Verantwortlichkeiten",
-        "yourResponsibilitiesSubtitle": "Kontrollen mit geteilter Verantwortung aus Zertifizierungen"
+        "yourResponsibilitiesSubtitle": "Kontrollen mit geteilter Verantwortung aus Zertifizierungen",
+        "controlsCount": "{count, plural, one {# Kontrolle} other {# Kontrollen}}"
       },
       "findings": {
         "title": "Erkenntnisse",

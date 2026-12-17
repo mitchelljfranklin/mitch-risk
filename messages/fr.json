@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} contrôles évalués · {gaps} écarts",
         "frameworkNoData": "Mappage disponible — complétez une évaluation couvrant ce référentiel pour afficher les résultats.",
         "yourResponsibilitiesTitle": "Vos responsabilités",
-        "yourResponsibilitiesSubtitle": "Contrôles à responsabilité partagée issus des certifications"
+        "yourResponsibilitiesSubtitle": "Contrôles à responsabilité partagée issus des certifications",
+        "controlsCount": "{count, plural, one {# contrôle} other {# contrôles}}"
       },
       "findings": {
         "title": "Résultats",

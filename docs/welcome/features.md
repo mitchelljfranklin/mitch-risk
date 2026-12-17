@@ -61,7 +61,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Assign to team members**, add notes, attach evidence
 - **Dedicated Responsibilities tab** with summary sidebar (status counts, progress bar, how-it-works note)
 - **Progress bar** per certification with RAG colouring using configured thresholds
-- **Split compliance view** — Vendor compliance, Your compliance, and latest assessment cards, framework compliance cards with assessed controls and gaps, and domain compliance bars with a configured RAG legend on the Compliance tab
+- **Split compliance view** — Vendor compliance, Your compliance, and latest assessment cards, framework compliance cards with assessed controls and gaps, and domain compliance bars with framework/domain control counts and a configured RAG legend on the Compliance tab
 - **Risk register integration** — segmented Findings / Customer responsibilities views with view-specific headings, statistics, filters, and callouts
 - **Admin-controlled** — mark any control in any framework as shared responsibility
 - **CSV framework import** supports `is_shared_responsibility` column

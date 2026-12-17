@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} controles evaluados · {gaps} brechas",
         "frameworkNoData": "Asignación disponible: completa una evaluación que cubra este marco para mostrar resultados.",
         "yourResponsibilitiesTitle": "Tus responsabilidades",
-        "yourResponsibilitiesSubtitle": "Controles de responsabilidad compartida de certificaciones"
+        "yourResponsibilitiesSubtitle": "Controles de responsabilidad compartida de certificaciones",
+        "controlsCount": "{count, plural, one {# control} other {# controles}}"
       },
       "findings": {
         "title": "Hallazgos",

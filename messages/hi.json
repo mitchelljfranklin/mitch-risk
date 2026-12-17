@@ -475,7 +475,8 @@
         "frameworkCardMeta": "{assessed}/{total} नियंत्रण मूल्यांकित · {gaps} अंतराल",
         "frameworkNoData": "मैपिंग उपलब्ध है — परिणाम भरने के लिए इस फ़्रेमवर्क को कवर करने वाला मूल्यांकन पूरा करें।",
         "yourResponsibilitiesTitle": "आपकी जिम्मेदारियाँ",
-        "yourResponsibilitiesSubtitle": "प्रमाणन से साझा-जिम्मेदारी नियंत्रण"
+        "yourResponsibilitiesSubtitle": "प्रमाणन से साझा-जिम्मेदारी नियंत्रण",
+        "controlsCount": "{count} नियंत्रण"
       },
       "findings": {
         "title": "निष्कर्ष",

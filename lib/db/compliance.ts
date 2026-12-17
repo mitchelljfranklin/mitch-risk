@@ -329,17 +329,10 @@ export async function getVendorFrameworkSummaries(
         (control) => control.rag === "red",
       ).length;
 
-      const controlsPerDomain = new Map<string, number>();
-      for (const control of heatmap) {
-        controlsPerDomain.set(
-          control.domain,
-          (controlsPerDomain.get(control.domain) ?? 0) + 1,
-        );
-      }
       let weightedTotal = 0;
       let weightTotal = 0;
       for (const domain of radar.domains) {
-        const weight = Math.max(1, controlsPerDomain.get(domain.domain) ?? 0);
+        const weight = Math.max(1, domain.controlCount);
         weightedTotal += domain.currentRatio * weight;
         weightTotal += weight;
       }
@@ -363,6 +356,7 @@ export type DomainRadarPoint = {
   domain: string;
   current: number;
   currentRatio: number;
+  controlCount: number;
   previous: number | null;
 };
 
@@ -381,6 +375,13 @@ export async function getVendorDomainRadar(
   const controlDomainMap = new Map(
     controls.map((control) => [control.id, control.domain]),
   );
+  const controlCountByDomain = new Map<string, number>();
+  for (const control of controls) {
+    controlCountByDomain.set(
+      control.domain,
+      (controlCountByDomain.get(control.domain) ?? 0) + 1,
+    );
+  }
   const frameworkControlIds = controls.map((control) => control.id);
 
   const allAssessments =
@@ -440,6 +441,7 @@ export async function getVendorDomainRadar(
       domain: entry.domain,
       current: Math.round(entry.ratio * 100),
       currentRatio: entry.ratio,
+      controlCount: controlCountByDomain.get(entry.domain) ?? 0,
       previous:
         previousRatio === undefined ? null : Math.round(previousRatio * 100),
     };
