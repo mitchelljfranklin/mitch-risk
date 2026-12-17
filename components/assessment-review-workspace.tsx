@@ -533,6 +533,7 @@ export function AssessmentReviewWorkspace({
                           ) : null}
 
                           <ReviewPanel
+                            key={`${question.id}-${review?.decision ?? "unreviewed"}-${review?.note ?? "empty"}`}
                             assessmentId={assessmentId}
                             questionId={question.id}
                             responseId={response?.id ?? null}

@@ -827,7 +827,7 @@
         },
         "progressHint": "{count} unbeantwortete Fragen. Ausstehend umfasst gespeicherte Antworten ohne Entscheidung; unbeantwortete Fragen zählen in Summen, erfordern aber keine Prüfentscheidung.",
         "weightMeta": "Gewicht: {weight}",
-        "sectionScore": "Abschnittswert {percent}%"
+        "sectionScore": "Abschnittsbewertung {percent}%"
       },
       "sender": {
         "password": "Portalpasswort (optional)",

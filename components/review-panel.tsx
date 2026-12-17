@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
@@ -144,10 +144,19 @@ export function ReviewPanel({
       ? review.decision
       : "";
   const [decision, setDecision] = useState(savedDecision);
+  const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const decisionId = `${panelId}-decision`;
   const answerId = `${panelId}-answer`;
   const noteId = `${panelId}-note`;
+
+  function collapsePanel(options?: { restoreFocus?: boolean }) {
+    setDecision(savedDecision);
+    onToggle();
+    if (options?.restoreFocus) {
+      toggleButtonRef.current?.focus();
+    }
+  }
 
   function decisionLabel(decisionValue: string): string {
     if (decisionValue === "APPROVED") {
@@ -212,13 +221,14 @@ export function ReviewPanel({
         </span>
         {showToggle ? (
           <Button
+            ref={toggleButtonRef}
             type="button"
             variant="ghost"
             size="sm"
             aria-expanded={expanded}
             aria-controls={expanded ? panelId : undefined}
             className="h-7 px-2 text-xs"
-            onClick={onToggle}
+            onClick={expanded ? () => collapsePanel() : onToggle}
           >
             {expanded ? (
               <>
@@ -308,10 +318,7 @@ export function ReviewPanel({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => {
-                      setDecision(savedDecision);
-                      onToggle();
-                    }}
+                    onClick={() => collapsePanel({ restoreFocus: true })}
                   >
                     {commonTranslations("cancel")}
                   </Button>

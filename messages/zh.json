@@ -869,7 +869,7 @@
         "comment": "评论",
         "commentCount": "{count,plural,one{# 评论} other{# 评论}}",
         "previousReview": "之前的评论（{decision}): {note}",
-        "reviewDecision": "审核决定",
+        "reviewDecision": "审查决定",
         "answerLabel": "回答",
         "noteLabel": "给供应商的备注",
         "noteHint": "澄清备注对供应商可见；已批准回答的备注仅限内部。更改决定会将之前对供应商可见的备注归档为评论。",

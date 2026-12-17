@@ -187,7 +187,28 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     await expect(
       decisionForm.getByText("Visible to vendor", { exact: true }),
     ).toBeVisible();
+    await requiredCard.getByRole("button", { name: "Collapse" }).click();
+    await requiredCard.getByRole("button", { name: "Expand" }).click();
+    await expect(
+      decisionForm.getByRole("combobox", { name: "Review decision" }),
+    ).toContainText("Approve");
+    await expect(
+      decisionForm.getByText("Internal", { exact: true }),
+    ).toBeVisible();
+    await decisionForm.getByRole("combobox").click();
+    await page
+      .getByRole("listbox")
+      .getByRole("option", { name: "Request clarification" })
+      .click();
+    await expect(
+      decisionForm.getByText("Visible to vendor", { exact: true }),
+    ).toBeVisible();
     await decisionForm.getByRole("button", { name: "Cancel" }).click();
+    const expandButton = requiredCard.getByRole("button", {
+      name: "Expand",
+    });
+    await expect(expandButton).toBeVisible();
+    await expect(expandButton).toBeFocused();
 
     const filters = page.getByRole("group", { name: "Review filters" });
     await expect(
@@ -207,6 +228,36 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     await expect(page.getByText(requiredQuestion)).toHaveCount(0);
     await page.getByRole("button", { name: "Expand section" }).click();
     await expect(page.getByText(requiredQuestion)).toBeVisible();
+
+    await requiredCard.getByRole("button", { name: "Expand" }).click();
+    await decisionForm.getByRole("combobox").click();
+    await page
+      .getByRole("listbox")
+      .getByRole("option", { name: "Request clarification" })
+      .click();
+    await decisionForm
+      .getByLabel("Note for the vendor")
+      .fill("Please confirm MFA coverage.");
+    const reviewResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url().includes("/assessments/"),
+      { timeout: 60_000 },
+    );
+    await decisionForm.getByRole("button", { name: "Save decision" }).click();
+    await reviewResponse;
+    await expect(
+      decisionForm.getByRole("combobox", { name: "Review decision" }),
+    ).toContainText("Request clarification");
+    await expect(
+      decisionForm.getByText("Visible to vendor", { exact: true }),
+    ).toBeVisible();
+    await expect(decisionForm.getByLabel("Note for the vendor")).toHaveValue(
+      "Please confirm MFA coverage.",
+    );
+    await expect(
+      requiredCard.getByText("Clarification requested", { exact: true }),
+    ).toBeVisible();
 
     await expect(
       page.getByText("Vendor access", { exact: true }),
