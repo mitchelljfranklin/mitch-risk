@@ -46,7 +46,7 @@ test("vendor compliance tab and framework results use comparison-first views", a
   });
   const controls = await prisma.control.findMany({
     where: { frameworkId: framework.id },
-    orderBy: { order: "asc" },
+    orderBy: [{ order: "asc" }, { code: "asc" }],
     take: 2,
     select: { id: true },
   });

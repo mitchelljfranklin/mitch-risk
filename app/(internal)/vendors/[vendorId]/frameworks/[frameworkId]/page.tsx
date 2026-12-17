@@ -179,15 +179,11 @@ export default async function VendorHeatmapPage({
   let scoreWeight = 0;
   for (const domain of radar.domains) {
     const weight = Math.max(1, controlCountByDomain.get(domain.domain) ?? 0);
-    weightedScore += domain.currentRatio * 100 * weight;
+    weightedScore += domain.currentRatio * weight;
     scoreWeight += weight;
   }
-  const frameworkScore =
-    scoreWeight > 0 ? Math.round(weightedScore / scoreWeight) : null;
-  const frameworkBand = ragBand(
-    frameworkScore === null ? null : frameworkScore / 100,
-    thresholds,
-  );
+  const frameworkRatio = scoreWeight > 0 ? weightedScore / scoreWeight : null;
+  const frameworkBand = ragBand(frameworkRatio, thresholds);
 
   const sharedResponsibilityControls = controls.filter(
     (control) => control.isSharedResponsibility,
@@ -282,15 +278,15 @@ export default async function VendorHeatmapPage({
               icon={<Target aria-hidden="true" className="size-4" />}
               label={translations("frameworkCompliance")}
               value={
-                frameworkScore !== null
-                  ? formatter.number(frameworkScore / 100, {
+                frameworkRatio !== null
+                  ? formatter.number(frameworkRatio, {
                       style: "percent",
                       maximumFractionDigits: 0,
                     })
                   : "—"
               }
               note={
-                frameworkScore !== null
+                frameworkRatio !== null
                   ? bandTranslations(frameworkBand)
                   : translations("statusUnassessed")
               }
