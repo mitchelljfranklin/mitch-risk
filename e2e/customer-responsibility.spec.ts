@@ -204,6 +204,77 @@ test("removing a responsibility attachment does not submit the update form", asy
   }
 });
 
+test("uploading responsibility evidence updates the action timestamp", async ({
+  page,
+}) => {
+  const vendor = await createVendor({
+    name: `${VENDOR_PREFIX} Upload ${Date.now()}`,
+    contactName: "",
+    contactEmail: "responsibility-upload@example.test",
+    tier: "",
+    website: "",
+    notes: "",
+  });
+  const action = await prisma.customerResponsibilityAction.create({
+    data: {
+      vendorId: vendor.id,
+      controlCode: "E2E-UPLOAD-1",
+      frameworkName: "E2E Framework",
+      controlTitle: "E2E upload responsibility control",
+      status: "PENDING",
+    },
+  });
+  let uploadedStorageKey: string | null = null;
+
+  try {
+    await signInAsAdmin(page);
+    await page.goto(`/vendors/${vendor.id}`);
+    await page.getByRole("tab", { name: /Responsibilities/ }).click();
+    await expect(
+      page.getByText("E2E upload responsibility control"),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Expand" }).first().click();
+    await page.getByLabel("Attachment").setInputFiles({
+      name: "responsibility-upload.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n"),
+    });
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect
+      .poll(async () => {
+        const updated =
+          await prisma.customerResponsibilityAction.findUniqueOrThrow({
+            where: { id: action.id },
+            select: { updatedAt: true },
+          });
+        return updated.updatedAt.getTime();
+      })
+      .toBeGreaterThan(action.updatedAt.getTime());
+    const uploaded = await prisma.attachment.findFirstOrThrow({
+      where: {
+        entityType: "CustomerResponsibilityAction",
+        entityId: action.id,
+        fileName: "responsibility-upload.pdf",
+      },
+      select: { id: true, storageKey: true },
+    });
+    uploadedStorageKey = uploaded.storageKey;
+    await expect(page.getByText("responsibility-upload.pdf")).toBeVisible();
+  } finally {
+    if (uploadedStorageKey) {
+      await storage.delete(uploadedStorageKey).catch(() => undefined);
+    }
+    await prisma.attachment.deleteMany({
+      where: {
+        entityType: "CustomerResponsibilityAction",
+        entityId: action.id,
+      },
+    });
+    await deleteVendor(vendor.id);
+  }
+});
+
 test("read-only users can expand responsibilities and inspect notes and evidence", async ({
   page,
 }) => {
