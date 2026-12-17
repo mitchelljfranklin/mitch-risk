@@ -33,35 +33,41 @@ export async function TopDeficientControlsCard({
   const portfolioTranslations = await getTranslations("PortfolioOverview");
 
   return (
-    <SectionCard title={translations("topControls")}>
+    <SectionCard
+      title={translations("topControls")}
+      actions={
+        <Link
+          href="/risk-register"
+          className="text-muted-foreground hover:text-primary-text text-xs font-normal"
+        >
+          {translations("viewRiskRegister")}
+        </Link>
+      }
+    >
       {controls.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           {portfolioTranslations("topControlsEmpty")}
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col divide-y rounded-lg border">
           {controls.slice(0, 5).map((control) => (
             <div
               key={control.code}
-              className="flex items-center gap-2 rounded-md border p-2"
+              className="flex items-center justify-between gap-4 p-3"
             >
-              <Badge variant="outline" className="shrink-0 font-mono text-xs">
-                {control.code}
-              </Badge>
-              <span className="min-w-0 flex-1 truncate text-xs">
-                {control.title}
-              </span>
+              <div className="flex min-w-0 items-center gap-3">
+                <Badge variant="outline" className="shrink-0 font-mono text-xs">
+                  {control.code}
+                </Badge>
+                <span className="min-w-0 truncate text-sm font-medium">
+                  {control.title}
+                </span>
+              </div>
               <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                 {control.vendorCount}/{totalVendors}
               </span>
             </div>
           ))}
-          <Link
-            href="/risk-register"
-            className="text-muted-foreground hover:text-primary-text mt-1 inline-block text-xs"
-          >
-            {translations("viewRiskRegister")}
-          </Link>
         </div>
       )}
     </SectionCard>
