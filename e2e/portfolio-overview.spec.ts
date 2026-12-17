@@ -73,9 +73,12 @@ test.describe("Portfolio overview", () => {
         page.getByRole("link", { name: "Download portfolio report as PDF" }),
       ).toHaveAttribute("href", "/api/dashboard/report");
       await expect(page.getByText(/Needs attention/).first()).toBeVisible();
+      await expect(
+        page.getByText("Open attention items", { exact: true }),
+      ).toBeVisible();
       await expect(page.getByText(/^\d+ critical$/).first()).toBeVisible();
       await expect(
-        page.getByRole("link", { name: /failed email/i }),
+        page.getByRole("button", { name: /Failed emails \(24h\)/i }),
       ).toBeVisible();
       await expect(page.getByText("Portfolio health")).toBeVisible();
       await expect(
@@ -119,11 +122,15 @@ test.describe("Portfolio overview", () => {
       const areas = breakdownValues.filter((value) => value > 0).length;
       const itemsLabel =
         apiData.needsAttention === 1
-          ? "1 item"
-          : `${apiData.needsAttention} items`;
+          ? "1 open item"
+          : `${apiData.needsAttention} open items`;
       const areasLabel = areas === 1 ? "1 area" : `${areas} areas`;
       await expect(
-        page.getByText(`${itemsLabel} · ${areasLabel}`).first(),
+        page
+          .getByText(
+            `${itemsLabel} across ${areasLabel} · each row opens its detail sheet`,
+          )
+          .first(),
       ).toBeVisible();
 
       const pdfResponse = await page.request.get("/api/dashboard/report");
@@ -156,7 +163,7 @@ test.describe("Portfolio overview", () => {
         page.getByText("Average score", { exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("link", { name: /failed email/i }),
+        page.getByRole("button", { name: /Failed emails \(24h\)/i }),
       ).toHaveCount(0);
       await expect(
         page.locator('a[href^="/admin/email-tracking"]'),
@@ -278,6 +285,59 @@ test.describe("Portfolio overview", () => {
         completedAt: now,
       },
     });
+    const submittedAssessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "E2E Submitted Assessment",
+        status: "SUBMITTED",
+        submittedAt: now,
+      },
+      select: { id: true },
+    });
+    const clarificationAssessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "E2E Clarification Assessment",
+        status: "IN_PROGRESS",
+      },
+      select: { id: true },
+    });
+    const clarificationQuestion = await prisma.assessmentQuestion.create({
+      data: {
+        assessmentId: clarificationAssessment.id,
+        sectionTitle: "General",
+        text: "Clarify this answer",
+        type: "YES_NO",
+        riskWeight: "MEDIUM",
+        required: true,
+        controlIds: [],
+        order: 1,
+      },
+      select: { id: true },
+    });
+    await prisma.response.create({
+      data: {
+        assessmentId: clarificationAssessment.id,
+        assessmentQuestionId: clarificationQuestion.id,
+        value: "YES",
+        isCompliant: true,
+        review: {
+          create: {
+            decision: "CLARIFICATION_REQUESTED",
+            note: "Please clarify.",
+          },
+        },
+      },
+    });
+    const failedEmail = await prisma.notificationLog.create({
+      data: {
+        type: "TEST",
+        sentTo: `e2e-attention-failed-${Date.now()}@example.test`,
+        subject: "E2E attention failed email",
+        status: "FAILED",
+      },
+      select: { id: true, sentTo: true },
+    });
 
     try {
       await signInAsAdmin(page);
@@ -287,6 +347,15 @@ test.describe("Portfolio overview", () => {
         .getByRole("heading", { name: "Needs attention", exact: true })
         .locator("xpath=ancestor::section");
       await expect(attentionCard).toBeVisible();
+      await expect(
+        attentionCard.getByRole("columnheader", { name: "Area" }),
+      ).toBeVisible();
+      await expect(
+        attentionCard.getByRole("columnheader", { name: "What" }),
+      ).toBeVisible();
+      await expect(
+        attentionCard.getByRole("columnheader", { name: "Count" }),
+      ).toBeVisible();
       const initialBox = await attentionCard.boundingBox();
       if (!initialBox) throw new Error("attention card box missing");
 
@@ -320,7 +389,10 @@ test.describe("Portfolio overview", () => {
       const overdueButton = attentionCard.getByRole("button", {
         name: /Overdue assessments/,
       });
-      await expect(overdueButton.getByText("2", { exact: true })).toBeVisible();
+      await expect(overdueButton).toHaveAttribute(
+        "aria-label",
+        /Overdue assessments.*\(2\)/,
+      );
       await overdueButton.click();
       const overdueDialog = page.getByRole("dialog");
       await expect(overdueDialog).toBeVisible();
@@ -353,7 +425,87 @@ test.describe("Portfolio overview", () => {
       await expect(
         reassessmentDialog.getByRole("link", { name: "View assessments" }),
       ).toHaveAttribute("href", "/assessments");
+      await page.keyboard.press("Escape");
+      await expect(reassessmentDialog).toHaveCount(0);
+
+      const unreviewedButton = attentionCard.getByRole("button", {
+        name: /Unreviewed submissions/,
+      });
+      await unreviewedButton.click();
+      const unreviewedDialog = page.getByRole("dialog");
+      await expect(unreviewedDialog).toBeVisible();
+      await expect(
+        unreviewedDialog.getByRole("heading", {
+          name: /Unreviewed submissions/,
+        }),
+      ).toBeVisible();
+      await expect(
+        unreviewedDialog.getByText("E2E Submitted Assessment"),
+      ).toBeVisible();
+      await expect(
+        unreviewedDialog.getByRole("link", {
+          name: /E2E Submitted Assessment/,
+        }),
+      ).toHaveAttribute("href", `/assessments/${submittedAssessment.id}`);
+      await expect(
+        unreviewedDialog.getByRole("link", {
+          name: "View submitted assessments",
+        }),
+      ).toHaveAttribute("href", "/assessments?status=SUBMITTED");
+      await page.keyboard.press("Escape");
+      await expect(unreviewedDialog).toHaveCount(0);
+      await expect(unreviewedButton).toBeFocused();
+
+      const clarificationsButton = attentionCard.getByRole("button", {
+        name: /Clarifications awaiting vendor/,
+      });
+      await clarificationsButton.click();
+      const clarificationsDialog = page.getByRole("dialog");
+      await expect(clarificationsDialog).toBeVisible();
+      await expect(
+        clarificationsDialog.getByText("E2E Clarification Assessment"),
+      ).toBeVisible();
+      await expect(
+        clarificationsDialog.getByRole("link", {
+          name: /E2E Clarification Assessment/,
+        }),
+      ).toHaveAttribute("href", `/assessments/${clarificationAssessment.id}`);
+      await expect(
+        clarificationsDialog.getByRole("link", { name: "View assessments" }),
+      ).toHaveAttribute("href", "/assessments");
+      await page.keyboard.press("Escape");
+      await expect(clarificationsDialog).toHaveCount(0);
+      await expect(clarificationsButton).toBeFocused();
+
+      const failedEmailsButton = attentionCard.getByRole("button", {
+        name: /Failed emails \(24h\)/i,
+      });
+      await failedEmailsButton.click();
+      const failedEmailsDialog = page.getByRole("dialog");
+      await expect(failedEmailsDialog).toBeVisible();
+      await expect(
+        failedEmailsDialog.getByText(failedEmail.sentTo),
+      ).toBeVisible();
+      await expect(
+        failedEmailsDialog.getByRole("link", {
+          name: new RegExp(
+            failedEmail.sentTo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+          ),
+        }),
+      ).toHaveAttribute(
+        "href",
+        `/admin/email-tracking?status=FAILED&recipient=${encodeURIComponent(failedEmail.sentTo)}`,
+      );
+      await expect(
+        failedEmailsDialog.getByRole("link", { name: "Email tracking" }),
+      ).toHaveAttribute("href", "/admin/email-tracking?status=FAILED");
+      await page.keyboard.press("Escape");
+      await expect(failedEmailsDialog).toHaveCount(0);
+      await expect(failedEmailsButton).toBeFocused();
     } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: failedEmail.id },
+      });
       await prisma.vendor.deleteMany({ where: { id: vendor.id } });
     }
   });

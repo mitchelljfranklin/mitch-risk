@@ -3767,7 +3767,7 @@
           },
           "attentionGroups": {
             "type": "object",
-            "description": "Triage lists for overdue assessments and vendors below the amber threshold",
+            "description": "Triage lists for unreviewed submissions, overdue assessments, vendors below the amber threshold, clarifications awaiting vendor, and — when the caller has settings:manage — failed emails in the last 24 hours",
             "properties": {
               "overdue": {
                 "type": "array",
@@ -3810,6 +3810,72 @@
                       "type": "number",
                       "nullable": true,
                       "format": "float"
+                    }
+                  }
+                }
+              },
+              "unreviewed": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "vendorId": {
+                      "type": "string"
+                    },
+                    "vendorName": {
+                      "type": "string"
+                    },
+                    "submittedAt": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date-time"
+                    }
+                  }
+                }
+              },
+              "clarifications": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "vendorId": {
+                      "type": "string"
+                    },
+                    "vendorName": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "failedEmails": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "sentTo": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "sentAt": {
+                      "type": "string",
+                      "format": "date-time"
                     }
                   }
                 }

@@ -12,9 +12,8 @@ Four compact cards at the top of the page mirror the PDF report snapshot: vendor
 
 The first row pairs **Needs attention** with **Certificates & contracts** on wide screens:
 
-- Compact triage rows for unreviewed submissions, overdue assessments, vendors below the amber score threshold, reassessments due or overdue (including those in the next 60 days), clarifications awaiting vendors, and — for users who can manage settings — failed emails in the last 24 hours.
-- Rows with an existing filtered destination navigate directly (for example unreviewed submissions to the filtered assessments list).
-- Rows driven by vendor or assessment lists open a slide-over Sheet instead of expanding the card inline, keeping the page layout stable. Each Sheet has a footer link to the relevant filtered list or ordering.
+- A compact **Area / What / Count** triage table covering unreviewed submissions, overdue assessments, vendors below the amber score threshold, reassessments due or overdue (including those in the next 60 days), clarifications awaiting vendors, and — for users who can manage settings — failed emails in the last 24 hours.
+- Every row opens a slide-over Sheet listing the underlying assessments, vendors, or failed emails, with a footer link to the relevant filtered list or ordering. This keeps the page layout stable while drilling into details.
 - The card header and the summary KPI use the same calculation: total open items across the active areas (unreviewed submissions, overdue assessments, below-threshold vendors, reassessments due/overdue in the next 60 days, clarifications awaiting vendors, and — for users who can manage settings — failed emails in the last 24 hours).
 - **Certificates & contracts** shows the first three expired or upcoming vendor certifications and contract renewal dates within the next 60 days. When there are more than three, **View all** opens the full list in a slide-over Sheet. Overdue items are flagged with a destructive badge and day count; upcoming items show their renewal date and relative days.
 

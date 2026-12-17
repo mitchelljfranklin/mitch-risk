@@ -113,7 +113,7 @@
       "daysOverdue": "{days}d überfällig",
       "inDays": "In {days}D",
       "triage": {
-        "summary": "{count, plural, one {# Eintrag} other {# Einträge}} · {areas, plural, one {# Bereich} other {# Bereiche}}",
+        "summary": "{count, plural, one {# offener Eintrag} other {# offene Einträge}} in {areas, plural, one {# Bereich} other {# Bereichen}} · jede Zeile öffnet ihr Detailblatt",
         "unreviewedTitle": "Nicht geprüfte Einreichungen",
         "unreviewedDescription": "Eingereichte Bewertungen warten auf die interne Prüfung",
         "clarificationsTitle": "Rückfragen an Anbieter ausstehend",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "Wiederkehrende Bewertungen, die überfällig sind oder in den nächsten 60 Tagen fällig werden.",
         "viewOverdue": "Alle überfälligen Bewertungen anzeigen",
         "viewBelowThreshold": "Anbieter nach Bewertung anzeigen",
-        "viewReassessments": "Bewertungen anzeigen"
+        "viewReassessments": "Bewertungen anzeigen",
+        "columns": {
+          "area": "Bereich",
+          "what": "Details",
+          "count": "Anzahl",
+          "open": "Öffnen"
+        },
+        "viewUnreviewed": "Eingereichte Bewertungen anzeigen",
+        "viewClarifications": "Bewertungen anzeigen"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "Anbieter",
       "averageScore": "Durchschnittliche Bewertung",
       "openFindings": "Offene Feststellungen",
-      "needsAttention": "Handlungsbedarf",
+      "needsAttention": "Offene Aufmerksamkeitspunkte",
       "criticalOpen": "{count, plural, one {# kritisch} other {# kritisch}}",
       "overdue": "{count, plural, one {# überfällig} other {# überfällig}}",
       "averageDefinition": "Mittel der letzten bewerteten Erhebung jedes Anbieters",

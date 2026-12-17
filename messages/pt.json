@@ -113,7 +113,7 @@
       "daysOverdue": "{days}atrasado",
       "inDays": "em {days}d",
       "triage": {
-        "summary": "{count, plural, one {# item} other {# itens}} · {areas, plural, one {# área} other {# áreas}}",
+        "summary": "{count, plural, one {# item aberto} other {# itens abertos}} em {areas, plural, one {# área} other {# áreas}} · cada linha abre sua ficha de detalhes",
         "unreviewedTitle": "Envios não revisados",
         "unreviewedDescription": "Avaliações enviadas aguardando revisão interna",
         "clarificationsTitle": "Esclarecimentos aguardando fornecedor",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "Avaliações recorrentes vencidas ou com vencimento nos próximos 60 dias.",
         "viewOverdue": "Ver todas as avaliações vencidas",
         "viewBelowThreshold": "Ver fornecedores por pontuação",
-        "viewReassessments": "Ver avaliações"
+        "viewReassessments": "Ver avaliações",
+        "columns": {
+          "area": "Área",
+          "what": "O quê",
+          "count": "Contagem",
+          "open": "Abrir"
+        },
+        "viewUnreviewed": "Ver avaliações enviadas",
+        "viewClarifications": "Ver avaliações"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "Fornecedores",
       "averageScore": "Pontuação média",
       "openFindings": "Achados abertos",
-      "needsAttention": "Atenção necessária",
+      "needsAttention": "Itens de atenção em aberto",
       "criticalOpen": "{count, plural, one {# crítico} other {# críticos}}",
       "overdue": "{count, plural, one {# vencido} other {# vencidos}}",
       "averageDefinition": "Média da avaliação pontuada mais recente de cada fornecedor",

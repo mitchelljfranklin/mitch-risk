@@ -113,7 +113,7 @@
       "daysOverdue": "{days}د متأخرة",
       "inDays": "في {days}د",
       "triage": {
-        "summary": "{count, plural, one {# عنصر} other {# عناصر}} · {areas, plural, one {# مجال} other {# مجالات}}",
+        "summary": "{count, plural, one {# عنصر مفتوح} other {# عناصر مفتوحة}} عبر {areas, plural, one {# مجال} other {# مجالات}} · يفتح كل صف لوحة التفاصيل الخاصة به",
         "unreviewedTitle": "الطلبات غير المراجعة",
         "unreviewedDescription": "التقييمات المرسلة بانتظار المراجعة الداخلية",
         "clarificationsTitle": "توضيحات بانتظار المورد",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "إعادة التقييمات الدورية المتأخرة أو المستحقة خلال الأيام الـ60 القادمة.",
         "viewOverdue": "عرض جميع التقييمات المتأخرة",
         "viewBelowThreshold": "عرض الموردين حسب الدرجة",
-        "viewReassessments": "عرض التقييمات"
+        "viewReassessments": "عرض التقييمات",
+        "columns": {
+          "area": "المجال",
+          "what": "التفاصيل",
+          "count": "العدد",
+          "open": "فتح"
+        },
+        "viewUnreviewed": "عرض التقييمات المرسلة",
+        "viewClarifications": "عرض التقييمات"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "الموردون",
       "averageScore": "متوسط الدرجة",
       "openFindings": "النتائج المفتوحة",
-      "needsAttention": "يحتاج إلى انتباه",
+      "needsAttention": "عناصر الانتباه المفتوحة",
       "criticalOpen": "{count, plural, one {# حرجة} other {# حرجة}}",
       "overdue": "{count, plural, one {# متأخرة} other {# متأخرة}}",
       "averageDefinition": "متوسط أحدث تقييم مُقيَّم لكل مورّد",

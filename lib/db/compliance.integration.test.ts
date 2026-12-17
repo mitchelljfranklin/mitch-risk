@@ -737,6 +737,21 @@ describe("dashboard attention summary (integration)", () => {
       expect(sumAttentionBreakdown(withFailed.attentionBreakdown)).toBe(
         withFailed.needsAttention,
       );
+      expect(withFailed.attentionBreakdown.unreviewed).toBe(
+        withFailed.attentionGroups.unreviewed.length,
+      );
+      expect(withFailed.attentionBreakdown.clarifications).toBe(
+        withFailed.attentionGroups.clarifications.length,
+      );
+      expect(withFailed.attentionBreakdown.failedEmails).toBe(
+        withFailed.attentionGroups.failedEmails.length,
+      );
+      expect(
+        withFailed.attentionGroups.failedEmails.some(
+          (email) => email.sentTo === "attention-test@example.test",
+        ),
+      ).toBe(true);
+      expect(withoutFailed.attentionGroups.failedEmails).toEqual([]);
 
       const pdfData = buildPortfolioPdfData(
         withFailed,

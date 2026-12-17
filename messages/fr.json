@@ -113,7 +113,7 @@
       "daysOverdue": "{days}d en retard",
       "inDays": "dans {days}d",
       "triage": {
-        "summary": "{count, plural, one {# élément} other {# éléments}} · {areas, plural, one {# zone} other {# zones}}",
+        "summary": "{count, plural, one {# élément ouvert} other {# éléments ouverts}} dans {areas, plural, one {# zone} other {# zones}} · chaque ligne ouvre sa fiche de détail",
         "unreviewedTitle": "Soumissions non examinées",
         "unreviewedDescription": "Évaluations soumises en attente de revue interne",
         "clarificationsTitle": "Clarifications en attente du fournisseur",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "Évaluations récurrentes en retard ou à échéance dans les 60 prochains jours.",
         "viewOverdue": "Voir toutes les évaluations en retard",
         "viewBelowThreshold": "Voir les fournisseurs par score",
-        "viewReassessments": "Voir les évaluations"
+        "viewReassessments": "Voir les évaluations",
+        "columns": {
+          "area": "Zone",
+          "what": "Détail",
+          "count": "Nombre",
+          "open": "Ouvrir"
+        },
+        "viewUnreviewed": "Voir les évaluations soumises",
+        "viewClarifications": "Voir les évaluations"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "Fournisseurs",
       "averageScore": "Score moyen",
       "openFindings": "Constats ouverts",
-      "needsAttention": "À traiter",
+      "needsAttention": "Éléments de vigilance ouverts",
       "criticalOpen": "{count, plural, one {# critique} other {# critiques}}",
       "overdue": "{count, plural, one {# en retard} other {# en retard}}",
       "averageDefinition": "Moyenne de la dernière évaluation notée de chaque fournisseur",

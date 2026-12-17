@@ -113,7 +113,7 @@
       "daysOverdue": "{days}d 연체",
       "inDays": "~에 {days}디",
       "triage": {
-        "summary": "{count, plural, one {#개 항목} other {#개 항목}} · {areas, plural, one {#개 영역} other {#개 영역}}",
+        "summary": "{count}개 미해결 항목 · {areas}개 영역 · 각 행을 선택하면 상세 시트가 열립니다",
         "unreviewedTitle": "검토되지 않은 제출",
         "unreviewedDescription": "내부 검토를 기다리는 제출된 평가",
         "clarificationsTitle": "공급업체 확인 대기 중",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "기한이 지났거나 향후 60일 내 예정된 반복 평가.",
         "viewOverdue": "모든 기한 초과 평가 보기",
         "viewBelowThreshold": "점수별 공급업체 보기",
-        "viewReassessments": "평가 보기"
+        "viewReassessments": "평가 보기",
+        "columns": {
+          "area": "영역",
+          "what": "내용",
+          "count": "개수",
+          "open": "열기"
+        },
+        "viewUnreviewed": "제출된 평가 보기",
+        "viewClarifications": "평가 보기"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "공급업체",
       "averageScore": "평균 점수",
       "openFindings": "미해결 발견 사항",
-      "needsAttention": "조치 필요",
+      "needsAttention": "미해결 주의 항목",
       "criticalOpen": "{count, plural, one {심각 #건} other {심각 #건}}",
       "overdue": "{count, plural, one {기한 초과 #건} other {기한 초과 #건}}",
       "averageDefinition": "각 벤더의 최신 점수화된 평가 평균",

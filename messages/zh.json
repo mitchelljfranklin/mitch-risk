@@ -113,7 +113,7 @@
       "daysOverdue": "{days}d 逾期",
       "inDays": "在 {days}d",
       "triage": {
-        "summary": "{count, plural, one {# 项} other {# 项}} · {areas, plural, one {# 个区域} other {# 个区域}}",
+        "summary": "{count} 个待处理项，涉及 {areas} 个领域 · 每行打开其详情面板",
         "unreviewedTitle": "未审核的提交",
         "unreviewedDescription": "等待内部审核的已提交评估",
         "clarificationsTitle": "等待供应商澄清",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "已逾期或在未来 60 天内到期的定期评估。",
         "viewOverdue": "查看所有逾期评估",
         "viewBelowThreshold": "按得分查看供应商",
-        "viewReassessments": "查看评估"
+        "viewReassessments": "查看评估",
+        "columns": {
+          "area": "领域",
+          "what": "内容",
+          "count": "数量",
+          "open": "打开"
+        },
+        "viewUnreviewed": "查看已提交的评估",
+        "viewClarifications": "查看评估"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "供应商",
       "averageScore": "平均得分",
       "openFindings": "未关闭发现",
-      "needsAttention": "需关注",
+      "needsAttention": "待处理关注项",
       "criticalOpen": "{count, plural, one {# 项严重} other {# 项严重}}",
       "overdue": "{count, plural, one {# 项逾期} other {# 项逾期}}",
       "averageDefinition": "每个供应商最新已评分评估的平均分",

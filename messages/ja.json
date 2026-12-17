@@ -113,7 +113,7 @@
       "daysOverdue": "{days}延滞",
       "inDays": "で {days}d",
       "triage": {
-        "summary": "{count, plural, one {#件} other {#件}} · {areas, plural, one {#分野} other {#分野}}",
+        "summary": "{count} 件の未対応項目 · {areas} 分野 · 各行から詳細シートを開けます",
         "unreviewedTitle": "未レビューの提出物",
         "unreviewedDescription": "内部レビュー待ちの提出済み評価",
         "clarificationsTitle": "ベンダー回答待ちの確認事項",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "期限超過または今後60日以内に期限が来る定期評価。",
         "viewOverdue": "すべての期限超過評価を表示",
         "viewBelowThreshold": "スコア別にベンダーを表示",
-        "viewReassessments": "評価を表示"
+        "viewReassessments": "評価を表示",
+        "columns": {
+          "area": "分野",
+          "what": "内容",
+          "count": "件数",
+          "open": "開く"
+        },
+        "viewUnreviewed": "提出済み評価を表示",
+        "viewClarifications": "評価を表示"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "ベンダー",
       "averageScore": "平均スコア",
       "openFindings": "未解決の指摘",
-      "needsAttention": "要対応",
+      "needsAttention": "未対応の注意項目",
       "criticalOpen": "{count, plural, one {重大 #件} other {重大 #件}}",
       "overdue": "{count, plural, one {期限超過 #件} other {期限超過 #件}}",
       "averageDefinition": "各ベンダーの採点済み最新評価の平均",

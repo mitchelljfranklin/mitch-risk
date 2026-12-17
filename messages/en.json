@@ -186,7 +186,7 @@
       "daysOverdue": "{days}d overdue",
       "inDays": "in {days}d",
       "triage": {
-        "summary": "{count, plural, one {# item} other {# items}} · {areas, plural, one {# area} other {# areas}}",
+        "summary": "{count, plural, one {# open item} other {# open items}} across {areas, plural, one {# area} other {# areas}} · each row opens its detail sheet",
         "unreviewedTitle": "Unreviewed submissions",
         "unreviewedDescription": "Submitted assessments waiting for internal review",
         "clarificationsTitle": "Clarifications awaiting vendor",
@@ -201,7 +201,15 @@
         "reassessmentsSheetDescription": "Recurring assessments overdue or due within the next 60 days.",
         "viewOverdue": "View all overdue assessments",
         "viewBelowThreshold": "View vendors by score",
-        "viewReassessments": "View assessments"
+        "viewReassessments": "View assessments",
+        "columns": {
+          "area": "Area",
+          "what": "What",
+          "count": "Count",
+          "open": "Open"
+        },
+        "viewUnreviewed": "View submitted assessments",
+        "viewClarifications": "View assessments"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "Vendors",
       "averageScore": "Average score",
       "openFindings": "Open findings",
-      "needsAttention": "Needs attention",
+      "needsAttention": "Open attention items",
       "criticalOpen": "{count, plural, one {# critical} other {# critical}}",
       "overdue": "{count, plural, one {# overdue} other {# overdue}}",
       "averageDefinition": "Mean of each vendor's latest scored assessment",

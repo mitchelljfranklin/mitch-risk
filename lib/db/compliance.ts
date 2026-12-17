@@ -637,37 +637,68 @@ export async function getDashboardData(
     now.getTime() + 60 * 24 * 60 * 60 * 1000,
   );
   const failedEmailSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const [reassessmentCount, clarificationCount, failedEmailCount] =
-    await Promise.all([
-      prisma.assessment.count({
-        where: {
-          status: { not: "DRAFT" },
-          recurrence: { not: "NONE" },
-          nextRunAt: { not: null, lte: reassessmentHorizon },
-        },
-      }),
-      prisma.assessment.count({
-        where: {
-          status: "IN_PROGRESS",
-          responses: {
-            some: { review: { decision: { not: "APPROVED" } } },
-          },
-        },
-      }),
-      prisma.notificationLog.count({
+  const failedEmailsPromise = includeFailedEmails
+    ? prisma.notificationLog.findMany({
         where: { status: "FAILED", sentAt: { gte: failedEmailSince } },
-      }),
-    ]);
+        select: { id: true, sentTo: true, subject: true, sentAt: true },
+        orderBy: { sentAt: "desc" },
+      })
+    : Promise.resolve(
+        [] as { id: string; sentTo: string; subject: string; sentAt: Date }[],
+      );
+  const [
+    reassessmentCount,
+    unreviewedAssessments,
+    clarificationAssessments,
+    failedEmails,
+  ] = await Promise.all([
+    prisma.assessment.count({
+      where: {
+        status: { not: "DRAFT" },
+        recurrence: { not: "NONE" },
+        nextRunAt: { not: null, lte: reassessmentHorizon },
+      },
+    }),
+    prisma.assessment.findMany({
+      where: { status: "SUBMITTED" },
+      select: {
+        id: true,
+        title: true,
+        vendorId: true,
+        submittedAt: true,
+        createdAt: true,
+        vendor: { select: { name: true } },
+      },
+      orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }],
+    }),
+    prisma.assessment.findMany({
+      where: {
+        status: "IN_PROGRESS",
+        responses: {
+          some: { review: { decision: { not: "APPROVED" } } },
+        },
+      },
+      select: {
+        id: true,
+        title: true,
+        vendorId: true,
+        vendor: { select: { name: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+    failedEmailsPromise,
+  ]);
+
   const attentionBreakdown = {
-    unreviewed: assessmentStatusCounts.SUBMITTED ?? 0,
+    unreviewed: unreviewedAssessments.length,
     overdueAssessments: overdueCount,
     belowThreshold: allVendors.filter(
       (vendor) =>
         vendor.overallScore !== null && vendor.overallScore < amberThreshold,
     ).length,
     reassessments: reassessmentCount,
-    clarifications: clarificationCount,
-    failedEmails: includeFailedEmails ? failedEmailCount : 0,
+    clarifications: clarificationAssessments.length,
+    failedEmails: failedEmails.length,
   };
   const needsAttentionSummary = summarizeAttention(attentionBreakdown);
   const needsAttention = needsAttentionSummary.totalItems;
@@ -855,6 +886,25 @@ export async function getDashboardData(
           vendorName: vendor.name,
           score: vendor.overallScore,
         })),
+      unreviewed: unreviewedAssessments.map((assessment) => ({
+        id: assessment.id,
+        title: assessment.title,
+        vendorId: assessment.vendorId,
+        vendorName: assessment.vendor.name,
+        submittedAt: assessment.submittedAt,
+      })),
+      clarifications: clarificationAssessments.map((assessment) => ({
+        id: assessment.id,
+        title: assessment.title,
+        vendorId: assessment.vendorId,
+        vendorName: assessment.vendor.name,
+      })),
+      failedEmails: failedEmails.map((email) => ({
+        id: email.id,
+        sentTo: email.sentTo,
+        subject: email.subject,
+        sentAt: email.sentAt,
+      })),
       amberThreshold,
     },
   };

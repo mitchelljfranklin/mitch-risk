@@ -113,7 +113,7 @@
       "daysOverdue": "{days}घ अतिदेय",
       "inDays": "में {days}डी",
       "triage": {
-        "summary": "{count, plural, one {# आइटम} other {# आइटम}} · {areas, plural, one {# क्षेत्र} other {# क्षेत्र}}",
+        "summary": "{count, plural, one {# खुला आइटम} other {# खुले आइटम}} {areas, plural, one {# क्षेत्र} other {# क्षेत्रों}} में · प्रत्येक पंक्ति अपनी विवरण शीट खोलती है",
         "unreviewedTitle": "बिना समीक्षा की गई प्रस्तुतियाँ",
         "unreviewedDescription": "आंतरिक समीक्षा की प्रतीक्षा में प्रस्तुत मूल्यांकन",
         "clarificationsTitle": "विक्रेता की प्रतीक्षा में स्पष्टीकरण",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "अतिदेय या अगले 60 दिनों में देय आवर्ती मूल्यांकन।",
         "viewOverdue": "सभी अतिदेय मूल्यांकन देखें",
         "viewBelowThreshold": "स्कोर के अनुसार विक्रेता देखें",
-        "viewReassessments": "मूल्यांकन देखें"
+        "viewReassessments": "मूल्यांकन देखें",
+        "columns": {
+          "area": "क्षेत्र",
+          "what": "विवरण",
+          "count": "संख्या",
+          "open": "खोलें"
+        },
+        "viewUnreviewed": "प्रस्तुत मूल्यांकन देखें",
+        "viewClarifications": "मूल्यांकन देखें"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "विक्रेता",
       "averageScore": "औसत स्कोर",
       "openFindings": "खुली खामियाँ",
-      "needsAttention": "ध्यान चाहिए",
+      "needsAttention": "खुले ध्यान आइटम",
       "criticalOpen": "{count, plural, one {# गंभीर} other {# गंभीर}}",
       "overdue": "{count, plural, one {# अतिदेय} other {# अतिदेय}}",
       "averageDefinition": "प्रत्येक विक्रेता के नवीनतम स्कोर किए गए मूल्यांकन का औसत",

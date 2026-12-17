@@ -169,11 +169,11 @@ export default async function PortfolioOverviewPage() {
                 }
                 keyDates={upcomingReassessments}
                 amberThreshold={dashboardData.attentionGroups.amberThreshold}
-                unreviewedCount={dashboardData.attentionBreakdown.unreviewed}
-                clarificationCount={
-                  dashboardData.attentionBreakdown.clarifications
+                unreviewedAssessments={dashboardData.attentionGroups.unreviewed}
+                clarificationAssessments={
+                  dashboardData.attentionGroups.clarifications
                 }
-                failedEmailCount={dashboardData.attentionBreakdown.failedEmails}
+                failedEmails={dashboardData.attentionGroups.failedEmails}
                 thresholds={scoringSettings.ragThresholds}
               />
             </div>

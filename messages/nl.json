@@ -113,7 +113,7 @@
       "daysOverdue": "{days}d te laat",
       "inDays": "in {days}D",
       "triage": {
-        "summary": "{count, plural, one {# item} other {# items}} · {areas, plural, one {# gebied} other {# gebieden}}",
+        "summary": "{count, plural, one {# open item} other {# open items}} in {areas, plural, one {# gebied} other {# gebieden}} · elke rij opent het detailpaneel",
         "unreviewedTitle": "Niet-beoordeelde inzendingen",
         "unreviewedDescription": "Ingediende beoordelingen wachten op interne beoordeling",
         "clarificationsTitle": "Verduidelijkingen wachten op leverancier",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "Terugkerende beoordelingen die achterstallig zijn of binnen 60 dagen verschuldigd zijn.",
         "viewOverdue": "Alle achterstallige beoordelingen bekijken",
         "viewBelowThreshold": "Leveranciers op score bekijken",
-        "viewReassessments": "Beoordelingen bekijken"
+        "viewReassessments": "Beoordelingen bekijken",
+        "columns": {
+          "area": "Gebied",
+          "what": "Wat",
+          "count": "Aantal",
+          "open": "Openen"
+        },
+        "viewUnreviewed": "Ingediende beoordelingen bekijken",
+        "viewClarifications": "Beoordelingen bekijken"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "Leveranciers",
       "averageScore": "Gemiddelde score",
       "openFindings": "Open bevindingen",
-      "needsAttention": "Aandacht nodig",
+      "needsAttention": "Open aandachtspunten",
       "criticalOpen": "{count, plural, one {# kritiek} other {# kritiek}}",
       "overdue": "{count, plural, one {# achterstallig} other {# achterstallig}}",
       "averageDefinition": "Gemiddelde van de laatst gescoorde assessment per leverancier",

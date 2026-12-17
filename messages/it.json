@@ -113,7 +113,7 @@
       "daysOverdue": "{days}d in ritardo",
       "inDays": "In {days}D",
       "triage": {
-        "summary": "{count, plural, one {# elemento} other {# elementi}} · {areas, plural, one {# area} other {# aree}}",
+        "summary": "{count, plural, one {# elemento aperto} other {# elementi aperti}} in {areas, plural, one {# area} other {# aree}} · ogni riga apre la sua scheda di dettaglio",
         "unreviewedTitle": "Invii non revisionati",
         "unreviewedDescription": "Valutazioni inviate in attesa di revisione interna",
         "clarificationsTitle": "Chiarimenti in attesa del fornitore",
@@ -128,7 +128,15 @@
         "reassessmentsSheetDescription": "Valutazioni ricorrenti scadute o in scadenza nei prossimi 60 giorni.",
         "viewOverdue": "Vedi tutte le valutazioni scadute",
         "viewBelowThreshold": "Vedi fornitori per punteggio",
-        "viewReassessments": "Vedi valutazioni"
+        "viewReassessments": "Vedi valutazioni",
+        "columns": {
+          "area": "Area",
+          "what": "Cosa",
+          "count": "Conteggio",
+          "open": "Apri"
+        },
+        "viewUnreviewed": "Vedi valutazioni inviate",
+        "viewClarifications": "Vedi valutazioni"
       }
     },
     "charts": {
@@ -3353,7 +3361,7 @@
       "vendors": "Fornitori",
       "averageScore": "Punteggio medio",
       "openFindings": "Rilievi aperti",
-      "needsAttention": "Da gestire",
+      "needsAttention": "Elementi di attenzione aperti",
       "criticalOpen": "{count, plural, one {# critico} other {# critici}}",
       "overdue": "{count, plural, one {# scaduto} other {# scaduti}}",
       "averageDefinition": "Media dell'ultima valutazione con punteggio di ogni fornitore",

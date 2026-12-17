@@ -2,18 +2,8 @@
 
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import {
-  AlertTriangle,
-  CalendarClock,
-  ChevronRight,
-  ClipboardCheck,
-  Mail,
-  MessageSquare,
-  TrendingDown,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -23,12 +13,19 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ScoreBadge } from "@/components/score-badge";
-import { summarizeAttention } from "@/lib/attention";
-import { type ScoreThresholds } from "@/lib/utils";
 import { SectionCard } from "@/components/section-card";
+import { summarizeAttention } from "@/lib/attention";
 import { useActionSheet } from "@/hooks/use-action-sheet";
-import { cn } from "@/lib/utils";
+import { cn, type ScoreThresholds } from "@/lib/utils";
 
 type OverdueEntry = {
   vendorId: string;
@@ -53,44 +50,52 @@ type ReassessmentEntry = {
   date: Date | string;
 };
 
-type SheetGroup = "overdue" | "belowThreshold" | "reassessments";
-type AttentionTone = "danger" | "warning" | "info";
+type UnreviewedAssessment = {
+  id: string;
+  title: string;
+  vendorId: string;
+  vendorName: string;
+  submittedAt: Date | string | null;
+};
+
+type ClarificationAssessment = {
+  id: string;
+  title: string;
+  vendorId: string;
+  vendorName: string;
+};
+
+type FailedEmailEntry = {
+  id: string;
+  sentTo: string;
+  subject: string;
+  sentAt: Date | string;
+};
+
+type SheetGroup =
+  | "unreviewed"
+  | "overdue"
+  | "belowThreshold"
+  | "reassessments"
+  | "clarifications"
+  | "failedEmails";
 
 type AttentionRow = {
-  key: string;
+  key: SheetGroup;
   title: string;
   description: string;
   count: number;
-  tone: AttentionTone;
-  icon: LucideIcon;
-  href?: string;
-  sheet?: SheetGroup;
 };
 
 type PortfolioNeedsAttentionProps = {
   overdueGroups: OverdueEntry[];
   belowThresholdGroups: BelowThresholdEntry[];
   keyDates?: ReassessmentEntry[];
+  unreviewedAssessments: UnreviewedAssessment[];
+  clarificationAssessments: ClarificationAssessment[];
+  failedEmails: FailedEmailEntry[];
   amberThreshold: number;
-  unreviewedCount: number;
-  clarificationCount: number;
-  failedEmailCount: number;
   thresholds: ScoreThresholds;
-};
-
-const TONE_CLASSES: Record<AttentionTone, { icon: string; badge: string }> = {
-  danger: {
-    icon: "bg-destructive/10 text-destructive-text",
-    badge: "border-transparent bg-destructive/10 text-destructive-text",
-  },
-  warning: {
-    icon: "bg-warning/10 text-warning-text",
-    badge: "border-transparent bg-warning/10 text-warning-text",
-  },
-  info: {
-    icon: "bg-info/10 text-info-text",
-    badge: "border-transparent bg-info/10 text-info-text",
-  },
 };
 
 const ROW_CLASSES =
@@ -100,13 +105,14 @@ export function PortfolioNeedsAttention({
   overdueGroups,
   belowThresholdGroups,
   keyDates,
+  unreviewedAssessments,
+  clarificationAssessments,
+  failedEmails,
   amberThreshold,
-  unreviewedCount,
-  clarificationCount,
-  failedEmailCount,
   thresholds,
 }: PortfolioNeedsAttentionProps) {
   const translations = useTranslations("Dashboard");
+  const adminEmailTranslations = useTranslations("Admin.emailTracking");
   const dateFormatter = useFormatter();
   const {
     selected: activeSheet,
@@ -122,16 +128,22 @@ export function PortfolioNeedsAttention({
     0,
   );
 
+  function formatDate(value: Date | string): string {
+    return dateFormatter.dateTime(new Date(value), {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  }
+
   const rows: AttentionRow[] = [];
-  if (unreviewedCount > 0) {
+  if (unreviewedAssessments.length > 0) {
     rows.push({
       key: "unreviewed",
       title: translations("attention.triage.unreviewedTitle"),
       description: translations("attention.triage.unreviewedDescription"),
-      count: unreviewedCount,
-      tone: "info",
-      icon: ClipboardCheck,
-      href: "/assessments?status=SUBMITTED",
+      count: unreviewedAssessments.length,
     });
   }
   if (totalOverdueAssessments > 0) {
@@ -140,9 +152,6 @@ export function PortfolioNeedsAttention({
       title: translations("attention.groups.overdue"),
       description: translations("attention.triage.overdueDescription"),
       count: totalOverdueAssessments,
-      tone: "danger",
-      icon: AlertTriangle,
-      sheet: "overdue",
     });
   }
   if (belowThresholdGroups.length > 0) {
@@ -153,9 +162,6 @@ export function PortfolioNeedsAttention({
         percent: amberPercent,
       }),
       count: belowThresholdGroups.length,
-      tone: "danger",
-      icon: TrendingDown,
-      sheet: "belowThreshold",
     });
   }
   if (reassessments.length > 0) {
@@ -164,41 +170,32 @@ export function PortfolioNeedsAttention({
       title: translations("attention.groups.keyDates"),
       description: translations("attention.triage.reassessmentsDescription"),
       count: reassessments.length,
-      tone: "warning",
-      icon: CalendarClock,
-      sheet: "reassessments",
     });
   }
-  if (clarificationCount > 0) {
+  if (clarificationAssessments.length > 0) {
     rows.push({
       key: "clarifications",
       title: translations("attention.triage.clarificationsTitle"),
       description: translations("attention.triage.clarificationsDescription"),
-      count: clarificationCount,
-      tone: "warning",
-      icon: MessageSquare,
-      href: "/assessments",
+      count: clarificationAssessments.length,
     });
   }
-  if (failedEmailCount > 0) {
+  if (failedEmails.length > 0) {
     rows.push({
       key: "failedEmails",
       title: translations("attention.triage.failedEmailsTitle"),
       description: translations("attention.triage.failedEmailsDescription"),
-      count: failedEmailCount,
-      tone: "warning",
-      icon: Mail,
-      href: "/admin/email-tracking?status=FAILED",
+      count: failedEmails.length,
     });
   }
 
   const attentionSummary = summarizeAttention({
-    unreviewed: unreviewedCount,
+    unreviewed: unreviewedAssessments.length,
     overdueAssessments: totalOverdueAssessments,
     belowThreshold: belowThresholdGroups.length,
     reassessments: reassessments.length,
-    clarifications: clarificationCount,
-    failedEmails: failedEmailCount,
+    clarifications: clarificationAssessments.length,
+    failedEmails: failedEmails.length,
   });
   const totalItems = attentionSummary.totalItems;
   if (totalItems === 0) {
@@ -216,7 +213,13 @@ export function PortfolioNeedsAttention({
   let sheetCount = 0;
   let sheetHref = "";
   let sheetFooter = "";
-  if (activeSheet === "overdue") {
+  if (activeSheet === "unreviewed") {
+    sheetTitle = translations("attention.triage.unreviewedTitle");
+    sheetDescription = translations("attention.triage.unreviewedDescription");
+    sheetCount = unreviewedAssessments.length;
+    sheetHref = "/assessments?status=SUBMITTED";
+    sheetFooter = translations("attention.triage.viewUnreviewed");
+  } else if (activeSheet === "overdue") {
     sheetTitle = translations("attention.groups.overdue");
     sheetDescription = translations("attention.triage.overdueSheetDescription");
     sheetCount = totalOverdueAssessments;
@@ -239,9 +242,45 @@ export function PortfolioNeedsAttention({
     sheetCount = reassessments.length;
     sheetHref = "/assessments";
     sheetFooter = translations("attention.triage.viewReassessments");
+  } else if (activeSheet === "clarifications") {
+    sheetTitle = translations("attention.triage.clarificationsTitle");
+    sheetDescription = translations(
+      "attention.triage.clarificationsDescription",
+    );
+    sheetCount = clarificationAssessments.length;
+    sheetHref = "/assessments";
+    sheetFooter = translations("attention.triage.viewClarifications");
+  } else if (activeSheet === "failedEmails") {
+    sheetTitle = translations("attention.triage.failedEmailsTitle");
+    sheetDescription = translations("attention.triage.failedEmailsDescription");
+    sheetCount = failedEmails.length;
+    sheetHref = "/admin/email-tracking?status=FAILED";
+    sheetFooter = adminEmailTranslations("title");
   }
 
   function renderSheetItems() {
+    if (activeSheet === "unreviewed") {
+      return unreviewedAssessments.map((entry) => (
+        <Link
+          key={entry.id}
+          href={`/assessments/${entry.id}`}
+          className={ROW_CLASSES}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{entry.vendorName}</p>
+            <p className="text-muted-foreground truncate text-xs">
+              {entry.title}
+              {entry.submittedAt ? ` · ${formatDate(entry.submittedAt)}` : ""}
+            </p>
+          </div>
+          <ChevronRight
+            aria-hidden="true"
+            className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+          />
+        </Link>
+      ));
+    }
+
     if (activeSheet === "overdue") {
       return overdueGroups.map((entry) => {
         const href = entry.mostOverdueAssessmentId
@@ -257,12 +296,7 @@ export function PortfolioNeedsAttention({
                 })}
                 {entry.mostOverdueDate
                   ? ` · ${translations("attention.oldestSince", {
-                      date: dateFormatter.dateTime(entry.mostOverdueDate, {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                        timeZone: "UTC",
-                      }),
+                      date: formatDate(entry.mostOverdueDate),
                     })}`
                   : ""}
               </p>
@@ -302,45 +336,81 @@ export function PortfolioNeedsAttention({
       ));
     }
 
-    return reassessments.map((entry) => {
-      const isOverdue = entry.daysUntil < 0;
-      return (
+    if (activeSheet === "reassessments") {
+      return reassessments.map((entry) => {
+        const isOverdue = entry.daysUntil < 0;
+        return (
+          <Link
+            key={entry.id}
+            href={`/vendors/${entry.vendorId}`}
+            className={ROW_CLASSES}
+          >
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{entry.vendorName}</p>
+              <p className="text-muted-foreground truncate text-xs">
+                {entry.label} · {formatDate(entry.date)}
+              </p>
+            </div>
+            <span
+              className={cn(
+                "shrink-0 text-xs font-medium",
+                isOverdue ? "text-destructive-text" : "text-muted-foreground",
+              )}
+            >
+              {isOverdue
+                ? translations("attention.daysOverdue", {
+                    days: Math.abs(entry.daysUntil),
+                  })
+                : translations("attention.inDays", { days: entry.daysUntil })}
+            </span>
+            <ChevronRight
+              aria-hidden="true"
+              className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+            />
+          </Link>
+        );
+      });
+    }
+
+    if (activeSheet === "clarifications") {
+      return clarificationAssessments.map((entry) => (
         <Link
           key={entry.id}
-          href={`/vendors/${entry.vendorId}`}
+          href={`/assessments/${entry.id}`}
           className={ROW_CLASSES}
         >
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{entry.vendorName}</p>
             <p className="text-muted-foreground truncate text-xs">
-              {entry.label} ·{" "}
-              {dateFormatter.dateTime(new Date(entry.date), {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-                timeZone: "UTC",
-              })}
+              {entry.title}
             </p>
           </div>
-          <span
-            className={cn(
-              "shrink-0 text-xs font-medium",
-              isOverdue ? "text-destructive-text" : "text-muted-foreground",
-            )}
-          >
-            {isOverdue
-              ? translations("attention.daysOverdue", {
-                  days: Math.abs(entry.daysUntil),
-                })
-              : translations("attention.inDays", { days: entry.daysUntil })}
-          </span>
           <ChevronRight
             aria-hidden="true"
             className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
           />
         </Link>
-      );
-    });
+      ));
+    }
+
+    return failedEmails.map((entry) => (
+      <Link
+        key={entry.id}
+        href={`/admin/email-tracking?status=FAILED&recipient=${encodeURIComponent(entry.sentTo)}`}
+        className={ROW_CLASSES}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{entry.sentTo}</p>
+          <p className="text-muted-foreground truncate text-xs">
+            {entry.subject} · {formatDate(entry.sentAt)}
+          </p>
+        </div>
+        <ChevronRight
+          aria-hidden="true"
+          className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+        />
+      </Link>
+    ));
   }
 
   return (
@@ -351,65 +421,60 @@ export function PortfolioNeedsAttention({
           count: totalItems,
           areas: attentionSummary.areas,
         })}
+        flush
       >
-        <div className="flex flex-col divide-y overflow-hidden rounded-lg border">
-          {rows.map((row) => {
-            const Icon = row.icon;
-            const content = (
-              <>
-                <span
-                  className={cn(
-                    "grid size-8 shrink-0 place-items-center rounded-lg",
-                    TONE_CLASSES[row.tone].icon,
-                  )}
-                >
-                  <Icon aria-hidden="true" className="size-4" />
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="ps-6">
+                {translations("attention.triage.columns.area")}
+              </TableHead>
+              <TableHead>
+                {translations("attention.triage.columns.what")}
+              </TableHead>
+              <TableHead className="text-end">
+                {translations("attention.triage.columns.count")}
+              </TableHead>
+              <TableHead className="w-10 pe-6">
+                <span className="sr-only">
+                  {translations("attention.triage.columns.open")}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">{row.title}</span>
-                  <span className="text-muted-foreground block text-xs">
-                    {row.description}
-                  </span>
-                </span>
-                <Badge
-                  variant="secondary"
-                  className={cn(
-                    "shrink-0 text-xs tabular-nums",
-                    TONE_CLASSES[row.tone].badge,
-                  )}
-                >
-                  {row.count}
-                </Badge>
-                <ChevronRight
-                  aria-hidden="true"
-                  className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
-                />
-              </>
-            );
-            if (row.href) {
-              return (
-                <Link key={row.key} href={row.href} className={ROW_CLASSES}>
-                  {content}
-                </Link>
-              );
-            }
-            return (
-              <button
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow
                 key={row.key}
-                type="button"
-                aria-haspopup="dialog"
-                onClick={(event) => {
-                  if (row.sheet) {
-                    openSheet(row.sheet, event.currentTarget);
-                  }
-                }}
-                className={ROW_CLASSES}
+                className="hover:bg-accent/40 focus-within:bg-accent/40 relative transition-colors"
               >
-                {content}
-              </button>
-            );
-          })}
-        </div>
+                <TableCell className="ps-6 font-semibold whitespace-normal">
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={`${row.title}: ${row.description} (${row.count})`}
+                    onClick={(event) => openSheet(row.key, event.currentTarget)}
+                    className="focus-visible:ring-ring text-start font-semibold after:absolute after:inset-0 after:content-[''] focus-visible:rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+                  >
+                    {row.title}
+                  </button>
+                </TableCell>
+                <TableCell className="text-muted-foreground whitespace-normal">
+                  {row.description}
+                </TableCell>
+                <TableCell className="text-end font-semibold tabular-nums">
+                  {row.count}
+                </TableCell>
+                <TableCell className="w-10 pe-6 text-end">
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="text-muted-foreground inline size-4 rtl:rotate-180"
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </SectionCard>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
