@@ -17,6 +17,7 @@ import {
 import { SectionCard } from "@/components/section-card";
 import { type DomainRadarPoint } from "@/lib/db/compliance";
 import { buildShortDomainLabels } from "@/lib/radar-labels";
+import { type ScoreThresholds } from "@/lib/utils";
 
 const CURRENT_COLOR = "var(--primary)";
 const PREVIOUS_COLOR = "var(--muted-foreground)";
@@ -24,10 +25,16 @@ const PREVIOUS_COLOR = "var(--muted-foreground)";
 type ComplianceRadarProps = {
   data: DomainRadarPoint[];
   hasPrevious: boolean;
+  thresholds: ScoreThresholds;
 };
 
-export function ComplianceRadar({ data, hasPrevious }: ComplianceRadarProps) {
+export function ComplianceRadar({
+  data,
+  hasPrevious,
+  thresholds,
+}: ComplianceRadarProps) {
   const translations = useTranslations("Frameworks.radar");
+  const heatmapTranslations = useTranslations("Frameworks.heatmap");
 
   if (data.length === 0) {
     return null;
@@ -42,6 +49,12 @@ export function ComplianceRadar({ data, hasPrevious }: ComplianceRadarProps) {
     buildShortDomainLabels(data.map((point) => point.domain)).map((label) => [
       label.domain,
       label.shortLabel,
+    ]),
+  );
+  const fullDomainByShortLabel = new Map(
+    [...shortLabelByDomain.entries()].map(([domain, shortLabel]) => [
+      shortLabel,
+      domain,
     ]),
   );
   const chartData = data.map((point) => ({
@@ -76,6 +89,9 @@ export function ComplianceRadar({ data, hasPrevious }: ComplianceRadarProps) {
               content={
                 <ChartTooltipContent
                   indicator="line"
+                  labelFormatter={(value) =>
+                    fullDomainByShortLabel.get(String(value)) ?? String(value)
+                  }
                   formatter={(value) =>
                     value === null || value === undefined
                       ? "—"
@@ -89,15 +105,16 @@ export function ComplianceRadar({ data, hasPrevious }: ComplianceRadarProps) {
               dataKey="current"
               stroke={CURRENT_COLOR}
               fill={CURRENT_COLOR}
-              fillOpacity={0.3}
+              fillOpacity={0.18}
             />
             {hasPrevious ? (
               <Radar
                 name="previous"
                 dataKey="previous"
                 stroke={PREVIOUS_COLOR}
+                strokeDasharray="5 4"
                 fill={PREVIOUS_COLOR}
-                fillOpacity={0.2}
+                fillOpacity={0.08}
               />
             ) : null}
           </RadarChart>
@@ -131,11 +148,18 @@ export function ComplianceRadar({ data, hasPrevious }: ComplianceRadarProps) {
         {(["current", "previous"] as const)
           .filter((key) => key === "current" || hasPrevious)
           .map((key) => (
-            <span key={key} className="flex items-center gap-1">
-              <span
-                className="size-2.5 rounded-full"
-                style={{ backgroundColor: radarConfig[key].color }}
-              />
+            <span key={key} className="flex items-center gap-1.5">
+              {key === "previous" ? (
+                <span
+                  className="h-0 w-4 border-t-2 border-dashed"
+                  style={{ borderColor: radarConfig[key].color }}
+                />
+              ) : (
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{ backgroundColor: radarConfig[key].color }}
+                />
+              )}
               {radarConfig[key].label}
             </span>
           ))}
@@ -145,6 +169,12 @@ export function ComplianceRadar({ data, hasPrevious }: ComplianceRadarProps) {
           {translations("noPrevious")}
         </p>
       ) : null}
+      <p className="text-muted-foreground mt-2 text-center text-xs">
+        {heatmapTranslations("thresholdNote", {
+          green: Math.round(thresholds.green * 100),
+          amber: Math.round(thresholds.amber * 100),
+        })}
+      </p>
     </SectionCard>
   );
 }

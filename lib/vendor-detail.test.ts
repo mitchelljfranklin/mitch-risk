@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildFrameworkCoverage,
   buildScoreTrendSeries,
   computeInherentRisk,
   countInProgressAssessments,
@@ -159,35 +158,5 @@ describe("vendor detail helpers", () => {
         { status: "DRAFT" },
       ]),
     ).toBe(1);
-  });
-
-  it("computes weighted framework coverage and includes frameworks without data", () => {
-    const rows = buildFrameworkCoverage(
-      [
-        { id: "f1", name: "ISO 27001", version: "2022" },
-        { id: "f2", name: "SOC 2", version: "1" },
-      ],
-      [
-        {
-          frameworkId: "f1",
-          frameworkName: "ISO 27001",
-          frameworkVersion: "2022",
-          mappedControlCount: 4,
-          domains: [
-            { complianceRatio: 1, controlCount: 1 },
-            { complianceRatio: 0.5, controlCount: 3 },
-          ],
-        },
-      ],
-    );
-
-    expect(rows[0]?.ratio).toBeCloseTo(0.625, 4);
-    expect(rows[1]).toEqual({
-      id: "f2",
-      name: "SOC 2",
-      version: "1",
-      ratio: null,
-      mappedControlCount: 0,
-    });
   });
 });

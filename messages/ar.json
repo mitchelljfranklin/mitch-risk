@@ -450,11 +450,25 @@
         "domainCompliance": "الامتثال للمجال",
         "noDataTitle": "لا توجد بيانات الامتثال",
         "noDataDescription": "أكمل التقييم لرؤية درجات الامتثال للنطاق.",
-        "frameworkHeatmaps": "خرائط الحرارة الإطارية",
         "noAssessmentData": "لا توجد بيانات التقييم",
         "noFrameworksTitle": "لا توجد أطر متاحة",
         "noFrameworksDescription": "قم باستيراد أو إنشاء مكتبات إطار العمل لتعيين عناصر التحكم لأسئلة التقييم.",
-        "manageResponsibilities": "إدارة المسؤوليات →"
+        "manageResponsibilities": "إدارة المسؤوليات →",
+        "latestAssessment": "أحدث تقييم",
+        "yourComplianceNote": "{completed} من {total} مكتمل أو N/A",
+        "noResponsibilities": "لا توجد مسؤوليات عميل بعد.",
+        "howNumbersDifferTitle": "لماذا تختلف هذه الأرقام",
+        "howNumbersDifferBody": "امتثال المورد هو درجته الإجمالية من أحدث تقييم مُقيَّم. يتتبع امتثالك إجراءات العميل من ضوابط المسؤولية المشتركة. تستخدم نتائج المجال والإطار أحدث تقييم مُقيَّم يغطي كل إطار.",
+        "domainComplianceSubtitle": "أحدث تقييم مُقيَّم · أسئلة مُجابة مرجّحة بالمخاطر، باستثناء N/A",
+        "ragGreen": "أخضر ≥ {percent}%",
+        "ragAmber": "أصفر ≥ {percent}%",
+        "ragRed": "أحمر < {percent}%",
+        "frameworkCompliance": "امتثال الإطار",
+        "frameworkComplianceSubtitle": "أحدث تقييم مُقيَّم لكل إطار مرتبط",
+        "frameworkCardMeta": "{assessed}/{total} ضوابط مُقيَّمة · {gaps} فجوات",
+        "frameworkNoData": "الربط متاح — أكمل تقييماً يغطي هذا الإطار لملء النتائج.",
+        "yourResponsibilitiesTitle": "مسؤولياتك",
+        "yourResponsibilitiesSubtitle": "ضوابط المسؤولية المشتركة من الشهادات"
       },
       "findings": {
         "title": "النتائج",
@@ -800,8 +814,19 @@
         "previousReview": "المراجعة السابقة ({decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "مذكرة القرار (اختياري)",
-        "save": "يحفظ"
+        "resolutionNotePlaceholder": "أضف ملاحظات الحل أو مبرر قبول المخاطر…",
+        "updateTrigger": "تحديث الحالة",
+        "sheetTitle": "تحديث النتيجة",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "الحالة",
+        "resolutionNote": "ملاحظة المعالجة / مبرر قبول المخاطر",
+        "sheetHint": "أضف سياقاً لدليل المعالجة. بالنسبة لـ مخاطر مقبولة، سجّل مبرر القبول.",
+        "whatChangesTitle": "ما الذي يتغير",
+        "whatChangesBody": "تحتفظ النتيجة برابط التقييم ورموز الضوابط. يُسجَّل تاريخ الحل والمحلّل؛ وتظهر الملاحظات في تقرير PDF وتفاصيل التقييم.",
+        "saving": "جارٍ الحفظ...",
+        "saveStatus": "حفظ الحالة",
+        "saved": "تم تحديث النتيجة.",
+        "invalid": "تعذر تحديث النتيجة."
       },
       "attachEvidence": {
         "trigger": "نعلق",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "حذف الإطار",
       "searchPlaceholder": "ضوابط البحث...",
       "noControlsTitle": "لا توجد ضوابط مطابقة",
-      "noControlsDescription": "حاول استخدام مصطلح بحث مختلف."
+      "noControlsDescription": "حاول استخدام مصطلح بحث مختلف.",
+      "sharedDefinitionTitle": "ضوابط المسؤولية المشتركة",
+      "sharedDefinition": "حدد الضوابط التي تتطلب إجراء العميل عندما يمتلك المورد شهادة مطابقة. يتم إنشاء مسؤوليات العميل على سجل المورد عند إضافة تلك الشهادة."
     },
     "control": {
       "notFound": "لم يتم العثور على عنصر التحكم",
@@ -1118,7 +1145,8 @@
       "guidance": "إرشاد",
       "mappedQuestions": "الأسئلة المعينة ({count})",
       "noMappedTitle": "لا توجد أسئلة محددة",
-      "noMappedDescription": "لا توجد أسئلة استبيان تم تعيينها لعنصر التحكم هذا حتى الآن."
+      "noMappedDescription": "لا توجد أسئلة استبيان تم تعيينها لعنصر التحكم هذا حتى الآن.",
+      "backToFrameworkResults": "العودة إلى نتائج الإطار"
     },
     "gaps": {
       "title": "السيطرة على فجوات التغطية",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "لم يتم العثور على المورد",
       "metadataTitle": "الخريطة الحرارية — {name}",
       "breadcrumbs": "الموردون",
-      "subtitle": "رادار امتثال المجال وخريطة الحرارة على مستوى التحكم من التقييمات الأخيرة.",
       "downloadReport": "تحميل التقرير بصيغة PDF",
       "preparingReport": "جارٍ إعداد التقرير…",
       "emptyTitle": "لا توجد بيانات متاحة",
-      "emptyDescription": "لا توجد بيانات تقييم متاحة لهذا الإطار حتى الآن."
+      "emptyDescription": "لا توجد بيانات تقييم متاحة لهذا الإطار حتى الآن.",
+      "comparisonTitle": "مقارنة المجالات",
+      "comparisonDescription": "مقارنة التقييم المُقيَّم الحالي بالسابق حسب المجال. تستخدم الأشرطة حدود RAG المُعدّة.",
+      "viewComparison": "مقارنة المجالات",
+      "viewRadar": "رادار",
+      "viewGroupLabel": "عرض الإطار",
+      "frameworkCompliance": "امتثال الإطار",
+      "gaps": "الفجوات",
+      "assessedControls": "الضوابط المُقيَّمة",
+      "latestAssessment": "أحدث تقييم",
+      "methodNote": "امتثال المجال المرجّح بالمخاطر من الأسئلة المُجابة المرتبطة بالضوابط؛ تُستبعد N/A والأسئلة غير المُجابة. غير مُقيَّم يعني عدم وجود سؤال مُجاب مرتبط بهذا الضابط.",
+      "statusCompliant": "ممتثل",
+      "statusPartial": "جزئي",
+      "statusGap": "فجوة",
+      "statusUnassessed": "غير مُقيَّم",
+      "howToReadTitle": "كيفية قراءة هذه النتائج",
+      "backToCompliance": "العودة إلى الامتثال",
+      "scopeSubtitle": "نتائج الضوابط لـ {vendor} من أحدث تقييم مُقيَّم يغطي هذا الإطار.",
+      "gapsNote": "الضوابط أقل من حد الفجوة المُعد",
+      "noAssessmentScope": "لا يوجد تقييم مُقيَّم يغطي هذا الإطار بعد.",
+      "statusTitle": "الحالة باختصار",
+      "statusDescription": "نتائج الضوابط ملخصة حسب حالة RAG",
+      "statusAria": "توزيع حالة الضوابط",
+      "thresholdNote": "تستخدم الألوان حدود RAG المُعدّة: أخضر ≥ {green}%، أصفر ≥ {amber}%.",
+      "controlsTitle": "نتائج الضوابط",
+      "controlsDescription": "اختر ضابطاً لفتح تفاصيله وإرشاداته · مجمعة حسب المجال",
+      "domainMeta": "{count} ضوابط · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "تصفية النتائج حسب المورد",
       "sort": "نوع",
       "sortAriaLabel": "فرز النتائج",
-      "show": "يعرض",
-      "findingsOnly": "النتائج فقط",
-      "responsibilityAriaLabel": "تصفية حسب المسؤولية",
-      "customerResponsibility": "مسؤولية العملاء",
-      "apply": "فلتر",
       "clear": "واضح",
       "sorts": {
         "priority": "أولوية",
@@ -1274,12 +1322,30 @@
         "noFindings": "لم يتم تحديد أي نتائج.",
         "updated": "{count,plural,one{# العثور على تحديث} other{# تم تحديث النتائج}}",
         "alreadyRemoved": "({count} تمت إزالتها بالفعل)."
-      }
+      },
+      "selectAll": "تحديد الكل في هذه الصفحة",
+      "selectAllHint": "التحديثات الجماعية تطبق الحالة فقط؛ افتح النتيجة لإضافة مبرر.",
+      "setStatus": "تعيين الحالة",
+      "applySelected": "{count, plural, one {تحديث # نتيجة} other {تحديث # نتائج}}"
     },
     "error": {
       "title": "حدث خطأ ما",
       "description": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى أو الاتصال بالدعم.",
       "retry": "حاول ثانية"
+    },
+    "views": {
+      "findings": "النتائج",
+      "responsibilities": "مسؤوليات العميل",
+      "groupLabel": "عرض السجل"
+    },
+    "howFindingsTitle": "كيف تعمل النتائج",
+    "howFindingsBody": "تُنشأ النتائج من إجابات غير ممتثلة؛ وتأتي الخطورة من وزن مخاطر السؤال. علّم النتيجة كمُعالجة مع ملاحظة أو كمخاطر مقبولة مع مبرر. مسؤوليات العميل هي التزاماتك من شهادات الموردين — أدرها في عرض مسؤوليات العميل.",
+    "emptyFilteredTitle": "لا توجد نتائج مطابقة",
+    "card": {
+      "opened": "فُتح في {date}",
+      "resolutionNote": "ملاحظة الحل:",
+      "riskAcceptanceNote": "مبرر قبول المخاطر:",
+      "resolvedBy": "حُلّ في {date} بواسطة {name}"
     }
   },
   "SelfAssessment": {

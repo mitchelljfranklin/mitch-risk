@@ -45,9 +45,10 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **4 risk weights** per question (Critical, High, Medium, Low)
 - **Maps answers to** ISO 27001:2022 (93 controls), SOC 2 (51 TSC), NIST CSF 2.0 (129 subcategories), and Essential Eight (55 controls)
 - **Auto-generates findings** from non-compliant answers
-- **Domain-level compliance heatmaps** per vendor per framework
+- **Domain comparison bars** per vendor per framework — current vs previous scored assessment with RAG colouring and percentage-point deltas
+- **Per-framework control results** grouped by domain with Compliant / Partial / Gap / Not assessed labels, percentages, KPI strip, status overview, and links to control guidance
 - **Per-framework control compliance view** with red/amber/green per control
-- **Compliance radar chart** per framework — risk-weighted domain compliance with current vs previous assessment overlay
+- **Compliance radar** — secondary toggle to the domain comparison chart; risk-weighted domain compliance with current vs previous assessment overlay
 - **PDF compliance reports** per vendor/framework — domain compliance table (radar values) plus per-control heatmap, ready for auditors — and a portfolio-wide framework compliance and gaps report
 - **Framework gap report** — which controls have no question coverage across all templates
 
@@ -60,8 +61,8 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Assign to team members**, add notes, attach evidence
 - **Dedicated Responsibilities tab** with summary sidebar (status counts, progress bar, how-it-works note)
 - **Progress bar** per certification with RAG colouring using configured thresholds
-- **Split compliance view** — Vendor compliance + Your compliance side by side on the Compliance tab, with a link to Responsibilities
-- **Risk register integration** — filter to see all responsibility actions across vendors
+- **Split compliance view** — Vendor compliance, Your compliance, and latest assessment cards, framework compliance cards with assessed controls and gaps, and domain compliance bars with a configured RAG legend on the Compliance tab
+- **Risk register integration** — segmented Findings / Customer responsibilities views with view-specific headings, statistics, filters, and callouts
 - **Admin-controlled** — mark any control in any framework as shared responsibility
 - **CSV framework import** supports `is_shared_responsibility` column
 
@@ -81,8 +82,8 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Status lifecycle** — Open, Remediated, Risk Accepted
 - **Resolution notes** and resolver tracking
 - **Filter by** severity, status, vendor, framework
-- **Bulk status update** via checkbox selection toolbar
-- **Customer responsibility actions** - switch the risk register between findings and customer responsibility actions
+- **Bulk status update** with select-all-on-page and per-finding slide-over status editor
+- **Customer responsibility actions** — segmented risk register view with vendor links, framework labels, status filtering, and notes
 
 ## Dashboard & Reporting
 

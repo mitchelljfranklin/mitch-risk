@@ -450,11 +450,25 @@
         "domainCompliance": "Conformità del dominio",
         "noDataTitle": "Nessun dato di conformità",
         "noDataDescription": "Completa una valutazione per visualizzare i punteggi di conformità del dominio.",
-        "frameworkHeatmaps": "Mappe di calore del quadro",
         "noAssessmentData": "Nessun dato di valutazione",
         "noFrameworksTitle": "Nessun framework disponibile",
         "noFrameworksDescription": "Importa o inizializza le librerie di framework per mappare i controlli alle domande di valutazione.",
-        "manageResponsibilities": "Gestisci responsabilità →"
+        "manageResponsibilities": "Gestisci responsabilità →",
+        "latestAssessment": "Ultima valutazione",
+        "yourComplianceNote": "{completed} di {total} completati o N/A",
+        "noResponsibilities": "Ancora nessuna responsabilità del cliente.",
+        "howNumbersDifferTitle": "Perché questi numeri differiscono",
+        "howNumbersDifferBody": "La conformità del fornitore è il punteggio complessivo dell'ultima valutazione con punteggio. La tua conformità monitora le azioni del cliente dai controlli a responsabilità condivisa. I risultati per dominio e framework usano l'ultima valutazione con punteggio che copre ciascun framework.",
+        "domainComplianceSubtitle": "Ultima valutazione con punteggio · domande risposte ponderate per rischio, N/A escluse",
+        "ragGreen": "Verde ≥ {percent}%",
+        "ragAmber": "Ambra ≥ {percent}%",
+        "ragRed": "Rosso < {percent}%",
+        "frameworkCompliance": "Conformità del framework",
+        "frameworkComplianceSubtitle": "Ultima valutazione con punteggio per framework mappato",
+        "frameworkCardMeta": "{assessed}/{total} controlli valutati · {gaps} lacune",
+        "frameworkNoData": "Mappatura disponibile: completa una valutazione che copra questo framework per popolare i risultati.",
+        "yourResponsibilitiesTitle": "Le tue responsabilità",
+        "yourResponsibilitiesSubtitle": "Controlli a responsabilità condivisa dalle certificazioni"
       },
       "findings": {
         "title": "Risultati",
@@ -800,8 +814,19 @@
         "previousReview": "Recensione precedente ({decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "Nota di risoluzione (facoltativa)",
-        "save": "Salva"
+        "resolutionNotePlaceholder": "Aggiungi note di risoluzione o la motivazione di accettazione…",
+        "updateTrigger": "Aggiorna stato",
+        "sheetTitle": "Aggiorna rilievo",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "Stato",
+        "resolutionNote": "Nota di rimedio / motivazione di accettazione del rischio",
+        "sheetHint": "Aggiungi contesto per l'evidenza di rimedio. Per Rischio accettato, registra la motivazione di accettazione.",
+        "whatChangesTitle": "Cosa cambia",
+        "whatChangesBody": "Il rilievo mantiene il collegamento alla valutazione e i codici di controllo. Data e responsabile di risoluzione vengono registrati; le note compaiono nel report PDF e nel dettaglio della valutazione.",
+        "saving": "Salvataggio...",
+        "saveStatus": "Salva stato",
+        "saved": "Rilievo aggiornato.",
+        "invalid": "Impossibile aggiornare il rilievo."
       },
       "attachEvidence": {
         "trigger": "Allegare",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "Elimina quadro",
       "searchPlaceholder": "Controlli di ricerca...",
       "noControlsTitle": "Nessun controllo corrispondente",
-      "noControlsDescription": "Prova un termine di ricerca diverso."
+      "noControlsDescription": "Prova un termine di ricerca diverso.",
+      "sharedDefinitionTitle": "Controlli a responsabilità condivisa",
+      "sharedDefinition": "Contrassegna i controlli che richiedono azioni del cliente quando un fornitore possiede una certificazione corrispondente. Le responsabilità del cliente vengono create sul fornitore aggiungendo quella certificazione."
     },
     "control": {
       "notFound": "Controllo non trovato",
@@ -1118,7 +1145,8 @@
       "guidance": "Guida",
       "mappedQuestions": "Domande mappate ({count})",
       "noMappedTitle": "Nessuna domanda mappata",
-      "noMappedDescription": "Nessuna domanda del questionario è ancora associata a questo controllo."
+      "noMappedDescription": "Nessuna domanda del questionario è ancora associata a questo controllo.",
+      "backToFrameworkResults": "Torna ai risultati del framework"
     },
     "gaps": {
       "title": "Controllare le lacune di copertura",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "Fornitore non trovato",
       "metadataTitle": "Mappa termica — {name}",
       "breadcrumbs": "Fornitori",
-      "subtitle": "Radar di conformità del dominio e mappa termica a livello di controllo da valutazioni recenti.",
       "downloadReport": "Scarica il rapporto in formato PDF",
       "preparingReport": "Preparazione del rapporto...",
       "emptyTitle": "Nessun dato disponibile",
-      "emptyDescription": "Non sono ancora disponibili dati di valutazione per questo quadro."
+      "emptyDescription": "Non sono ancora disponibili dati di valutazione per questo quadro.",
+      "comparisonTitle": "Confronto per dominio",
+      "comparisonDescription": "Valutazione con punteggio attuale vs precedente per dominio. Le barre usano le soglie RAG configurate.",
+      "viewComparison": "Confronto per dominio",
+      "viewRadar": "Radar",
+      "viewGroupLabel": "Vista framework",
+      "frameworkCompliance": "Conformità framework",
+      "gaps": "Lacune",
+      "assessedControls": "Controlli valutati",
+      "latestAssessment": "Ultima valutazione",
+      "methodNote": "Conformità per dominio ponderata per rischio dalle domande con risposta mappate ai controlli; N/A e senza risposta escluse. Non valutato significa che nessuna domanda con risposta mappa a quel controllo.",
+      "statusCompliant": "Conforme",
+      "statusPartial": "Parziale",
+      "statusGap": "Lacuna",
+      "statusUnassessed": "Non valutato",
+      "howToReadTitle": "Come leggere questi risultati",
+      "backToCompliance": "Torna alla conformità",
+      "scopeSubtitle": "Risultati per controllo per {vendor} dalla valutazione con punteggio più recente che copre questo framework.",
+      "gapsNote": "Controlli sotto la soglia di lacuna configurata",
+      "noAssessmentScope": "Nessuna valutazione con punteggio copre ancora questo framework.",
+      "statusTitle": "Stato in sintesi",
+      "statusDescription": "Risultati dei controlli riepilogati per stato RAG",
+      "statusAria": "Ripartizione dello stato dei controlli",
+      "thresholdNote": "I colori usano le soglie RAG configurate: Verde ≥ {green}%, Ambra ≥ {amber}%.",
+      "controlsTitle": "Risultati dei controlli",
+      "controlsDescription": "Seleziona un controllo per aprire dettagli e indicazioni · raggruppati per dominio",
+      "domainMeta": "{count} controlli · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "Filtra i risultati per fornitore",
       "sort": "Ordinare",
       "sortAriaLabel": "Ordina i risultati",
-      "show": "Spettacolo",
-      "findingsOnly": "Solo risultati",
-      "responsibilityAriaLabel": "Filtra per responsabilità",
-      "customerResponsibility": "Responsabilità del cliente",
-      "apply": "Filtro",
       "clear": "Chiaro",
       "sorts": {
         "priority": "Priorità",
@@ -1274,12 +1322,30 @@
         "noFindings": "Nessun risultato selezionato.",
         "updated": "{count,plural,one{# trovando aggiornato} other{# risultati aggiornati}}",
         "alreadyRemoved": "({count} già rimosso)."
-      }
+      },
+      "selectAll": "Seleziona tutto in questa pagina",
+      "selectAllHint": "Gli aggiornamenti in blocco applicano solo lo stato; apri un rilievo per aggiungere una motivazione.",
+      "setStatus": "Imposta stato",
+      "applySelected": "{count, plural, one {Aggiorna # rilievo} other {Aggiorna # rilievi}}"
     },
     "error": {
       "title": "Qualcosa è andato storto",
       "description": "Si è verificato un errore imprevisto. Riprova o contatta l'assistenza.",
       "retry": "Riprova"
+    },
+    "views": {
+      "findings": "Rilievi",
+      "responsibilities": "Responsabilità del cliente",
+      "groupLabel": "Vista registro"
+    },
+    "howFindingsTitle": "Come funzionano i rilievi",
+    "howFindingsBody": "I rilievi nascono da risposte non conformi; la gravità deriva dal peso di rischio della domanda. Segna un rilievo come risolto con una nota o rischio accettato con motivazione. Le responsabilità del cliente sono i tuoi obblighi dalle certificazioni dei fornitori: gestiscile nella vista Responsabilità del cliente.",
+    "emptyFilteredTitle": "Nessun rilievo corrisponde",
+    "card": {
+      "opened": "Aperto {date}",
+      "resolutionNote": "Nota di risoluzione:",
+      "riskAcceptanceNote": "Motivazione di accettazione del rischio:",
+      "resolvedBy": "Risolto {date} da {name}"
     }
   },
   "SelfAssessment": {

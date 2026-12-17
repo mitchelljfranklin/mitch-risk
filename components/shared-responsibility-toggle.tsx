@@ -10,10 +10,12 @@ export function SharedResponsibilityToggle({
   controlId,
   frameworkId,
   defaultValue,
+  controlLabel,
 }: {
   controlId: string;
   frameworkId: string;
   defaultValue: boolean;
+  controlLabel: string;
 }) {
   const translations = useTranslations("Frameworks");
   const formRef = useRef<HTMLFormElement>(null);
@@ -35,6 +37,7 @@ export function SharedResponsibilityToggle({
         id={`shared-${controlId}`}
         key={String(defaultValue)}
         name="sharedCheckbox"
+        aria-label={`${translations("shared")}: ${controlLabel}`}
         defaultChecked={defaultValue}
         className="h-4 w-4 cursor-pointer"
         onCheckedChange={() => {

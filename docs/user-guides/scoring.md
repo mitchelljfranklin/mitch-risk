@@ -171,7 +171,7 @@ The residual score is available once at least one assessment is **submitted and 
 
 ## Compliance Radar
 
-The **compliance radar** (on the vendor's framework page, above the control heatmap) plots the same weighted score — but broken down **per domain** of a single framework. Where the heatmap shows each control individually, the radar gives you an at-a-glance shape of which *areas* of the framework are strong or weak.
+The vendor framework page defaults to **Domain comparison** bars: full domain names, the current scored assessment against the previous scored assessment with percentage-point deltas, and bars coloured with the configured RAG thresholds. A segmented **Radar** toggle switches to the **compliance radar**, which plots the same risk-weighted score per domain of a single framework as a secondary view. Where the control results list shows each control individually, the domain comparison and radar give an at-a-glance shape of which *areas* of the framework are strong or weak.
 
 ### Axes
 
@@ -185,12 +185,12 @@ Each axis is one **domain** of the selected framework:
 
 ### Data source
 
-The radar reads the two most recent **scored** assessments (status *not* in Draft / Awaiting vendor / In progress) whose questions map to that framework's controls:
+The framework view reads the latest **scored** assessment whose questions map to that framework's controls. The radar's previous series and the comparison's previous bars use the next most recent scored assessment that also maps questions to this framework:
 
 - **Current** — the latest such assessment
 - **Previous** — the one before it (only if it also mapped questions to this framework)
 
-If there is only one scored assessment, the radar renders a single series with a note — no fabricated "previous" data.
+If there is only one scored assessment, the radar renders a single series with a note and comparison bars show no previous data. Radar axis labels use short codes while tooltips and the screen-reader table show full domain names; a threshold note explains the configured RAG bands.
 
 ### Weighting
 
@@ -290,9 +290,9 @@ The scoring system feeds multiple dashboard views:
 | **Open findings by severity** | Findings broken down by severity (CRITICAL/HIGH/MEDIUM/LOW) |
 | **Assessment status** | Assessment counts by lifecycle status, including overdue |
 | **Risk by Tier** | Stacked RAG bars per vendor tier — see which tiers concentrate your risk |
-| **Vendor Detail** | KPI strip, risk profile band (inherent risk level, residual score and band, trend direction, residual score history chart), domain score breakdown, assessment history, open findings preview, framework coverage, and certifications; full Compliance tab domain/framework views and framework heatmap |
-| **Framework Heatmap** | Per-control compliance ratio with RAG-coloured indicators |
-| **Compliance Radar** | Risk-weighted domain compliance (0–100%) per framework, overlaying the current vs previous assessment |
+| **Vendor Detail** | KPI strip, risk profile band (inherent risk level, residual score and band, trend direction, residual score history chart), domain score breakdown, assessment history, open findings preview, framework coverage, and certifications; the Compliance tab shows vendor/your compliance and latest assessment cards, a framework results explaining note, domain compliance bars with RAG legend, framework compliance cards with assessed control and gap counts, and a responsibilities summary card |
+| **Vendor Framework** | KPI strip (framework compliance, gaps, assessed controls, latest scored assessment), **Domain comparison** bars by default with **Radar** toggle, status overview with stacked RAG split, and **Control results** grouped by domain with status labels, percentages, and control-detail links |
+| **Compliance Radar** | Secondary toggle on the vendor framework page: risk-weighted domain compliance (0–100%) per framework, overlaying the current vs previous scored assessment with dashed previous series and full-name tooltips |
 | **Domain Breakdown** | Risk-weighted compliance percentage per domain, grouped by framework |
 
 ### Trend Direction

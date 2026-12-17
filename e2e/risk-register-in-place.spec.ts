@@ -24,24 +24,26 @@ test("risk register filters and responsibility mode update without a document re
   await expect(page).toHaveURL(/severity=CRITICAL/);
   await expectDocumentAlive(page);
 
-  await page
-    .getByRole("combobox", { name: "Filter by responsibility" })
-    .click();
-  await page.getByRole("option", { name: "Customer responsibility" }).click();
+  await page.getByRole("button", { name: /Customer responsibilities/ }).click();
   await expect(page).toHaveURL(/responsibility=1/);
   await expectDocumentAlive(page);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Customer Responsibility" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download PDF" })).toHaveCount(0);
 
   await page.getByRole("combobox", { name: "Status" }).click();
   await page.getByRole("option", { name: "Pending" }).click();
   await expect(page).toHaveURL(/responsibilityStatus=PENDING/);
   await expectDocumentAlive(page);
 
-  await page
-    .getByRole("combobox", { name: "Filter by responsibility" })
-    .click();
-  await page.getByRole("option", { name: "Findings only" }).click();
+  await page.getByRole("button", { name: /^Findings/ }).click();
   await expect(page).not.toHaveURL(/responsibility=1/);
   await expect(page).not.toHaveURL(/responsibilityStatus/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Risk register" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download PDF" })).toBeVisible();
   await expectDocumentAlive(page);
 });
 
@@ -83,19 +85,25 @@ test("bulk finding selection clears and applies a status update", async ({
     await page.goto(`/risk-register?vendorId=${vendor.id}`);
 
     const checkbox = page.getByRole("checkbox", { name: finding.title });
+    const selectAll = page.getByRole("checkbox", {
+      name: "Select all on this page",
+    });
     await expect(checkbox).toBeVisible();
+    await expect(selectAll).toBeVisible();
     await checkbox.click();
-    await expect(page.getByText("1 selected")).toBeVisible();
+    await expect(page.getByText("1 selected", { exact: true })).toBeVisible();
+    await expect(selectAll).toHaveAttribute("aria-checked", "true");
 
     await page.getByRole("button", { name: "Clear selection" }).click();
-    await expect(page.getByText("1 selected")).toHaveCount(0);
+    await expect(page.getByText("1 selected", { exact: true })).toHaveCount(0);
     await expect(checkbox).toHaveAttribute("aria-checked", "false");
 
-    await checkbox.click();
-    const toolbar = page.getByText("1 selected").locator("..");
+    await selectAll.click();
+    await expect(checkbox).toHaveAttribute("aria-checked", "true");
+    const toolbar = page.getByText("1 selected", { exact: true }).locator("..");
     await toolbar.getByRole("combobox").click();
     await page.getByRole("option", { name: "Risk accepted" }).click();
-    await toolbar.getByRole("button", { name: "Apply" }).click();
+    await toolbar.getByRole("button", { name: "Update 1 finding" }).click();
 
     const confirmDialog = page.getByRole("alertdialog");
     await expect(confirmDialog).toBeVisible();
@@ -112,7 +120,35 @@ test("bulk finding selection clears and applies a status update", async ({
         return updated?.status;
       })
       .toBe("RISK_ACCEPTED");
-    await expect(page.getByText("1 selected")).toHaveCount(0);
+    await expect(page.getByText("1 selected", { exact: true })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Update status" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("combobox").click();
+    await page.getByRole("option", { name: "Remediated" }).click();
+    await sheet
+      .getByRole("textbox", {
+        name: "Remediation note / risk acceptance rationale",
+      })
+      .fill("Evidence verified by reviewer.");
+    await sheet.getByRole("button", { name: "Save status" }).click();
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(async () => {
+        const updated = await prisma.finding.findUnique({
+          where: { id: finding.id },
+          select: { status: true, resolutionNote: true },
+        });
+        return updated;
+      })
+      .toEqual({
+        status: "REMEDIATED",
+        resolutionNote: "Evidence verified by reviewer.",
+      });
+    await expect(
+      page.getByText("Evidence verified by reviewer."),
+    ).toBeVisible();
   } finally {
     await prisma.finding.deleteMany({ where: { id: finding.id } });
     await deleteVendor(vendor.id);

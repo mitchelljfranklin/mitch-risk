@@ -450,11 +450,25 @@
         "domainCompliance": "Domänenkonformität",
         "noDataTitle": "Keine Compliance-Daten",
         "noDataDescription": "Führen Sie eine Bewertung durch, um die Domänen-Compliance-Scores anzuzeigen.",
-        "frameworkHeatmaps": "Framework-Heatmaps",
         "noAssessmentData": "Keine Bewertungsdaten",
         "noFrameworksTitle": "Keine Frameworks verfügbar",
         "noFrameworksDescription": "Importieren Sie Framework-Bibliotheken oder führen Sie deren Seeding aus, um Kontrollen den Bewertungsfragen zuzuordnen.",
-        "manageResponsibilities": "Zuständigkeiten verwalten →"
+        "manageResponsibilities": "Zuständigkeiten verwalten →",
+        "latestAssessment": "Letzte Erhebung",
+        "yourComplianceNote": "{completed} von {total} erledigt oder N/A",
+        "noResponsibilities": "Noch keine Kundenverantwortlichkeiten.",
+        "howNumbersDifferTitle": "Warum diese Zahlen abweichen",
+        "howNumbersDifferBody": "Die Anbieter-Compliance ist der Gesamtwert aus der letzten bewerteten Erhebung. Ihre Compliance verfolgt Kundenmaßnahmen aus Kontrollen mit geteilter Verantwortung. Domänen- und Framework-Ergebnisse nutzen die letzte bewertete Erhebung, die das jeweilige Framework abdeckt.",
+        "domainComplianceSubtitle": "Letzte bewertete Erhebung · risikogewichtete beantwortete Fragen, N/A ausgeschlossen",
+        "ragGreen": "Grün ≥ {percent} %",
+        "ragAmber": "Gelb ≥ {percent} %",
+        "ragRed": "Rot < {percent} %",
+        "frameworkCompliance": "Framework-Compliance",
+        "frameworkComplianceSubtitle": "Letzte bewertete Erhebung je zugeordnetem Framework",
+        "frameworkCardMeta": "{assessed}/{total} Kontrollen bewertet · {gaps} Lücken",
+        "frameworkNoData": "Zuordnung verfügbar — schließen Sie eine Erhebung ab, die dieses Framework abdeckt, um Ergebnisse zu füllen.",
+        "yourResponsibilitiesTitle": "Ihre Verantwortlichkeiten",
+        "yourResponsibilitiesSubtitle": "Kontrollen mit geteilter Verantwortung aus Zertifizierungen"
       },
       "findings": {
         "title": "Erkenntnisse",
@@ -800,8 +814,19 @@
         "previousReview": "Vorherige Rezension ({decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "Lösungshinweis (optional)",
-        "save": "Speichern"
+        "resolutionNotePlaceholder": "Lösungsnotizen oder Begründung der Risikoakzeptanz hinzufügen…",
+        "updateTrigger": "Status aktualisieren",
+        "sheetTitle": "Feststellung aktualisieren",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "Status",
+        "resolutionNote": "Lösungsnotiz / Begründung der Risikoakzeptanz",
+        "sheetHint": "Fügen Sie Kontext für Behebungsnachweise hinzu. Bei Risiko akzeptiert die Akzeptanzbegründung erfassen.",
+        "whatChangesTitle": "Was sich ändert",
+        "whatChangesBody": "Die Feststellung behält ihre Erhebungsverknüpfung und Kontrollcodes. Lösungsdatum und -person werden erfasst; Notizen erscheinen im PDF-Bericht und in den Erhebungsdetails.",
+        "saving": "Speichern...",
+        "saveStatus": "Status speichern",
+        "saved": "Feststellung aktualisiert.",
+        "invalid": "Feststellung konnte nicht aktualisiert werden."
       },
       "attachEvidence": {
         "trigger": "Befestigen",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "Framework löschen",
       "searchPlaceholder": "Suchkontrollen…",
       "noControlsTitle": "Keine passenden Steuerelemente",
-      "noControlsDescription": "Versuchen Sie es mit einem anderen Suchbegriff."
+      "noControlsDescription": "Versuchen Sie es mit einem anderen Suchbegriff.",
+      "sharedDefinitionTitle": "Geteilte Verantwortung",
+      "sharedDefinition": "Markieren Sie Kontrollen, die Kundenmaßnahmen erfordern, wenn ein Anbieter eine passende Zertifizierung besitzt. Kundenverantwortlichkeiten werden beim Hinzufügen dieser Zertifizierung am Anbieter erstellt."
     },
     "control": {
       "notFound": "Steuerung nicht gefunden",
@@ -1118,7 +1145,8 @@
       "guidance": "Anleitung",
       "mappedQuestions": "Zugeordnete Fragen ({count})",
       "noMappedTitle": "Keine zugeordneten Fragen",
-      "noMappedDescription": "Dieser Kontrolle sind noch keine Fragebogenfragen zugeordnet."
+      "noMappedDescription": "Dieser Kontrolle sind noch keine Fragebogenfragen zugeordnet.",
+      "backToFrameworkResults": "Zurück zu den Framework-Ergebnissen"
     },
     "gaps": {
       "title": "Deckungslücken kontrollieren",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "Anbieter nicht gefunden",
       "metadataTitle": "Heatmap – {name}",
       "breadcrumbs": "Anbieter",
-      "subtitle": "Domain-Compliance-Radar und Heatmap auf Kontrollebene aus aktuellen Bewertungen.",
       "downloadReport": "PDF-Bericht herunterladen",
       "preparingReport": "Bericht wird vorbereitet…",
       "emptyTitle": "Keine Daten verfügbar",
-      "emptyDescription": "Für dieses Framework liegen noch keine Bewertungsdaten vor."
+      "emptyDescription": "Für dieses Framework liegen noch keine Bewertungsdaten vor.",
+      "comparisonTitle": "Domänenvergleich",
+      "comparisonDescription": "Aktuelle vs. vorherige bewertete Erhebung nach Domäne. Balken nutzen die konfigurierten RAG-Schwellenwerte.",
+      "viewComparison": "Domänenvergleich",
+      "viewRadar": "Radar",
+      "viewGroupLabel": "Framework-Ansicht",
+      "frameworkCompliance": "Framework-Konformität",
+      "gaps": "Lücken",
+      "assessedControls": "Bewertete Kontrollen",
+      "latestAssessment": "Letzte Erhebung",
+      "methodNote": "Risikogewichtete Domänenkonformität aus beantworteten, Kontrollen zugeordneten Fragen; N/A und unbeantwortet werden ausgeschlossen. Nicht bewertet bedeutet, dass keine beantwortete Frage dieser Kontrolle zugeordnet ist.",
+      "statusCompliant": "Konform",
+      "statusPartial": "Teilweise",
+      "statusGap": "Lücke",
+      "statusUnassessed": "Nicht bewertet",
+      "howToReadTitle": "So lesen Sie diese Ergebnisse",
+      "backToCompliance": "Zurück zur Compliance",
+      "scopeSubtitle": "Kontrollergebnisse für {vendor} aus der letzten bewerteten Erhebung, die dieses Framework abdeckt.",
+      "gapsNote": "Kontrollen unterhalb der konfigurierten Lückenschwelle",
+      "noAssessmentScope": "Noch keine bewertete Erhebung deckt dieses Framework ab.",
+      "statusTitle": "Status auf einen Blick",
+      "statusDescription": "Kontrollergebnisse nach RAG-Status zusammengefasst",
+      "statusAria": "Aufteilung des Kontrollstatus",
+      "thresholdNote": "Farben nutzen die konfigurierten RAG-Schwellenwerte: Grün ≥ {green} %, Gelb ≥ {amber} %.",
+      "controlsTitle": "Kontrollergebnisse",
+      "controlsDescription": "Wählen Sie eine Kontrolle für Details und Hinweise · nach Domäne gruppiert",
+      "domainMeta": "{count} Kontrollen · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "Ergebnisse nach Anbieter filtern",
       "sort": "Sortieren",
       "sortAriaLabel": "Ergebnisse sortieren",
-      "show": "Zeigen",
-      "findingsOnly": "Nur Erkenntnisse",
-      "responsibilityAriaLabel": "Nach Zuständigkeit filtern",
-      "customerResponsibility": "Kundenverantwortung",
-      "apply": "Filter",
       "clear": "Klar",
       "sorts": {
         "priority": "Priorität",
@@ -1274,12 +1322,30 @@
         "noFindings": "Keine Ergebnisse ausgewählt.",
         "updated": "{count,plural,one{# Befund aktualisiert} other{# Erkenntnisse aktualisiert}}",
         "alreadyRemoved": "({count} bereits entfernt)."
-      }
+      },
+      "selectAll": "Alle auf dieser Seite auswählen",
+      "selectAllHint": "Massenaktualisierungen ändern nur den Status; öffnen Sie eine Feststellung, um eine Begründung hinzuzufügen.",
+      "setStatus": "Status setzen",
+      "applySelected": "{count, plural, one {# Feststellung aktualisieren} other {# Feststellungen aktualisieren}}"
     },
     "error": {
       "title": "Etwas ist schief gelaufen",
       "description": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut oder wenden Sie sich an den Support.",
       "retry": "Versuchen Sie es erneut"
+    },
+    "views": {
+      "findings": "Feststellungen",
+      "responsibilities": "Kundenverantwortlichkeiten",
+      "groupLabel": "Registeransicht"
+    },
+    "howFindingsTitle": "So funktionieren Feststellungen",
+    "howFindingsBody": "Feststellungen entstehen aus nicht konformen Antworten; die Schwere ergibt sich aus dem Risikogewicht der Frage. Markieren Sie eine Feststellung als behoben mit Notiz oder als Risiko akzeptiert mit Begründung. Kundenverantwortlichkeiten sind Ihre eigenen Pflichten aus Anbieterzertifizierungen — verwalten Sie sie in der Ansicht Kundenverantwortlichkeiten.",
+    "emptyFilteredTitle": "Keine Feststellungen gefunden",
+    "card": {
+      "opened": "Eröffnet am {date}",
+      "resolutionNote": "Lösungsnotiz:",
+      "riskAcceptanceNote": "Begründung der Risikoakzeptanz:",
+      "resolvedBy": "Gelöst am {date} durch {name}"
     }
   },
   "SelfAssessment": {

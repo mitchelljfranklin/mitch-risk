@@ -450,11 +450,25 @@
         "domainCompliance": "Cumplimiento por dominio",
         "noDataTitle": "No hay datos de cumplimiento",
         "noDataDescription": "Completa una evaluación para ver las puntuaciones de cumplimiento por dominio.",
-        "frameworkHeatmaps": "Mapas de calor de marcos",
         "noAssessmentData": "Sin datos de evaluación",
         "noFrameworksTitle": "No hay marcos disponibles",
         "noFrameworksDescription": "Importa o carga bibliotecas de marcos para asignar controles a las preguntas de la evaluación.",
-        "manageResponsibilities": "Gestionar responsabilidades →"
+        "manageResponsibilities": "Gestionar responsabilidades →",
+        "latestAssessment": "Última evaluación",
+        "yourComplianceNote": "{completed} de {total} completados o N/A",
+        "noResponsibilities": "Aún no hay responsabilidades del cliente.",
+        "howNumbersDifferTitle": "Cómo difieren estos números",
+        "howNumbersDifferBody": "El cumplimiento del proveedor es su puntuación global de la última evaluación puntuada. Tu cumplimiento mide las acciones del cliente de controles de responsabilidad compartida. Los resultados por dominio y marco usan la última evaluación puntuada que cubre cada marco.",
+        "domainComplianceSubtitle": "Última evaluación puntuada · preguntas respondidas ponderadas por riesgo, N/A excluidas",
+        "ragGreen": "Verde ≥ {percent}%",
+        "ragAmber": "Ámbar ≥ {percent}%",
+        "ragRed": "Rojo < {percent}%",
+        "frameworkCompliance": "Cumplimiento del marco",
+        "frameworkComplianceSubtitle": "Última evaluación puntuada por marco asignado",
+        "frameworkCardMeta": "{assessed}/{total} controles evaluados · {gaps} brechas",
+        "frameworkNoData": "Asignación disponible: completa una evaluación que cubra este marco para mostrar resultados.",
+        "yourResponsibilitiesTitle": "Tus responsabilidades",
+        "yourResponsibilitiesSubtitle": "Controles de responsabilidad compartida de certificaciones"
       },
       "findings": {
         "title": "Hallazgos",
@@ -800,8 +814,19 @@
         "previousReview": "Revisión anterior ({decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "Nota de resolución (opcional)",
-        "save": "Guardar"
+        "resolutionNotePlaceholder": "Añade notas de resolución o la justificación de aceptación…",
+        "updateTrigger": "Actualizar estado",
+        "sheetTitle": "Actualizar hallazgo",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "Estado",
+        "resolutionNote": "Nota de remediación / justificación de aceptación de riesgo",
+        "sheetHint": "Añade contexto para la evidencia de remediación. Para Riesgo aceptado, registra la justificación de aceptación.",
+        "whatChangesTitle": "Qué cambia",
+        "whatChangesBody": "El hallazgo conserva su evaluación y códigos de control. Se registran fecha y responsable de resolución; las notas aparecen en el informe PDF y el detalle de la evaluación.",
+        "saving": "Guardando...",
+        "saveStatus": "Guardar estado",
+        "saved": "Hallazgo actualizado.",
+        "invalid": "No se pudo actualizar el hallazgo."
       },
       "attachEvidence": {
         "trigger": "Adjuntar",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "Eliminar marco",
       "searchPlaceholder": "Buscar controles…",
       "noControlsTitle": "No hay controles coincidentes",
-      "noControlsDescription": "Prueba con otro término de búsqueda."
+      "noControlsDescription": "Prueba con otro término de búsqueda.",
+      "sharedDefinitionTitle": "Controles de responsabilidad compartida",
+      "sharedDefinition": "Marca los controles que requieren acción del cliente cuando un proveedor tiene una certificación coincidente. Las responsabilidades del cliente se crean en el proveedor al añadir esa certificación."
     },
     "control": {
       "notFound": "Control no encontrado",
@@ -1118,7 +1145,8 @@
       "guidance": "Orientación",
       "mappedQuestions": "Preguntas asignadas ({count})",
       "noMappedTitle": "No hay preguntas asignadas",
-      "noMappedDescription": "Todavía no hay preguntas del cuestionario asignadas a este control."
+      "noMappedDescription": "Todavía no hay preguntas del cuestionario asignadas a este control.",
+      "backToFrameworkResults": "Volver a resultados del marco"
     },
     "gaps": {
       "title": "Brechas de cobertura de controles",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "Proveedor no encontrado",
       "metadataTitle": "Mapa de calor — {name}",
       "breadcrumbs": "Proveedores",
-      "subtitle": "Radar de cumplimiento por dominio y mapa de calor por control de evaluaciones recientes.",
       "downloadReport": "Descargar informe PDF",
       "preparingReport": "Preparando informe…",
       "emptyTitle": "No hay datos disponibles",
-      "emptyDescription": "Todavía no hay datos de evaluación disponibles para este marco."
+      "emptyDescription": "Todavía no hay datos de evaluación disponibles para este marco.",
+      "comparisonTitle": "Comparación por dominio",
+      "comparisonDescription": "Evaluación puntuada actual frente a la anterior por dominio. Las barras usan los umbrales RAG configurados.",
+      "viewComparison": "Comparación por dominio",
+      "viewRadar": "Radar",
+      "viewGroupLabel": "Vista del marco",
+      "frameworkCompliance": "Cumplimiento del marco",
+      "gaps": "Brechas",
+      "assessedControls": "Controles evaluados",
+      "latestAssessment": "Última evaluación",
+      "methodNote": "Cumplimiento por dominio ponderado por riesgo a partir de preguntas respondidas asignadas a controles; N/A y sin responder se excluyen. No evaluado significa que ninguna pregunta respondida se asigna a ese control.",
+      "statusCompliant": "Conforme",
+      "statusPartial": "Parcial",
+      "statusGap": "Brecha",
+      "statusUnassessed": "No evaluado",
+      "howToReadTitle": "Cómo leer estos resultados",
+      "backToCompliance": "Volver a cumplimiento",
+      "scopeSubtitle": "Resultados por control de {vendor} de la última evaluación puntuada que cubre este marco.",
+      "gapsNote": "Controles por debajo del umbral de brecha configurado",
+      "noAssessmentScope": "Ninguna evaluación puntuada cubre este marco todavía.",
+      "statusTitle": "Estado de un vistazo",
+      "statusDescription": "Resultados de controles resumidos por estado RAG",
+      "statusAria": "Distribución del estado de los controles",
+      "thresholdNote": "Los colores usan los umbrales RAG configurados: Verde ≥ {green}%, Ámbar ≥ {amber}%.",
+      "controlsTitle": "Resultados de controles",
+      "controlsDescription": "Selecciona un control para abrir su detalle y orientación · agrupado por dominio",
+      "domainMeta": "{count} controles · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "Filtrar hallazgos por proveedor",
       "sort": "Ordenar",
       "sortAriaLabel": "Ordenar hallazgos",
-      "show": "Mostrar",
-      "findingsOnly": "Solo hallazgos",
-      "responsibilityAriaLabel": "Filtrar por responsabilidad",
-      "customerResponsibility": "Responsabilidad del cliente",
-      "apply": "Filtrar",
       "clear": "Limpiar",
       "sorts": {
         "priority": "Prioridad",
@@ -1274,12 +1322,30 @@
         "noFindings": "No se seleccionaron hallazgos.",
         "updated": "{count, plural, one {# hallazgo actualizado} other {# hallazgos actualizados}}",
         "alreadyRemoved": "({count} ya eliminados)."
-      }
+      },
+      "selectAll": "Seleccionar todo en esta página",
+      "selectAllHint": "Las actualizaciones masivas solo aplican estado; abre un hallazgo para añadir una justificación.",
+      "setStatus": "Establecer estado",
+      "applySelected": "{count, plural, one {Actualizar # hallazgo} other {Actualizar # hallazgos}}"
     },
     "error": {
       "title": "Algo salió mal",
       "description": "Se produjo un error inesperado. Inténtalo de nuevo o contacta con soporte.",
       "retry": "Reintentar"
+    },
+    "views": {
+      "findings": "Hallazgos",
+      "responsibilities": "Responsabilidades del cliente",
+      "groupLabel": "Vista del registro"
+    },
+    "howFindingsTitle": "Cómo funcionan los hallazgos",
+    "howFindingsBody": "Los hallazgos se generan a partir de respuestas no conformes; la gravedad proviene del peso de riesgo de la pregunta. Marca un hallazgo como remediado con una nota, o riesgo aceptado con una justificación. Las responsabilidades del cliente son tus propias obligaciones de certificaciones de proveedores: gestiónalas en la vista Responsabilidades del cliente.",
+    "emptyFilteredTitle": "Ningún hallazgo coincide",
+    "card": {
+      "opened": "Abierto {date}",
+      "resolutionNote": "Nota de resolución:",
+      "riskAcceptanceNote": "Justificación de aceptación de riesgo:",
+      "resolvedBy": "Resuelto {date} por {name}"
     }
   },
   "SelfAssessment": {

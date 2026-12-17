@@ -450,11 +450,25 @@
         "domainCompliance": "域名合规性",
         "noDataTitle": "无合规数据",
         "noDataDescription": "完成评估以查看域合规性分数。",
-        "frameworkHeatmaps": "框架热图",
         "noAssessmentData": "无评估数据",
         "noFrameworksTitle": "没有可用的框架",
         "noFrameworksDescription": "导入或种子框架库以将控制映射到评估问题。",
-        "manageResponsibilities": "管理责任 →"
+        "manageResponsibilities": "管理责任 →",
+        "latestAssessment": "最新评估",
+        "yourComplianceNote": "{total} 项中 {completed} 项已完成或 N/A",
+        "noResponsibilities": "尚无客户责任。",
+        "howNumbersDifferTitle": "这些数字为何不同",
+        "howNumbersDifferBody": "供应商合规是供应商最新已评分评估的总体分数。您的合规跟踪共同责任控制项中的客户负责行动。域和框架结果使用涵盖各框架的最新已评分评估。",
+        "domainComplianceSubtitle": "最新已评分评估 · 风险加权已回答问题，排除 N/A",
+        "ragGreen": "绿色 ≥ {percent}%",
+        "ragAmber": "黄色 ≥ {percent}%",
+        "ragRed": "红色 < {percent}%",
+        "frameworkCompliance": "框架合规性",
+        "frameworkComplianceSubtitle": "每个已映射框架的最新已评分评估",
+        "frameworkCardMeta": "{assessed}/{total} 个控制项已评估 · {gaps} 个差距",
+        "frameworkNoData": "映射可用——完成涵盖此框架的评估以填充结果。",
+        "yourResponsibilitiesTitle": "您的责任",
+        "yourResponsibilitiesSubtitle": "来自认证的共同责任控制项"
       },
       "findings": {
         "title": "发现",
@@ -800,8 +814,19 @@
         "previousReview": "之前的评论（{decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "决议说明（可选）",
-        "save": "节省"
+        "resolutionNotePlaceholder": "添加解决说明或风险接受理由…",
+        "updateTrigger": "更新状态",
+        "sheetTitle": "更新发现",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "状态",
+        "resolutionNote": "修复说明 / 风险接受理由",
+        "sheetHint": "添加修复证据的背景说明。对于风险已接受，记录接受理由。",
+        "whatChangesTitle": "变更内容",
+        "whatChangesBody": "发现保留其评估链接和控制项代码。记录解决日期和解决人；说明会显示在 PDF 报告和评估详情中。",
+        "saving": "保存中...",
+        "saveStatus": "保存状态",
+        "saved": "发现已更新。",
+        "invalid": "无法更新发现。"
       },
       "attachEvidence": {
         "trigger": "附",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "删除框架",
       "searchPlaceholder": "搜索控件...",
       "noControlsTitle": "没有匹配的控件",
-      "noControlsDescription": "尝试不同的搜索词。"
+      "noControlsDescription": "尝试不同的搜索词。",
+      "sharedDefinitionTitle": "共同责任控制项",
+      "sharedDefinition": "当供应商持有匹配认证时，标记需要客户行动的控制项。添加该认证时会在供应商记录上创建客户责任。"
     },
     "control": {
       "notFound": "未找到控件",
@@ -1118,7 +1145,8 @@
       "guidance": "指导",
       "mappedQuestions": "映射问题（{count})",
       "noMappedTitle": "没有映射问题",
-      "noMappedDescription": "尚无问卷问题映射到此控件。"
+      "noMappedDescription": "尚无问卷问题映射到此控件。",
+      "backToFrameworkResults": "返回框架结果"
     },
     "gaps": {
       "title": "控制覆盖范围差距",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "找不到供应商",
       "metadataTitle": "热图 — {name}",
       "breadcrumbs": "供应商",
-      "subtitle": "最近评估的域合规性雷达和控制级热图。",
       "downloadReport": "下载PDF报告",
       "preparingReport": "正在准备报告...",
       "emptyTitle": "无可用数据",
-      "emptyDescription": "该框架尚无可用的评估数据。"
+      "emptyDescription": "该框架尚无可用的评估数据。",
+      "comparisonTitle": "域对比",
+      "comparisonDescription": "按域比较当前与上次已评分评估。进度条使用配置的 RAG 阈值。",
+      "viewComparison": "域对比",
+      "viewRadar": "雷达图",
+      "viewGroupLabel": "框架视图",
+      "frameworkCompliance": "框架合规性",
+      "gaps": "差距",
+      "assessedControls": "已评估控制",
+      "latestAssessment": "最新评估",
+      "methodNote": "根据映射到控制的已回答问题计算风险加权域合规。N/A 和未回答会被排除。未评估表示没有已回答问题映射到该控制。",
+      "statusCompliant": "合规",
+      "statusPartial": "部分合规",
+      "statusGap": "差距",
+      "statusUnassessed": "未评估",
+      "howToReadTitle": "如何阅读这些结果",
+      "backToCompliance": "返回合规",
+      "scopeSubtitle": "来自涵盖此框架的最新已评分评估的 {vendor} 控制项结果。",
+      "gapsNote": "低于已配置差距阈值的控制项",
+      "noAssessmentScope": "尚无涵盖此框架的已评分评估。",
+      "statusTitle": "状态概览",
+      "statusDescription": "按 RAG 状态汇总的控制项结果",
+      "statusAria": "控制项状态分布",
+      "thresholdNote": "颜色使用配置的 RAG 阈值：绿色 ≥ {green}%，黄色 ≥ {amber}%。",
+      "controlsTitle": "控制项结果",
+      "controlsDescription": "选择控制项以打开详情和指导 · 按域分组",
+      "domainMeta": "{count} 个控制项 · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "按供应商过滤结果",
       "sort": "种类",
       "sortAriaLabel": "对结果进行排序",
-      "show": "展示",
-      "findingsOnly": "仅调查结果",
-      "responsibilityAriaLabel": "按责任过滤",
-      "customerResponsibility": "客户责任",
-      "apply": "筛选",
       "clear": "清除",
       "sorts": {
         "priority": "优先事项",
@@ -1274,12 +1322,30 @@
         "noFindings": "未选择任何发现。",
         "updated": "{count,plural,one{# 发现已更新} other{# 调查结果已更新}}",
         "alreadyRemoved": "({count} 已经删除）。"
-      }
+      },
+      "selectAll": "选择此页全部",
+      "selectAllHint": "批量更新仅应用状态；打开发现以添加理由。",
+      "setStatus": "设置状态",
+      "applySelected": "{count, plural, other {更新 # 个发现}}"
     },
     "error": {
       "title": "出了点问题",
       "description": "发生意外错误。请重试或联系支持人员。",
       "retry": "再试一次"
+    },
+    "views": {
+      "findings": "发现",
+      "responsibilities": "客户责任",
+      "groupLabel": "登记册视图"
+    },
+    "howFindingsTitle": "发现如何运作",
+    "howFindingsBody": "发现由不合规的回答生成；严重程度来自问题的风险权重。将发现标记为已修复并填写说明，或接受风险并填写理由。客户责任是您来自供应商认证的自有义务——在客户责任视图中管理。",
+    "emptyFilteredTitle": "没有匹配的发现",
+    "card": {
+      "opened": "开启于 {date}",
+      "resolutionNote": "解决说明：",
+      "riskAcceptanceNote": "风险接受理由：",
+      "resolvedBy": "由 {name} 于 {date} 解决"
     }
   },
   "SelfAssessment": {

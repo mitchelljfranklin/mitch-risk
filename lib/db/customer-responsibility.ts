@@ -289,6 +289,37 @@ export async function getCustomerResponsibilityCompliance(
   };
 }
 
+export type ResponsibilityStatusSummary = {
+  total: number;
+  pending: number;
+  inProgress: number;
+  completed: number;
+  notApplicable: number;
+};
+
+export async function getResponsibilityStatusSummary(): Promise<ResponsibilityStatusSummary> {
+  const groups = await prisma.customerResponsibilityAction.groupBy({
+    by: ["status"],
+    _count: { _all: true },
+  });
+  const summary: ResponsibilityStatusSummary = {
+    total: 0,
+    pending: 0,
+    inProgress: 0,
+    completed: 0,
+    notApplicable: 0,
+  };
+  for (const group of groups) {
+    summary.total += group._count._all;
+    if (group.status === "PENDING") summary.pending = group._count._all;
+    if (group.status === "IN_PROGRESS") summary.inProgress = group._count._all;
+    if (group.status === "COMPLETED") summary.completed = group._count._all;
+    if (group.status === "NOT_APPLICABLE")
+      summary.notApplicable = group._count._all;
+  }
+  return summary;
+}
+
 export type PortfolioResponsibilitySummary = {
   totalVendors: number;
   totalActions: number;
@@ -327,10 +358,12 @@ export type ResponsibilityActionWithVendor = {
   id: string;
   vendorId: string;
   vendorName: string;
+  frameworkName: string;
   controlCode: string;
   controlTitle: string;
   status: string;
   assignedToName: string | null;
+  notes: string | null;
   createdAt: Date;
 };
 
@@ -353,10 +386,12 @@ export async function listAllResponsibilityActions(
       id: true,
       vendorId: true,
       vendor: { select: { name: true } },
+      frameworkName: true,
       controlCode: true,
       controlTitle: true,
       status: true,
       assignedTo: { select: { name: true } },
+      notes: true,
       createdAt: true,
     },
   });
@@ -364,10 +399,12 @@ export async function listAllResponsibilityActions(
     id: row.id,
     vendorId: row.vendorId,
     vendorName: row.vendor.name,
+    frameworkName: row.frameworkName,
     controlCode: row.controlCode,
     controlTitle: row.controlTitle,
     status: row.status,
     assignedToName: row.assignedTo?.name ?? null,
+    notes: row.notes,
     createdAt: row.createdAt,
   }));
 }

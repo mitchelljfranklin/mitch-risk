@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
@@ -14,7 +15,9 @@ import {
   getAllMappedControlIds,
   listControlsForGapAnalysis,
 } from "@/lib/db/frameworks";
+import { getScoringSettings } from "@/lib/settings";
 import { computeFrameworkGaps } from "@/lib/framework-gaps";
+import { ragProgressClass } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -32,14 +35,19 @@ export default async function FrameworkGapsPage() {
     PERMISSIONS.ASSESSMENTS_VIEW,
   );
 
-  const frameworks = await listAllFrameworks();
-  const mappedControlIds = await getAllMappedControlIds();
-  const controls = await listControlsForGapAnalysis();
+  const [frameworks, mappedControlIds, controls, scoringSettings] =
+    await Promise.all([
+      listAllFrameworks(),
+      getAllMappedControlIds(),
+      listControlsForGapAnalysis(),
+      getScoringSettings(),
+    ]);
   const frameworkGaps = computeFrameworkGaps(
     frameworks,
     controls,
     mappedControlIds,
   );
+  const ragThresholds = scoringSettings.ragThresholds;
 
   const hasAnyGaps = frameworkGaps.some((gap) => gap.unmapped.length > 0);
 
@@ -91,31 +99,63 @@ export default async function FrameworkGapsPage() {
                 </Badge>
               }
             >
-              {gap.unmapped.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  {translations("allCovered", { count: gap.total })}
-                </p>
-              ) : (
-                <div className="flex flex-col gap-1">
-                  {gap.unmapped.map((control) => (
-                    <Link
-                      key={control.id}
-                      href={`/frameworks/${gap.frameworkId}/controls/${control.id}`}
-                      className="hover:bg-accent/40 flex items-center justify-between rounded-md px-2 py-1.5 text-sm"
-                    >
-                      <span>
-                        <span className="font-mono text-xs">
-                          {control.code}
-                        </span>{" "}
-                        {control.title}
-                      </span>
-                      <span className="text-muted-foreground shrink-0 text-xs">
-                        {control.domain}
-                      </span>
-                    </Link>
-                  ))}
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">
+                      {translations("covered", {
+                        mapped: gap.mapped,
+                        total: gap.total,
+                      })}
+                    </span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {gap.total > 0
+                        ? `${Math.round((gap.mapped / gap.total) * 100)}%`
+                        : "—"}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={
+                      gap.total > 0
+                        ? Math.round((gap.mapped / gap.total) * 100)
+                        : 0
+                    }
+                    label={translations("covered", {
+                      mapped: gap.mapped,
+                      total: gap.total,
+                    })}
+                    className={ragProgressClass(
+                      gap.total > 0 ? gap.mapped / gap.total : null,
+                      ragThresholds,
+                    )}
+                  />
                 </div>
-              )}
+                {gap.unmapped.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">
+                    {translations("allCovered", { count: gap.total })}
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-1">
+                    {gap.unmapped.map((control) => (
+                      <Link
+                        key={control.id}
+                        href={`/frameworks/${gap.frameworkId}/controls/${control.id}`}
+                        className="hover:bg-accent/40 flex items-center justify-between rounded-md px-2 py-1.5 text-sm"
+                      >
+                        <span>
+                          <span className="font-mono text-xs">
+                            {control.code}
+                          </span>{" "}
+                          {control.title}
+                        </span>
+                        <span className="text-muted-foreground shrink-0 text-xs">
+                          {control.domain}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             </SectionCard>
           ))}
         </div>

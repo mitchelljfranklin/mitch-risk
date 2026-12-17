@@ -450,11 +450,25 @@
         "domainCompliance": "Domeinnaleving",
         "noDataTitle": "Geen nalevingsgegevens",
         "noDataDescription": "Voer een beoordeling uit om de nalevingsscores van domeinen te bekijken.",
-        "frameworkHeatmaps": "Kader-heatmaps",
         "noAssessmentData": "Geen beoordelingsgegevens",
         "noFrameworksTitle": "Geen raamwerken beschikbaar",
         "noFrameworksDescription": "Importeer of zaai raamwerkbibliotheken om besturingselementen toe te wijzen aan beoordelingsvragen.",
-        "manageResponsibilities": "Verantwoordelijkheden beheren →"
+        "manageResponsibilities": "Verantwoordelijkheden beheren →",
+        "latestAssessment": "Laatste beoordeling",
+        "yourComplianceNote": "{completed} van {total} voltooid of N/A",
+        "noResponsibilities": "Nog geen klantverantwoordelijkheden.",
+        "howNumbersDifferTitle": "Waarom deze cijfers verschillen",
+        "howNumbersDifferBody": "Leverancierscompliance is de totaalscore uit de laatst gescoorde beoordeling. Uw compliance volgt klantacties uit controles met gedeelde verantwoordelijkheid. Domein- en frameworkresultaten gebruiken de laatst gescoorde beoordeling die elk framework dekt.",
+        "domainComplianceSubtitle": "Laatst gescoorde beoordeling · risicogewogen beantwoorde vragen, N/A uitgesloten",
+        "ragGreen": "Groen ≥ {percent}%",
+        "ragAmber": "Amber ≥ {percent}%",
+        "ragRed": "Rood < {percent}%",
+        "frameworkCompliance": "Frameworkcompliance",
+        "frameworkComplianceSubtitle": "Laatst gescoorde beoordeling per gekoppeld framework",
+        "frameworkCardMeta": "{assessed}/{total} controles beoordeeld · {gaps} hiaten",
+        "frameworkNoData": "Koppeling beschikbaar — voltooi een beoordeling die dit framework dekt om resultaten te vullen.",
+        "yourResponsibilitiesTitle": "Uw verantwoordelijkheden",
+        "yourResponsibilitiesSubtitle": "Controles met gedeelde verantwoordelijkheid uit certificeringen"
       },
       "findings": {
         "title": "Bevindingen",
@@ -800,8 +814,19 @@
         "previousReview": "Vorige recensie ({decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "Resolutienota (optioneel)",
-        "save": "Redden"
+        "resolutionNotePlaceholder": "Voeg oplossingsnotities of onderbouwing van risicoacceptatie toe…",
+        "updateTrigger": "Status bijwerken",
+        "sheetTitle": "Bevinding bijwerken",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "Status",
+        "resolutionNote": "Oplossingsnotitie / onderbouwing risicoacceptatie",
+        "sheetHint": "Voeg context toe voor herstelbewijs. Bij Risico geaccepteerd de acceptatieonderbouwing vastleggen.",
+        "whatChangesTitle": "Wat verandert",
+        "whatChangesBody": "De bevinding behoudt de koppeling met de beoordeling en controlecodes. Oplossingsdatum en -gebruiker worden vastgelegd; notities verschijnen in het PDF-rapport en beoordelingsdetail.",
+        "saving": "Opslaan...",
+        "saveStatus": "Status opslaan",
+        "saved": "Bevinding bijgewerkt.",
+        "invalid": "Bevinding kon niet worden bijgewerkt."
       },
       "attachEvidence": {
         "trigger": "Bijvoegen",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "Kader verwijderen",
       "searchPlaceholder": "Zoekbediening…",
       "noControlsTitle": "Geen bijpassende bedieningselementen",
-      "noControlsDescription": "Probeer een andere zoekterm."
+      "noControlsDescription": "Probeer een andere zoekterm.",
+      "sharedDefinitionTitle": "Gedeelde verantwoordelijkheid",
+      "sharedDefinition": "Markeer controles waarvoor klantactie nodig is wanneer een leverancier een passende certificering heeft. Klantverantwoordelijkheden worden op de leverancier aangemaakt wanneer die certificering wordt toegevoegd."
     },
     "control": {
       "notFound": "Controle niet gevonden",
@@ -1118,7 +1145,8 @@
       "guidance": "Begeleiding",
       "mappedQuestions": "In kaart gebrachte vragen ({count})",
       "noMappedTitle": "Geen in kaart gebrachte vragen",
-      "noMappedDescription": "Er zijn nog geen vragenlijstvragen toegewezen aan deze controle."
+      "noMappedDescription": "Er zijn nog geen vragenlijstvragen toegewezen aan deze controle.",
+      "backToFrameworkResults": "Terug naar frameworkresultaten"
     },
     "gaps": {
       "title": "Beheers dekkingslacunes",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "Leverancier niet gevonden",
       "metadataTitle": "Warmtekaart — {name}",
       "breadcrumbs": "Leveranciers",
-      "subtitle": "Domeinnalevingsradar en heatmap op controleniveau uit recente beoordelingen.",
       "downloadReport": "PDF-rapport downloaden",
       "preparingReport": "Rapport voorbereiden…",
       "emptyTitle": "Geen gegevens beschikbaar",
-      "emptyDescription": "Voor dit raamwerk zijn nog geen beoordelingsgegevens beschikbaar."
+      "emptyDescription": "Voor dit raamwerk zijn nog geen beoordelingsgegevens beschikbaar.",
+      "comparisonTitle": "Domeinvergelijking",
+      "comparisonDescription": "Huidige vs vorige gescoorde beoordeling per domein. Balken gebruiken de geconfigureerde RAG-drempels.",
+      "viewComparison": "Domeinvergelijking",
+      "viewRadar": "Radar",
+      "viewGroupLabel": "Frameworkweergave",
+      "frameworkCompliance": "Frameworkconformiteit",
+      "gaps": "Hiaten",
+      "assessedControls": "Beoordeelde controles",
+      "latestAssessment": "Laatste beoordeling",
+      "methodNote": "Risicogewogen domeinconformiteit uit beantwoorde vragen gekoppeld aan controles; N/A en onbeantwoord worden uitgesloten. Niet beoordeeld betekent dat geen beantwoorde vraag aan die controle is gekoppeld.",
+      "statusCompliant": "Conform",
+      "statusPartial": "Gedeeltelijk",
+      "statusGap": "Hiaat",
+      "statusUnassessed": "Niet beoordeeld",
+      "howToReadTitle": "Zo leest u deze resultaten",
+      "backToCompliance": "Terug naar compliance",
+      "scopeSubtitle": "Controleresultaten voor {vendor} uit de laatst gescoorde beoordeling die dit framework dekt.",
+      "gapsNote": "Controles onder de ingestelde hiaatdrempel",
+      "noAssessmentScope": "Nog geen gescoorde beoordeling dekt dit framework.",
+      "statusTitle": "Status in één oogopslag",
+      "statusDescription": "Controleresultaten samengevat per RAG-status",
+      "statusAria": "Verdeling controlestatus",
+      "thresholdNote": "Kleuren gebruiken de ingestelde RAG-drempels: Groen ≥ {green}%, Amber ≥ {amber}%.",
+      "controlsTitle": "Controleresultaten",
+      "controlsDescription": "Selecteer een controle voor details en begeleiding · gegroepeerd per domein",
+      "domainMeta": "{count} controles · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "Filter bevindingen op leverancier",
       "sort": "Soort",
       "sortAriaLabel": "Sorteer bevindingen",
-      "show": "Show",
-      "findingsOnly": "Alleen bevindingen",
-      "responsibilityAriaLabel": "Filter op verantwoordelijkheid",
-      "customerResponsibility": "Verantwoordelijkheid van de klant",
-      "apply": "Filter",
       "clear": "Duidelijk",
       "sorts": {
         "priority": "Prioriteit",
@@ -1274,12 +1322,30 @@
         "noFindings": "Geen bevindingen geselecteerd.",
         "updated": "{count,plural,one{# bijgewerkt vinden} other{# bevindingen bijgewerkt}}",
         "alreadyRemoved": "({count} al verwijderd)."
-      }
+      },
+      "selectAll": "Alles op deze pagina selecteren",
+      "selectAllHint": "Bulkupdates wijzigen alleen de status; open een bevinding om een onderbouwing toe te voegen.",
+      "setStatus": "Status instellen",
+      "applySelected": "{count, plural, one {# bevinding bijwerken} other {# bevindingen bijwerken}}"
     },
     "error": {
       "title": "Er is iets misgegaan",
       "description": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning.",
       "retry": "Probeer het opnieuw"
+    },
+    "views": {
+      "findings": "Bevindingen",
+      "responsibilities": "Klantverantwoordelijkheden",
+      "groupLabel": "Registerweergave"
+    },
+    "howFindingsTitle": "Hoe bevindingen werken",
+    "howFindingsBody": "Bevindingen ontstaan uit niet-conforme antwoorden; de ernst volgt het risicogewicht van de vraag. Markeer een bevinding als hersteld met een notitie of risico geaccepteerd met een onderbouwing. Klantverantwoordelijkheden zijn uw eigen verplichtingen uit leverancierscertificeringen — beheer ze in de weergave Klantverantwoordelijkheden.",
+    "emptyFilteredTitle": "Geen bevindingen gevonden",
+    "card": {
+      "opened": "Geopend op {date}",
+      "resolutionNote": "Oplossingsnotitie:",
+      "riskAcceptanceNote": "Onderbouwing risicoacceptatie:",
+      "resolvedBy": "Opgelost op {date} door {name}"
     }
   },
   "SelfAssessment": {

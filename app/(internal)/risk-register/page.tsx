@@ -1,16 +1,9 @@
-import {
-  AlertTriangle,
-  CircleCheck,
-  ShieldAlert,
-  ShieldCheck,
-} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { PageHeader } from "@/components/page-header";
-import { StatCard } from "@/components/stat-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getFindingSummary } from "@/lib/db/findings";
+import { getResponsibilityStatusSummary } from "@/lib/db/customer-responsibility";
 import { listVendorOptions } from "@/lib/db/vendors";
 import { normalisePage } from "@/lib/pagination";
 import { parseRegisterFilters } from "@/lib/schemas/list-filters";
@@ -41,7 +34,6 @@ export default async function RiskRegisterPage({
     user.permissions,
     PERMISSIONS.VENDORS_VIEW,
   );
-  const translations = await getTranslations("RiskRegister");
 
   const searchParameters = await searchParams;
   const pageNumber = normalisePage(Number(searchParameters.page));
@@ -59,54 +51,23 @@ export default async function RiskRegisterPage({
       : "",
   });
 
-  const [initialResult, summary, vendors] = await Promise.all([
-    loadRegisterList(initialFilters, pageNumber),
-    getFindingSummary(),
-    canViewVendors ? listVendorOptions() : Promise.resolve([]),
-  ]);
+  const [initialResult, summary, responsibilitySummary, vendors] =
+    await Promise.all([
+      loadRegisterList(initialFilters, pageNumber),
+      getFindingSummary(),
+      canViewVendors ? getResponsibilityStatusSummary() : Promise.resolve(null),
+      canViewVendors ? listVendorOptions() : Promise.resolve([]),
+    ]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        icon={ShieldAlert}
-        title={translations("title")}
-        description={translations("subtitle")}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label={translations("stats.open")}
-          value={summary.open}
-          icon={<AlertTriangle className="size-4" />}
-          tone="warning"
-        />
-        <StatCard
-          label={translations("stats.criticalOpen")}
-          value={summary.openBySeverity.CRITICAL}
-          icon={<ShieldAlert className="size-4" />}
-          tone="danger"
-        />
-        <StatCard
-          label={translations("stats.remediated")}
-          value={summary.remediated}
-          icon={<CircleCheck className="size-4" />}
-          tone="success"
-        />
-        <StatCard
-          label={translations("stats.riskAccepted")}
-          value={summary.riskAccepted}
-          icon={<ShieldCheck className="size-4" />}
-          tone="neutral"
-        />
-      </div>
-
-      <RiskRegisterList
-        initialResult={initialResult}
-        initialFilters={initialFilters}
-        canReview={canReview}
-        canViewVendors={canViewVendors}
-        vendors={vendors}
-      />
-    </div>
+    <RiskRegisterList
+      initialResult={initialResult}
+      initialFilters={initialFilters}
+      canReview={canReview}
+      canViewVendors={canViewVendors}
+      vendors={vendors}
+      summary={summary}
+      responsibilitySummary={responsibilitySummary}
+    />
   );
 }

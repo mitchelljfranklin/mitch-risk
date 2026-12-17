@@ -10,7 +10,7 @@ Mitch‑Risk exposes printable PDF reports from the screens where the underlying
 | Vendor risk profile | Vendor detail | `GET /api/vendors/{vendorId}/report` | `vendors:view` | Assessment history, findings, and framework compliance require `assessments:view`. Vendor details, certifications, and notes are always included. |
 | Audit evidence pack | Assessment detail (submitted, under review, or completed) | `GET /api/assessments/{assessmentId}/evidence-pack` | `assessments:view` | — |
 | Framework compliance and gaps | Frameworks list and Frameworks → Gaps | `GET /api/reports/frameworks` | `frameworks:view` and `assessments:view` | Button is hidden without `assessments:view`; endpoint returns 403. |
-| Risk register report | Risk register filter bar | `GET /api/reports/risk-register` | `assessments:view` | Supports the active `status`, `severity`, and `vendorId` filters. |
+| Risk register report | Risk register header (Findings view) | `GET /api/reports/risk-register` | `assessments:view` | Supports the active `status`, `severity`, and `vendorId` filters. Hidden in the Customer responsibilities view, which has no findings PDF. |
 | Certificates, contracts and reassessments | Portfolio overview | `GET /api/reports/obligations` | `vendors:view` | Reassessments require `assessments:view`; otherwise the reassessment section is omitted. |
 | Assessment operations report | Assessments list | `GET /api/reports/assessment-operations` | `assessments:view` | — |
 | Vendor framework compliance report | Vendor framework view | `GET /api/vendors/{vendorId}/frameworks/{frameworkId}/report` | `vendors:view` | — |
@@ -32,7 +32,7 @@ The portfolio-wide framework report lists every framework with mapped and unmapp
 
 ## Risk register report
 
-The risk register report mirrors the register's severity and status summary and lists matching findings with vendor, assessment, control codes, severity, status, creation date, age while open, resolved date, and resolution notes (including resolver when recorded). It accepts `status`, `severity`, and `vendorId` query filters and rejects invalid values with `400`; `vendorId` is applied only when the caller has `vendors:view`.
+The risk register report mirrors the Findings view's severity and status summary and lists matching findings with vendor, assessment, control codes, severity, status, creation date, age while open, resolved date, and resolution notes (including resolver when recorded). It accepts `status`, `severity`, and `vendorId` query filters and rejects invalid values with `400`; `vendorId` is applied only when the caller has `vendors:view`. The download action sits in the Risk register page header and is hidden while the Customer responsibilities view is selected.
 
 ## Certificates, contracts and reassessments
 

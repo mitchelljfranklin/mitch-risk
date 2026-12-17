@@ -450,11 +450,25 @@
         "domainCompliance": "ドメインコンプライアンス",
         "noDataTitle": "コンプライアンスデータなし",
         "noDataDescription": "評価を完了すると、ドメイン コンプライアンス スコアが表示されます。",
-        "frameworkHeatmaps": "フレームワークのヒートマップ",
         "noAssessmentData": "評価データがありません",
         "noFrameworksTitle": "利用可能なフレームワークがありません",
         "noFrameworksDescription": "フレームワーク ライブラリをインポートまたはシードして、コントロールを評価質問にマッピングします。",
-        "manageResponsibilities": "責任範囲を管理 →"
+        "manageResponsibilities": "責任範囲を管理 →",
+        "latestAssessment": "最新の評価",
+        "yourComplianceNote": "{total} 中 {completed} が完了または N/A",
+        "noResponsibilities": "顧客の責任はまだありません。",
+        "howNumbersDifferTitle": "これらの数値の違い",
+        "howNumbersDifferBody": "ベンダーのコンプライアンスは最新の採点済み評価の総合スコアです。あなたのコンプライアンスは共有責任統制の顧客対応を追跡します。ドメインとフレームワークの結果は、各フレームワークを対象とする最新の採点済み評価を使用します。",
+        "domainComplianceSubtitle": "最新の採点済み評価 · リスク加重の回答済み質問、N/A 除外",
+        "ragGreen": "緑 ≥ {percent}%",
+        "ragAmber": "黄 ≥ {percent}%",
+        "ragRed": "赤 < {percent}%",
+        "frameworkCompliance": "フレームワーク適合性",
+        "frameworkComplianceSubtitle": "マッピング済みフレームワークごとの最新の採点済み評価",
+        "frameworkCardMeta": "{assessed}/{total} 統制を評価 · {gaps} ギャップ",
+        "frameworkNoData": "マッピングは利用可能です — このフレームワークを対象とする評価を完了すると結果が表示されます。",
+        "yourResponsibilitiesTitle": "あなたの責任",
+        "yourResponsibilitiesSubtitle": "認証に基づく共有責任の統制"
       },
       "findings": {
         "title": "調査結果",
@@ -800,8 +814,19 @@
         "previousReview": "以前のレビュー ({decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "解決策のメモ (オプション)",
-        "save": "保存"
+        "resolutionNotePlaceholder": "解決メモまたはリスク受容の根拠を入力…",
+        "updateTrigger": "ステータスを更新",
+        "sheetTitle": "指摘を更新",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "ステータス",
+        "resolutionNote": "修復メモ / リスク受容の根拠",
+        "sheetHint": "修復の証拠となる背景を追加します。リスク受容の場合は受容の根拠を記録します。",
+        "whatChangesTitle": "変更内容",
+        "whatChangesBody": "指摘は評価へのリンクと統制コードを保持します。解決日と解決者が記録され、メモは PDF レポートと評価詳細に表示されます。",
+        "saving": "保存中...",
+        "saveStatus": "ステータスを保存",
+        "saved": "指摘を更新しました。",
+        "invalid": "指摘を更新できませんでした。"
       },
       "attachEvidence": {
         "trigger": "添付する",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "フレームワークの削除",
       "searchPlaceholder": "検索コントロール…",
       "noControlsTitle": "一致するコントロールがありません",
-      "noControlsDescription": "別の検索語を試してください。"
+      "noControlsDescription": "別の検索語を試してください。",
+      "sharedDefinitionTitle": "共有責任の統制",
+      "sharedDefinition": "ベンダーが該当する認証を持つ場合に顧客対応が必要な統制をマークします。その認証を追加すると、ベンダーに顧客の責任が作成されます。"
     },
     "control": {
       "notFound": "コントロールが見つかりません",
@@ -1118,7 +1145,8 @@
       "guidance": "ガイダンス",
       "mappedQuestions": "マッピングされた質問 ({count})",
       "noMappedTitle": "マッピングされた質問はありません",
-      "noMappedDescription": "このコントロールにマップされているアンケートの質問はまだありません。"
+      "noMappedDescription": "このコントロールにマップされているアンケートの質問はまだありません。",
+      "backToFrameworkResults": "フレームワーク結果に戻る"
     },
     "gaps": {
       "title": "カバレッジギャップを制御する",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "ベンダーが見つかりません",
       "metadataTitle": "ヒートマップ — {name}",
       "breadcrumbs": "ベンダー",
-      "subtitle": "最近の評価によるドメイン コンプライアンス レーダーと制御レベルのヒートマップ。",
       "downloadReport": "PDFレポートをダウンロード",
       "preparingReport": "レポートを準備しています…",
       "emptyTitle": "利用可能なデータがありません",
-      "emptyDescription": "このフレームワークに関する評価データはまだありません。"
+      "emptyDescription": "このフレームワークに関する評価データはまだありません。",
+      "comparisonTitle": "ドメイン比較",
+      "comparisonDescription": "最新と前回の採点済み評価をドメイン別に比較。バーは設定済みのRAGしきい値を使用します。",
+      "viewComparison": "ドメイン比較",
+      "viewRadar": "レーダー",
+      "viewGroupLabel": "フレームワーク表示",
+      "frameworkCompliance": "フレームワーク適合性",
+      "gaps": "ギャップ",
+      "assessedControls": "評価済み統制",
+      "latestAssessment": "最新の評価",
+      "methodNote": "統制にマッピングされた回答済み質問から算出したリスク加重ドメイン適合性。N/Aと未回答は除外されます。未評価は、その統制にマッピングされた回答済み質問がないことを意味します。",
+      "statusCompliant": "適合",
+      "statusPartial": "一部適合",
+      "statusGap": "ギャップ",
+      "statusUnassessed": "未評価",
+      "howToReadTitle": "この結果の読み方",
+      "backToCompliance": "コンプライアンスに戻る",
+      "scopeSubtitle": "このフレームワークを対象とする最新の採点済み評価による {vendor} の統制別結果。",
+      "gapsNote": "設定されたギャップしきい値を下回る統制",
+      "noAssessmentScope": "このフレームワークを対象とする採点済み評価はまだありません。",
+      "statusTitle": "ステータス概要",
+      "statusDescription": "RAG ステータス別の統制結果",
+      "statusAria": "統制ステータスの内訳",
+      "thresholdNote": "色は設定済みの RAG しきい値を使用します：緑 ≥ {green}%、黄 ≥ {amber}%。",
+      "controlsTitle": "統制結果",
+      "controlsDescription": "統制を選択すると詳細とガイダンスを開きます · ドメイン別",
+      "domainMeta": "{count} 統制 · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "ベンダーごとに結果をフィルタリングする",
       "sort": "選別",
       "sortAriaLabel": "結果を並べ替える",
-      "show": "見せる",
-      "findingsOnly": "所見のみ",
-      "responsibilityAriaLabel": "責任でフィルタリングする",
-      "customerResponsibility": "お客様の責任",
-      "apply": "フィルター",
       "clear": "クリア",
       "sorts": {
         "priority": "優先度",
@@ -1274,12 +1322,30 @@
         "noFindings": "結果が選択されていません。",
         "updated": "{count,plural,one{# 更新された検索結果} other{# 調査結果が更新されました}}",
         "alreadyRemoved": "({count} すでに削除されています）。"
-      }
+      },
+      "selectAll": "このページをすべて選択",
+      "selectAllHint": "一括更新はステータスのみ変更します。根拠を追加するには指摘を開いてください。",
+      "setStatus": "ステータスを設定",
+      "applySelected": "{count, plural, one {# 件の指摘を更新} other {# 件の指摘を更新}}"
     },
     "error": {
       "title": "何か問題が発生しました",
       "description": "予期しないエラーが発生しました。もう一度試すか、サポートにお問い合わせください。",
       "retry": "もう一度やり直してください"
+    },
+    "views": {
+      "findings": "指摘",
+      "responsibilities": "顧客の責任",
+      "groupLabel": "レジスタービュー"
+    },
+    "howFindingsTitle": "指摘の仕組み",
+    "howFindingsBody": "指摘は非準拠の回答から生成され、重大度は質問のリスク加重に基づきます。指摘はメモ付きで修復済み、または根拠付きでリスク受容としてマークします。顧客の責任はベンダー認証から生じる自社の義務です — 「顧客の責任」ビューで管理してください。",
+    "emptyFilteredTitle": "一致する指摘はありません",
+    "card": {
+      "opened": "{date} に開始",
+      "resolutionNote": "解決メモ：",
+      "riskAcceptanceNote": "リスク受容の根拠：",
+      "resolvedBy": "{date} に {name} が解決"
     }
   },
   "SelfAssessment": {

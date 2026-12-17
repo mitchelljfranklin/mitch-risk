@@ -194,10 +194,23 @@ export async function getVendorHeatmap(
   vendorId: string,
   frameworkId: string,
 ): Promise<HeatmapControl[]> {
+  const controls = await prisma.control.findMany({
+    where: { frameworkId },
+    orderBy: [{ order: "asc" }, { code: "asc" }],
+    select: { id: true, code: true, title: true, domain: true },
+  });
+  const frameworkControlIds = controls.map((control) => control.id);
+  if (frameworkControlIds.length === 0) {
+    return [];
+  }
+
   const assessments = await prisma.assessment.findMany({
     where: {
       vendorId,
       status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
+      questions: {
+        some: { controlIds: { hasSome: frameworkControlIds } },
+      },
     },
     select: {
       id: true,
@@ -214,11 +227,6 @@ export async function getVendorHeatmap(
   const questions = await prisma.assessmentQuestion.findMany({
     where: { assessmentId: latestAssessment.id },
     include: { response: true },
-  });
-
-  const controls = await prisma.control.findMany({
-    where: { frameworkId },
-    select: { id: true, code: true, title: true, domain: true },
   });
 
   const controlMap = new Map(
@@ -281,6 +289,66 @@ export async function getVendorHeatmap(
   });
 }
 
+export type VendorFrameworkSummary = {
+  frameworkId: string;
+  frameworkName: string;
+  frameworkVersion: string;
+  ratio: number | null;
+  assessedControlCount: number;
+  totalControlCount: number;
+  gapCount: number;
+  domains: DomainRadarPoint[];
+  assessment: { id: string; title: string; date: Date } | null;
+};
+
+export async function getVendorFrameworkSummaries(
+  vendorId: string,
+  frameworks: { id: string; name: string; version: string }[],
+): Promise<VendorFrameworkSummary[]> {
+  return Promise.all(
+    frameworks.map(async (framework) => {
+      const [heatmap, radar] = await Promise.all([
+        getVendorHeatmap(vendorId, framework.id),
+        getVendorDomainRadar(vendorId, framework.id),
+      ]);
+      const totalControlCount = heatmap.length;
+      const assessedControlCount = heatmap.filter(
+        (control) => control.rag !== "none",
+      ).length;
+      const gapCount = heatmap.filter(
+        (control) => control.rag === "red",
+      ).length;
+
+      const controlsPerDomain = new Map<string, number>();
+      for (const control of heatmap) {
+        controlsPerDomain.set(
+          control.domain,
+          (controlsPerDomain.get(control.domain) ?? 0) + 1,
+        );
+      }
+      let weightedTotal = 0;
+      let weightTotal = 0;
+      for (const domain of radar.domains) {
+        const weight = Math.max(1, controlsPerDomain.get(domain.domain) ?? 0);
+        weightedTotal += (domain.current / 100) * weight;
+        weightTotal += weight;
+      }
+
+      return {
+        frameworkId: framework.id,
+        frameworkName: framework.name,
+        frameworkVersion: framework.version,
+        ratio: weightTotal > 0 ? weightedTotal / weightTotal : null,
+        assessedControlCount,
+        totalControlCount,
+        gapCount,
+        domains: radar.domains,
+        assessment: radar.assessment,
+      };
+    }),
+  );
+}
+
 export type DomainRadarPoint = {
   domain: string;
   current: number;
@@ -290,7 +358,11 @@ export type DomainRadarPoint = {
 export async function getVendorDomainRadar(
   vendorId: string,
   frameworkId: string,
-): Promise<{ domains: DomainRadarPoint[]; hasPrevious: boolean }> {
+): Promise<{
+  domains: DomainRadarPoint[];
+  hasPrevious: boolean;
+  assessment: { id: string; title: string; date: Date } | null;
+}> {
   const controls = await prisma.control.findMany({
     where: { frameworkId },
     select: { id: true, domain: true },
@@ -298,19 +370,27 @@ export async function getVendorDomainRadar(
   const controlDomainMap = new Map(
     controls.map((control) => [control.id, control.domain]),
   );
+  const frameworkControlIds = controls.map((control) => control.id);
 
-  const allAssessments = await prisma.assessment.findMany({
-    where: {
-      vendorId,
-      status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
-    },
-    select: {
-      id: true,
-      createdAt: true,
-      submittedAt: true,
-      completedAt: true,
-    },
-  });
+  const allAssessments =
+    frameworkControlIds.length === 0
+      ? []
+      : await prisma.assessment.findMany({
+          where: {
+            vendorId,
+            status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
+            questions: {
+              some: { controlIds: { hasSome: frameworkControlIds } },
+            },
+          },
+          select: {
+            id: true,
+            title: true,
+            createdAt: true,
+            submittedAt: true,
+            completedAt: true,
+          },
+        });
   const assessments = [...allAssessments]
     .sort(compareAssessmentsByLatest)
     .slice(0, 2);
@@ -331,7 +411,7 @@ export async function getVendorDomainRadar(
 
   const [currentAssessment, previousAssessment] = assessments;
   if (!currentAssessment) {
-    return { domains: [], hasPrevious: false };
+    return { domains: [], hasPrevious: false, assessment: null };
   }
 
   const current = await computeForAssessment(currentAssessment.id);
@@ -351,7 +431,15 @@ export async function getVendorDomainRadar(
       : null,
   }));
 
-  return { domains, hasPrevious: previous.length > 0 };
+  return {
+    domains,
+    hasPrevious: previous.length > 0,
+    assessment: {
+      id: currentAssessment.id,
+      title: currentAssessment.title,
+      date: new Date(assessmentTimestamp(currentAssessment)),
+    },
+  };
 }
 
 function computeScoreDistribution(

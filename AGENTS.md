@@ -172,7 +172,7 @@ extend it.
   inside that form.
 - **Key-based remounting for uncontrolled inputs.** Changing a shadcn/Radix control's `key` prop
   remounts it, so the fresh instance picks up the new default. Simpler and more reliable than
-  controlled state. Reference: `app/(internal)/assessments/[assessmentId]/finding-status-form.tsx`.
+  controlled state. Reference: `components/customer-responsibility-checklist.tsx`.
 - **Match existing patterns before inventing new ones.** Subtle differences (a raw `<button>` vs.
   a shadcn `<Button>`) often cause breakage — read the closest existing component first.
 

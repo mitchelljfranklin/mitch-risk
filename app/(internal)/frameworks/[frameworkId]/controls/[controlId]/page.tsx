@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { cache } from "react";
-import { BookOpen } from "lucide-react";
+import { ArrowLeft, BookOpen } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
+import { InfoCallout } from "@/components/info-callout";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
 import { TemplateStatusBadge } from "@/components/template-status-badge";
@@ -24,6 +26,7 @@ const getControlForRequest = cache(getControlWithMappings);
 
 type ControlDetailPageProps = {
   params: Promise<{ frameworkId: string; controlId: string }>;
+  searchParams: Promise<{ back?: string }>;
 };
 
 export async function generateMetadata({
@@ -40,10 +43,15 @@ export async function generateMetadata({
 
 export default async function ControlDetailPage({
   params,
+  searchParams,
 }: ControlDetailPageProps) {
   const user = await requirePermission(PERMISSIONS.FRAMEWORKS_VIEW);
   const translations = await getTranslations("Frameworks.control");
+  const frameworksTranslations = await getTranslations("Frameworks.detail");
   const { frameworkId, controlId } = await params;
+  const { back } = await searchParams;
+  const backHref =
+    back && (back.startsWith("/vendors/") || back === "/vendors") ? back : null;
 
   const control = await getControlForRequest(controlId);
   if (!control || control.frameworkId !== frameworkId) {
@@ -101,15 +109,33 @@ export default async function ControlDetailPage({
         }
         description={control.domain}
         actions={
-          canEdit ? (
-            <SharedResponsibilityToggle
-              controlId={control.id}
-              frameworkId={frameworkId}
-              defaultValue={control.isSharedResponsibility}
-            />
-          ) : null
+          <>
+            {backHref ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={backHref}>
+                  <ArrowLeft
+                    aria-hidden="true"
+                    className="size-4 rtl:rotate-180"
+                  />
+                  {translations("backToFrameworkResults")}
+                </Link>
+              </Button>
+            ) : null}
+            {canEdit ? (
+              <SharedResponsibilityToggle
+                controlId={control.id}
+                frameworkId={frameworkId}
+                defaultValue={control.isSharedResponsibility}
+                controlLabel={`${control.code} ${control.title}`}
+              />
+            ) : null}
+          </>
         }
       />
+
+      <InfoCallout title={frameworksTranslations("sharedDefinitionTitle")}>
+        {frameworksTranslations("sharedDefinition")}
+      </InfoCallout>
 
       <SectionCard title={translations("guidance")}>
         <p className="text-sm">{control.guidance}</p>

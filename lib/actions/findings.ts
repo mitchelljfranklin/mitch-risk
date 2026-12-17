@@ -1,7 +1,6 @@
 "use server";
 
 import { type FindingStatus } from "../../prisma/generated/prisma/client";
-import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission } from "@/lib/auth";
@@ -18,19 +17,29 @@ import { FINDING_STATUSES } from "@/lib/schemas/assessment";
 import { prisma } from "@/lib/prisma";
 import { dispatchWebhook } from "@/lib/webhooks";
 
-export async function updateFindingStatusAction(formData: FormData) {
+export type FindingStatusResult = { ok: boolean; message: string } | undefined;
+
+export async function updateFindingStatusAction(
+  _previousState: FindingStatusResult,
+  formData: FormData,
+): Promise<FindingStatusResult> {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_REVIEW);
+  const translations = await getTranslations(
+    "Assessments.detail.findingStatus",
+  );
 
   const findingId = getField(formData, "findingId");
-  const assessmentId = getField(formData, "assessmentId");
   const status = getField(formData, "status");
   const resolutionNote = getField(formData, "resolutionNote") || undefined;
 
   if (!findingId || !FINDING_STATUSES.includes(status as FindingStatus)) {
-    return;
+    return { ok: false, message: translations("invalid") };
   }
 
   const beforeFinding = await getFinding(findingId);
+  if (!beforeFinding) {
+    return { ok: false, message: translations("invalid") };
+  }
 
   await updateFindingStatus({
     findingId,
@@ -39,15 +48,13 @@ export async function updateFindingStatusAction(formData: FormData) {
     resolvedById: user.id,
   });
 
-  const statusChanged = beforeFinding?.status !== status;
+  const statusChanged = beforeFinding.status !== status;
   const changeMeta = statusChanged
     ? auditChangesMeta(
         ["status"],
-        auditChangeValues(
-          { status: beforeFinding?.status ?? null },
-          { status },
-          ["status"],
-        ),
+        auditChangeValues({ status: beforeFinding.status }, { status }, [
+          "status",
+        ]),
       )
     : undefined;
   const auditMeta = {
@@ -66,22 +73,16 @@ export async function updateFindingStatusAction(formData: FormData) {
   );
 
   if (status !== "OPEN") {
-    const finding = await getFinding(findingId);
-    if (finding) {
-      dispatchWebhook("FINDING_RESOLVED", {
-        findingId,
-        severity: finding.severity,
-        status,
-        resolutionNote,
-        assessmentId: finding.assessmentId,
-      });
-    }
+    dispatchWebhook("FINDING_RESOLVED", {
+      findingId,
+      severity: beforeFinding.severity,
+      status,
+      resolutionNote,
+      assessmentId: beforeFinding.assessmentId,
+    });
   }
 
-  if (assessmentId) {
-    revalidatePath(`/assessments/${assessmentId}`);
-  }
-  revalidatePath("/risk-register");
+  return { ok: true, message: translations("saved") };
 }
 
 export type BulkFindingsResult = { ok: boolean; message: string } | undefined;

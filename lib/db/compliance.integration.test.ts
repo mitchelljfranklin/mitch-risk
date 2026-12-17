@@ -10,6 +10,7 @@ import {
 import {
   getDashboardData,
   getVendorDomainRadar,
+  getVendorFrameworkSummaries,
   getVendorHeatmap,
   getVendorProfile,
 } from "@/lib/db/compliance";
@@ -309,9 +310,10 @@ describe("domain compliance radar (integration)", () => {
     vendorId: string,
     templateId: string,
     answer: string,
+    title = "Radar test",
   ) {
     const assessment = await createAssessment(vendorId, {
-      title: "Radar test",
+      title,
       templateId,
       dueDate: "",
       reviewerId: "",
@@ -376,11 +378,141 @@ describe("domain compliance radar (integration)", () => {
       expect(domain.current).toBe(100);
     }
 
+    const summaries = await getVendorFrameworkSummaries(vendor.id, [
+      {
+        id: control.frameworkId,
+        name: "ISO 27001",
+        version: "2022",
+      },
+    ]);
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]?.ratio).toBeCloseTo(1, 4);
+    expect(summaries[0]?.assessedControlCount).toBeGreaterThanOrEqual(1);
+    expect(summaries[0]?.totalControlCount).toBeGreaterThanOrEqual(
+      summaries[0]?.assessedControlCount ?? 0,
+    );
+    expect(summaries[0]?.gapCount).toBe(0);
+    expect(summaries[0]?.assessment?.title).toBe("Radar test");
+
     await prisma.vendor.deleteMany({
       where: { name: VENDOR_NAME + " Radar 1" },
     });
     await prisma.template.deleteMany({
       where: { name: TEMPLATE_NAME + " Radar 1" },
+    });
+  });
+
+  it("uses the latest scored assessment per framework for summaries", async () => {
+    const isoControl = await prisma.control.findFirst({
+      where: { framework: { name: "ISO 27001" } },
+    });
+    const socControl = await prisma.control.findFirst({
+      where: { framework: { name: "SOC 2" } },
+    });
+    if (!isoControl || !socControl) {
+      throw new Error("seeded framework controls missing");
+    }
+
+    const isoFramework = await prisma.framework.findUniqueOrThrow({
+      where: { id: isoControl.frameworkId },
+    });
+    const socFramework = await prisma.framework.findUniqueOrThrow({
+      where: { id: socControl.frameworkId },
+    });
+
+    const isoTemplate = await createTemplate({
+      name: TEMPLATE_NAME + " Per Framework ISO",
+      description: "",
+    });
+    const isoSection = await addSection(isoTemplate.id, "Section");
+    await addQuestion(
+      isoSection.id,
+      buildQuestion({
+        text: "ISO control compliant?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+        controlIds: [isoControl.id],
+      }),
+    );
+    await publishTemplate(isoTemplate.id);
+
+    const socTemplate = await createTemplate({
+      name: TEMPLATE_NAME + " Per Framework SOC",
+      description: "",
+    });
+    const socSection = await addSection(socTemplate.id, "Section");
+    await addQuestion(
+      socSection.id,
+      buildQuestion({
+        text: "SOC control compliant?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+        controlIds: [socControl.id],
+      }),
+    );
+    await publishTemplate(socTemplate.id);
+
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Per Framework",
+      contactName: "",
+      contactEmail: "per-framework@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+
+    await submitMappedAssessment(
+      vendor.id,
+      isoTemplate.id,
+      "YES",
+      "Older ISO assessment",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await submitMappedAssessment(
+      vendor.id,
+      socTemplate.id,
+      "NO",
+      "Newer SOC assessment",
+    );
+
+    const summaries = await getVendorFrameworkSummaries(vendor.id, [
+      {
+        id: isoFramework.id,
+        name: isoFramework.name,
+        version: isoFramework.version,
+      },
+      {
+        id: socFramework.id,
+        name: socFramework.name,
+        version: socFramework.version,
+      },
+    ]);
+
+    const isoSummary = summaries.find(
+      (summary) => summary.frameworkId === isoFramework.id,
+    );
+    const socSummary = summaries.find(
+      (summary) => summary.frameworkId === socFramework.id,
+    );
+    expect(isoSummary?.ratio).toBeCloseTo(1, 4);
+    expect(isoSummary?.assessment?.title).toBe("Older ISO assessment");
+    expect(isoSummary?.domains.length).toBeGreaterThan(0);
+    expect(socSummary?.ratio).toBeCloseTo(0, 4);
+    expect(socSummary?.gapCount).toBeGreaterThanOrEqual(1);
+    expect(socSummary?.assessment?.title).toBe("Newer SOC assessment");
+
+    await prisma.vendor.deleteMany({
+      where: { name: VENDOR_NAME + " Per Framework" },
+    });
+    await prisma.template.deleteMany({
+      where: {
+        name: {
+          in: [
+            TEMPLATE_NAME + " Per Framework ISO",
+            TEMPLATE_NAME + " Per Framework SOC",
+          ],
+        },
+      },
     });
   });
 

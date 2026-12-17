@@ -450,11 +450,25 @@
         "domainCompliance": "Conformité du domaine",
         "noDataTitle": "Aucune donnée de conformité",
         "noDataDescription": "Effectuez une évaluation pour connaître les scores de conformité du domaine.",
-        "frameworkHeatmaps": "Cartes thermiques du cadre",
         "noAssessmentData": "Aucune donnée d'évaluation",
         "noFrameworksTitle": "Aucun framework disponible",
         "noFrameworksDescription": "Importez ou amorcez des bibliothèques de cadres pour mapper les contrôles aux questions d’évaluation.",
-        "manageResponsibilities": "Gérer les responsabilités →"
+        "manageResponsibilities": "Gérer les responsabilités →",
+        "latestAssessment": "Dernière évaluation",
+        "yourComplianceNote": "{completed} sur {total} terminés ou N/A",
+        "noResponsibilities": "Aucune responsabilité client pour le moment.",
+        "howNumbersDifferTitle": "Pourquoi ces chiffres diffèrent",
+        "howNumbersDifferBody": "La conformité du fournisseur est son score global issu de la dernière évaluation notée. Votre conformité suit les actions client issues des contrôles à responsabilité partagée. Les résultats par domaine et référentiel utilisent la dernière évaluation notée couvrant chaque référentiel.",
+        "domainComplianceSubtitle": "Dernière évaluation notée · questions répondues pondérées par risque, N/A exclues",
+        "ragGreen": "Vert ≥ {percent} %",
+        "ragAmber": "Ambre ≥ {percent} %",
+        "ragRed": "Rouge < {percent} %",
+        "frameworkCompliance": "Conformité du référentiel",
+        "frameworkComplianceSubtitle": "Dernière évaluation notée par référentiel mappé",
+        "frameworkCardMeta": "{assessed}/{total} contrôles évalués · {gaps} écarts",
+        "frameworkNoData": "Mappage disponible — complétez une évaluation couvrant ce référentiel pour afficher les résultats.",
+        "yourResponsibilitiesTitle": "Vos responsabilités",
+        "yourResponsibilitiesSubtitle": "Contrôles à responsabilité partagée issus des certifications"
       },
       "findings": {
         "title": "Résultats",
@@ -800,8 +814,19 @@
         "previousReview": "Examen précédent ({decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "Note de résolution (facultatif)",
-        "save": "Sauvegarder"
+        "resolutionNotePlaceholder": "Ajoutez des notes de résolution ou la justification d'acceptation…",
+        "updateTrigger": "Mettre à jour le statut",
+        "sheetTitle": "Mettre à jour le constat",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "Statut",
+        "resolutionNote": "Note de remédiation / justification d'acceptation du risque",
+        "sheetHint": "Ajoutez du contexte pour la preuve de remédiation. Pour Risque accepté, consignez la justification d'acceptation.",
+        "whatChangesTitle": "Ce qui change",
+        "whatChangesBody": "Le constat conserve son évaluation et ses codes de contrôle. La date et le responsable de résolution sont enregistrés ; les notes apparaissent dans le rapport PDF et le détail de l'évaluation.",
+        "saving": "Enregistrement...",
+        "saveStatus": "Enregistrer le statut",
+        "saved": "Constat mis à jour.",
+        "invalid": "Impossible de mettre à jour le constat."
       },
       "attachEvidence": {
         "trigger": "Attacher",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "Supprimer le cadre",
       "searchPlaceholder": "Contrôles de recherche…",
       "noControlsTitle": "Aucun contrôle correspondant",
-      "noControlsDescription": "Essayez un autre terme de recherche."
+      "noControlsDescription": "Essayez un autre terme de recherche.",
+      "sharedDefinitionTitle": "Contrôles à responsabilité partagée",
+      "sharedDefinition": "Marquez les contrôles nécessitant une action client lorsqu'un fournisseur détient une certification correspondante. Les responsabilités client sont créées sur le fournisseur lors de l'ajout de cette certification."
     },
     "control": {
       "notFound": "Contrôle introuvable",
@@ -1118,7 +1145,8 @@
       "guidance": "Conseils",
       "mappedQuestions": "Questions cartographiées ({count})",
       "noMappedTitle": "Aucune question cartographiée",
-      "noMappedDescription": "Aucune question de questionnaire ne correspond encore à ce contrôle."
+      "noMappedDescription": "Aucune question de questionnaire ne correspond encore à ce contrôle.",
+      "backToFrameworkResults": "Retour aux résultats du référentiel"
     },
     "gaps": {
       "title": "Contrôler les lacunes de couverture",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "Fournisseur introuvable",
       "metadataTitle": "Carte thermique — {name}",
       "breadcrumbs": "Fournisseurs",
-      "subtitle": "Radar de conformité de domaine et carte thermique au niveau du contrôle issues d'évaluations récentes.",
       "downloadReport": "Télécharger le rapport PDF",
       "preparingReport": "Préparation du rapport…",
       "emptyTitle": "Aucune donnée disponible",
-      "emptyDescription": "Aucune donnée d’évaluation n’est encore disponible pour ce cadre."
+      "emptyDescription": "Aucune donnée d’évaluation n’est encore disponible pour ce cadre.",
+      "comparisonTitle": "Comparaison par domaine",
+      "comparisonDescription": "Évaluation notée actuelle vs précédente par domaine. Les barres utilisent les seuils RAG configurés.",
+      "viewComparison": "Comparaison par domaine",
+      "viewRadar": "Radar",
+      "viewGroupLabel": "Vue du référentiel",
+      "frameworkCompliance": "Conformité du référentiel",
+      "gaps": "Écarts",
+      "assessedControls": "Contrôles évalués",
+      "latestAssessment": "Dernière évaluation",
+      "methodNote": "Conformité par domaine pondérée par le risque à partir des questions répondues liées aux contrôles ; N/A et sans réponse exclus. Non évalué signifie qu’aucune question répondue ne correspond à ce contrôle.",
+      "statusCompliant": "Conforme",
+      "statusPartial": "Partiel",
+      "statusGap": "Écart",
+      "statusUnassessed": "Non évalué",
+      "howToReadTitle": "Comment lire ces résultats",
+      "backToCompliance": "Retour à la conformité",
+      "scopeSubtitle": "Résultats par contrôle pour {vendor} issus de la dernière évaluation notée couvrant ce référentiel.",
+      "gapsNote": "Contrôles sous le seuil d'écart configuré",
+      "noAssessmentScope": "Aucune évaluation notée ne couvre encore ce référentiel.",
+      "statusTitle": "État en un coup d'œil",
+      "statusDescription": "Résultats des contrôles résumés par statut RAG",
+      "statusAria": "Répartition du statut des contrôles",
+      "thresholdNote": "Les couleurs utilisent les seuils RAG configurés : Vert ≥ {green} %, Ambre ≥ {amber} %.",
+      "controlsTitle": "Résultats des contrôles",
+      "controlsDescription": "Sélectionnez un contrôle pour ouvrir son détail et ses conseils · groupé par domaine",
+      "domainMeta": "{count} contrôles · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "Filtrer les résultats par fournisseur",
       "sort": "Trier",
       "sortAriaLabel": "Trier les résultats",
-      "show": "Montrer",
-      "findingsOnly": "Résultats uniquement",
-      "responsibilityAriaLabel": "Filtrer par responsabilité",
-      "customerResponsibility": "Responsabilité du client",
-      "apply": "Filtre",
       "clear": "Clair",
       "sorts": {
         "priority": "Priorité",
@@ -1274,12 +1322,30 @@
         "noFindings": "Aucun résultat sélectionné.",
         "updated": "{count,plural,one{# découverte mise à jour} other{# résultats mis à jour}}",
         "alreadyRemoved": "({count} déjà supprimé)."
-      }
+      },
+      "selectAll": "Sélectionner tout sur cette page",
+      "selectAllHint": "Les mises à jour groupées ne modifient que le statut ; ouvrez un constat pour ajouter une justification.",
+      "setStatus": "Définir le statut",
+      "applySelected": "{count, plural, one {Mettre à jour # constat} other {Mettre à jour # constats}}"
     },
     "error": {
       "title": "Quelque chose s'est mal passé",
       "description": "Une erreur inattendue s'est produite. Veuillez réessayer ou contacter l'assistance.",
       "retry": "Essayer à nouveau"
+    },
+    "views": {
+      "findings": "Constats",
+      "responsibilities": "Responsabilités du client",
+      "groupLabel": "Vue du registre"
+    },
+    "howFindingsTitle": "Fonctionnement des constats",
+    "howFindingsBody": "Les constats proviennent des réponses non conformes ; la gravité hérite du poids de risque de la question. Marquez un constat remédié avec une note, ou risque accepté avec une justification. Les responsabilités client sont vos propres obligations issues des certifications fournisseurs — gérez-les dans la vue Responsabilités client.",
+    "emptyFilteredTitle": "Aucun constat ne correspond",
+    "card": {
+      "opened": "Ouvert le {date}",
+      "resolutionNote": "Note de résolution :",
+      "riskAcceptanceNote": "Justification d'acceptation du risque :",
+      "resolvedBy": "Résolu le {date} par {name}"
     }
   },
   "SelfAssessment": {

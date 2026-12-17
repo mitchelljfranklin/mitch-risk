@@ -33,7 +33,8 @@ import { FinalizeButton } from "./finalize-button";
 import { DraftEditor } from "./draft-editor";
 import { SendForms } from "./send-forms";
 import { SendBackDialog } from "./send-back-dialog";
-import { FindingStatusForm } from "./finding-status-form";
+import { FindingStatusSheet } from "@/components/finding-status-sheet";
+import { FindingBadges } from "@/components/finding-badges";
 import { ReviewPanel } from "@/components/review-panel";
 import { AttachEvidenceButton } from "@/components/attach-evidence-button";
 import { EvidencePreview } from "@/components/evidence-preview";
@@ -45,13 +46,9 @@ import { env } from "@/lib/env";
 import { decryptAccessToken } from "@/lib/tokens";
 import { ragBand } from "@/lib/dashboard-insights";
 import { getScoringSettings } from "@/lib/settings";
-import {
-  FINDING_STATUS_STYLES,
-  SEVERITY_ACCENT,
-  SEVERITY_STYLES,
-} from "@/lib/schemas/assessment";
+import { SEVERITY_ACCENT } from "@/lib/schemas/assessment";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
-import { cn, formatResponseValue, ragProgressClass } from "@/lib/utils";
+import { formatResponseValue, ragProgressClass } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -532,32 +529,10 @@ export default async function AssessmentDetailPage({
                   className={`rounded-md border p-3 ${SEVERITY_ACCENT[finding.severity] ?? ""}`}
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium",
-                        SEVERITY_STYLES[finding.severity] ??
-                          "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {commonTranslations.has(`tiers.${finding.severity}`)
-                        ? commonTranslations(`tiers.${finding.severity}`)
-                        : finding.severity}
-                    </span>
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium",
-                        FINDING_STATUS_STYLES[finding.status] ??
-                          "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {commonTranslations.has(
-                        `findingStatuses.${finding.status}`,
-                      )
-                        ? commonTranslations(
-                            `findingStatuses.${finding.status}`,
-                          )
-                        : finding.status}
-                    </span>
+                    <FindingBadges
+                      severity={finding.severity}
+                      status={finding.status}
+                    />
                     <span className="text-sm font-medium">{finding.title}</span>
                   </div>
                   <p className="text-muted-foreground mt-1 text-sm">
@@ -595,12 +570,16 @@ export default async function AssessmentDetailPage({
                     </p>
                   ) : null}
                   {canReview ? (
-                    <FindingStatusForm
-                      findingId={finding.id}
-                      assessmentId={assessment.id}
-                      currentStatus={finding.status}
-                      currentNote={finding.resolutionNote ?? ""}
-                    />
+                    <div className="mt-2 flex justify-end">
+                      <FindingStatusSheet
+                        findingId={finding.id}
+                        title={finding.title}
+                        vendorName={assessment.vendor.name}
+                        assessmentTitle={assessment.title}
+                        currentStatus={finding.status}
+                        currentNote={finding.resolutionNote ?? ""}
+                      />
+                    </div>
                   ) : null}
                 </div>
               );

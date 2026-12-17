@@ -16,10 +16,10 @@ When a vendor is SOC 2 or ISO 27001 certified, the certification's shared respon
 
 ## Where to find it
 
+- **Vendor detail → Compliance tab** — Score cards show **Vendor compliance**, **Your compliance**, and the **latest assessment** (when **Assessments: view** is held), followed by a **How these numbers differ** note, domain compliance bars with the configured RAG threshold legend, framework compliance cards (latest scored assessment per mapped framework with assessed control and gap counts), and a **Your responsibilities** card with progress and a **Manage responsibilities** link
+- **Risk register** — Use the segmented **Findings** / **Customer responsibilities** view switch to see actions across every vendor instead of findings. The header, statistics cards, callout, filters, and empty state change with the selected view; the findings PDF action is shown only in the Findings view
 - **Vendor detail → Responsibilities tab** — The customer-responsibility manager plus a summary sidebar (status counts, progress bar, and how-it-works note), or a clear empty state when the vendor has no responsibility actions
-- **Vendor detail → Compliance tab** — Two stat cards show "Vendor compliance" and "Your compliance" side by side, followed by a **Manage responsibilities** link to the Responsibilities tab
-- **Risk register** — Switch the "Show" filter to "Customer responsibility" to see actions across every vendor instead of findings, then narrow by vendor or responsibility status
-- **Frameworks → Controls** — An admin with Frameworks: edit permission sees a "Shared" checkbox on every control row and the control detail page
+- **Frameworks → Controls** — An admin with Frameworks: edit permission sees an accessible **Shared** checkbox on every control row, the control detail page, and an explanation of what shared-responsibility controls do
 
 ## Statuses
 
@@ -34,7 +34,7 @@ When a vendor is SOC 2 or ISO 27001 certified, the certification's shared respon
 
 Only users with the **Frameworks: edit** permission can mark controls:
 
-1. Go to **Frameworks** → select a framework
+1. Go to **Frameworks** → select a framework. A **Shared-responsibility controls** note explains that marking a control creates customer responsibility actions when a vendor certification matches the framework.
 2. In the controls list, check the "Shared" checkbox next to any control
 3. The change saves immediately and is audit logged
 
@@ -47,7 +47,7 @@ When shared-responsibility controls exist for a vendor, the Compliance tab shows
 - **Vendor compliance** — the vendor's score from their assessment responses
 - **Your compliance** — the percentage of shared-responsibility controls you've marked as Completed or Not Applicable
 
-Both are shown as score cards with RAG colouring driven by the configured thresholds in **Admin → Scoring** (defaults: red < 60%, amber 60–84%, green ≥ 85%). The Responsibilities tab summary uses the same configured thresholds for its progress bar.
+Both are shown as score cards with RAG colouring driven by the configured thresholds in **Admin → Scoring** (defaults: red < 60%, amber 60–84%, green ≥ 85%). The Compliance tab also shows framework compliance cards and domain compliance bars using the same thresholds, and the Responsibilities tab summary uses the same configured thresholds for its progress bar.
 
 ## Deleting a certification
 

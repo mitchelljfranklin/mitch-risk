@@ -7,6 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { SearchInput } from "@/components/search-input";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
+import { InfoCallout } from "@/components/info-callout";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,6 +110,10 @@ export default async function FrameworkDetailPage({
         }
       />
 
+      <InfoCallout title={translations("sharedDefinitionTitle")}>
+        {translations("sharedDefinition")}
+      </InfoCallout>
+
       <div className="bg-background sticky top-14 z-10 pb-2">
         <SearchInput placeholder={translations("searchPlaceholder")} />
       </div>
@@ -144,6 +149,7 @@ export default async function FrameworkDetailPage({
                         controlId={control.id}
                         frameworkId={frameworkId}
                         defaultValue={control.isSharedResponsibility}
+                        controlLabel={`${control.code} ${control.title}`}
                       />
                     ) : null}
                   </div>

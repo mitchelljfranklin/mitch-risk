@@ -73,13 +73,20 @@ test("risk register responsibility view hides findings and filters by responsibi
 
     await page.goto(`/risk-register?vendorId=${vendor.id}`);
     await expect(page.getByText(finding.title)).toBeVisible();
+    await page.getByRole("button", { name: "Update status" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
     await expect(
-      page.getByRole("textbox", { name: "Resolution note (optional)" }),
+      sheet.getByRole("textbox", {
+        name: "Remediation note / risk acceptance rationale",
+      }),
     ).toBeVisible();
+    await sheet.getByRole("button", { name: "Cancel" }).click();
+    await expect(sheet).toBeHidden();
     await page.getByRole("checkbox", { name: finding.title }).click();
     await expect(
-      page.getByRole("combobox", { name: "Status", exact: true }),
-    ).toHaveCount(2);
+      page.getByRole("combobox", { name: "Set status", exact: true }),
+    ).toBeVisible();
   } finally {
     await prisma.finding.delete({ where: { id: finding.id } });
     await deleteVendor(vendor.id);

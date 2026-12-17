@@ -166,6 +166,7 @@ type ScoreStatCardProps = {
   icon?: ReactNode;
   tone?: StatTone;
   thresholds?: ScoreThresholds;
+  note?: string;
 };
 
 export function ScoreStatCard({
@@ -177,6 +178,7 @@ export function ScoreStatCard({
   icon,
   tone = "neutral",
   thresholds,
+  note,
 }: ScoreStatCardProps) {
   const formatter = useFormatter();
   const numericScore = score !== null ? Math.round(score * 100) : 0;
@@ -221,6 +223,7 @@ export function ScoreStatCard({
         <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
           {label}
         </p>
+        {note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
         {sparklineData && sparklineData.length > 1 ? (
           <SparklineSvg
             data={sparklineData}

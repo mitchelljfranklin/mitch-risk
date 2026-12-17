@@ -674,12 +674,11 @@ test.describe("internal shell", () => {
     await expect(
       page.getByRole("combobox", { name: "Ordenar hallazgos" }),
     ).toBeVisible();
+    await expect(page.getByRole("button", { name: /Hallazgos/ })).toBeVisible();
     await expect(
-      page.getByRole("combobox", { name: "Filtrar por responsabilidad" }),
+      page.getByRole("button", { name: /Responsabilidades del cliente/ }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Filtrar", exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText("Cómo funcionan los hallazgos")).toBeVisible();
   });
 
   test("translates self-assessment", async ({ page }) => {

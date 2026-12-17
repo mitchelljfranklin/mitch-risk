@@ -450,11 +450,25 @@
         "domainCompliance": "Domain compliance",
         "noDataTitle": "No compliance data",
         "noDataDescription": "Complete an assessment to see domain compliance scores.",
-        "frameworkHeatmaps": "Framework heatmaps",
         "noAssessmentData": "No assessment data",
         "noFrameworksTitle": "No frameworks available",
         "noFrameworksDescription": "Import or seed framework libraries to map controls to assessment questions.",
-        "manageResponsibilities": "Manage responsibilities →"
+        "manageResponsibilities": "Manage responsibilities →",
+        "latestAssessment": "Latest assessment",
+        "yourComplianceNote": "{completed} of {total} complete or N/A",
+        "noResponsibilities": "No customer responsibilities yet.",
+        "howNumbersDifferTitle": "How these numbers differ",
+        "howNumbersDifferBody": "Vendor compliance is the vendor's overall score from its latest scored assessment. Your compliance tracks customer-owned actions from shared-responsibility controls. Domain and framework results use the latest scored assessment covering each framework.",
+        "domainComplianceSubtitle": "Latest scored assessment · risk-weighted answered questions, N/A excluded",
+        "ragGreen": "Green ≥ {percent}%",
+        "ragAmber": "Amber ≥ {percent}%",
+        "ragRed": "Red < {percent}%",
+        "frameworkCompliance": "Framework compliance",
+        "frameworkComplianceSubtitle": "Latest scored assessment per mapped framework",
+        "frameworkCardMeta": "{assessed}/{total} controls assessed · {gaps} gaps",
+        "frameworkNoData": "Mapping available — complete an assessment that covers this framework to populate results.",
+        "yourResponsibilitiesTitle": "Your responsibilities",
+        "yourResponsibilitiesSubtitle": "Shared-responsibility controls from certifications"
       },
       "findings": {
         "title": "Findings",
@@ -800,8 +814,19 @@
         "previousReview": "Previous review ({decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "Resolution note (optional)",
-        "save": "Save"
+        "resolutionNotePlaceholder": "Add resolution notes or risk acceptance rationale…",
+        "updateTrigger": "Update status",
+        "sheetTitle": "Update finding",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "Status",
+        "resolutionNote": "Remediation note / risk acceptance rationale",
+        "sheetHint": "Add context for remediation evidence. For Risk accepted, record the acceptance rationale.",
+        "whatChangesTitle": "What changes",
+        "whatChangesBody": "The finding keeps its assessment link and control codes. Resolved date and resolver are recorded; remediation notes appear in the PDF report and assessment detail.",
+        "saving": "Saving...",
+        "saveStatus": "Save status",
+        "saved": "Finding updated.",
+        "invalid": "Could not update finding."
       },
       "attachEvidence": {
         "trigger": "Attach",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "Delete framework",
       "searchPlaceholder": "Search controls…",
       "noControlsTitle": "No matching controls",
-      "noControlsDescription": "Try a different search term."
+      "noControlsDescription": "Try a different search term.",
+      "sharedDefinitionTitle": "Shared-responsibility controls",
+      "sharedDefinition": "Mark controls that require customer action when a vendor holds a matching certification. Customer responsibilities are created on the vendor record when that certification is added."
     },
     "control": {
       "notFound": "Control not found",
@@ -1118,7 +1145,8 @@
       "guidance": "Guidance",
       "mappedQuestions": "Mapped questions ({count})",
       "noMappedTitle": "No mapped questions",
-      "noMappedDescription": "No questionnaire questions map to this control yet."
+      "noMappedDescription": "No questionnaire questions map to this control yet.",
+      "backToFrameworkResults": "Back to framework results"
     },
     "gaps": {
       "title": "Control coverage gaps",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "Vendor not found",
       "metadataTitle": "Heatmap — {name}",
       "breadcrumbs": "Vendors",
-      "subtitle": "Domain compliance radar and control-level heatmap from recent assessments.",
       "downloadReport": "Download PDF report",
       "preparingReport": "Preparing report…",
       "emptyTitle": "No data available",
-      "emptyDescription": "No assessment data is available for this framework yet."
+      "emptyDescription": "No assessment data is available for this framework yet.",
+      "comparisonTitle": "Domain comparison",
+      "comparisonDescription": "Current vs previous scored assessment by domain. Bars use configured RAG thresholds.",
+      "viewComparison": "Domain comparison",
+      "viewRadar": "Radar",
+      "viewGroupLabel": "Framework view",
+      "frameworkCompliance": "Framework compliance",
+      "gaps": "Gaps",
+      "assessedControls": "Assessed controls",
+      "latestAssessment": "Latest assessment",
+      "methodNote": "Risk-weighted domain compliance from answered questions mapped to controls; N/A and unanswered are excluded. Not assessed means no answered question maps to that control.",
+      "statusCompliant": "Compliant",
+      "statusPartial": "Partial",
+      "statusGap": "Gap",
+      "statusUnassessed": "Not assessed",
+      "howToReadTitle": "How to read these results",
+      "backToCompliance": "Back to compliance",
+      "scopeSubtitle": "Control-level results for {vendor} from the latest scored assessment covering this framework.",
+      "gapsNote": "Controls below the configured gap threshold",
+      "noAssessmentScope": "No scored assessment covers this framework yet.",
+      "statusTitle": "Status at a glance",
+      "statusDescription": "Control results summarised by RAG status",
+      "statusAria": "Control status split",
+      "thresholdNote": "Colours use configured RAG thresholds: Green ≥ {green}%, Amber ≥ {amber}%.",
+      "controlsTitle": "Control results",
+      "controlsDescription": "Select a control to open its detail and guidance · grouped by domain",
+      "domainMeta": "{count} controls · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "Filter findings by vendor",
       "sort": "Sort",
       "sortAriaLabel": "Sort findings",
-      "show": "Show",
-      "findingsOnly": "Findings only",
-      "responsibilityAriaLabel": "Filter by responsibility",
-      "customerResponsibility": "Customer responsibility",
-      "apply": "Filter",
       "clear": "Clear",
       "sorts": {
         "priority": "Priority",
@@ -1274,12 +1322,30 @@
         "noFindings": "No findings selected.",
         "updated": "{count, plural, one {# finding updated} other {# findings updated}}",
         "alreadyRemoved": "({count} already removed)."
-      }
+      },
+      "selectAll": "Select all on this page",
+      "selectAllHint": "Bulk updates apply status only; open a finding to add a rationale.",
+      "setStatus": "Set status",
+      "applySelected": "{count, plural, one {Update # finding} other {Update # findings}}"
     },
     "error": {
       "title": "Something went wrong",
       "description": "An unexpected error occurred. Please try again or contact support.",
       "retry": "Try again"
+    },
+    "views": {
+      "findings": "Findings",
+      "responsibilities": "Customer responsibilities",
+      "groupLabel": "Register view"
+    },
+    "howFindingsTitle": "How findings work",
+    "howFindingsBody": "Findings are raised from non-compliant assessment answers; severity comes from the question's risk weight. Mark a finding remediated with a note, or risk accepted with a rationale. Customer responsibilities are your own obligations from vendor certifications — use the Customer responsibilities view to manage them.",
+    "emptyFilteredTitle": "No findings match",
+    "card": {
+      "opened": "Opened {date}",
+      "resolutionNote": "Resolution note:",
+      "riskAcceptanceNote": "Risk acceptance rationale:",
+      "resolvedBy": "Resolved {date} by {name}"
     }
   },
   "SelfAssessment": {

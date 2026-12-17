@@ -17,6 +17,7 @@ type ProgressBarProps = {
   tone?: ProgressBarTone;
   label?: string;
   className?: string;
+  trackClassName?: string;
 };
 
 export function ProgressBar({
@@ -24,6 +25,7 @@ export function ProgressBar({
   tone = "accent",
   label,
   className,
+  trackClassName,
 }: ProgressBarProps) {
   const clampedValue = Math.min(100, Math.max(0, value));
   const roundedValue = Math.round(clampedValue);
@@ -34,7 +36,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={roundedValue}
-      className="bg-muted h-2 w-full rounded-full"
+      className={cn("bg-muted h-2 w-full rounded-full", trackClassName)}
     >
       <div
         className={cn(

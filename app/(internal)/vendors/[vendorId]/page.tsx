@@ -5,12 +5,15 @@ import {
   AlertTriangle,
   Building2,
   CalendarClock,
+  ChevronRight,
   ClipboardCheck,
   Columns2,
   Download,
   FileDown,
   Pencil,
   Plus,
+  ShieldCheck,
+  Target,
 } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { cache, type ReactNode } from "react";
@@ -39,6 +42,7 @@ import { CertificationsManager } from "@/components/certifications-manager";
 import { CustomerResponsibilityManager } from "@/components/customer-responsibility-manager";
 import { EmptyState } from "@/components/empty-state";
 import { FlashToast } from "@/components/flash-toast";
+import { InfoCallout } from "@/components/info-callout";
 import { ProgressBar, StackedProgressBar } from "@/components/progress-bar";
 import { ScoreStatCard } from "@/components/stat-card";
 import { VendorActionsMenu } from "@/components/vendor-actions-menu";
@@ -46,7 +50,10 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listVendorCertifications } from "@/lib/db/certifications";
 import { prisma } from "@/lib/prisma";
-import { getVendorProfile } from "@/lib/db/compliance";
+import {
+  getVendorFrameworkSummaries,
+  getVendorProfile,
+} from "@/lib/db/compliance";
 import { getVendorOpenFindingsPreview, listFindings } from "@/lib/db/findings";
 import {
   listFrameworks,
@@ -60,14 +67,11 @@ import { UrlTabs } from "@/components/url-tabs";
 import { assessmentTimestamp } from "@/lib/latest-assessment";
 import { resolveBackHref } from "@/lib/nav";
 import { ragBand } from "@/lib/dashboard-insights";
-import {
-  FINDING_STATUS_STYLES,
-  SEVERITY_STYLES,
-} from "@/lib/schemas/assessment";
+import { SEVERITY_STYLES } from "@/lib/schemas/assessment";
+import { FindingBadges } from "@/components/finding-badges";
 import { getScoringSettings } from "@/lib/settings";
 import { cn, ragProgressClass } from "@/lib/utils";
 import {
-  buildFrameworkCoverage,
   buildScoreTrendSeries,
   computeInherentRisk,
   countInProgressAssessments,
@@ -250,6 +254,7 @@ export default async function VendorDetailPage({
   const [
     openFindingsPreview,
     responsibilityCompliance,
+    frameworkSummaries,
     certificationAttachments,
     vendorAttachments,
   ] = await Promise.all([
@@ -257,6 +262,16 @@ export default async function VendorDetailPage({
       ? getVendorOpenFindingsPreview(vendorId, 3)
       : Promise.resolve(null),
     getCustomerResponsibilityCompliance(vendorId),
+    frameworks.length > 0
+      ? getVendorFrameworkSummaries(
+          vendorId,
+          frameworks.map((framework) => ({
+            id: framework.id,
+            name: framework.name,
+            version: framework.version,
+          })),
+        )
+      : Promise.resolve([]),
     certifications.length > 0
       ? prisma.attachment.findMany({
           where: {
@@ -368,14 +383,29 @@ export default async function VendorDetailPage({
   const inherentLevel = inherentRiskLevel(inherentScore);
   const nextReviewDate = getNextReviewDate(vendor.assessments, new Date());
   const inProgressAssessments = countInProgressAssessments(vendor.assessments);
-  const frameworkCoverage = buildFrameworkCoverage(
-    frameworks,
-    profile?.frameworkCompliance ?? [],
-  );
   const ragThresholds = scoringSettings.ragThresholds;
   const overallBand = ragBand(vendor.overallScore, ragThresholds);
   const sortedAssessments = [...vendor.assessments].sort(
     (first, second) => assessmentTimestamp(second) - assessmentTimestamp(first),
+  );
+  const domainComplianceFrameworks = frameworkSummaries
+    .filter((framework) => framework.domains.length > 0)
+    .map((framework) => ({
+      frameworkId: framework.frameworkId,
+      frameworkName: framework.frameworkName,
+      frameworkVersion: framework.frameworkVersion,
+      domains: framework.domains.map((domain) => ({
+        domain: domain.domain,
+        complianceRatio: domain.current / 100,
+      })),
+    }));
+  const domainComplianceRows = domainComplianceFrameworks.flatMap((framework) =>
+    framework.domains.map((domain) => ({
+      frameworkId: framework.frameworkId,
+      frameworkName: framework.frameworkName,
+      domain: domain.domain,
+      complianceRatio: domain.complianceRatio,
+    })),
   );
   const responsibilityCompleted = responsibilityCompliance
     ? responsibilityCompliance.completed +
@@ -815,9 +845,9 @@ export default async function VendorDetailPage({
                   </Link>
                 }
               >
-                {profile && profile.domainBreakdown.length > 0 ? (
+                {domainComplianceRows.length > 0 ? (
                   <div className="flex flex-col gap-5">
-                    {profile.domainBreakdown
+                    {domainComplianceRows
                       .slice(0, MAX_OVERVIEW_DOMAINS)
                       .map((item) => {
                         const percent = Math.round(item.complianceRatio * 100);
@@ -1179,7 +1209,7 @@ export default async function VendorDetailPage({
                 title={translations("overview.frameworkCoverageTitle")}
                 description={translations("overview.frameworkCoverageSubtitle")}
               >
-                {frameworkCoverage.length === 0 ? (
+                {frameworkSummaries.length === 0 ? (
                   <EmptyState
                     compact
                     icon="frameworks"
@@ -1190,15 +1220,15 @@ export default async function VendorDetailPage({
                   />
                 ) : (
                   <div className="flex flex-col gap-4">
-                    {frameworkCoverage.map((framework) => (
+                    {frameworkSummaries.map((framework) => (
                       <Link
-                        key={framework.id}
-                        href={`/vendors/${vendor.id}/frameworks/${framework.id}?tab=${safeTab}${backQuery}`}
+                        key={framework.frameworkId}
+                        href={`/vendors/${vendor.id}/frameworks/${framework.frameworkId}?tab=${safeTab}${backQuery}`}
                         className="group flex flex-col gap-1.5"
                       >
                         <div className="flex items-center justify-between gap-3 text-sm">
                           <span className="font-medium group-hover:underline">
-                            {framework.name}
+                            {framework.frameworkName}
                           </span>
                           <span
                             className={cn(
@@ -1219,7 +1249,7 @@ export default async function VendorDetailPage({
                         {framework.ratio !== null ? (
                           <ProgressBar
                             value={Math.round(framework.ratio * 100)}
-                            label={framework.name}
+                            label={framework.frameworkName}
                             className={ragProgressClass(
                               framework.ratio,
                               ragThresholds,
@@ -1254,127 +1284,327 @@ export default async function VendorDetailPage({
           </div>
         </TabsContent>
         <TabsContent value="compliance" className="mt-4 flex flex-col gap-6">
-          {responsibilityCompliance ? (
-            <div className="flex flex-col gap-3">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <ScoreStatCard
-                  label={translations("compliance.vendorCompliance")}
-                  score={vendor.overallScore}
-                  thresholds={ragThresholds}
-                />
-                <ScoreStatCard
-                  label={translations("compliance.yourCompliance")}
-                  score={
-                    responsibilityCompliance.total > 0
-                      ? responsibilityCompliance.percent / 100
-                      : null
-                  }
-                  thresholds={ragThresholds}
-                />
-              </div>
-              <div>
-                <Button asChild variant="outline" size="sm">
-                  <Link href={tabHref("responsibilities")}>
-                    {translations("compliance.manageResponsibilities")}
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          <div
+            className={cn(
+              "grid gap-4 sm:grid-cols-2",
+              canViewAssessments ? "xl:grid-cols-3" : "lg:grid-cols-2",
+            )}
+          >
+            <ScoreStatCard
+              label={translations("compliance.vendorCompliance")}
+              score={vendor.overallScore}
+              thresholds={ragThresholds}
+              icon={<Target aria-hidden="true" className="size-4" />}
+              tone="accent"
+              note={
+                vendor.overallScore !== null
+                  ? bandTranslations(overallBand)
+                  : undefined
+              }
+            />
+            <ScoreStatCard
+              label={translations("compliance.yourCompliance")}
+              score={
+                responsibilityCompliance
+                  ? responsibilityCompliance.total > 0
+                    ? responsibilityCompliance.percent / 100
+                    : null
+                  : null
+              }
+              thresholds={ragThresholds}
+              icon={<ShieldCheck aria-hidden="true" className="size-4" />}
+              tone="info"
+              note={
+                responsibilityCompliance
+                  ? translations("compliance.yourComplianceNote", {
+                      completed: responsibilityCompleted,
+                      total: responsibilityCompliance.total,
+                    })
+                  : translations("compliance.noResponsibilities")
+              }
+            />
+            {canViewAssessments ? (
+              <VendorKpiCard
+                icon={<ClipboardCheck aria-hidden="true" className="size-4" />}
+                tone="success"
+                label={translations("compliance.latestAssessment")}
+                value={
+                  sortedAssessments[0]
+                    ? formatDate(assessmentTimestamp(sortedAssessments[0]))
+                    : "—"
+                }
+                note={sortedAssessments[0]?.title}
+              />
+            ) : null}
+          </div>
 
-          <SectionCard title={translations("compliance.domainCompliance")}>
-            {profile && profile.frameworkCompliance.length > 0 ? (
-              <div className="flex flex-col gap-5">
-                {profile.frameworkCompliance.map((framework) => (
-                  <div
-                    key={framework.frameworkId}
-                    className="flex flex-col gap-2"
-                  >
-                    <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                      {framework.frameworkName}
-                      {framework.frameworkVersion
-                        ? ` ${framework.frameworkVersion}`
-                        : ""}
-                    </h3>
-                    {framework.domains.map((item) => {
-                      const ratioPercent = Math.round(
-                        item.complianceRatio * 100,
-                      );
-                      return (
-                        <div key={item.domain} className="flex flex-col gap-1">
-                          <div className="flex items-center justify-between text-sm">
-                            <span>{item.domain}</span>
-                            <span className="text-muted-foreground">
-                              {dateFormatter.number(item.complianceRatio, {
-                                style: "percent",
-                                maximumFractionDigits: 0,
-                              })}
-                            </span>
+          <InfoCallout title={translations("compliance.howNumbersDifferTitle")}>
+            {translations("compliance.howNumbersDifferBody")}
+          </InfoCallout>
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.9fr)] lg:items-start">
+            <SectionCard
+              title={translations("compliance.domainCompliance")}
+              description={translations("compliance.domainComplianceSubtitle")}
+            >
+              {domainComplianceFrameworks.length > 0 ? (
+                <div className="flex flex-col gap-5">
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <span className="text-muted-foreground flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="size-2.5 rounded-full bg-[var(--rag-green)]"
+                      />
+                      {translations("compliance.ragGreen", {
+                        percent: Math.round(ragThresholds.green * 100),
+                      })}
+                    </span>
+                    <span className="text-muted-foreground flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="size-2.5 rounded-full bg-[var(--rag-amber)]"
+                      />
+                      {translations("compliance.ragAmber", {
+                        percent: Math.round(ragThresholds.amber * 100),
+                      })}
+                    </span>
+                    <span className="text-muted-foreground flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="size-2.5 rounded-full bg-[var(--rag-red)]"
+                      />
+                      {translations("compliance.ragRed", {
+                        percent: Math.round(ragThresholds.amber * 100),
+                      })}
+                    </span>
+                  </div>
+                  {domainComplianceFrameworks.map((framework) => (
+                    <div
+                      key={framework.frameworkId}
+                      className="flex flex-col gap-2"
+                    >
+                      <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                        {framework.frameworkName}
+                        {framework.frameworkVersion
+                          ? ` ${framework.frameworkVersion}`
+                          : ""}
+                      </h3>
+                      {framework.domains.map((item) => {
+                        const ratioPercent = Math.round(
+                          item.complianceRatio * 100,
+                        );
+                        return (
+                          <div
+                            key={item.domain}
+                            className="flex flex-col gap-1"
+                          >
+                            <div className="flex items-center justify-between text-sm">
+                              <span>{item.domain}</span>
+                              <span className="text-muted-foreground">
+                                {dateFormatter.number(item.complianceRatio, {
+                                  style: "percent",
+                                  maximumFractionDigits: 0,
+                                })}
+                              </span>
+                            </div>
+                            <ProgressBar
+                              value={ratioPercent}
+                              label={`${framework.frameworkName} ${item.domain}`}
+                              className={ragProgressClass(
+                                item.complianceRatio,
+                                ragThresholds,
+                              )}
+                            />
                           </div>
-                          <ProgressBar
-                            value={ratioPercent}
-                            label={`${framework.frameworkName} ${item.domain}`}
-                            className={ragProgressClass(
-                              item.complianceRatio,
-                              ragThresholds,
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  compact
+                  icon="assessments"
+                  title={translations("compliance.noDataTitle")}
+                  description={translations("compliance.noDataDescription")}
+                />
+              )}
+            </SectionCard>
+
+            <div className="flex flex-col gap-6">
+              <SectionCard
+                title={translations("compliance.frameworkCompliance")}
+                description={translations(
+                  "compliance.frameworkComplianceSubtitle",
+                )}
+              >
+                {frameworkSummaries.length === 0 ? (
+                  <EmptyState
+                    compact
+                    icon="frameworks"
+                    title={translations("compliance.noFrameworksTitle")}
+                    description={translations(
+                      "compliance.noFrameworksDescription",
+                    )}
+                  />
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {frameworkSummaries.map((framework) => {
+                      const band = ragBand(framework.ratio, ragThresholds);
+                      const badgeClass =
+                        band === "green"
+                          ? "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]"
+                          : band === "amber"
+                            ? "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]"
+                            : band === "red"
+                              ? "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]"
+                              : "bg-muted text-muted-foreground";
+                      return (
+                        <Link
+                          key={framework.frameworkId}
+                          href={`/vendors/${vendor.id}/frameworks/${framework.frameworkId}?tab=${safeTab}${backQuery}`}
+                          className="hover:bg-accent/40 flex flex-col gap-2 rounded-lg border p-4 transition-colors"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-medium">
+                                {framework.frameworkName}
+                              </span>
+                              {framework.frameworkVersion ? (
+                                <span className="text-muted-foreground block text-xs">
+                                  {framework.frameworkVersion}
+                                </span>
+                              ) : null}
+                            </span>
+                            {framework.ratio !== null ? (
+                              <Badge
+                                variant="secondary"
+                                className={cn("tabular-nums", badgeClass)}
+                              >
+                                {formatPercent(framework.ratio)}
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary">
+                                {translations("compliance.noAssessmentData")}
+                              </Badge>
                             )}
-                          />
-                        </div>
+                          </div>
+                          {framework.ratio !== null ? (
+                            <>
+                              {framework.assessment ? (
+                                <span className="text-muted-foreground text-xs">
+                                  {framework.assessment.title} ·{" "}
+                                  {formatDate(framework.assessment.date)}
+                                </span>
+                              ) : null}
+                              <ProgressBar
+                                value={Math.round(framework.ratio * 100)}
+                                label={framework.frameworkName}
+                                className={ragProgressClass(
+                                  framework.ratio,
+                                  ragThresholds,
+                                )}
+                              />
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-muted-foreground text-xs">
+                                  {translations(
+                                    "compliance.frameworkCardMeta",
+                                    {
+                                      assessed: framework.assessedControlCount,
+                                      total: framework.totalControlCount,
+                                      gaps: framework.gapCount,
+                                    },
+                                  )}
+                                </span>
+                                <ChevronRight
+                                  aria-hidden="true"
+                                  className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+                                />
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground text-xs">
+                              {translations("compliance.frameworkNoData")}
+                            </span>
+                          )}
+                        </Link>
                       );
                     })}
                   </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                compact
-                icon="assessments"
-                title={translations("compliance.noDataTitle")}
-                description={translations("compliance.noDataDescription")}
-              />
-            )}
-          </SectionCard>
+                )}
+              </SectionCard>
 
-          {frameworks.length > 0 ? (
-            <SectionCard title={translations("compliance.frameworkHeatmaps")}>
-              <div className="flex flex-col gap-2">
-                {frameworks.map((framework) => {
-                  const compliance = profile?.frameworkCompliance.find(
-                    (item) => item.frameworkId === framework.id,
-                  );
-                  const hasData = (compliance?.mappedControlCount ?? 0) > 0;
-                  return (
-                    <div
-                      key={framework.id}
-                      className="flex items-center justify-between"
-                    >
-                      <Link
-                        href={`/vendors/${vendor.id}/frameworks/${framework.id}?tab=${safeTab}${backQuery}`}
-                        className="hover:bg-accent/40 text-sm"
+              <SectionCard
+                title={translations("compliance.yourResponsibilitiesTitle")}
+                description={translations(
+                  "compliance.yourResponsibilitiesSubtitle",
+                )}
+              >
+                {responsibilityCompliance ? (
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-subtext text-2xl leading-none font-bold tabular-nums">
+                        {responsibilityCompliance.percent}%
+                      </span>
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          ragBand(
+                            responsibilityCompliance.percent / 100,
+                            ragThresholds,
+                          ) === "green"
+                            ? "bg-success/10 text-success-text"
+                            : ragBand(
+                                  responsibilityCompliance.percent / 100,
+                                  ragThresholds,
+                                ) === "amber"
+                              ? "bg-warning/10 text-warning-text"
+                              : "bg-destructive/10 text-destructive-text",
+                        )}
                       >
-                        {framework.name}{" "}
-                        {framework.version === "2022" ? "(ISO 27001)" : ""}
-                      </Link>
-                      {!hasData ? (
-                        <span className="text-muted-foreground text-xs">
-                          {translations("compliance.noAssessmentData")}
-                        </span>
-                      ) : null}
+                        {bandTranslations(
+                          ragBand(
+                            responsibilityCompliance.percent / 100,
+                            ragThresholds,
+                          ),
+                        )}
+                      </Badge>
                     </div>
-                  );
-                })}
-              </div>
-            </SectionCard>
-          ) : (
-            <SectionCard title={translations("compliance.frameworkHeatmaps")}>
-              <EmptyState
-                compact
-                icon="frameworks"
-                title={translations("compliance.noFrameworksTitle")}
-                description={translations("compliance.noFrameworksDescription")}
-              />
-            </SectionCard>
-          )}
+                    <ProgressBar
+                      value={responsibilityCompliance.percent}
+                      label={customerResponsibilityTranslations("progress", {
+                        completed: responsibilityCompleted,
+                        total: responsibilityCompliance.total,
+                        percent: responsibilityCompliance.percent,
+                      })}
+                      className={ragProgressClass(
+                        responsibilityCompliance.percent / 100,
+                        ragThresholds,
+                      )}
+                    />
+                    <span className="text-muted-foreground text-xs">
+                      {customerResponsibilityTranslations("progress", {
+                        completed: responsibilityCompleted,
+                        total: responsibilityCompliance.total,
+                        percent: responsibilityCompliance.percent,
+                      })}
+                    </span>
+                    <div>
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={tabHref("responsibilities")}>
+                          {translations("compliance.manageResponsibilities")}
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-sm">
+                    {translations("compliance.noResponsibilities")}
+                  </p>
+                )}
+              </SectionCard>
+            </div>
+          </div>
         </TabsContent>
 
         <TabsContent value="responsibilities" className="mt-4">
@@ -1552,28 +1782,10 @@ export default async function VendorDetailPage({
                           {finding.assessmentTitle}
                         </span>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Badge
-                          className={SEVERITY_STYLES[finding.severity] ?? ""}
-                        >
-                          {commonTranslations.has(`tiers.${finding.severity}`)
-                            ? commonTranslations(`tiers.${finding.severity}`)
-                            : finding.severity}
-                        </Badge>
-                        <Badge
-                          className={
-                            FINDING_STATUS_STYLES[finding.status] ?? ""
-                          }
-                        >
-                          {commonTranslations.has(
-                            `findingStatuses.${finding.status}`,
-                          )
-                            ? commonTranslations(
-                                `findingStatuses.${finding.status}`,
-                              )
-                            : finding.status}
-                        </Badge>
-                      </div>
+                      <FindingBadges
+                        severity={finding.severity}
+                        status={finding.status}
+                      />
                     </Link>
                   ))}
                   {totalFindings > findings.length ? (

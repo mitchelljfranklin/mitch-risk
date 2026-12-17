@@ -450,11 +450,25 @@
         "domainCompliance": "도메인 규정 준수",
         "noDataTitle": "규정 준수 데이터 없음",
         "noDataDescription": "도메인 규정 준수 점수를 보려면 평가를 완료하세요.",
-        "frameworkHeatmaps": "프레임워크 히트맵",
         "noAssessmentData": "평가 데이터 없음",
         "noFrameworksTitle": "사용 가능한 프레임워크가 없습니다.",
         "noFrameworksDescription": "컨트롤을 평가 질문에 매핑하기 위해 프레임워크 라이브러리를 가져오거나 시드합니다.",
-        "manageResponsibilities": "책임 관리 →"
+        "manageResponsibilities": "책임 관리 →",
+        "latestAssessment": "최신 평가",
+        "yourComplianceNote": "{total}개 중 {completed}개 완료 또는 N/A",
+        "noResponsibilities": "아직 고객 책임이 없습니다.",
+        "howNumbersDifferTitle": "숫자가 다른 이유",
+        "howNumbersDifferBody": "공급업체 준수는 최신 점수 산정 평가의 종합 점수입니다. 고객 준수는 공유 책임 통제의 고객 소유 조치를 추적합니다. 도메인 및 프레임워크 결과는 각 프레임워크를 다루는 최신 점수 산정 평가를 사용합니다.",
+        "domainComplianceSubtitle": "최신 점수 산정 평가 · 위험 가중 응답 질문, N/A 제외",
+        "ragGreen": "녹색 ≥ {percent}%",
+        "ragAmber": "황색 ≥ {percent}%",
+        "ragRed": "빨강 < {percent}%",
+        "frameworkCompliance": "프레임워크 준수",
+        "frameworkComplianceSubtitle": "매핑된 프레임워크별 최신 점수 산정 평가",
+        "frameworkCardMeta": "{assessed}/{total}개 통제 평가 · {gaps}개 격차",
+        "frameworkNoData": "매핑 가능 — 이 프레임워크를 다루는 평가를 완료하면 결과가 표시됩니다.",
+        "yourResponsibilitiesTitle": "고객 책임",
+        "yourResponsibilitiesSubtitle": "인증에서 생성된 공유 책임 통제"
       },
       "findings": {
         "title": "조사 결과",
@@ -800,8 +814,19 @@
         "previousReview": "이전 리뷰({decision}): {note}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "해결 참고사항(선택사항)",
-        "save": "구하다"
+        "resolutionNotePlaceholder": "해결 메모 또는 위험 수용 근거를 입력하세요…",
+        "updateTrigger": "상태 업데이트",
+        "sheetTitle": "발견 사항 업데이트",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "상태",
+        "resolutionNote": "시정 메모 / 위험 수용 근거",
+        "sheetHint": "시정 증거에 필요한 맥락을 추가하세요. 위험 수용의 경우 수용 근거를 기록하세요.",
+        "whatChangesTitle": "변경 사항",
+        "whatChangesBody": "발견 사항은 평가 링크와 통제 코드를 유지합니다. 해결 날짜와 해결자가 기록되며 메모는 PDF 보고서와 평가 세부 정보에 표시됩니다.",
+        "saving": "저장 중...",
+        "saveStatus": "상태 저장",
+        "saved": "발견 사항이 업데이트되었습니다.",
+        "invalid": "발견 사항을 업데이트할 수 없습니다."
       },
       "attachEvidence": {
         "trigger": "붙이다",
@@ -1110,7 +1135,9 @@
       "deleteFramework": "프레임워크 삭제",
       "searchPlaceholder": "검색 제어…",
       "noControlsTitle": "일치하는 컨트롤이 없습니다.",
-      "noControlsDescription": "다른 검색어를 사용해 보세요."
+      "noControlsDescription": "다른 검색어를 사용해 보세요.",
+      "sharedDefinitionTitle": "공유 책임 통제",
+      "sharedDefinition": "공급업체에 일치하는 인증이 있을 때 고객 조치가 필요한 통제를 표시합니다. 해당 인증을 추가하면 공급업체에 고객 책임이 생성됩니다."
     },
     "control": {
       "notFound": "컨트롤을 찾을 수 없습니다",
@@ -1118,7 +1145,8 @@
       "guidance": "안내",
       "mappedQuestions": "매핑된 질문({count})",
       "noMappedTitle": "매핑된 질문이 없습니다.",
-      "noMappedDescription": "아직 이 컨트롤에 매핑된 설문지 질문이 없습니다."
+      "noMappedDescription": "아직 이 컨트롤에 매핑된 설문지 질문이 없습니다.",
+      "backToFrameworkResults": "프레임워크 결과로 돌아가기"
     },
     "gaps": {
       "title": "보장 격차 통제",
@@ -1204,11 +1232,36 @@
       "metadataNotFound": "공급업체를 찾을 수 없습니다.",
       "metadataTitle": "히트맵 — {name}",
       "breadcrumbs": "공급업체",
-      "subtitle": "최근 평가에서 얻은 도메인 규정 준수 레이더 및 제어 수준 히트맵입니다.",
       "downloadReport": "PDF 보고서 다운로드",
       "preparingReport": "보고서 준비 중…",
       "emptyTitle": "사용 가능한 데이터가 없습니다.",
-      "emptyDescription": "아직 이 프레임워크에 대한 평가 데이터가 없습니다."
+      "emptyDescription": "아직 이 프레임워크에 대한 평가 데이터가 없습니다.",
+      "comparisonTitle": "도메인 비교",
+      "comparisonDescription": "도메인별 최신 및 이전 점수 산정 평가 비교. 막대는 설정된 RAG 임계값을 사용합니다.",
+      "viewComparison": "도메인 비교",
+      "viewRadar": "레이더",
+      "viewGroupLabel": "프레임워크 보기",
+      "frameworkCompliance": "프레임워크 준수",
+      "gaps": "격차",
+      "assessedControls": "평가된 통제",
+      "latestAssessment": "최신 평가",
+      "methodNote": "통제에 매핑된 답변 질문으로 계산한 위험 가중 도메인 준수. N/A 및 미답변은 제외됩니다. 미평가는 해당 통제에 매핑된 답변 질문이 없음을 의미합니다.",
+      "statusCompliant": "준수",
+      "statusPartial": "부분 준수",
+      "statusGap": "격차",
+      "statusUnassessed": "미평가",
+      "howToReadTitle": "이 결과 읽는 방법",
+      "backToCompliance": "준수로 돌아가기",
+      "scopeSubtitle": "이 프레임워크를 다루는 최신 점수 산정 평가의 {vendor} 통제별 결과.",
+      "gapsNote": "설정된 격차 임계값 미만 통제",
+      "noAssessmentScope": "아직 이 프레임워크를 다루는 점수 산정 평가가 없습니다.",
+      "statusTitle": "한눈에 보는 상태",
+      "statusDescription": "RAG 상태별 통제 결과 요약",
+      "statusAria": "통제 상태 분포",
+      "thresholdNote": "색상은 설정된 RAG 임계값을 사용합니다: 녹색 ≥ {green}%, 황색 ≥ {amber}%.",
+      "controlsTitle": "통제 결과",
+      "controlsDescription": "통제를 선택하면 세부 정보와 안내가 열립니다 · 도메인별 그룹",
+      "domainMeta": "{count}개 통제 · {percent}"
     }
   },
   "RiskRegister": {
@@ -1233,11 +1286,6 @@
       "vendorAriaLabel": "공급업체별로 발견 항목 필터링",
       "sort": "종류",
       "sortAriaLabel": "발견 항목 정렬",
-      "show": "보여주다",
-      "findingsOnly": "발견 항목만",
-      "responsibilityAriaLabel": "책임별로 필터링",
-      "customerResponsibility": "고객의 책임",
-      "apply": "필터",
       "clear": "분명한",
       "sorts": {
         "priority": "우선 사항",
@@ -1274,12 +1322,30 @@
         "noFindings": "선택된 발견 항목이 없습니다.",
         "updated": "{count,plural,one{# 업데이트된 발견 항목} other{# 발견 항목이 업데이트되었습니다.}}",
         "alreadyRemoved": "({count} 이미 제거되었습니다)."
-      }
+      },
+      "selectAll": "이 페이지 모두 선택",
+      "selectAllHint": "일괄 업데이트는 상태만 변경합니다. 근거를 추가하려면 발견 사항을 여세요.",
+      "setStatus": "상태 설정",
+      "applySelected": "{count, plural, one {발견 사항 #개 업데이트} other {발견 사항 #개 업데이트}}"
     },
     "error": {
       "title": "문제가 발생했습니다.",
       "description": "예상치 못한 오류가 발생했습니다. 다시 시도하거나 지원팀에 문의하세요.",
       "retry": "다시 시도하세요"
+    },
+    "views": {
+      "findings": "발견 사항",
+      "responsibilities": "고객 책임",
+      "groupLabel": "레지스터 보기"
+    },
+    "howFindingsTitle": "발견 사항 작동 방식",
+    "howFindingsBody": "발견 사항은 부적합 응답에서 생성되며 심각도는 질문의 위험 가중치에서 비롯됩니다. 메모와 함께 시정됨, 또는 근거와 함께 위험 수용으로 표시합니다. 고객 책임은 공급업체 인증에서 발생한 자체 의무입니다 — 고객 책임 보기에서 관리하세요.",
+    "emptyFilteredTitle": "일치하는 발견 사항 없음",
+    "card": {
+      "opened": "{date}에 시작",
+      "resolutionNote": "해결 메모:",
+      "riskAcceptanceNote": "위험 수용 근거:",
+      "resolvedBy": "{date}에 {name}이(가) 해결"
     }
   },
   "SelfAssessment": {
