@@ -92,6 +92,12 @@ test.describe("shared composites", () => {
     await expect(
       page.getByRole("link", { name: "Jump to foundations" }),
     ).toBeVisible();
+    await expect(page.getByText("primary-text", { exact: true })).toBeVisible();
+    await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+    await expect(page.getByText("Pagination", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Showing 1–10 of 24 assessments"),
+    ).toBeVisible();
     await expect(page.getByText("Loading and error states")).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Example route error" }),

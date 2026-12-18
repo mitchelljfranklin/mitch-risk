@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import {
   Building2,
   CheckCircle2,
@@ -23,6 +24,7 @@ import { InfoCallout } from "@/components/info-callout";
 import { FilterField } from "@/components/filter-field";
 import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { Pagination } from "@/components/pagination";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
 import { ScoreRing } from "@/components/score-ring";
@@ -35,6 +37,7 @@ import { StyleGuideFormSamples } from "@/components/style-guide-form-samples";
 import { StyleGuideInteractions } from "@/components/style-guide-interactions";
 import { VendorRiskTrendChart } from "@/components/vendor-risk-trend-chart";
 import { StyleGuideTable } from "@/components/style-guide-table";
+import { TemplateStatusBadge } from "@/components/template-status-badge";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
 import { Badge } from "@/components/ui/badge";
@@ -100,6 +103,20 @@ const COLOR_TOKENS = [
     className: "bg-[var(--rag-unscored)] border-transparent",
   },
 ];
+
+const TEXT_TOKENS = [
+  { name: "primary-text", className: "text-primary-text" },
+  { name: "success-text", className: "text-success-text" },
+  { name: "warning-text", className: "text-warning-text" },
+  { name: "info-text", className: "text-info-text" },
+  { name: "destructive-text", className: "text-destructive-text" },
+  { name: "rag-green-text", className: "text-[var(--rag-green-text)]" },
+  { name: "rag-amber-text", className: "text-[var(--rag-amber-text)]" },
+  { name: "rag-blue-text", className: "text-[var(--rag-blue-text)]" },
+  { name: "rag-red-text", className: "text-[var(--rag-red-text)]" },
+];
+
+const TEMPLATE_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
 
 const RADII = [
   { name: "sm", className: "rounded-sm" },
@@ -226,6 +243,18 @@ export default function StyleGuidePage() {
                   </span>
                 </div>
               ))}
+              <div className="col-span-2 rounded-md border p-3 sm:col-span-3">
+                <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
+                  Contrast text tokens
+                </p>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
+                  {TEXT_TOKENS.map((token) => (
+                    <span key={token.name} className={token.className}>
+                      {token.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </CardContent>
           </Card>
 
@@ -427,6 +456,14 @@ export default function StyleGuidePage() {
                 >
                   {status.label}
                 </Badge>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
+                Template status
+              </span>
+              {TEMPLATE_STATUSES.map((status) => (
+                <TemplateStatusBadge key={status} status={status} />
               ))}
             </div>
             <div className="flex flex-col gap-3">
@@ -821,6 +858,27 @@ export default function StyleGuidePage() {
             </Table>
           </TableFrame>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Pagination</CardTitle>
+            <CardDescription>
+              Use the shared Pagination with showRange on list pages so the
+              summary and Previous/Next controls stay consistent.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Suspense fallback={<div className="h-9" />}>
+              <Pagination
+                page={1}
+                pageSize={10}
+                totalCount={24}
+                itemLabel="assessments"
+                showRange
+              />
+            </Suspense>
+          </CardContent>
+        </Card>
       </section>
 
       <section id="accessibility" className="flex scroll-mt-6 flex-col gap-4">
@@ -1005,7 +1063,7 @@ export default function StyleGuidePage() {
                 </ul>
               </div>
               <div>
-                <p className="text-destructive mb-2 text-sm font-semibold">
+                <p className="text-destructive-text mb-2 text-sm font-semibold">
                   Avoid
                 </p>
                 <ul className="text-muted-foreground list-disc space-y-1 ps-4 text-sm">

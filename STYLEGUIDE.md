@@ -141,7 +141,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `FilterBar` / `FilterField` | `components/filter-bar.tsx`, `filter-field.tsx` | List filters, Apply/Clear, scope controls |
 | `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
 | `TableFrame` | `components/data-table-shell.tsx` | Bordered scrollable table frame; use `embedded` inside `SettingsSection` |
-| `StatCard` / `ScoreStatCard` | `components/stat-card.tsx` | Summary value, label, note, optional trend |
+| `StatCard` / `ScoreStatCard` | `components/stat-card.tsx` | Summary value (numeric or string KPI), label, note, optional trend; `ScoreStatCard` renders RAG score values |
 | `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states; pass `action` to render the primary next step inside the empty state |
 | `FormField` | `components/ui/form-field.tsx` | Label, control, helper text below the control, and inline error with `aria-describedby`/`aria-invalid` wiring |
 | `Link` | `components/ui/link.tsx` | Shared text-link primitive with focus ring and primary/muted variants |
