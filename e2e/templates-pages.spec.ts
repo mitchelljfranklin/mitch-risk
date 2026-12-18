@@ -248,6 +248,9 @@ test("draft template builder exposes aligned section and question actions", asyn
       )
       .toBe(1);
     await expect(page.getByLabel("Rename", { exact: true })).toHaveCount(1);
+    await expect(page.getByLabel("Rename", { exact: true })).toHaveValue(
+      "Access Control",
+    );
   } finally {
     if (templateId) await deleteTemplate(templateId);
   }
@@ -295,6 +298,47 @@ test("a viewer sees a read-only draft template builder", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Add section" })).toHaveCount(
       0,
     );
+  } finally {
+    if (templateId) await deleteTemplate(templateId);
+  }
+});
+
+test("a viewer sees read-only copy on a published template without create actions", async ({
+  page,
+}) => {
+  const suffix = Date.now();
+  let templateId: string | null = null;
+
+  try {
+    const template = await createTemplate({
+      name: `E2E Published Template Viewer ${suffix}`,
+      description: "Viewer published template.",
+    });
+    templateId = template.id;
+    const section = await addSection(template.id, "General");
+    await addQuestion(section.id, {
+      text: "Do you enforce MFA?",
+      helpText: "",
+      type: "YES_NO",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: [],
+      expectedAnswer: "YES",
+      conditionalLogic: { match: "all", rules: [] },
+      controlIds: [],
+    });
+    await publishTemplate(template.id);
+
+    await signInAsViewer(page);
+    await page.goto(`/templates/${template.id}`);
+
+    await expect(
+      page.getByText("This version is read-only.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Create new version" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
   } finally {
     if (templateId) await deleteTemplate(templateId);
   }

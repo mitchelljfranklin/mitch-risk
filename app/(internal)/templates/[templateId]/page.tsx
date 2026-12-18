@@ -291,7 +291,11 @@ export default async function TemplateBuilderPage({
           </form>
         </SectionCard>
       ) : !isDraft ? (
-        <InfoCallout tone="neutral">{translations("readOnly")}</InfoCallout>
+        <InfoCallout tone="neutral">
+          {canCreateTemplate
+            ? translations("readOnly")
+            : translations("readOnlyNoCreate")}
+        </InfoCallout>
       ) : (
         <InfoCallout tone="neutral">
           {translations("readOnlyDraft")}

@@ -1039,7 +1039,8 @@
         "placeholder": "Título de la sección",
         "button": "Añadir sección"
       },
-      "readOnlyDraft": "Este borrador es de solo lectura porque tu rol no incluye permiso para editar plantillas."
+      "readOnlyDraft": "Este borrador es de solo lectura porque tu rol no incluye permiso para editar plantillas.",
+      "readOnlyNoCreate": "Esta versión es de solo lectura."
     },
     "question": {
       "text": "Texto de la pregunta",

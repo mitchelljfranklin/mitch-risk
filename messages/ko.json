@@ -1039,7 +1039,8 @@
         "placeholder": "섹션 제목",
         "button": "섹션 추가"
       },
-      "readOnlyDraft": "이 초안은 역할에 템플릿 편집 권한이 없어 읽기 전용입니다."
+      "readOnlyDraft": "이 초안은 역할에 템플릿 편집 권한이 없어 읽기 전용입니다.",
+      "readOnlyNoCreate": "이 버전은 읽기 전용입니다."
     },
     "question": {
       "text": "질문 텍스트",
