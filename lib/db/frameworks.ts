@@ -21,6 +21,12 @@ export function getFramework(frameworkId: string): Promise<Framework | null> {
   return prisma.framework.findUnique({ where: { id: frameworkId } });
 }
 
+export function countControlsForFramework(
+  frameworkId: string,
+): Promise<number> {
+  return prisma.control.count({ where: { frameworkId } });
+}
+
 export function createFramework(
   input: Pick<Framework, "name" | "version" | "description">,
 ): Promise<Framework> {

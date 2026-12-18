@@ -6,17 +6,19 @@ import { getTranslations } from "next-intl/server";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
-import { FilterBar } from "@/components/filter-bar";
-import { FilterField } from "@/components/filter-field";
+import { FilterSearchBar } from "@/components/filter-search-bar";
 import { InfoCallout } from "@/components/info-callout";
 import { PageHeader } from "@/components/page-header";
-import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { getFramework, listControls } from "@/lib/db/frameworks";
+import {
+  countControlsForFramework,
+  getFramework,
+  listControls,
+} from "@/lib/db/frameworks";
 import { deleteFrameworkAction } from "@/lib/actions/frameworks";
 import { SharedResponsibilityToggle } from "@/components/shared-responsibility-toggle";
 
@@ -48,13 +50,17 @@ export default async function FrameworkDetailPage({
   const listTranslations = await getTranslations("Frameworks.list");
   const { frameworkId } = await params;
   const { q: searchQuery } = await searchParams;
+  const hasSearch = Boolean(searchQuery?.trim());
 
   const framework = await getFramework(frameworkId);
   if (!framework) {
     notFound();
   }
 
-  const controls = await listControls(frameworkId, searchQuery);
+  const [controls, totalControlCount] = await Promise.all([
+    listControls(frameworkId, searchQuery),
+    countControlsForFramework(frameworkId),
+  ]);
   const canDelete = hasPermission(
     user.permissions,
     PERMISSIONS.FRAMEWORKS_DELETE,
@@ -98,7 +104,7 @@ export default async function FrameworkDetailPage({
                   version: framework.version,
                 })}
                 description={listTranslations("deleteDescription", {
-                  count: controls.length,
+                  count: totalControlCount,
                 })}
                 confirmLabel={listTranslations("delete")}
                 formId={`delete-framework-${frameworkId}`}
@@ -118,24 +124,16 @@ export default async function FrameworkDetailPage({
       </InfoCallout>
 
       <div className="bg-background sticky top-14 z-10 pb-2">
-        <FilterBar
-          className="bg-card/95 backdrop-blur"
+        <FilterSearchBar
+          id="framework-control-search"
+          label={translations("searchLabel")}
+          placeholder={translations("searchPlaceholder")}
           trailing={
             <span className="text-muted-foreground text-xs tabular-nums">
               {listTranslations("controls", { count: controls.length })}
             </span>
           }
-        >
-          <FilterField
-            label={translations("searchLabel")}
-            htmlFor="framework-control-search"
-          >
-            <SearchInput
-              id="framework-control-search"
-              placeholder={translations("searchPlaceholder")}
-            />
-          </FilterField>
-        </FilterBar>
+        />
       </div>
 
       {controls.length === 0 ? (
@@ -143,17 +141,17 @@ export default async function FrameworkDetailPage({
           compact
           icon="frameworks"
           title={
-            searchQuery
+            hasSearch
               ? translations("noControlsTitle")
               : translations("emptyTitle")
           }
           description={
-            searchQuery
+            hasSearch
               ? translations("noControlsDescription")
               : translations("emptyDescription")
           }
           action={
-            searchQuery ? (
+            hasSearch ? (
               <Button asChild variant="outline" size="sm">
                 <Link href={`/frameworks/${frameworkId}`}>
                   {translations("clearSearch")}

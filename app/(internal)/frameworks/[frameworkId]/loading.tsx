@@ -13,8 +13,8 @@ export default function FrameworkDetailLoading() {
         </div>
         <Skeleton className="h-8 w-36 shrink-0 rounded-md" />
       </div>
-      <Skeleton className="h-16 w-full rounded-lg" />
-      <Skeleton className="h-20 w-full rounded-xl" />
+      <Skeleton className="h-20 w-full rounded-lg" />
+      <Skeleton className="h-16 w-full rounded-xl" />
       <div className="flex flex-col gap-5">
         {Array.from({ length: 3 }).map((_, index) => (
           <div key={index} className="flex flex-col gap-2">

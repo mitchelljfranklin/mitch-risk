@@ -105,6 +105,12 @@ test.describe("Viewer role sees a read-only UI", () => {
       await frameworkLink.click();
       await page.waitForURL("**/frameworks/**");
       await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "Delete framework" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("checkbox", { name: /^Shared:/ }),
+      ).toHaveCount(0);
     }
   });
 

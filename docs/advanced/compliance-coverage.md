@@ -113,7 +113,7 @@ A,5.1,Policies for information security,Information security policy and topic-sp
 A,5.2,Information security roles and responsibilities,Information security roles and responsibilities shall be defined...
 ```
 
-The import runs in a single database transaction - either all controls are created or none are. Opening a framework shows its description and a searchable list of controls grouped by domain with per-domain counts and shared-responsibility toggles.
+The import runs in a single database transaction - either all controls are created or none are. Opening a framework shows its description and a searchable list of controls grouped by domain with per-domain counts; users with `frameworks:edit` can also toggle shared responsibility from each row.
 
 Frameworks can be deleted from the Frameworks list or via the API (`DELETE /api/v1/frameworks/{id}`). Deleting a framework permanently removes it and all its controls. Template questions mapped to these controls lose their assignments, but existing assessments and findings are not affected — the scoring engine handles missing control references gracefully. Requires `frameworks:delete` permission (Admin and Reviewer roles).
 
