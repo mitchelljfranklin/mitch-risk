@@ -35,6 +35,8 @@
         --rag-amber-text: #b45309;
         --rag-red: #dc2626;
         --rag-red-text: #b91c1c;
+        --rag-blue: #2563eb;
+        --rag-blue-text: #1d4ed8;
         --radius: 10px;
       }
 
@@ -247,6 +249,31 @@
       .badge.info {
         background: var(--info-soft);
         color: var(--info-text);
+      }
+
+      .badge.primary {
+        background: var(--primary-soft);
+        color: var(--primary-text);
+      }
+
+      .badge.rag-green {
+        background: rgba(22, 163, 74, 0.1);
+        color: var(--rag-green-text);
+      }
+
+      .badge.rag-amber {
+        background: rgba(217, 119, 6, 0.12);
+        color: var(--rag-amber-text);
+      }
+
+      .badge.rag-blue {
+        background: rgba(37, 99, 235, 0.1);
+        color: var(--rag-blue-text);
+      }
+
+      .badge.rag-red {
+        background: rgba(220, 38, 38, 0.1);
+        color: var(--rag-red-text);
       }
 
       .badge.neutral {
@@ -616,6 +643,10 @@
       .bar-fill {
         height: 100%;
         border-radius: 999px;
+      }
+
+      .bar-fill.primary {
+        background: var(--primary);
       }
 
       .green {
@@ -1583,7 +1614,7 @@
             <div class="risk-metric">
               <div class="risk-label">Inherent (pre-assessment)</div>
               <div class="risk-value">
-                <span class="badge warning">High risk</span>
+                <span class="badge rag-amber">High risk</span>
               </div>
               <div class="risk-note">
                 High tier + Confidential data sensitivity
@@ -1891,7 +1922,7 @@
                     </div>
                   </div>
                   <div class="finding-side">
-                    <span class="badge danger">Critical</span>
+                    <span class="badge rag-red">Critical</span>
                     <div class="finding-due">Due 20 Dec</div>
                   </div>
                 </div>
@@ -1910,7 +1941,7 @@
                     </div>
                   </div>
                   <div class="finding-side">
-                    <span class="badge warning">High</span>
+                    <span class="badge rag-amber">High</span>
                     <div class="finding-due">Due 5 Jan</div>
                   </div>
                 </div>
@@ -1929,7 +1960,7 @@
                     </div>
                   </div>
                   <div class="finding-side">
-                    <span class="badge info">Medium</span>
+                    <span class="badge rag-blue">Medium</span>
                     <div class="finding-due">Due 12 Jan</div>
                   </div>
                 </div>
@@ -1952,7 +1983,7 @@
                   <div class="profile-row">
                     <span class="profile-label">Tier</span>
                     <span class="profile-value"
-                      ><span class="badge warning">High</span></span
+                      ><span class="badge rag-amber">High</span></span
                     >
                   </div>
                   <div class="profile-row">
@@ -2135,11 +2166,11 @@
                   vendor.
                 </div>
               </div>
-              <span class="badge warning">4 of 13 · 31%</span>
+              <span class="badge neutral">4 of 13 · 31%</span>
             </div>
             <div class="card-body" style="padding-bottom: 12px">
               <div class="bar-track">
-                <div class="bar-fill amber" style="width: 31%"></div>
+                <div class="bar-fill primary" style="width: 31%"></div>
               </div>
             </div>
             <div class="resp-check-list">
@@ -2466,7 +2497,7 @@ Quarterly role review complete.</textarea>
                 </div>
                 <div>
                   <div class="bar-track">
-                    <div class="bar-fill amber" style="width: 31%"></div>
+                    <div class="bar-fill primary" style="width: 31%"></div>
                   </div>
                   <div class="card-subtitle" style="margin-top: 6px">
                     4 of 13 controls complete (31%)
