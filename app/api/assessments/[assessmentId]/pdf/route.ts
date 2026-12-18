@@ -11,15 +11,6 @@ export async function GET(
     permissions: [PERMISSIONS.ASSESSMENTS_VIEW],
     filename: `assessment-${assessmentId}.pdf`,
     label: "Assessment report",
-    generate: async () => {
-      try {
-        return await generateAssessmentPdf(assessmentId);
-      } catch (error) {
-        if ((error as Error).message === "Assessment not found") {
-          return null;
-        }
-        throw error;
-      }
-    },
+    generate: () => generateAssessmentPdf(assessmentId),
   });
 }

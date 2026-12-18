@@ -247,6 +247,24 @@ export function getVendorReportBase(id: string) {
   });
 }
 
+export function getVendorReportAssessments(id: string) {
+  return prisma.assessment.findMany({
+    where: { vendorId: id },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      score: true,
+      submittedAt: true,
+      dueDate: true,
+      recurrence: true,
+      nextRunAt: true,
+      template: { select: { name: true, version: true } },
+    },
+  });
+}
+
 export function getVendorName(id: string) {
   return prisma.vendor.findUnique({
     where: { id },

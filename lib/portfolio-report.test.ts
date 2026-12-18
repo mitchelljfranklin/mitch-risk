@@ -1,3 +1,5 @@
+import fs from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { buildPortfolioPdfData } from "@/lib/portfolio-report";
@@ -250,6 +252,42 @@ describe("buildPortfolioPdfData", () => {
     );
     expect(data.needsAttention).toBe(breakdownTotal);
     expect(data.needsAttentionBreakdown.failedEmails).toBe(1);
+    expect(data.showFailedEmails).toBe(true);
+  });
+
+  it("hides the failed-email row and excludes it from the attention total when not permitted", () => {
+    const data = buildPortfolioPdfData(
+      dashboardFixture(),
+      "Acme",
+      "2026-08-26",
+      DEFAULT_THRESHOLDS,
+      { ...optionsFixture(), includeFailedEmails: false },
+    );
+    expect(data.showFailedEmails).toBe(false);
+    expect(data.needsAttentionBreakdown.failedEmails).toBe(0);
+    expect(data.needsAttention).toBe(7);
+  });
+
+  it("documents the current scoring, attention and legacy reassessment model", () => {
+    const messages = JSON.parse(
+      fs.readFileSync("messages/en.json", "utf8"),
+    ) as {
+      Pdf: {
+        portfolio: { noteScoring: string; noteAttention: string };
+        obligationsReport: { noteReassessments: string };
+      };
+    };
+    expect(messages.Pdf.portfolio.noteScoring).toContain(
+      "latest scored assessment",
+    );
+    expect(messages.Pdf.portfolio.noteAttention).toContain("failed emails");
+    expect(messages.Pdf.portfolio.noteAttention).toContain(
+      "stored next-review date",
+    );
+    expect(messages.Pdf.portfolio.noteAttention).toContain("reassessments");
+    expect(messages.Pdf.obligationsReport.noteReassessments).toContain(
+      "legacy schedules",
+    );
   });
 
   it("orders attention entries for triage", () => {

@@ -1,15 +1,19 @@
+import fs from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
+  complianceTextColor,
   percentOf,
   relativeDueColor,
   relativeDueLabel,
   reportDocumentMetadata,
   scoreColor,
+  severityTextColor,
   translateStatus,
   translateTier,
 } from "@/lib/pdf/report-kit";
-import { PDF_COLORS } from "@/lib/pdf/theme";
+import { ASSESSMENT_STATUS_PDF_COLORS, PDF_COLORS } from "@/lib/pdf/theme";
 
 const translations = Object.assign(
   (key: string, values?: Record<string, string | number>) =>
@@ -21,10 +25,10 @@ describe("report kit helpers", () => {
   it("computes score colours from exact thresholds", () => {
     const thresholds = { green: 0.85, amber: 0.6 };
     expect(scoreColor(null, thresholds)).toBe(PDF_COLORS.muted);
-    expect(scoreColor(0.85, thresholds)).toBe(PDF_COLORS.ragGreen);
-    expect(scoreColor(0.849, thresholds)).toBe(PDF_COLORS.ragAmber);
-    expect(scoreColor(0.6, thresholds)).toBe(PDF_COLORS.ragAmber);
-    expect(scoreColor(0.599, thresholds)).toBe(PDF_COLORS.ragRed);
+    expect(scoreColor(0.85, thresholds)).toBe(PDF_COLORS.ragGreenText);
+    expect(scoreColor(0.849, thresholds)).toBe(PDF_COLORS.ragAmberText);
+    expect(scoreColor(0.6, thresholds)).toBe(PDF_COLORS.ragAmberText);
+    expect(scoreColor(0.599, thresholds)).toBe(PDF_COLORS.ragRedText);
   });
 
   it("computes percentages safely", () => {
@@ -47,6 +51,39 @@ describe("report kit helpers", () => {
     expect(translateTier(translations, "HIGH")).toBe("HIGH");
     expect(translateTier(translations, null)).toBe("common.none");
     expect(translateStatus(translations, "SENT")).toBe("SENT");
+  });
+
+  it("uses contrast-safe text tokens for score, severity and compliance labels", () => {
+    expect(scoreColor(0.9, { green: 0.85, amber: 0.6 })).toBe(
+      PDF_COLORS.ragGreenText,
+    );
+    expect(severityTextColor("HIGH")).toBe(PDF_COLORS.ragAmberText);
+    expect(complianceTextColor(false)).toBe(PDF_COLORS.ragRedText);
+    expect(ASSESSMENT_STATUS_PDF_COLORS.DRAFT).toBe(PDF_COLORS.muted);
+  });
+
+  it("keeps fixed PDF tokens aligned with the app CSS tokens", () => {
+    const css = fs.readFileSync("app/globals.css", "utf8");
+    const expected: [string, string][] = [
+      ["--primary", PDF_COLORS.primary],
+      ["--primary-text", PDF_COLORS.primaryText],
+      ["--success-text", PDF_COLORS.successText],
+      ["--warning-text", PDF_COLORS.warningText],
+      ["--info-text", PDF_COLORS.infoText],
+      ["--destructive-text", PDF_COLORS.destructiveText],
+      ["--rag-green", PDF_COLORS.ragGreen],
+      ["--rag-amber", PDF_COLORS.ragAmber],
+      ["--rag-blue", PDF_COLORS.ragBlue],
+      ["--rag-red", PDF_COLORS.ragRed],
+      ["--rag-unscored", PDF_COLORS.ragUnscored],
+      ["--rag-green-text", PDF_COLORS.ragGreenText],
+      ["--rag-amber-text", PDF_COLORS.ragAmberText],
+      ["--rag-blue-text", PDF_COLORS.ragBlueText],
+      ["--rag-red-text", PDF_COLORS.ragRedText],
+    ];
+    for (const [token, value] of expected) {
+      expect(css).toContain(`${token}: ${value};`);
+    }
   });
 
   it("brands PDF metadata with the organization name", () => {

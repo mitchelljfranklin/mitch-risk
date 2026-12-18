@@ -3075,7 +3075,7 @@
     },
     "assessment": {
       "score": "Punto",
-      "customerResponsibility": "Responsabilità del cliente: {percent}% ({completed}/{total} completato)",
+      "customerResponsibility": "Responsabilità del cliente (intero fornitore): {percent}% ({completed}/{total} completate o N/A)",
       "responses": "Risposte ({count})",
       "question": "Domanda",
       "answer": "Risposta",
@@ -3166,9 +3166,9 @@
       "inDays": "{count, plural, one {tra # giorno} other {tra # giorni}}",
       "daysOverdue": "{count, plural, one {# giorno di ritardo} other {# giorni di ritardo}}",
       "notesTitle": "Metodologia e note",
-      "noteScoring": "Punteggi: Il punteggio di un fornitore è la media delle sue valutazioni con punteggio e la media del portafoglio è la media dei punteggi dei fornitori valutati. Le fasce RAG usano le soglie configurate (verde ≥ {green}%, ambra ≥ {amber}%, rosso < {amber}%).",
+      "noteScoring": "Punteggi: Il punteggio di un fornitore usa la sua ultima valutazione con punteggio e la media del portafoglio è la media degli ultimi punteggi dei fornitori valutati. Le fasce RAG usano le soglie configurate (verde ≥ {green}%, ambra ≥ {amber}%, rosso < {amber}%).",
       "noteScope": "Ambito: Sono inclusi tutti i fornitori e tutte le valutazioni. Lo stato della valutazione copre ogni valutazione; scaduta è un sottoinsieme delle valutazioni inviate e in corso oltre la scadenza. I rilievi sono raggruppati per stato attuale nel registro dei rischi.",
-      "noteAttention": "Da gestire: Conta le valutazioni scadute o inviate in attesa di revisione interna. Le tabelle di dettaglio elencano valutazioni scadute, fornitori sotto la soglia ambra del punteggio e valutazioni ricorrenti in scadenza nei prossimi 60 giorni o già scadute. Altri avvisi operativi mostrati nella Panoramica del portafoglio, come chiarimenti in attesa dai fornitori ed email non recapitate, non sono inclusi.",
+      "noteAttention": "Da gestire: Conta invii non revisionati, valutazioni scadute, fornitori sotto la soglia ambra, rivalutazioni con data memorizzata di prossima revisione in scadenza entro 60 giorni o scadute, chiarimenti in attesa dai fornitori e (solo per utenti con permesso impostazioni) email non recapitate nelle ultime 24 ore. Le tabelle di dettaglio elencano valutazioni scadute, rivalutazioni scadute o in scadenza e fornitori sotto la soglia.",
       "noteCoverage": "Copertura: Valutati negli ultimi 12 mesi usa la data di invio con punteggio più recente di ogni fornitore. Mappati a un framework significa che la valutazione con punteggio più recente del fornitore include almeno una domanda collegata a un controllo del framework.",
       "noteControls": "Controlli più carenti: Ordinati per numero di fornitori la cui valutazione più recente ha segnato il controllo mappato come non conforme, mostrato come quota di tutti i fornitori.",
       "noteObligations": "Certificati e contratti: Certificazioni dei fornitori e rinnovi contrattuali scaduti o in scadenza nei prossimi 60 giorni.",
@@ -3227,7 +3227,7 @@
       "assessmentHistory": "Storico delle valutazioni",
       "submittedDate": "Inviato",
       "frameworkCompliance": "Conformità al framework",
-      "noCompliance": "Nessun dato di conformità mappato a framework nell'ultima valutazione.",
+      "noCompliance": "Nessun dato di conformità del framework disponibile.",
       "domain": "Dominio",
       "controls": "Controlli",
       "findingsTitle": "Rilievi",
@@ -3236,7 +3236,13 @@
       "resolution": "Risoluzione",
       "created": "Creato",
       "noFindings": "Nessun rilievo registrato.",
-      "restrictedNote": "Lo storico delle valutazioni, i rilievi e la conformità al framework sono omessi perché il tuo ruolo non ha l’autorizzazione a visualizzare le valutazioni."
+      "restrictedNote": "Lo storico delle valutazioni, i rilievi e la conformità al framework sono omessi perché il tuo ruolo non ha l’autorizzazione a visualizzare le valutazioni.",
+      "inherentRisk": "Rischio intrinseco",
+      "nextReview": "Prossima revisione",
+      "customerResponsibility": "Responsabilità del cliente",
+      "control": "Controllo",
+      "assignedTo": "Assegnato a",
+      "noResponsibilities": "Nessuna azione di responsabilità del cliente registrata."
     },
     "findingsReport": {
       "title": "Report del registro dei rischi",
@@ -3252,7 +3258,8 @@
       "summaryTitle": "Rilievi",
       "ageDays": "{count, plural, one {# giorno} other {# giorni}}",
       "noFindings": "Nessun rilievo corrisponde ai filtri correnti.",
-      "noteScope": "I rilievi riflettono stato e note di risoluzione al momento della generazione del report."
+      "noteScope": "I rilievi riflettono stato e note di risoluzione al momento della generazione del report.",
+      "unknownVendor": "Fornitore sconosciuto"
     },
     "evidencePack": {
       "title": "Pacchetto prove di audit",
@@ -3290,7 +3297,10 @@
       "notApplicable": "Non applicabile",
       "noReview": "Nessuna decisione di revisione",
       "internalActor": "Interno",
-      "vendorActor": "Fornitore"
+      "vendorActor": "Fornitore",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
     },
     "frameworkPortfolio": {
       "title": "Conformità e lacune dei framework",
@@ -3323,7 +3333,7 @@
       "contracts": "Rinnovi contrattuali",
       "reassessments": "Rivalutazioni",
       "reassessmentsRestricted": "Le rivalutazioni sono omesse perché il tuo ruolo non ha l'autorizzazione a visualizzare le valutazioni.",
-      "noteReassessments": "Le rivalutazioni includono valutazioni ricorrenti scadute o in scadenza nei prossimi 60 giorni.",
+      "noteReassessments": "Le rivalutazioni usano date memorizzate di prossima revisione ricorrente (pianificazioni legacy non configurabili da UI o API) e includono quelle scadute o in scadenza nei prossimi 60 giorni.",
       "noReassessments": "Nessuna rivalutazione è scaduta o in scadenza nei prossimi 60 giorni."
     },
     "operationsReport": {
@@ -3341,6 +3351,12 @@
       "progress": "Avanzamento",
       "dueDate": "Scadenza",
       "noteOperations": "Scadute include valutazioni inviate e in corso oltre la scadenza. Completate elenca quelle concluse negli ultimi 12 mesi."
+    },
+    "responsibilityStatuses": {
+      "PENDING": "In attesa",
+      "IN_PROGRESS": "In corso",
+      "COMPLETED": "Completato",
+      "NOT_APPLICABLE": "Non applicabile"
     }
   },
   "Email": {

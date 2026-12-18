@@ -235,6 +235,7 @@ export function getActionForAudit(id: string) {
 export type CustomerResponsibilityCompliance = {
   total: number;
   completed: number;
+  effectiveCompleted: number;
   inProgress: number;
   pending: number;
   notApplicable: number;
@@ -282,6 +283,7 @@ export async function getCustomerResponsibilityCompliance(
 
   return {
     ...counts,
+    effectiveCompleted,
     percent:
       counts.total > 0
         ? Math.round((effectiveCompleted / counts.total) * 100)

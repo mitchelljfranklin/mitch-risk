@@ -3075,7 +3075,7 @@
     },
     "assessment": {
       "score": "Score",
-      "customerResponsibility": "Responsabilité du client : {percent}% ({completed}/{total} complété)",
+      "customerResponsibility": "Responsabilité client (ensemble du fournisseur) : {percent} % ({completed}/{total} terminées ou N/A)",
       "responses": "Réponses ({count})",
       "question": "Question",
       "answer": "Répondre",
@@ -3166,9 +3166,9 @@
       "inDays": "{count, plural, one {dans # jour} other {dans # jours}}",
       "daysOverdue": "{count, plural, one {# jour de retard} other {# jours de retard}}",
       "notesTitle": "Méthodologie et notes",
-      "noteScoring": "Scores : Le score d'un fournisseur est la moyenne de ses évaluations notées et la moyenne du portefeuille est la moyenne des scores des fournisseurs notés. Les bandes RAG utilisent les seuils configurés (vert ≥ {green} %, ambre ≥ {amber} %, rouge < {amber} %).",
+      "noteScoring": "Scores : Le score d'un fournisseur utilise sa dernière évaluation notée et la moyenne du portefeuille est la moyenne des derniers scores des fournisseurs notés. Les bandes RAG utilisent les seuils configurés (vert ≥ {green} %, ambre ≥ {amber} %, rouge < {amber} %).",
       "noteScope": "Périmètre : Tous les fournisseurs et toutes les évaluations sont inclus. Le statut d'évaluation couvre chaque évaluation ; en retard est un sous-ensemble des évaluations envoyées et en cours dont l'échéance est dépassée. Les résultats sont regroupés par statut actuel dans le registre des risques.",
-      "noteAttention": "À traiter : Compte les évaluations en retard ou soumises et en attente de revue interne. Les tableaux détaillés listent les évaluations en retard, les fournisseurs sous le seuil de score ambre et les évaluations récurrentes à échéance dans les 60 prochains jours ou déjà en retard. Les autres alertes opérationnelles affichées dans Vue d'ensemble du portefeuille, comme les clarifications en attente auprès des fournisseurs et les e-mails en échec, ne sont pas incluses.",
+      "noteAttention": "À traiter : Compte les soumissions non revues, les évaluations en retard, les fournisseurs sous le seuil de score ambre, les réévaluations avec une date stockée de prochaine revue à échéance dans 60 jours ou en retard, les clarifications en attente auprès des fournisseurs et (uniquement pour les utilisateurs autorisés aux paramètres) les e-mails en échec des dernières 24 heures. Les tableaux détaillés listent les évaluations en retard, les réévaluations en retard ou à échéance et les fournisseurs sous le seuil.",
       "noteCoverage": "Couverture : Évalués au cours des 12 derniers mois utilise la date de soumission notée la plus récente de chaque fournisseur. Associés à un référentiel signifie que la dernière évaluation notée du fournisseur comprend au moins une question liée à un contrôle du référentiel.",
       "noteControls": "Contrôles les plus déficients : Classés par nombre de fournisseurs dont la dernière évaluation a marqué le contrôle associé comme non conforme, affiché en proportion de tous les fournisseurs.",
       "noteObligations": "Certificats et contrats : Certifications de fournisseurs et renouvellements de contrat en retard ou à échéance dans les 60 prochains jours.",
@@ -3227,7 +3227,7 @@
       "assessmentHistory": "Historique des évaluations",
       "submittedDate": "Soumis",
       "frameworkCompliance": "Conformité au référentiel",
-      "noCompliance": "Aucune donnée de conformité liée à un référentiel dans la dernière évaluation.",
+      "noCompliance": "Aucune donnée de conformité de référentiel disponible.",
       "domain": "Domaine",
       "controls": "Contrôles",
       "findingsTitle": "Constats",
@@ -3236,7 +3236,13 @@
       "resolution": "Résolution",
       "created": "Créé",
       "noFindings": "Aucun résultat enregistré.",
-      "restrictedNote": "L’historique des évaluations, les résultats et la conformité au référentiel sont omis car votre rôle n’a pas l’autorisation de consulter les évaluations."
+      "restrictedNote": "L’historique des évaluations, les résultats et la conformité au référentiel sont omis car votre rôle n’a pas l’autorisation de consulter les évaluations.",
+      "inherentRisk": "Risque inhérent",
+      "nextReview": "Prochaine revue",
+      "customerResponsibility": "Responsabilité client",
+      "control": "Contrôle",
+      "assignedTo": "Assigné à",
+      "noResponsibilities": "Aucune action de responsabilité client enregistrée."
     },
     "findingsReport": {
       "title": "Rapport du registre des risques",
@@ -3252,7 +3258,8 @@
       "summaryTitle": "Constats",
       "ageDays": "{count, plural, one {# jour} other {# jours}}",
       "noFindings": "Aucun résultat ne correspond aux filtres actuels.",
-      "noteScope": "Les résultats reflètent leur statut et leurs notes de résolution au moment de la génération du rapport."
+      "noteScope": "Les résultats reflètent leur statut et leurs notes de résolution au moment de la génération du rapport.",
+      "unknownVendor": "Fournisseur inconnu"
     },
     "evidencePack": {
       "title": "Dossier de preuves d’audit",
@@ -3290,7 +3297,10 @@
       "notApplicable": "Sans objet",
       "noReview": "Aucune décision de revue",
       "internalActor": "Interne",
-      "vendorActor": "Fournisseur"
+      "vendorActor": "Fournisseur",
+      "fileSizeB": "{size} o",
+      "fileSizeKb": "{size} Ko",
+      "fileSizeMb": "{size} Mo"
     },
     "frameworkPortfolio": {
       "title": "Conformité et écarts des référentiels",
@@ -3323,7 +3333,7 @@
       "contracts": "Renouvellements de contrats",
       "reassessments": "Réévaluations",
       "reassessmentsRestricted": "Les réévaluations sont omises car votre rôle n’est pas autorisé à consulter les évaluations.",
-      "noteReassessments": "Les réévaluations incluent les évaluations récurrentes en retard ou à échéance dans les 60 prochains jours.",
+      "noteReassessments": "Les réévaluations utilisent des dates de prochaine revue récurrentes stockées (planifications héritées non configurables depuis l'interface ou l'API) et incluent celles en retard ou à échéance dans les 60 prochains jours.",
       "noReassessments": "Aucune réévaluation n’est en retard ou à échéance dans les 60 prochains jours."
     },
     "operationsReport": {
@@ -3341,6 +3351,12 @@
       "progress": "Progression",
       "dueDate": "Date d'échéance",
       "noteOperations": "En retard inclut les évaluations envoyées et en cours dont l’échéance est dépassée. Terminées liste celles achevées au cours des 12 derniers mois."
+    },
+    "responsibilityStatuses": {
+      "PENDING": "En attente",
+      "IN_PROGRESS": "En cours",
+      "COMPLETED": "Terminé",
+      "NOT_APPLICABLE": "Non applicable"
     }
   },
   "Email": {

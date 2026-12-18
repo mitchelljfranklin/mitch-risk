@@ -3075,7 +3075,7 @@
     },
     "assessment": {
       "score": "スコア",
-      "customerResponsibility": "お客様の責任: {percent}% ({completed}/{total} 完了）",
+      "customerResponsibility": "顧客責任（ベンダー全体）: {percent}%（{completed}/{total} 完了または N/A）",
       "responses": "応答 ({count})",
       "question": "質問",
       "answer": "答え",
@@ -3166,9 +3166,9 @@
       "inDays": "{count, plural, one {#日後} other {#日後}}",
       "daysOverdue": "{count, plural, one {#日超過} other {#日超過}}",
       "notesTitle": "方法論と注記",
-      "noteScoring": "スコア: ベンダーのスコアは評価済みアセスメントの平均であり、ポートフォリオ平均はスコア付きベンダーの平均です。RAG バンドは設定されたしきい値（緑 ≥ {green}%、アンバー ≥ {amber}%、赤 < {amber}%）を使用します。",
+      "noteScoring": "スコア: ベンダーのスコアは最新の評価済みアセスメントを使用し、ポートフォリオ平均は評価済みベンダーの最新スコアの平均です。RAG バンドは設定されたしきい値（緑 ≥ {green}%、アンバー ≥ {amber}%、赤 < {amber}%）を使用します。",
       "noteScope": "範囲: すべてのベンダーと評価が含まれます。評価ステータスはすべての評価を対象とし、期限超過は期限を過ぎた送信済みおよび進行中の評価のサブセットです。指摘はリスク登録簿の現在のステータス別にグループ化されます。",
-      "noteAttention": "要対応: 期限超過または提出済みで社内レビュー待ちの評価を集計します。詳細表には、期限超過の評価、アンバーのスコアしきい値を下回るベンダー、今後60日以内に期限到来またはすでに期限超過の定期評価が表示されます。ポートフォリオ概要に表示されるベンダーからの回答待ちの確認事項や配信失敗メールなどの運用上のアラートは含まれていません。",
+      "noteAttention": "要対応: 未レビューの提出、期限超過の評価、アンバーのスコアしきい値を下回るベンダー、保存された次回レビュー日が60日以内または期限超過の再評価、ベンダーからの回答待ちの確認事項、および（設定権限を持つ利用者のみ）過去24時間の配信失敗メールを集計します。詳細表には期限超過の評価、期限超過または期限が近い再評価、しきい値を下回るベンダーが表示されます。",
       "noteCoverage": "カバレッジ: 過去12か月間に評価済みは、各ベンダーの最新のスコア付き提出日を使用します。フレームワークにマッピング済みは、ベンダーの最新のスコア付き評価にフレームワークコントロールにリンクされた質問が少なくとも1つ含まれることを意味します。",
       "noteControls": "最も欠陥のあるコントロール: 最新の評価でマッピングされたコントロールが非準拠と記録されたベンダー数で順位付けし、全ベンダーに対する割合で表示します。",
       "noteObligations": "証明書と契約: 期限超過または今後60日以内に期限が来るベンダー証明書と契約更新。",
@@ -3227,7 +3227,7 @@
       "assessmentHistory": "評価履歴",
       "submittedDate": "提出済み",
       "frameworkCompliance": "フレームワーク準拠状況",
-      "noCompliance": "最新の評価にフレームワークへマッピングされた準拠データはありません。",
+      "noCompliance": "フレームワークのコンプライアンスデータがありません。",
       "domain": "ドメイン",
       "controls": "コントロール",
       "findingsTitle": "指摘",
@@ -3236,7 +3236,13 @@
       "resolution": "対応",
       "created": "作成日",
       "noFindings": "記録された指摘はありません。",
-      "restrictedNote": "評価履歴、指摘、フレームワーク準拠は、お使いの役割に評価を閲覧する権限がないため省略されています。"
+      "restrictedNote": "評価履歴、指摘、フレームワーク準拠は、お使いの役割に評価を閲覧する権限がないため省略されています。",
+      "inherentRisk": "固有リスク",
+      "nextReview": "次回レビュー",
+      "customerResponsibility": "顧客責任",
+      "control": "コントロール",
+      "assignedTo": "担当者",
+      "noResponsibilities": "顧客責任のアクションは登録されていません。"
     },
     "findingsReport": {
       "title": "リスク登録簿レポート",
@@ -3252,7 +3258,8 @@
       "summaryTitle": "指摘",
       "ageDays": "{count}日経過",
       "noFindings": "現在のフィルターに一致する指摘はありません。",
-      "noteScope": "指摘はレポート生成時点の現在のステータスと対応メモを反映しています。"
+      "noteScope": "指摘はレポート生成時点の現在のステータスと対応メモを反映しています。",
+      "unknownVendor": "不明なベンダー"
     },
     "evidencePack": {
       "title": "監査証跡パック",
@@ -3290,7 +3297,10 @@
       "notApplicable": "適用できない",
       "noReview": "レビュー判断なし",
       "internalActor": "内部",
-      "vendorActor": "ベンダー"
+      "vendorActor": "ベンダー",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
     },
     "frameworkPortfolio": {
       "title": "フレームワーク準拠とギャップ",
@@ -3323,7 +3333,7 @@
       "contracts": "契約更新",
       "reassessments": "再評価",
       "reassessmentsRestricted": "お使いの役割には評価を閲覧する権限がないため、再評価は省略されています。",
-      "noteReassessments": "再評価には、期限超過または今後60日以内に期限が来る定期評価が含まれます。",
+      "noteReassessments": "再評価には保存された定期的な次回レビュー日（UI や API から設定できないレガシースケジュール）を使用し、期限超過または今後60日以内に期限が来るものを含みます。",
       "noReassessments": "期限超過または今後60日以内に期限が来る再評価はありません。"
     },
     "operationsReport": {
@@ -3341,6 +3351,12 @@
       "progress": "進捗",
       "dueDate": "期日",
       "noteOperations": "期限超過には期限を過ぎた送信済みおよび進行中の評価を含みます。完了には過去12か月間に完了した評価を表示します。"
+    },
+    "responsibilityStatuses": {
+      "PENDING": "保留中",
+      "IN_PROGRESS": "進行中",
+      "COMPLETED": "完了",
+      "NOT_APPLICABLE": "該当なし"
     }
   },
   "Email": {

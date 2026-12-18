@@ -3075,7 +3075,7 @@
     },
     "assessment": {
       "score": "Scoren",
-      "customerResponsibility": "Verantwoordelijkheid van de klant: {percent}% ({completed}/{total} voltooid)",
+      "customerResponsibility": "Klantverantwoordelijkheid (hele leverancier): {percent}% ({completed}/{total} voltooid of N/A)",
       "responses": "Reacties ({count})",
       "question": "Vraag",
       "answer": "Antwoord",
@@ -3166,9 +3166,9 @@
       "inDays": "{count, plural, one {over # dag} other {over # dagen}}",
       "daysOverdue": "{count, plural, one {# dag te laat} other {# dagen te laat}}",
       "notesTitle": "Methodologie en opmerkingen",
-      "noteScoring": "Scores: De score van een leverancier is het gemiddelde van zijn beoordeelde beoordelingen en het portefeuillegemiddelde is het gemiddelde van de scores van beoordeelde leveranciers. RAG-banden gebruiken de geconfigureerde drempels (groen ≥ {green}%, amber ≥ {amber}%, rood < {amber}%).",
+      "noteScoring": "Scores: De score van een leverancier gebruikt zijn laatste beoordeelde beoordeling en het portefeuillegemiddelde is het gemiddelde van de laatste scores van beoordeelde leveranciers. RAG-banden gebruiken de geconfigureerde drempels (groen ≥ {green}%, amber ≥ {amber}%, rood < {amber}%).",
       "noteScope": "Bereik: Alle leveranciers en beoordelingen zijn opgenomen. De beoordelingsstatus omvat elke beoordeling; achterstallig is een subset van verzonden en lopende beoordelingen na hun vervaldatum. Bevindingen worden gegroepeerd op huidige status in het risicoregister.",
-      "noteAttention": "Aandacht nodig: Telt beoordelingen die achterstallig zijn of ingediend en in afwachting van interne beoordeling. Detailtabellen tonen achterstallige beoordelingen, leveranciers onder de amberkleurige scoredrempel en terugkerende beoordelingen die binnen de komende 60 dagen verschuldigd of al achterstallig zijn. Overige operationele meldingen op het Portfolio-overzicht, zoals verduidelijkingen in afwachting van leveranciers en mislukte e-mails, zijn niet opgenomen.",
+      "noteAttention": "Aandacht nodig: Telt onbeoordeelde inzendingen, achterstallige beoordelingen, leveranciers onder de amberkleurige scoredrempel, herbeoordelingen met opgeslagen volgende-revisiedatum binnen 60 dagen of achterstallig, verduidelijkingen in afwachting van leveranciers en (alleen voor gebruikers met instellingenrechten) mislukte e-mails in de laatste 24 uur. Detailtabellen tonen achterstallige beoordelingen, achterstallige of aanstaande herbeoordelingen en leveranciers onder de drempel.",
       "noteCoverage": "Dekking: Beoordeeld in de afgelopen 12 maanden gebruikt de meest recente beoordeelde indieningsdatum van elke leverancier. Gekoppeld aan een framework betekent dat de laatst beoordeelde beoordeling van de leverancier ten minste één vraag bevat die aan een frameworkcontrole is gekoppeld.",
       "noteControls": "Meest gebrekkige controles: Gesorteerd op het aantal leveranciers waarvan de laatst beoordeelde beoordeling de gekoppelde controle als niet-conform markeerde, weergegeven als aandeel van alle leveranciers.",
       "noteObligations": "Certificaten en contracten: Leverancierscertificeringen en contractverlengingen die achterstallig zijn of binnen de komende 60 dagen verlopen.",
@@ -3227,7 +3227,7 @@
       "assessmentHistory": "Beoordelingsgeschiedenis",
       "submittedDate": "Ingediend",
       "frameworkCompliance": "Framework-naleving",
-      "noCompliance": "Geen aan een framework gekoppelde nalevingsgegevens uit de laatste beoordeling.",
+      "noCompliance": "Geen framework-compliancegegevens beschikbaar.",
       "domain": "Domein",
       "controls": "Controles",
       "findingsTitle": "Bevindingen",
@@ -3236,7 +3236,13 @@
       "resolution": "Oplossing",
       "created": "Aangemaakt",
       "noFindings": "Geen bevindingen vastgelegd.",
-      "restrictedNote": "Beoordelingsgeschiedenis, bevindingen en framework-naleving zijn weggelaten omdat uw rol geen toestemming heeft om beoordelingen te bekijken."
+      "restrictedNote": "Beoordelingsgeschiedenis, bevindingen en framework-naleving zijn weggelaten omdat uw rol geen toestemming heeft om beoordelingen te bekijken.",
+      "inherentRisk": "Inherent risico",
+      "nextReview": "Volgende beoordeling",
+      "customerResponsibility": "Klantverantwoordelijkheid",
+      "control": "Controle",
+      "assignedTo": "Toegewezen aan",
+      "noResponsibilities": "Geen acties voor klantverantwoordelijkheid vastgelegd."
     },
     "findingsReport": {
       "title": "Risicoregisterrapport",
@@ -3252,7 +3258,8 @@
       "summaryTitle": "Bevindingen",
       "ageDays": "{count, plural, one {# dag oud} other {# dagen oud}}",
       "noFindings": "Geen bevindingen komen overeen met de huidige filters.",
-      "noteScope": "Bevindingen tonen hun huidige status en oplossingsnotities bij het genereren van dit rapport."
+      "noteScope": "Bevindingen tonen hun huidige status en oplossingsnotities bij het genereren van dit rapport.",
+      "unknownVendor": "Onbekende leverancier"
     },
     "evidencePack": {
       "title": "Audit-bewijspakket",
@@ -3290,7 +3297,10 @@
       "notApplicable": "Niet van toepassing",
       "noReview": "Geen beoordelingsbeslissing",
       "internalActor": "Intern",
-      "vendorActor": "Leverancier"
+      "vendorActor": "Leverancier",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
     },
     "frameworkPortfolio": {
       "title": "Framework-naleving en hiaten",
@@ -3323,7 +3333,7 @@
       "contracts": "Contractverlengingen",
       "reassessments": "Herbeoordelingen",
       "reassessmentsRestricted": "Herbeoordelingen zijn weggelaten omdat uw rol geen toestemming heeft om beoordelingen te bekijken.",
-      "noteReassessments": "Herbeoordelingen omvatten terugkerende beoordelingen die achterstallig zijn of binnen de komende 60 dagen verschijnen.",
+      "noteReassessments": "Herbeoordelingen gebruiken opgeslagen terugkerende volgende-revisiedata (verouderde planningen die niet via UI of API kunnen worden geconfigureerd) en omvatten achterstallige of binnen de komende 60 dagen verschuldigde items.",
       "noReassessments": "Geen herbeoordelingen zijn achterstallig of binnen de komende 60 dagen verschuldigd."
     },
     "operationsReport": {
@@ -3341,6 +3351,12 @@
       "progress": "Voortgang",
       "dueDate": "Deadline",
       "noteOperations": "Achterstallig omvat verzonden en lopende beoordelingen na hun vervaldatum. Afgerond toont beoordelingen afgerond in de afgelopen 12 maanden."
+    },
+    "responsibilityStatuses": {
+      "PENDING": "In afwachting",
+      "IN_PROGRESS": "In uitvoering",
+      "COMPLETED": "Voltooid",
+      "NOT_APPLICABLE": "Niet van toepassing"
     }
   },
   "Email": {

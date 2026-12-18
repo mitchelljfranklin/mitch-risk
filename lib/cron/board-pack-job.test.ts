@@ -102,6 +102,7 @@ describe("runBoardPackJob", () => {
     expect(sent).toBe(2);
     expect(mocks.generatePortfolioPdfForLocale).toHaveBeenCalledWith("en", {
       includeAssessmentData: true,
+      includeFailedEmails: false,
     });
     expect(mocks.sendBoardPackEmail).toHaveBeenCalledTimes(2);
     expect(mocks.setBoardPackLastSentOn).toHaveBeenCalledWith("2026-01-05");

@@ -192,7 +192,7 @@ export async function runBoardPackJob(now: Date): Promise<number | null> {
       await import("@/lib/portfolio-report");
     const pdfBuffer = await generatePortfolioPdfForLocale(
       organization.defaultLocale,
-      { includeAssessmentData: true },
+      { includeAssessmentData: true, includeFailedEmails: false },
     );
     let sentCount = 0;
     for (const recipient of pendingRecipients) {

@@ -84,6 +84,7 @@ type PortfolioPdfData = {
   averageScore: number | null;
   needsAttention: number;
   needsAttentionBreakdown: AttentionCounts;
+  showFailedEmails: boolean;
   submittedAwaitingReview: number;
   scoreDistribution: ScoreDistribution;
   findings: {
@@ -320,7 +321,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    marginRight: 5,
+    marginHorizontal: 2.5,
   },
   breakdownLabel: {
     fontSize: 9,
@@ -432,9 +433,9 @@ function scoreColor(
   ragThresholds: RagThresholds,
 ): string {
   if (score === null) return PDF_COLORS.muted;
-  if (score >= ragThresholds.green) return PDF_COLORS.ragGreen;
-  if (score >= ragThresholds.amber) return PDF_COLORS.ragAmber;
-  return PDF_COLORS.ragRed;
+  if (score >= ragThresholds.green) return PDF_COLORS.ragGreenText;
+  if (score >= ragThresholds.amber) return PDF_COLORS.ragAmberText;
+  return PDF_COLORS.ragRedText;
 }
 
 function relativeDueLabel(
@@ -835,7 +836,7 @@ function CoverageCard({
       key: "mapped",
       label: translations("portfolio.mappedToFramework"),
       count: coverage.mappedToFramework,
-      color: PDF_COLORS.info,
+      color: PDF_COLORS.muted,
     },
   ];
   return (
@@ -1009,11 +1010,13 @@ function NeedsAttentionPageContents({
       label: translations("portfolio.clarificationsLabel"),
       count: breakdown.clarifications,
     },
-    {
+  ];
+  if (data.showFailedEmails) {
+    breakdownLines.push({
       label: translations("portfolio.failedEmailsLabel"),
       count: breakdown.failedEmails,
-    },
-  ];
+    });
+  }
   return (
     <>
       <View style={styles.sectionCard} wrap={false}>
@@ -1823,6 +1826,7 @@ type PortfolioPdfOptions = {
   openFindingsByVendor: OpenFindingsByVendor;
   obligations: ObligationLike[];
   reassessments: ReassessmentLike[];
+  includeFailedEmails?: boolean;
 };
 
 export function buildPortfolioPdfData(
@@ -1853,15 +1857,19 @@ export function buildPortfolioPdfData(
     greenPercent: Math.round(ragThresholds.green * 100),
     amberPercent: Math.round(ragThresholds.amber * 100),
   };
-  const needsAttentionBreakdown: AttentionCounts =
-    dashboard.attentionBreakdown ?? {
-      unreviewed: submittedAwaitingReview,
-      overdueAssessments: overdueAssessments,
-      belowThreshold: dashboard.attentionGroups.belowThreshold.length,
-      reassessments: options.reassessments.length,
-      clarifications: 0,
-      failedEmails: 0,
-    };
+  const showFailedEmails = options.includeFailedEmails ?? true;
+  const fallbackBreakdown: AttentionCounts = {
+    unreviewed: submittedAwaitingReview,
+    overdueAssessments: overdueAssessments,
+    belowThreshold: dashboard.attentionGroups.belowThreshold.length,
+    reassessments: options.reassessments.length,
+    clarifications: 0,
+    failedEmails: 0,
+  };
+  const rawBreakdown = dashboard.attentionBreakdown ?? fallbackBreakdown;
+  const needsAttentionBreakdown: AttentionCounts = showFailedEmails
+    ? { ...rawBreakdown }
+    : { ...rawBreakdown, failedEmails: 0 };
   const needsAttention = summarizeAttention(needsAttentionBreakdown).totalItems;
 
   return {
@@ -1872,6 +1880,7 @@ export function buildPortfolioPdfData(
     averageScore: dashboard.averageScore,
     needsAttention,
     needsAttentionBreakdown,
+    showFailedEmails,
     submittedAwaitingReview,
     scoreDistribution: dashboard.scoreDistribution,
     findings: {
@@ -1988,6 +1997,7 @@ async function loadPortfolioPdfData(
   const { getOrganizationSettings, getScoringSettings } =
     await import("@/lib/settings");
 
+  const now = new Date();
   const [organization, scoring, keyDates, dashboard] = await Promise.all([
     getOrganizationSettings(),
     getScoringSettings(),
@@ -1995,9 +2005,10 @@ async function loadPortfolioPdfData(
       60,
       null,
       includeAssessmentData ? undefined : ["Certification", "Contract"],
+      now,
     ),
     includeAssessmentData
-      ? getDashboardData({ includeFailedEmails })
+      ? getDashboardData({ includeFailedEmails, now })
       : listVendorDirectory().then((vendors) =>
           buildVendorOnlyDashboard(vendors),
         ),
@@ -2028,7 +2039,7 @@ async function loadPortfolioPdfData(
     ]);
     const [loadedFindingSummary, loadedCoverage] = await Promise.all([
       getFindingSummary(),
-      getPortfolioCoverage(),
+      getPortfolioCoverage({ now }),
     ]);
     findingSummary = loadedFindingSummary;
     coverage = loadedCoverage;
@@ -2037,7 +2048,7 @@ async function loadPortfolioPdfData(
     );
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = now.toISOString().slice(0, 10);
   return buildPortfolioPdfData(
     dashboard,
     organization.name,
@@ -2079,6 +2090,7 @@ async function loadPortfolioPdfData(
               : [],
           )
         : [],
+      includeFailedEmails,
     },
   );
 }

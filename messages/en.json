@@ -3075,7 +3075,7 @@
     },
     "assessment": {
       "score": "Score",
-      "customerResponsibility": "Customer Responsibility: {percent}% ({completed}/{total} completed)",
+      "customerResponsibility": "Vendor-wide customer responsibility: {percent}% ({completed}/{total} completed or N/A)",
       "responses": "Responses ({count})",
       "question": "Question",
       "answer": "Answer",
@@ -3166,9 +3166,9 @@
       "inDays": "{count, plural, one {in # day} other {in # days}}",
       "daysOverdue": "{count, plural, one {# day overdue} other {# days overdue}}",
       "notesTitle": "Methodology and notes",
-      "noteScoring": "Scores: Vendor scores average their scored assessments and the portfolio average is the mean of scored vendor scores. RAG bands use the configured thresholds (green ≥ {green}%, amber ≥ {amber}%, red < {amber}%).",
+      "noteScoring": "Scores: Vendor scores use their latest scored assessment, and the portfolio average is the mean of scored vendors' latest scores. RAG bands use the configured thresholds (green ≥ {green}%, amber ≥ {amber}%, red < {amber}%).",
       "noteScope": "Scope: All vendors and assessments are included. Assessment status covers every assessment; overdue is a subset of sent and in-progress assessments past their due date. Findings are grouped by current status across the risk register.",
-      "noteAttention": "Needs attention: Counts assessments that are overdue or submitted and awaiting internal review. Detail tables list overdue assessments, vendors below the amber score threshold, and recurring assessments due within the next 60 days or already overdue. Other operational alerts shown on the Portfolio overview, such as clarifications awaiting vendor and failed emails, are not included.",
+      "noteAttention": "Needs attention: Counts unreviewed submissions, overdue assessments, vendors below the amber score threshold, reassessments with a stored next-review date due within 60 days or overdue, clarifications awaiting vendor, and (only for callers with settings permission) failed emails in the last 24 hours. Detail tables list overdue assessments, reassessments due or overdue, and vendors below the threshold.",
       "noteCoverage": "Coverage: Assessed in the last 12 months uses each vendor's latest scored submission date. Mapped to a framework means the vendor's latest scored assessment includes at least one question linked to a framework control.",
       "noteControls": "Top deficient controls: Ranked by the number of vendors whose latest assessment marked the mapped control non-compliant, shown as a share of all vendors.",
       "noteObligations": "Certificates and contracts: Vendor certifications and contract renewals that are overdue or due within the next 60 days.",
@@ -3227,7 +3227,7 @@
       "assessmentHistory": "Assessment history",
       "submittedDate": "Submitted",
       "frameworkCompliance": "Framework compliance",
-      "noCompliance": "No framework-mapped compliance data from the latest assessment.",
+      "noCompliance": "No framework compliance data available.",
       "domain": "Domain",
       "controls": "Controls",
       "findingsTitle": "Findings",
@@ -3236,7 +3236,13 @@
       "resolution": "Resolution",
       "created": "Created",
       "noFindings": "No findings recorded.",
-      "restrictedNote": "Assessment history, findings, and framework compliance are omitted because your role does not have permission to view assessments."
+      "restrictedNote": "Assessment history, findings, and framework compliance are omitted because your role does not have permission to view assessments.",
+      "inherentRisk": "Inherent risk",
+      "nextReview": "Next review",
+      "customerResponsibility": "Customer responsibility",
+      "control": "Control",
+      "assignedTo": "Assigned to",
+      "noResponsibilities": "No customer responsibility actions recorded."
     },
     "findingsReport": {
       "title": "Risk register report",
@@ -3252,7 +3258,8 @@
       "summaryTitle": "Findings",
       "ageDays": "{count, plural, one {# day old} other {# days old}}",
       "noFindings": "No findings match the current filters.",
-      "noteScope": "Findings reflect their current status and resolution notes at the time this report was generated."
+      "noteScope": "Findings reflect their current status and resolution notes at the time this report was generated.",
+      "unknownVendor": "Unknown vendor"
     },
     "evidencePack": {
       "title": "Audit evidence pack",
@@ -3290,7 +3297,10 @@
       "notApplicable": "Not applicable",
       "noReview": "No review decision",
       "internalActor": "Internal",
-      "vendorActor": "Vendor"
+      "vendorActor": "Vendor",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
     },
     "frameworkPortfolio": {
       "title": "Framework compliance and gaps",
@@ -3323,7 +3333,7 @@
       "contracts": "Contract renewals",
       "reassessments": "Reassessments",
       "reassessmentsRestricted": "Reassessments are omitted because your role does not have permission to view assessments.",
-      "noteReassessments": "Reassessments include recurring assessments that are overdue or due within the next 60 days.",
+      "noteReassessments": "Reassessments use stored recurring next-review dates (legacy schedules that are not configurable from the UI or API) and include those overdue or due within the next 60 days.",
       "noReassessments": "No reassessments are overdue or due in the next 60 days."
     },
     "operationsReport": {
@@ -3341,6 +3351,12 @@
       "progress": "Progress",
       "dueDate": "Due date",
       "noteOperations": "Overdue includes sent and in-progress assessments past their due date. Completed lists assessments completed in the last 12 months."
+    },
+    "responsibilityStatuses": {
+      "PENDING": "Pending",
+      "IN_PROGRESS": "In Progress",
+      "COMPLETED": "Completed",
+      "NOT_APPLICABLE": "Not Applicable"
     }
   },
   "Email": {

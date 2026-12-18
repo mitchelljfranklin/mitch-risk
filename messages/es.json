@@ -3075,7 +3075,7 @@
     },
     "assessment": {
       "score": "Puntuación",
-      "customerResponsibility": "Responsabilidad del cliente: {percent}% ({completed}/{total} completadas)",
+      "customerResponsibility": "Responsabilidad del cliente (todo el proveedor): {percent}% ({completed}/{total} completadas o N/A)",
       "responses": "Respuestas ({count})",
       "question": "Pregunta",
       "answer": "Respuesta",
@@ -3166,9 +3166,9 @@
       "inDays": "{count, plural, one {en # día} other {en # días}}",
       "daysOverdue": "{count, plural, one {# día de retraso} other {# días de retraso}}",
       "notesTitle": "Metodología y notas",
-      "noteScoring": "Puntuaciones: La puntuación de cada proveedor es la media de sus evaluaciones puntuadas y la media de la cartera es la media de las puntuaciones de los proveedores puntuados. Las bandas RAG usan los umbrales configurados (verde ≥ {green}%, ámbar ≥ {amber}%, rojo < {amber}%).",
+      "noteScoring": "Puntuaciones: La puntuación de cada proveedor usa su evaluación puntuada más reciente y la media de la cartera es la media de las últimas puntuaciones de los proveedores puntuados. Las bandas RAG usan los umbrales configurados (verde ≥ {green}%, ámbar ≥ {amber}%, rojo < {amber}%).",
       "noteScope": "Alcance: Se incluyen todos los proveedores y evaluaciones. El estado de las evaluaciones abarca todas las evaluaciones; vencida es un subconjunto de las evaluaciones enviadas y en curso con fecha de vencimiento superada. Los hallazgos se agrupan por estado actual en el registro de riesgos.",
-      "noteAttention": "Requiere atención: Cuenta las evaluaciones vencidas o enviadas y pendientes de revisión interna. Las tablas de detalle muestran evaluaciones vencidas, proveedores por debajo del umbral ámbar y evaluaciones recurrentes que vencen en los próximos 60 días o ya están vencidas. Otras alertas operativas del Resumen de cartera, como las aclaraciones pendientes de proveedores y los correos fallidos, no se incluyen.",
+      "noteAttention": "Requiere atención: Cuenta envíos sin revisar, evaluaciones vencidas, proveedores por debajo del umbral ámbar, reevaluaciones con fecha almacenada de próxima revisión que vencen en 60 días o están vencidas, aclaraciones pendientes de proveedores y (solo para usuarios con permiso de configuración) correos fallidos en las últimas 24 horas. Las tablas de detalle muestran evaluaciones vencidas, reevaluaciones vencidas o próximas a vencer y proveedores bajo el umbral.",
       "noteCoverage": "Cobertura: Evaluado en los últimos 12 meses usa la fecha de envío puntuada más reciente de cada proveedor. Asociado a un marco significa que la evaluación puntuada más reciente del proveedor incluye al menos una pregunta vinculada a un control del marco.",
       "noteControls": "Controles más deficientes: Ordenados por el número de proveedores cuya evaluación más reciente marcó el control asociado como no conforme, mostrado como proporción de todos los proveedores.",
       "noteObligations": "Certificados y contratos: Certificaciones de proveedores y renovaciones de contrato vencidas o con vencimiento en los próximos 60 días.",
@@ -3227,7 +3227,7 @@
       "assessmentHistory": "Historial de evaluaciones",
       "submittedDate": "Enviado a revisión",
       "frameworkCompliance": "Cumplimiento de marcos",
-      "noCompliance": "No hay datos de cumplimiento vinculados a marcos en la última evaluación.",
+      "noCompliance": "No hay datos de cumplimiento de frameworks disponibles.",
       "domain": "Dominio",
       "controls": "Controles",
       "findingsTitle": "Hallazgos",
@@ -3236,7 +3236,13 @@
       "resolution": "Resolución",
       "created": "Creado",
       "noFindings": "No hay hallazgos registrados.",
-      "restrictedNote": "El historial de evaluaciones, los hallazgos y el cumplimiento de marcos se omiten porque su rol no tiene permiso para ver evaluaciones."
+      "restrictedNote": "El historial de evaluaciones, los hallazgos y el cumplimiento de marcos se omiten porque su rol no tiene permiso para ver evaluaciones.",
+      "inherentRisk": "Riesgo inherente",
+      "nextReview": "Próxima revisión",
+      "customerResponsibility": "Responsabilidad del cliente",
+      "control": "Control",
+      "assignedTo": "Asignado a",
+      "noResponsibilities": "No hay acciones de responsabilidad del cliente registradas."
     },
     "findingsReport": {
       "title": "Informe del registro de riesgos",
@@ -3252,7 +3258,8 @@
       "summaryTitle": "Hallazgos",
       "ageDays": "{count, plural, one {# día abierto} other {# días abierto}}",
       "noFindings": "Ningún hallazgo coincide con los filtros actuales.",
-      "noteScope": "Los hallazgos reflejan su estado actual y las notas de resolución al generar este informe."
+      "noteScope": "Los hallazgos reflejan su estado actual y las notas de resolución al generar este informe.",
+      "unknownVendor": "Proveedor desconocido"
     },
     "evidencePack": {
       "title": "Paquete de evidencias de auditoría",
@@ -3290,7 +3297,10 @@
       "notApplicable": "No aplicable",
       "noReview": "Sin decisión de revisión",
       "internalActor": "Interno",
-      "vendorActor": "Proveedor"
+      "vendorActor": "Proveedor",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
     },
     "frameworkPortfolio": {
       "title": "Cumplimiento y brechas de marcos",
@@ -3323,7 +3333,7 @@
       "contracts": "Renovaciones de contratos",
       "reassessments": "Reevaluaciones",
       "reassessmentsRestricted": "Las reevaluaciones se omiten porque su rol no tiene permiso para ver evaluaciones.",
-      "noteReassessments": "Las reevaluaciones incluyen evaluaciones recurrentes vencidas o que vencen en los próximos 60 días.",
+      "noteReassessments": "Las reevaluaciones usan fechas almacenadas de próxima revisión recurrente (programaciones heredadas no configurables desde la interfaz ni la API) e incluyen las vencidas o que vencen en los próximos 60 días.",
       "noReassessments": "No hay reevaluaciones vencidas ni próximas en los próximos 60 días."
     },
     "operationsReport": {
@@ -3341,6 +3351,12 @@
       "progress": "Progreso",
       "dueDate": "Fecha de vencimiento",
       "noteOperations": "Vencidas incluye evaluaciones enviadas y en curso con fecha de vencimiento superada. Completadas lista las finalizadas en los últimos 12 meses."
+    },
+    "responsibilityStatuses": {
+      "PENDING": "Pendiente",
+      "IN_PROGRESS": "En curso",
+      "COMPLETED": "Completado",
+      "NOT_APPLICABLE": "No aplica"
     }
   },
   "Email": {

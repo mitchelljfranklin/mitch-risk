@@ -428,10 +428,10 @@ function FrameworkPortfolioDocument({
                             control.ratio === null
                               ? PDF_COLORS.muted
                               : control.ratio >= data.thresholds.green
-                                ? PDF_COLORS.ragGreen
+                                ? PDF_COLORS.ragGreenText
                                 : control.ratio >= data.thresholds.amber
-                                  ? PDF_COLORS.ragAmber
-                                  : PDF_COLORS.ragRed,
+                                  ? PDF_COLORS.ragAmberText
+                                  : PDF_COLORS.ragRedText,
                         }}
                       >
                         {ragLabel(control.ratio, data.thresholds, translations)}

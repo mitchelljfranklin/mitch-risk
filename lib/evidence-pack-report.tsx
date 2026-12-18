@@ -102,10 +102,10 @@ type EvidencePackData = {
 };
 
 function severityColor(severity: string): string {
-  if (severity === "CRITICAL") return PDF_COLORS.ragRed;
-  if (severity === "HIGH") return PDF_COLORS.ragAmber;
-  if (severity === "MEDIUM") return PDF_COLORS.ragBlue;
-  return PDF_COLORS.ragGreen;
+  if (severity === "CRITICAL") return PDF_COLORS.ragRedText;
+  if (severity === "HIGH") return PDF_COLORS.ragAmberText;
+  if (severity === "MEDIUM") return PDF_COLORS.ragBlueText;
+  return PDF_COLORS.ragGreenText;
 }
 
 function findingStatusKey(status: string): string {
@@ -144,17 +144,23 @@ function complianceLabel(
 
 function complianceColor(question: EvidencePackQuestion): string {
   if (question.isNa) return PDF_COLORS.muted;
-  if (question.isCompliant === true) return PDF_COLORS.ragGreen;
-  if (question.isCompliant === false) return PDF_COLORS.ragRed;
+  if (question.isCompliant === true) return PDF_COLORS.ragGreenText;
+  if (question.isCompliant === false) return PDF_COLORS.ragRedText;
   return PDF_COLORS.muted;
 }
 
-function formatFileSize(sizeBytes: number): string {
-  if (sizeBytes < 1024) return `${sizeBytes} B`;
-  if (sizeBytes < 1024 * 1024) {
-    return `${(sizeBytes / 1024).toFixed(1)} KB`;
+function formatFileSize(sizeBytes: number, translations: PdfTranslate): string {
+  if (sizeBytes < 1024) {
+    return translations("evidencePack.fileSizeB", { size: sizeBytes });
   }
-  return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (sizeBytes < 1024 * 1024) {
+    return translations("evidencePack.fileSizeKb", {
+      size: (sizeBytes / 1024).toFixed(1),
+    });
+  }
+  return translations("evidencePack.fileSizeMb", {
+    size: (sizeBytes / (1024 * 1024)).toFixed(1),
+  });
 }
 
 function EvidencePackDocument({
@@ -487,9 +493,6 @@ function EvidencePackDocument({
                       >
                         {translations("evidencePack.resolution")}:{" "}
                         {finding.resolutionNote}
-                        {finding.resolvedByName
-                          ? ` (${finding.resolvedByName})`
-                          : ""}
                       </Text>
                     ) : null}
                   </View>
@@ -547,7 +550,14 @@ function EvidencePackDocument({
                 width: "16%",
                 render: (finding: EvidencePackFinding) => (
                   <Text style={{ fontSize: 8.5 }}>
-                    {finding.resolvedAt ? formatDate(finding.resolvedAt) : none}
+                    {[
+                      finding.resolvedAt
+                        ? formatDate(finding.resolvedAt)
+                        : null,
+                      finding.resolvedByName,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || none}
                   </Text>
                 ),
               },
@@ -585,7 +595,7 @@ function EvidencePackDocument({
                 width: "11%",
                 render: (item: EvidencePackEvidence) => (
                   <Text style={{ fontSize: 8.5 }}>
-                    {formatFileSize(item.sizeBytes)}
+                    {formatFileSize(item.sizeBytes, translations)}
                   </Text>
                 ),
               },
@@ -669,9 +679,7 @@ function EvidencePackDocument({
                 width: "33%",
                 render: (comment: EvidencePackComment) => (
                   <Text style={{ fontSize: 7.5 }}>
-                    {comment.depth > 0
-                      ? `${"↳ ".repeat(comment.depth)}${comment.body}`
-                      : comment.body}
+                    {`${"  ".repeat(comment.depth)}${comment.body}`}
                   </Text>
                 ),
               },

@@ -15,13 +15,19 @@ import {
   ReportPage,
   ReportSection,
   ReportStatGrid,
-  type ReportStat,
   ReportTable,
   ensurePdfFontsRegistered,
   scoreColor,
+  translateStatus,
   translateTier,
+  type ReportStat,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
+import {
+  computeInherentRisk,
+  getNextReviewDate,
+  inherentRiskLevel,
+} from "@/lib/vendor-detail";
 
 type VendorReportCertification = {
   id: string;
@@ -34,7 +40,33 @@ type VendorReportCertification = {
 type VendorReportCompliance = {
   frameworkName: string;
   frameworkVersion: string;
+  ratio: number | null;
+  assessedControlCount: number;
+  totalControlCount: number;
   domains: { domain: string; complianceRatio: number; controlCount: number }[];
+};
+
+type VendorReportAssessment = {
+  id: string;
+  title: string;
+  status: string;
+  score: number | null;
+  submittedAt: Date | null;
+  dueDate: Date | null;
+  recurrence: string;
+  nextRunAt: Date | null;
+  template: { name: string; version: number } | null;
+};
+
+type VendorReportResponsibility = {
+  id: string;
+  controlCode: string;
+  controlTitle: string;
+  frameworkName: string;
+  status: string;
+  assignedToName: string | null;
+  notes: string | null;
+  completedAt: Date | null;
 };
 
 type VendorReportData = {
@@ -57,18 +89,23 @@ type VendorReportData = {
   tier: string | null;
   overallScore: number | null;
   lastAssessedAt: Date | null;
+  inherentRiskScore: number;
+  inherentRiskLevel: string;
+  nextReviewDate: Date | null;
   includeAssessmentData: boolean;
   assessmentCount: number | null;
   openFindings: number | null;
   trend: "up" | "down" | "stable" | null;
-  assessments: {
-    id: string;
-    title: string;
-    submittedAt: Date | null;
-    score: number | null;
-  }[];
+  assessments: VendorReportAssessment[];
   findings: RegisterFinding[];
   frameworkCompliance: VendorReportCompliance[];
+  responsibilityCompliance: {
+    total: number;
+    completed: number;
+    notApplicable: number;
+    percent: number;
+  } | null;
+  responsibilityActions: VendorReportResponsibility[];
   certifications: VendorReportCertification[];
   thresholds: { green: number; amber: number };
 };
@@ -90,10 +127,10 @@ function certificationStatusColor(
 }
 
 function severityColor(severity: string): string {
-  if (severity === "CRITICAL") return PDF_COLORS.ragRed;
-  if (severity === "HIGH") return PDF_COLORS.ragAmber;
-  if (severity === "MEDIUM") return PDF_COLORS.ragBlue;
-  return PDF_COLORS.ragGreen;
+  if (severity === "CRITICAL") return PDF_COLORS.ragRedText;
+  if (severity === "HIGH") return PDF_COLORS.ragAmberText;
+  if (severity === "MEDIUM") return PDF_COLORS.ragBlueText;
+  return PDF_COLORS.ragGreenText;
 }
 
 function findingStatusKey(status: string): string {
@@ -105,6 +142,23 @@ function findingStatusKey(status: string): string {
 function findingStatusColor(status: string): string {
   if (status === "OPEN") return PDF_COLORS.muted;
   if (status === "REMEDIATED") return PDF_COLORS.successText;
+  return PDF_COLORS.muted;
+}
+
+function assessmentStatusColor(status: string): string {
+  if (status === "SENT") return PDF_COLORS.warningText;
+  if (status === "IN_PROGRESS") return PDF_COLORS.primaryText;
+  if (status === "SUBMITTED" || status === "UNDER_REVIEW") {
+    return PDF_COLORS.infoText;
+  }
+  if (status === "COMPLETED") return PDF_COLORS.successText;
+  return PDF_COLORS.muted;
+}
+
+function responsibilityStatusColor(status: string): string {
+  if (status === "COMPLETED") return PDF_COLORS.successText;
+  if (status === "IN_PROGRESS") return PDF_COLORS.infoText;
+  if (status === "PENDING") return PDF_COLORS.warningText;
   return PDF_COLORS.muted;
 }
 
@@ -156,6 +210,130 @@ function VendorReportDocument({
     );
   }
 
+  const profileItems: {
+    key: string;
+    label: string;
+    value: string;
+    fullWidth?: boolean;
+  }[] = [
+    {
+      key: "contactName",
+      label: translations("vendorReport.contactName"),
+      value: data.contactName ?? none,
+    },
+    {
+      key: "contactEmail",
+      label: translations("vendorReport.contactEmail"),
+      value: data.contactEmail || none,
+    },
+    {
+      key: "owner",
+      label: translations("vendorReport.owner"),
+      value: data.ownerName ?? none,
+    },
+    {
+      key: "website",
+      label: translations("vendorReport.website"),
+      value: data.website ?? none,
+    },
+    {
+      key: "sensitivity",
+      label: translations("vendorReport.dataSensitivity"),
+      value: data.dataSensitivity
+        ? translateOrRaw(
+            translations,
+            `commonValues.${data.dataSensitivity}`,
+            data.dataSensitivity,
+          )
+        : none,
+    },
+    {
+      key: "inherentRisk",
+      label: translations("vendorReport.inherentRisk"),
+      value: `${translateOrRaw(
+        translations,
+        `tiers.${data.inherentRiskLevel}`,
+        data.inherentRiskLevel,
+      )} (${formatPercent(data.inherentRiskScore)})`,
+    },
+    {
+      key: "contractRenewal",
+      label: translations("vendorReport.contractRenewalDate"),
+      value: data.contractRenewalDate
+        ? formatDate(data.contractRenewalDate)
+        : none,
+    },
+    {
+      key: "contractValue",
+      label: translations("vendorReport.contractValue"),
+      value: data.contractValue
+        ? translateOrRaw(
+            translations,
+            `commonValues.${data.contractValue}`,
+            data.contractValue,
+          )
+        : none,
+    },
+    {
+      key: "geographicRisk",
+      label: translations("vendorReport.geographicRisk"),
+      value: data.geographicRisk
+        ? translateOrRaw(
+            translations,
+            `commonValues.${data.geographicRisk}`,
+            data.geographicRisk,
+          )
+        : none,
+    },
+    {
+      key: "externalId",
+      label: translations("vendorReport.externalId"),
+      value: data.externalId ?? none,
+    },
+    {
+      key: "tags",
+      label: translations("vendorReport.tags"),
+      value: data.tags.length > 0 ? data.tags.join(", ") : none,
+    },
+  ];
+
+  if (data.includeAssessmentData) {
+    profileItems.push({
+      key: "nextReview",
+      label: translations("vendorReport.nextReview"),
+      value: data.nextReviewDate ? formatDate(data.nextReviewDate) : none,
+    });
+  }
+
+  if (
+    data.responsibilityCompliance &&
+    data.responsibilityCompliance.total > 0
+  ) {
+    const effectiveCompleted =
+      data.responsibilityCompliance.completed +
+      data.responsibilityCompliance.notApplicable;
+    profileItems.push({
+      key: "customerResponsibility",
+      label: translations("vendorReport.customerResponsibility"),
+      value: `${data.responsibilityCompliance.percent}% (${effectiveCompleted}/${data.responsibilityCompliance.total})`,
+    });
+  }
+
+  profileItems.push(
+    {
+      key: "serviceDescription",
+      label: translations("vendorReport.serviceDescription"),
+      value: data.serviceDescription ?? none,
+      fullWidth: true,
+    },
+    {
+      key: "notes",
+      label: translations("vendorReport.notes"),
+      value: data.notes ?? none,
+      fullWidth: true,
+    },
+  );
+
   return (
     <ReportDocument
       title={translations("vendorReport.title")}
@@ -192,92 +370,7 @@ function VendorReportDocument({
         </View>
         <ReportStatGrid stats={stats} />
         <ReportSection title={translations("vendorReport.profileDetails")}>
-          <ReportDetails
-            items={[
-              {
-                key: "contactName",
-                label: translations("vendorReport.contactName"),
-                value: data.contactName ?? none,
-              },
-              {
-                key: "contactEmail",
-                label: translations("vendorReport.contactEmail"),
-                value: data.contactEmail || none,
-              },
-              {
-                key: "owner",
-                label: translations("vendorReport.owner"),
-                value: data.ownerName ?? none,
-              },
-              {
-                key: "website",
-                label: translations("vendorReport.website"),
-                value: data.website ?? none,
-              },
-              {
-                key: "sensitivity",
-                label: translations("vendorReport.dataSensitivity"),
-                value: data.dataSensitivity
-                  ? translateOrRaw(
-                      translations,
-                      `commonValues.${data.dataSensitivity}`,
-                      data.dataSensitivity,
-                    )
-                  : none,
-              },
-              {
-                key: "contractRenewal",
-                label: translations("vendorReport.contractRenewalDate"),
-                value: data.contractRenewalDate
-                  ? formatDate(data.contractRenewalDate)
-                  : none,
-              },
-              {
-                key: "contractValue",
-                label: translations("vendorReport.contractValue"),
-                value: data.contractValue
-                  ? translateOrRaw(
-                      translations,
-                      `commonValues.${data.contractValue}`,
-                      data.contractValue,
-                    )
-                  : none,
-              },
-              {
-                key: "geographicRisk",
-                label: translations("vendorReport.geographicRisk"),
-                value: data.geographicRisk
-                  ? translateOrRaw(
-                      translations,
-                      `commonValues.${data.geographicRisk}`,
-                      data.geographicRisk,
-                    )
-                  : none,
-              },
-              {
-                key: "externalId",
-                label: translations("vendorReport.externalId"),
-                value: data.externalId ?? none,
-              },
-              {
-                key: "tags",
-                label: translations("vendorReport.tags"),
-                value: data.tags.length > 0 ? data.tags.join(", ") : none,
-              },
-              {
-                key: "serviceDescription",
-                label: translations("vendorReport.serviceDescription"),
-                value: data.serviceDescription ?? none,
-                fullWidth: true,
-              },
-              {
-                key: "notes",
-                label: translations("vendorReport.notes"),
-                value: data.notes ?? none,
-                fullWidth: true,
-              },
-            ]}
-          />
+          <ReportDetails items={profileItems} />
         </ReportSection>
         <ReportSection title={translations("vendorReport.certifications")}>
           <ReportTable
@@ -327,7 +420,10 @@ function VendorReportDocument({
                 header: translations("framework.status"),
                 width: "17%",
                 render: (certification: VendorReportCertification) => {
-                  const status = certificationStatus(certification.expiresDate);
+                  const status = certificationStatus(
+                    certification.expiresDate,
+                    data.generatedDate,
+                  );
                   return (
                     <Text
                       style={{
@@ -346,6 +442,92 @@ function VendorReportDocument({
             emptyText={translations("vendorReport.noCertifications")}
           />
         </ReportSection>
+        {data.responsibilityActions.length > 0 ? (
+          <ReportSection
+            title={translations("vendorReport.customerResponsibility")}
+          >
+            <ReportTable
+              columns={[
+                {
+                  key: "control",
+                  header: translations("vendorReport.control"),
+                  width: "38%",
+                  render: (action: VendorReportResponsibility) => (
+                    <View>
+                      <Text style={{ fontSize: 8.5 }}>
+                        {action.controlCode}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 7.5,
+                          color: PDF_COLORS.muted,
+                          marginTop: 1,
+                        }}
+                      >
+                        {action.controlTitle}
+                        {action.frameworkName
+                          ? ` · ${action.frameworkName}`
+                          : ""}
+                      </Text>
+                    </View>
+                  ),
+                },
+                {
+                  key: "status",
+                  header: translations("framework.status"),
+                  width: "16%",
+                  render: (action: VendorReportResponsibility) => (
+                    <Text
+                      style={{
+                        fontSize: 8.5,
+                        color: responsibilityStatusColor(action.status),
+                      }}
+                    >
+                      {translateOrRaw(
+                        translations,
+                        `responsibilityStatuses.${action.status}`,
+                        action.status,
+                      )}
+                    </Text>
+                  ),
+                },
+                {
+                  key: "assigned",
+                  header: translations("vendorReport.assignedTo"),
+                  width: "16%",
+                  render: (action: VendorReportResponsibility) => (
+                    <Text style={{ fontSize: 8.5 }}>
+                      {action.assignedToName ?? none}
+                    </Text>
+                  ),
+                },
+                {
+                  key: "notes",
+                  header: translations("vendorReport.notes"),
+                  width: "18%",
+                  render: (action: VendorReportResponsibility) => (
+                    <Text style={{ fontSize: 8 }}>{action.notes ?? none}</Text>
+                  ),
+                },
+                {
+                  key: "completed",
+                  header: translations("evidencePack.completedDate"),
+                  width: "12%",
+                  render: (action: VendorReportResponsibility) => (
+                    <Text style={{ fontSize: 8.5 }}>
+                      {action.completedAt
+                        ? formatDate(action.completedAt)
+                        : none}
+                    </Text>
+                  ),
+                },
+              ]}
+              rows={data.responsibilityActions}
+              getRowKey={(action) => action.id}
+              emptyText={translations("vendorReport.noResponsibilities")}
+            />
+          </ReportSection>
+        ) : null}
         <ReportNotes
           translations={translations}
           notes={
@@ -423,20 +605,31 @@ function VendorReportDocument({
                 {
                   key: "title",
                   header: translations("portfolio.assessment"),
-                  width: "58%",
-                  render: (
-                    assessment: VendorReportData["assessments"][number],
-                  ) => (
+                  width: "30%",
+                  render: (assessment: VendorReportAssessment) => (
                     <Text style={{ fontSize: 8.5 }}>{assessment.title}</Text>
+                  ),
+                },
+                {
+                  key: "status",
+                  header: translations("framework.status"),
+                  width: "13%",
+                  render: (assessment: VendorReportAssessment) => (
+                    <Text
+                      style={{
+                        fontSize: 8.5,
+                        color: assessmentStatusColor(assessment.status),
+                      }}
+                    >
+                      {translateStatus(translations, assessment.status)}
+                    </Text>
                   ),
                 },
                 {
                   key: "submitted",
                   header: translations("vendorReport.submittedDate"),
-                  width: "24%",
-                  render: (
-                    assessment: VendorReportData["assessments"][number],
-                  ) => (
+                  width: "13%",
+                  render: (assessment: VendorReportAssessment) => (
                     <Text style={{ fontSize: 8.5 }}>
                       {assessment.submittedAt
                         ? formatDate(assessment.submittedAt)
@@ -445,12 +638,34 @@ function VendorReportDocument({
                   ),
                 },
                 {
+                  key: "due",
+                  header: translations("portfolio.dueDate"),
+                  width: "13%",
+                  render: (assessment: VendorReportAssessment) => (
+                    <Text style={{ fontSize: 8.5 }}>
+                      {assessment.dueDate
+                        ? formatDate(assessment.dueDate)
+                        : none}
+                    </Text>
+                  ),
+                },
+                {
+                  key: "template",
+                  header: translations("evidencePack.template"),
+                  width: "17%",
+                  render: (assessment: VendorReportAssessment) => (
+                    <Text style={{ fontSize: 8 }}>
+                      {assessment.template
+                        ? `${assessment.template.name} v${assessment.template.version}`
+                        : none}
+                    </Text>
+                  ),
+                },
+                {
                   key: "score",
                   header: translations("portfolio.score"),
-                  width: "18%",
-                  render: (
-                    assessment: VendorReportData["assessments"][number],
-                  ) => (
+                  width: "14%",
+                  render: (assessment: VendorReportAssessment) => (
                     <Text
                       style={{
                         fontSize: 8.5,
@@ -491,6 +706,10 @@ function VendorReportDocument({
                     }}
                   >
                     {framework.frameworkName} {framework.frameworkVersion}
+                    {" · "}
+                    {framework.ratio !== null
+                      ? `${formatPercent(framework.ratio)} (${framework.assessedControlCount}/${framework.totalControlCount})`
+                      : translations("common.notScored")}
                   </Text>
                   <ReportTable
                     columns={[
@@ -566,7 +785,21 @@ function VendorReportDocument({
                         {finding.resolutionNote
                           ? ` · ${translations("vendorReport.resolution")}: ${finding.resolutionNote}`
                           : ""}
+                        {finding.resolvedByName
+                          ? ` (${finding.resolvedByName})`
+                          : ""}
                       </Text>
+                      {finding.resolvedAt ? (
+                        <Text
+                          style={{
+                            fontSize: 7.5,
+                            color: PDF_COLORS.muted,
+                            marginTop: 1,
+                          }}
+                        >
+                          {`${translations("evidencePack.resolved")}: ${formatDate(finding.resolvedAt)}`}
+                        </Text>
+                      ) : null}
                     </View>
                   ),
                 },
@@ -647,12 +880,17 @@ export async function generateVendorReportPdf(
   options: { includeAssessmentData: boolean },
 ): Promise<Buffer | null> {
   const runtime = await createPdfRuntime();
-  const { getVendorReportBase } = await import("@/lib/db/vendors");
+  const { getVendorReportBase, getVendorReportAssessments } =
+    await import("@/lib/db/vendors");
   const { listVendorCertifications } = await import("@/lib/db/certifications");
   const { getOrganizationSettings, getScoringSettings } =
     await import("@/lib/settings");
-  const { getVendorProfile } = await import("@/lib/db/compliance");
+  const { getVendorProfile, getVendorFrameworkSummaries } =
+    await import("@/lib/db/compliance");
+  const { listAllFrameworks } = await import("@/lib/db/frameworks");
   const { listAllFindingsForReport } = await import("@/lib/db/findings");
+  const { getCustomerResponsibilityCompliance, listActionsByVendor } =
+    await import("@/lib/db/customer-responsibility");
 
   const [vendor, certifications, organization, scoring] = await Promise.all([
     getVendorReportBase(vendorId),
@@ -664,16 +902,42 @@ export async function generateVendorReportPdf(
 
   let profile: Awaited<ReturnType<typeof getVendorProfile>> = null;
   let findings: RegisterFinding[] = [];
+  let assessments: Awaited<ReturnType<typeof getVendorReportAssessments>> = [];
+  let frameworkCompliance: VendorReportCompliance[] = [];
+
   if (options.includeAssessmentData) {
-    const [loadedProfile, loadedFindings] = await Promise.all([
-      getVendorProfile(vendorId),
-      listAllFindingsForReport({ vendorId }),
-    ]);
+    const [loadedProfile, loadedFindings, loadedAssessments, frameworks] =
+      await Promise.all([
+        getVendorProfile(vendorId),
+        listAllFindingsForReport({ vendorId }),
+        getVendorReportAssessments(vendorId),
+        listAllFrameworks(),
+      ]);
     profile = loadedProfile;
     findings = loadedFindings;
+    assessments = loadedAssessments;
+    const summaries = await getVendorFrameworkSummaries(vendorId, frameworks);
+    frameworkCompliance = summaries.map((summary) => ({
+      frameworkName: summary.frameworkName,
+      frameworkVersion: summary.frameworkVersion,
+      ratio: summary.ratio,
+      assessedControlCount: summary.assessedControlCount,
+      totalControlCount: summary.totalControlCount,
+      domains: summary.domains.map((domain) => ({
+        domain: domain.domain,
+        complianceRatio: domain.currentRatio,
+        controlCount: domain.controlCount,
+      })),
+    }));
   }
 
+  const [responsibilityCompliance, responsibilityActions] = await Promise.all([
+    getCustomerResponsibilityCompliance(vendorId),
+    listActionsByVendor(vendorId),
+  ]);
+
   const generatedDate = new Date();
+  const inherentRiskScore = computeInherentRisk(vendor);
   const data: VendorReportData = {
     organizationName: organization.name,
     generatedLabel: summarizeGeneratedDate(runtime, generatedDate),
@@ -694,10 +958,14 @@ export async function generateVendorReportPdf(
     tier: vendor.tier,
     overallScore: vendor.overallScore,
     lastAssessedAt: vendor.lastAssessedAt,
+    inherentRiskScore,
+    inherentRiskLevel: inherentRiskLevel(inherentRiskScore),
+    nextReviewDate:
+      options.includeAssessmentData && assessments.length > 0
+        ? getNextReviewDate(assessments, generatedDate)
+        : null,
     includeAssessmentData: options.includeAssessmentData,
-    assessmentCount: options.includeAssessmentData
-      ? vendor._count.assessments
-      : null,
+    assessmentCount: options.includeAssessmentData ? assessments.length : null,
     openFindings: options.includeAssessmentData
       ? findings.filter((finding) => finding.status === "OPEN").length
       : null,
@@ -707,26 +975,39 @@ export async function generateVendorReportPdf(
         ? profile.trend
         : null
       : null,
-    assessments: profile
-      ? profile.history.map((assessment) => ({
+    assessments: options.includeAssessmentData
+      ? assessments.map((assessment) => ({
           id: assessment.id,
           title: assessment.title,
-          submittedAt: assessment.submittedAt,
+          status: assessment.status,
           score: assessment.score,
+          submittedAt: assessment.submittedAt,
+          dueDate: assessment.dueDate,
+          recurrence: assessment.recurrence,
+          nextRunAt: assessment.nextRunAt,
+          template: assessment.template,
         }))
       : [],
     findings,
-    frameworkCompliance: profile
-      ? profile.frameworkCompliance.map((framework) => ({
-          frameworkName: framework.frameworkName,
-          frameworkVersion: framework.frameworkVersion,
-          domains: framework.domains.map((domain) => ({
-            domain: domain.domain,
-            complianceRatio: domain.complianceRatio,
-            controlCount: domain.controlCount,
-          })),
-        }))
-      : [],
+    frameworkCompliance,
+    responsibilityCompliance: responsibilityCompliance
+      ? {
+          total: responsibilityCompliance.total,
+          completed: responsibilityCompliance.completed,
+          notApplicable: responsibilityCompliance.notApplicable,
+          percent: responsibilityCompliance.percent,
+        }
+      : null,
+    responsibilityActions: responsibilityActions.map((action) => ({
+      id: action.id,
+      controlCode: action.controlCode,
+      controlTitle: action.controlTitle,
+      frameworkName: action.frameworkName,
+      status: action.status,
+      assignedToName: action.assignedToName,
+      notes: action.notes,
+      completedAt: action.completedAt,
+    })),
     certifications: certifications.map((certification) => ({
       id: certification.id,
       name: certification.name,

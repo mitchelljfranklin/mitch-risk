@@ -750,7 +750,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Export assessment as PDF",
-        "description": "Generates and downloads a PDF report containing the assessment responses, score, findings, and vendor details. Branded with the organisation name.",
+        "description": "Generates and downloads a PDF report for submitted, under-review, or completed assessments (returns 404 for draft, sent, or in-progress assessments). Contains vendor details, responses with section titles, stored per-question score percentages, findings with status and resolution details, and the vendor-wide customer responsibility summary. Branded with the organisation name.",
         "operationId": "exportAssessmentPdf",
         "parameters": [
           {
@@ -1403,7 +1403,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Download vendor risk profile PDF",
-        "description": "Generates a PDF risk profile for one vendor. Requires vendors:view; callers with assessments:view also receive assessment history, findings, and framework compliance. Without assessments:view, assessment sections are omitted and the report contains vendor details, certifications, and notes.",
+        "description": "Generates a PDF risk profile for one vendor, including inherent risk, certifications, and customer responsibility summary/actions. Requires vendors:view; callers with assessments:view also receive the next review date, full assessment history, findings with resolution metadata, and framework compliance using each framework's latest assessment. Without assessments:view, assessment sections are omitted.",
         "operationId": "downloadVendorReport",
         "parameters": [
           {
@@ -1528,7 +1528,7 @@
       "get": {
         "tags": ["Findings"],
         "summary": "Download risk register PDF",
-        "description": "Generates a PDF report of findings with summary counts, severity breakdown, and remediation notes. Requires assessments:view. Optional filters mirror the risk register list.",
+        "description": "Generates a findings-only PDF report with summary counts, severity breakdown, and remediation notes. Customer responsibility actions are excluded (they are available in the vendor report and single-vendor export). Requires assessments:view. Optional status, severity, and vendorId filters apply to the findings report.",
         "operationId": "downloadRiskRegisterReport",
         "parameters": [
           {
@@ -2404,6 +2404,10 @@
               },
               "completed": {
                 "type": "integer"
+              },
+              "effectiveCompleted": {
+                "type": "integer",
+                "description": "Completed plus Not Applicable actions"
               },
               "inProgress": {
                 "type": "integer"

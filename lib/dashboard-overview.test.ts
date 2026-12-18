@@ -85,6 +85,9 @@ describe("dashboard overview date helpers", () => {
     expect(
       subtractUtcMonthsClamped(utcDate("2027-03-31T08:00:00.000Z"), 1),
     ).toEqual(utcDate("2027-02-28T08:00:00.000Z"));
+    expect(
+      subtractUtcMonthsClamped(utcDate("2026-08-31T12:00:00.000Z"), 6),
+    ).toEqual(utcDate("2026-02-28T12:00:00.000Z"));
   });
 
   it("returns twelve trailing month starts ending with the current month", () => {

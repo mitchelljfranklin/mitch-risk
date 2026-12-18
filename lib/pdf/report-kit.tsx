@@ -138,7 +138,7 @@ export const reportStyles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    marginRight: 5,
+    marginHorizontal: 2.5,
   },
   breakdownLabel: {
     fontSize: 9,
@@ -175,7 +175,7 @@ export const reportStyles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   tableCell: {
-    paddingRight: 4,
+    paddingHorizontal: 2,
   },
   tableLabel: {
     fontSize: 8,
@@ -206,7 +206,7 @@ export const reportStyles = StyleSheet.create({
   },
   detailItem: {
     width: "50%",
-    paddingRight: 8,
+    paddingHorizontal: 4,
     marginBottom: 8,
   },
   detailItemFull: {
@@ -231,7 +231,7 @@ export const reportStyles = StyleSheet.create({
     borderRadius: 3,
     paddingHorizontal: 4,
     paddingVertical: 2,
-    marginRight: 3,
+    marginHorizontal: 1.5,
     marginBottom: 3,
   },
   twoColumn: {
@@ -509,9 +509,22 @@ export function scoreColor(
   thresholds: ReportRagThresholds,
 ): string {
   if (score === null) return PDF_COLORS.muted;
-  if (score >= thresholds.green) return PDF_COLORS.ragGreen;
-  if (score >= thresholds.amber) return PDF_COLORS.ragAmber;
-  return PDF_COLORS.ragRed;
+  if (score >= thresholds.green) return PDF_COLORS.ragGreenText;
+  if (score >= thresholds.amber) return PDF_COLORS.ragAmberText;
+  return PDF_COLORS.ragRedText;
+}
+
+export function severityTextColor(severity: string): string {
+  if (severity === "CRITICAL") return PDF_COLORS.ragRedText;
+  if (severity === "HIGH") return PDF_COLORS.ragAmberText;
+  if (severity === "MEDIUM") return PDF_COLORS.ragBlueText;
+  return PDF_COLORS.ragGreenText;
+}
+
+export function complianceTextColor(isCompliant: boolean | null): string {
+  if (isCompliant === true) return PDF_COLORS.ragGreenText;
+  if (isCompliant === false) return PDF_COLORS.ragRedText;
+  return PDF_COLORS.muted;
 }
 
 export function percentOf(count: number, total: number): number {

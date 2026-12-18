@@ -255,13 +255,14 @@ export async function generateObligationsReportPdf(options: {
   const { getObligationsReportData } = await import("@/lib/db/reports");
   const { getOrganizationSettings } = await import("@/lib/settings");
 
+  const generatedDate = new Date();
   const [reportData, organization] = await Promise.all([
     getObligationsReportData({
       includeReassessments: options.includeReassessments,
+      now: generatedDate,
     }),
     getOrganizationSettings(),
   ]);
-  const generatedDate = new Date();
   const data: ObligationsReportData = {
     organizationName: organization.name,
     generatedLabel: summarizeGeneratedDate(runtime, generatedDate),

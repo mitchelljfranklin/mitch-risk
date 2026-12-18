@@ -36,10 +36,10 @@ type FindingsReportData = {
 };
 
 function severityColor(severity: string): string {
-  if (severity === "CRITICAL") return PDF_COLORS.ragRed;
-  if (severity === "HIGH") return PDF_COLORS.ragAmber;
-  if (severity === "MEDIUM") return PDF_COLORS.ragBlue;
-  return PDF_COLORS.ragGreen;
+  if (severity === "CRITICAL") return PDF_COLORS.ragRedText;
+  if (severity === "HIGH") return PDF_COLORS.ragAmberText;
+  if (severity === "MEDIUM") return PDF_COLORS.ragBlueText;
+  return PDF_COLORS.ragGreenText;
 }
 
 function findingStatusKey(status: string): string {
@@ -232,9 +232,17 @@ function FindingsReportDocument({
                       >
                         {translations("vendorReport.resolution")}:{" "}
                         {finding.resolutionNote}
-                        {finding.resolvedByName
-                          ? ` (${finding.resolvedByName})`
-                          : ""}
+                      </Text>
+                    ) : null}
+                    {!finding.resolvedAt && finding.resolvedByName ? (
+                      <Text
+                        style={{
+                          fontSize: 7.5,
+                          color: PDF_COLORS.muted,
+                          marginTop: 1,
+                        }}
+                      >
+                        {`${translations("evidencePack.resolved")}: ${finding.resolvedByName}`}
                       </Text>
                     ) : null}
                   </View>
@@ -325,7 +333,7 @@ function FindingsReportDocument({
                           }}
                         >
                           {translations("evidencePack.resolved")}:{" "}
-                          {formatDate(finding.resolvedAt)}
+                          {`${formatDate(finding.resolvedAt)}${finding.resolvedByName ? ` · ${finding.resolvedByName}` : ""}`}
                         </Text>
                       ) : null}
                     </View>
@@ -384,7 +392,8 @@ export async function generateFindingsReportPdf(
       : Promise.resolve<string | null>(null),
   ]);
   const vendorName = filters.vendorId
-    ? (resolvedVendorName ?? filters.vendorId)
+    ? (resolvedVendorName ??
+      runtime.translations("findingsReport.unknownVendor"))
     : null;
   const generatedDate = new Date();
   const data: FindingsReportData = {

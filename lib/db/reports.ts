@@ -73,9 +73,22 @@ export async function getFrameworkPortfolioReportData(): Promise<FrameworkPortfo
     latestAssessments,
   );
 
+  const assessedVendorIds = new Set(
+    latestAssessments
+      .filter((assessment) =>
+        assessment.questions.some(
+          (question) =>
+            question.response !== null &&
+            (question.response.isNotApplicable ||
+              question.response.isCompliant !== null),
+        ),
+      )
+      .map((assessment) => assessment.vendorId),
+  );
+
   return {
     totalVendorCount,
-    assessedVendorCount: latestCandidates.length,
+    assessedVendorCount: assessedVendorIds.size,
     frameworks: summaries,
   };
 }
@@ -83,6 +96,7 @@ export async function getFrameworkPortfolioReportData(): Promise<FrameworkPortfo
 export async function getObligationsReportData(options: {
   includeReassessments: boolean;
   withinDays?: number;
+  now?: Date;
 }): Promise<{
   certifications: UpcomingKeyDate[];
   contracts: UpcomingKeyDate[];
@@ -92,6 +106,7 @@ export async function getObligationsReportData(options: {
     options.withinDays ?? 60,
     null,
     options.includeReassessments ? undefined : ["Certification", "Contract"],
+    options.now,
   );
   return {
     certifications: items.filter((item) => item.type === "Certification"),

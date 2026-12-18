@@ -13,6 +13,7 @@ import {
   computeScoreTrend,
   ragBand,
 } from "@/lib/dashboard-insights";
+import { subtractUtcMonthsClamped } from "@/lib/dashboard-overview";
 
 export type DomainScore = {
   domain: string;
@@ -565,12 +566,13 @@ export async function getDashboardData(
   options: {
     includeFailedEmails?: boolean;
     includeAssessmentAttentionLists?: boolean;
+    now?: Date;
   } = {},
 ) {
   const includeFailedEmails = options.includeFailedEmails ?? true;
   const includeAssessmentAttentionLists =
     options.includeAssessmentAttentionLists ?? true;
-  const now = new Date();
+  const now = options.now ?? new Date();
 
   const allVendors = await prisma.vendor.findMany({
     orderBy: { name: "asc" },
@@ -721,8 +723,7 @@ export async function getDashboardData(
     ragThresholds,
   );
 
-  const sixMonthsAgo = new Date();
-  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+  const sixMonthsAgo = subtractUtcMonthsClamped(now, 6);
   const completedScores = allVendors.flatMap((vendor) =>
     vendor.assessments
       .filter((assessment) => assessment.score !== null)

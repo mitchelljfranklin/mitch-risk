@@ -3075,7 +3075,7 @@
     },
     "assessment": {
       "score": "Punktzahl",
-      "customerResponsibility": "Verantwortung des Kunden: {percent}% ({completed}/{total} vollendet)",
+      "customerResponsibility": "Kundenverantwortung (anbieterweit): {percent}% ({completed}/{total} erledigt oder N/A)",
       "responses": "Antworten ({count})",
       "question": "Frage",
       "answer": "Antwort",
@@ -3166,9 +3166,9 @@
       "inDays": "{count, plural, one {in # Tag} other {in # Tagen}}",
       "daysOverdue": "{count, plural, one {# Tag überfällig} other {# Tage überfällig}}",
       "notesTitle": "Methodik und Hinweise",
-      "noteScoring": "Punktzahlen: Die Punktzahl eines Anbieters ist der Durchschnitt seiner bewerteten Bewertungen und die Portfolio-Punktzahl ist der Mittelwert der bewerteten Anbieterpunktzahlen. RAG-Bänder verwenden die konfigurierten Schwellenwerte (Grün ≥ {green} %, Bernstein ≥ {amber} %, Rot < {amber} %).",
+      "noteScoring": "Punktzahlen: Die Punktzahl eines Anbieters verwendet seine letzte bewertete Bewertung und die Portfolio-Punktzahl ist der Mittelwert der letzten Punktzahlen bewerteter Anbieter. RAG-Bänder verwenden die konfigurierten Schwellenwerte (Grün ≥ {green} %, Bernstein ≥ {amber} %, Rot < {amber} %).",
       "noteScope": "Umfang: Alle Anbieter und Bewertungen sind enthalten. Der Bewertungsstatus umfasst jede Bewertung; überfällig ist eine Teilmenge der gesendeten und laufenden Bewertungen nach ihrem Fälligkeitsdatum. Befunde werden nach aktuellem Status im Risikoregister gruppiert.",
-      "noteAttention": "Handlungsbedarf: Zählt Bewertungen, die überfällig oder eingereicht und noch nicht intern geprüft sind. Detailtabellen zeigen überfällige Bewertungen, Anbieter unter dem bernsteinfarbenen Schwellenwert und wiederkehrende Bewertungen, die in den nächsten 60 Tagen fällig oder bereits überfällig sind. Weitere operative Hinweise der Portfolio-Übersicht, etwa ausstehende Klarstellungen von Anbietern und fehlgeschlagene E-Mails, sind nicht enthalten.",
+      "noteAttention": "Handlungsbedarf: Zählt ungeprüfte Einreichungen, überfällige Bewertungen, Anbieter unter dem bernsteinfarbenen Schwellenwert, Neubewertungen mit gespeichertem nächsten Prüfdatum innerhalb von 60 Tagen oder überfällig, ausstehende Klarstellungen von Anbietern und (nur für Nutzer mit Einstellungsberechtigung) fehlgeschlagene E-Mails der letzten 24 Stunden. Detailtabellen zeigen überfällige Bewertungen, überfällige oder fällige Neubewertungen und Anbieter unter dem Schwellenwert.",
       "noteCoverage": "Abdeckung: In den letzten 12 Monaten bewertet verwendet das neueste bewertete Einreichungsdatum jedes Anbieters. Einem Framework zugeordnet bedeutet, dass die neueste bewertete Bewertung des Anbieters mindestens eine Frage enthält, die mit einer Framework-Kontrolle verknüpft ist.",
       "noteControls": "Top mangelhafte Kontrollen: Sortiert nach der Anzahl der Anbieter, deren neueste Bewertung die zugeordnete Kontrolle als nicht konform markierte, angezeigt als Anteil aller Anbieter.",
       "noteObligations": "Zertifikate und Verträge: Anbieterzertifizierungen und Vertragsverlängerungen, die überfällig oder in den nächsten 60 Tagen fällig sind.",
@@ -3227,7 +3227,7 @@
       "assessmentHistory": "Bewertungsverlauf",
       "submittedDate": "Eingereicht",
       "frameworkCompliance": "Framework-Konformität",
-      "noCompliance": "Keine frameworkzugeordneten Konformitätsdaten aus der letzten Bewertung.",
+      "noCompliance": "Keine Framework-Compliance-Daten verfügbar.",
       "domain": "Domain",
       "controls": "Kontrollen",
       "findingsTitle": "Feststellungen",
@@ -3236,7 +3236,13 @@
       "resolution": "Lösung",
       "created": "Erstellt",
       "noFindings": "Keine Befunde erfasst.",
-      "restrictedNote": "Bewertungsverlauf, Befunde und Framework-Konformität sind ausgeblendet, da Ihre Rolle keine Berechtigung zur Anzeige von Bewertungen hat."
+      "restrictedNote": "Bewertungsverlauf, Befunde und Framework-Konformität sind ausgeblendet, da Ihre Rolle keine Berechtigung zur Anzeige von Bewertungen hat.",
+      "inherentRisk": "Inhärentes Risiko",
+      "nextReview": "Nächste Prüfung",
+      "customerResponsibility": "Kundenverantwortung",
+      "control": "Kontrolle",
+      "assignedTo": "Zugewiesen an",
+      "noResponsibilities": "Keine Aktionen zur Kundenverantwortung erfasst."
     },
     "findingsReport": {
       "title": "Risikoregister-Bericht",
@@ -3252,7 +3258,8 @@
       "summaryTitle": "Feststellungen",
       "ageDays": "{count, plural, one {# Tag alt} other {# Tage alt}}",
       "noFindings": "Keine Befunde entsprechen den aktuellen Filtern.",
-      "noteScope": "Befunde zeigen ihren aktuellen Status und ihre Lösungshinweise zum Zeitpunkt der Berichtserstellung."
+      "noteScope": "Befunde zeigen ihren aktuellen Status und ihre Lösungshinweise zum Zeitpunkt der Berichtserstellung.",
+      "unknownVendor": "Unbekannter Anbieter"
     },
     "evidencePack": {
       "title": "Audit-Nachweispaket",
@@ -3290,7 +3297,10 @@
       "notApplicable": "Nicht zutreffend",
       "noReview": "Keine Prüfentscheidung",
       "internalActor": "Intern",
-      "vendorActor": "Anbieter"
+      "vendorActor": "Anbieter",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
     },
     "frameworkPortfolio": {
       "title": "Framework-Konformität und Lücken",
@@ -3323,7 +3333,7 @@
       "contracts": "Vertragsverlängerungen",
       "reassessments": "Neubewertungen",
       "reassessmentsRestricted": "Neubewertungen werden weggelassen, da Ihre Rolle keine Berechtigung zur Anzeige von Bewertungen hat.",
-      "noteReassessments": "Neubewertungen umfassen wiederkehrende Bewertungen, die überfällig oder in den nächsten 60 Tagen fällig sind.",
+      "noteReassessments": "Neubewertungen verwenden gespeicherte wiederkehrende Nächste-Prüfung-Daten (Altpläne, die nicht über UI oder API konfiguriert werden können) und umfassen überfällige oder in den nächsten 60 Tagen fällige Einträge.",
       "noReassessments": "Keine Neubewertungen sind überfällig oder in den nächsten 60 Tagen fällig."
     },
     "operationsReport": {
@@ -3341,6 +3351,12 @@
       "progress": "Fortschritt",
       "dueDate": "Fälligkeitsdatum",
       "noteOperations": "Überfällig umfasst gesendete und laufende Bewertungen nach ihrem Fälligkeitsdatum. Abgeschlossen listet Bewertungen der letzten 12 Monate."
+    },
+    "responsibilityStatuses": {
+      "PENDING": "Ausstehend",
+      "IN_PROGRESS": "In Bearbeitung",
+      "COMPLETED": "Abgeschlossen",
+      "NOT_APPLICABLE": "Nicht anwendbar"
     }
   },
   "Email": {

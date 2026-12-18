@@ -17,10 +17,9 @@ export async function listUpcomingKeyDates(
   withinDays = 60,
   limit: number | null = 10,
   types?: readonly UpcomingKeyDateType[],
+  now: Date = new Date(),
 ): Promise<UpcomingKeyDate[]> {
-  const now = new Date();
-  const horizon = new Date(now);
-  horizon.setDate(horizon.getDate() + withinDays);
+  const horizon = new Date(now.getTime() + withinDays * 24 * 60 * 60 * 1000);
   const wantsCertifications = !types || types.includes("Certification");
   const wantsContracts = !types || types.includes("Contract");
   const wantsReassessments = !types || types.includes("Reassessment");

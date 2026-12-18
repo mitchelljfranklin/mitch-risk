@@ -7,6 +7,7 @@ export const PDF_COLORS = {
   borderStrong: "#d1d5db",
   surface: "#f9fafb",
   primary: "#4f46e5",
+  primaryText: "#4338ca",
   success: "#25984d",
   warning: "#f49f1e",
   info: "#2563eb",
@@ -21,10 +22,14 @@ export const PDF_COLORS = {
   ragBlue: "#2563eb",
   ragRed: "#dc2626",
   ragUnscored: "#9ca3af",
+  ragGreenText: "#166534",
+  ragAmberText: "#b45309",
+  ragBlueText: "#1d4ed8",
+  ragRedText: "#b91c1c",
 } as const;
 
 export const ASSESSMENT_STATUS_PDF_COLORS: Record<string, string> = {
-  DRAFT: PDF_COLORS.mutedBar,
+  DRAFT: PDF_COLORS.muted,
   SENT: PDF_COLORS.warning,
   IN_PROGRESS: PDF_COLORS.primary,
   SUBMITTED: PDF_COLORS.info,

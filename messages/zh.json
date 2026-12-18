@@ -3075,7 +3075,7 @@
     },
     "assessment": {
       "score": "分数",
-      "customerResponsibility": "客户责任： {percent}% ({completed}/{total} 完全的）",
+      "customerResponsibility": "客户责任（供应商范围）：{percent}%（{completed}/{total} 已完成或 N/A）",
       "responses": "回应（{count})",
       "question": "问题",
       "answer": "回答",
@@ -3166,9 +3166,9 @@
       "inDays": "{count, plural, one {# 天后} other {# 天后}}",
       "daysOverdue": "{count, plural, one {逾期 # 天} other {逾期 # 天}}",
       "notesTitle": "方法论与说明",
-      "noteScoring": "分数：供应商分数为其已评分评估的平均值，投资组合平均分为有分数供应商分数的平均值。RAG 区间使用配置的阈值（绿色 ≥ {green}%，琥珀色 ≥ {amber}%，红色 < {amber}%）。",
+      "noteScoring": "分数：供应商分数使用其最新已评分评估，投资组合平均分为有分数供应商最新分数的平均值。RAG 区间使用配置的阈值（绿色 ≥ {green}%，琥珀色 ≥ {amber}%，红色 < {amber}%）。",
       "noteScope": "范围：包含所有供应商和评估。评估状态涵盖每项评估；逾期是已发送和进行中评估中超过到期日的子集。调查结果按风险登记册中的当前状态分组。",
-      "noteAttention": "需关注：统计已逾期或已提交并等待内部审查的评估。明细表列出逾期评估、低于琥珀色分数阈值的供应商，以及未来 60 天内到期或已逾期的定期评估。投资组合概览中显示的其他运营提醒（例如等待供应商澄清的事项和发送失败的邮件）不包含在本报告中。",
+      "noteAttention": "需关注：统计未审查的提交、逾期评估、低于琥珀色分数阈值的供应商、已存储下次审查日期在 60 天内或已逾期的重新评估、等待供应商澄清的事项，以及（仅限拥有设置权限的调用者）过去 24 小时内发送失败的邮件。明细表列出逾期评估、逾期或即将到期的重新评估，以及低于阈值的供应商。",
       "noteCoverage": "覆盖率：过去 12 个月内已评估使用每个供应商最新的已评分提交日期。已映射到框架表示该供应商最新的已评分评估至少包含一道关联到框架控制项的问题。",
       "noteControls": "最有缺陷的控制措施：按最新评估将映射控制项标记为不合规的供应商数量排序，并以占所有供应商的比例显示。",
       "noteObligations": "证书与合同：已逾期或未来 60 天内到期的供应商认证和合同续约。",
@@ -3227,7 +3227,7 @@
       "assessmentHistory": "评估历史",
       "submittedDate": "已提交",
       "frameworkCompliance": "框架合规性",
-      "noCompliance": "最新评估中没有映射到框架的合规数据。",
+      "noCompliance": "暂无框架合规数据。",
       "domain": "领域",
       "controls": "控制项",
       "findingsTitle": "发现",
@@ -3236,7 +3236,13 @@
       "resolution": "处置",
       "created": "创建时间",
       "noFindings": "没有已记录的发现。",
-      "restrictedNote": "由于您的角色没有查看评估的权限，已省略评估历史、调查结果和框架合规部分。"
+      "restrictedNote": "由于您的角色没有查看评估的权限，已省略评估历史、调查结果和框架合规部分。",
+      "inherentRisk": "固有风险",
+      "nextReview": "下次审查",
+      "customerResponsibility": "客户责任",
+      "control": "控制项",
+      "assignedTo": "负责人",
+      "noResponsibilities": "未记录客户责任行动。"
     },
     "findingsReport": {
       "title": "风险登记册报告",
@@ -3252,7 +3258,8 @@
       "summaryTitle": "发现",
       "ageDays": "已持续 {count} 天",
       "noFindings": "没有发现与当前筛选条件匹配。",
-      "noteScope": "发现反映生成此报告时的当前状态和处置说明。"
+      "noteScope": "发现反映生成此报告时的当前状态和处置说明。",
+      "unknownVendor": "未知供应商"
     },
     "evidencePack": {
       "title": "审计证据包",
@@ -3290,7 +3297,10 @@
       "notApplicable": "不适用",
       "noReview": "无审查决定",
       "internalActor": "内部的",
-      "vendorActor": "供应商"
+      "vendorActor": "供应商",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
     },
     "frameworkPortfolio": {
       "title": "框架合规性与差距",
@@ -3323,7 +3333,7 @@
       "contracts": "合同续约",
       "reassessments": "重新评估",
       "reassessmentsRestricted": "由于您的角色没有查看评估的权限，已省略重新评估。",
-      "noteReassessments": "重新评估包括已逾期或未来 60 天内到期的定期评估。",
+      "noteReassessments": "重新评估使用已存储的定期下次审查日期（旧版计划，无法通过界面或 API 配置），包括已逾期或未来 60 天内到期的项目。",
       "noReassessments": "没有已逾期或未来 60 天内到期的重新评估。"
     },
     "operationsReport": {
@@ -3341,6 +3351,12 @@
       "progress": "进度",
       "dueDate": "到期日",
       "noteOperations": "逾期包括已发送和进行中且超过到期日的评估。已完成列出过去 12 个月内完成的评估。"
+    },
+    "responsibilityStatuses": {
+      "PENDING": "待处理",
+      "IN_PROGRESS": "进行中",
+      "COMPLETED": "已完成",
+      "NOT_APPLICABLE": "不适用"
     }
   },
   "Email": {
