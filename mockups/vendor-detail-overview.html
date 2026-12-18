@@ -19,13 +19,13 @@
         --primary-soft: rgba(79, 70, 229, 0.1);
         --success: oklch(0.6 0.15 150);
         --success-text: #166534;
-        --success-soft: rgba(22, 163, 74, 0.1);
+        --success-soft: color-mix(in srgb, var(--success) 10%, transparent);
         --warning: oklch(0.769 0.16 70);
         --warning-text: #92400e;
-        --warning-soft: rgba(217, 119, 6, 0.12);
+        --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
         --danger: oklch(0.577 0.245 27.325);
         --danger-text: #b91c1c;
-        --danger-soft: rgba(220, 38, 38, 0.1);
+        --danger-soft: color-mix(in srgb, var(--danger) 10%, transparent);
         --info: #2563eb;
         --info-text: #1d4ed8;
         --info-soft: rgba(37, 99, 235, 0.1);
@@ -556,7 +556,7 @@
 
       .trend-dot.latest {
         fill: var(--rag-amber);
-        stroke: rgba(217, 119, 6, 0.25);
+        stroke: color-mix(in srgb, var(--rag-amber) 25%, transparent);
         stroke-width: 5;
       }
 
@@ -1678,7 +1678,8 @@
                 />
                 <polygon
                   points="20,43 115,34 210,39 305,30 400,26 400,72 20,72"
-                  fill="rgba(217, 119, 6, 0.12)"
+                  fill="var(--rag-amber)"
+                  fill-opacity="0.12"
                   opacity="0.65"
                 />
                 <polyline

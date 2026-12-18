@@ -12,13 +12,13 @@
   --primary-soft: rgba(79, 70, 229, 0.1);
   --success: oklch(0.6 0.15 150);
   --success-text: #166534;
-  --success-soft: rgba(22, 163, 74, 0.1);
+  --success-soft: color-mix(in srgb, var(--success) 10%, transparent);
   --warning: oklch(0.769 0.16 70);
   --warning-text: #92400e;
-  --warning-soft: rgba(217, 119, 6, 0.12);
+  --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
   --danger: oklch(0.577 0.245 27.325);
   --danger-text: #b91c1c;
-  --danger-soft: rgba(220, 38, 38, 0.1);
+  --danger-soft: color-mix(in srgb, var(--danger) 10%, transparent);
   --info: #2563eb;
   --info-text: #1d4ed8;
   --info-soft: rgba(37, 99, 235, 0.1);
@@ -794,8 +794,8 @@ a {
 }
 
 .info-callout.warning {
-  border-color: rgba(217, 119, 6, 0.25);
-  background: rgba(217, 119, 6, 0.06);
+  border-color: color-mix(in srgb, var(--warning) 25%, transparent);
+  background: color-mix(in srgb, var(--warning) 6%, transparent);
 }
 
 .callout-icon {
@@ -1160,7 +1160,7 @@ a {
 
 .step.done .step-dot {
   background: var(--success-soft);
-  border-color: rgba(22, 163, 74, 0.4);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
   color: var(--success-text);
 }
 
@@ -1257,18 +1257,18 @@ a {
 }
 
 .heat-tile.compliant {
-  border-color: rgba(22, 163, 74, 0.28);
-  background: rgba(22, 163, 74, 0.06);
+  border-color: color-mix(in srgb, var(--rag-green) 28%, transparent);
+  background: color-mix(in srgb, var(--rag-green) 6%, transparent);
 }
 
 .heat-tile.partial {
-  border-color: rgba(217, 119, 6, 0.3);
-  background: rgba(217, 119, 6, 0.07);
+  border-color: color-mix(in srgb, var(--rag-amber) 30%, transparent);
+  background: color-mix(in srgb, var(--rag-amber) 7%, transparent);
 }
 
 .heat-tile.gap {
-  border-color: rgba(220, 38, 38, 0.28);
-  background: rgba(220, 38, 38, 0.06);
+  border-color: color-mix(in srgb, var(--rag-red) 28%, transparent);
+  background: color-mix(in srgb, var(--rag-red) 6%, transparent);
 }
 
 .heat-tile.unscored {
