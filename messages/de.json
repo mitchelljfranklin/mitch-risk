@@ -1216,7 +1216,7 @@
       "gaps": "Deckungslücken",
       "deleteBlocked": "{count,plural,one{Kann nicht gelöscht werden: # Die Steuerung wird weiterhin den Fragebogenfragen zugeordnet. Zuerst die Zuordnung aufheben.} other{Kann nicht gelöscht werden: # Kontrollen werden weiterhin Fragebogenfragen zugeordnet. Entfernen Sie zuerst die Zuordnung.}}",
       "emptyTitle": "Keine Rahmen",
-      "emptyDescription": "Rahmendaten konnten nicht geladen werden.",
+      "emptyDescription": "Importieren Sie eine Framework-CSV, um Kontrollen mit Fragebogenfragen zu verknüpfen.",
       "controls": "{count,plural,one{# Kontrolle} other{# Kontrollen}}",
       "deleteTitle": "Framework löschen \"{name} v{version}\"?",
       "deleteDescription": "Dadurch werden dieses Framework und seine Inhalte dauerhaft gelöscht {count,plural,one{# Kontrolle} other{# Kontrollen}}. Diesen Steuerelementen zugeordnete Vorlagenfragen verlieren ihre Zuweisungen. Vorhandene Gutachten und Erkenntnisse bleiben davon unberührt.",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "Keine passenden Steuerelemente",
       "noControlsDescription": "Versuchen Sie es mit einem anderen Suchbegriff.",
       "sharedDefinitionTitle": "Geteilte Verantwortung",
-      "sharedDefinition": "Markieren Sie Kontrollen, die Kundenmaßnahmen erfordern, wenn ein Anbieter eine passende Zertifizierung besitzt. Kundenverantwortlichkeiten werden beim Hinzufügen dieser Zertifizierung am Anbieter erstellt."
+      "sharedDefinition": "Markieren Sie Kontrollen, die Kundenmaßnahmen erfordern, wenn ein Anbieter eine passende Zertifizierung besitzt. Kundenverantwortlichkeiten werden beim Hinzufügen dieser Zertifizierung am Anbieter erstellt.",
+      "searchLabel": "Kontrollen suchen",
+      "clearSearch": "Suche löschen",
+      "emptyTitle": "Keine Kontrollen",
+      "emptyDescription": "Dieses Framework enthält noch keine Kontrollen."
     },
     "control": {
       "notFound": "Steuerung nicht gefunden",

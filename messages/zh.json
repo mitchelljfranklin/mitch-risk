@@ -1216,7 +1216,7 @@
       "gaps": "覆盖范围差距",
       "deleteBlocked": "{count,plural,one{无法删除： # 控制仍然映射到问卷问题。首先取消映射。} other{无法删除： # 控件仍然映射到问卷问题。首先取消它们的映射。}}",
       "emptyTitle": "没有框架",
-      "emptyDescription": "无法加载框架数据。",
+      "emptyDescription": "导入框架 CSV，开始将控制项映射到问卷问题。",
       "controls": "{count,plural,one{# 控制} other{# 控制}}",
       "deleteTitle": "删除框架”{name} v{version}\"?",
       "deleteDescription": "这将永久删除该框架及其 {count,plural,one{# 控制} other{# 控制}}。映射到这些控件的模板问题将丢失其分配的任务。现有的评估和调查结果不受影响。",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "没有匹配的控件",
       "noControlsDescription": "尝试不同的搜索词。",
       "sharedDefinitionTitle": "共同责任控制项",
-      "sharedDefinition": "当供应商持有匹配认证时，标记需要客户行动的控制项。添加该认证时会在供应商记录上创建客户责任。"
+      "sharedDefinition": "当供应商持有匹配认证时，标记需要客户行动的控制项。添加该认证时会在供应商记录上创建客户责任。",
+      "searchLabel": "搜索控制项",
+      "clearSearch": "清除搜索",
+      "emptyTitle": "没有控制项",
+      "emptyDescription": "此框架尚无控制项。"
     },
     "control": {
       "notFound": "未找到控件",

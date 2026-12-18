@@ -1216,7 +1216,7 @@
       "gaps": "Lacunes de couverture",
       "deleteBlocked": "{count,plural,one{Impossible de supprimer : # le contrôle est toujours associé aux questions du questionnaire. Démapper-le d'abord.} other{Impossible de supprimer : # les contrôles sont toujours mappés aux questions du questionnaire. Démapper-les d'abord.}}",
       "emptyTitle": "Pas de cadres",
-      "emptyDescription": "Les données du framework n'ont pas pu être chargées.",
+      "emptyDescription": "Importez un CSV de référentiel pour commencer à associer des contrôles aux questions du questionnaire.",
       "controls": "{count,plural,one{# contrôle} other{# contrôles}}",
       "deleteTitle": "Supprimer le cadre \"{name} v{version}\"?",
       "deleteDescription": "Cela supprimera définitivement ce framework et ses {count,plural,one{# contrôle} other{# contrôles}}. Les questions modèles mappées à ces contrôles perdront leurs affectations. Les évaluations et conclusions existantes ne sont pas affectées.",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "Aucun contrôle correspondant",
       "noControlsDescription": "Essayez un autre terme de recherche.",
       "sharedDefinitionTitle": "Contrôles à responsabilité partagée",
-      "sharedDefinition": "Marquez les contrôles nécessitant une action client lorsqu'un fournisseur détient une certification correspondante. Les responsabilités client sont créées sur le fournisseur lors de l'ajout de cette certification."
+      "sharedDefinition": "Marquez les contrôles nécessitant une action client lorsqu'un fournisseur détient une certification correspondante. Les responsabilités client sont créées sur le fournisseur lors de l'ajout de cette certification.",
+      "searchLabel": "Rechercher des contrôles",
+      "clearSearch": "Effacer la recherche",
+      "emptyTitle": "Aucun contrôle",
+      "emptyDescription": "Ce référentiel ne contient encore aucun contrôle."
     },
     "control": {
       "notFound": "Contrôle introuvable",

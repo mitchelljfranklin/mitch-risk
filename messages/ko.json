@@ -1216,7 +1216,7 @@
       "gaps": "보장 공백",
       "deleteBlocked": "{count,plural,one{삭제할 수 없음: # 통제는 여전히 설문지 질문에 매핑됩니다. 먼저 매핑을 해제하세요.} other{삭제할 수 없음: # 컨트롤은 여전히 ​​설문지 질문에 매핑됩니다. 먼저 매핑을 해제하세요.}}",
       "emptyTitle": "프레임워크 없음",
-      "emptyDescription": "프레임워크 데이터를 로드할 수 없습니다.",
+      "emptyDescription": "프레임워크 CSV를 가져와 컨트롤을 설문 문항에 매핑하세요.",
       "controls": "{count,plural,one{# 제어} other{# 통제 수단}}",
       "deleteTitle": "프레임워크 삭제 \"{name} 다섯{version}\"?",
       "deleteDescription": "이 프레임워크와 해당 프레임워크가 영구적으로 삭제됩니다. {count,plural,one{# 제어} other{# 통제 수단}}. 이러한 컨트롤에 매핑된 템플릿 질문은 할당을 잃게 됩니다. 기존 평가 및 조사 결과는 영향을 받지 않습니다.",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "일치하는 컨트롤이 없습니다.",
       "noControlsDescription": "다른 검색어를 사용해 보세요.",
       "sharedDefinitionTitle": "공유 책임 통제",
-      "sharedDefinition": "공급업체에 일치하는 인증이 있을 때 고객 조치가 필요한 통제를 표시합니다. 해당 인증을 추가하면 공급업체에 고객 책임이 생성됩니다."
+      "sharedDefinition": "공급업체에 일치하는 인증이 있을 때 고객 조치가 필요한 통제를 표시합니다. 해당 인증을 추가하면 공급업체에 고객 책임이 생성됩니다.",
+      "searchLabel": "컨트롤 검색",
+      "clearSearch": "검색 지우기",
+      "emptyTitle": "컨트롤 없음",
+      "emptyDescription": "이 프레임워크에는 아직 컨트롤이 없습니다."
     },
     "control": {
       "notFound": "컨트롤을 찾을 수 없습니다",

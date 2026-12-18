@@ -1216,7 +1216,7 @@
       "gaps": "カバレッジギャップ",
       "deleteBlocked": "{count,plural,one{削除できません: # コントロールは引き続きアンケートの質問にマッピングされます。まずマッピングを解除します。} other{削除できません: # コントロールは引き続きアンケートの質問にマップされます。まずマップを解除します。}}",
       "emptyTitle": "枠組みがない",
-      "emptyDescription": "フレームワーク データをロードできませんでした。",
+      "emptyDescription": "フレームワークの CSV をインポートして、コントロールを質問票の質問に割り当て始めましょう。",
       "controls": "{count,plural,one{# コントロール} other{# コントロール}}",
       "deleteTitle": "フレームワークを削除します。」{name} v{version}\"?",
       "deleteDescription": "これにより、このフレームワークとそのフレームワークが完全に削除されます。 {count,plural,one{# コントロール} other{# コントロール}}。これらのコントロールにマップされたテンプレートの質問は、割り当てを失います。既存の評価と結果は影響を受けません。",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "一致するコントロールがありません",
       "noControlsDescription": "別の検索語を試してください。",
       "sharedDefinitionTitle": "共有責任の統制",
-      "sharedDefinition": "ベンダーが該当する認証を持つ場合に顧客対応が必要な統制をマークします。その認証を追加すると、ベンダーに顧客の責任が作成されます。"
+      "sharedDefinition": "ベンダーが該当する認証を持つ場合に顧客対応が必要な統制をマークします。その認証を追加すると、ベンダーに顧客の責任が作成されます。",
+      "searchLabel": "コントロールを検索",
+      "clearSearch": "検索をクリア",
+      "emptyTitle": "コントロールがありません",
+      "emptyDescription": "このフレームワークにはまだコントロールがありません。"
     },
     "control": {
       "notFound": "コントロールが見つかりません",

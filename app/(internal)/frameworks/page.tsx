@@ -90,32 +90,37 @@ export default async function FrameworksPage({
           icon="frameworks"
           title={translations("emptyTitle")}
           description={translations("emptyDescription")}
+          action={
+            canEdit ? (
+              <Button asChild>
+                <Link href="/frameworks/import">
+                  <Upload aria-hidden="true" className="size-4" />
+                  {translations("import")}
+                </Link>
+              </Button>
+            ) : null
+          }
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {frameworks.map((framework) => (
             <SectionCard
               key={framework.id}
-              className="flex flex-col"
+              className="hover:border-primary/30 relative flex h-full flex-col transition-colors [&>div:last-child]:mt-auto"
               title={
                 <Link
                   href={`/frameworks/${framework.id}`}
-                  className="hover:text-primary-text block truncate"
+                  className="hover:text-primary-text focus-visible:ring-ring focus-visible:ring-offset-background block truncate rounded-md after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                   {framework.name}
                 </Link>
               }
               description={
                 framework.description ? (
-                  <Link
-                    href={`/frameworks/${framework.id}`}
-                    className="hover:text-primary-text line-clamp-2"
-                  >
-                    {framework.description}
-                  </Link>
+                  <span className="line-clamp-2">{framework.description}</span>
                 ) : undefined
               }
-              actions={<Badge variant="secondary">v{framework.version}</Badge>}
+              actions={<Badge variant="outline">v{framework.version}</Badge>}
             >
               <div className="flex items-center justify-between gap-3">
                 <p className="text-muted-foreground text-sm">
@@ -127,6 +132,7 @@ export default async function FrameworksPage({
                   <form
                     id={`delete-framework-${framework.id}`}
                     action={deleteFrameworkAction}
+                    className="relative z-10"
                   >
                     <input
                       type="hidden"

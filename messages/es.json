@@ -1216,7 +1216,7 @@
       "gaps": "Brechas de cobertura",
       "deleteBlocked": "{count, plural, one {No se puede eliminar: # control sigue asignado a preguntas del cuestionario. Desasígnalo primero.} other {No se puede eliminar: # controles siguen asignados a preguntas del cuestionario. Desasígnalos primero.}}",
       "emptyTitle": "No hay marcos",
-      "emptyDescription": "No se pudieron cargar los datos de los marcos.",
+      "emptyDescription": "Importa un CSV de marco para empezar a asignar controles a las preguntas del cuestionario.",
       "controls": "{count, plural, one {# control} other {# controles}}",
       "deleteTitle": "¿Eliminar el marco «{name} v{version}»?",
       "deleteDescription": "Esto eliminará permanentemente este marco y sus {count, plural, one {# control} other {# controles}}. Las preguntas de plantilla asignadas a estos controles perderán sus asignaciones. Las evaluaciones y los hallazgos existentes no se verán afectados.",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "No hay controles coincidentes",
       "noControlsDescription": "Prueba con otro término de búsqueda.",
       "sharedDefinitionTitle": "Controles de responsabilidad compartida",
-      "sharedDefinition": "Marca los controles que requieren acción del cliente cuando un proveedor tiene una certificación coincidente. Las responsabilidades del cliente se crean en el proveedor al añadir esa certificación."
+      "sharedDefinition": "Marca los controles que requieren acción del cliente cuando un proveedor tiene una certificación coincidente. Las responsabilidades del cliente se crean en el proveedor al añadir esa certificación.",
+      "searchLabel": "Buscar controles",
+      "clearSearch": "Borrar búsqueda",
+      "emptyTitle": "Sin controles",
+      "emptyDescription": "Este marco aún no tiene controles."
     },
     "control": {
       "notFound": "Control no encontrado",

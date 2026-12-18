@@ -1216,7 +1216,7 @@
       "gaps": "Dekkingslacunes",
       "deleteBlocked": "{count,plural,one{Kan niet verwijderen: # controle wordt nog steeds toegewezen aan vragenlijstvragen. Ontkoppel het eerst.} other{Kan niet verwijderen: # controles worden nog steeds toegewezen aan vragenlijstvragen. Ontkoppel ze eerst.}}",
       "emptyTitle": "Geen kaders",
-      "emptyDescription": "Frameworkgegevens kunnen niet worden geladen.",
+      "emptyDescription": "Importeer een framework-CSV om controles aan vragenlijstvragen te koppelen.",
       "controls": "{count,plural,one{# controle} other{# controles}}",
       "deleteTitle": "Kader verwijderen \"{name} v{version}\"?",
       "deleteDescription": "Hierdoor worden dit raamwerk en de bijbehorende bestanden permanent verwijderd {count,plural,one{# controle} other{# controles}}. Sjabloonvragen die aan deze besturingselementen zijn toegewezen, verliezen hun toewijzingen. Bestaande beoordelingen en bevindingen worden niet beïnvloed.",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "Geen bijpassende bedieningselementen",
       "noControlsDescription": "Probeer een andere zoekterm.",
       "sharedDefinitionTitle": "Gedeelde verantwoordelijkheid",
-      "sharedDefinition": "Markeer controles waarvoor klantactie nodig is wanneer een leverancier een passende certificering heeft. Klantverantwoordelijkheden worden op de leverancier aangemaakt wanneer die certificering wordt toegevoegd."
+      "sharedDefinition": "Markeer controles waarvoor klantactie nodig is wanneer een leverancier een passende certificering heeft. Klantverantwoordelijkheden worden op de leverancier aangemaakt wanneer die certificering wordt toegevoegd.",
+      "searchLabel": "Controles zoeken",
+      "clearSearch": "Zoekopdracht wissen",
+      "emptyTitle": "Geen controles",
+      "emptyDescription": "Dit framework heeft nog geen controles."
     },
     "control": {
       "notFound": "Controle niet gevonden",

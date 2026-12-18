@@ -24,7 +24,7 @@ export function SharedResponsibilityToggle({
     <form
       ref={formRef}
       action={toggleSharedResponsibilityAction}
-      className="flex items-center gap-1.5"
+      className="flex shrink-0 items-center gap-1.5"
     >
       <input type="hidden" name="controlId" value={controlId} />
       <input type="hidden" name="frameworkId" value={frameworkId} />
@@ -46,7 +46,7 @@ export function SharedResponsibilityToggle({
       />
       <label
         htmlFor={`shared-${controlId}`}
-        className="text-muted-foreground cursor-pointer text-xs"
+        className="text-muted-foreground cursor-pointer text-xs whitespace-nowrap"
       >
         {translations("shared")}
       </label>

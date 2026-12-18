@@ -1216,7 +1216,7 @@
       "gaps": "Coverage gaps",
       "deleteBlocked": "{count, plural, one {Cannot delete: # control is still mapped to questionnaire questions. Unmap it first.} other {Cannot delete: # controls are still mapped to questionnaire questions. Unmap them first.}}",
       "emptyTitle": "No frameworks",
-      "emptyDescription": "Framework data could not be loaded.",
+      "emptyDescription": "Import a framework CSV to start mapping controls to questionnaire questions.",
       "controls": "{count, plural, one {# control} other {# controls}}",
       "deleteTitle": "Delete framework \"{name} v{version}\"?",
       "deleteDescription": "This will permanently delete this framework and its {count, plural, one {# control} other {# controls}}. Template questions mapped to these controls will lose their assignments. Existing assessments and findings are not affected.",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "No matching controls",
       "noControlsDescription": "Try a different search term.",
       "sharedDefinitionTitle": "Shared-responsibility controls",
-      "sharedDefinition": "Mark controls that require customer action when a vendor holds a matching certification. Customer responsibilities are created on the vendor record when that certification is added."
+      "sharedDefinition": "Mark controls that require customer action when a vendor holds a matching certification. Customer responsibilities are created on the vendor record when that certification is added.",
+      "searchLabel": "Search controls",
+      "clearSearch": "Clear search",
+      "emptyTitle": "No controls",
+      "emptyDescription": "This framework has no controls yet."
     },
     "control": {
       "notFound": "Control not found",

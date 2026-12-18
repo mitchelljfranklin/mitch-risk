@@ -1216,7 +1216,7 @@
       "gaps": "Lacunas de cobertura",
       "deleteBlocked": "{count,plural,one{Não é possível excluir: # o controle ainda está mapeado para perguntas do questionário. Desmapeie-o primeiro.} other{Não é possível excluir: # os controles ainda são mapeados para perguntas do questionário. Desmapeie-os primeiro.}}",
       "emptyTitle": "Sem estruturas",
-      "emptyDescription": "Os dados da estrutura não puderam ser carregados.",
+      "emptyDescription": "Importe um CSV de framework para começar a mapear controles para as perguntas do questionário.",
       "controls": "{count,plural,one{# controlar} other{# controles}}",
       "deleteTitle": "Excluir estrutura \"{name} v{version}\"?",
       "deleteDescription": "Isso excluirá permanentemente esta estrutura e seus {count,plural,one{# controlar} other{# controles}}. As perguntas modelo mapeadas para esses controles perderão suas atribuições. As avaliações e conclusões existentes não são afetadas.",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "Nenhum controle correspondente",
       "noControlsDescription": "Experimente um termo de pesquisa diferente.",
       "sharedDefinitionTitle": "Controles de responsabilidade compartilhada",
-      "sharedDefinition": "Marque controles que exigem ação do cliente quando um fornecedor possui certificação correspondente. As responsabilidades do cliente são criadas no fornecedor ao adicionar essa certificação."
+      "sharedDefinition": "Marque controles que exigem ação do cliente quando um fornecedor possui certificação correspondente. As responsabilidades do cliente são criadas no fornecedor ao adicionar essa certificação.",
+      "searchLabel": "Pesquisar controles",
+      "clearSearch": "Limpar pesquisa",
+      "emptyTitle": "Sem controles",
+      "emptyDescription": "Este framework ainda não tem controles."
     },
     "control": {
       "notFound": "Controle não encontrado",

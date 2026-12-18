@@ -1216,7 +1216,7 @@
       "gaps": "Lacune di copertura",
       "deleteBlocked": "{count,plural,one{Impossibile eliminare: # il controllo è ancora mappato sulle domande del questionario. Prima annulla la mappatura.} other{Impossibile eliminare: # i controlli sono ancora mappati sulle domande del questionario. Prima annulla la mappatura.}}",
       "emptyTitle": "Nessun quadro",
-      "emptyDescription": "Impossibile caricare i dati framework.",
+      "emptyDescription": "Importa un CSV di framework per iniziare ad associare i controlli alle domande del questionario.",
       "controls": "{count,plural,one{# controllare} other{# controlli}}",
       "deleteTitle": "Elimina quadro \"{name} v{version}\"?",
       "deleteDescription": "Ciò eliminerà permanentemente questo framework e i suoi file {count,plural,one{# controllare} other{# controlli}}. Le domande modello mappate a questi controlli perderanno le loro assegnazioni. Le valutazioni e i risultati esistenti non sono interessati.",
@@ -1230,7 +1230,11 @@
       "noControlsTitle": "Nessun controllo corrispondente",
       "noControlsDescription": "Prova un termine di ricerca diverso.",
       "sharedDefinitionTitle": "Controlli a responsabilità condivisa",
-      "sharedDefinition": "Contrassegna i controlli che richiedono azioni del cliente quando un fornitore possiede una certificazione corrispondente. Le responsabilità del cliente vengono create sul fornitore aggiungendo quella certificazione."
+      "sharedDefinition": "Contrassegna i controlli che richiedono azioni del cliente quando un fornitore possiede una certificazione corrispondente. Le responsabilità del cliente vengono create sul fornitore aggiungendo quella certificazione.",
+      "searchLabel": "Cerca controlli",
+      "clearSearch": "Cancella ricerca",
+      "emptyTitle": "Nessun controllo",
+      "emptyDescription": "Questo framework non contiene ancora controlli."
     },
     "control": {
       "notFound": "Controllo non trovato",
