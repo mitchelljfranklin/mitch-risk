@@ -59,8 +59,11 @@ export default async function FrameworkDetailPage({
 
   const [controls, totalControlCount] = await Promise.all([
     listControls(frameworkId, searchQuery),
-    countControlsForFramework(frameworkId),
+    hasSearch
+      ? countControlsForFramework(frameworkId)
+      : Promise.resolve<number | null>(null),
   ]);
+  const allControlCount = totalControlCount ?? controls.length;
   const canDelete = hasPermission(
     user.permissions,
     PERMISSIONS.FRAMEWORKS_DELETE,
@@ -104,7 +107,7 @@ export default async function FrameworkDetailPage({
                   version: framework.version,
                 })}
                 description={listTranslations("deleteDescription", {
-                  count: totalControlCount,
+                  count: allControlCount,
                 })}
                 confirmLabel={listTranslations("delete")}
                 formId={`delete-framework-${frameworkId}`}
@@ -128,6 +131,7 @@ export default async function FrameworkDetailPage({
           id="framework-control-search"
           label={translations("searchLabel")}
           placeholder={translations("searchPlaceholder")}
+          className="bg-card/95 backdrop-blur"
           trailing={
             <span className="text-muted-foreground text-xs tabular-nums">
               {listTranslations("controls", { count: controls.length })}

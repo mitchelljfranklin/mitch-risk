@@ -71,17 +71,22 @@ test("frameworks list opens the detail page and control search filters", async (
   ).toBeVisible();
 
   let delayedFirstQuery = false;
+  let markDelayedRequestStarted = () => {};
+  const delayedRequestStarted = new Promise<void>((resolve) => {
+    markDelayedRequestStarted = resolve;
+  });
   await page.route(`**/frameworks/${framework.id}?*`, async (route) => {
     const requestUrl = new URL(route.request().url());
     if (!delayedFirstQuery && requestUrl.searchParams.get("q") === "a-race") {
       delayedFirstQuery = true;
+      markDelayedRequestStarted();
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
     await route.continue();
   });
   const search = page.getByLabel("Search controls");
   await search.fill("a-race");
-  await page.waitForTimeout(300);
+  await delayedRequestStarted;
   await search.pressSequentially("b");
   await expect(page).toHaveURL(/q=a-raceb/);
   await expect(search).toHaveValue("a-raceb");

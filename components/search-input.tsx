@@ -52,9 +52,10 @@ export function SearchInput({
         params.set(paramName, value);
       }
       const queryString = params.toString();
-      setEmittedQueries((current) =>
-        current.includes(value) ? current : [...current, value],
-      );
+      setEmittedQueries((current) => {
+        if (current.includes(value)) return current;
+        return [...current, value].slice(-8);
+      });
       router.replace(queryString ? `${pathname}?${queryString}` : pathname);
     }, DEBOUNCE_MS);
 
