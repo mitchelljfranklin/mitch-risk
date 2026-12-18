@@ -74,7 +74,7 @@ Rules:
 - RAG is data-only: scores, compliance bands, severity, risk indicators, and coverage freshness.
   Do not use RAG for buttons, navigation, generic feedback, workflow status, or workflow progress.
 - Workflow status and progress use semantic tokens only (`primary`, `warning`, `info`, `success`,
-  `muted`, `destructive`); never apply `rag-*` classes or `bg-[var(--rag-*)]` tokens to them.
+  `muted`, `destructive`); never apply RAG utility classes or tokens to them.
 - Metadata (question types, Required, tags, control codes, template versions) stays neutral:
   `secondary`/`outline` badges with no semantic or RAG tint.
 - Tinted badges use the semantic or RAG colour as text on a low-opacity tint. Small tinted labels
