@@ -1176,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: o campo \"expectedAnswer\" deve ser uma string."
         },
         "controlAmbiguous": "Códigos de controle {codes} são ambíguos — o mesmo código existe em vários frameworks. Remova a duplicata ou renomeie um dos controles.",
-        "controlNotFound": "Código de controle não encontrado: {code}"
+        "controlNotFound": "Código de controle não encontrado: {code}",
+        "invalidStructure": "Estrutura de modelo inválida.",
+        "descriptionType": "Modelo: a descrição deve ser texto quando fornecida.",
+        "conditionalLogicType": "{where}: conditionalLogic deve ser um objeto válido com regras.",
+        "conditionalLogicReference": "{where}: conditionalLogic referencia uma pergunta desconhecida \"{id}\"."
       }
     },
     "preview": {
@@ -2424,7 +2428,8 @@
         "attachment": "Anexo"
       },
       "details": "Detalhes",
-      "client": "Cliente"
+      "client": "Cliente",
+      "viaApi": "Via API (chave {keyId})"
     },
     "health": {
       "metaTitle": "Administrador - Saúde",
@@ -2537,15 +2542,16 @@
     },
     "csvFile": "Arquivo CSV",
     "template": "Modelo",
-    "columnsHelp": "O CSV deve ter colunas: id (opcional), nome, contactemail, mais opcional: externalid, contactname, tier, website, notes, servicedescription, datasensitive, contractrenewaldate, contractvalue, Geographicrisk, tags. Apenas nome e e-mail de contato são obrigatórios. Máximo de 1 MB. Inclua um ID de fornecedor ou externalid para atualizar um fornecedor existente em vez de criar um novo.",
+    "columnsHelp": "O CSV deve ter colunas: id (opcional), nome, contactemail, mais opcional: externalid, contactname, owneremail, tier, website, notes, servicedescription, datasensitive, contractrenewaldate, contractvalue, Geographicrisk, tags. Apenas nome e e-mail de contato são obrigatórios. Máximo de 1 MB. Inclua um ID de fornecedor ou externalid para atualizar um fornecedor existente em vez de criar um novo. A coluna opcional owneremail atribui o responsável de risco interno.",
     "found": "{count,plural,one{# fornecedor encontrado} other{# fornecedores encontrados}}",
     "showingFirst": "Mostrando os primeiros 10 de {count} linhas",
     "next": "Próximo →",
     "back": "← Voltar",
     "aboutToImport": "Você está prestes a importar {count,plural,one{# fornecedor} other{# fornecedores}}.",
-    "skippedNote": "Algumas linhas podem ser ignoradas se falharem na validação (e-mails duplicados, campos obrigatórios ausentes).",
+    "skippedNote": "As linhas que falham na validação ou referenciam um e-mail de responsável desconhecido são ignoradas e informadas após a importação.",
     "importing": "Importando…",
     "importVendors": "Importar fornecedores",
+    "importAnother": "Importar outro arquivo",
     "errors": {
       "noFile": "Nenhum arquivo selecionado.",
       "fileTooLarge": "O arquivo é muito grande (máximo de 1 MB).",
@@ -2561,7 +2567,9 @@
       "importComplete": "Importação concluída: {summary}.",
       "created": "{count} criado",
       "updated": "{count} atualizado",
-      "skipped": "{count,plural,one{# linha ignorada} other{# linhas ignoradas}}"
+      "skipped": "{count,plural,one{# linha ignorada} other{# linhas ignoradas}}",
+      "rowInvalidField": "Linha {row}: {field} é inválido.",
+      "rowOwnerNotFound": "Linha {row}: o e-mail do responsável \"{email}\" não foi encontrado."
     }
   },
   "CompareVendors": {

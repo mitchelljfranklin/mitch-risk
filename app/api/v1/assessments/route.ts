@@ -62,12 +62,15 @@ export async function GET(request: Request) {
       templateName: assessment.template?.name ?? null,
       templateVersion: assessment.template?.version ?? null,
       reviewerName: assessment.reviewer?.name ?? null,
+      recurrence: assessment.recurrence,
+      nextRunAt: assessment.nextRunAt,
     }));
 
     if (format === "csv") {
       const headers = [
         "id",
         "title",
+        "vendorId",
         "vendorName",
         "status",
         "score",
@@ -75,12 +78,24 @@ export async function GET(request: Request) {
         "sentAt",
         "submittedAt",
         "templateName",
+        "templateVersion",
         "reviewerName",
+        "recurrence",
+        "nextRunAt",
       ];
+      const dateHeaders = new Set([
+        "dueDate",
+        "sentAt",
+        "submittedAt",
+        "nextRunAt",
+      ]);
       const csvRows = entries.map((entry) =>
         headers
           .map((header) => {
             const cellValue = entry[header as keyof typeof entry];
+            if (dateHeaders.has(header) && cellValue instanceof Date) {
+              return csvEscape(cellValue.toISOString().slice(0, 10));
+            }
             return csvEscape(cellValue ?? "");
           })
           .join(","),

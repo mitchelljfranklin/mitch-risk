@@ -6,6 +6,7 @@ export type VendorCsvRow = {
   externalId: string | null;
   contactName: string | null;
   contactEmail: string;
+  ownerEmail?: string | null;
   tier: string | null;
   website: string | null;
   notes: string | null;
@@ -23,6 +24,7 @@ const CSV_HEADER = [
   "externalid",
   "contactname",
   "contactemail",
+  "owneremail",
   "tier",
   "website",
   "notes",
@@ -52,6 +54,7 @@ export function buildVendorCsv(vendors: readonly VendorCsvRow[]): string {
       csvEscape(vendor.externalId ?? ""),
       csvEscape(vendor.contactName ?? ""),
       csvEscape(vendor.contactEmail),
+      csvEscape(vendor.ownerEmail ?? ""),
       csvEscape(vendor.tier ?? ""),
       csvEscape(vendor.website ?? ""),
       csvEscape(vendor.notes ?? ""),

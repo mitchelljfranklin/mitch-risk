@@ -344,6 +344,29 @@ export function buildAuditMetaSections(
       segments: [{ text: meta.message }],
     });
   }
+  if (meta.via === "api") {
+    const keyId =
+      typeof meta.apiKeyId === "string" && meta.apiKeyId
+        ? meta.apiKeyId
+        : translations("Admin.audit.emptyValue");
+    details.push({
+      key: "via",
+      segments: [
+        {
+          text: translations("Admin.audit.viaApi", { keyId }),
+        },
+      ],
+    });
+  }
+  if (typeof meta.externalId === "string" && meta.externalId) {
+    details.push({
+      key: "externalId",
+      segments: [
+        { text: fieldLabel("externalId"), emphasis: true },
+        { text: `: ${meta.externalId}` },
+      ],
+    });
+  }
 
   if (typeof meta.provider === "string" && meta.provider) {
     client.push({

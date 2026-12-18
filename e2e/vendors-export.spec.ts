@@ -28,7 +28,7 @@ test("exports all vendors from the lazy server action", async ({ page }) => {
   expect(raw.startsWith("\uFEFF")).toBe(true);
   const csv = raw.replace(/^\uFEFF/, "");
   expect(csv.split("\n")[0]).toBe(
-    "id,name,externalid,contactname,contactemail,tier,website,notes,servicedescription,datasensitivity,contractrenewaldate,contractvalue,geographicrisk,tags",
+    "id,name,externalid,contactname,contactemail,owneremail,tier,website,notes,servicedescription,datasensitivity,contractrenewaldate,contractvalue,geographicrisk,tags",
   );
   expect(csv).toContain("E2E Vendor");
 });

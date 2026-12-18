@@ -45,6 +45,8 @@ export async function GET(
         templateName: assessment.template?.name ?? null,
         templateVersion: assessment.template?.version ?? null,
         reviewerName: assessment.reviewer?.name ?? null,
+        recurrence: assessment.recurrence,
+        nextRunAt: assessment.nextRunAt,
       })),
       page,
       pageSize,

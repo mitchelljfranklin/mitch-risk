@@ -6,7 +6,7 @@ Query assessment lists and full assessment detail including questions, responses
 
 | Method | Path | Permission | Purpose |
 |--------|------|------------|---------|
-| `GET` | `/api/assessments/{assessmentId}/pdf` | `assessments:view` | Download assessment PDF ([Reports](./reports)) |
+| `GET` | `/api/assessments/{assessmentId}/pdf` | `assessments:view` | Download assessment PDF ([Reports](./reports)); 404 for draft/sent/in-progress |
 | `GET` | `/api/assessments/{assessmentId}/evidence-pack` | `assessments:view` | Download audit evidence pack PDF ([Reports](./reports)) |
 | `GET` | `/api/reports/assessment-operations` | `assessments:view` | Download assessment operations PDF ([Reports](./reports)) |
 | `GET` | `/api/v1/assessments` | `assessments:view` | List assessments with filters and optional CSV export |
@@ -22,6 +22,8 @@ Query assessment lists and full assessment detail including questions, responses
 | `fromDate` | ISO 8601 | Assessments created on or after this date |
 | `toDate` | ISO 8601 | Assessments created on or before this date |
 | `format` | string | Set to `csv` for CSV export instead of JSON (exports every matching row up to 100,000; paging is ignored) |
+
+List entries include the stored `recurrence` and `nextRunAt` fields when present. CSV exports include both columns, with dates formatted as `YYYY-MM-DD`.
 
 ## Examples
 

@@ -73,6 +73,8 @@ describe("GET /v1/assessments", () => {
           submittedAt: new Date(),
           template: { name: "Standard", version: 1 },
           reviewer: { name: "Reviewer" },
+          recurrence: "ANNUAL",
+          nextRunAt: new Date("2027-06-15T00:00:00Z"),
         } as any,
       ],
       totalCount: 1,
@@ -86,6 +88,8 @@ describe("GET /v1/assessments", () => {
     const body = await response.json();
     expect(body.totalCount).toBe(1);
     expect(body.entries[0].title).toBe("Test Assessment");
+    expect(body.entries[0].recurrence).toBe("ANNUAL");
+    expect(body.entries[0].nextRunAt).toBe("2027-06-15T00:00:00.000Z");
   });
 
   it("sanitises invalid list filters before querying", async () => {
@@ -115,9 +119,25 @@ describe("GET /v1/assessments", () => {
     });
   });
 
-  it("returns CSV when format=csv", async () => {
+  it("returns CSV when format=csv with ISO dates and all headers", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_VIEW]));
-    mockedListExport.mockResolvedValueOnce([]);
+    mockedListExport.mockResolvedValueOnce([
+      {
+        id: "a1",
+        title: "Annual review",
+        vendorId: "v1",
+        vendor: { name: "TestCo" },
+        status: "COMPLETED",
+        score: 0.85,
+        dueDate: new Date("2026-06-30T00:00:00Z"),
+        sentAt: new Date("2026-06-01T00:00:00Z"),
+        submittedAt: new Date("2026-06-15T00:00:00Z"),
+        template: { name: "Standard", version: 2 },
+        reviewer: { name: "Reviewer" },
+        recurrence: "ANNUAL",
+        nextRunAt: new Date("2027-06-15T00:00:00Z"),
+      } as any,
+    ]);
     const response = await listAssessmentsHandler(
       new Request("http://localhost/api/v1/assessments?format=csv"),
     );
@@ -126,6 +146,17 @@ describe("GET /v1/assessments", () => {
     const bytes = new Uint8Array(await response.arrayBuffer());
     expect(Array.from(bytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
     expect(Array.from(bytes.slice(3, 6))).not.toEqual([0xef, 0xbb, 0xbf]);
+    const text = new TextDecoder().decode(bytes);
+    const [header, row] = text.replace(/^\uFEFF/, "").split("\n");
+    expect(header).toBe(
+      '"id","title","vendorId","vendorName","status","score","dueDate","sentAt","submittedAt","templateName","templateVersion","reviewerName","recurrence","nextRunAt"',
+    );
+    expect(row).toContain('"2026-06-30"');
+    expect(row).toContain('"2026-06-01"');
+    expect(row).toContain('"2026-06-15"');
+    expect(row).toContain('"2027-06-15"');
+    expect(row).toContain('"ANNUAL"');
+    expect(row).toContain('"2"');
   });
 
   it("neutralises formula prefixes and newlines in CSV cells", async () => {
@@ -143,6 +174,8 @@ describe("GET /v1/assessments", () => {
         submittedAt: new Date(),
         template: { name: "Standard\nInjected", version: 1 },
         reviewer: { name: "@SUM(1+1)" },
+        recurrence: "NONE",
+        nextRunAt: null,
       } as any,
     ]);
     const response = await listAssessmentsHandler(

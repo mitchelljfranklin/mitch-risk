@@ -68,7 +68,7 @@
           {
             "name": "query",
             "in": "query",
-            "description": "Case-insensitive search across vendor name and contact email",
+            "description": "Case-insensitive search across vendor name, contact email, external ID, and tags",
             "schema": {
               "type": "string"
             },
@@ -438,7 +438,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Export vendor as CSV",
-        "description": "Downloads a CSV file containing a vendor risk summary (profile, overall score, inherent risk, residual band, trend, next review, open findings, and responsibility compliance), assessment summaries, certifications, customer responsibility actions, framework coverage, and findings. Assessment and finding sections require assessments:view; without it only the summary (without assessment-derived rows), certifications, and customer responsibility actions are included. Suitable for spreadsheet import or backup. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
+        "description": "Downloads a CSV file containing a vendor risk summary (profile, overall score, inherent risk, residual band, trend, next review, open findings, and responsibility compliance), assessment summaries (including recurrence and next run), certifications, customer responsibility actions, framework coverage, and findings. Assessment and finding sections require assessments:view; without it only the summary (without assessment-derived rows), certifications, and customer responsibility actions are included. This human-readable multi-section export is not re-importable by the vendor CSV importer. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "exportVendor",
         "parameters": [
           {
@@ -527,7 +527,7 @@
                   "$ref": "#/components/schemas/Error"
                 },
                 "example": {
-                  "error": "Vendor name is required"
+                  "error": "Invalid vendor data."
                 }
               }
             }
@@ -558,7 +558,7 @@
       "get": {
         "tags": ["Audit"],
         "summary": "Query audit log",
-        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Rate-limited to 60/min per API key. 10 results per page. Set `format=csv` to export every matching audit entry (paging is ignored). Exports are capped at 100,000 rows. CSV columns mirror the admin audit table (Date, User, Action, Entity, Details, Client) with human-readable values. CSV headers and labels are always English; use `format=json` for entity identifiers and raw meta. The CSV body is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
+        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Paginated (default 10 results per page, maximum 100). API requests are rate-limited per IP and per key (default 30/min). Set `format=csv` to export every matching audit entry (paging is ignored). Exports are capped at 100,000 rows. CSV columns mirror the admin audit table (Date, User, Action, Entity, Details, Client) with human-readable values. CSV headers and labels are always English; use `format=json` for entity identifiers and raw meta. The CSV body is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "listAuditLogs",
         "parameters": [
           {
@@ -611,7 +611,7 @@
           {
             "name": "format",
             "in": "query",
-            "description": "Response format — JSON array or CSV download",
+            "description": "Response format — JSON object with entries array or CSV download",
             "schema": {
               "type": "string",
               "enum": ["json", "csv"],
@@ -622,9 +622,12 @@
             "name": "pageSize",
             "in": "query",
             "required": false,
-            "description": "Number of results per page (default 10)",
+            "description": "Number of results per page (default 10, maximum 100; JSON only)",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
             }
           }
         ],
@@ -653,26 +656,31 @@
                     }
                   }
                 },
-                "example": [
-                  {
-                    "id": "abc123",
-                    "action": "LOGIN",
-                    "actionLabel": "Login",
-                    "userName": "Admin User",
-                    "entityType": null,
-                    "entityId": null,
-                    "createdAt": "2026-07-01T12:00:00.000Z"
-                  },
-                  {
-                    "id": "def456",
-                    "action": "CREATE_VENDOR",
-                    "actionLabel": "Created vendor",
-                    "userName": "Jane Reviewer",
-                    "entityType": "Vendor",
-                    "entityId": "cmr182ra3",
-                    "createdAt": "2026-07-01T11:30:00.000Z"
-                  }
-                ]
+                "example": {
+                  "entries": [
+                    {
+                      "id": "abc123",
+                      "action": "LOGIN",
+                      "actionLabel": "Login",
+                      "userName": "Admin User",
+                      "entityType": null,
+                      "entityId": null,
+                      "createdAt": "2026-07-01T12:00:00.000Z"
+                    },
+                    {
+                      "id": "def456",
+                      "action": "CREATE_VENDOR",
+                      "actionLabel": "Created vendor",
+                      "userName": "Jane Reviewer",
+                      "entityType": "Vendor",
+                      "entityId": "cmr182ra3",
+                      "createdAt": "2026-07-01T11:30:00.000Z"
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 10,
+                  "totalCount": 2
+                }
               },
               "text/csv": {
                 "schema": {
@@ -796,7 +804,7 @@
       "get": {
         "tags": ["Templates"],
         "summary": "Export template as JSON",
-        "description": "Downloads a JSON file containing the template structure — sections, questions, types, weights, options, expected answers, conditional logic, and control mappings. Can be re-imported via the UI import form.",
+        "description": "Downloads a JSON file containing the template structure — sections, questions, types, weights, options, expected answers, conditional logic, and control mappings. Includes per-question IDs so conditional logic references are remapped when re-imported via the UI import form.",
         "operationId": "exportTemplate",
         "parameters": [
           {
@@ -846,7 +854,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "List assessments",
-        "description": "Returns paginated assessment list with optional filters: vendorId, status, fromDate, toDate, query. Supports JSON and CSV output. Set `format=csv` to export every matching assessment (paging is ignored). Exports are capped at 100,000 rows. CSV output is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
+        "description": "Returns paginated assessment list with optional filters: vendorId, status, fromDate, toDate, query, overdue. Each entry includes the stored recurrence and nextRunAt when present. Supports JSON and CSV output. Set `format=csv` to export every matching assessment (paging is ignored). Exports are capped at 100,000 rows. CSV output is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "listAssessments",
         "parameters": [
           {
@@ -944,7 +952,7 @@
                   "type": "string",
                   "format": "binary"
                 },
-                "example": "id,title,vendorName,status,score,dueDate,sentAt,submittedAt,templateName,reviewerName\ncmr123,Example,Acme,SUBMITTED,0.82,2026-06-30,2026-06-01,2026-06-15,Core,Alex Reviewer"
+                "example": "id,title,vendorId,vendorName,status,score,dueDate,sentAt,submittedAt,templateName,templateVersion,reviewerName,recurrence,nextRunAt\ncmr123,Example,vmr456,Acme,SUBMITTED,0.82,2026-06-30,2026-06-01,2026-06-15,Core,1,Alex Reviewer,ANNUAL,2027-06-15"
               }
             }
           },
@@ -2164,7 +2172,7 @@
           "entityId": {
             "type": "string",
             "nullable": true,
-            "description": "ID of the entity acted upon (first 8 chars)",
+            "description": "ID of the entity acted upon",
             "example": "cmr182ra3"
           },
           "entityName": {
@@ -2505,6 +2513,10 @@
             "format": "email",
             "description": "Valid contact email address (required)"
           },
+          "ownerId": {
+            "type": "string",
+            "description": "Optional internal user ID for the vendor risk owner"
+          },
           "tier": {
             "type": "string",
             "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
@@ -2662,6 +2674,11 @@
                   "items": {
                     "type": "object",
                     "properties": {
+                      "id": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Question ID used as a reference target for conditionalLogic rules on import"
+                      },
                       "text": {
                         "type": "string",
                         "description": "Question text"
@@ -2681,7 +2698,10 @@
                           "NUMERIC",
                           "COMBOBOX",
                           "MULTI_SELECT",
-                          "RATING"
+                          "RATING",
+                          "URL",
+                          "EMAIL",
+                          "CHECKBOX"
                         ],
                         "description": "Question answer type"
                       },
@@ -2934,6 +2954,16 @@
           "reviewerName": {
             "type": "string",
             "nullable": true
+          },
+          "recurrence": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["NONE", "QUARTERLY", "ANNUAL"]
+          },
+          "nextRunAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
           }
         }
       },
@@ -2997,14 +3027,7 @@
           "recurrence": {
             "type": "string",
             "nullable": true,
-            "enum": [
-              "NONE",
-              "WEEKLY",
-              "MONTHLY",
-              "QUARTERLY",
-              "BIANNUALLY",
-              "ANNUALLY"
-            ]
+            "enum": ["NONE", "QUARTERLY", "ANNUAL"]
           },
           "vendor": {
             "type": "object",

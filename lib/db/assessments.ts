@@ -394,6 +394,19 @@ export function getAssessment(id: string) {
   });
 }
 
+export function getAssessmentForCsvExport(id: string) {
+  return prisma.assessment.findUnique({
+    where: { id },
+    include: {
+      vendor: { select: { name: true } },
+      template: { select: { name: true, version: true } },
+      reviewer: { select: { name: true } },
+      questions: { orderBy: { order: "asc" }, include: { response: true } },
+      findings: { include: { resolvedBy: { select: { name: true } } } },
+    },
+  });
+}
+
 export function getAssessmentTitle(id: string) {
   return prisma.assessment.findUnique({
     where: { id },

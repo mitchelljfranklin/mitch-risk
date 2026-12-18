@@ -73,8 +73,12 @@ export async function importFrameworkAction(
     return { ok: false, message: errorTranslations("noFile") };
   }
 
-  if (!file.name.endsWith(".csv")) {
+  if (!file.name.toLowerCase().endsWith(".csv")) {
     return { ok: false, message: errorTranslations("invalidFileType") };
+  }
+
+  if (file.size > 1_000_000) {
+    return { ok: false, message: errorTranslations("tooLarge") };
   }
 
   const text = await file.text();
@@ -83,11 +87,11 @@ export async function importFrameworkAction(
   }
 
   const rows = parseCsvRows(text);
-  if (rows.length === 0) {
+  if (rows.length < 2) {
     return { ok: false, message: errorTranslations("noRows") };
   }
 
-  const expectedHeaders = ["domain", "code", "title", "guidance"];
+  const expectedHeaders = ["domain", "code", "title"];
   const header = rows[0].map((cell) => cell.trim().toLowerCase());
   const missing = expectedHeaders.filter(
     (expected) => !header.includes(expected),
@@ -121,11 +125,14 @@ export async function importFrameworkAction(
 
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
+    if (row.every((cell) => cell.trim() === "")) {
+      continue;
+    }
     const parsed = frameworkCsvRowSchema.safeParse({
       domain: row[domainIndex]?.trim() ?? "",
       code: row[codeIndex]?.trim() ?? "",
       title: row[titleIndex]?.trim() ?? "",
-      guidance: row[guidanceIndex]?.trim() ?? "",
+      guidance: guidanceIndex >= 0 ? (row[guidanceIndex]?.trim() ?? "") : "",
       isSharedResponsibility:
         sharedIndex >= 0 ? row[sharedIndex]?.trim() : "false",
     });
@@ -160,9 +167,13 @@ export async function importFrameworkAction(
       code: parsed.data.code,
       title: parsed.data.title,
       guidance: parsed.data.guidance,
-      order: i,
+      order: controls.length,
       isSharedResponsibility: parsed.data.isSharedResponsibility,
     });
+  }
+
+  if (controls.length === 0) {
+    return { ok: false, message: errorTranslations("noRows") };
   }
 
   let framework;

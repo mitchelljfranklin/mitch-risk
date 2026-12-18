@@ -29,6 +29,7 @@ function baseVendor() {
         issuer: "Auditor",
         issuedDate: new Date("2025-01-01T00:00:00Z"),
         expiresDate: new Date("2027-01-01T00:00:00Z"),
+        notes: "Coverage through Q4",
       },
     ],
     assessments: [
@@ -170,7 +171,13 @@ describe("buildVendorExportCsv", () => {
     expect(body).toContain('Contract value:,"High"');
     expect(body).toContain('Geographic risk:,"Medium"');
     expect(body).toContain("Assessments\n");
+    expect(body).toContain(
+      '"Annual review","COMPLETED",80%,"2026-05-01","2026-05-01","Annual","2026-07-15","ISO 27001 v2"',
+    );
     expect(body).toContain("Certifications\n");
+    expect(body).toContain(
+      '"SOC 2 Type II","Auditor","2025-01-01","2027-01-01","Valid","Coverage through Q4"',
+    );
     expect(body).toContain("Customer Responsibility\n");
     expect(body).toContain("Framework Coverage\n");
     expect(body).toContain('"ISO 27001","2022","A.5 Organizational",4,"75%"');
@@ -228,12 +235,14 @@ describe("buildVendorExportCsv", () => {
           issuer: "Auditor",
           issuedDate: new Date("2024-01-01T00:00:00Z"),
           expiresDate: new Date("2026-05-31T00:00:00Z"),
+          notes: null,
         },
         {
           name: "Expiring Cert",
           issuer: "Auditor",
           issuedDate: new Date("2025-01-01T00:00:00Z"),
           expiresDate: new Date("2026-06-15T00:00:00Z"),
+          notes: "Renewal in progress",
         },
       ],
       assessments: [
@@ -255,10 +264,13 @@ describe("buildVendorExportCsv", () => {
     });
     expect(csv).toContain('Next review:,"2026-06-10"');
     expect(csv).toContain(
-      '"Expired Cert","Auditor","2024-01-01","2026-05-31","Expired"',
+      '"Annual review","COMPLETED",80%,"2026-05-01","2026-06-20","Annual","2026-06-10"',
     );
     expect(csv).toContain(
-      '"Expiring Cert","Auditor","2025-01-01","2026-06-15","Expiring soon"',
+      '"Expired Cert","Auditor","2024-01-01","2026-05-31","Expired",""',
+    );
+    expect(csv).toContain(
+      '"Expiring Cert","Auditor","2025-01-01","2026-06-15","Expiring soon","Renewal in progress"',
     );
   });
 

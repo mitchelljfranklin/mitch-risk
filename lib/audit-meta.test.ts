@@ -124,6 +124,16 @@ describe("buildAuditMetaSections", () => {
     expect(sections.details[0].title).toBe("vendors:view, vendors:create");
   });
 
+  it("renders API attribution and external ID metadata", () => {
+    const sections = buildAuditMetaSections(
+      { via: "api", apiKeyId: "key-1", externalId: "ERP-1" },
+      translator,
+    );
+    expect(formatAuditMetaRows(sections.details)).toBe(
+      "Admin.audit.viaApi; External ID: ERP-1",
+    );
+  });
+
   it("handles array and empty meta", () => {
     expect(
       formatAuditMetaRows(

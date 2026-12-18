@@ -1176,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: het veld \"expectedAnswer\" moet een tekenreeks zijn."
         },
         "controlAmbiguous": "Controlecodes {codes} zijn dubbelzinnig: dezelfde code bestaat in meerdere raamwerken. Verwijder het duplicaat of hernoem een ​​van de besturingselementen.",
-        "controlNotFound": "Controlecode niet gevonden: {code}"
+        "controlNotFound": "Controlecode niet gevonden: {code}",
+        "invalidStructure": "Ongeldige sjabloonstructuur.",
+        "descriptionType": "Sjabloon: beschrijving moet een tekst zijn wanneer opgegeven.",
+        "conditionalLogicType": "{where}: conditionalLogic moet een geldig object met regels zijn.",
+        "conditionalLogicReference": "{where}: conditionalLogic verwijst naar een onbekende vraag-ID \"{id}\"."
       }
     },
     "preview": {
@@ -2424,7 +2428,8 @@
         "attachment": "Bijlage"
       },
       "details": "Details",
-      "client": "Client"
+      "client": "Client",
+      "viaApi": "Via API (sleutel {keyId})"
     },
     "health": {
       "metaTitle": "Beheerder — Gezondheid",
@@ -2537,15 +2542,16 @@
     },
     "csvFile": "CSV-bestand",
     "template": "Sjabloon",
-    "columnsHelp": "CSV moet kolommen bevatten: id (optioneel), naam, e-mail contact, plus optioneel: externalid, contactnaam, niveau, website, notities, servicebeschrijving, gegevensgevoeligheid, contracthernieuwde datum, contractwaarde, geografisch risico, tags. Alleen naam en e-mailadres zijn vereist. Maximaal 1 MB. Voeg een leveranciers-ID of externalid toe om een ​​bestaande leverancier bij te werken in plaats van een nieuwe te maken.",
+    "columnsHelp": "CSV moet kolommen bevatten: id (optioneel), naam, e-mail contact, plus optioneel: externalid, contactnaam, owneremail, niveau, website, notities, servicebeschrijving, gegevensgevoeligheid, contracthernieuwde datum, contractwaarde, geografisch risico, tags. Alleen naam en e-mailadres zijn vereist. Maximaal 1 MB. Voeg een leveranciers-ID of externalid toe om een ​​bestaande leverancier bij te werken in plaats van een nieuwe te maken. De optionele kolom owneremail wijst de interne risicobeheerder toe.",
     "found": "{count,plural,one{# leverancier gevonden} other{# leveranciers gevonden}}",
     "showingFirst": "Toont de eerste 10 van {count} rijen",
     "next": "Volgende →",
     "back": "← Terug",
     "aboutToImport": "U staat op het punt te importeren {count,plural,one{# leverancier} other{# leveranciers}}.",
-    "skippedNote": "Sommige rijen kunnen worden overgeslagen als de validatie mislukt (dubbele e-mails, ontbrekende verplichte velden).",
+    "skippedNote": "Rijen die de validatie niet halen of verwijzen naar een onbekend e-mailadres van een verantwoordelijke worden overgeslagen en na de import gemeld.",
     "importing": "Importeren…",
     "importVendors": "Leveranciers importeren",
+    "importAnother": "Nog een bestand importeren",
     "errors": {
       "noFile": "Geen bestand geselecteerd.",
       "fileTooLarge": "Bestand is te groot (max. 1 MB).",
@@ -2561,7 +2567,9 @@
       "importComplete": "Importeren voltooid: {summary}.",
       "created": "{count} gemaakt",
       "updated": "{count} bijgewerkt",
-      "skipped": "{count,plural,one{# rij overgeslagen} other{# rijen overgeslagen}}"
+      "skipped": "{count,plural,one{# rij overgeslagen} other{# rijen overgeslagen}}",
+      "rowInvalidField": "Rij {row}: {field} is ongeldig.",
+      "rowOwnerNotFound": "Rij {row}: e-mailadres van risicobeheerder \"{email}\" is niet gevonden."
     }
   },
   "CompareVendors": {

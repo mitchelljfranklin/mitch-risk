@@ -9,6 +9,7 @@ import {
   getTemplateVersionChain,
   importTemplateFromJson,
   publishTemplate,
+  type TemplateImportJson,
 } from "@/lib/db/templates";
 import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
@@ -605,5 +606,171 @@ describe("template import (integration)", () => {
     expect(first.map((question) => question.order)).toEqual([0, 1]);
 
     await prisma.template.deleteMany({ where: { name: IMPORT_TEMPLATE_NAME } });
+  });
+
+  it("accepts exported nullable fields and remaps conditional logic question ids", async () => {
+    const name = "Import Round Trip Integration";
+    const result = await importTemplateFromJson({
+      name,
+      description: null,
+      sections: [
+        {
+          title: "Access",
+          questions: [
+            {
+              id: "old-question-1",
+              text: "Do you enforce MFA?",
+              helpText: null,
+              type: "YES_NO",
+              riskWeight: "HIGH",
+              required: true,
+              options: null,
+              expectedAnswer: null,
+              conditionalLogic: null,
+              controlCodes: [],
+            },
+            {
+              id: "old-question-2",
+              text: "Which method?",
+              helpText: null,
+              type: "MULTIPLE_CHOICE",
+              riskWeight: "MEDIUM",
+              required: false,
+              options: ["TOTP", "SMS"],
+              expectedAnswer: "TOTP",
+              conditionalLogic: {
+                match: "all",
+                rules: [
+                  {
+                    questionId: "old-question-1",
+                    operator: "equals",
+                    value: "YES",
+                  },
+                ],
+              },
+              controlCodes: [],
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.error);
+    const saved = await getTemplateForBuilder(result.templateId);
+    if (!saved) throw new Error("template not found");
+    const [first, second] = saved.sections[0].questions;
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    const logic = second.conditionalLogic as {
+      rules: { questionId: string }[];
+    };
+    expect(logic.rules[0]?.questionId).toBe(first.id);
+
+    await prisma.template.deleteMany({ where: { name } });
+  });
+
+  it("returns a validation error instead of throwing for malformed structures", async () => {
+    const result = await importTemplateFromJson(
+      null as unknown as TemplateImportJson,
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("expected import to fail");
+    expect(result.error).toContain("Invalid template structure");
+  });
+
+  it("rejects malformed conditional logic instead of silently normalizing it", async () => {
+    const name = "Import Invalid Conditional Logic";
+    await prisma.template.deleteMany({ where: { name } });
+
+    const baseQuestion = {
+      id: "q1",
+      text: "Do you enforce MFA?",
+      type: "YES_NO",
+      riskWeight: "HIGH",
+      required: true,
+      options: null,
+      expectedAnswer: null,
+      controlCodes: [],
+    };
+    const invalidLogicCases = [
+      {
+        match: "all",
+        rules: [{ questionId: "q1", operator: "bogus", value: "YES" }],
+      },
+      {
+        match: "sometimes",
+        rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+      },
+      {
+        match: "all",
+        rules: [
+          { questionId: "q1", operator: "equals", value: "YES" },
+          { operator: "equals", value: "NO" },
+        ],
+      },
+    ];
+
+    for (const conditionalLogic of invalidLogicCases) {
+      const result = await importTemplateFromJson({
+        name,
+        sections: [
+          {
+            title: "Access",
+            questions: [
+              baseQuestion,
+              {
+                text: "Which method?",
+                type: "MULTIPLE_CHOICE",
+                riskWeight: "MEDIUM",
+                required: false,
+                options: ["TOTP", "SMS"],
+                expectedAnswer: "TOTP",
+                conditionalLogic,
+                controlCodes: [],
+              },
+            ],
+          },
+        ],
+      });
+      expect(result.ok).toBe(false);
+      if (result.ok) throw new Error("expected import to fail");
+      expect(result.error).toContain("conditionalLogic");
+    }
+
+    const created = await prisma.template.findFirst({ where: { name } });
+    expect(created).toBeNull();
+  });
+
+  it("accepts empty conditional logic rules as a no-op", async () => {
+    const name = "Import Empty Conditional Logic";
+    await prisma.template.deleteMany({ where: { name } });
+
+    const result = await importTemplateFromJson({
+      name,
+      sections: [
+        {
+          title: "Access",
+          questions: [
+            {
+              text: "Do you enforce MFA?",
+              type: "YES_NO",
+              riskWeight: "HIGH",
+              required: true,
+              options: null,
+              expectedAnswer: null,
+              conditionalLogic: { match: "all", rules: [] },
+              controlCodes: [],
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.error);
+    const saved = await getTemplateForBuilder(result.templateId);
+    expect(saved?.sections[0]?.questions[0]?.conditionalLogic).toBeNull();
+    await prisma.template.deleteMany({ where: { name } });
   });
 });

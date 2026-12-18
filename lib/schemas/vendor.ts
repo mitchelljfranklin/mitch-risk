@@ -69,63 +69,60 @@ export const vendorSchema = z.object({
 
 export type VendorInput = z.infer<typeof vendorSchema>;
 
-export const vendorCsvRowSchema = z.object({
-  id: z.string().optional().default(""),
-  name: z.string().min(1, "Vendor name is required"),
-  externalId: z.string().optional().default(""),
-  contactName: z.string().optional().default(""),
-  contactEmail: z.string().min(1, "Contact email is required"),
-  tier: z
+const optionalCsvEnum = <Values extends readonly [string, ...string[]]>(
+  values: Values,
+  message: string,
+) =>
+  z
     .string()
     .optional()
     .default("")
-    .transform((v) =>
-      VENDOR_TIERS.includes(v.toUpperCase() as (typeof VENDOR_TIERS)[number])
-        ? v.toUpperCase()
-        : "",
-    ),
+    .transform((value) => value.trim().toUpperCase())
+    .superRefine((value, ctx) => {
+      if (value !== "" && !values.includes(value as Values[number])) {
+        ctx.addIssue({ code: "custom", message });
+      }
+    });
+
+export const vendorCsvRowSchema = z.object({
+  id: z.string().optional().default(""),
+  name: z.string().trim().min(1, "Vendor name is required"),
+  externalId: z.string().optional().default(""),
+  contactName: z.string().optional().default(""),
+  contactEmail: z
+    .string()
+    .trim()
+    .min(1, "Contact email is required")
+    .pipe(z.email("Enter a valid contact email")),
+  tier: optionalCsvEnum(VENDOR_TIERS, "Enter a valid vendor tier"),
   website: z.string().optional().default(""),
   notes: z.string().optional().default(""),
   serviceDescription: z.string().optional().default(""),
-  dataSensitivity: z
-    .string()
-    .optional()
-    .default("")
-    .transform((v) =>
-      DATA_SENSITIVITIES.includes(
-        v.toUpperCase() as (typeof DATA_SENSITIVITIES)[number],
-      )
-        ? v.toUpperCase()
-        : "",
-    ),
+  dataSensitivity: optionalCsvEnum(
+    DATA_SENSITIVITIES,
+    "Enter a valid data sensitivity",
+  ),
   contractRenewalDate: z
     .string()
     .optional()
     .default("")
-    .transform((value) =>
-      value && !Number.isNaN(Date.parse(value)) ? value : "",
-    ),
-  contractValue: z
-    .string()
-    .optional()
-    .default("")
-    .transform((value): "" | (typeof RISK_LEVELS)[number] => {
-      const normalized = value.toUpperCase();
-      return RISK_LEVELS.includes(normalized as (typeof RISK_LEVELS)[number])
-        ? (normalized as (typeof RISK_LEVELS)[number])
-        : "";
-    }),
-  geographicRisk: z
-    .string()
-    .optional()
-    .default("")
-    .transform((value): "" | (typeof RISK_LEVELS)[number] => {
-      const normalized = value.toUpperCase();
-      return RISK_LEVELS.includes(normalized as (typeof RISK_LEVELS)[number])
-        ? (normalized as (typeof RISK_LEVELS)[number])
-        : "";
-    }),
+    .refine(
+      (value) => value === "" || isValidIsoDateString(value.trim()),
+      "Enter a valid date (YYYY-MM-DD)",
+    )
+    .transform((value) => value.trim()),
+  contractValue: optionalCsvEnum(RISK_LEVELS, "Enter a valid risk level"),
+  geographicRisk: optionalCsvEnum(RISK_LEVELS, "Enter a valid risk level"),
   tags: z.string().optional().default(""),
+  ownerEmail: z
+    .string()
+    .optional()
+    .default("")
+    .refine(
+      (value) => value === "" || z.email().safeParse(value.trim()).success,
+      "Enter a valid owner email",
+    )
+    .transform((value) => value.trim()),
 });
 
 export type VendorCsvRow = z.infer<typeof vendorCsvRowSchema>;

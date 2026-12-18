@@ -57,6 +57,10 @@ type ParsedTemplate = {
   }[];
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 const JSON_TEMPLATE = JSON.stringify(
   {
     name: "My Template",
@@ -124,21 +128,22 @@ export function ImportTemplateForm() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const text = reader.result as string;
+      const text = (reader.result as string).replace(/^\uFEFF/, "");
       setRawText(text);
       setParseError(null);
       try {
-        const template = JSON.parse(text) as ParsedTemplate;
+        const template: unknown = JSON.parse(text);
         if (
-          !template.name ||
+          !isRecord(template) ||
           typeof template.name !== "string" ||
+          template.name.length === 0 ||
           !Array.isArray(template.sections)
         ) {
           setParseError(translations("parse.invalidStructure"));
           setParsed(null);
           return;
         }
-        setParsed(template);
+        setParsed(template as unknown as ParsedTemplate);
       } catch {
         setParseError(translations("parse.invalidJson"));
         setParsed(null);
@@ -168,10 +173,12 @@ export function ImportTemplateForm() {
     for (const section of parsed.sections) {
       // Malformed-but-parseable files must reach the server validation step
       // for a precise error, not crash the preview render here.
-      if (!Array.isArray(section.questions)) continue;
+      if (!isRecord(section) || !Array.isArray(section.questions)) continue;
       totalQuestions += section.questions.length;
       for (const question of section.questions) {
-        totalControls += question.controlCodes?.length ?? 0;
+        if (isRecord(question) && Array.isArray(question.controlCodes)) {
+          totalControls += question.controlCodes.length;
+        }
       }
     }
   }
@@ -241,7 +248,7 @@ export function ImportTemplateForm() {
         {parsed ? (
           <div className="rounded-md border p-4">
             <p className="text-sm font-medium">{parsed.name}</p>
-            {parsed.description ? (
+            {typeof parsed.description === "string" && parsed.description ? (
               <p className="text-muted-foreground mt-1 text-xs">
                 {parsed.description}
               </p>
@@ -280,9 +287,13 @@ export function ImportTemplateForm() {
                 <TableBody>
                   {parsed.sections.map((section, index) => (
                     <TableRow key={index}>
-                      <TableCell className="text-xs">{section.title}</TableCell>
+                      <TableCell className="text-xs">
+                        {isRecord(section) && typeof section.title === "string"
+                          ? section.title
+                          : "—"}
+                      </TableCell>
                       <TableCell className="text-muted-foreground text-xs">
-                        {Array.isArray(section.questions)
+                        {isRecord(section) && Array.isArray(section.questions)
                           ? section.questions.length
                           : "—"}
                       </TableCell>
@@ -307,7 +318,7 @@ export function ImportTemplateForm() {
             <p className="text-sm">
               {translations("review.introPrefix")}{" "}
               <span className="font-semibold">{parsed.name}</span>
-              {parsed.description ? (
+              {typeof parsed.description === "string" && parsed.description ? (
                 <span className="text-muted-foreground">
                   {" "}
                   — {parsed.description}

@@ -1,6 +1,12 @@
 import { ASSESSMENT_STATUS_LABELS } from "@/lib/schemas/assessment";
 import { csvEscape } from "@/lib/utils";
 
+export const RECURRENCE_LABELS: Record<string, string> = {
+  NONE: "None",
+  QUARTERLY: "Quarterly",
+  ANNUAL: "Annual",
+};
+
 export type AssessmentCsvRow = {
   id: string;
   title: string;
@@ -13,6 +19,8 @@ export type AssessmentCsvRow = {
   templateName: string | null;
   templateVersion: number | null;
   reviewerName: string | null;
+  recurrence: string | null;
+  nextRunAt: string | null;
 };
 
 const HEADERS = [
@@ -27,6 +35,8 @@ const HEADERS = [
   "template",
   "templateVersion",
   "reviewer",
+  "recurrence",
+  "nextRunAt",
 ];
 
 export function buildAssessmentCsv(rows: AssessmentCsvRow[]): string {
@@ -43,6 +53,10 @@ export function buildAssessmentCsv(rows: AssessmentCsvRow[]): string {
       row.templateName ?? "",
       row.templateVersion === null ? "" : String(row.templateVersion),
       row.reviewerName ?? "",
+      row.recurrence
+        ? (RECURRENCE_LABELS[row.recurrence] ?? row.recurrence)
+        : "",
+      row.nextRunAt ?? "",
     ]
       .map(csvEscape)
       .join(","),

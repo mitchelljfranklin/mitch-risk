@@ -1176,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: il campo \"expectedAnswer\" deve essere una stringa."
         },
         "controlAmbiguous": "Codici di controllo {codes} sono ambigui: lo stesso codice esiste in più framework. Rimuovi il duplicato o rinomina uno dei controlli.",
-        "controlNotFound": "Codice di controllo non trovato: {code}"
+        "controlNotFound": "Codice di controllo non trovato: {code}",
+        "invalidStructure": "Struttura del modello non valida.",
+        "descriptionType": "Modello: la descrizione deve essere una stringa quando fornita.",
+        "conditionalLogicType": "{where}: conditionalLogic deve essere un oggetto valido con regole.",
+        "conditionalLogicReference": "{where}: conditionalLogic fa riferimento a una domanda sconosciuta \"{id}\"."
       }
     },
     "preview": {
@@ -2424,7 +2428,8 @@
         "attachment": "Allegato"
       },
       "details": "Dettagli",
-      "client": "Client"
+      "client": "Client",
+      "viaApi": "Tramite API (chiave {keyId})"
     },
     "health": {
       "metaTitle": "Amministrazione – Salute",
@@ -2537,15 +2542,16 @@
     },
     "csvFile": "File CSV",
     "template": "Modello",
-    "columnsHelp": "Il CSV deve contenere colonne: id (facoltativo), nome, contactemail, più facoltativo: externalid, contactname, tier, website, notes, servicedescription, datasensitivity, contractrenewaldate, contractvalue, Geographicrisk, tags. Sono richiesti solo il nome e l'e-mail di contatto. Massimo 1 MB. Includi un ID fornitore o un ID esterno per aggiornare un fornitore esistente invece di crearne uno nuovo.",
+    "columnsHelp": "Il CSV deve contenere colonne: id (facoltativo), nome, contactemail, più facoltativo: externalid, contactname, owneremail, tier, website, notes, servicedescription, datasensitivity, contractrenewaldate, contractvalue, Geographicrisk, tags. Sono richiesti solo il nome e l'e-mail di contatto. Massimo 1 MB. Includi un ID fornitore o un ID esterno per aggiornare un fornitore esistente invece di crearne uno nuovo. La colonna facoltativa owneremail assegna il responsabile del rischio interno.",
     "found": "{count,plural,one{# fornitore trovato} other{# fornitori trovati}}",
     "showingFirst": "Mostrando i primi 10 di {count} righe",
     "next": "Avanti →",
     "back": "← Indietro",
     "aboutToImport": "Stai per importare {count,plural,one{# fornitore} other{# fornitori}}.",
-    "skippedNote": "Alcune righe potrebbero essere saltate se non superano la convalida (e-mail duplicate, campi obbligatori mancanti).",
+    "skippedNote": "Le righe che non superano la convalida o fanno riferimento a un'email del responsabile sconosciuta vengono saltate e segnalate dopo l'importazione.",
     "importing": "Importazione…",
     "importVendors": "Importa fornitori",
+    "importAnother": "Importa un altro file",
     "errors": {
       "noFile": "Nessun file selezionato.",
       "fileTooLarge": "Il file è troppo grande (max 1 MB).",
@@ -2561,7 +2567,9 @@
       "importComplete": "Importazione completata: {summary}.",
       "created": "{count} creato",
       "updated": "{count} aggiornato",
-      "skipped": "{count,plural,one{# riga saltata} other{# righe saltate}}"
+      "skipped": "{count,plural,one{# riga saltata} other{# righe saltate}}",
+      "rowInvalidField": "Riga {row}: {field} non è valido.",
+      "rowOwnerNotFound": "Riga {row}: l'email del responsabile \"{email}\" non è stata trovata."
     }
   },
   "CompareVendors": {

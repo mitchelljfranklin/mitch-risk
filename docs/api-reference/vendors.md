@@ -10,7 +10,7 @@ Manage vendor records, scores, exports, and sub-resources.
 | `GET` | `/api/vendors/{vendorId}/frameworks/{frameworkId}/report` | `vendors:view` | Download vendor framework compliance PDF ([Reports](./reports)) |
 | `GET` | `/api/v1/vendors` | `vendors:view` | List vendors (paginated), with optional `?query=`, `?tier=`, `?tag=`, `?externalId=`, `?page=`, and `?pageSize=` filters |
 | `GET` | `/api/v1/vendors/external/{externalId}` | `vendors:view` | Look up a vendor by its external ID (404 if not found) |
-| `POST` | `/api/v1/vendors/import` | `vendors:create` | Create a vendor from a JSON body |
+| `POST` | `/api/v1/vendors/import` | `vendors:create` | Create a vendor from a JSON body (accepts optional `ownerId`) |
 | `GET` | `/api/v1/vendors/{id}` | `vendors:view` | Get vendor detail |
 | `PUT` | `/api/v1/vendors/{id}` | `vendors:edit` | Update vendor profile |
 | `DELETE` | `/api/v1/vendors/{id}` | `vendors:delete` | Delete vendor (cascades to assessments and files) |
@@ -105,7 +105,7 @@ curl -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   http://localhost:3000/api/v1/vendors/{vendor-id}/export
 ```
 
-Returns a UTF-8 CSV with a byte-order mark. With **Assessments: view**, it contains six sections: a summary block (vendor profile fields, overall score, inherent risk, residual band, trend, last assessed and next review dates, open findings summary, and responsibility compliance progress), **Assessments**, **Certifications**, **Customer Responsibility**, **Framework Coverage**, and **Findings**. Without **Assessments: view**, assessment- and finding-derived rows/sections (trend, next review, open findings, Assessments, Framework Coverage, Findings) are omitted, leaving the summary, Certifications, and Customer Responsibility. Tier, data sensitivity, contract value, and geographic risk use readable labels and dates use `YYYY-MM-DD`. See [Vendor Export](../user-guides/vendors#vendor-export-csv) for field-level details.
+Returns a UTF-8 CSV with a byte-order mark. This human-readable multi-section export is not re-importable by the vendor CSV importer. With **Assessments: view**, it contains six sections: a summary block (vendor profile fields, overall score, inherent risk, residual band, trend, last assessed and next review dates, open findings summary, and responsibility compliance progress), **Assessments** (including recurrence and next run), **Certifications**, **Customer Responsibility**, **Framework Coverage**, and **Findings**. Without **Assessments: view**, assessment- and finding-derived rows/sections (trend, next review, open findings, Assessments, Framework Coverage, Findings) are omitted, leaving the summary, Certifications, and Customer Responsibility. Tier, data sensitivity, contract value, and geographic risk use readable labels and dates use `YYYY-MM-DD`. See [Vendor Export](../user-guides/vendors#vendor-export-csv) for field-level details.
 
 ### List Vendor's Assessments
 

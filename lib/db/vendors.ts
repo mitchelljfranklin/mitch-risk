@@ -94,7 +94,10 @@ export async function listVendors(filters?: VendorListFilters) {
       orderBy: vendorOrderBy(filters?.sort),
       take: pageSize,
       skip: (pageNumber - 1) * pageSize,
-      include: { _count: { select: { assessments: true } } },
+      include: {
+        _count: { select: { assessments: true } },
+        owner: { select: { email: true } },
+      },
     });
 
   const [initialVendors, totalCount] = await Promise.all([
@@ -204,6 +207,7 @@ export function exportAllVendors() {
       contractValue: true,
       geographicRisk: true,
       tags: true,
+      owner: { select: { email: true } },
     },
   });
 }
@@ -455,6 +459,7 @@ export function getVendorForExport(id: string) {
           issuer: true,
           issuedDate: true,
           expiresDate: true,
+          notes: true,
         },
       },
       assessments: {

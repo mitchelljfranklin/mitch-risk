@@ -12,7 +12,8 @@ Query the audit log with pagination, filtering, and CSV export.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `page` | number | Page number for pagination |
+| `page` | number | Page number for pagination (default 1) |
+| `pageSize` | number | Results per page (default 10, maximum 100; JSON only) |
 | `action` | string | Filter by action type (e.g. `LOGIN`, `CREATE_VENDOR`) |
 | `userId` | string | Filter by user ID |
 | `fromDate` | ISO 8601 | Entries on or after this date |

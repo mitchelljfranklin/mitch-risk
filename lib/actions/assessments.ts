@@ -106,6 +106,10 @@ export async function exportAssessmentsCsvAction(
     templateName: assessment.template?.name ?? null,
     templateVersion: assessment.template?.version ?? null,
     reviewerName: assessment.reviewer?.name ?? null,
+    recurrence: assessment.recurrence,
+    nextRunAt: assessment.nextRunAt
+      ? assessment.nextRunAt.toISOString().slice(0, 10)
+      : null,
   }));
   return buildAssessmentCsv(rows);
 }

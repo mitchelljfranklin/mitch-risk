@@ -37,13 +37,23 @@ import {
 import { Download } from "lucide-react";
 
 const CSV_TEMPLATE = [
-  "id,name,externalid,contactname,contactemail,tier,website,notes,servicedescription,datasensitivity,contractrenewaldate,contractvalue,geographicrisk,tags",
-  ",Acme Corp,ERP-V-001,John Doe,john@acme.com,CRITICAL,https://acme.com,Our payment processor,Handles all payment processing,CONFIDENTIAL,2026-12-31,HIGH,MEDIUM",
-  ",Beta Ltd,ERP-V-002,Jane Smith,jane@beta.com,HIGH,https://beta.com,Cloud hosting provider,Infrastructure as a Service,INTERNAL,,MEDIUM,LOW",
-  ",Gamma Inc,,,admin@gamma.com,MEDIUM,,,Marketing analytics tool,PUBLIC,2026-06-15,LOW,NONE",
+  "id,name,externalid,contactname,contactemail,owneremail,tier,website,notes,servicedescription,datasensitivity,contractrenewaldate,contractvalue,geographicrisk,tags",
+  ',Acme Corp,ERP-V-001,John Doe,john@acme.com,,CRITICAL,https://acme.com,Our payment processor,Handles all payment processing,CONFIDENTIAL,2026-12-31,HIGH,MEDIUM,"saas, critical"',
+  ",Beta Ltd,ERP-V-002,Jane Smith,jane@beta.com,,HIGH,https://beta.com,Cloud hosting provider,Infrastructure as a Service,INTERNAL,,MEDIUM,LOW,cloud",
+  ",Gamma Inc,,,admin@gamma.com,,MEDIUM,,,Marketing analytics tool,PUBLIC,2026-06-15,LOW,NONE,",
 ].join("\n");
 
 export function ImportVendorsForm() {
+  const [resetKey, setResetKey] = useState(0);
+  return (
+    <ImportVendorsFormContent
+      key={resetKey}
+      onReset={() => setResetKey((current) => current + 1)}
+    />
+  );
+}
+
+function ImportVendorsFormContent({ onReset }: { onReset: () => void }) {
   const router = useRouter();
   const translations = useTranslations("VendorImport");
   const commonTranslations = useTranslations("Common");
@@ -54,33 +64,37 @@ export function ImportVendorsForm() {
   const [rawText, setRawText] = useState<string | null>(null);
   const [parsedRows, setParsedRows] = useState<Record<string, string>[]>([]);
   const [previewHeaders, setPreviewHeaders] = useState<string[]>([]);
+  const [selectionVersion, setSelectionVersion] = useState(0);
+  const [submittedVersion, setSubmittedVersion] = useState<number | null>(null);
+  const currentResult =
+    submittedVersion === selectionVersion && !isPending ? state : undefined;
 
   useFormToast(state as { ok: boolean; message?: string } | undefined);
 
   useEffect(() => {
-    if (state?.ok) {
+    if (state?.ok && state.errors.length === 0) {
       router.push("/vendors");
     }
-  }, [state?.ok, router]);
+  }, [state, router]);
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    setSelectionVersion((current) => current + 1);
     const reader = new FileReader();
     reader.onload = () => {
       const text = reader.result as string;
       setRawText(text);
       const rows = parseCsvWithHeaders(text);
       setParsedRows(rows);
-      if (rows.length > 0) {
-        setPreviewHeaders(Object.keys(rows[0]));
-      }
+      setPreviewHeaders(rows.length > 0 ? Object.keys(rows[0]) : []);
     };
     reader.readAsText(file);
   }
 
   async function handleImport() {
-    if (!rawText) return;
+    if (!rawText || isPending || currentResult?.ok) return;
+    setSubmittedVersion(selectionVersion);
     const blob = new Blob([rawText], { type: "text/csv;charset=utf-8" });
     const file = new File([blob], "import.csv", { type: "text/csv" });
     const formData = new FormData();
@@ -206,22 +220,51 @@ export function ImportVendorsForm() {
         </div>
 
         <div className="flex items-center gap-3">
-          <StepperPrevious asChild>
+          <StepperPrevious
+            asChild
+            onClick={(event) => {
+              if (currentResult?.ok) {
+                event.preventDefault();
+                onReset();
+              }
+            }}
+          >
             <Button variant="outline" size="sm">
               {translations("back")}
             </Button>
           </StepperPrevious>
-          <Button size="sm" disabled={isPending} onClick={handleImport}>
-            {isPending
-              ? translations("importing")
-              : translations("importVendors")}
-          </Button>
+          {currentResult?.ok ? (
+            <Button size="sm" variant="outline" onClick={onReset}>
+              {translations("importAnother")}
+            </Button>
+          ) : (
+            <Button size="sm" disabled={isPending} onClick={handleImport}>
+              {isPending
+                ? translations("importing")
+                : translations("importVendors")}
+            </Button>
+          )}
         </div>
 
-        {state && !state.ok ? (
+        {currentResult && !currentResult.ok ? (
           <p className="text-destructive text-sm" role="alert">
-            {state.error}
+            {currentResult.error}
           </p>
+        ) : null}
+        {currentResult?.ok ? (
+          <p className="text-sm" role="status">
+            {currentResult.message}
+          </p>
+        ) : null}
+        {currentResult?.errors && currentResult.errors.length > 0 ? (
+          <ul
+            className="text-destructive list-disc space-y-1 pl-4 text-xs"
+            role="alert"
+          >
+            {currentResult.errors.map((error, index) => (
+              <li key={`${index}-${error}`}>{error}</li>
+            ))}
+          </ul>
         ) : null}
       </StepperContent>
     </Stepper>

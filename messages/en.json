@@ -1176,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: expectedAnswer must be a string."
         },
         "controlAmbiguous": "Control codes {codes} are ambiguous — the same code exists in multiple frameworks. Remove the duplicate or rename one of the controls.",
-        "controlNotFound": "Control code not found: {code}"
+        "controlNotFound": "Control code not found: {code}",
+        "invalidStructure": "Invalid template structure.",
+        "descriptionType": "Template: description must be a string when provided.",
+        "conditionalLogicType": "{where}: conditionalLogic must be a valid object with rules.",
+        "conditionalLogicReference": "{where}: conditionalLogic references unknown question id \"{id}\"."
       }
     },
     "preview": {
@@ -2424,7 +2428,8 @@
         "attachment": "Attachment"
       },
       "details": "Details",
-      "client": "Client"
+      "client": "Client",
+      "viaApi": "Via API (key {keyId})"
     },
     "health": {
       "metaTitle": "Admin — Health",
@@ -2537,15 +2542,16 @@
     },
     "csvFile": "CSV file",
     "template": "Template",
-    "columnsHelp": "CSV must have columns: id (optional), name, contactemail, plus optional: externalid, contactname, tier, website, notes, servicedescription, datasensitivity, contractrenewaldate, contractvalue, geographicrisk, tags. Only name and contactemail are required. Max 1 MB. Include a vendor id or externalid to update an existing vendor instead of creating a new one.",
+    "columnsHelp": "CSV must have columns: id (optional), name, contactemail, plus optional: externalid, contactname, owneremail, tier, website, notes, servicedescription, datasensitivity, contractrenewaldate, contractvalue, geographicrisk, tags. Only name and contactemail are required. Max 1 MB. Include a vendor id or externalid to update an existing vendor instead of creating a new one. Optional owneremail assigns the internal risk owner.",
     "found": "{count, plural, one {# vendor found} other {# vendors found}}",
     "showingFirst": "Showing first 10 of {count} rows",
     "next": "Next →",
     "back": "← Back",
     "aboutToImport": "You are about to import {count, plural, one {# vendor} other {# vendors}}.",
-    "skippedNote": "Some rows may be skipped if they fail validation (duplicate emails, missing required fields).",
+    "skippedNote": "Rows that fail validation or reference an unknown owner email are skipped and reported after import.",
     "importing": "Importing…",
     "importVendors": "Import vendors",
+    "importAnother": "Import another file",
     "errors": {
       "noFile": "No file selected.",
       "fileTooLarge": "File is too large (max 1 MB).",
@@ -2561,7 +2567,9 @@
       "importComplete": "Import complete: {summary}.",
       "created": "{count} created",
       "updated": "{count} updated",
-      "skipped": "{count, plural, one {# row skipped} other {# rows skipped}}"
+      "skipped": "{count, plural, one {# row skipped} other {# rows skipped}}",
+      "rowInvalidField": "Row {row}: invalid {field}.",
+      "rowOwnerNotFound": "Row {row}: risk owner email \"{email}\" was not found."
     }
   },
   "CompareVendors": {

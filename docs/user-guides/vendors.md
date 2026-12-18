@@ -93,9 +93,9 @@ Bulk-import or bulk-update vendors via CSV using a step-by-step wizard.
 2. **Upload** — Select a CSV file, or download the CSV template from the link provided on the page. The app parses the file and shows a preview of the first 10 rows.
 3. **Review** — Confirm the import. The summary shows how many rows will be processed. Click **Import vendors** to execute.
 
-**CSV columns:** `id` (optional — include to update an existing vendor), `externalid` (optional — your reference ID from another system), `name`, `contactemail` (both required), plus optional: `contactname`, `tier`, `website`, `notes`, `servicedescription`, `datasensitivity`, `contractrenewaldate`, `contractvalue`, `geographicrisk`, `tags`. Max file size: 1 MB.
+**CSV columns:** `id` (optional — include to update an existing vendor), `externalid` (optional — your reference ID from another system), `name`, `contactemail` (both required), plus optional: `contactname`, `owneremail` (internal risk owner email address), `tier`, `website`, `notes`, `servicedescription`, `datasensitivity`, `contractrenewaldate` (`YYYY-MM-DD`), `contractvalue`, `geographicrisk`, `tags`. Max file size: 1 MB.
 
-Rows with an `id` or `externalid` matching an existing vendor record will **update** that vendor instead of creating a new one. Rows without either (or with neither found) will create new vendor records. Invalid rows are skipped and reported in the result summary.
+Rows with an `id` or `externalid` matching an existing vendor record will **update** that vendor instead of creating a new one. For updates, columns present in the CSV header overwrite the existing value (a blank cell clears that field); optional columns omitted from the header are preserved. `owneremail` resolves to an existing internal user, and an unknown address rejects that row. Rows without either match will create new vendor records. Invalid rows (including invalid email, date, risk level, or owner) are skipped and reported after import.
 
 ## Vendor Export (CSV)
 
@@ -106,7 +106,7 @@ Download vendor data as a CSV file from the Vendors page using the **Export CSV*
 - **All vendors** — exports every vendor in the database (unfiltered, regardless of current search/tier filters).
 - **Current page** — exports only the vendors matching the current search, tier filter, sort, and page.
 
-The CSV includes columns: `id`, `name`, `externalid`, `contactname`, `contactemail`, `tier`, `website`, `notes`, `servicedescription`, `datasensitivity`, `contractrenewaldate`, `contractvalue`, `geographicrisk`, `tags`. The `id` or `externalid` column can be used to update vendors via import (see [Vendor Import](#vendor-import-csv)). Files are UTF-8 with a byte-order mark, so spreadsheets display accented characters and symbols correctly.
+The CSV includes columns: `id`, `name`, `externalid`, `contactname`, `contactemail`, `owneremail`, `tier`, `website`, `notes`, `servicedescription`, `datasensitivity`, `contractrenewaldate`, `contractvalue`, `geographicrisk`, `tags`. The `id` or `externalid` column can be used to update vendors via import (see [Vendor Import](#vendor-import-csv)). Files are UTF-8 with a byte-order mark, so spreadsheets display accented characters and symbols correctly.
 
 ### Single-vendor export
 
@@ -115,8 +115,8 @@ Use **Export CSV** on a vendor page (or `GET /api/v1/vendors/{vendorId}/export`,
 With **Assessments: view**, the export contains:
 
 - **Summary** — vendor profile fields (name, external ID, contact name and email, tier, website, owner, service provided, data sensitivity, contract renewal, contract value, geographic risk, tags, notes), overall score, inherent risk level and score, residual RAG band, trend, last assessed date, next review date, open findings summary with critical/high counts, and customer responsibility compliance progress. Without **Assessments: view**, trend, next review, and open findings rows are omitted.
-- **Assessments** — assessment title, status, score, submitted date, due date, and template/version.
-- **Certifications** — certification name, issuer, issued/expiry dates, and expiry status.
+- **Assessments** — assessment title, status, score, submitted date, due date, recurrence, next run/review date, and template/version.
+- **Certifications** — certification name, issuer, issued/expiry dates, expiry status, and notes.
 - **Customer Responsibility** — control code, title, framework, status, assignee, notes, and completion date.
 - **Framework Coverage** — framework, version, domain, control count, and domain compliance percentage from the latest assessment.
 - **Findings** — assessment, finding title, severity, status, control codes, created/resolved dates, and resolution note.
@@ -125,7 +125,7 @@ Tier, data sensitivity, contract value, and geographic risk are written using re
 
 ## Vendor Risk Profile PDF
 
-Use **Download PDF** on a vendor page to generate a vendor risk profile. It includes vendor details, certifications with expiry status, overall score and last assessed date; with **Assessments: view** it also includes trend, assessment/finding counts, assessment history, framework compliance, and findings with resolution notes. See [PDF reports](./reports).
+Use **Download PDF** on a vendor page to generate a vendor risk profile. It includes vendor details, inherent risk, certifications with expiry status, overall score and last assessed date, and vendor-wide customer responsibility progress and actions; with **Assessments: view** it also includes next review, trend, assessment/finding counts, full assessment history, framework compliance using each framework's latest assessment, and findings with resolution notes/dates and resolver. See [PDF reports](./reports).
 
 ## Vendor Comparison
 

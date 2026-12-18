@@ -1176,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: expectedAnswer は文字列である必要があります。"
         },
         "controlAmbiguous": "制御コード {codes} あいまいです - 同じコードが複数のフレームワークに存在します。重複を削除するか、いずれかのコントロールの名前を変更します。",
-        "controlNotFound": "制御コードが見つかりません: {code}"
+        "controlNotFound": "制御コードが見つかりません: {code}",
+        "invalidStructure": "テンプレートの構造が無効です。",
+        "descriptionType": "テンプレート: description は文字列で指定してください。",
+        "conditionalLogicType": "{where}: conditionalLogic はルールを含む有効なオブジェクトである必要があります。",
+        "conditionalLogicReference": "{where}: conditionalLogic が不明な質問 ID「{id}」を参照しています。"
       }
     },
     "preview": {
@@ -2424,7 +2428,8 @@
         "attachment": "添付ファイル"
       },
       "details": "詳細",
-      "client": "クライアント"
+      "client": "クライアント",
+      "viaApi": "API 経由（キー {keyId}）"
     },
     "health": {
       "metaTitle": "管理者 — 健康",
@@ -2537,15 +2542,16 @@
     },
     "csvFile": "CSVファイル",
     "template": "テンプレート",
-    "columnsHelp": "CSV には次の列が必要です: ID (オプション)、名前、連絡先電子メール、およびオプション: externalid、contactname、tier、web サイト、メモ、servicedescription、datasensitivity、contractrenewaldate、contractvalue、geographicrisk、tag。名前と連絡先メールアドレスのみが必要です。最大1MB。新しいベンダーを作成する代わりに既存のベンダーを更新するには、ベンダー ID または externalid を含めます。",
+    "columnsHelp": "CSV には次の列が必要です: ID (オプション)、名前、連絡先電子メール、およびオプション: externalid、contactname、owneremail、tier、web サイト、メモ、servicedescription、datasensitivity、contractrenewaldate、contractvalue、geographicrisk、tag。名前と連絡先メールアドレスのみが必要です。最大1MB。新しいベンダーを作成する代わりに既存のベンダーを更新するには、ベンダー ID または externalid を含めます。 オプションの owneremail 列は社内リスク責任者を割り当てます。",
     "found": "{count,plural,one{# ベンダーが見つかりました} other{# ベンダーが見つかりました}}",
     "showingFirst": "最初の 10 件を表示 {count} 行",
     "next": "次へ →",
     "back": "← 戻る",
     "aboutToImport": "{count, plural, one {# 件のベンダー} other {# 件のベンダー}}をインポートしようとしています。",
-    "skippedNote": "検証に失敗した場合 (電子メールの重複、必須フィールドの欠落)、一部の行がスキップされる場合があります。",
+    "skippedNote": "検証に失敗した行や不明な責任者メールアドレスを参照する行はスキップされ、インポート後に報告されます。",
     "importing": "インポート中…",
     "importVendors": "ベンダーをインポート",
+    "importAnother": "別のファイルをインポート",
     "errors": {
       "noFile": "ファイルが選択されていません。",
       "fileTooLarge": "ファイルが大きすぎます (最大 1 MB)。",
@@ -2561,7 +2567,9 @@
       "importComplete": "インポートが完了しました: {summary}.",
       "created": "{count} 作成されました",
       "updated": "{count} 更新されました",
-      "skipped": "{count,plural,one{# 行がスキップされました} other{# スキップされた行}}"
+      "skipped": "{count,plural,one{# 行がスキップされました} other{# スキップされた行}}",
+      "rowInvalidField": "{row} 行目: {field} が無効です。",
+      "rowOwnerNotFound": "{row} 行目: リスク責任者のメールアドレス「{email}」が見つかりません。"
     }
   },
   "CompareVendors": {

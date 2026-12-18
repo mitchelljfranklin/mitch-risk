@@ -43,6 +43,19 @@ export function getAssignableUser(id: string) {
   });
 }
 
+export function findAssignableUsersByEmails(emails: string[]) {
+  if (emails.length === 0) return Promise.resolve([]);
+  return prisma.user.findMany({
+    where: {
+      disabled: false,
+      OR: emails.map((email) => ({
+        email: { equals: email, mode: "insensitive" as const },
+      })),
+    },
+    select: { id: true, email: true },
+  });
+}
+
 export function listUsersFull() {
   return prisma.user.findMany({
     orderBy: { name: "asc" },

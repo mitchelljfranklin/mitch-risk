@@ -1176,7 +1176,11 @@
           "yesNoCheckboxString": "{where} : le champ \"expectedAnswer\" doit être une chaîne."
         },
         "controlAmbiguous": "Codes de contrôle {codes} sont ambigus : le même code existe dans plusieurs frameworks. Supprimez le doublon ou renommez l’un des contrôles.",
-        "controlNotFound": "Code de contrôle introuvable : {code}"
+        "controlNotFound": "Code de contrôle introuvable : {code}",
+        "invalidStructure": "Structure de modèle non valide.",
+        "descriptionType": "Modèle : la description doit être une chaîne lorsqu'elle est fournie.",
+        "conditionalLogicType": "{where} : conditionalLogic doit être un objet valide avec des règles.",
+        "conditionalLogicReference": "{where} : conditionalLogic référence une question inconnue \"{id}\"."
       }
     },
     "preview": {
@@ -2424,7 +2428,8 @@
         "attachment": "Pièce jointe"
       },
       "details": "Détails",
-      "client": "Client"
+      "client": "Client",
+      "viaApi": "Via API (clé {keyId})"
     },
     "health": {
       "metaTitle": "Administrateur — Santé",
@@ -2537,15 +2542,16 @@
     },
     "csvFile": "Fichier CSV",
     "template": "Modèle",
-    "columnsHelp": "Le CSV doit comporter des colonnes : identifiant (facultatif), nom, e-mail de contact, plus facultatif : ID externe, nom du contact, niveau, site Web, notes, description du service, sensibilité des données, date de renouvellement du contrat, valeur du contrat, risque géographique, balises. Seuls le nom et l'adresse e-mail du contact sont requis. Maximum 1 Mo. Incluez un identifiant de fournisseur ou un identifiant externe pour mettre à jour un fournisseur existant au lieu d'en créer un nouveau.",
+    "columnsHelp": "Le CSV doit comporter des colonnes : identifiant (facultatif), nom, e-mail de contact, plus facultatif : ID externe, nom du contact, owneremail, niveau, site Web, notes, description du service, sensibilité des données, date de renouvellement du contrat, valeur du contrat, risque géographique, balises. Seuls le nom et l'adresse e-mail du contact sont requis. Maximum 1 Mo. Incluez un identifiant de fournisseur ou un identifiant externe pour mettre à jour un fournisseur existant au lieu d'en créer un nouveau. La colonne facultative owneremail attribue le responsable du risque interne.",
     "found": "{count,plural,one{# fournisseur trouvé} other{# fournisseurs trouvés}}",
     "showingFirst": "Affichage des 10 premiers de {count} lignes",
     "next": "Suivant →",
     "back": "← Retour",
     "aboutToImport": "Vous êtes sur le point d'importer {count,plural,one{# fournisseur} other{# fournisseurs}}.",
-    "skippedNote": "Certaines lignes peuvent être ignorées en cas d'échec de la validation (e-mails en double, champs obligatoires manquants).",
+    "skippedNote": "Les lignes qui échouent à la validation ou référencent un e-mail de responsable inconnu sont ignorées et signalées après l'importation.",
     "importing": "Importation…",
     "importVendors": "Importer des fournisseurs",
+    "importAnother": "Importer un autre fichier",
     "errors": {
       "noFile": "Aucun fichier sélectionné.",
       "fileTooLarge": "Le fichier est trop volumineux (max 1 Mo).",
@@ -2561,7 +2567,9 @@
       "importComplete": "Importation terminée : {summary}.",
       "created": "{count} créé",
       "updated": "{count} mis à jour",
-      "skipped": "{count,plural,one{# ligne ignorée} other{# lignes ignorées}}"
+      "skipped": "{count,plural,one{# ligne ignorée} other{# lignes ignorées}}",
+      "rowInvalidField": "Ligne {row} : {field} est invalide.",
+      "rowOwnerNotFound": "Ligne {row} : l'e-mail du responsable \"{email}\" est introuvable."
     }
   },
   "CompareVendors": {

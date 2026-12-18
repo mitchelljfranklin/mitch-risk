@@ -1176,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: Das Feld „expectedAnswer“ muss eine Zeichenfolge sein."
         },
         "controlAmbiguous": "Steuercodes {codes} sind mehrdeutig – derselbe Code existiert in mehreren Frameworks. Entfernen Sie das Duplikat oder benennen Sie eines der Steuerelemente um.",
-        "controlNotFound": "Steuercode nicht gefunden: {code}"
+        "controlNotFound": "Steuercode nicht gefunden: {code}",
+        "invalidStructure": "Ungültige Vorlagenstruktur.",
+        "descriptionType": "Vorlage: Beschreibung muss ein Text sein, wenn angegeben.",
+        "conditionalLogicType": "{where}: conditionalLogic muss ein gültiges Objekt mit Regeln sein.",
+        "conditionalLogicReference": "{where}: conditionalLogic verweist auf eine unbekannte Frage-ID \"{id}\"."
       }
     },
     "preview": {
@@ -2424,7 +2428,8 @@
         "attachment": "Anhang"
       },
       "details": "Details",
-      "client": "Client"
+      "client": "Client",
+      "viaApi": "Über API (Schlüssel {keyId})"
     },
     "health": {
       "metaTitle": "Admin – Gesundheit",
@@ -2537,15 +2542,16 @@
     },
     "csvFile": "CSV-Datei",
     "template": "Vorlage",
-    "columnsHelp": "CSV muss folgende Spalten enthalten: ID (optional), Name, Kontakt-E-Mail sowie optional: externe ID, Kontaktname, Stufe, Website, Notizen, Servicebeschreibung, Datenvertraulichkeit, Vertragsverlängerungsdatum, Vertragswert, geografisches Risiko, Tags. Es sind lediglich Name und Kontakt-E-Mail erforderlich. Maximal 1 MB. Fügen Sie eine Anbieter-ID oder externe ID hinzu, um einen vorhandenen Anbieter zu aktualisieren, anstatt einen neuen zu erstellen.",
+    "columnsHelp": "CSV muss folgende Spalten enthalten: ID (optional), Name, Kontakt-E-Mail sowie optional: externe ID, Kontaktname, owneremail, Stufe, Website, Notizen, Servicebeschreibung, Datenvertraulichkeit, Vertragsverlängerungsdatum, Vertragswert, geografisches Risiko, Tags. Es sind lediglich Name und Kontakt-E-Mail erforderlich. Maximal 1 MB. Fügen Sie eine Anbieter-ID oder externe ID hinzu, um einen vorhandenen Anbieter zu aktualisieren, anstatt einen neuen zu erstellen. Die optionale Spalte owneremail weist den internen Risikoverantwortlichen zu.",
     "found": "{count,plural,one{# Anbieter gefunden} other{# Anbieter gefunden}}",
     "showingFirst": "Zeigt die ersten 10 von {count} Reihen",
     "next": "Weiter →",
     "back": "← Zurück",
     "aboutToImport": "Sie sind im Begriff zu importieren {count,plural,one{# Anbieter} other{# Anbieter}}.",
-    "skippedNote": "Einige Zeilen werden möglicherweise übersprungen, wenn die Validierung fehlschlägt (doppelte E-Mails, fehlende Pflichtfelder).",
+    "skippedNote": "Zeilen, die die Validierung nicht bestehen oder auf eine unbekannte Verantwortlichen-E-Mail verweisen, werden übersprungen und nach dem Import gemeldet.",
     "importing": "Importieren…",
     "importVendors": "Importieren Sie Anbieter",
+    "importAnother": "Weitere Datei importieren",
     "errors": {
       "noFile": "Keine Datei ausgewählt.",
       "fileTooLarge": "Die Datei ist zu groß (maximal 1 MB).",
@@ -2561,7 +2567,9 @@
       "importComplete": "Import abgeschlossen: {summary}.",
       "created": "{count} erstellt",
       "updated": "{count} aktualisiert",
-      "skipped": "{count,plural,one{# Zeile übersprungen} other{# Zeilen übersprungen}}"
+      "skipped": "{count,plural,one{# Zeile übersprungen} other{# Zeilen übersprungen}}",
+      "rowInvalidField": "Zeile {row}: {field} ist ungültig.",
+      "rowOwnerNotFound": "Zeile {row}: E-Mail des Risikoverantwortlichen \"{email}\" wurde nicht gefunden."
     }
   },
   "CompareVendors": {

@@ -15,6 +15,7 @@ import {
   SEVERITY_LABELS,
 } from "@/lib/schemas/assessment";
 import { DATA_SENSITIVITY_LABELS } from "@/lib/schemas/vendor";
+import { RECURRENCE_LABELS } from "@/lib/assessment-csv";
 import { CSV_BOM, csvEscape, formatPercent } from "@/lib/utils";
 import {
   computeInherentRisk,
@@ -45,6 +46,7 @@ export type VendorExportData = {
     issuer: string | null;
     issuedDate: Date | null;
     expiresDate: Date;
+    notes: string | null;
   }[];
   assessments: {
     title: string;
@@ -229,6 +231,8 @@ function buildAssessmentsSection(vendor: VendorExportData): string[] {
     csvEscape("Score"),
     csvEscape("Submitted"),
     csvEscape("Due Date"),
+    csvEscape("Recurrence"),
+    csvEscape("Next run"),
     csvEscape("Template"),
   ].join(",");
   const rows = vendor.assessments.map((assessment) =>
@@ -238,6 +242,10 @@ function buildAssessmentsSection(vendor: VendorExportData): string[] {
       formatScore(assessment.score),
       csvEscape(formatDate(assessment.submittedAt)),
       csvEscape(formatDate(assessment.dueDate)),
+      csvEscape(
+        RECURRENCE_LABELS[assessment.recurrence] ?? assessment.recurrence,
+      ),
+      csvEscape(formatDate(assessment.nextRunAt)),
       csvEscape(
         assessment.template?.name
           ? `${assessment.template.name} v${assessment.template.version}`
@@ -258,6 +266,7 @@ function buildCertificationsSection(
     csvEscape("Issued"),
     csvEscape("Expires"),
     csvEscape("Status"),
+    csvEscape("Notes"),
   ].join(",");
   const rows = vendor.certifications.map((certification) =>
     [
@@ -270,6 +279,7 @@ function buildCertificationsSection(
           certificationStatus(certification.expiresDate, now)
         ],
       ),
+      csvEscape(certification.notes ?? ""),
     ].join(","),
   );
   return ["Certifications", header, ...rows];
