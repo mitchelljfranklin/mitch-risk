@@ -23,6 +23,7 @@ import {
   listTrustCenterSubprocessors,
 } from "@/lib/db/trust-center";
 import { getTrustCenterSettings } from "@/lib/settings";
+import { trustCenterDateToInput } from "@/lib/trust-center-form";
 
 export async function generateMetadata() {
   const translations = await getTranslations("TrustCenterManager");
@@ -52,10 +53,10 @@ export default async function TrustCenterPage() {
     externalUrl: badge.externalUrl,
     imageKey: badge.imageKey,
     issuedDate: badge.issuedDate
-      ? badge.issuedDate.toISOString().slice(0, 10)
+      ? trustCenterDateToInput(badge.issuedDate)
       : null,
     expiresDate: badge.expiresDate
-      ? badge.expiresDate.toISOString().slice(0, 10)
+      ? trustCenterDateToInput(badge.expiresDate)
       : null,
     published: badge.published,
   }));

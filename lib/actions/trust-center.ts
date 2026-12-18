@@ -58,6 +58,7 @@ import { validateWebhookTargetWithDns } from "@/lib/webhooks";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import { getField } from "@/lib/utils";
+import { trustCenterDateToInput } from "@/lib/trust-center-form";
 
 export type TrustCenterActionState =
   { ok: boolean; message: string; field?: string } | undefined;
@@ -179,10 +180,6 @@ function parseForm<T>(
     };
   }
   return { ok: true, data: parsed.data };
-}
-
-function toDateInput(value: Date | null): string {
-  return value ? value.toISOString().slice(0, 10) : "";
 }
 
 async function recordAudit(
@@ -379,10 +376,10 @@ export async function saveTrustBadgeAction(
         ...parsed.data,
         issuedDate: formData.has("issuedDate")
           ? parsed.data.issuedDate
-          : toDateInput(existing.issuedDate),
+          : trustCenterDateToInput(existing.issuedDate),
         expiresDate: formData.has("expiresDate")
           ? parsed.data.expiresDate
-          : toDateInput(existing.expiresDate),
+          : trustCenterDateToInput(existing.expiresDate),
       });
       if (image.imageKey) {
         if (existing.imageKey) {

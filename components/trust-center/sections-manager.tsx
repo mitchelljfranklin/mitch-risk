@@ -34,7 +34,10 @@ import {
   saveTrustSectionAction,
 } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { trustCenterFieldError } from "@/lib/trust-center-form";
+import {
+  TRUST_CENTER_DELETE_BUTTON_CLASSES,
+  trustCenterFieldError,
+} from "@/lib/trust-center-form";
 
 export type TrustSectionView = {
   id: string;
@@ -46,9 +49,6 @@ export type TrustSectionView = {
 type SectionsManagerProps = {
   sections: TrustSectionView[];
 };
-
-const DELETE_BUTTON_CLASSES =
-  "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text";
 
 export function SectionsManager({ sections }: SectionsManagerProps) {
   const translations = useTranslations("TrustCenterManager.sections");
@@ -155,7 +155,7 @@ export function SectionsManager({ sections }: SectionsManagerProps) {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className={DELETE_BUTTON_CLASSES}
+                          className={TRUST_CENTER_DELETE_BUTTON_CLASSES}
                           aria-label={commonTranslations("deleteNamed", {
                             name: section.title,
                           })}

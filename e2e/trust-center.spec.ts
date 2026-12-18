@@ -158,6 +158,19 @@ test.describe.serial("trust center journeys", () => {
     await expect(page.getByText(BADGE_TITLE).first()).toBeVisible();
     await expect(page.getByText(/^Issued .+ · Expires /).first()).toBeVisible();
 
+    // The document editor also defaults to draft; close it without uploading
+    // because file-bearing Server Actions abort on Node >= 23.
+    await page.getByRole("button", { name: "Add document" }).click();
+    await expect(page.locator("#document-published")).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Cancel" })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
     // Document with PDF upload: created via fixture instead of the UI —
     // file-bearing Server Actions abort their response streaming on
     // Node >= 23 (Next 16 known issue). The upload validation, file

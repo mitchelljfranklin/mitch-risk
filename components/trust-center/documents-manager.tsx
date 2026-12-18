@@ -43,7 +43,10 @@ import {
 } from "@/lib/actions/trust-center";
 import { TRUST_CENTER_DOCUMENT_CATEGORIES } from "@/lib/schemas/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { trustCenterFieldError } from "@/lib/trust-center-form";
+import {
+  TRUST_CENTER_DELETE_BUTTON_CLASSES,
+  trustCenterFieldError,
+} from "@/lib/trust-center-form";
 
 export type TrustDocumentView = {
   id: string;
@@ -61,9 +64,6 @@ export type TrustDocumentView = {
 type DocumentsManagerProps = {
   documents: TrustDocumentView[];
 };
-
-const DELETE_BUTTON_CLASSES =
-  "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text";
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -190,7 +190,7 @@ export function DocumentsManager({ documents }: DocumentsManagerProps) {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className={DELETE_BUTTON_CLASSES}
+                          className={TRUST_CENTER_DELETE_BUTTON_CLASSES}
                           aria-label={commonTranslations("deleteNamed", {
                             name: document.title,
                           })}
