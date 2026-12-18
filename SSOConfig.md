@@ -7,7 +7,7 @@ This guide explains how to connect **Mitch‑Risk** to a Single Sign-On (SSO) id
 email/password.
 
 Mitch‑Risk supports three sign-in integrations, all configured in-app under
-**Settings → SSO** (requires the **Settings: manage** permission):
+**Admin → Sign-in** (requires the **Settings: manage** permission):
 
 | Integration | Use it for |
 |---|---|
@@ -23,14 +23,17 @@ All three can be enabled at once; each appears as its own button on the login sc
 
 - **Standard OIDC / OAuth 2.0.** Mitch‑Risk is the *relying party*; your IdP is the
   *authorization server*. Sign-in uses the OpenID Connect Authorization Code flow.
-- **Just-in-time user provisioning.** The first time someone signs in via SSO, Mitch‑Risk
-  creates a local user for them (or links to an existing local user **with the same email
-  address**) and assigns the **Default role for new SSO users** (falls back to *Reviewer* if
-  unset). Change a user's role afterwards under **Settings → Users**.
+- **Just-in-time user provisioning.** Existing provider identities are matched first. A local
+  user is linked by email only for Google Workspace and Custom OIDC when the email is verified
+  and the account is not disabled; **Microsoft Entra ID never auto-links an existing local
+  account**. An unknown user is provisioned only when **Restrict to domain** and **Default role
+  for new SSO users** are both configured — there is no implicit fallback role. Change a user's
+  role afterwards under **Admin → Users**.
 - **Email is the identity key.** Your IdP **must** return an `email` claim. It is used to
-  provision/link the account and to enforce the optional domain restriction.
-- **Domain restriction (optional).** *Restrict to domain* rejects any SSO login whose email
-  domain doesn't match (e.g. `example.com`).
+  provision/link the account and to enforce the domain restriction. Google and Custom OIDC must
+  also return `email_verified: true`; Entra ID requires a configured **Restrict to domain**.
+- **Domain restriction.** Required for Entra ID sign-in and before any unknown SSO user can be
+  provisioned (e.g. `example.com`); optional for accounts already linked to a provider.
 - **Credentials stay with the IdP.** SSO-provisioned users have no local password. Their
   **Profile** page hides the password section and shows their email as read-only (they can
   still edit their display name), and the "Forgot password?" flow never issues a reset link for
@@ -70,10 +73,10 @@ All three can be enabled at once; each appears as its own button on the login sc
 
 ## 3. In-app configuration (all providers)
 
-1. Sign in to Mitch‑Risk as an Admin → **Settings → SSO**.
+1. Sign in to Mitch‑Risk as an Admin and open **Admin → Sign-in**.
 2. Fill in the fields for your chosen provider (see per-provider sections below).
-3. Set **Default role for new SSO users** (e.g. *Reviewer*).
-4. (Optional) Set **Restrict to domain** to your email domain.
+3. Set **Default role for new SSO users** (required before an unknown user can be provisioned).
+4. Set **Restrict to domain** to your email domain (required for Entra ID and unknown-user provisioning).
 5. Click **Save SSO**.
 6. Sign out and confirm the provider button appears on the login page, then test a login.
 7. (Optional, once verified) enable **Disable email/password sign-in** — but **generate a
@@ -95,7 +98,7 @@ In Azure, you create an **App registration** (it also appears under *Enterprise 
 3. **Certificates & secrets → New client secret** → copy the secret **Value** (not the ID).
 4. **API permissions**: the Microsoft Graph delegated `openid`, `profile`, `email`, `User.Read`
    permissions are sufficient (present by default). Grant admin consent if prompted.
-5. In Mitch‑Risk **Settings → SSO → Microsoft Entra ID**:
+5. In Mitch‑Risk **Admin → Sign-in → Microsoft Entra ID**:
    - Tick **Enabled**.
    - **Client ID** = Application (client) ID.
    - **Client secret** = the secret Value.
@@ -116,7 +119,7 @@ In Azure, you create an **App registration** (it also appears under *Enterprise 
 3. Application type: **Web application**.
    - Authorised redirect URI: `https://YOUR_DOMAIN/api/auth/callback/google`.
 4. Copy the **Client ID** and **Client secret**.
-5. In Mitch‑Risk **Settings → SSO → Google Workspace**:
+5. In Mitch‑Risk **Admin → Sign-in → Google Workspace**:
    - Tick **Enabled**, paste **Client ID** and **Client secret**, Save.
 6. To limit sign-in to your company, set **Restrict to domain** (e.g. `example.com`).
 
@@ -140,7 +143,7 @@ appends `/.well-known/openid-configuration` automatically. To verify, open:
 It must return JSON, and the `"issuer"` value in that JSON must **exactly** match what you
 enter (including/excluding a trailing slash as the provider specifies).
 
-### 6.2 In-app fields (Settings → SSO → Custom OIDC)
+### 6.2 In-app fields (Admin → Sign-in → Custom OIDC)
 
 - **Enabled**: ticked.
 - **Provider display name**: what the login button says, e.g. "Company SSO", "Keycloak".
@@ -209,7 +212,7 @@ scopes `openid profile email`, and use the **Confidential/Web** (client-secret) 
 
 Once at least one provider works:
 
-1. **Settings → SSO → Break-glass access → Generate break-glass URL.** Copy and store it
+1. **Admin → Sign-in → Break-glass access → Generate break-glass URL.** Copy and store it
    securely (it is shown once). This URL re-enables the local login form if SSO breaks.
 2. Tick **Disable email/password sign-in (SSO only)** and **Save SSO**.
 3. The login page now shows only SSO buttons. Local login remains reachable at the break-glass
@@ -225,9 +228,9 @@ Once at least one provider works:
 | **`invalid_redirect_uri` and the redirect shows `localhost:3000`** | Auth.js is deriving the wrong host. Set `APP_URL` to your public HTTPS origin (in production it feeds `AUTH_URL` by default; in development `AUTH_URL` stays unset unless set explicitly so the dev server follows the host you open), and restart. Also configure your reverse proxy to preserve the original `Host` (or send `X-Forwarded-Host`). If auth must use a different origin than `APP_URL`, set `AUTH_URL` explicitly. |
 | **Button doesn't appear on login page** | Provider not *Enabled*, or a required field is blank (Custom OIDC needs **both** Issuer URL and Client ID). Re-save. |
 | **"Configuration" / discovery error (OIDC)** | Issuer URL wrong. Open `<ISSUER>/.well-known/openid-configuration` in a browser; use the exact `issuer` value it returns. |
-| **Login succeeds at IdP but bounces back / access denied** | *Restrict to domain* is set and the account's email domain doesn't match; or the IdP didn't return an `email` claim (add the `email` scope/claim mapping). |
+| **Login succeeds at IdP but bounces back / access denied** | *Restrict to domain* is set and the account's email domain doesn't match; the IdP didn't return an `email` claim; Google/Custom OIDC returned `email_verified` false or missing; Entra tried to auto-link an existing local account; or an unknown user has no configured *Default role for new SSO users* / *Restrict to domain*. |
 | **Cookies not set / stuck on login behind a proxy** | Your reverse proxy must forward `X-Forwarded-Proto: https` and the host header so auth issues secure cookies. See the README proxy section; optionally set `AUTH_URL`. |
-| **New SSO user has the wrong permissions** | They received the *Default role for new SSO users*. Adjust it, or change the user's role under **Settings → Users**. |
+| **New SSO user has the wrong permissions** | They received the *Default role for new SSO users*. Adjust it, or change the user's role under **Admin → Users**. |
 | **Locked out after enabling SSO-only** | Use the break-glass URL to sign in locally, then fix the SSO config. |
 
 ### Security notes

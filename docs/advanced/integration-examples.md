@@ -40,7 +40,7 @@ Common SIEM alert rules from audit data:
 | Multiple failed logins | `?action=LOGIN&fromDate=<today>` | >5 LOGIN events from same IP in 5 minutes |
 | User deleted | `?action=DELETE_USER` | Any match — investigate immediately |
 | API key created | `?action=API_KEY_CREATED` | >1 per week — investigate |
-| Settings changed | `?action=SETTING_UPDATED` | Any match — audit the change |
+| Settings changed | `?action=UPDATE_SETTINGS` | Any match - audit the change |
 
 For Splunk, ingest CSV directly:
 
@@ -206,11 +206,11 @@ Recommended crontab for a production deployment:
 
 ## API Key Management
 
-| Operation | Settings Path |
+| Operation | Where |
 |---|---|
-| Generate key | Admin → API → New Key |
-| Set IP allowlist | Admin → API → edit key → Allowed IPs (one CIDR per line) |
-| Set expiry | Admin → API → edit key → Expiry date |
-| Revoke key | Admin → API → disable or delete key |
-| Global enable/disable | Admin → API → toggle "Enable API" |
-| Default rate limit | Admin → API → API default rate (30/min) |
+| Generate key | **Admin → API → Create new key** (name, expiry, allowed IPs, rate limit, permissions are all set at creation) |
+| Change IP allowlist, expiry, rate limit, or permissions | Not editable after creation — revoke or delete the key and create a new one |
+| Revoke or re-enable key | **Admin → API** → Revoke / Enable |
+| Delete key | **Admin → API** → Delete |
+| Global enable/disable | **Admin → API** → Enable API key authentication |
+| Default rate limit | Per-key rate limit set at creation; keys left blank use the built-in default of 30/min per IP/per key |

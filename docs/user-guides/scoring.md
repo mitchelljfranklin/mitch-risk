@@ -45,7 +45,7 @@ Inherent risk is displayed in the vendor detail **Risk profile** band as a risk-
 
 ## Assessment Scoring (Weighted Score)
 
-When a vendor completes a questionnaire and a reviewer finalizes it, the **scoring engine** computes a compliance score from every auto-scorable answer. This is the **residual risk** — risk that remains *after* the vendor's actual controls are evaluated.
+When a vendor submits the questionnaire — and again on resubmission after a send-back — the **scoring engine** computes a compliance score from every auto-scorable answer. Review finalization does not recompute the score. This is the **residual risk** — risk that remains *after* the vendor's actual controls are evaluated.
 
 ### Step 1: Exclude Unscorable Question Types
 
@@ -239,7 +239,7 @@ For each **non-compliant** auto-scored response:
 
 ### Reconciliation Behaviour
 
-When the scoring engine re-runs (vendor resubmits, reviewer finalizes after a send-back):
+When the scoring engine re-runs (on vendor submission or resubmission after a send-back):
 
 | Scenario | Behaviour |
 |---|---|
@@ -328,12 +328,12 @@ The REST API exposes scores and findings:
 | Endpoint | What it returns |
 |---|---|
 | `GET /api/v1/vendors` | List with `overallScore` per vendor |
-| `GET /api/v1/vendors/{id}` | Vendor details with assessment history, domain breakdown, and customer responsibility compliance |
+| `GET /api/v1/vendors/{id}` | Vendor details with assessment history, domain breakdown, and customer responsibility compliance summary |
 | `GET /api/v1/vendors/{id}/score` | Current score, latest score, assessment count, and domain breakdown |
 | `GET /api/v1/vendors/{id}/export` | Multi-section vendor CSV (risk summary, assessments, certifications, responsibilities, framework coverage, findings) |
 | `GET /api/v1/assessments/{id}` | Assessment score, per-response compliance, linked findings |
-| `GET /api/v1/dashboard` | RAG distribution (green/amber/red counts + percentages), average portfolio score, open findings by severity |
-| `GET /api/v1/findings` | Filter by vendor, framework, severity, status |
+| `GET /api/v1/dashboard` | RAG distribution counts (green/amber/red/unscored), average portfolio score, open findings count, assessment status counts, and portfolio trends |
+| `GET /api/v1/findings` | Filter by `vendorId`, `severity`, and `status` (paginated) |
 
 See the [API Reference](../api-reference/overview) for full request/response schemas. The interactive Swagger UI at `/docs` provides live API documentation.
 
@@ -342,8 +342,8 @@ See the [API Reference](../api-reference/overview) for full request/response sch
 | Concept | What it measures | How it's computed | When it updates |
 |---|---|---|---|
 | **Inherent Risk** | Pre-assessment risk from vendor profile | Average of tier weight and data sensitivity weight | On vendor create/update |
-| **Assessment Score** | Compliance on a single questionnaire | Weighted ratio of compliant answers | On assessment finalization |
-| **Residual Risk** | Post-assessment compliance/risk position | Shown as the weighted assessment score (higher is better compliance; lower residual risk) | On assessment finalization |
-| **Vendor Overall Score** | Current compliance posture | Score of the latest scored assessment | On each assessment submission/finalization |
-| **Finding** | A specific non-compliant answer or observation | Auto-generated per non-compliant response or manually created | On assessment finalization |
-| **Trend** | Direction of score movement over time | Linear regression on score history | On each assessment finalization |
+| **Assessment Score** | Compliance on a single questionnaire | Weighted ratio of compliant answers | On vendor submission/resubmission |
+| **Residual Risk** | Post-assessment compliance/risk position | Shown as the weighted assessment score (higher is better compliance; lower residual risk) | On vendor submission/resubmission |
+| **Vendor Overall Score** | Current compliance posture | Score of the latest scored assessment | On each assessment submission/resubmission |
+| **Finding** | A specific non-compliant answer or observation | Auto-generated per non-compliant response or manually created | On vendor submission/resubmission |
+| **Trend** | Direction of score movement over time | Linear regression on score history | On each vendor score refresh |

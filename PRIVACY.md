@@ -34,7 +34,7 @@ users.
 | Uploaded evidence files | Supporting documentation | Provided by vendor via portal |
 | Comments (internal + vendor) | Collaboration | Both parties |
 | Review decisions | Quality assurance | Internal reviewers |
-| Portal access token (hashed) | Secure vendor portal access | Auto‑generated on assessment send |
+| Portal access token (hash + encrypted copy) | Secure vendor portal access | Auto‑generated on assessment send |
 
 ### Operational configuration
 
@@ -61,8 +61,9 @@ users.
   passwords are never stored.
 - **API keys** are hashed with bcryptjs (12 rounds). The plaintext key
   is shown once at creation and never stored.
-- **Vendor portal tokens** are hashed with SHA‑256. The raw token is
-  shown at creation and can be revoked or regenerated.
+- **Vendor portal tokens** are stored as a SHA‑256 `tokenHash` for lookup plus an
+  AES‑256‑GCM-encrypted `accessToken` copy used to re-display/regenerate the link; the
+  raw token is emailed to the vendor and can be revoked or regenerated.
 
 ---
 
@@ -90,14 +91,17 @@ users.
 Vendors interact with Mitch‑Risk through a secure, no‑login portal:
 
 - **No account creation.** The portal uses an opaque, expiring,
-  revocable token in the URL. No cookies, no sessions, no persistent
-  state on the vendor's device.
+  revocable token in the URL. No staff login session is created; the
+  only functional cookies are the path-scoped `portal-auth` cookie for
+  password-protected links and the `NEXT_LOCALE` language preference.
 - **Token in URL.** The assessment invitation email contains a link
   with the token. Deployers should warn vendors that anyone with the
   link can access the questionnaire for its lifetime.
-- **Evidence files.** Uploaded by vendors via the portal. Served only
-  through authenticated routes to internal staff — never via public
-  URLs.
+- **Evidence files.** Uploaded by vendors via the portal. Served through
+  authenticated routes to internal staff, or through a token-scoped portal
+  route for the assessment's vendor — never via public unauthenticated
+  URLs. The brand logo is public by design, and only published Trust
+  Center documents/badges/subprocessor logos use dedicated public routes.
 - **Comments.** Vendor comments are visible to internal reviewers.
   Internal comments are not visible to vendors.
 - **Token revocation.** Internal staff can revoke or regenerate a
@@ -129,18 +133,23 @@ If you deploy Mitch‑Risk, you should inform your vendors:
 | `authjs.callback-url` | Post‑login redirect | Session |
 | `authjs.csrf-token` | CSRF protection | Session |
 | `mitch-risk.view-mode` | UI preference (cards/rows) | Persistent, functional only |
+| `NEXT_LOCALE` | Language preference | Persistent, functional only |
 
 ### Vendor portal
 
-No cookies are set. No tracking scripts, analytics, or telemetry are
-included in either interface.
+| Cookie | Purpose | Type |
+|--------|---------|------|
+| `portal-auth` | Password gate for password-protected assessment links | Path-scoped session/functional cookie |
+| `NEXT_LOCALE` | Language selector preference | Persistent, functional only |
+
+No tracking scripts, analytics, or telemetry are included in either interface.
 
 ---
 
 ## Third‑party access
 
-Mitch‑Risk itself makes no outbound requests to third‑party services
-beyond what the deployer configures:
+Mitch‑Risk makes no outbound requests to third‑party services beyond what the deployer
+configures, with one documented operator feature:
 
 - **SMTP server:** outbound email delivery (SendGrid, SES, Mailgun, or
   any SMTP‑with‑auth provider). The deployer's SMTP credentials are
@@ -150,6 +159,11 @@ beyond what the deployer configures:
   and used only for token exchange.
 - **S3 / Azure Blob:** optional evidence storage backends. The
   deployer's access credentials are encrypted at rest.
+- **GitHub release check (Admin → Health):** when enabled (the default;
+  opt-out in Admin → Health), the app fetches the latest stable release
+  metadata from the fixed public GitHub API at most once per day to show
+  an update badge. It sends no instance data and never downloads or
+  installs anything.
 
 No telemetry, crash reporting, or usage analytics are sent to the
 software authors or any third party.

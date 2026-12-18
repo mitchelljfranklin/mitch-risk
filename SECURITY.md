@@ -7,9 +7,9 @@ branch receives security patches. We do not backport fixes to older tags.
 
 | Version   | Supported          |
 | --------- | ------------------ |
-| 1.7.x     | :white_check_mark: |
+| 1.8.x     | :white_check_mark: |
 | `master`  | :white_check_mark: |
-| < 1.7     | :x:                |
+| < 1.8     | :x:                |
 
 ## Reporting a vulnerability
 
@@ -41,9 +41,9 @@ unless you request anonymity.
 
 ### What does not qualify
 
-- Missing HTTP security headers already covered by the reverse‑proxy
-  deploy model (HSTS, X‑Frame‑Options — these belong on the proxy, not
-  the app)
+- Missing HTTP security headers already covered by deployment (HSTS belongs
+  on the reverse proxy; the app sets `X-Frame-Options: DENY` and the other
+  baseline headers itself)
 - Clickjacking on the vendor portal (the portal has no authenticated
   session — a stolen opaque token is the attack, not clickjacking)
 - Self‑XSS (paste‑into‑console attacks)
@@ -103,8 +103,8 @@ subset of permissions.
 ### Encryption at rest
 
 Secrets stored in the database (SMTP password, SSO/OIDC client secrets,
-S3 secret access key, Azure Blob connection string) are encrypted with
-**AES‑256‑GCM**:
+S3 secret access key, Azure Blob connection string, and the portal token
+re-display copy) are encrypted with **AES‑256‑GCM**:
 - The key is derived from `APP_ENCRYPTION_KEY` via SHA‑256.
 - Each encryption uses a random 12‑byte IV.
 - The auth tag is verified on decryption — tampered ciphertext is
@@ -135,23 +135,29 @@ Key security properties:
 - **Path‑traversal guard:** `resolveKeyPath()` rejects keys that resolve
   outside the configured storage root via canonical‑path prefix check.
 - **No public URLs:** evidence and attachment files are served only
-  through authenticated routes. The public trust center serves *only*
-  published badge/subprocessor images and published documents via
-  raster‑only, rate‑limited routes.
+  through authenticated routes (the brand logo is served publicly by
+  design). The public trust center serves *only* published
+  badge/subprocessor images and published documents via raster‑only,
+  rate‑limited routes.
 - **Cleanup on delete:** deleting a record removes its associated
   storage files. An orphaned‑file sweep in the cron job is the backstop.
-- **MIME validation:** uploads are validated against an allowlist of
-  permitted types, with magic‑byte sniffing for images and documents.
+- **MIME validation:** uploads are validated against an extension allowlist
+  (default `pdf, png, jpg, jpeg, docx, xlsx`) and a dangerous-MIME deny-list
+  (HTML, JS, SVG, PHP, XML, executables, shell scripts), with magic-byte
+  sniffing for images and documents.
 
 ### Portal tokens
 
 Vendor portal tokens are generated with `crypto.randomBytes` (Node.js
-CSPRNG), stored as a SHA‑256 hash in the database. The raw token is
-emailed to the vendor. Validation is constant‑time (`timingSafeEqual`).
+CSPRNG). The database stores a SHA‑256 `tokenHash` for lookup plus an
+AES‑256‑GCM-encrypted `accessToken` copy so staff can re-display or
+regenerate the link; the raw token is emailed to the vendor. The
+password-gate `portal-auth` cookie is compared in constant time
+(`timingSafeEqual`).
 
 ### Cron endpoint
 
-`POST /api/cron/run` requires the `CRON_SECRET` header. The secret is
+`GET /api/cron/run` requires the `CRON_SECRET` header. The secret is
 compared in constant time. The application **refuses to boot in
 production without `CRON_SECRET`** (except during `next build`). The
 endpoint is intended for operators only — scheduled jobs run inside the
@@ -179,7 +185,8 @@ rendering pipeline. No inline `<script>` exists without the nonce.
    configuration breaks client‑IP rate limiting and API‑key IP
    allowlists.
 5. **Run behind a reverse proxy** (Caddy/nginx) that handles TLS
-   termination, HSTS, and X‑Frame‑Options.
+   termination and HSTS (the app sets `X-Frame-Options: DENY` and the
+   other baseline headers itself).
 6. **Rotate secrets on a schedule.** All three secrets
    (`CRON_SECRET`, `APP_ENCRYPTION_KEY`, `AUTH_SECRET`) can be rotated
    with a short maintenance window. See `docs/deployment/docker.md` for

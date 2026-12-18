@@ -26,7 +26,7 @@ The overall score is automatically updated whenever an assessment for this vendo
 
 ## Vendor List
 
-The vendors list view shows all vendors in a table with columns for name, tier, and score. **Click any column header** to sort the table — click again to reverse the order. A sort dropdown is also available in the filter bar with options to sort by name, tier, or score. Use the **View toggle** to switch between table rows and card layout; cards show a compact RAG score ring alongside tier and metadata.
+The vendors list view shows all vendors in a table with columns for name, tier, and score. **Click any column header** to sort the table — click again to reverse the order. The sort dropdown in the filter bar offers name (A–Z / Z–A), tier (A–Z / Z–A), score (low → high / high → low), last assessed, and most assessments. Use the **View toggle** to switch between table rows and card layout; cards show a compact RAG score ring alongside tier and metadata.
 
 Above the list, portfolio-wide summary cards (unaffected by list filters) show total vendors and additions this quarter, assessed versus never-assessed vendors, the portfolio average score compared with the previous quarter, and open findings with critical/high counts when present. The open findings card requires **Assessments: view**.
 
@@ -40,7 +40,7 @@ The **Overview** tab contains:
 
 - **KPI strip** — overall score ring, open findings with critical/high counts, assessment total with in-progress count, and last assessed date with next review. Open findings and assessment KPIs require **Assessments: view**; the grid reflows when those cards are hidden.
 - **Risk profile band** — inherent risk level badge with tier and data sensitivity drivers, residual score and RAG band, trend direction across scored assessments, and a residual-score history chart for up to five scored assessments. The **Compare last two** link requires **Assessments: view**.
-- **Two-column overview** — on the left: domain score breakdown, assessment history table, open findings preview (requires **Assessments: view**), and **Certifications & attestations**; on the right: **Vendor profile**, **Framework coverage**, and **Activity** (requires **Assessments: view**). All progress bars and score indicators use the configured RAG thresholds from **Admin → Scoring**.
+- **Two-column overview** — on the left: domain score breakdown, assessment history table, open findings preview (requires **Assessments: view**), and **Certifications & attestations**; on the right: **Vendor profile**, **Framework coverage**, and **Activity** (requires **Assessments: view**). Score and compliance bars use the configured RAG thresholds from **Admin → Scoring**; responsibility progress uses semantic status tokens.
 
 Use the tabs to go deeper: **Overview** summarises the relationship; **Compliance** shows the vendor compliance, your compliance, and latest assessment cards, a **How these numbers differ** explanation, domain compliance bars grouped by framework with framework and domain control counts and the configured RAG threshold legend, framework compliance cards (latest scored assessment per mapped framework, with assessed controls and gaps) linking to each vendor framework page, and a **Your responsibilities** summary card; **Responsibilities** manages customer-owned controls and evidence with a summary sidebar and progress bar; **Findings** lists all vendor findings (requires **Assessments: view**); and **Assessments** shows the full assessment list and activity timeline (requires **Assessments: view**). Roles without **Assessments: view** see only Overview (without assessment/finding widgets), Compliance (without the latest assessment card), and Responsibilities.
 
@@ -58,8 +58,8 @@ Track vendor-held certifications with expiry monitoring:
 | **Expiry Date** | Date the certification expires |
 
 Certifications with approaching expiry dates trigger notifications via cron:
-- **7 days** before expiry
 - **30 days** before expiry
+- **7 days** before expiry
 
 Notices are sent to the vendor's risk owner. Certifications can have file attachments (e.g. certificate PDFs, audit reports).
 
@@ -77,11 +77,11 @@ Vendors support file attachments for contracts, agreements, scope documents, and
 
 ### Attachment Security
 
-- **Upload validation** — MIME type deny-list rejects dangerous types (HTML, SVG, JS, executables)
+- **Upload validation** — MIME type deny-list rejects dangerous types (HTML, SVG, JS, PHP, XML, executables, shell scripts)
 - **Drag-and-drop** — files can be added by dragging and dropping onto the attachment area, or by clicking to browse
-- **Extension allowlist** — configurable (default: pdf, png, jpg, jpeg, docx, xlsx)
+- **Extension allowlist** — fixed to `pdf`, `png`, `jpg`, `jpeg`, `docx`, `xlsx` for vendor and certification attachments
 - **Magic-byte validation** — file signatures checked to detect renamed files
-- **Size limit** — configurable `maxUploadMb` (default: 20 MB)
+- **Size limit** — 20 MB fixed for vendor, certification, and Trust Center attachments; portal evidence uploads use the configurable `maxUploadMb` and allowed extensions in **Admin → Storage** (default 20 MB, maximum 100 MB)
 - **Authenticated serving** — files served via `GET /api/attachments/[id]`, never directly from storage
 - **Inline display** restricted to PDF, PNG, JPEG, GIF, WebP — all other types force download
 
@@ -129,12 +129,11 @@ Use **Download PDF** on a vendor page to generate a vendor risk profile. It incl
 
 ## Vendor Comparison
 
-Compare two vendors side-by-side or compare assessments from the same vendor to track changes over time:
+Compare two vendors side-by-side or compare assessments from the same vendor to see what changed:
 
-- **Same-vendor over time** — compare two assessments for the same vendor to see score trend and answer changes. Available from the vendor detail page (Risk profile band → Compare last two; requires **Assessments: view**) or from the assessment list
-- **Cross-vendor** — compare assessments from different vendors against each other via the vendor comparison page
-- **Score comparison** with RAG badges and trend indicators
-- **Answer diff** — side-by-side view showing previous and current responses with compliance change arrows
-- **Findings count** comparison by severity
+- **Same-vendor over time** — compare two assessments for the same vendor. Open it from the vendor detail page (**Risk profile band → Compare last two**; requires **Assessments: view**) or choose the same vendor for both sides on the compare page.
+- **Cross-vendor** — compare each vendor's latest scored assessment against the other on the vendor comparison page.
+- **Answer diff** — side-by-side view showing previous and current responses, with compliance change arrows (improved/degraded) and a **changed** badge on rows where compliance changed; changed rows are highlighted.
+- **Assessment context** — each side shows the compared assessment title and status.
 
 Use the **Compare** button on the vendor list page, or the **Compare** action on a vendor detail page, to initiate a comparison (requires **Assessments: view**).

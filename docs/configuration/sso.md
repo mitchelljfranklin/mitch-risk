@@ -32,7 +32,7 @@ All three providers can be enabled at once; each appears as its own button on th
 
 ## In-app setup (all providers)
 
-1. Sign in as Admin → **Admin → Sign-in**
+1. Sign in as Admin and open **Admin → Sign-in**
 2. Fill in fields for your provider (see sections below)
 3. Set **Default role for new SSO users** (e.g. Reviewer). Leaving it blank disables just-in-time provisioning.
 4. Set **Restrict to domain** - required before new users can be provisioned.
@@ -95,7 +95,7 @@ Once at least one provider works:
 
 1. **Admin → Sign-in → Break-glass → Generate break-glass URL** — copy and store securely (shown once). The token expires in 24 hours and is consumed by the first successful local sign-in.
 2. Tick **Disable email/password sign-in** and Save
-3. Login page now shows only SSO buttons. The credentials callback also rejects password sign-in, so the restriction cannot be bypassed by posting directly to `/api/auth/callback/credentials`. Local login remains available at the break-glass URL, and auto-keeps available if no complete SSO provider is configured (anti-lock-out)
+3. Login page now shows only SSO buttons. The credentials callback also rejects password sign-in, so the restriction cannot be bypassed by posting directly to `/api/auth/callback/credentials`. Local login remains available at the break-glass URL, and stays enabled if no complete SSO provider is configured (anti-lock-out)
 
 ## Troubleshooting
 

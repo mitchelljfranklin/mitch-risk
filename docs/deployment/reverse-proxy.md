@@ -4,13 +4,13 @@ Mitch‑Risk is designed to run behind a TLS-terminating reverse proxy (Caddy, n
 
 ## TRUSTED_PROXY_COUNT
 
-This environment variable controls how the client IP is resolved from `X-Forwarded-For`. It specifies how many hops from the **right** of the header are trusted proxies — the client IP is read from one hop further left.
+This environment variable controls how the client IP is resolved from `X-Forwarded-For`. Set it to the exact number of reverse-proxy hops in front of the app. The resolver splits and normalizes the `X-Forwarded-For` entries and selects the entry at index `max(0, entries.length - TRUSTED_PROXY_COUNT)`. With one proxy whose header contains only the client address, `1` selects that address; with two appending hops the header looks like `client, first-proxy`, and `2` selects `client`.
 
 | Setup | Value | Explanation |
 |-------|:-----:|-------------|
 | Direct access (no proxy) | `0` | `X-Forwarded-For` is ignored. All clients share the `unknown` rate-limit bucket, so direct internet exposure is not supported |
-| Single reverse proxy | `1` | One proxy trustable — client IP is second from right |
-| CDN in front of proxy (2 hops) | `2` | Both the CDN and your proxy are trusted |
+| Single reverse proxy | `1` | The proxy appends/forwards one entry; with a single proxy the header normally contains just the client IP |
+| CDN in front of proxy (2 hops) | `2` | Both the CDN and your proxy are trusted; selects the client entry from `client, first-proxy` |
 | Azure Application Gateway | `1` | Single Azure hop |
 | Azure Front Door + Gateway | `2` | Two Azure hops |
 

@@ -27,7 +27,7 @@ The **Recent assessments** table shows up to ten non-draft assessments ordered b
 ## Right Rail
 
 - **Open findings** — the shared severity breakdown card with critical, high, medium, and low counts; each row links to the filtered risk register and the card links to all open findings.
-- **Upcoming reviews** — assessment due dates and recurring reassessment dates in the next 30 days, with relative day labels.
+- **Upcoming reviews** — assessment due dates and any stored next-review/reassessment dates due in the next 30 days, with relative day labels.
 - **Coverage** — freshness buckets (assessed in the last 12 months, stale older than 12 months, never assessed) with progress bars, followed by a separate secondary framework-mapping count. The note explains that freshness buckets sum to total vendors while framework mapping overlaps them (it measures whether the latest scored assessment has at least one framework-linked question).
 
 ## Assessments Created

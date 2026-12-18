@@ -20,7 +20,7 @@ Reports use semantic status colours for workflow state and the fixed RAG palette
 
 ## Vendor risk profile
 
-The vendor profile summarises contact and ownership details, service description, data sensitivity, contract dates and value, geographic risk, tags, notes, certifications with expiry status, overall score, and last assessed date. With `assessments:view`, it adds assessment and open-findings counts, trend direction, assessment history, framework domain compliance from the latest assessment, and findings with severity, status, controls, creation date, and resolution notes/dates.
+The vendor profile summarises contact and ownership details, service description, data sensitivity, contract dates and value, geographic risk, tags, notes, certifications with expiry status, overall score, and last assessed date. With `assessments:view`, it adds assessment and open-findings counts, trend direction, assessment history, framework domain compliance from the latest assessment, and findings with severity, status, controls, creation date, and resolution notes.
 
 ## Audit evidence pack
 
@@ -32,11 +32,11 @@ The portfolio-wide framework report lists every framework with mapped and unmapp
 
 ## Risk register report
 
-The risk register report mirrors the Findings view's severity and status summary and lists matching findings with vendor, assessment, control codes, severity, status, creation date, age while open, resolved date, and resolution notes (including resolver when recorded). It accepts `status`, `severity`, and `vendorId` query filters and rejects invalid values with `400`; `vendorId` is applied only when the caller has `vendors:view`. The download action sits in the Risk register page header and is hidden while the Customer responsibilities view is selected.
+The risk register report mirrors the Findings view's summary cards and open-by-severity breakdown, then lists matching findings in a single table (sorted by the same finding order, not grouped by vendor) with vendor, assessment, control codes, severity, status, creation date, age while open, resolved date (shown under the creation date for resolved findings), and resolution notes (including resolver when recorded). It accepts `status`, `severity`, and `vendorId` query filters and rejects invalid values with `400`; `vendorId` is applied only when the caller has `vendors:view`. The download action sits in the Risk register page header and is hidden while the Customer responsibilities view is selected.
 
 ## Certificates, contracts and reassessments
 
-This obligations schedule lists certifications and contract renewals that are overdue or due within the next 60 days, plus recurring assessments due in the next 60 days or already overdue when the caller has `assessments:view`.
+This obligations schedule lists certifications and contract renewals that are overdue or due within the next 60 days, plus reassessments with a scheduled next-review date due in the next 60 days or already overdue when the caller has `assessments:view`.
 
 ## Assessment operations report
 

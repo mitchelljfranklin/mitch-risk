@@ -10,7 +10,7 @@ First pilot pages: dashboard, vendors, risk register, vendor detail, admin gener
 > implemented (for example, the assessment cards and scope filters). Use `STYLEGUIDE.md` for the
 > current visual, component, and review reference.
 
-The original design mockups are not shipped in this repository. The app implementation is React + Tailwind + shadcn primitives.
+The reference mockups now live in `mockups/` and follow `STYLEGUIDE.md`; the app implementation is React + Tailwind + shadcn primitives.
 
 ---
 

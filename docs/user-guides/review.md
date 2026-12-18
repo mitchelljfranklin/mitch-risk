@@ -34,8 +34,8 @@ When a reviewer sends an assessment back:
 
 When the reviewer finalizes the assessment:
 - Status changes to `COMPLETED`
-- Vendor's overall score is refreshed
-- Audit trail records the finalization
+- The score and findings already computed at vendor submission/resubmission remain as calculated
+- The audit trail records the finalization
 
 ## Comments
 
@@ -44,11 +44,12 @@ Comments support collaboration between reviewers and vendors:
 | Visibility | Visible To | Use Case |
 |------------|------------|----------|
 | **Internal** | Staff only | Reviewer notes, team discussion, risk decisions |
-| **Vendor** | Staff + Vendor (vendors can read vendor-visible comments in both the editable and submitted portals, and can reply to existing threads/clarification requests while the assessment is editable) |
+| **Vendor** | Staff + Vendor | Clarification requests and vendor-visible discussion |
 
-- Comments are **threaded** — reply to existing comments
-- Comments are **per-question** — each question has its own comment thread
-- Internal comments are **never** rendered in the vendor portal
+- **Internal comments are threaded** — staff can reply to existing comments within a per-question thread.
+- **Comments are per-question** — each question has its own comment thread.
+- **Vendor portal comments** — while the assessment is editable, vendors can post a new comment on a question that has a clarification request or existing vendor-visible comments. Vendor comments are added to that question (not nested as threaded replies).
+- Internal comments are **never** rendered in the vendor portal.
 - After submission, vendors can still view vendor-visible comments in the submitted portal. Internal comments are never rendered in either portal view.
 
 ## Findings
@@ -75,7 +76,7 @@ Comments support collaboration between reviewers and vendors:
 
 ### Auto-Generated Findings
 
-When the scoring engine runs after review completion:
+When the scoring engine runs at vendor submission (and again on resubmission after a send-back):
 - Each **non-compliant** auto-scored response generates a finding
 - The finding includes the response, question text, control codes, and severity
 - **Severity** is derived from the question's risk weight (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`)
@@ -92,10 +93,10 @@ Manual findings have no `responseId` and are never affected by scoring reconcili
 
 ### Findings Reconciliation Behavior
 
-When the scoring engine re-runs (e.g. after a re-review):
+When the scoring engine re-runs (on vendor resubmission after a send-back):
 - **Upsert, don't overwrite** — existing reviewer decisions are preserved
 - **Reviewer-set status** and **resolution note** are retained
-- **Compliant now** — findings for responses that became compliant are deleted
+- **Compliant now** — findings for responses that became compliant are deleted **only if** their status is `OPEN`; `REMEDIATED` and `RISK_ACCEPTED` findings are preserved
 - **New non-compliance** — findings are created for newly non-compliant responses
 
 ## Risk Register

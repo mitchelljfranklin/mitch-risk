@@ -11,7 +11,7 @@ While disabled, `/trust` returns a not-found message and nothing is served publi
 
 ## Curating content
 
-Open **Manage → Trust center** in the sidebar. Four blocks are available; new items start as drafts (unpublished) until you tick **Published**, so you can prepare content and publish when ready. Unpublished items never appear on the public page.
+Open **Manage → Trust Center** in the sidebar. Four blocks are available; new items start as drafts (unpublished) until you tick **Published**, so you can prepare content and publish when ready. Unpublished items never appear on the public page.
 
 Every manager item also has **chevron up/down buttons** to reorder items — the order is saved immediately and reflected on the public page.
 
@@ -39,7 +39,7 @@ Free markdown blocks for anything the structured types don't cover — an overvi
 
 ## Public page
 
-Visit `/trust` (or click **View public page** in the manager). The page is branded with your logo and theme colours, has a light/dark theme selector, is rate-limited against abuse, and shows **only published** content. Use the "View public page" button to check your work as you edit.
+Visit `/trust` (or click **View public page** in the manager). The page is branded with your logo and theme colours, has a light/dark theme selector, is rate-limited against abuse, and shows **only published** content. The **View public page** button is hidden while the Trust Center is disabled.
 
 ## Invite emails
 

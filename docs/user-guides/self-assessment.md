@@ -16,7 +16,7 @@ The platform creates an assessment for "My Organization" and redirects you to th
 
 ### Out-of-the-box questionnaires
 
-Four complete questionnaires ship pre-built and published — **NIST CSF 2.0** (129 questions), **ISO 27001** (93), **SOC 2** (51), and **Essential Eight** (55) — one question per framework control, auto-scored and risk-weighted. Start a self-assessment against any of them immediately with no template building required. The shorter "Starter" questionnaires remain available too.
+Four complete questionnaires ship pre-built and published — **NIST CSF 2.0 Full** (129 questions), **ISO 27001 Full** (93), **SOC 2 Full** (51), and **Essential Eight Full** (55) — one question per framework control, auto-scored and risk-weighted. Start a self-assessment against any of them immediately with no template building required. The shorter "Starter" questionnaires remain available too.
 
 ## Submitting and Reviewing
 

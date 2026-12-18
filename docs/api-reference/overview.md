@@ -44,10 +44,7 @@ All errors use a consistent JSON envelope:
 
 ```json
 {
-  "error": {
-    "message": "Human-readable error description",
-    "status": 400
-  }
+  "error": "Human-readable error description"
 }
 ```
 
@@ -83,4 +80,4 @@ Interactive Swagger UI with request/response schemas is available at:
 https://risk.example.com/docs
 ```
 
-The OpenAPI 3.0 specification is maintained in `lib/openapi.json` and powers the Swagger UI.
+The OpenAPI 3.0 specification is maintained in `lib/openapi.json` (canonical) and `docs/public/openapi.json` (the documentation-site mirror, kept identical) and powers the Swagger UI.

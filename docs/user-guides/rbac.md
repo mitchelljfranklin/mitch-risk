@@ -28,8 +28,8 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 | Permission Key | Description |
 |---------------|-------------|
 | `templates:view` | View template list and template detail |
-| `templates:create` | Create new templates |
-| `templates:edit` | Edit templates, publish/unpublish, version |
+| `templates:create` | Create new templates, duplicate templates, and create new versions |
+| `templates:edit` | Edit templates and publish/unpublish them |
 | `templates:delete` | Delete templates |
 
 ### Frameworks (3)
@@ -37,8 +37,30 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 | Permission Key | Description |
 |---------------|-------------|
 | `frameworks:view` | View framework list and framework detail with controls |
-| `frameworks:edit` | Import and edit frameworks |
-| `frameworks:delete` | Delete frameworks and all associated controls |
+| `frameworks:edit` | Import and edit frameworks, including shared-responsibility flags |
+| `frameworks:delete` | Delete frameworks (when no control is mapped) and their controls |
+
+### Administration (5)
+
+| Permission Key | Description |
+|---------------|-------------|
+| `audit:view` | View the audit log (email tracking requires `settings:manage`) |
+| `users:manage` | Create, disable, enable, delete users; change roles |
+| `roles:manage` | Create, edit, delete, duplicate roles |
+| `settings:manage` | Manage all in-app settings (email, email tracking, scoring, branding, storage, scheduling, sign-in, rate limits, health, etc.) |
+| `api:manage` | Enable API access and create, revoke, enable, delete API keys |
+
+### Webhooks (1)
+
+| Permission Key | Description |
+|---------------|-------------|
+| `webhooks:manage` | Create, enable, disable, delete webhook endpoints |
+
+### Trust Center (1)
+
+| Permission Key | Description |
+|---------------|-------------|
+| `trustcenter:manage` | Manage public Trust Center content and settings |
 
 ### Profile (1)
 
@@ -46,23 +68,12 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 |---------------|-------------|
 | `profile:view` | View and edit own profile, password, and preferences |
 
-### Administration (6)
-
-| Permission Key | Description |
-|---------------|-------------|
-| `audit:view` | View audit log and email notification log |
-| `users:manage` | Create, disable, enable, delete users; change roles |
-| `roles:manage` | Create, edit, delete, duplicate roles |
-| `settings:manage` | Manage all in-app settings (email, scoring, branding, storage, etc.) |
-| `api:manage` | Create, revoke, enable, delete API keys |
-| `webhooks:manage` | Create, edit, enable, delete webhook endpoints |
-
 ## Default System Roles
 
 | Role | Permissions | Who It's For |
 |------|:----------:|--------------|
 | **Admin** | 24 (all) | Full platform control. Locked — cannot be deleted or edited. |
-| **Reviewer** | 17 | Staff who manage vendors and assessments. Cannot manage users, roles, settings, API, or view audit. |
+| **Reviewer** | 17 | Staff who manage vendors, assessments, templates, and frameworks and review responses, plus own profile. Cannot manage users, roles, settings, API, webhooks, or Trust Center content, or view the audit log. |
 | **Viewer** | 5 | Read-only: `vendors:view`, `assessments:view`, `templates:view`, `frameworks:view`, `profile:view` |
 
 System roles are seeded on first run and cannot be deleted. The Admin role cannot be modified.
@@ -118,4 +129,5 @@ Access control is enforced at every layer:
 | Manage settings | Yes | No | No |
 | Manage API keys | Yes | No | No |
 | Manage webhooks | Yes | No | No |
+| Manage Trust Center content/settings | Yes | No | No |
 | View/edit own profile | Yes | Yes | Yes |

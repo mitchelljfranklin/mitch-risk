@@ -1328,7 +1328,7 @@
       "delete": {
         "tags": ["Frameworks"],
         "summary": "Delete a framework",
-        "description": "Permanently deletes a framework and all its controls. Template questions mapped to these controls lose their assignments. Existing assessments and findings are unaffected. Requires frameworks:delete permission.",
+        "description": "Deletes a framework when none of its controls are mapped to template questions. Returns 409 Conflict while any control is mapped (unmap those questions first). Once unmapped, permanently deletes the framework and all its controls. Existing assessments and findings are unaffected. Requires frameworks:delete permission.",
         "operationId": "deleteFramework",
         "parameters": [
           {
@@ -1592,7 +1592,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Download certificates, contracts and reassessments PDF",
-        "description": "Generates a PDF obligations schedule for certifications, contract renewals, and recurring assessments that are overdue or due within the next 60 days. Requires vendors:view; reassessments are included only when the caller also has assessments:view.",
+        "description": "Generates a PDF obligations schedule for certifications, contract renewals, and reassessments with a stored next-review date that are overdue or due within the next 60 days. Requires vendors:view; reassessments are included only when the caller also has assessments:view.",
         "operationId": "downloadObligationsReport",
         "responses": {
           "200": {
@@ -1745,7 +1745,7 @@
       "get": {
         "tags": ["Automation"],
         "summary": "Trigger all scheduled jobs",
-        "description": "Runs vendor reminders, overdue escalations, certification/contract expiry notices, recurring assessment creation, scheduled portfolio board pack delivery, audit/email log pruning, and the orphaned-file sweep. Intended for external schedulers when the built-in scheduler (default) is disabled in Settings → Scheduling. Safe to call more often than every five minutes: notification dedupe prevents duplicate emails.",
+        "description": "Runs vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, audit/email log pruning, the orphaned-file sweep, and (once per day, when automatic checks are enabled) the GitHub release update check. Intended for external schedulers when the built-in scheduler (default) is disabled in Admin → Scheduling. Safe to call more often than every five minutes: notification dedupe prevents duplicate emails.",
         "operationId": "runScheduledJobs",
         "parameters": [
           {
@@ -2044,12 +2044,12 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "API key authentication. Generate keys in Settings → API. Keys have the form `mrk_<prefix>.<secret>`; use the full value in the `Authorization` header as `Bearer mrk_<prefix>.<secret>`. Each key carries a scoped subset of its creator's permissions (and may only be granted permissions the creator holds) and remains valid independently of the account that created it. Keys can be IP-restricted and have configurable expiry. API key auth must be enabled by an admin first."
+        "description": "API key authentication. Generate keys in Admin → API. Keys have the form `mrk_<prefix>.<secret>`; use the full value in the `Authorization` header as `Bearer mrk_<prefix>.<secret>`. Each key carries a scoped subset of its creator's permissions (and may only be granted permissions the creator holds) and remains valid independently of the account that created it. Keys can be IP-restricted and have configurable expiry. API key auth must be enabled by an admin first."
       }
     },
     "responses": {
       "Unauthorized": {
-        "description": "The request is missing valid authentication. Log in via the web app for a session cookie, or provide a valid API key via `Authorization: Bearer mrk_xxx`. API keys must be enabled by an admin (Settings → API).",
+        "description": "The request is missing valid authentication. Log in via the web app for a session cookie, or provide a valid API key via `Authorization: Bearer mrk_xxx`. API keys must be enabled by an admin (Admin → API).",
         "content": {
           "application/json": {
             "schema": {
@@ -2062,7 +2062,7 @@
         }
       },
       "Forbidden": {
-        "description": "The caller is authenticated but lacks the permission required for this endpoint. API keys can be scoped to specific permissions at creation (Settings → API); browser sessions inherit permissions from the user's assigned role. Ask an admin to grant the relevant permission (Settings → Roles).",
+        "description": "The caller is authenticated but lacks the permission required for this endpoint. API keys can be scoped to specific permissions at creation (Admin → API); browser sessions inherit permissions from the user's assigned role. Ask an admin to grant the relevant permission (Admin → Roles).",
         "content": {
           "application/json": {
             "schema": {

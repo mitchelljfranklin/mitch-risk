@@ -35,7 +35,7 @@ Configure your organisation's identity.
 | Setting | Description |
 |---------|-------------|
 | **Organisation name** | Displayed in the sidebar, login screen, email signatures, PDF reports, and browser tab titles |
-| **Support email** | Shown in email footers and the footer of every page for user-facing support contact |
+| **Support email** | Fallback contact email on the public Trust Center when its Contact email is blank |
 
 ---
 
@@ -101,9 +101,9 @@ Configure assessment deadlines, reminders, escalation behaviour, and the schedul
 |---------|---------|-------------|
 | **Default due in days** | 21 | Default deadline for new assessments (can be overridden per assessment) |
 | **Reminder offsets** | 7, 1 | Days before the due date to send automatic reminder emails. Add multiple values (e.g. `7, 3, 1`) |
-| **Escalation after days** | 3 | Days past the due date before an escalation email is sent to the support address |
+| **Escalation after days** | 3 | Days past the due date before an escalation email is sent to the assessment's assigned reviewer |
 | **Scheduled board pack** | Disabled | Emails the full portfolio PDF as an attachment to configured recipients weekly or monthly (UTC). Requires SMTP |
-| **Built-in scheduler** | Enabled | Runs reminders, escalations, expiry notices, recurrences, board pack delivery, pruning, and orphan cleanup every five minutes |
+| **Built-in scheduler** | Enabled | Runs reminders, escalations, expiry notices, board pack delivery, pruning, and orphan cleanup every five minutes |
 
 ---
 
@@ -131,12 +131,12 @@ Configure how staff authenticate and how long they stay signed in.
 |---------|-------------|
 | **Provider toggles** | Enable/disable Microsoft Entra ID, Google Workspace, and generic OIDC independently; credential fields appear when the provider is enabled and saved values are preserved while disabled |
 | **Client credentials** | Client ID and secret for each provider (secrets encrypted at rest) |
-| **Auto-provision role** | Role assigned to users created on first SSO sign-in |
-| **Allowed domain** | Restrict SSO to a specific email domain (e.g. `@company.com`) |
-| **Disable local auth** | Hide the email/password login form when SSO is available |
-| **Break-glass URL** | Generate a 24-hour, single-use emergency login URL |
+| **Default role for new SSO users** | Role assigned to users created on first SSO sign-in; required before an unknown user can be provisioned |
+| **Restrict to domain (optional)** | Restrict SSO to a specific email domain (e.g. `@company.com`); required for Entra ID |
+| **Disable email/password sign-in (SSO only)** | Hide the email/password login form when SSO is available; ignored unless at least one provider is enabled |
+| **Break-glass URL** | Generate a 24-hour, single-use emergency login URL (previous URL revoked on regenerate) |
 | **Login rate limit** | Maximum login attempts per IP per minute (default 10/min) |
-| **Session timeout** | Inactivity timer before auto-sign-out (default 30 min, 0 = disabled). Enforced via client-side countdown + server-side JWT expiry |
+| **Auto-logout (minutes)** | Inactivity timer before auto-sign-out (default 30, 0 = disabled, minimum 5 when enabled). Enforced by a client-side countdown and database-checked `lastActiveAt` on every request; password change/disable/delete also revoke sessions via `sessionVersion` |
 
 See [SSO Configuration](./sso) for per-provider setup guides.
 
@@ -183,7 +183,7 @@ Manage API keys for programmatic access.
 | **IP allowlisting** | Restrict keys to specific IPv4/IPv6 addresses or CIDR ranges |
 | **Permission scoping** | Restrict keys to specific permission groups (e.g., read-only audit key) or select full access, which grants a snapshot of the creator's current permissions |
 | **Revoke** | Instantly disable a key without deleting it |
-| **Audit** | All key lifecycle events (create, revoke, enable, delete) are logged |
+| **Audit** | All key lifecycle events (`API_KEY_CREATED`, `API_KEY_REVOKED`, `API_KEY_ENABLED`, `API_KEY_DELETED`) are logged |
 
 Keys can never carry permissions the creator does not hold. Created keys remain valid until revoked, deleted, or expired, and survive deletion of the creating user. API authentication supports Bearer tokens and session cookies. Full interactive documentation is available at `/docs`.
 
@@ -191,13 +191,13 @@ Keys can never carry permissions the creator does not hold. Created keys remain 
 
 ## Audit log
 
-A read-only, paginated log of all administrative actions. Filter by action type, user, or date range. Click **Clear** to reset all active filters. Export to CSV (all results or current page). 57 distinct action types are tracked including logins, user management, vendor CRUD, assessment lifecycle, template operations, and settings changes. The **audit retention** policy (how long entries are kept) is configured on this page. Requires **Audit: view** permission.
+A read-only, paginated log of all administrative actions. Filter by action type, user, or date range. Click **Clear** to reset all active filters. Export to CSV (all results or current page). 60 distinct action types are tracked including logins, user management, vendor CRUD, assessment lifecycle, template operations, frameworks, trust center content, webhooks, API keys, and settings changes. The **audit retention** policy (how long entries are kept) is configured on this page. Requires **Audit: view** permission.
 
 ---
 
 ## Webhooks
 
-Configure outbound HTTP callbacks that fire when key events occur. Each endpoint gets a unique signing secret for HMAC-SHA256 payload verification. Platform presets (Slack, Microsoft Teams, Discord) auto-format messages for direct delivery — no middleware needed.
+Configure outbound HTTP callbacks that fire when key events occur. Each endpoint gets a server-side signing secret used to sign Generic deliveries with HMAC-SHA256 (`X-MitchRisk-Signature`); the secret is not shown in the UI or returned by the API. Platform presets (Slack, Microsoft Teams, Discord) auto-format messages for direct delivery — no middleware needed.
 
 | Feature | Description |
 |---------|-------------|
@@ -205,7 +205,7 @@ Configure outbound HTTP callbacks that fire when key events occur. Each endpoint
 | **Platform** | Preset message format: Generic (HTTP with HMAC), Slack (Block Kit), Microsoft Teams (Adaptive Card), or Discord (Embed) |
 | **Events** | Assessment submitted, assessment overdue, finding created, finding resolved, certification expiring |
 | **Enable/Disable** | Toggle endpoints on or off without deleting |
-| **Secret** | Randomly generated per-endpoint signing secret |
+| **Secret** | Randomly generated per-endpoint signing secret (server-only, not displayed or returned) |
 
 Requires **Webhooks: manage** permission (Admin by default).
 

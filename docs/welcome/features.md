@@ -60,7 +60,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Statuses:** Pending, In Progress, Completed, Not Applicable
 - **Assign to team members**, add notes, attach evidence
 - **Dedicated Responsibilities tab** with summary sidebar (status counts, progress bar, how-it-works note)
-- **Progress bar** per certification with RAG colouring using configured thresholds
+- **Progress bar** per certification using semantic status tones (success when complete, accent while in progress) — not RAG thresholds
 - **Split compliance view** — Vendor compliance, Your compliance, and latest assessment cards, framework compliance cards with assessed controls and gaps, and domain compliance bars with framework/domain control counts and a configured RAG legend on the Compliance tab
 - **Risk register integration** — segmented Findings / Customer responsibilities views with view-specific headings and badges, linked note-bearing statistics cards, filters, callouts, compact finding cards, and detail-rich responsibility cards
 - **Admin-controlled** — mark any control in any framework as shared responsibility
@@ -70,9 +70,9 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 - **Assessment lifecycle workspace** — stepper, status guidance, metadata, in-place response filters/search/next pending, collapsible sections, stacked review progress including unanswered questions, configurable threshold score/section bars, findings slide-over, and unified Vendor access card with confirmed regeneration and non-edit-safe revoked state
 - **Draft workspace** — draft details editor beside the Vendor access send/generate-link controls
-- **Vendor-visible comments while editable** — comments and clarification notes in the editable portal with vendor replies; submitted portal shows formatted answers, evidence files, and vendor-visible comments
+- **Vendor-visible comments while editable** — comments and clarification notes in the editable portal, where vendors can post a new per-question comment; submitted portal shows formatted answers, evidence files, and vendor-visible comments
 - **Review decisions** — Approve each answer or Request clarification
-- **Threaded comments** with vendor visibility controls (Internal / Visible to vendor)
+- **Threaded internal comments** with vendor visibility controls (Internal / Visible to vendor); vendor portal comments are added per question rather than threaded
 - **Collapsible review panel** on assessment detail
 - **Send back to vendor** workflow for corrections and resubmission
 - **Per-question review progress** with expand/collapse toggles
@@ -84,7 +84,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Auto-generated findings** from non-compliant assessment answers
 - **Status lifecycle** — Open, Remediated, Risk Accepted
 - **Resolution notes** and resolver tracking
-- **Filter by** severity, status, vendor, framework
+- **Filter by** severity, status, vendor, and responsibility status (Findings and Customer responsibilities views)
 - **Bulk status update** with select-all-on-page and per-finding slide-over status editor
 - **Customer responsibility actions** — segmented risk register view with vendor links, framework labels, status filtering, evidence counts, updated dates, and notes
 
@@ -136,7 +136,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 ## Webhooks
 
 - **5 event types** — ASSESSMENT_SUBMITTED, ASSESSMENT_OVERDUE, FINDING_CREATED, FINDING_RESOLVED, CERTIFICATION_EXPIRING
-- **HMAC-SHA256 signed** payloads with per-endpoint secrets
+- **HMAC-SHA256 signed** Generic payloads with per-endpoint server-side signing secrets (`X-MitchRisk-Signature`); Slack, Teams, and Discord presets use their own URL auth
 - **Platform presets** — Generic JSON, Slack Block Kit, Microsoft Teams Adaptive Card, Discord Embed
 - **Configurable** in Admin → Webhooks (Admin only)
 
@@ -154,27 +154,27 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 - **SMTP provider-agnostic** — SendGrid, Mailgun, custom SMTP
 - **React Email templates** with configurable subject and body
-- **Template types** — Invite, Reminder, Escalation, Submission notification, Clarification, Password reset, Expiry
+- **Template types** — Invite, Invite (password protected), Reminder, Escalation, Submission notification, Clarification / send-back, Password reset, Expiry
 - **Password-protected invite** template with inline password
 - **Markdown-to-HTML** conversion at send time
-- **Email tracking** tab with filterable sent/failed log and retry button
-- **Test SMTP** button to verify configuration
+- **Email tracking** page with filterable sent/failed log and retry button
+- **Send test** action that verifies delivery using saved SMTP settings (save changes first)
 
 ## Automation
 
-- **Built-in scheduler** — runs every five minutes inside the app; no external cron required (optional external triggering via the secured `POST /api/cron/run` with `CRON_SECRET` header)
+- **Built-in scheduler** — runs every five minutes inside the app; no external cron required (optional external triggering via the secured `GET /api/cron/run` with `CRON_SECRET` header)
 - **Vendor reminders** at configurable offsets before due date
 - **Overdue escalation** with configurable threshold
-- **Recurring assessments** — quarterly, annually
-- **Certification expiry reminders** at 30 and 7 days
-- **Contract renewal** reminders
+- **Certification and contract expiry/renewal reminders** at 30 and 7 days
+- **Scheduled portfolio board pack** delivery (weekly or monthly UTC)
 - **Audit log pruning** and email log pruning
 - **Orphaned file sweep** for unreferenced storage files
+- **Daily GitHub update check** when enabled
 
 ## Security
 
-- **bcryptjs** at 12 rounds for passwords, API keys, break-glass tokens, and portal tokens
-- **AES-256-GCM** encryption for SMTP credentials, SSO secrets, and cloud storage keys at rest
+- **bcryptjs** at 12 rounds for passwords, API keys, break-glass tokens, and portal passwords
+- **AES-256-GCM** encryption for SMTP credentials, SSO secrets, cloud storage keys, and the portal token re-display copy at rest
 - **Nonce-based strict-dynamic Content Security Policy**
 - **Server-enforced idle timeout** through `users.lastActiveAt`, with a configurable window and server-side session generation revocation
 - **Permission-contained API keys** — keys can only carry permissions their creator holds

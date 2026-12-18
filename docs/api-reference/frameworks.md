@@ -8,14 +8,14 @@ List, view, and delete compliance frameworks with control mappings.
 |--------|------|------------|---------|
 | `GET` | `/api/v1/frameworks` | `frameworks:view` | List all compliance frameworks |
 | `GET` | `/api/v1/frameworks/{id}` | `frameworks:view` | Framework detail with controls |
-| `DELETE` | `/api/v1/frameworks/{id}` | `frameworks:delete` | Permanently delete a framework and all its controls |
+| `DELETE` | `/api/v1/frameworks/{id}` | `frameworks:delete` | Delete a framework when no controls are mapped (409 otherwise) |
 | `GET` | `/api/reports/frameworks` | `frameworks:view` + `assessments:view` | Download portfolio framework compliance and gaps PDF ([Reports](./reports)) |
 
 ### Query Parameters — Detail
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `search` | string | Filter controls by code or title |
+| `search` | string | Filter controls by code, title, domain, or guidance |
 
 ## Examples
 
@@ -44,7 +44,7 @@ curl -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   "http://localhost:3000/api/v1/frameworks/{framework-id}?search=access"
 ```
 
-Returns the framework with only controls matching the search string in their code or title.
+Returns the framework with only controls matching the search string in their code, title, domain, or guidance.
 
 ### Delete a Framework
 
@@ -53,6 +53,6 @@ curl -X DELETE -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   http://localhost:3000/api/v1/frameworks/{framework-id}
 ```
 
-Deleting a framework permanently removes it and all its controls. Template questions mapped to these controls lose their assignments. Existing assessments and findings are not affected — the scoring engine handles missing control references gracefully. Returns `204 No Content` on success.
+Deleting a framework is blocked with `409 Conflict` while any of its controls is mapped to a template question; unmap those questions first. Once unmapped, deletion permanently removes the framework and all its controls. Existing assessments and findings are not affected — the scoring engine handles missing control references gracefully. Returns `204 No Content` on success.
 
 > Full request/response schemas are available in the Swagger UI at `/docs` on your running instance.

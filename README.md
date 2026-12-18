@@ -73,7 +73,7 @@ docker compose up -d
 - Full out-of-the-box questionnaires for ISO 27001, SOC 2, NIST CSF, and Essential Eight — one auto-scored question per control
 
 ### Vendor Portal
-- No-login secure links with 256-bit opaque tokens (SHA-256 hashed)
+- No-login secure links with 256-bit opaque tokens (SHA-256 lookup hash plus AES-256-GCM-encrypted re-display copy)
 - Rich Markdown help text rendered for each question
 - Optional password gate (bcrypt at 12 rounds)
 - Auto-save with progress persistence and resume capability
@@ -97,15 +97,15 @@ docker compose up -d
 - Framework compliance PDF reports for auditors (per-vendor radar/heatmap and portfolio-wide compliance and gaps)
 
 ### Review & Collaboration
-- Approve, reject, or request clarification on each vendor answer
-- Threaded comments with vendor visibility controls
+- Approve or request clarification on each vendor answer
+- Threaded internal comments with vendor visibility controls (vendor portal comments are per question)
 - Collapsible review panel on assessment detail
 - Send back to vendor workflow for corrections and resubmission
 
 ### Risk Register
 - Cross-vendor view of all findings with severity-accented cards
 - Inline finding status updates (Open, Remediated, Risk Accepted)
-- Filter by severity, status, vendor, or framework
+- Filter by severity, status, vendor, and responsibility status
 
 ### Self-Assessment
 - Assess your own organization using built-in questionnaires
@@ -132,7 +132,7 @@ docker compose up -d
 
 ### Webhooks
 - Outbound event notifications for assessments submitted, findings changed, certifications expiring
-- HMAC-SHA256 signed payloads with per-endpoint secrets
+- HMAC-SHA256 signed Generic payloads with per-endpoint server-side secrets (Slack, Teams, and Discord use platform URL auth)
 - Configured in Admin → Webhooks (Admin only)
 - 5 event types: ASSESSMENT_SUBMITTED, ASSESSMENT_OVERDUE, FINDING_CREATED, FINDING_RESOLVED, CERTIFICATION_EXPIRING
 
@@ -211,9 +211,9 @@ See the full [internationalization guide](docs/advanced/internationalization.md)
 | Framework | Version | Controls |
 |-----------|---------|----------|
 | ISO 27001 | 2022 | 93 Annex A controls |
-| SOC 2 | 2020 | 51 Trust Services Criteria |
+| SOC 2 | 2017 TSC (rev. 2022) | 51 Trust Services Criteria |
 | NIST CSF | 2.0 | 129 subcategories across 6 functions |
-| Essential Eight | — | 55 controls across 8 strategies |
+| Essential Eight | 2024 | 55 controls across 8 strategies (Maturity Levels 1–3) |
 
 > These libraries are starting points. Custom frameworks can be imported via CSV, and custom templates can be built, duplicated, or imported as JSON.
 
@@ -250,7 +250,7 @@ Authenticated REST API under `/api/v1/`. Authenticate via session cookie (web lo
 | **Dashboard** | `GET /api/v1/dashboard` — portfolio metrics, RAG distribution, top deficient controls |
 | **Audit** | `GET /api/v1/audit` — paginated, filterable audit log (JSON or CSV) |
 
-Files served through authenticated `GET /api/attachments/{id}`. Full interactive docs: **http://localhost:3000/docs**.
+Evidence and attachment files are served through authenticated routes (`GET /api/files/[evidenceId]`, `GET /api/attachments/[attachmentId]`) or token-scoped portal evidence routes; the public brand logo and published Trust Center assets use dedicated public routes. Full interactive docs: **http://localhost:3000/docs**.
 
 ---
 
@@ -306,7 +306,7 @@ Jobs run inside the app by default — every five minutes, no external scheduler
 curl -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/run
 ```
 
-Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, recurring assessments, scheduled portfolio board pack delivery, audit log pruning, email log pruning, and orphaned file sweep.
+Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, audit log pruning, email log pruning, orphaned file sweep, and the daily GitHub release update check when enabled.
 
 ### Testing
 
@@ -346,7 +346,7 @@ docker run --rm -v mitch-risk_evidence_data:/data -v "$PWD":/backup alpine \
 | [Architecture](ARCHITECTURE.md) | Full platform architecture with diagrams |
 | [Security](APPSECURITY.md) | Security architecture, hardening, and risk register |
 | [Cloud Storage](STORAGE.md) | AWS S3 and Azure Blob configuration |
-| [SSO](ssoConfig.md) | Entra ID, Google, and generic OIDC setup |
+| [SSO](SSOConfig.md) | Entra ID, Google, and generic OIDC setup |
 | [Internationalization](docs/advanced/internationalization.md) | Language selection, catalogs, and adding a new language |
 | [Security Policy](SECURITY.md) | Vulnerability reporting, supported versions, security model |
 | [Privacy Policy](PRIVACY.md) | Data processing, retention, vendor portal privacy, cookies |

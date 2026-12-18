@@ -156,6 +156,6 @@ Cloud credentials are stored in the database, encrypted at rest with AES-256-GCM
 
 | Issue | Check |
 |-------|-------|
-| Settings not persisted | Verify you clicked Save — look for "Storage settings saved" toast |
+| Storage settings not persisted | Verify you clicked Save — look for "Storage settings saved" toast |
 | Falling back to local disk | Check server console for the initialization error logged before the fallback warning |
 | SDK not found | Run `npm install` — both `@aws-sdk/client-s3` and `@azure/storage-blob` are regular dependencies |

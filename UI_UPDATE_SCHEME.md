@@ -1,6 +1,6 @@
 # UI Consistency Update Scheme
 
-**Status:** active
+**Status:** complete (retained as the page-by-page checklist and delivery log)
 **Reference:** `STYLEGUIDE.md` and the live `/style-guide` page
 **Rule:** one page at a time. Update, peer review, verify, commit, then mark complete.
 
@@ -65,7 +65,7 @@ invent changes just to produce a diff.
 - [x] **G4 Status and RAG** — assessment status badges, finding severity, vendor tiers, score/progress, fixed RAG palette, light/dark.
 - [x] **G5 Tables** — sortable headers, filters, responsive hiding, row actions, pagination, empty states.
 - [x] **G6 Forms** — inputs, selects, comboboxes, checkboxes, errors, sheets, confirmations, pending states.
-- [x] **G7 Feedback and states** — toasts, loading skeletons, empty/filtered-empty, error boundaries.
+- [x] **G7 Feedback and states** — toasts, loading skeletons, empty/filtered-empty, error boundaries. Batch 3 added shared `RouteError` boundaries, `PageSkeleton` presets and decorative `aria-hidden` skeletons.
 - [x] **G8 i18n/RTL** — key parity, ICU, dates, logical properties, Arabic sample.
 - [x] **G9 Accessibility** — focus, labels, keyboard, contrast, dialogs, icon labels.
 - [x] **G10 Documentation** — `STYLEGUIDE.md`, `/style-guide`, `AGENTS.md`, user docs kept accurate.
@@ -202,7 +202,7 @@ invent changes just to produce a diff.
 | G7 Feedback and states | no code change | Toasts, skeletons, empty/filtered-empty states, and route error boundaries reviewed. |
 | G8 i18n/RTL | `950f7fa`, `636a057`, `aa17073` | New assessment/roles/users/dashboard keys were added across all 12 catalogs; key parity test passes. Compare tables, severity accents, review threads, auth controls, sidebar/menu affordances and scroll-to-top now use logical properties. |
 | G9 Accessibility | `aa17073` | Added/checked labels for builder inputs, MDEditor help, review/comment controls, bulk finding checkboxes, shared-responsibility checkbox and comboboxes. Fixed the hidden required combobox submit trap and decorative icon labelling. |
-| G10 Documentation | `0f2de26` | `STYLEGUIDE.md` updated for the `SectionCard` header slot and shared status badges; live guide unchanged. |
+| G10 Documentation | `0f2de26`, `c22a9d4`, `0a3cd19`, `1253ccf` | `STYLEGUIDE.md` kept aligned with the live `/style-guide` through Batches 1–4 and finalization (contrast text tokens, status/finding badges, Pagination, RouteError, KPI samples, InfoCallout, EmptyState icons, mockup alignment); user docs and root MDs aligned in the documentation phase. |
 | Branch audit | `3574c7c`, `8abc7ef`, `aa17073`, `64809b4`, `e2b8f53` | Full-branch peer review found and fixed remaining leaf-component cards (dashboard charts, timeline, radar, customer-responsibility), non-semantic certification/responsibility/finding status styles, inaccessible tinted-text contrast, ad-hoc audit/email filters and pagination, missing question-form frames, RTL/physical-property gaps, unhelpful combobox validation, loading-skeleton mismatches, the completed-assessment send-back no-op, raw comparison tables, and several label/a11y gaps. |
 | Action icons and toasts | `41b2cf6`, `cc19a53`, `a49f887`, `d9f351d` | Added the shared leading-icon vocabulary to page actions, filters and save buttons; filter buttons now use outline + `SlidersHorizontal`. Rebuilt the Sonner toast as a larger rounded card with a high-contrast success/error surface and semantic icon. Added button and toast examples to `/style-guide` and `STYLEGUIDE.md`, with a style-guide e2e assertion for the new controls and toasts. Follow-up covered retention, SSO, API settings and email-template saves. |
 | Admin log table refresh | `1df0d8f`, `130fbe8`, `2e370ac` | Moved audit and email-log retention to the bottom of their pages. Filter, page-size and pagination changes now call permission-checked server actions and update only the table/summary, preserving scroll and page chrome; URL state is kept in sync without a document reload. Extracted `hooks/use-server-table.ts` (stale-response guard, pending state, URL sync, server-refresh adoption) and refactored both pages onto it; load failures surface through `useErrorToast` instead of failing silently. Added an e2e guard asserting manual filter submits, page-size changes and paging never reload the document. |
@@ -242,7 +242,7 @@ invent changes just to produce a diff.
 | S1 Self-assessment list | `94fe28a` | Peer-reviewed: header/start action, rows, template/date, score, empty state. Switched the status chip to `AssessmentStatusBadge`. i18n self-assessment test passed. |
 | S2 New self-assessment | no code change | Peer-reviewed: breadcrumbs, header, `SettingsSection`, shared form, template list, not-found guard. i18n self-assessment test passed. |
 | TC1 Trust Center manager | `e007cf1` | Peer-reviewed: header/public link, disabled banner, badges/documents/subprocessors/sections managers, empty states, sheet editors, delete confirmations. Replaced all four card shells with `SectionCard` and moved add actions into the header. Trust-center suite passed. |
-| TC2 Admin trust center settings | no code change | Peer-reviewed: header, `SettingsSection`, enable toggle, intro, contact email, invite flag, rate limits, save state. Covered by the trust-center suite. |
+| TC2 Admin trust center settings | `e01809c` | `/admin/trust-center` now redirects to `/trust-center?tab=settings`; settings live in the unified workspace with enable toggle, intro, contact email, invite flag, rate limits and save state. Batch 2 also made all four content types default to draft and added badge issued/expiry dates. |
 | TC3 Public trust page | `1f78024`, `52e5085`, `aa17073` | Re-reviewed after the initial pass missed the page-level styling: moved badges, documents, subprocessors and markdown sections into `SectionCard`s, used 24px body padding, `text-2xl` hero and `text-base` section titles, 24px region gaps, semantic links and a shared table with header scopes. Trust-center and i18n tests passed. |
 | AD1 General | no code change | Peer-reviewed: header, `SettingsSection`, organisation/support/locale fields, save/error. i18n admin test passed. |
 | AD2 Appearance | `aa17073` | Peer-reviewed: header, logo upload/reset, primary/secondary colours, radius, page width, save/error; RAG pickers removed earlier. Fixed the logo-removal confirmation so cancelling no longer queues a deletion. |
@@ -266,23 +266,28 @@ invent changes just to produce a diff.
 | P1 Vendor portal | `1f78024`, `52e5085`, `6df05dc`, `aa17073` | Re-reviewed after the initial pass missed the end-state styling: grouped submitted answers into `SectionCard`s by section, added semantic review-outcome badges, styled the review step with a card and divided rows, moved each questionnaire section into one flush `SectionCard` with divided question rows instead of per-question cards, attached the submit action to the final section/review panel, restored the primary submit action, and replaced the raw error-button. Header remains deliberately public (no internal `PageHeader` chrome). Portal, password, advanced and i18n tests passed. |
 | P2 Trust page | see TC3 | Covered by the public trust page review. |
 | P3 Swagger docs | no code change | Peer-reviewed: permission guard, full-viewport Swagger UI, CDN load/error states, no page-level overflow. The standalone shell intentionally has no app chrome. |
-| P4 Style guide | `3c36aa9` | Live style guide and `STYLEGUIDE.md`; current reference. |
+| P4 Style guide | `3c36aa9`, `c22a9d4`, `0a3cd19`, `1253ccf` | Current reference: live `/style-guide` and `STYLEGUIDE.md` finalized with contrast text tokens, TemplateStatusBadge, Pagination, real RouteError demo, finding/severity badges, coverage freshness bars, string/Score KPI samples, InfoCallout tones, EmptyState icon variants, edit/reopen/PDF/external buttons, mockup RAG/token alignment, and expanded interaction e2e coverage. |
 | P5 Root/public landing | no code change | Peer-reviewed: `/` redirects to login or the first accessible page; no visual surface. |
+| Batch 1 Colour contract | `156b4a6`, `6d094f8`, `b30439b`, `058ec20`, `0425a6a`, `b7d8209` | Locked the three-family contract (fixed RAG data only, semantic workflow/feedback/actions, neutral metadata) across tokens, statuses, review badges/legends, charts, PDFs, compare/portal/risk/vendor/dashboard surfaces and mockups. |
+| Batch 2 Trust Center contract | `e01809c`, `aa01a5e` | New Trust Center badges/documents/subprocessors/sections default to draft; badge issued/expiry dates are preserved/cleared and shown publicly; FormField inline errors; managers adopt shared EmptyState/buttons; legacy `/admin/trust-center` redirect retained; unused shell key removed from all 12 catalogs. |
+| Batch 3 Systemic alignment | `866743d`, `871ecef` | Shared `Link`, `MarkdownContent`, `RouteError`, `PageSkeleton` presets and focus treatment; FormField/a11y/Combobox updates; skeleton `aria-hidden`; EmptyState icons; StatCard string KPI + ScoreStatCard; public/auth/profile/style-guide alignment; ControlMultiSelect hidden-selection persistence fix. |
+| Batch 4 Area polish | `4daec4c`, `dd76944` | Removed fabricated responsibility progress bars in the risk register; fixed vendor compare zebra/changed-row tints; adopted compact EmptyState on Dashboard/Portfolio cards; frameworks/admin/breadcrumb/shared-responsibility direction and label polish. |
+| Style guide finalization | `c22a9d4`, `0a3cd19`, `1253ccf` | Live page contrast text tokens, TemplateStatusBadge, Pagination, real RouteError demo, finding/severity, coverage freshness, string KPI/ScoreStatCard, InfoCallout tones and EmptyState icon variants; STYLEGUIDE inventory/precision; mockup RAG contract and semantic token alignment; expanded interaction e2e. |
 
 ---
 
 ## 15. Current status
 
-- Completed: G1–G11 shared work; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin; P1–P5 Public and documentation.
+- Completed: G1–G11 shared work; A1–A4 Authentication; C1–C6 Core workspace; V1–V10 Vendors; AS1–AS3 Assessments; T1–T7 Templates; F1–F5 Frameworks; R1 Risk register; S1–S2 Self-assessment; TC1–TC3 Trust Center; AD1–AD15 Admin; P1–P5 Public and documentation; UI refresh Batches 1–4; style-guide finalization.
 - In progress: none.
-- Next: user peer review; every paged server list is on the shared controller.
+- Next: ongoing maintenance; update this log if a new page or batch is added.
 
 ### Final verification
 
-- `npm run precheck` — typecheck clean, lint 0 errors (12 pre-existing warnings), Prettier clean.
-- `npm run test` — 111 files, 813 tests passed.
+- `npm run precheck` — typecheck clean, lint 0 errors (10 pre-existing warnings), Prettier clean.
+- `npm run test` — 141 files, 1023 tests passed.
 - `npm run build` — production build and standalone asset copy passed.
-- `npx playwright test` — 111 passed, 1 skipped (2.7m), including admin, vendor, assessment, risk-register, template, portal, trust-center, style-guide and in-place list suites.
+- `npx playwright test` — 168 passed, 1 skipped (review-flow intentional), including admin, vendor, assessment, risk-register, template, portal, trust-center, style-guide (including interaction coverage) and in-place list suites.
 - Working tree clean; the branch is pushed and CI-ready.
 
 ### Follow-up audit
@@ -290,8 +295,8 @@ invent changes just to produce a diff.
 After the trust/portal remediation, a second full-branch review found and resolved additional leaf-level misses:
 
 - **Dashboard/leaf components** — dashboard charts, assessment timeline, compliance radar and customer-responsibility checklist still used `Card`; all now use `SectionCard` (including the checklist progress bar fix).
-- **Status semantics** — finding, certification, customer-responsibility, review-decision, webhook and email statuses were normalised to semantic tokens; RAG is now limited to risk/score/compliance indicators.
-- **Contrast** — small tinted labels use the new `*-text` tokens (`--success-text`, `--warning-text`, `--info-text`, `--rag-*-text`) while bars and accents keep the fixed RAG values.
+- **Status semantics** — finding, certification, customer-responsibility, review-decision, webhook and email statuses were normalised to semantic tokens; RAG is limited to scores, compliance, severity, risk, and coverage freshness; workflow status/progress uses semantic tokens and metadata stays neutral.
+- **Contrast** — small tinted labels use the `*-text` tokens (`--primary-text`, `--success-text`, `--warning-text`, `--info-text`, `--destructive-text`, `--rag-*-text`) while bars and accents keep the fixed RAG values.
 - **Admin filters** — audit and email tracking now use `FilterBar`/`FilterField`, shared `Pagination` and `EmptyState`, with preserved filter defaults.
 - **Question forms** — new/edit question pages now wrap `QuestionForm` in `SectionCard`, with builder and MDEditor labels associated.
 - **RTL/a11y** — audit/email filters, compare tables, review threads, dropdown/select controls, auth controls, sidebar/table affordances and the vendor timeline use logical properties; labels, checkboxes and decorative icons were tightened.

@@ -65,7 +65,7 @@ docker compose up -d
 
 1. Open `http://localhost:3000/setup` in your browser.
 2. Create your first admin account (email + password, minimum 12 characters).
-3. The `/setup` page is only available when no users exist — after setup, it returns 404.
+3. The `/setup` page is only available when no users exist - once an account exists it redirects to `/login`.
 
 ## Next Steps
 
@@ -75,7 +75,7 @@ After logging in, configure the platform:
 2. **Create a template** — go to Templates, build a questionnaire with sections and questions (four complete questionnaires for ISO 27001, SOC 2, NIST CSF, and Essential Eight are already seeded and ready to use).
 3. **Add a vendor** — go to Vendors, create a vendor profile with contact info.
 4. **Send an assessment** — create an assessment for the vendor from your template and send it.
-5. **Review responses** — when the vendor submits, review their answers and generate findings.
+5. **Review responses** - when the vendor submits, the answers are auto-scored and findings are generated; review the answers and decisions.
 
 ## Local Development
 

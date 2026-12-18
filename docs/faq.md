@@ -6,7 +6,7 @@ ISO 27001:2022 (93 Annex A controls), SOC 2 (51 Trust Services Criteria), NIST C
 
 ## How do vendors access their questionnaire?
 
-Vendors receive an email with a unique, secure portal link (`/portal/<token>`). No login or account is required. The token is 256-bit random, SHA-256 hashed in the database, and expires after a configurable period (default 30 days).
+Vendors receive an email with a unique, secure portal link (`/portal/<token>`). No login or account is required. The token is 256-bit random, stored as a SHA-256 lookup hash plus an AES-256-GCM-encrypted copy for staff re-display, and expires after a configurable period (default 30 days).
 
 ## Can I add a password to the vendor portal?
 
@@ -26,30 +26,31 @@ SSO is configured in Admin → Sign-in. Microsoft Entra ID, Google, and generic 
 
 ## How do I configure email?
 
-Go to Admin → Email. Enter your SMTP server details (host, port, username, from address). The SMTP password is encrypted at rest with AES-256-GCM. Use the test button to verify the configuration. Email templates can be customized with `{{tokens}}` for vendor name, assessment title, portal URL, due date, and other dynamic values.
+Go to Admin → Email. Enter your SMTP server details (host, port, username, from address) and click **Save**. The SMTP password is encrypted at rest with AES-256-GCM. Enter a recipient under **Send test email to** and click **Send test** to verify delivery using the saved settings. Email templates can be customized with `{{tokens}}` for vendor name, assessment title, portal URL, due date, and other dynamic values.
 
 ## What happens to files when I delete a record?
 
 Deleting a vendor or assessment deletes all associated evidence files and attachments from storage. Replacing an uploaded file deletes the old file. A cron job sweeps for orphaned files as a backstop. Files are deleted from the configured storage provider (local disk, S3, or Azure Blob).
 
-## How do recurring assessments work?
+## Are recurring assessments supported?
 
-Set a recurrence schedule (Quarterly or Annual) when creating an assessment. The cron job automatically creates the next assessment when the current one completes or when the next scheduled date arrives. Each recurrence uses the same template and vendor.
+Recurring assessment schedules are not configurable from the UI or REST API in this release. Create a new assessment for the vendor when the next review is due; existing stored recurrence labels are read-only in assessment metadata.
 
 ## Do I need to set up a cron job?
 
-No. The application runs its own scheduler by default — every five minutes it processes reminders, escalations, expiry notices, recurring assessments, log pruning, and file cleanup on its own. Check **Admin → Health** (Scheduler card and Scheduled jobs) or **Admin → Scheduling** to see when jobs last ran. External scheduling via the `/api/cron/run` endpoint remains available if you prefer to drive it yourself.
+No. The application runs its own scheduler by default — every five minutes it processes reminders, escalations, expiry notices, scheduled board packs, log pruning, and file cleanup on its own. Check **Admin → Health** (Scheduler card and Scheduled jobs) or **Admin → Scheduling** to see when jobs last ran. External scheduling via the `GET /api/cron/run` endpoint remains available if you prefer to drive it yourself.
 
 ## What do the scheduled jobs do?
 
-The scheduler (built in by default, or the secured `/api/cron/run` endpoint) triggers:
+The scheduler (built in by default, or the secured `GET /api/cron/run` endpoint) triggers:
 - Vendor reminder emails (based on assessment due date and reminder offset)
 - Escalation emails to reviewers for overdue assessments
-- Recurring assessment creation
 - Certification and contract expiry notifications (7 and 30 days)
+- Scheduled portfolio board pack delivery (weekly or monthly UTC, requires SMTP)
 - Audit log pruning (based on retention setting)
 - Email log pruning (default 14 days)
 - Orphaned file sweep (files unreferenced for >1 hour)
+- Daily GitHub release update check when automatic checks are enabled
 
 ## How do I back up?
 

@@ -47,7 +47,7 @@ When shared-responsibility controls exist for a vendor, the Compliance tab shows
 - **Vendor compliance** — the vendor's score from their assessment responses
 - **Your compliance** — the percentage of shared-responsibility controls you've marked as Completed or Not Applicable
 
-Both are shown as score cards with RAG colouring driven by the configured thresholds in **Admin → Scoring** (defaults: red < 60%, amber 60–84%, green ≥ 85%). The Compliance tab also shows framework compliance cards and domain compliance bars using the same thresholds, and the Responsibilities tab summary uses the same configured thresholds for its progress bar.
+Both are shown as score cards with RAG colouring driven by the configured thresholds in **Admin → Scoring** (defaults: red < 60%, amber 60–84%, green ≥ 85%). The Compliance tab also shows framework compliance cards and domain compliance bars using the same thresholds. The Responsibilities tab progress bars use semantic status tones (success when complete, accent while in progress), not RAG thresholds.
 
 ## Deleting a certification
 

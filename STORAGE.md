@@ -2,7 +2,7 @@
 
 > See also: [Cloud Storage guide](./docs/deployment/cloud-storage.md) in the VitePress documentation site.
 
-Mitch‑Risk stores evidence files and attachments on disk by default. External cloud storage (AWS S3 and Azure Blob) can be configured in the Settings → Storage tab without changing any application code.
+Mitch‑Risk stores evidence files and attachments on disk by default. External cloud storage (AWS S3 and Azure Blob) can be configured in the Admin → Storage tab without changing any application code.
 
 ## Contents
 
@@ -25,7 +25,7 @@ FileStorage interface
   └── Azure Blob   (@azure/storage-blob, dynamic import)
 ```
 
-All providers implement the same `FileStorage` interface (`save`, `read`, `delete`, `list`). The provider is selected at runtime based on the Settings → Storage configuration. If a cloud provider fails to initialise, the platform falls back to local disk with a console warning — no data is lost, and the app continues to function.
+All providers implement the same `FileStorage` interface (`save`, `read`, `delete`, `list`). The provider is selected at runtime based on the Admin → Storage configuration. If a cloud provider fails to initialise, the platform falls back to local disk with a console warning — no data is lost, and the app continues to function.
 
 Files are stored at rest:
 - **Local disk:** relative paths under `EVIDENCE_STORAGE_PATH` (default: `./.storage/evidence/`)
@@ -33,6 +33,8 @@ Files are stored at rest:
 - **Azure:** as blobs in the configured container, with the storage key as the blob name
 
 Credentials (S3 secret access key, Azure connection string) are encrypted at rest in the database using AES-256-GCM, the same mechanism used for SMTP passwords and SSO client secrets.
+
+Managed uploads are written under the `mitch-risk/` object prefix via `lib/storage/keys.ts`. Legacy unprefixed keys remain readable, but the orphan-file sweep lists and prunes only keys under that managed prefix.
 
 ---
 
@@ -127,7 +129,7 @@ Attach this policy to the IAM user.
 
 ### Step 5: Configure in Mitch‑Risk
 
-1. Go to **Settings → Storage**
+1. Go to **Admin → Storage**
 2. Set **Provider** to **Amazon S3**
 3. Fill in:
    - **Bucket:** your bucket name (e.g. `mitch-risk-evidence`)
@@ -209,7 +211,7 @@ The platform supports two authentication methods for Azure:
 
 ### Step 4: Configure in Mitch‑Risk
 
-1. Go to **Settings → Storage**
+1. Go to **Admin → Storage**
 2. Set **Provider** to **Azure Blob**
 3. Fill in:
    - **Container name:** your container name (e.g. `mitch-risk-evidence`)
@@ -224,7 +226,7 @@ The container will be created automatically if it doesn't already exist. The cha
 
 ### Quick verification
 
-1. Go to **Settings → Appearance**
+1. Go to **Admin → Appearance**
 2. Upload a new logo image
 3. Check the server console — there should be no warnings about storage initialisation
 4. For Azure, check the container in the Azure Portal — you should see the uploaded file (e.g. `logo-<random>.png`)
@@ -248,11 +250,11 @@ Cloud storage initialisation happens lazily — on the first file operation afte
 
 ## Migrating between providers
 
-Changing the storage provider does **not** automatically migrate existing files. Files remain on the previous provider's storage medium.
+Changing the storage provider does **not** automatically migrate existing files. Files remain on the previous provider's storage medium. Preserve the `mitch-risk/` key prefix when copying files so existing database references keep resolving.
 
 ### From local disk to cloud
 
-1. Configure the cloud provider in Settings → Storage
+1. Configure the cloud provider in Admin → Storage
 2. Copy the contents of `EVIDENCE_STORAGE_PATH` to the cloud bucket/container
    - For S3, use the [AWS CLI](https://aws.amazon.com/cli/): `aws s3 sync ./.storage/evidence/ s3://<bucket>/`
    - For Azure, use [AzCopy](https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azcopy-v10) or the Azure Portal upload tool
@@ -260,13 +262,13 @@ Changing the storage provider does **not** automatically migrate existing files.
 
 ### From cloud to local disk
 
-1. Set the provider back to **Local disk** in Settings → Storage
+1. Set the provider back to **Local disk** in Admin → Storage
 2. Download all files from the cloud bucket/container
 3. Place them in `EVIDENCE_STORAGE_PATH` maintaining the same key structure
 
 ### Between cloud providers
 
-1. Configure the new provider in Settings → Storage
+1. Configure the new provider in Admin → Storage
 2. Use a migration tool (AWS CLI, AzCopy, `rclone`) to copy files between the old and new buckets/containers
 3. Verify access
 
@@ -279,9 +281,9 @@ Changing the storage provider does **not** automatically migrate existing files.
 | Error | Likely cause | Solution |
 |-------|-------------|----------|
 | `AccessDenied` | IAM policy lacks required permissions | Verify the IAM policy includes `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`, and `s3:ListBucket` |
-| `NoSuchBucket` | Bucket name is incorrect | Check the bucket name in Settings — it must match exactly (case-sensitive) |
-| `InvalidAccessKeyId` | Access key is wrong | Regenerate access keys in IAM and update Settings |
-| `SignatureDoesNotMatch` | Secret access key is wrong | Re-enter the secret access key in Settings |
+| `NoSuchBucket` | Bucket name is incorrect | Check the bucket name in Admin → Storage - it must match exactly (case-sensitive) |
+| `InvalidAccessKeyId` | Access key is wrong | Regenerate access keys in IAM and update Admin → Storage |
+| `SignatureDoesNotMatch` | Secret access key is wrong | Re-enter the secret access key in Admin → Storage |
 | `NetworkingError` | Outbound HTTPS blocked or wrong region | Verify the region matches the bucket; check firewall rules for outbound HTTPS to `*.amazonaws.com` |
 | Build error: `@aws-sdk/client-s3` not found | SDK not installed | Run `npm install` — the SDK is a regular dependency |
 
@@ -292,7 +294,7 @@ Changing the storage provider does **not** automatically migrate existing files.
 | `AuthorizationResourceTypeMismatch` / `SignedResourceTypes 'o' is required` | SAS token missing Object permission | Regenerate the SAS token and ensure **Object** is checked under Allowed resource types |
 | `InvalidUri` / URL contains doubled container name | SAS URL construction issue | Update to the latest version of Mitch‑Risk — this was fixed in a recent update |
 | `AuthenticationFailed` / `Server failed to authenticate` | SAS token expired or invalid | Check if the SAS token has a valid start/expiry date; regenerate if expired |
-| `ContainerNotFound` | Container name is incorrect or doesn't exist | Verify the container name in Settings — it will be auto-created if it doesn't exist, but the SAS token must have Create permissions |
+| `ContainerNotFound` | Container name is incorrect or doesn't exist | Verify the container name in Admin → Storage - it will be auto-created if it doesn't exist, but the SAS token must have Create permissions |
 | `This request is not authorized` with `srt=c` | SAS token missing Container permission | Regenerate with Container checked under Allowed resource types |
 | Connection string format error | Using a format the parser doesn't recognise | Ensure the string includes either `AccountName`+`AccountKey` or `BlobEndpoint`+`SharedAccessSignature` |
 | Build error: `@azure/storage-blob` not found | SDK not installed | Run `npm install` — the SDK is a regular dependency |
@@ -301,7 +303,7 @@ Changing the storage provider does **not** automatically migrate existing files.
 
 | Issue | Check |
 |-------|-------|
-| Settings not persisted | Verify the Save button was clicked. The form shows a success toast ("Storage settings saved.") |
+| Storage settings not persisted | Verify the Save button was clicked. The form shows a success toast ("Storage settings saved.") |
 | Changes not taking effect | The next request after saving picks up the new provider. No restart is needed. In rare cases, clear `.next` and restart the server |
 | Falling back to local | Check the server console for the specific error. The app logs the full exception before the fallback warning |
 | Old logo still showing | Browser cache. The URL includes a cache-busting `?v=<logoKey>` parameter, but if you switched providers, the old key may still be cached. Do a hard refresh (Ctrl+Shift+R) |

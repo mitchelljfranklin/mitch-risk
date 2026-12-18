@@ -49,7 +49,7 @@ When SSO-only mode is enabled (local login hidden), a **break-glass URL** provid
 ## Portal token security
 
 - Vendor questionnaire links use 43-character base64url tokens (256-bit random)
-- Tokens hashed with SHA-256 for database storage
+- Tokens stored as a SHA-256 `tokenHash` for lookup plus an AES-256-GCM-encrypted `accessToken` copy for staff re-display/regeneration; the raw token is emailed to the vendor
 - Expiry configurable (default 30 days), server-enforced
 - Optional bcrypt-hashed portal password for additional protection
 
@@ -98,4 +98,4 @@ CSP violation reports are sent to `/api/csp-report` in production (logged to ser
 - Configurable allowed extensions (default: pdf, png, jpg, jpeg, docx, xlsx)
 - Magic-byte (file signature) validation detects renamed files
 - Content-Disposition headers URI-encoded to prevent header injection
-- Files served through authenticated routes — never via raw public URLs
+- Evidence and attachment files are served through authenticated routes, never via raw public URLs; the brand logo is public by design, and only published Trust Center assets use dedicated public routes

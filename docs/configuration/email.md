@@ -14,8 +14,8 @@ Configuration is in-app under **Admin → Email** (requires **Settings: manage**
    - **SMTP Password** — password or API key (encrypted at rest with AES-256-GCM)
    - **From Address** — email address that sends notifications
    - **From Name** — display name (e.g. "Mitch‑Risk")
-3. Click **Test SMTP** to verify the connection
-4. Click **Save**
+3. Click **Save** to store the SMTP settings
+4. In **Send test email to**, enter a recipient address and click **Send test** to verify delivery using the saved SMTP settings (save any changes first)
 
 ## Email templates
 
