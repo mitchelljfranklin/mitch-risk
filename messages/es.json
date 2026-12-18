@@ -2676,7 +2676,12 @@
       "image": "Imagen de la insignia",
       "imageHint": "PNG, JPG, GIF o WebP. Máximo 2 MB. No se permite SVG.",
       "imageHintKeep": " Déjalo vacío para conservar la imagen actual.",
-      "save": "Guardar insignia"
+      "save": "Guardar insignia",
+      "issuedDate": "Fecha de emisión",
+      "expiresDate": "Fecha de caducidad",
+      "issuedOn": "Emitido el {date}",
+      "expiresOn": "Caduca el {date}",
+      "orderSummary": "Se muestra en este orden en /trust · {published} de {total} publicados"
     },
     "documents": {
       "cardTitle": "Documentos de seguridad",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "El contenido del archivo no coincide con su extensión.",
       "fileType": "Este tipo de archivo no se acepta.",
       "imageFetchFailed": "No se pudo obtener la URL de la imagen.",
-      "imageContent": "La URL de la imagen debe devolver contenido PNG, JPG, GIF o WebP."
+      "imageContent": "La URL de la imagen debe devolver contenido PNG, JPG, GIF o WebP.",
+      "invalidDate": "Introduce una fecha válida."
     },
     "disabled": "Desactivado",
     "tabContent": "Contenido",
@@ -2818,7 +2824,6 @@
         "rateLimits": "Límites de velocidad",
         "api": "API",
         "webhooks": "Webhooks",
-        "trustCenter": "Centro de confianza",
         "auditLog": "Registro de auditoría",
         "health": "Estado"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "Otro"
     },
     "badgeAlt": "Insignia {title}",
-    "logoAlt": "Logotipo de {name}"
+    "logoAlt": "Logotipo de {name}",
+    "issuedOn": "Emitido el {date}",
+    "expiresOn": "Caduca el {date}"
   },
   "Portal": {
     "metaTitle": "Cuestionario para proveedores",

@@ -2676,7 +2676,12 @@
       "image": "صورة الشارة",
       "imageHint": "PNG أو JPG أو GIF أو WebP. الحد الأقصى 2 ميجا بايت. SVG غير مسموح به.",
       "imageHintKeep": " اتركه فارغًا للاحتفاظ بالصورة الحالية.",
-      "save": "حفظ الشارة"
+      "save": "حفظ الشارة",
+      "issuedDate": "تاريخ الإصدار",
+      "expiresDate": "تاريخ الانتهاء",
+      "issuedOn": "صدر بتاريخ {date}",
+      "expiresOn": "ينتهي بتاريخ {date}",
+      "orderSummary": "يُعرض بهذا الترتيب على /trust · {published} من {total} منشور"
     },
     "documents": {
       "cardTitle": "وثائق أمنية",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "محتوى الملف لا يتطابق مع امتداده.",
       "fileType": "هذا النوع من الملفات غير مقبول.",
       "imageFetchFailed": "تعذر جلب عنوان URL للصورة.",
-      "imageContent": "يجب أن يعرض عنوان URL للصورة محتوى PNG أو JPG أو GIF أو WebP."
+      "imageContent": "يجب أن يعرض عنوان URL للصورة محتوى PNG أو JPG أو GIF أو WebP.",
+      "invalidDate": "أدخل تاريخًا صالحًا."
     },
     "disabled": "معطل",
     "tabContent": "المحتوى",
@@ -2818,7 +2824,6 @@
         "rateLimits": "حدود المعدل",
         "api": "واجهة برمجة التطبيقات",
         "webhooks": "خطافات الويب",
-        "trustCenter": "مركز الثقة",
         "auditLog": "سجل التدقيق",
         "health": "صحة"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "آخر"
     },
     "badgeAlt": "شارة {title}",
-    "logoAlt": "شعار {name}"
+    "logoAlt": "شعار {name}",
+    "issuedOn": "صدر بتاريخ {date}",
+    "expiresOn": "ينتهي بتاريخ {date}"
   },
   "Portal": {
     "metaTitle": "استبيان المورد",

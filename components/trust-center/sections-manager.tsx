@@ -2,15 +2,23 @@
 
 import { useEffect, useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Save } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SectionCard } from "@/components/section-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SectionCard } from "@/components/section-card";
 import {
   Sheet,
   SheetContent,
@@ -26,7 +34,7 @@ import {
   saveTrustSectionAction,
 } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { trustCenterFieldError } from "@/lib/trust-center-form";
 
 export type TrustSectionView = {
   id: string;
@@ -39,6 +47,9 @@ type SectionsManagerProps = {
   sections: TrustSectionView[];
 };
 
+const DELETE_BUTTON_CLASSES =
+  "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text";
+
 export function SectionsManager({ sections }: SectionsManagerProps) {
   const translations = useTranslations("TrustCenterManager.sections");
   const commonTranslations = useTranslations("TrustCenterManager.common");
@@ -48,7 +59,7 @@ export function SectionsManager({ sections }: SectionsManagerProps) {
     <SectionCard
       title={translations("cardTitle")}
       actions={
-        <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
+        <Button size="sm" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" className="size-4" />
           {translations("add")}
         </Button>
@@ -97,36 +108,35 @@ export function SectionsManager({ sections }: SectionsManagerProps) {
                         name="direction"
                         value="up"
                         variant="ghost"
-                        size="sm"
-                        className="h-5 w-6 p-0"
+                        size="icon-xs"
                         disabled={isFirst}
                         aria-label={commonTranslations("moveUp", {
                           name: section.title,
                         })}
                       >
-                        <ChevronUp className="size-3.5" />
+                        <ChevronUp aria-hidden="true" className="size-3.5" />
                       </Button>
                       <Button
                         type="submit"
                         name="direction"
                         value="down"
                         variant="ghost"
-                        size="sm"
-                        className="h-5 w-6 p-0"
+                        size="icon-xs"
                         disabled={isLast}
                         aria-label={commonTranslations("moveDown", {
                           name: section.title,
                         })}
                       >
-                        <ChevronDown className="size-3.5" />
+                        <ChevronDown aria-hidden="true" className="size-3.5" />
                       </Button>
                     </form>
                     <Button
                       type="button"
                       size="sm"
-                      variant="ghost"
+                      variant="outline"
                       onClick={() => setEditing(section)}
                     >
+                      <Pencil aria-hidden="true" className="size-4" />
                       {commonTranslations("edit")}
                     </Button>
                     <form
@@ -145,11 +155,12 @@ export function SectionsManager({ sections }: SectionsManagerProps) {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          className={DELETE_BUTTON_CLASSES}
                           aria-label={commonTranslations("deleteNamed", {
                             name: section.title,
                           })}
                         >
-                          <Trash2 className="size-4" />
+                          <Trash2 aria-hidden="true" className="size-4" />
                         </Button>
                       </ConfirmDialog>
                     </form>
@@ -201,6 +212,7 @@ function SectionEditor({
   }, [state, onDone]);
 
   const isNew = section === null;
+  const formId = "trust-section-form";
 
   return (
     <SheetContent className="w-full overflow-y-auto sm:max-w-md">
@@ -211,22 +223,28 @@ function SectionEditor({
         <SheetDescription>{translations("editorDescription")}</SheetDescription>
       </SheetHeader>
       <form
-        id="trust-section-form"
+        id={formId}
         action={formAction}
         className="flex flex-1 flex-col gap-4 px-4"
       >
         {section ? <input type="hidden" name="id" value={section.id} /> : null}
-        <div className="grid gap-2">
-          <Label htmlFor="section-title">{translations("titleLabel")}</Label>
+        <FormField
+          label={translations("titleLabel")}
+          htmlFor="section-title"
+          error={trustCenterFieldError(state, "title")}
+        >
           <Input
             id="section-title"
             name="title"
             defaultValue={section?.title ?? ""}
             required
           />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="section-body">{translations("body")}</Label>
+        </FormField>
+        <FormField
+          label={translations("body")}
+          htmlFor="section-body"
+          error={trustCenterFieldError(state, "body")}
+        >
           <Textarea
             id="section-body"
             name="body"
@@ -234,12 +252,12 @@ function SectionEditor({
             defaultValue={section?.body ?? ""}
             placeholder={translations("bodyPlaceholder")}
           />
-        </div>
+        </FormField>
         <div className="flex items-center gap-2">
           <Checkbox
             id="section-published"
             name="published"
-            defaultChecked={section?.published ?? true}
+            defaultChecked={section?.published ?? false}
           />
           <Label htmlFor="section-published">
             {commonTranslations("published")}
@@ -247,7 +265,7 @@ function SectionEditor({
         </div>
       </form>
       <SheetFooter className="px-4">
-        <Button type="submit" form="trust-section-form" disabled={isPending}>
+        <Button type="submit" form={formId} disabled={isPending}>
           <Save aria-hidden="true" className="size-4" />
           {isPending ? commonTranslations("saving") : translations("save")}
         </Button>

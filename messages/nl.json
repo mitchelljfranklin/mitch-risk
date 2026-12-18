@@ -2676,7 +2676,12 @@
       "image": "Badge-afbeelding",
       "imageHint": "PNG, JPG, GIF of WebP. Maximaal 2 MB. SVG-bestanden zijn niet toegestaan.",
       "imageHintKeep": " Laat leeg om de huidige afbeelding te behouden.",
-      "save": "Badge opslaan"
+      "save": "Badge opslaan",
+      "issuedDate": "Uitgiftedatum",
+      "expiresDate": "Vervaldatum",
+      "issuedOn": "Uitgegeven op {date}",
+      "expiresOn": "Verloopt op {date}",
+      "orderSummary": "In deze volgorde getoond op /trust · {published} van {total} gepubliceerd"
     },
     "documents": {
       "cardTitle": "Beveiligingsdocumenten",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "Bestandsinhoud komt niet overeen met de extensie.",
       "fileType": "Dit bestandstype wordt niet geaccepteerd.",
       "imageFetchFailed": "Afbeeldings-URL kan niet worden opgehaald.",
-      "imageContent": "Afbeeldings-URL moet PNG-, JPG-, GIF- of WebP-inhoud retourneren."
+      "imageContent": "Afbeeldings-URL moet PNG-, JPG-, GIF- of WebP-inhoud retourneren.",
+      "invalidDate": "Voer een geldige datum in."
     },
     "disabled": "Uitgeschakeld",
     "tabContent": "Inhoud",
@@ -2818,7 +2824,6 @@
         "rateLimits": "Tarieflimieten",
         "api": "API",
         "webhooks": "Webhaken",
-        "trustCenter": "Vertrouwenscentrum",
         "auditLog": "Auditlogboek",
         "health": "Gezondheid"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "Ander"
     },
     "badgeAlt": "Badge {title}",
-    "logoAlt": "Logo van {name}"
+    "logoAlt": "Logo van {name}",
+    "issuedOn": "Uitgegeven op {date}",
+    "expiresOn": "Verloopt op {date}"
   },
   "Portal": {
     "metaTitle": "Vragenlijst leverancier",

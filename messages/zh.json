@@ -2676,7 +2676,12 @@
       "image": "徽章图片",
       "imageHint": "PNG、JPG、GIF 或 WebP。最大 2 MB。不允许使用 SVG。",
       "imageHintKeep": " 留空以保留当前图像。",
-      "save": "保存徽章"
+      "save": "保存徽章",
+      "issuedDate": "颁发日期",
+      "expiresDate": "到期日期",
+      "issuedOn": "颁发于 {date}",
+      "expiresOn": "到期于 {date}",
+      "orderSummary": "在 /trust 上按此顺序显示 · 已发布 {published}/{total}"
     },
     "documents": {
       "cardTitle": "安全文件",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "文件内容与其扩展名不匹配。",
       "fileType": "不接受此文件类型。",
       "imageFetchFailed": "无法获取图像 URL。",
-      "imageContent": "图像 URL 必须返回 PNG、JPG、GIF 或 WebP 内容。"
+      "imageContent": "图像 URL 必须返回 PNG、JPG、GIF 或 WebP 内容。",
+      "invalidDate": "请输入有效的日期。"
     },
     "disabled": "已禁用",
     "tabContent": "内容",
@@ -2818,7 +2824,6 @@
         "rateLimits": "速率限制",
         "api": "应用程序编程接口",
         "webhooks": "网络钩子",
-        "trustCenter": "信托中心",
         "auditLog": "审核日志",
         "health": "健康"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "其他"
     },
     "badgeAlt": "{title} 徽章",
-    "logoAlt": "{name} 徽标"
+    "logoAlt": "{name} 徽标",
+    "issuedOn": "颁发于 {date}",
+    "expiresOn": "到期于 {date}"
   },
   "Portal": {
     "metaTitle": "供应商调查问卷",

@@ -2676,7 +2676,12 @@
       "image": "배지 이미지",
       "imageHint": "PNG, JPG, GIF 또는 WebP. 최대 2MB. SVG는 허용되지 않습니다.",
       "imageHintKeep": " 현재 이미지를 유지하려면 비워 두세요.",
-      "save": "배지 저장"
+      "save": "배지 저장",
+      "issuedDate": "발급일",
+      "expiresDate": "만료일",
+      "issuedOn": "{date} 발급",
+      "expiresOn": "{date} 만료",
+      "orderSummary": "/trust에 이 순서로 표시 · {total}개 중 {published}개 게시됨"
     },
     "documents": {
       "cardTitle": "보안 문서",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "파일 내용이 확장자와 일치하지 않습니다.",
       "fileType": "이 파일 형식은 허용되지 않습니다.",
       "imageFetchFailed": "이미지 URL을 가져올 수 없습니다.",
-      "imageContent": "이미지 URL은 PNG, JPG, GIF 또는 WebP 콘텐츠를 반환해야 합니다."
+      "imageContent": "이미지 URL은 PNG, JPG, GIF 또는 WebP 콘텐츠를 반환해야 합니다.",
+      "invalidDate": "유효한 날짜를 입력하세요."
     },
     "disabled": "비활성화됨",
     "tabContent": "콘텐츠",
@@ -2818,7 +2824,6 @@
         "rateLimits": "비율 제한",
         "api": "API",
         "webhooks": "웹훅",
-        "trustCenter": "신뢰 센터",
         "auditLog": "감사 로그",
         "health": "건강"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "다른"
     },
     "badgeAlt": "{title} 배지",
-    "logoAlt": "{name} 로고"
+    "logoAlt": "{name} 로고",
+    "issuedOn": "{date} 발급",
+    "expiresOn": "{date} 만료"
   },
   "Portal": {
     "metaTitle": "공급업체 설문지",

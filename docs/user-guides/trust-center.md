@@ -11,9 +11,9 @@ While disabled, `/trust` returns a not-found message and nothing is served publi
 
 ## Curating content
 
-Open **Manage → Trust center** in the sidebar. Four blocks are available; each item has a publish toggle, so you can prepare drafts and publish when ready. Unpublished items never appear on the public page.
+Open **Manage → Trust center** in the sidebar. Four blocks are available; new items start as drafts (unpublished) until you tick **Published**, so you can prepare content and publish when ready. Unpublished items never appear on the public page.
 
-Every manager row also has **chevron up/down buttons** to reorder items — the order is saved immediately and reflected on the public page.
+Every manager item also has **chevron up/down buttons** to reorder items — the order is saved immediately and reflected on the public page.
 
 ### Compliance badges
 
@@ -23,7 +23,7 @@ Certification tiles such as SOC 2, ISO 27001 or GDPR. Each badge has:
 - **Description** — optional supporting text
 - **Badge image** — PNG, JPG, GIF or WebP (max 2 MB, SVG not allowed)
 - **Verification URL** — optional link to an auditor listing or certificate
-- **Expiry awareness** — expired or soon-to-expire badges are labelled on the public page
+- **Issued and expiry dates** — optional dates shown on the badge tile; expired or soon-to-expire badges are also labelled on the public page
 
 ### Security documents
 

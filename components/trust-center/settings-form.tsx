@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { saveTrustCenterSettings } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { trustCenterFieldError } from "@/lib/trust-center-form";
 
 type TrustCenterSettingsFormProps = {
   enabled: boolean;
@@ -36,11 +37,8 @@ export function TrustCenterSettingsForm({
     undefined,
   );
   useActionFeedback(state);
-
-  function fieldError(field: string): string | undefined {
-    if (!state || state.ok || state.field !== field) return undefined;
-    return state.message;
-  }
+  const enabledHintId = useId();
+  const includeInInvitesHintId = useId();
 
   return (
     <form action={action} className="flex flex-col gap-6">
@@ -51,10 +49,11 @@ export function TrustCenterSettingsForm({
             id="trustEnabled"
             name="enabled"
             defaultChecked={enabled}
+            aria-describedby={enabledHintId}
           />
           <Label htmlFor="trustEnabled">{translations("enabled")}</Label>
         </div>
-        <p className="text-muted-foreground text-xs">
+        <p id={enabledHintId} className="text-muted-foreground text-xs">
           {translations("enabledHint")}
         </p>
       </div>
@@ -63,7 +62,7 @@ export function TrustCenterSettingsForm({
         label={translations("intro")}
         htmlFor="trustIntro"
         helpText={translations("introHint")}
-        error={fieldError("intro")}
+        error={trustCenterFieldError(state, "intro")}
       >
         <Textarea
           id="trustIntro"
@@ -78,7 +77,7 @@ export function TrustCenterSettingsForm({
         label={translations("contactEmail")}
         htmlFor="trustContactEmail"
         helpText={translations("contactEmailHint")}
-        error={fieldError("contactEmail")}
+        error={trustCenterFieldError(state, "contactEmail")}
       >
         <Input
           id="trustContactEmail"
@@ -97,12 +96,16 @@ export function TrustCenterSettingsForm({
             id="trustIncludeInInvites"
             name="includeInInvites"
             defaultChecked={includeInInvites}
+            aria-describedby={includeInInvitesHintId}
           />
           <Label htmlFor="trustIncludeInInvites">
             {translations("includeInInvites")}
           </Label>
         </div>
-        <p className="text-muted-foreground text-xs">
+        <p
+          id={includeInInvitesHintId}
+          className="text-muted-foreground text-xs"
+        >
           {translations("includeInInvitesHint")}
         </p>
       </div>
@@ -111,7 +114,7 @@ export function TrustCenterSettingsForm({
         <FormField
           label={translations("pageLoads")}
           htmlFor="trustPageLoadsPerMin"
-          error={fieldError("pageLoadsPerMin")}
+          error={trustCenterFieldError(state, "pageLoadsPerMin")}
         >
           <Input
             id="trustPageLoadsPerMin"
@@ -126,7 +129,7 @@ export function TrustCenterSettingsForm({
         <FormField
           label={translations("downloads")}
           htmlFor="trustDownloadsPerMin"
-          error={fieldError("downloadsPerMin")}
+          error={trustCenterFieldError(state, "downloadsPerMin")}
         >
           <Input
             id="trustDownloadsPerMin"

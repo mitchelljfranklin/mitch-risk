@@ -2676,7 +2676,12 @@
       "image": "बैज छवि",
       "imageHint": "पीएनजी, जेपीजी, जीआईएफ या वेबपी। अधिकतम 2 एमबी. एसवीजी की अनुमति नहीं है.",
       "imageHintKeep": " वर्तमान छवि को बनाए रखने के लिए खाली छोड़ दें.",
-      "save": "बैज सहेजें"
+      "save": "बैज सहेजें",
+      "issuedDate": "जारी करने की तिथि",
+      "expiresDate": "समाप्ति तिथि",
+      "issuedOn": "{date} को जारी",
+      "expiresOn": "{date} को समाप्त",
+      "orderSummary": "/trust पर इस क्रम में दिखाया गया · {total} में से {published} प्रकाशित"
     },
     "documents": {
       "cardTitle": "सुरक्षा दस्तावेज़",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "फ़ाइल सामग्री उसके एक्सटेंशन से मेल नहीं खाती.",
       "fileType": "यह फ़ाइल प्रकार स्वीकृत नहीं है.",
       "imageFetchFailed": "छवि URL प्राप्त नहीं किया जा सका.",
-      "imageContent": "छवि URL को PNG, JPG, GIF या WebP सामग्री लौटानी होगी।"
+      "imageContent": "छवि URL को PNG, JPG, GIF या WebP सामग्री लौटानी होगी।",
+      "invalidDate": "मान्य तिथि दर्ज करें।"
     },
     "disabled": "अक्षम",
     "tabContent": "सामग्री",
@@ -2818,7 +2824,6 @@
         "rateLimits": "दर सीमा",
         "api": "एपीआई",
         "webhooks": "वेबहुक",
-        "trustCenter": "ट्रस्ट केंद्र",
         "auditLog": "ऑडिट लॉग",
         "health": "स्वास्थ्य"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "अन्य"
     },
     "badgeAlt": "{title} बैज",
-    "logoAlt": "{name} का लोगो"
+    "logoAlt": "{name} का लोगो",
+    "issuedOn": "{date} को जारी",
+    "expiresOn": "{date} को समाप्त"
   },
   "Portal": {
     "metaTitle": "विक्रेता प्रश्नावली",

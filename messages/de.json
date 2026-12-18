@@ -2676,7 +2676,12 @@
       "image": "Abzeichenbild",
       "imageHint": "PNG, JPG, GIF oder WebP. Maximal 2 MB. SVG ist nicht erlaubt.",
       "imageHintKeep": " Lassen Sie das Feld leer, um das aktuelle Bild beizubehalten.",
-      "save": "Abzeichen speichern"
+      "save": "Abzeichen speichern",
+      "issuedDate": "Ausstellungsdatum",
+      "expiresDate": "Ablaufdatum",
+      "issuedOn": "Ausgestellt am {date}",
+      "expiresOn": "Läuft ab am {date}",
+      "orderSummary": "In dieser Reihenfolge auf /trust angezeigt · {published} von {total} veröffentlicht"
     },
     "documents": {
       "cardTitle": "Sicherheitsdokumente",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "Der Dateiinhalt stimmt nicht mit seiner Erweiterung überein.",
       "fileType": "Dieser Dateityp wird nicht akzeptiert.",
       "imageFetchFailed": "Die Bild-URL konnte nicht abgerufen werden.",
-      "imageContent": "Die Bild-URL muss PNG-, JPG-, GIF- oder WebP-Inhalte zurückgeben."
+      "imageContent": "Die Bild-URL muss PNG-, JPG-, GIF- oder WebP-Inhalte zurückgeben.",
+      "invalidDate": "Geben Sie ein gültiges Datum ein."
     },
     "disabled": "Deaktiviert",
     "tabContent": "Inhalt",
@@ -2818,7 +2824,6 @@
         "rateLimits": "Tarifbegrenzungen",
         "api": "API",
         "webhooks": "Webhooks",
-        "trustCenter": "Vertrauenszentrum",
         "auditLog": "Audit-Protokoll",
         "health": "Gesundheit"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "Andere"
     },
     "badgeAlt": "Abzeichen {title}",
-    "logoAlt": "Logo von {name}"
+    "logoAlt": "Logo von {name}",
+    "issuedOn": "Ausgestellt am {date}",
+    "expiresOn": "Läuft ab am {date}"
   },
   "Portal": {
     "metaTitle": "Lieferantenfragebogen",

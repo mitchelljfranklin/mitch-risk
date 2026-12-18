@@ -2676,7 +2676,12 @@
       "image": "Image de l'insigne",
       "imageHint": "PNG, JPG, GIF ou WebP. Maximum 2 Mo. SVG n'est pas autorisé.",
       "imageHintKeep": " Laissez vide pour conserver l’image actuelle.",
-      "save": "Enregistrer le badge"
+      "save": "Enregistrer le badge",
+      "issuedDate": "Date d'émission",
+      "expiresDate": "Date d'expiration",
+      "issuedOn": "Émis le {date}",
+      "expiresOn": "Expire le {date}",
+      "orderSummary": "Affiché dans cet ordre sur /trust · {published} sur {total} publiés"
     },
     "documents": {
       "cardTitle": "Documents de sécurité",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "Le contenu du fichier ne correspond pas à son extension.",
       "fileType": "Ce type de fichier n'est pas accepté.",
       "imageFetchFailed": "L'URL de l'image n'a pas pu être récupérée.",
-      "imageContent": "L'URL de l'image doit renvoyer du contenu PNG, JPG, GIF ou WebP."
+      "imageContent": "L'URL de l'image doit renvoyer du contenu PNG, JPG, GIF ou WebP.",
+      "invalidDate": "Saisissez une date valide."
     },
     "disabled": "Désactivé",
     "tabContent": "Contenu",
@@ -2818,7 +2824,6 @@
         "rateLimits": "Limites de taux",
         "api": "API",
         "webhooks": "Webhooks",
-        "trustCenter": "Centre de confiance",
         "auditLog": "Journal d'audit",
         "health": "Santé"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "Autre"
     },
     "badgeAlt": "Badge {title}",
-    "logoAlt": "Logo de {name}"
+    "logoAlt": "Logo de {name}",
+    "issuedOn": "Émis le {date}",
+    "expiresOn": "Expire le {date}"
   },
   "Portal": {
     "metaTitle": "Questionnaire fournisseur",

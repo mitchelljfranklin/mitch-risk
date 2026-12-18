@@ -140,13 +140,23 @@ test.describe.serial("trust center journeys", () => {
     // journey stays JSON-only to avoid the environment bug.
     await page.getByRole("button", { name: "Add badge" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(page.locator("#badge-published")).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await expect(page.getByLabel("Issued date")).toBeVisible();
+    await expect(page.getByLabel("Expiry date")).toBeVisible();
     await page.locator("#badge-title").fill(BADGE_TITLE);
     await page.locator("#badge-issuer").fill("E2E Issuer");
+    await page.locator("#badge-issuedDate").fill("2026-01-15");
+    await page.locator("#badge-expiresDate").fill("2027-01-15");
+    await page.locator("#badge-published").click();
     await page.getByRole("button", { name: "Save badge" }).click();
     await waitForToastToClear(page, "Badge saved.");
     // The sheet auto-closes on success (editor effect closes on state.ok).
 
     await expect(page.getByText(BADGE_TITLE).first()).toBeVisible();
+    await expect(page.getByText(/^Issued .+ · Expires /).first()).toBeVisible();
 
     // Document with PDF upload: created via fixture instead of the UI —
     // file-bearing Server Actions abort their response streaming on
@@ -155,8 +165,13 @@ test.describe.serial("trust center journeys", () => {
 
     // Subprocessor.
     await page.getByRole("button", { name: "Add subprocessor" }).click();
+    await expect(page.locator("#subprocessor-published")).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
     await page.locator("#subprocessor-name").fill(SUBPROCESSOR_NAME);
     await page.locator("#subprocessor-purpose").fill("Cloud hosting");
+    await page.locator("#subprocessor-published").click();
     await page.getByRole("button", { name: "Save subprocessor" }).click();
     await waitForToastToClear(page, "Subprocessor saved.");
 
@@ -164,10 +179,15 @@ test.describe.serial("trust center journeys", () => {
 
     // Section.
     await page.getByRole("button", { name: "Add section" }).click();
+    await expect(page.locator("#section-published")).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
     await page.locator("#section-title").fill(SECTION_TITLE);
     await page
       .locator("#section-body")
       .fill("Our **security** commitment statement.");
+    await page.locator("#section-published").click();
     await page.getByRole("button", { name: "Save section" }).click();
     await waitForToastToClear(page, "Section saved.");
 
@@ -192,6 +212,7 @@ test.describe.serial("trust center journeys", () => {
     expect(badgeCount).toBe(1);
 
     await expect(page.getByText(BADGE_TITLE).first()).toBeVisible();
+    await expect(page.getByText(/^Issued .+ · Expires /).first()).toBeVisible();
     await expect(page.getByText(SECTION_TITLE).first()).toBeVisible();
     await expect(page.getByText(SUBPROCESSOR_NAME).first()).toBeVisible();
 

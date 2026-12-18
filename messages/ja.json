@@ -2676,7 +2676,12 @@
       "image": "バッジ画像",
       "imageHint": "PNG、JPG、GIF、または WebP。最大2MB。 SVG は使用できません。",
       "imageHintKeep": " 現在のイメージを保持するには、空のままにしておきます。",
-      "save": "バッジを保存"
+      "save": "バッジを保存",
+      "issuedDate": "発行日",
+      "expiresDate": "有効期限",
+      "issuedOn": "{date} 発行",
+      "expiresOn": "{date} 期限切れ",
+      "orderSummary": "/trust にこの順で表示 · {total} 件中 {published} 件が公開中"
     },
     "documents": {
       "cardTitle": "セキュリティ文書",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "ファイルの内容が拡張子と一致しません。",
       "fileType": "このファイル形式は受け入れられません。",
       "imageFetchFailed": "画像のURLを取得できませんでした。",
-      "imageContent": "画像 URL は PNG、JPG、GIF、または WebP コンテンツを返す必要があります。"
+      "imageContent": "画像 URL は PNG、JPG、GIF、または WebP コンテンツを返す必要があります。",
+      "invalidDate": "有効な日付を入力してください。"
     },
     "disabled": "無効",
     "tabContent": "コンテンツ",
@@ -2818,7 +2824,6 @@
         "rateLimits": "レート制限",
         "api": "API",
         "webhooks": "Webhook",
-        "trustCenter": "トラストセンター",
         "auditLog": "監査ログ",
         "health": "健康"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "他の"
     },
     "badgeAlt": "{title} バッジ",
-    "logoAlt": "{name} のロゴ"
+    "logoAlt": "{name} のロゴ",
+    "issuedOn": "{date} 発行",
+    "expiresOn": "{date} 期限切れ"
   },
   "Portal": {
     "metaTitle": "ベンダーアンケート",

@@ -2676,7 +2676,12 @@
       "image": "Badge image",
       "imageHint": "PNG, JPG, GIF or WebP. Max 2 MB. SVG is not allowed.",
       "imageHintKeep": " Leave empty to keep the current image.",
-      "save": "Save badge"
+      "save": "Save badge",
+      "issuedDate": "Issued date",
+      "expiresDate": "Expiry date",
+      "issuedOn": "Issued {date}",
+      "expiresOn": "Expires {date}",
+      "orderSummary": "Shown in this order on /trust · {published} of {total} published"
     },
     "documents": {
       "cardTitle": "Security documents",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "File content does not match its extension.",
       "fileType": "This file type is not accepted.",
       "imageFetchFailed": "Image URL could not be fetched.",
-      "imageContent": "Image URL must return PNG, JPG, GIF or WebP content."
+      "imageContent": "Image URL must return PNG, JPG, GIF or WebP content.",
+      "invalidDate": "Enter a valid date."
     },
     "disabled": "Disabled",
     "tabContent": "Content",
@@ -2818,7 +2824,6 @@
         "rateLimits": "Rate limits",
         "api": "API",
         "webhooks": "Webhooks",
-        "trustCenter": "Trust Center",
         "auditLog": "Audit log",
         "health": "Health"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "Other"
     },
     "badgeAlt": "{title} badge",
-    "logoAlt": "{name} logo"
+    "logoAlt": "{name} logo",
+    "issuedOn": "Issued {date}",
+    "expiresOn": "Expires {date}"
   },
   "Portal": {
     "metaTitle": "Vendor questionnaire",

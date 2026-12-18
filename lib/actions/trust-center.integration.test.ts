@@ -239,6 +239,145 @@ describe("trust center actions (integration)", () => {
     await expect(storage.read(attachment.storageKey)).rejects.toThrow();
   });
 
+  it("defaults new items to unpublished when published is omitted", async () => {
+    const badgeResult = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({ title: `${PREFIX} Draft Badge` }),
+    );
+    expect(badgeResult?.ok).toBe(true);
+    const badge = await prisma.trustCenterBadge.findFirstOrThrow({
+      where: { title: `${PREFIX} Draft Badge` },
+    });
+    expect(badge.published).toBe(false);
+
+    const documentResult = await saveTrustDocumentAction(
+      undefined,
+      formDataWith({
+        title: `${PREFIX} Draft Doc`,
+        category: "POLICY",
+        file: testFile("draft.pdf", minimalPdf, "application/pdf"),
+      }),
+    );
+    expect(documentResult?.ok).toBe(true);
+    const document = await prisma.trustCenterDocument.findFirstOrThrow({
+      where: { title: `${PREFIX} Draft Doc` },
+    });
+    expect(document.published).toBe(false);
+
+    const subprocessorResult = await saveTrustSubprocessorAction(
+      undefined,
+      formDataWith({ name: `${PREFIX} Draft Subprocessor` }),
+    );
+    expect(subprocessorResult?.ok).toBe(true);
+    const subprocessor = await prisma.trustCenterSubprocessor.findFirstOrThrow({
+      where: { name: `${PREFIX} Draft Subprocessor` },
+    });
+    expect(subprocessor.published).toBe(false);
+
+    const sectionResult = await saveTrustSectionAction(
+      undefined,
+      formDataWith({ title: `${PREFIX} Draft Section` }),
+    );
+    expect(sectionResult?.ok).toBe(true);
+    const section = await prisma.trustCenterSection.findFirstOrThrow({
+      where: { title: `${PREFIX} Draft Section` },
+    });
+    expect(section.published).toBe(false);
+  });
+
+  it("stores badge dates and preserves them when omitted on update", async () => {
+    const created = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        title: `${PREFIX} Dated Badge`,
+        issuedDate: "2026-01-15",
+        expiresDate: "2027-01-15",
+        published: true,
+      }),
+    );
+    expect(created?.ok).toBe(true);
+    const badge = await prisma.trustCenterBadge.findFirstOrThrow({
+      where: { title: `${PREFIX} Dated Badge` },
+    });
+    expect(badge.issuedDate?.toISOString().slice(0, 10)).toBe("2026-01-15");
+    expect(badge.expiresDate?.toISOString().slice(0, 10)).toBe("2027-01-15");
+
+    const updated = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        id: badge.id,
+        title: `${PREFIX} Dated Badge Updated`,
+        published: true,
+      }),
+    );
+    expect(updated?.ok).toBe(true);
+    const preserved = await prisma.trustCenterBadge.findUniqueOrThrow({
+      where: { id: badge.id },
+    });
+    expect(preserved.issuedDate?.toISOString().slice(0, 10)).toBe("2026-01-15");
+    expect(preserved.expiresDate?.toISOString().slice(0, 10)).toBe(
+      "2027-01-15",
+    );
+
+    const cleared = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        id: badge.id,
+        title: `${PREFIX} Dated Badge Updated`,
+        issuedDate: "",
+        expiresDate: "",
+        published: true,
+      }),
+    );
+    expect(cleared?.ok).toBe(true);
+    const afterClear = await prisma.trustCenterBadge.findUniqueOrThrow({
+      where: { id: badge.id },
+    });
+    expect(afterClear.issuedDate).toBeNull();
+    expect(afterClear.expiresDate).toBeNull();
+  });
+
+  it("returns field-level validation errors for inline display", async () => {
+    const badBadge = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        title: `${PREFIX} Bad Date`,
+        issuedDate: "not-a-date",
+      }),
+    );
+    expect(badBadge).toMatchObject({
+      ok: false,
+      field: "issuedDate",
+      message: "errors.invalidDate",
+    });
+
+    const badUrl = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        title: `${PREFIX} Bad URL`,
+        externalUrl: "not-a-url",
+      }),
+    );
+    expect(badUrl).toMatchObject({
+      ok: false,
+      field: "externalUrl",
+      message: "errors.invalidUrl",
+    });
+
+    const badDocument = await saveTrustDocumentAction(
+      undefined,
+      formDataWith({
+        title: `${PREFIX} Missing File`,
+        category: "POLICY",
+      }),
+    );
+    expect(badDocument).toMatchObject({
+      ok: false,
+      field: "file",
+      message: "errors.documentFileRequired",
+    });
+  });
+
   it("validates subprocessor and section inputs", async () => {
     const badSubprocessor = await saveTrustSubprocessorAction(
       undefined,

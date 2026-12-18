@@ -2,15 +2,23 @@
 
 import { useEffect, useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Save } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SectionCard } from "@/components/section-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SectionCard } from "@/components/section-card";
 import {
   Sheet,
   SheetContent,
@@ -26,7 +34,7 @@ import {
   saveTrustSubprocessorAction,
 } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { trustCenterFieldError } from "@/lib/trust-center-form";
 
 export type TrustSubprocessorView = {
   id: string;
@@ -42,6 +50,9 @@ type SubprocessorsManagerProps = {
   subprocessors: TrustSubprocessorView[];
 };
 
+const DELETE_BUTTON_CLASSES =
+  "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text";
+
 export function SubprocessorsManager({
   subprocessors,
 }: SubprocessorsManagerProps) {
@@ -55,7 +66,7 @@ export function SubprocessorsManager({
     <SectionCard
       title={translations("cardTitle")}
       actions={
-        <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
+        <Button size="sm" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" className="size-4" />
           {translations("add")}
         </Button>
@@ -117,36 +128,35 @@ export function SubprocessorsManager({
                         name="direction"
                         value="up"
                         variant="ghost"
-                        size="sm"
-                        className="h-5 w-6 p-0"
+                        size="icon-xs"
                         disabled={isFirst}
                         aria-label={commonTranslations("moveUp", {
                           name: subprocessor.name,
                         })}
                       >
-                        <ChevronUp className="size-3.5" />
+                        <ChevronUp aria-hidden="true" className="size-3.5" />
                       </Button>
                       <Button
                         type="submit"
                         name="direction"
                         value="down"
                         variant="ghost"
-                        size="sm"
-                        className="h-5 w-6 p-0"
+                        size="icon-xs"
                         disabled={isLast}
                         aria-label={commonTranslations("moveDown", {
                           name: subprocessor.name,
                         })}
                       >
-                        <ChevronDown className="size-3.5" />
+                        <ChevronDown aria-hidden="true" className="size-3.5" />
                       </Button>
                     </form>
                     <Button
                       type="button"
                       size="sm"
-                      variant="ghost"
+                      variant="outline"
                       onClick={() => setEditing(subprocessor)}
                     >
+                      <Pencil aria-hidden="true" className="size-4" />
                       {commonTranslations("edit")}
                     </Button>
                     <form
@@ -165,11 +175,12 @@ export function SubprocessorsManager({
                           type="button"
                           variant="ghost"
                           size="sm"
+                          className={DELETE_BUTTON_CLASSES}
                           aria-label={commonTranslations("deleteNamed", {
                             name: subprocessor.name,
                           })}
                         >
-                          <Trash2 className="size-4" />
+                          <Trash2 aria-hidden="true" className="size-4" />
                         </Button>
                       </ConfirmDialog>
                     </form>
@@ -221,6 +232,7 @@ function SubprocessorEditor({
   }, [state, onDone]);
 
   const isNew = subprocessor === null;
+  const formId = "trust-subprocessor-form";
 
   return (
     <SheetContent className="w-full overflow-y-auto sm:max-w-md">
@@ -231,26 +243,30 @@ function SubprocessorEditor({
         <SheetDescription>{translations("editorDescription")}</SheetDescription>
       </SheetHeader>
       <form
-        id="trust-subprocessor-form"
+        id={formId}
         action={formAction}
         className="flex flex-1 flex-col gap-4 px-4"
       >
         {subprocessor ? (
           <input type="hidden" name="id" value={subprocessor.id} />
         ) : null}
-        <div className="grid gap-2">
-          <Label htmlFor="subprocessor-name">{translations("name")}</Label>
+        <FormField
+          label={translations("name")}
+          htmlFor="subprocessor-name"
+          error={trustCenterFieldError(state, "name")}
+        >
           <Input
             id="subprocessor-name"
             name="name"
             defaultValue={subprocessor?.name ?? ""}
             required
           />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="subprocessor-purpose">
-            {translations("purpose")}
-          </Label>
+        </FormField>
+        <FormField
+          label={translations("purpose")}
+          htmlFor="subprocessor-purpose"
+          error={trustCenterFieldError(state, "purpose")}
+        >
           <Textarea
             id="subprocessor-purpose"
             name="purpose"
@@ -258,22 +274,24 @@ function SubprocessorEditor({
             defaultValue={subprocessor?.purpose ?? ""}
             placeholder={translations("purposePlaceholder")}
           />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="subprocessor-location">
-            {translations("location")}
-          </Label>
+        </FormField>
+        <FormField
+          label={translations("location")}
+          htmlFor="subprocessor-location"
+          error={trustCenterFieldError(state, "location")}
+        >
           <Input
             id="subprocessor-location"
             name="location"
             defaultValue={subprocessor?.location ?? ""}
             placeholder={translations("locationPlaceholder")}
           />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="subprocessor-websiteUrl">
-            {translations("website")}
-          </Label>
+        </FormField>
+        <FormField
+          label={translations("website")}
+          htmlFor="subprocessor-websiteUrl"
+          error={trustCenterFieldError(state, "websiteUrl")}
+        >
           <Input
             id="subprocessor-websiteUrl"
             name="websiteUrl"
@@ -281,39 +299,43 @@ function SubprocessorEditor({
             defaultValue={subprocessor?.websiteUrl ?? ""}
             placeholder="https://…"
           />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="subprocessor-logoFile">{translations("logo")}</Label>
+        </FormField>
+        <FormField
+          label={translations("logo")}
+          htmlFor="subprocessor-logoFile"
+          helpText={
+            <>
+              {translations("logoHint")}
+              {subprocessor?.logoKey ? translations("logoHintKeep") : ""}
+            </>
+          }
+          error={trustCenterFieldError(state, "logoFile")}
+        >
           <Input
             id="subprocessor-logoFile"
             name="logoFile"
             type="file"
             accept=".png,.jpg,.jpeg,.gif,.webp"
           />
-          <p className="text-muted-foreground text-xs">
-            {translations("logoHint")}
-            {subprocessor?.logoKey ? translations("logoHintKeep") : ""}
-          </p>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="subprocessor-logoUrl">
-            {translations("logoUrl")}
-          </Label>
+        </FormField>
+        <FormField
+          label={translations("logoUrl")}
+          htmlFor="subprocessor-logoUrl"
+          helpText={translations("logoUrlHint")}
+          error={trustCenterFieldError(state, "logoUrl")}
+        >
           <Input
             id="subprocessor-logoUrl"
             name="logoUrl"
             type="url"
             placeholder={translations("logoUrlPlaceholder")}
           />
-          <p className="text-muted-foreground text-xs">
-            {translations("logoUrlHint")}
-          </p>
-        </div>
+        </FormField>
         <div className="flex items-center gap-2">
           <Checkbox
             id="subprocessor-published"
             name="published"
-            defaultChecked={subprocessor?.published ?? true}
+            defaultChecked={subprocessor?.published ?? false}
           />
           <Label htmlFor="subprocessor-published">
             {commonTranslations("published")}
@@ -321,11 +343,7 @@ function SubprocessorEditor({
         </div>
       </form>
       <SheetFooter className="px-4">
-        <Button
-          type="submit"
-          form="trust-subprocessor-form"
-          disabled={isPending}
-        >
+        <Button type="submit" form={formId} disabled={isPending}>
           <Save aria-hidden="true" className="size-4" />
           {isPending ? commonTranslations("saving") : translations("save")}
         </Button>

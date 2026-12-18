@@ -103,6 +103,31 @@ export default async function TrustCenterPublicPage() {
                 } else if (badge.expiringSoon) {
                   badgeStatus = translations("expiringSoon");
                 }
+                const dateParts: string[] = [];
+                if (badge.issuedDate) {
+                  dateParts.push(
+                    translations("issuedOn", {
+                      date: formatter.dateTime(badge.issuedDate, {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        timeZone: "UTC",
+                      }),
+                    }),
+                  );
+                }
+                if (badge.expiresDate) {
+                  dateParts.push(
+                    translations("expiresOn", {
+                      date: formatter.dateTime(badge.expiresDate, {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        timeZone: "UTC",
+                      }),
+                    }),
+                  );
+                }
                 return (
                   <div
                     key={badge.id}
@@ -142,6 +167,11 @@ export default async function TrustCenterPublicPage() {
                       {badge.issuer ? (
                         <p className="text-muted-foreground text-xs">
                           {badge.issuer}
+                        </p>
+                      ) : null}
+                      {dateParts.length > 0 ? (
+                        <p className="text-muted-foreground text-xs">
+                          {dateParts.join(" · ")}
                         </p>
                       ) : null}
                       {badge.description ? (

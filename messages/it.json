@@ -2676,7 +2676,12 @@
       "image": "Immagine del distintivo",
       "imageHint": "PNG, JPG, GIF o WebP. Massimo 2 MB. SVG non è consentito.",
       "imageHintKeep": " Lascia vuoto per mantenere l'immagine corrente.",
-      "save": "Salva distintivo"
+      "save": "Salva distintivo",
+      "issuedDate": "Data di emissione",
+      "expiresDate": "Data di scadenza",
+      "issuedOn": "Emesso il {date}",
+      "expiresOn": "Scade il {date}",
+      "orderSummary": "Mostrato in questo ordine su /trust · {published} di {total} pubblicati"
     },
     "documents": {
       "cardTitle": "Documenti di sicurezza",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "Il contenuto del file non corrisponde alla sua estensione.",
       "fileType": "Questo tipo di file non è accettato.",
       "imageFetchFailed": "Impossibile recuperare l'URL dell'immagine.",
-      "imageContent": "L'URL dell'immagine deve restituire contenuti PNG, JPG, GIF o WebP."
+      "imageContent": "L'URL dell'immagine deve restituire contenuti PNG, JPG, GIF o WebP.",
+      "invalidDate": "Inserisci una data valida."
     },
     "disabled": "Disattivato",
     "tabContent": "Contenuto",
@@ -2818,7 +2824,6 @@
         "rateLimits": "Limiti di tariffa",
         "api": "API",
         "webhooks": "Webhook",
-        "trustCenter": "Centro fiducia",
         "auditLog": "Registro di controllo",
         "health": "Salute"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "Altro"
     },
     "badgeAlt": "Badge {title}",
-    "logoAlt": "Logo di {name}"
+    "logoAlt": "Logo di {name}",
+    "issuedOn": "Emesso il {date}",
+    "expiresOn": "Scade il {date}"
   },
   "Portal": {
     "metaTitle": "Questionario del fornitore",

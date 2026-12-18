@@ -44,6 +44,21 @@ export default async function TrustCenterPage() {
       listTrustCenterSections(),
       getTrustCenterSettings(),
     ]);
+  const badgeViews = badges.map((badge) => ({
+    id: badge.id,
+    title: badge.title,
+    issuer: badge.issuer,
+    description: badge.description,
+    externalUrl: badge.externalUrl,
+    imageKey: badge.imageKey,
+    issuedDate: badge.issuedDate
+      ? badge.issuedDate.toISOString().slice(0, 10)
+      : null,
+    expiresDate: badge.expiresDate
+      ? badge.expiresDate.toISOString().slice(0, 10)
+      : null,
+    published: badge.published,
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -72,7 +87,7 @@ export default async function TrustCenterPage() {
             {settings.enabled ? (
               <Button asChild variant="outline" size="sm">
                 <Link href="/trust" target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="size-4" />
+                  <ExternalLink aria-hidden="true" className="size-4" />
                   {translations("viewPublic")}
                 </Link>
               </Button>
@@ -115,7 +130,7 @@ export default async function TrustCenterPage() {
           <InfoCallout title={translations("publishingTitle")}>
             {translations("publishingBody")}
           </InfoCallout>
-          <BadgesManager badges={badges} />
+          <BadgesManager badges={badgeViews} />
           <DocumentsManager documents={documents} />
           <SubprocessorsManager subprocessors={subprocessors} />
           <SectionsManager sections={sections} />

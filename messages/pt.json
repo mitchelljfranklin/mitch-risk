@@ -2676,7 +2676,12 @@
       "image": "Imagem do selo",
       "imageHint": "PNG, JPG, GIF ou WebP. Máximo de 2 MB. SVG não é permitido.",
       "imageHintKeep": " Deixe em branco para manter a imagem atual.",
-      "save": "Salvar selo"
+      "save": "Salvar selo",
+      "issuedDate": "Data de emissão",
+      "expiresDate": "Data de validade",
+      "issuedOn": "Emitido em {date}",
+      "expiresOn": "Expira em {date}",
+      "orderSummary": "Exibido nesta ordem em /trust · {published} de {total} publicados"
     },
     "documents": {
       "cardTitle": "Documentos de segurança",
@@ -2763,7 +2768,8 @@
       "fileInvalid": "O conteúdo do arquivo não corresponde à sua extensão.",
       "fileType": "Este tipo de arquivo não é aceito.",
       "imageFetchFailed": "Não foi possível buscar o URL da imagem.",
-      "imageContent": "O URL da imagem deve retornar conteúdo PNG, JPG, GIF ou WebP."
+      "imageContent": "O URL da imagem deve retornar conteúdo PNG, JPG, GIF ou WebP.",
+      "invalidDate": "Informe uma data válida."
     },
     "disabled": "Desativado",
     "tabContent": "Conteúdo",
@@ -2818,7 +2824,6 @@
         "rateLimits": "Limites de taxa",
         "api": "API",
         "webhooks": "Webhooks",
-        "trustCenter": "Central de Confiança",
         "auditLog": "Registro de auditoria",
         "health": "Saúde"
       }
@@ -2917,7 +2922,9 @@
       "OTHER": "Outro"
     },
     "badgeAlt": "Selo {title}",
-    "logoAlt": "Logotipo de {name}"
+    "logoAlt": "Logotipo de {name}",
+    "issuedOn": "Emitido em {date}",
+    "expiresOn": "Expira em {date}"
   },
   "Portal": {
     "metaTitle": "Questionário do fornecedor",
