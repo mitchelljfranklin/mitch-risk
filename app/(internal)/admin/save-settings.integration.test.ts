@@ -232,6 +232,15 @@ describe("settings save isolation (integration)", () => {
     const cron = await getCronSettings();
     expect(cron.internalSchedulerEnabled).toBe(true);
 
+    const invalidReminders = schedulingFormData();
+    invalidReminders.set("reminderDays", "7, nope");
+    const invalidReminderResult = await saveSchedulingSettings(
+      undefined,
+      invalidReminders,
+    );
+    expect(invalidReminderResult?.ok).toBe(false);
+    expect(invalidReminderResult?.field).toBe("reminderDays");
+
     const assessment = await getAssessmentSettings();
     expect(assessment.reminderOffsetDays).toEqual([2]);
     expect(assessment.escalationAfterDays).toBe(5);

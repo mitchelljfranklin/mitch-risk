@@ -83,5 +83,14 @@ describe("isSchedulerHealthy", () => {
       false,
     );
     expect(isSchedulerHealthy(true, "bad", NOW)).toBe(false);
+    expect(isSchedulerHealthy(true, "2026-12-18T11:45:00.000Z", NOW)).toBe(
+      true,
+    );
+    expect(isSchedulerHealthy(true, "2026-12-18T11:44:59.999Z", NOW)).toBe(
+      false,
+    );
+    expect(isSchedulerHealthy(true, "2026-12-18T12:01:00.000Z", NOW)).toBe(
+      true,
+    );
   });
 });

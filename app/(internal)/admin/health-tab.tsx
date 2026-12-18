@@ -17,6 +17,7 @@ import { parseEmailList } from "@/lib/report-schedule";
 import {
   formatSchedulerLastRun,
   isSchedulerHealthy,
+  parseSchedulerTimestamp,
 } from "@/lib/scheduler-status";
 import {
   getBoardPackLastSentOn,
@@ -116,6 +117,10 @@ export async function HealthTab({
     cronLastRunRow && typeof cronLastRunRow.value === "string"
       ? cronLastRunRow.value
       : null;
+  const cronLastRunDate = parseSchedulerTimestamp(cronLastRun);
+  const boardPackLastSentDate = boardPackLastSentOn
+    ? parseSchedulerTimestamp(`${boardPackLastSentOn}T00:00:00Z`)
+    : null;
   const schedulerEnabled = cronSettings.internalSchedulerEnabled;
   const schedulerHealthy = isSchedulerHealthy(
     schedulerEnabled,
@@ -216,16 +221,14 @@ export async function HealthTab({
       boardPackSummary = [frequencyLabel, scheduleLabel, recipientLabel].join(
         " · ",
       );
-      if (boardPackLastSentOn) {
+      if (boardPackLastSentDate) {
         const dateFormatter = new Intl.DateTimeFormat(locale, {
           day: "2-digit",
           month: "short",
           year: "numeric",
           timeZone: "UTC",
         });
-        const sentDate = dateFormatter.format(
-          new Date(`${boardPackLastSentOn}T00:00:00Z`),
-        );
+        const sentDate = dateFormatter.format(boardPackLastSentDate);
         boardPackBadgeLabel = translations("boardPackSent", {
           date: sentDate,
         });
@@ -296,7 +299,10 @@ export async function HealthTab({
               className="text-primary-text inline-flex items-center gap-1 text-xs font-medium hover:underline"
             >
               {translations("configure")}
-              <ArrowRight aria-hidden="true" className="size-3.5" />
+              <ArrowRight
+                aria-hidden="true"
+                className="size-3.5 rtl:rotate-180"
+              />
             </Link>
           }
         >
@@ -326,8 +332,8 @@ export async function HealthTab({
                   {translations("schedulerLastRun")}
                 </p>
                 <p className="text-muted-foreground mt-0.5 text-xs">
-                  {cronLastRun
-                    ? formatter.dateTime(new Date(cronLastRun), {
+                  {cronLastRunDate
+                    ? formatter.dateTime(cronLastRunDate, {
                         dateStyle: "medium",
                         timeStyle: "short",
                       })

@@ -19,18 +19,22 @@ export type SchedulerLastRunTranslator = (
   values?: { count: number },
 ) => string;
 
-const SCHEDULER_HEALTHY_WINDOW_MS = 15 * 60 * 1000;
+export const SCHEDULER_HEALTHY_WINDOW_MS = 15 * 60 * 1000;
+
+export function parseSchedulerTimestamp(value: string | null): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
 export function describeSchedulerLastRun(
   lastRun: string | null,
   nowMs = Date.now(),
 ): SchedulerLastRunDescription {
-  if (!lastRun) return { key: "never" };
+  const lastRunDate = parseSchedulerTimestamp(lastRun);
+  if (!lastRunDate) return { key: "never" };
 
-  const lastRunMs = new Date(lastRun).getTime();
-  if (Number.isNaN(lastRunMs)) return { key: "never" };
-
-  const diffMs = nowMs - lastRunMs;
+  const diffMs = nowMs - lastRunDate.getTime();
   if (diffMs < 0) return { key: "justNow" };
 
   const minutes = Math.floor(diffMs / 60000);
@@ -64,9 +68,9 @@ export function isSchedulerHealthy(
   lastRun: string | null,
   nowMs = Date.now(),
 ): boolean {
-  if (!internalSchedulerEnabled || !lastRun) return false;
-  const lastRunMs = new Date(lastRun).getTime();
-  if (Number.isNaN(lastRunMs)) return false;
-  const diffMs = nowMs - lastRunMs;
-  return diffMs >= 0 && diffMs <= SCHEDULER_HEALTHY_WINDOW_MS;
+  if (!internalSchedulerEnabled) return false;
+  const lastRunDate = parseSchedulerTimestamp(lastRun);
+  if (!lastRunDate) return false;
+  const diffMs = nowMs - lastRunDate.getTime();
+  return diffMs <= SCHEDULER_HEALTHY_WINDOW_MS;
 }

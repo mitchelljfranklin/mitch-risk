@@ -38,7 +38,7 @@ Set a recurrence schedule (Quarterly or Annual) when creating an assessment. The
 
 ## Do I need to set up a cron job?
 
-No. The application runs its own scheduler by default — every five minutes it processes reminders, escalations, expiry notices, recurring assessments, log pruning, and file cleanup on its own. Check **Admin → Scheduling** to see when jobs last ran. External scheduling via the `/api/cron/run` endpoint remains available if you prefer to drive it yourself.
+No. The application runs its own scheduler by default — every five minutes it processes reminders, escalations, expiry notices, recurring assessments, log pruning, and file cleanup on its own. Check **Admin → Health** (Scheduler card and Scheduled jobs) or **Admin → Scheduling** to see when jobs last ran. External scheduling via the `/api/cron/run` endpoint remains available if you prefer to drive it yourself.
 
 ## What do the scheduled jobs do?
 

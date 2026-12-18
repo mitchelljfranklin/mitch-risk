@@ -270,3 +270,36 @@ test("a webhooks-only role sees neither the admin gear nor the admin area", asyn
     await removeActor(actor);
   }
 });
+
+test("a settings-only role cannot see board-pack health or configuration", async ({
+  browser,
+}) => {
+  const actor = await createActor([PERMISSIONS.SETTINGS_MANAGE]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/admin/general");
+
+    await page.goto("/admin/health");
+    await expect(
+      page.getByRole("heading", { name: "Scheduled jobs" }),
+    ).toBeVisible();
+    await expect(page.getByText("Scheduled portfolio board pack")).toHaveCount(
+      0,
+    );
+
+    await page.goto("/admin/scheduling");
+    await expect(
+      page.getByRole("heading", { name: "Assessment cadence" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Portfolio board pack" }),
+    ).toHaveCount(0);
+    await expect(page.locator('input[name="boardPackConfigured"]')).toHaveCount(
+      0,
+    );
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});

@@ -32,7 +32,10 @@ export default async function AdminHealthPage() {
           <Button asChild variant="outline" size="sm">
             <Link href="/admin/scheduling">
               {translations("openScheduling")}
-              <ArrowRight aria-hidden="true" className="size-4" />
+              <ArrowRight
+                aria-hidden="true"
+                className="size-4 rtl:rotate-180"
+              />
             </Link>
           </Button>
         }

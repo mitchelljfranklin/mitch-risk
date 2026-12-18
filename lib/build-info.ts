@@ -43,7 +43,3 @@ export function getBuildInfo(): BuildInfo {
   }
   return cached;
 }
-
-export function getUptimeSeconds(): number {
-  return Math.floor(process.uptime());
-}

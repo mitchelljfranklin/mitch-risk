@@ -944,10 +944,22 @@ export async function saveSchedulingSettings(
     };
   }
 
-  const reminders = reminderStr
+  const reminderEntries = reminderStr
     .split(",")
-    .map((day) => parseInt(day.trim(), 10))
-    .filter((day) => !isNaN(day) && day >= 0);
+    .map((day) => day.trim())
+    .filter(Boolean);
+  const hasInvalidReminder = reminderEntries.some(
+    (entry) =>
+      !/^(0|[1-9]\d*)$/.test(entry) || !Number.isSafeInteger(Number(entry)),
+  );
+  if (hasInvalidReminder) {
+    return {
+      ok: false,
+      message: translations("errors.remindersInvalid"),
+      field: "reminderDays",
+    };
+  }
+  const reminders = reminderEntries.map((entry) => Number(entry));
 
   let boardPackUpdate: BoardPackSettings | null = null;
   if (formData.has("boardPackConfigured")) {

@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { InfoCallout } from "@/components/info-callout";
+import { parseSchedulerTimestamp } from "@/lib/scheduler-status";
 import { saveSchedulingSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 
@@ -69,8 +70,11 @@ export function SchedulingForm({
     year: "numeric",
     timeZone: "UTC",
   });
-  const lastSentLabel = boardPack?.lastSentOn
-    ? dateFormatter.format(new Date(`${boardPack.lastSentOn}T00:00:00Z`))
+  const lastSentDate = boardPack?.lastSentOn
+    ? parseSchedulerTimestamp(`${boardPack.lastSentOn}T00:00:00Z`)
+    : null;
+  const lastSentLabel = lastSentDate
+    ? dateFormatter.format(lastSentDate)
     : null;
   const [state, action, isPending] = useActionState(
     saveSchedulingSettings,
@@ -316,7 +320,14 @@ export function SchedulingForm({
                         })
                       : translations("boardPack.neverSent")}
                   </span>
-                  <Badge variant="secondary">
+                  <Badge
+                    variant="secondary"
+                    className={
+                      lastSentLabel
+                        ? "bg-success/10 text-success-text"
+                        : undefined
+                    }
+                  >
                     {lastSentLabel
                       ? translations("boardPack.statusSent")
                       : translations("boardPack.statusPending")}
