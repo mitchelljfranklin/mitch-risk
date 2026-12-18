@@ -1193,7 +1193,8 @@
       "editTitle": "Frage bearbeiten",
       "editBreadcrumb": "Frage bearbeiten",
       "addTitle": "Frage hinzufügen",
-      "addBreadcrumb": "Frage hinzufügen"
+      "addBreadcrumb": "Frage hinzufügen",
+      "cardTitle": "Fragedetails"
     },
     "error": {
       "title": "Vorlage konnte nicht geladen werden",

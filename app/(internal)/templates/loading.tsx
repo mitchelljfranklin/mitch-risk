@@ -1,15 +1,16 @@
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-6">
-      <Skeleton className="h-8 w-32" />
-      <Skeleton className="h-4 w-48" />
+    <PageSkeleton>
+      <PageSkeleton.Title width="w-40" />
+      <PageSkeleton.Subtitle width="w-72" />
       <div className="grid gap-4 sm:grid-cols-2">
-        {[...Array(4)].map((_, i) => (
-          <Skeleton key={i} className="h-32 w-full rounded-lg" />
+        {Array.from({ length: 4 }).map((_, index) => (
+          <Skeleton key={index} className="h-40 w-full rounded-xl" />
         ))}
       </div>
-    </div>
+    </PageSkeleton>
   );
 }

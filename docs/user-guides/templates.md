@@ -118,6 +118,8 @@ Templates have three states that control their availability:
 
 > Templates must be published before they can be used to create assessments. Unpublishing returns a template to Draft state. Versioning creates a new editable draft while preserving the published version.
 
+The builder header shows the template description, version, and status. Published and archived versions render read-only with an explanatory callout; drafts expose template details, section rename/reorder/delete actions, question edit/delete actions, and inline add-question and add-section controls. Section jump links and mapped-control pills summarise the questionnaire structure, and the Preview page shows the same version and status badges.
+
 ## Template Import (JSON)
 
 Import a complete template definition from a JSON file using a step-by-step wizard.

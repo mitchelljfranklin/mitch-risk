@@ -1193,7 +1193,8 @@
       "editTitle": "質問を編集する",
       "editBreadcrumb": "質問を編集する",
       "addTitle": "質問を追加",
-      "addBreadcrumb": "質問を追加"
+      "addBreadcrumb": "質問を追加",
+      "cardTitle": "質問の詳細"
     },
     "error": {
       "title": "テンプレートのロードに失敗しました",

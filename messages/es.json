@@ -1193,7 +1193,8 @@
       "editTitle": "Editar pregunta",
       "editBreadcrumb": "Editar pregunta",
       "addTitle": "Añadir pregunta",
-      "addBreadcrumb": "Añadir pregunta"
+      "addBreadcrumb": "Añadir pregunta",
+      "cardTitle": "Detalles de la pregunta"
     },
     "error": {
       "title": "No se pudo cargar la plantilla",

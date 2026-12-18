@@ -1193,7 +1193,8 @@
       "editTitle": "प्रश्न संपादित करें",
       "editBreadcrumb": "प्रश्न संपादित करें",
       "addTitle": "प्रश्न जोड़ें",
-      "addBreadcrumb": "प्रश्न जोड़ें"
+      "addBreadcrumb": "प्रश्न जोड़ें",
+      "cardTitle": "प्रश्न विवरण"
     },
     "error": {
       "title": "टेम्प्लेट लोड करने में विफल",

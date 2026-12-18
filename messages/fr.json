@@ -1193,7 +1193,8 @@
       "editTitle": "Modifier la question",
       "editBreadcrumb": "Modifier la question",
       "addTitle": "Ajouter une question",
-      "addBreadcrumb": "Ajouter une question"
+      "addBreadcrumb": "Ajouter une question",
+      "cardTitle": "Détails de la question"
     },
     "error": {
       "title": "Échec du chargement du modèle",

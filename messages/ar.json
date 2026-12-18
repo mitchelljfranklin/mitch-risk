@@ -1193,7 +1193,8 @@
       "editTitle": "تحرير السؤال",
       "editBreadcrumb": "تحرير السؤال",
       "addTitle": "أضف سؤالا",
-      "addBreadcrumb": "أضف سؤالا"
+      "addBreadcrumb": "أضف سؤالا",
+      "cardTitle": "تفاصيل السؤال"
     },
     "error": {
       "title": "فشل تحميل القالب",

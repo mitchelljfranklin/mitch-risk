@@ -59,11 +59,25 @@ export default async function TemplatesPage() {
           icon="templates"
           title={translations("emptyTitle")}
           description={translations("emptyDescription")}
+          action={
+            canCreateTemplate ? (
+              <Button asChild>
+                <Link href="/templates/new">
+                  <Plus aria-hidden="true" className="size-4" />
+                  {translations("new")}
+                </Link>
+              </Button>
+            ) : null
+          }
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {templates.map((template) => (
-            <Link key={template.id} href={`/templates/${template.id}`}>
+            <Link
+              key={template.id}
+              href={`/templates/${template.id}`}
+              className="focus-visible:ring-ring focus-visible:ring-offset-background rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+            >
               <SectionCard
                 className="hover:bg-accent/40 h-full transition-colors"
                 title={<span className="block truncate">{template.name}</span>}

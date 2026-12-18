@@ -1193,7 +1193,8 @@
       "editTitle": "Vraag bewerken",
       "editBreadcrumb": "Vraag bewerken",
       "addTitle": "Vraag toevoegen",
-      "addBreadcrumb": "Vraag toevoegen"
+      "addBreadcrumb": "Vraag toevoegen",
+      "cardTitle": "Vraagdetails"
     },
     "error": {
       "title": "Kan sjabloon niet laden",

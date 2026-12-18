@@ -1193,7 +1193,8 @@
       "editTitle": "Edit question",
       "editBreadcrumb": "Edit question",
       "addTitle": "Add question",
-      "addBreadcrumb": "Add question"
+      "addBreadcrumb": "Add question",
+      "cardTitle": "Question details"
     },
     "error": {
       "title": "Failed to load template",

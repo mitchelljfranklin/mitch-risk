@@ -5,7 +5,7 @@ import { ClipboardList } from "lucide-react";
 import { QuestionForm } from "@/components/question-form";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
-import { SectionCard } from "@/components/section-card";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listControlOptions } from "@/lib/db/frameworks";
@@ -56,7 +56,7 @@ export default async function NewQuestionPage({
         ]}
       />
       <PageHeader icon={ClipboardList} title={translations("addTitle")} />
-      <SectionCard>
+      <SettingsSection icon={ClipboardList} title={translations("cardTitle")}>
         <QuestionForm
           templateId={templateId}
           sectionId={sectionId}
@@ -64,7 +64,7 @@ export default async function NewQuestionPage({
           selectedControlIds={[]}
           otherQuestions={otherQuestions}
         />
-      </SectionCard>
+      </SettingsSection>
     </div>
   );
 }

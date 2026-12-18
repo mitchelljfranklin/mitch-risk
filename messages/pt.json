@@ -1193,7 +1193,8 @@
       "editTitle": "Editar pergunta",
       "editBreadcrumb": "Editar pergunta",
       "addTitle": "Adicionar pergunta",
-      "addBreadcrumb": "Adicionar pergunta"
+      "addBreadcrumb": "Adicionar pergunta",
+      "cardTitle": "Detalhes da pergunta"
     },
     "error": {
       "title": "Falha ao carregar o modelo",

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
 import { TemplatePreview } from "@/components/template-preview";
+import { TemplateStatusBadge } from "@/components/template-status-badge";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getTemplateForBuilder } from "@/lib/db/templates";
@@ -62,6 +63,7 @@ export default async function TemplatePreviewPage({
           <span className="flex flex-wrap items-center gap-2">
             {template.name}
             <Badge variant="outline">v{template.version}</Badge>
+            <TemplateStatusBadge status={template.status} />
           </span>
         }
         description={translations("description")}

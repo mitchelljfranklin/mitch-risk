@@ -1193,7 +1193,8 @@
       "editTitle": "질문 수정",
       "editBreadcrumb": "질문 수정",
       "addTitle": "질문 추가",
-      "addBreadcrumb": "질문 추가"
+      "addBreadcrumb": "질문 추가",
+      "cardTitle": "질문 세부 정보"
     },
     "error": {
       "title": "템플릿을 로드하지 못했습니다.",

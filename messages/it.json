@@ -1193,7 +1193,8 @@
       "editTitle": "Modifica domanda",
       "editBreadcrumb": "Modifica domanda",
       "addTitle": "Aggiungi domanda",
-      "addBreadcrumb": "Aggiungi domanda"
+      "addBreadcrumb": "Aggiungi domanda",
+      "cardTitle": "Dettagli della domanda"
     },
     "error": {
       "title": "Impossibile caricare il modello",

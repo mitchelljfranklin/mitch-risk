@@ -1193,7 +1193,8 @@
       "editTitle": "编辑问题",
       "editBreadcrumb": "编辑问题",
       "addTitle": "添加问题",
-      "addBreadcrumb": "添加问题"
+      "addBreadcrumb": "添加问题",
+      "cardTitle": "问题详情"
     },
     "error": {
       "title": "加载模板失败",
