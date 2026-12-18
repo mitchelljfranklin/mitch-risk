@@ -306,7 +306,7 @@ Jobs run inside the app by default — every five minutes, no external scheduler
 curl -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/run
 ```
 
-Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, audit log pruning, email log pruning, orphaned file sweep, and the daily GitHub release update check when enabled.
+Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, stored legacy recurring assessment schedules, audit log pruning, email log pruning, orphaned file sweep, and the daily GitHub release update check when enabled.
 
 ### Testing
 

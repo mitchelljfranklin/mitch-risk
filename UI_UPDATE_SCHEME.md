@@ -165,12 +165,12 @@ invent changes just to produce a diff.
 - [x] **AD3 Email** — SMTP fields, test email, template tabs/list, editor, preview, save/error.
 - [x] **AD4 Email tracking** — retention setting, log table, filters, pagination, empty state.
 - [x] **AD5 Scoring** — risk weights, RAG thresholds, save/error.
-- [x] **AD6 Scheduling** — scheduler toggle, reminders, escalations, recurrence, default due date, save/error.
+- [x] **AD6 Scheduling** — scheduler toggle/status, reminders, escalation, default due date, board pack recipients/frequency/send day, save/error. (Recurrence is legacy/read-only and not configurable.)
 - [x] **AD7 Storage** — provider selection, local/S3/Azure fields, test connection, save/error.
 - [x] **AD8 Users** — header/new user, search, staff table, avatars, status, edit sheet, action menu, disable/delete confirmations, empty state.
 - [x] **AD9 Roles** — header/new role, search, roles table, locked/system/custom, permissions summary, edit/duplicate/delete, empty state.
-- [x] **AD10 Sign-in** — SSO provider forms, local auth, break-glass, save/error.
-- [x] **AD11 Rate limits** — page loads, downloads, login, password reset, break-glass, save/error.
+- [x] **AD10 Sign-in** — SSO provider forms, local auth, break-glass, login rate limit, auto-logout, save/error.
+- [x] **AD11 Rate limits** — portal page loads/uploads/submissions/comments/password attempts, password reset, break-glass, save/error. (Login rate limit and auto-logout are on Sign-in.)
 - [x] **AD12 API** — key list, create key, permissions, copy, revoke/delete, empty state.
 - [x] **AD13 Webhooks** — endpoint list, create/edit, events, deliveries, delete, empty state.
 - [x] **AD14 Audit** — filters, log table, actors/entities, pagination, retention, export, empty state.
@@ -249,12 +249,12 @@ invent changes just to produce a diff.
 | AD3 Email | no code change | Peer-reviewed: SMTP fields, test send, template list/editor/preview, save/error. i18n admin test passed. |
 | AD4 Email tracking | `a32c730`, `aa17073`, `1df0d8f` | Peer-reviewed: retention form, log table, filters, pagination, retry, empty state. Adopted `FilterBar`/`FilterField`, shared `Pagination` with a custom summary, `EmptyState`, semantic SENT/FAILED text tokens and preserved filter defaults. Retention sits below the table; filter/page changes update only the table via a permission-checked server action. |
 | AD5 Scoring | no code change | Peer-reviewed: risk weights, RAG thresholds, no exclude-N/A control, save/error. settings-hardening scoring test passed. |
-| AD6 Scheduling | no code change | Peer-reviewed: scheduler toggle, reminder/escalation cadence, recurrence, default due date, save/error. i18n admin test passed. |
+| AD6 Scheduling | no code change | Peer-reviewed: scheduler toggle/status, reminder/escalation cadence, default due date, board pack recipients/frequency/send day, save/error. Recurrence is legacy/read-only (no UI control). i18n admin test passed. |
 | AD7 Storage | no code change | Peer-reviewed: provider selection, local/S3/Azure fields, test connection, save/error, secrets never sent to the browser. settings-hardening storage test passed. |
 | AD8 Users | `73246bf`, `a6d4bf7`, `aa17073` | Peer-reviewed: header/new user, search, staff table, avatars, status, edit sheet, action menu, disable/delete confirmations, empty state. The staff table/action menu are branch work; avatar tints now use accessible text tokens. |
 | AD9 Roles | `636a057`, `91661f3`, `aa17073` | Peer-reviewed: redesigned header/new role, search, system/locked/custom rows, permission summary, edit/duplicate/delete, empty state. The roles redesign is branch work; avatar and role tints now use accessible text tokens. |
-| AD10 Sign-in | no code change | Peer-reviewed: SSO provider forms, local auth, break-glass, save/error. i18n admin test passed. |
-| AD11 Rate limits | no code change | Peer-reviewed: page/download/login/reset/break-glass limits, save/error. i18n admin and retention persistence tests passed. |
+| AD10 Sign-in | no code change | Peer-reviewed: SSO provider forms, local auth, break-glass, login rate limit, auto-logout, save/error. i18n admin test passed. |
+| AD11 Rate limits | no code change | Peer-reviewed: portal page-load/upload/submission/comment/password limits, password reset, break-glass, save/error. Login rate limit and auto-logout live on Sign-in. i18n admin and retention persistence tests passed. |
 | AD12 API | no code change | Peer-reviewed: key list, create key, permission scoping, copy, revoke/delete, empty state. i18n admin test passed. |
 | AD13 Webhooks | `a32c730` | Peer-reviewed: endpoint list, create/edit, event chips, deliveries, delete, empty state. Active endpoints now use the soft success tint. i18n admin and webhook hardening tests passed. |
 | AD14 Audit | `aa17073`, `1df0d8f`, `1642492`, `463ecdf`, `c11b621`, `ecb1f9d` | Peer-reviewed: adopted `FilterBar`/`FilterField`, shared `Pagination` with the existing page summary, `EmptyState`, preserved filter defaults and a consistent table frame. Retention sits below the table; filter/page changes update only the table via a permission-checked server action. The entity cell is split into Entity, Details and Client columns; one shared builder (`lib/audit-meta.ts`) produces both CSVs from the same six columns and formatter — the current-page export in the UI language, `/api/v1/audit?format=csv` in English with quotes matching the wire format. |

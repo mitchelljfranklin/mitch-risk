@@ -26,7 +26,7 @@ The logo appears in:
 
 - The **sidebar header** — displayed above the organisation name
 - The **login screen** — centred above the sign-in form
-- The **public Trust Center** and **PDF report headers**
+- The **public Trust Center**
 
 To change it, navigate to **Admin → Appearance** and click the logo area to upload or replace. Click **Remove logo** to revert to the text-only organisation name display.
 
@@ -39,7 +39,7 @@ To change it, navigate to **Admin → Appearance** and click the logo area to up
 | Setting | Where It Applies |
 |---------|-----------------|
 | **Primary colour** | Buttons, links, active navigation items, focus rings, toggle switches, and form accents |
-| **Secondary colour** | Hover states, selected backgrounds, accent borders, and secondary UI chrome (light mode only; dark mode keeps the built-in palette) |
+| **Secondary colour** | Secondary buttons, badges/pills, and neutral secondary surfaces (light mode only; dark mode keeps the built-in palette) |
 
 Both accept any valid CSS hex colour (e.g. `#2563eb`). Leave a field blank to use the default.
 
@@ -50,11 +50,11 @@ configurable in Appearance.
 
 | Colour | Fixed value | Used for |
 |--------|-------------|----------|
-| **RAG red** | `#dc2626` | Critical risk, deficient scores |
-| **RAG amber** | `#d97706` | High risk, borderline scores |
+| **RAG red** | `#dc2626` | Critical risk, deficient scores, never-assessed coverage freshness |
+| **RAG amber** | `#d97706` | High risk, borderline scores, stale coverage freshness |
 | **RAG blue** | `#2563eb` | Medium risk |
-| **RAG green** | `#16a34a` | Low risk, compliant scores |
-| **RAG unscored** | `#9ca3af` | Not yet assessed |
+| **RAG green** | `#16a34a` | Low risk, compliant scores, fresh coverage freshness |
+| **RAG unscored** | `#9ca3af` | Scores with no scorable questions (grey unscored; coverage freshness uses red/amber/green) |
 
 The direction reverses by metric:
 
@@ -62,14 +62,18 @@ The direction reverses by metric:
   neutral (Low bars and accents use green) because higher risk is worse.
 - **Scores and compliance** use high green, medium orange, low red because a higher score is
   better. The score thresholds remain configurable under **Admin → Scoring**.
-- **Status and expiry** use the semantic success, warning, info, and destructive tokens, not the
-  RAG palette.
+- **Coverage freshness** uses assessed-in-window green, stale amber, and never-assessed red; copy
+  frames it as freshness rather than vendor compliance.
+- **Workflow status and progress, feedback, and expiry** use the semantic primary, muted, success,
+  warning, info, and destructive tokens, not the RAG palette.
+- Metadata (question types, tags, control codes, template versions) stays neutral.
 - Blue is the Medium risk level; it is not a score band.
 
-> RAG colours are **only** for compliance and risk signals — they are not used for UI chrome like
-> buttons, links, or status indicators. Those use the brand primary/secondary colours or semantic
-> tokens (`--success`, `--warning`, `--info`, `--destructive`). The fixed values are defined in
-> `app/globals.css` for light and dark modes.
+> RAG colours are data-only for scores, compliance, severity, risk indicators, and coverage
+> freshness — they are not used for UI chrome like buttons, links, workflow status/progress, or
+> generic feedback. Those use the brand primary/secondary colours or semantic tokens
+> (`--primary`, `--muted`, `--success`, `--warning`, `--info`, `--destructive`). The fixed values
+> are defined in `app/globals.css` for light and dark modes.
 
 ---
 
@@ -89,7 +93,7 @@ Affects: cards, buttons, inputs, dropdowns, modals, badges, and tabs.
 | **Wide** | Content is centred with a 96rem maximum width. A middle ground for large displays that still benefits from a readable line length. |
 | **Full** | All page content stretches to the full browser width. Useful for very wide displays or when you want maximum table space. |
 
-Detail, edit, creation and import routes for vendors, assessments, templates, frameworks and self-assessment share the same content frame, so moving between them does not change the layout width. The read-only template preview and personal profile stay focused and narrow.
+Detail, edit, creation, import, and preview routes for vendors, assessments, templates, frameworks and self-assessment share the same content frame (the template preview follows the templates Wide minimum), so moving between them does not change the layout width. The personal profile stays constrained and narrow.
 
 ---
 

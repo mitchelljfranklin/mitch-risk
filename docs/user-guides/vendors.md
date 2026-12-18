@@ -81,7 +81,7 @@ Vendors support file attachments for contracts, agreements, scope documents, and
 - **Drag-and-drop** — files can be added by dragging and dropping onto the attachment area, or by clicking to browse
 - **Extension allowlist** — fixed to `pdf`, `png`, `jpg`, `jpeg`, `docx`, `xlsx` for vendor and certification attachments
 - **Magic-byte validation** — file signatures checked to detect renamed files
-- **Size limit** — 20 MB fixed for vendor, certification, and Trust Center attachments; portal evidence uploads use the configurable `maxUploadMb` and allowed extensions in **Admin → Storage** (default 20 MB, maximum 100 MB)
+- **Size limit** — 20 MB fixed for vendor, certification, and Trust Center document attachments (Trust Center badge/subprocessor images are capped at 2 MB); portal evidence uploads use the configurable `maxUploadMb` and allowed extensions in **Admin → Storage** (default 20 MB, maximum 100 MB)
 - **Authenticated serving** — files served via `GET /api/attachments/[id]`, never directly from storage
 - **Inline display** restricted to PDF, PNG, JPEG, GIF, WebP — all other types force download
 

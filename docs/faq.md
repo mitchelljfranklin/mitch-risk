@@ -34,7 +34,7 @@ Deleting a vendor or assessment deletes all associated evidence files and attach
 
 ## Are recurring assessments supported?
 
-Recurring assessment schedules are not configurable from the UI or REST API in this release. Create a new assessment for the vendor when the next review is due; existing stored recurrence labels are read-only in assessment metadata.
+Recurring assessment schedules are not configurable from the UI or REST API in this release. Existing stored recurrence schedules with a next-review date still run automatically: the scheduler clones the assessment, sends a new invitation, and advances its next review date. Create a new assessment manually when no stored schedule exists.
 
 ## Do I need to set up a cron job?
 

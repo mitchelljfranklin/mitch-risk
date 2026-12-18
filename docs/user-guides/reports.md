@@ -32,7 +32,7 @@ The portfolio-wide framework report lists every framework with mapped and unmapp
 
 ## Risk register report
 
-The risk register report mirrors the Findings view's summary cards and open-by-severity breakdown, then lists matching findings in a single table (sorted by the same finding order, not grouped by vendor) with vendor, assessment, control codes, severity, status, creation date, age while open, resolved date (shown under the creation date for resolved findings), and resolution notes (including resolver when recorded). It accepts `status`, `severity`, and `vendorId` query filters and rejects invalid values with `400`; `vendorId` is applied only when the caller has `vendors:view`. The download action sits in the Risk register page header and is hidden while the Customer responsibilities view is selected.
+The risk register report opens with **Total findings**, **Open** (with a critical-open note), **Remediated**, and **Risk accepted** counts plus an open-by-severity breakdown, then lists matching findings in a single table sorted by priority (open first, then severity, then newest; not grouped by vendor) with vendor, assessment, control codes, severity, status, creation date, age while open, resolved date (shown under the creation date for resolved findings), and resolution notes (including resolver when recorded). It accepts only `status`, `severity`, and `vendorId` filters (rejecting invalid values with `400`); `vendorId` is applied only when the caller has `vendors:view`, and the report always uses priority order regardless of the Findings view's active sort. The download action sits in the Risk register page header and is hidden while the Customer responsibilities view is selected.
 
 ## Certificates, contracts and reassessments
 
@@ -40,7 +40,7 @@ This obligations schedule lists certifications and contract renewals that are ov
 
 ## Assessment operations report
 
-The operations report summarises total, overdue, awaiting-vendor, in-progress, under-review, and recently completed assessments. It includes status breakdown, overdue assessments with days overdue, awaiting-vendor assessments with progress, submitted or under-review assessments with reviewer, and assessments completed in the last 12 months with scores.
+The operations report summary covers **Total**, **Overdue**, **Awaiting vendor** (`SENT`), **In progress**, **Under review** (which sums `SUBMITTED` and `UNDER_REVIEW`), and **Completed (last 12 months)**. It includes a status breakdown, overdue assessments with days overdue, an awaiting-vendor-action table that includes both `SENT` and non-overdue `IN_PROGRESS` assessments with progress, submitted or under-review assessments with reviewer, and assessments completed in the last 12 months with scores.
 
 ## Scheduled portfolio board pack
 

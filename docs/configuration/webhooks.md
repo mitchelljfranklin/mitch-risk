@@ -62,7 +62,7 @@ Every webhook delivery is an `HTTP POST` with a JSON body:
 }
 ```
 
-The `data` object varies by event type. Assessment events include the assessment ID, vendor information, and score when available. Finding events include the finding ID, severity, status, and assessment reference. Certification events include the certification name, vendor, and expiry date.
+The `data` object varies by event type. Assessment events include the assessment ID, vendor information, and score when available. Finding events include the finding ID, severity, and assessment reference (with resolution `status` on `FINDING_RESOLVED` events). Certification events include the certification name, vendor, and expiry date.
 
 ## Verifying Generic Payloads
 
@@ -72,7 +72,7 @@ Every **Generic** delivery includes an HMAC-SHA256 signature in the `X-MitchRisk
 X-MitchRisk-Signature: sha256=<hex-encoded-hmac>
 ```
 
-The platform signs Generic deliveries with the endpoint's server-side secret. Because that secret is not currently displayed in the UI or returned by the API, the examples below document the signing algorithm for deployments that manage the endpoint secret outside the UI:
+The platform signs Generic deliveries with the endpoint's server-side secret. The secret is stored server-side and is not retrievable through the UI/API or deployment configuration; the verification examples below apply only if the operator retrieves the endpoint secret directly from the database:
 
 ```javascript
 // Node.js

@@ -27,7 +27,7 @@ Certification tiles such as SOC 2, ISO 27001 or GDPR. Each badge has:
 
 ### Security documents
 
-Upload PDFs, images or Office documents (max 20 MB) for public download — policies, security reports, DPAs, penetration test summaries. Re-uploading replaces the file; deleting a document removes the file from storage.
+Upload PDF, PNG, JPG, DOCX or XLSX files (max 20 MB) for public download — policies, security reports, DPAs, penetration test summaries. Re-uploading replaces the file; deleting a document removes the file from storage.
 
 ### Subprocessors
 

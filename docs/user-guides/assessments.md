@@ -40,7 +40,7 @@ Reviewers can send a `SUBMITTED` or `UNDER_REVIEW` assessment back to the vendor
 
 Assessments start as a **Draft**: create one from a published template and select a vendor plus a
 due date. The draft workspace has a details editor beside the **Vendor access** card, where you can
-optionally set a portal password, then click **Send to vendor** (or **Generate link** to create the
+optionally set a portal password, then click **Send to vendor** (or **Generate link only** to create the
 token without sending an email).
 
 Sending the assessment:
@@ -80,7 +80,7 @@ The vendor portal is a no-login experience:
 - **Vendor-visible comments while editable** — clarification notes and vendor-visible comments appear in the editable portal; vendors can post a new comment on a question that has a clarification request or existing vendor-visible comments (vendor comments are added per question rather than nested replies)
 - **Send-back-to-vendor** — reviewer can reopen the portal for clarification
 
-> Recurring assessments are not configurable from the UI or REST API in this release. Create a new assessment for the vendor when the next review is due; existing stored recurrence labels are read-only in assessment metadata.
+> Recurring assessment schedules are not configurable from the UI or REST API in this release. Existing stored recurrence schedules with a next-review date still run automatically: the scheduler clones the assessment, sends a new invitation, and advances the next-review date. Create a new assessment manually when no stored schedule exists.
 
 ## Scoring Engine
 
@@ -113,7 +113,7 @@ After scoring, the engine reconciles findings:
 - **Auto-findings** are upserted for each non-compliant auto-scored response (keyed by `responseId`)
 - **Manual findings** (created by reviewers) are untouched — they have no `responseId`
 - **Reviewer decisions** (`status`, `resolutionNote`, `resolvedById`) are preserved on upsert
-- **Compliant findings** from previous runs are cleaned up when the response becomes compliant (only `OPEN` findings are removed; `REMEDIATED` and `RISK_ACCEPTED` findings are preserved)
+- **Responses that become compliant** — auto-findings still `OPEN` are removed; `REMEDIATED` and `RISK_ACCEPTED` findings are preserved
 - **Vendor overall score** is updated after reconciliation
 
 ## Assessment Detail View
@@ -126,7 +126,7 @@ The assessment detail page is a lifecycle workspace:
 - **Draft layout** — Draft details/settings editor alongside a **Vendor access** card for sending to the vendor, generating a link only, custom recipients, and an optional portal password.
 - **Responses workspace** — in-place review filter switch (All, Pending, Approved, Clarification, Unanswered) with live counts, search, **Next pending**, and collapsible sections with reviewed/total counts. Each response card shows the question type, section, question, status, a summary line with the answer, expected answer, risk weight, and section score, evidence with preview/attach actions, reviewer attribution, and a collapsible review panel. The expanded panel lays out **Review decision** and a read-only **Answer** side by side, then a full-width **Note for the vendor** field with visibility guidance, a **Visible to vendor** or **Internal** badge that follows the selected decision, **Cancel** / **Save decision** actions, and threaded comments.
 - **Score card** — RAG score badge and progress bar using the configured thresholds from Admin → Scoring, per-section weighted progress bars, and a calculation definition callout.
-- **Review progress card** — stacked bar and legend for approved, clarification requested, pending saved responses, and unanswered questions, with all answerable questions (including unanswered) in the totals.
+- **Review progress card** — stacked bar and legend for approved, clarification, pending saved responses, and unanswered questions (the decision badge reads "Clarification requested"), with all answerable questions (including unanswered) in the totals.
 - **Findings card** — linked findings with severity/status badges, control codes, resolution notes, and the slide-over status editor; a link opens the filtered risk register.
 - **Vendor access card** — active link state, password-protected badge, expiry, copy/open portal actions, extend 30 days, regenerate with confirmation, and revoke. Non-edit roles do not see a false revoked message; regeneration is confirmed because it invalidates the previous link immediately.
 - **Export guidance** — Download PDF is the formatted assessment report; Audit evidence pack bundles answers, review decisions, findings, evidence index, and comments for audit export.
@@ -139,7 +139,7 @@ Submitted, under-review, and completed assessments expose two PDF actions: **Dow
 
 Compare two assessments to see what changed between submissions:
 
-- **Same-vendor over time** — pick two assessments for the same vendor from the vendor compare page selector. If the vendor has fewer than two scored assessments, an empty state links back to the vendor instead of a dead end.
+- **Same-vendor over time** — pick two assessments for the same vendor from the vendor compare page selector (the picker lists all of that vendor's assessments). If the vendor has fewer than two assessments, an empty state links back to the vendor instead of a dead end.
 - **Cross-vendor picker** — choose Vendor A and Vendor B on the compare page. The pickers remain available above results and error states, and selecting the same vendor redirects to that vendor's assessment comparison. Scored assessments include submitted, under-review, and completed statuses; each vendor's latest scored assessment is compared side by side.
 - **Compliance change markers** — an arrow shows whether each answer's compliance improved (↑) or degraded (↓), and a **changed** badge follows a compliance change; changed rows are highlighted.
 - **Answer diff** — side-by-side comparison showing previous and current answers for each question.

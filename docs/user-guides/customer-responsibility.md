@@ -4,7 +4,7 @@ When a vendor is SOC 2 or ISO 27001 certified, the certification's shared respon
 
 ## How it works
 
-1. **An admin marks controls as "shared responsibility"** in the Frameworks settings. SOC 2 ships with 13 controls pre-marked based on the published shared responsibility matrix. You can mark controls in any framework — ISO 27001, NIST CSF, Essential Eight, or a custom CSV import.
+1. **An admin marks controls as "shared responsibility"** in the **Frameworks** area (select a framework). SOC 2 ships with 13 controls pre-marked based on the published shared responsibility matrix. You can mark controls in any framework — ISO 27001, NIST CSF, Essential Eight, or a custom CSV import.
 
 2. **When you record a vendor's certification**, check the "Compliance actions required" checkbox and select the relevant framework. Mitch‑Risk automatically creates a checklist of every shared-responsibility control from that framework, linked to the certification.
 
@@ -16,7 +16,7 @@ When a vendor is SOC 2 or ISO 27001 certified, the certification's shared respon
 
 ## Where to find it
 
-- **Vendor detail → Compliance tab** — Score cards show **Vendor compliance**, **Your compliance**, and the **latest assessment** (when **Assessments: view** is held), followed by a **How these numbers differ** note, domain compliance bars with framework and domain control counts and the configured RAG threshold legend, framework compliance cards (latest scored assessment per mapped framework with assessed control and gap counts), and a **Your responsibilities** card with progress and a **Manage responsibilities** link
+- **Vendor detail → Compliance tab** — Cards show **Vendor compliance** and **Your compliance** (score cards) plus the **latest assessment** summary (when **Assessments: view** is held), followed by a **How these numbers differ** note, domain compliance bars with framework and domain control counts and the configured RAG threshold legend, framework compliance cards (latest scored assessment per mapped framework with assessed control and gap counts), and a **Your responsibilities** card with progress and a **Manage responsibilities** link
 - **Risk register** — Use the segmented **Findings** / **Customer responsibilities** view switch to see actions across every vendor instead of findings. The header badge, subtitle, note-bearing statistics cards, callout, filters, and empty state change with the selected view; responsibility cards include evidence counts and last-updated dates, and the findings PDF action is shown only in the Findings view
 - **Vendor detail → Responsibilities tab** — The customer-responsibility manager plus a summary sidebar (status counts, progress bar, and how-it-works note), or a clear empty state when the vendor has no responsibility actions
 - **Frameworks → Controls** — An admin with Frameworks: edit permission sees an accessible **Shared** checkbox on every control row, the control detail page, and an explanation of what shared-responsibility controls do

@@ -46,7 +46,7 @@ Customise the platform's visual identity to match your brand.
 | Setting | Description |
 |---------|-------------|
 | **Primary colour** | Used for buttons, links, active navigation, and focus rings |
-| **Secondary colour** | Used for hover states, accents, and secondary UI elements |
+| **Secondary colour** | Used for secondary buttons, badges/pills, and neutral secondary surfaces (light mode only) |
 | **Logo** | Upload a custom logo (PNG, JPG, GIF, or WEBP). Displayed in the sidebar and on the login screen. SVG is not accepted for security reasons |
 | **Border radius** | Controls the roundness of cards, buttons, and inputs (0–16px) |
 | **Page width** | `Constrained` (72rem), `Wide` (96rem), or `Full` (stretches to browser width) |
@@ -103,7 +103,7 @@ Configure assessment deadlines, reminders, escalation behaviour, and the schedul
 | **Reminder offsets** | 7, 1 | Days before the due date to send automatic reminder emails. Add multiple values (e.g. `7, 3, 1`) |
 | **Escalation after days** | 3 | Days past the due date before an escalation email is sent to the assessment's assigned reviewer |
 | **Scheduled board pack** | Disabled | Emails the full portfolio PDF as an attachment to configured recipients weekly or monthly (UTC). Requires SMTP |
-| **Built-in scheduler** | Enabled | Runs reminders, escalations, expiry notices, board pack delivery, pruning, and orphan cleanup every five minutes |
+| **Built-in scheduler** | Enabled | Runs reminders, escalations, expiry notices, board pack delivery, stored legacy recurring schedules, pruning, and orphan cleanup every five minutes |
 
 ---
 
@@ -129,7 +129,7 @@ Configure how staff authenticate and how long they stay signed in.
 
 | Setting | Description |
 |---------|-------------|
-| **Provider toggles** | Enable/disable Microsoft Entra ID, Google Workspace, and generic OIDC independently; credential fields appear when the provider is enabled and saved values are preserved while disabled |
+| **Provider toggles** | Enable/disable Microsoft Entra ID, Google Workspace, and Custom OIDC independently; credential fields appear when the provider is enabled and saved values are preserved while disabled |
 | **Client credentials** | Client ID and secret for each provider (secrets encrypted at rest) |
 | **Default role for new SSO users** | Role assigned to users created on first SSO sign-in; required before an unknown user can be provisioned |
 | **Restrict to domain (optional)** | Restrict SSO to a specific email domain (e.g. `@company.com`); required for Entra ID |
@@ -150,10 +150,10 @@ Abuse protection for the public vendor portal and account recovery.
 |---------|---------|-------------|
 | **Portal page loads** | 30/min | Maximum portal questionnaire page loads per IP per minute |
 | **Portal uploads** | 10/min | Maximum file uploads per IP per minute on the portal |
-| **Portal submissions** | 5/min | Maximum questionnaire submissions per IP per minute |
+| **Portal submissions** | 5/min | Maximum questionnaire submissions per assessment/link per minute |
 | **Portal comments** | 10/min | Maximum comments a vendor can post per link per minute |
 | **Password attempts** | 5/min | Maximum portal password attempts per token per minute |
-| **Password resets** | 1/min | Maximum password reset requests per IP per minute |
+| **Password resets** | 1/min | Maximum password reset requests per email + IP per minute (plus a fixed 10/min per-IP guard) |
 | **Break-glass attempts** | 10/min | Maximum break-glass login attempts per IP per minute |
 
 ---

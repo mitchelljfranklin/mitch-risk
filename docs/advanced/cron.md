@@ -1,6 +1,6 @@
 ﻿# Cron & Automation
 
-Mitch-Risk handles scheduled maintenance automatically. By default the application runs its own scheduler - every five minutes it checks for due reminders, escalations, expiry notices, scheduled board pack delivery, log pruning, and orphaned file cleanup. No external cron job, Azure Function, or other scheduler is needed.
+Mitch-Risk handles scheduled maintenance automatically. By default the application runs its own scheduler - every five minutes it checks for due reminders, escalations, expiry notices, scheduled board pack delivery, stored legacy recurring schedules, log pruning, and orphaned file cleanup. No external cron job, Azure Function, or other scheduler is needed.
 
 ## Built-in scheduler (default)
 
@@ -29,10 +29,11 @@ Run scheduled jobs from exactly one instance. If you scale horizontally, leave t
 | 2 | **Escalations** | Emails reviewer when assessment is overdue beyond threshold. Default: 3 days past due. Configurable under Admin → Scheduling |
 | 3 | **Expiry notices** | Emails risk owner when certification or contract is expiring. 30-day and 7-day windows |
 | 4 | **Scheduled board pack** | Emails the full portfolio PDF report to configured recipients on the weekly/monthly UTC schedule configured under Admin → Scheduling. One send per scheduled day; requires SMTP |
-| 5 | **Audit log pruning** | Deletes audit entries older than retention period (configurable) |
-| 6 | **Email log pruning** | Deletes notification logs older than retention period (default: 14 days) |
-| 7 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence or attachment record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
-| 8 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
+| 5 | **Recurring assessments (legacy)** | Existing stored recurrence schedules (`nextRunAt` due, non-draft with a template) are cloned, a new invitation is sent, and the next review date advances. Recurrence is not configurable from the UI/API in this release |
+| 6 | **Audit log pruning** | Deletes audit entries older than retention period (configurable) |
+| 7 | **Email log pruning** | Deletes notification logs older than retention period (default: 14 days) |
+| 8 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence or attachment record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
+| 9 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
 
 ## Idempotency
 
@@ -58,7 +59,8 @@ Abuse-protection limits are configured across three Admin pages:
 | Login attempts | 10/min | Admin → Sign-in; per IP on the credentials callback |
 | Portal page loads | 30/min | Admin → Rate limits; per visitor, prevents token scraping |
 | Portal uploads | 10/min | Admin → Rate limits; per visitor file upload limit |
-| Portal submissions | 5/min | Admin → Rate limits; per link, prevents rapid resubmission |
+| Portal submissions | 5/min | Admin → Rate limits; per link (assessment ID), prevents rapid resubmission |
+| Portal comments | 10/min | Admin → Rate limits; per link (assessment ID), limits vendor comments |
 | Portal password attempts | 5/min | Admin → Rate limits; per link password attempt limit |
 | Password resets | 1/min | Admin → Rate limits; per email + IP (plus a fixed 10/min per IP guard) |
 | Break-glass attempts | 10/min | Admin → Rate limits; per IP |

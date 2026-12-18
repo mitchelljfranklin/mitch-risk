@@ -167,6 +167,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Overdue escalation** with configurable threshold
 - **Certification and contract expiry/renewal reminders** at 30 and 7 days
 - **Scheduled portfolio board pack** delivery (weekly or monthly UTC)
+- **Legacy stored recurring schedules** still run automatically and advance their next review date (recurrence is not configurable from the UI/API)
 - **Audit log pruning** and email log pruning
 - **Orphaned file sweep** for unreferenced storage files
 - **Daily GitHub update check** when enabled
