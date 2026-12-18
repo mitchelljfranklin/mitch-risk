@@ -69,8 +69,14 @@ Use CSS-variable tokens. The main roles are:
 
 Rules:
 
-- UI chrome uses semantic tokens. Do not use RAG for buttons, navigation, or generic status.
-- RAG is allowed for score, compliance, severity, and risk indicators.
+- Colour has three families and each has one job: **RAG data**, **semantic workflow/feedback**, and
+  **neutral metadata**. Never borrow a colour from another family.
+- RAG is data-only: scores, compliance bands, severity, risk indicators, and coverage freshness.
+  Do not use RAG for buttons, navigation, generic feedback, workflow status, or workflow progress.
+- Workflow status and progress use semantic tokens only (`primary`, `warning`, `info`, `success`,
+  `muted`, `destructive`); never apply `rag-*` classes or `bg-[var(--rag-*)]` tokens to them.
+- Metadata (question types, Required, tags, control codes, template versions) stays neutral:
+  `secondary`/`outline` badges with no semantic or RAG tint.
 - Tinted badges use the semantic or RAG colour as text on a low-opacity tint. Small tinted labels
   use the `*-text` tokens (`--primary-text`, `--success-text`, `--warning-text`, `--info-text`,
   `--rag-*-text`) so the text clears AA contrast; bars, accents and solid fills use the base
@@ -89,13 +95,16 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | --- | --- | --- |
 | Risk indicators, severity accents, risk bars | higher is worse | Critical red · High orange · Medium blue · Low green |
 | Risk-level badges | higher is worse | Critical red · High orange · Medium blue · Low neutral |
-| Status badges | semantic, not RAG | Primary · warning · info · success · muted |
-| Score / compliance | higher is better | High green · Medium orange · Low red |
+| Score / compliance | higher is better | High green · Medium amber · Low red |
+| Coverage freshness | higher is better | Assessed in window green · Stale amber · Never assessed red |
 | Unscored | none | Grey |
+| Workflow status, review progress, feedback | semantic, not RAG | Explicit matrix in §10 |
 
 - Blue is the Medium risk level. It is not a score band.
 - Risk-level badges use Low as neutral; the Low bar/accent uses green.
-- Status badges use the semantic tokens, never the RAG palette.
+- Workflow statuses and review progress use the semantic tokens, never the RAG palette. Coverage
+  freshness is a compliance/coverage indicator and does use RAG, with copy that frames it as
+  freshness rather than vendor compliance.
 - Score thresholds remain configurable in **Admin → Scoring**.
 - Only **Primary** and **Secondary** colours remain configurable in Appearance.
 - The fixed values live in `app/globals.css` for light and dark modes. `ThemeTokens` no longer
@@ -139,7 +148,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `ConfirmDialog` | `components/confirm-dialog.tsx` | Destructive confirmation tied to a form id |
 | `AssessmentStatusBadge` | `components/assessment-status-badge.tsx` | Semantic assessment status pill |
 | `TemplateStatusBadge` | `components/template-status-badge.tsx` | Semantic draft/published/archived template status |
-| `ScoreBadge` / `ScoreRing` | `components/score-badge.tsx`, `components/score-ring.tsx` | Score pill for compact/table contexts and radial gauge for vendor cards; both pair colour with a readable percentage |
+| `ScoreBadge` / `ScoreRing` | `components/score-badge.tsx`, `components/score-ring.tsx` | Tinted RAG score pill (`tabular-nums`) for compact/table contexts and radial gauge for vendor cards; both pair colour with a readable percentage |
 | `VendorRiskTrendChart` | `components/vendor-risk-trend-chart.tsx` | Compact residual score history line chart for the vendor risk profile band; pass configured `ragThresholds` via `thresholds` |
 
 `StatCard` tones are semantic: `neutral` for generic totals, `accent` for the primary/current
@@ -287,14 +296,22 @@ The live `/style-guide` page shows these combinations under **Components → But
 
 ## 7. Status vocabulary
 
-| Stored value | Display label | Meaning |
-| --- | --- | --- |
-| `DRAFT` | Draft | Created but not sent |
-| `SENT` | Awaiting vendor | Sent; the vendor has not started |
-| `IN_PROGRESS` | In progress | The vendor is completing the questionnaire |
-| `SUBMITTED` | Submitted | The vendor submitted; internal review has not finalised |
-| `UNDER_REVIEW` | Under review | Review and finalisation are in progress |
-| `COMPLETED` | Completed | Finalised |
+| Stored value | Display label | Colour | Meaning |
+| --- | --- | --- | --- |
+| `DRAFT` | Draft | muted | Created but not sent |
+| `SENT` | Awaiting vendor | warning | Sent; the vendor has not started |
+| `IN_PROGRESS` | In progress | primary | The vendor is completing the questionnaire |
+| `SUBMITTED` | Submitted | info | The vendor submitted; internal review has not finalised |
+| `UNDER_REVIEW` | Under review | info | Review and finalisation are in progress |
+| `COMPLETED` | Completed | success | Finalised |
+
+Overdue is an attention state shown with the destructive token on rows/links, not a stored
+status. List progress bars follow the same status colours (`SENT` warning, `IN_PROGRESS` primary,
+`SUBMITTED`/`UNDER_REVIEW` info, `COMPLETED` success, `DRAFT` muted).
+
+Review answer statuses use the same semantic family: Approved `success`, Clarification `info`,
+Pending `warning`, Unanswered / Not applicable `muted`. The review progress bar and legend use
+these same semantic tokens, never the RAG palette.
 
 Assessment overview cards are global:
 
@@ -343,21 +360,49 @@ empty values do not.
 
 ---
 
-## 10. RAG palette rules
+## 10. Colour roles and RAG palette rules
+
+Three colour families, one job each. Do not borrow a colour across families.
+
+### RAG (fixed, data only)
 
 - Risk indicators, severity accents, and risk bars: **Critical red, High orange, Medium blue, Low
   green**.
 - Risk-level badges: **Critical red, High orange, Medium blue, Low neutral** (the Low bar stays
   green).
-- Status badges: use **primary, warning, info, success, and muted** semantic tokens, not RAG.
-  In progress uses the primary; Submitted uses the fixed info blue.
-- Score and compliance: **high green, medium orange, low red**.
+- Score and compliance: **high green, medium amber, low red**.
+- Coverage freshness (assessment coverage): assessed in the window green, stale amber, never
+  assessed red. Keep the card copy explicitly about freshness/coverage so green is not read as a
+  vendor's compliance score.
 - Unscored: grey.
+- Always pair the colour with a readable number or label.
+- RAG never styles workflow status, workflow progress, buttons, navigation, or generic feedback.
+
+### Semantic workflow, feedback, and actions
+
+- Assessment statuses: Draft `muted`; Awaiting vendor `warning`; In progress `primary`;
+  Submitted `info`; Under review `info`; Completed `success`; overdue `destructive`.
+- Review answer statuses: Approved `success`; Clarification `info`; Pending `warning`;
+  Unanswered / Not applicable `muted`. Review progress bars and legends use the same tokens.
+- Findings: Open `muted`; Remediated `success`; Risk accepted `muted`.
+- Feedback and actions: success/error toasts, warnings, destructive delete controls, and info
+  callouts use the semantic tokens only.
+- Tinted status/feedback badges use the semantic token at 10% opacity with `*-text` for text.
+
+### Metadata
+
+- Non-status labels (question types, Required, tags, control codes, template versions) stay
+  neutral `secondary`/`outline` badges. Do not tint them for decoration.
+
+### Governance
+
 - Only Primary and Secondary are configurable. RAG is a semantic risk signal, not a branding
   choice.
 - The score thresholds remain configurable in Scoring; the four colours do not.
 - When changing a risk or score indicator, use the RAG tokens rather than introducing a new
   colour or reusing the primary accent.
+- The mockups and `/style-guide` follow this section. If a mockup or page disagrees with this
+  matrix, update it to match rather than inventing another colour.
 
 ---
 
@@ -366,6 +411,8 @@ empty values do not.
 Before handing back a UI change:
 
 - [ ] Uses tokens; no raw hex or arbitrary spacing/radius.
+- [ ] Each colour stays in its family: RAG for data, semantic for workflow/feedback, neutral for
+      metadata; workflow never uses `rag-*` classes.
 - [ ] Uses the shared composites; no rebuilt page header/card/table.
 - [ ] Card padding is 24px; radius follows the current setting; page width is unchanged.
 - [ ] Typography matches the scale; Poppins/Geist roles are correct.

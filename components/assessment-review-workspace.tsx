@@ -18,6 +18,7 @@ import {
   type SectionScore,
 } from "@/lib/assessment-review";
 import { replaceFilterQuery } from "@/lib/nav";
+import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
 import { cn, formatResponseValue } from "@/lib/utils";
 
 export type WorkspaceComment = {
@@ -223,7 +224,10 @@ export function AssessmentReviewWorkspace({
     const response = question.response;
     if (response?.isNotApplicable) {
       return (
-        <Badge variant="secondary" className="text-xs">
+        <Badge
+          variant="secondary"
+          className={cn("text-xs", REVIEW_STATUS_STYLES.NOT_APPLICABLE)}
+        >
           {translations("notApplicable")}
         </Badge>
       );
@@ -232,7 +236,7 @@ export function AssessmentReviewWorkspace({
       return (
         <Badge
           variant="secondary"
-          className="bg-warning/10 text-warning-text text-xs"
+          className={cn("text-xs", REVIEW_STATUS_STYLES.UNANSWERED)}
         >
           {translations("statusUnanswered")}
         </Badge>
@@ -242,7 +246,7 @@ export function AssessmentReviewWorkspace({
       return (
         <Badge
           variant="secondary"
-          className="bg-success/10 text-success-text text-xs"
+          className={cn("text-xs", REVIEW_STATUS_STYLES.APPROVED)}
         >
           {reviewTranslations("approved")}
         </Badge>
@@ -252,14 +256,20 @@ export function AssessmentReviewWorkspace({
       return (
         <Badge
           variant="secondary"
-          className="bg-warning/10 text-warning-text text-xs"
+          className={cn(
+            "text-xs",
+            REVIEW_STATUS_STYLES.CLARIFICATION_REQUESTED,
+          )}
         >
           {reviewTranslations("clarificationRequested")}
         </Badge>
       );
     }
     return (
-      <Badge variant="secondary" className="bg-info/10 text-info-text text-xs">
+      <Badge
+        variant="secondary"
+        className={cn("text-xs", REVIEW_STATUS_STYLES.PENDING)}
+      >
         {translations("statusPending")}
       </Badge>
     );

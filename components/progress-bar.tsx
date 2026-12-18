@@ -1,7 +1,17 @@
 import { cn } from "@/lib/utils";
 
 export type ProgressBarTone =
-  "accent" | "success" | "warning" | "danger" | "muted" | "info";
+  | "accent"
+  | "success"
+  | "warning"
+  | "danger"
+  | "muted"
+  | "info"
+  | "rag-green"
+  | "rag-amber"
+  | "rag-blue"
+  | "rag-red"
+  | "rag-unscored";
 
 const TONE_CLASSES: Record<ProgressBarTone, string> = {
   accent: "bg-primary",
@@ -10,6 +20,11 @@ const TONE_CLASSES: Record<ProgressBarTone, string> = {
   danger: "bg-destructive",
   muted: "bg-muted-foreground/40",
   info: "bg-info",
+  "rag-green": "bg-[var(--rag-green)]",
+  "rag-amber": "bg-[var(--rag-amber)]",
+  "rag-blue": "bg-[var(--rag-blue)]",
+  "rag-red": "bg-[var(--rag-red)]",
+  "rag-unscored": "bg-[var(--rag-unscored)]",
 };
 
 type ProgressBarProps = {

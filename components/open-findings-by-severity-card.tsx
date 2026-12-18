@@ -9,10 +9,10 @@ const SEVERITY_ROWS: {
   key: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
   tone: ProgressBarTone;
 }[] = [
-  { key: "CRITICAL", tone: "danger" },
-  { key: "HIGH", tone: "warning" },
-  { key: "MEDIUM", tone: "info" },
-  { key: "LOW", tone: "success" },
+  { key: "CRITICAL", tone: "rag-red" },
+  { key: "HIGH", tone: "rag-amber" },
+  { key: "MEDIUM", tone: "rag-blue" },
+  { key: "LOW", tone: "rag-green" },
 ];
 
 export async function OpenFindingsBySeverityCard({

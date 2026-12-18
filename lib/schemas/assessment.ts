@@ -155,8 +155,16 @@ export const ASSESSMENT_STATUS_STYLES: Record<string, string> = {
   SENT: "bg-warning/10 text-warning-text",
   IN_PROGRESS: "bg-primary/10 text-primary-text",
   SUBMITTED: "bg-info/10 text-info-text",
-  UNDER_REVIEW: "bg-muted text-muted-foreground",
+  UNDER_REVIEW: "bg-info/10 text-info-text",
   COMPLETED: "bg-success/10 text-success-text",
+};
+
+export const REVIEW_STATUS_STYLES: Record<string, string> = {
+  APPROVED: "bg-success/10 text-success-text",
+  CLARIFICATION_REQUESTED: "bg-info/10 text-info-text",
+  PENDING: "bg-warning/10 text-warning-text",
+  UNANSWERED: "bg-muted text-muted-foreground",
+  NOT_APPLICABLE: "bg-muted text-muted-foreground",
 };
 
 export function isAssessmentOverdue(

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ASSESSMENT_STATUS_STYLES,
+  FINDING_STATUS_STYLES,
+  REVIEW_STATUS_STYLES,
   assessmentSchema,
   assessmentValidationErrorKey,
   isAssessmentOverdue,
@@ -61,6 +64,57 @@ describe("assessmentValidationErrorKey", () => {
       throw new Error("Expected missing vendor to fail validation.");
     }
     expect(assessmentValidationErrorKey(result.error)).toBe("vendorRequired");
+  });
+});
+
+describe("status colour styles", () => {
+  it("keeps workflow statuses on semantic tokens", () => {
+    expect(ASSESSMENT_STATUS_STYLES.DRAFT).toBe(
+      "bg-muted text-muted-foreground",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.SENT).toBe(
+      "bg-warning/10 text-warning-text",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.IN_PROGRESS).toBe(
+      "bg-primary/10 text-primary-text",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.SUBMITTED).toBe(
+      "bg-info/10 text-info-text",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.UNDER_REVIEW).toBe(
+      "bg-info/10 text-info-text",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.COMPLETED).toBe(
+      "bg-success/10 text-success-text",
+    );
+  });
+
+  it("never uses RAG tokens for workflow or finding statuses", () => {
+    for (const style of [
+      ...Object.values(ASSESSMENT_STATUS_STYLES),
+      ...Object.values(REVIEW_STATUS_STYLES),
+      ...Object.values(FINDING_STATUS_STYLES),
+    ]) {
+      expect(style).not.toContain("rag-");
+    }
+  });
+
+  it("maps review answer statuses consistently", () => {
+    expect(REVIEW_STATUS_STYLES.APPROVED).toBe(
+      "bg-success/10 text-success-text",
+    );
+    expect(REVIEW_STATUS_STYLES.CLARIFICATION_REQUESTED).toBe(
+      "bg-info/10 text-info-text",
+    );
+    expect(REVIEW_STATUS_STYLES.PENDING).toBe(
+      "bg-warning/10 text-warning-text",
+    );
+    expect(REVIEW_STATUS_STYLES.UNANSWERED).toBe(
+      "bg-muted text-muted-foreground",
+    );
+    expect(REVIEW_STATUS_STYLES.NOT_APPLICABLE).toBe(
+      "bg-muted text-muted-foreground",
+    );
   });
 });
 

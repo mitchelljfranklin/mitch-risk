@@ -62,8 +62,8 @@ type ProgressTone = "accent" | "info" | "success" | "warning" | "muted";
 function progressTone(status: string): ProgressTone {
   if (status === "COMPLETED") return "success";
   if (status === "DRAFT") return "muted";
-  if (status === "SENT" || status === "UNDER_REVIEW") return "warning";
-  if (status === "SUBMITTED") return "info";
+  if (status === "SENT") return "warning";
+  if (status === "SUBMITTED" || status === "UNDER_REVIEW") return "info";
   return "accent";
 }
 

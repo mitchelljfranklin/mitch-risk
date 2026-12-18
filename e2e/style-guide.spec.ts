@@ -45,6 +45,16 @@ test.describe("shared composites", () => {
       page.getByText("Awaiting vendor", { exact: true }).first(),
     ).toBeVisible();
     await expect(page.getByText("The palette is fixed.")).toBeVisible();
+    await expect(page.getByText(/RAG is data-only/)).toBeVisible();
+    await expect(
+      page.getByText("Workflow progress", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Score and compliance bars", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Clarification", { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Open editor sheet" }),
     ).toBeVisible();

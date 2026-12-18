@@ -1,4 +1,4 @@
-import { ragTextClass, type ScoreThresholds } from "@/lib/utils";
+import { cn, ragTintClass, type ScoreThresholds } from "@/lib/utils";
 
 type ScoreBadgeProps = {
   score: number | null | undefined;
@@ -22,7 +22,11 @@ export function ScoreBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border font-semibold ${ragTextClass(score, thresholds)} ${SIZE_CLASSES[size]}`}
+      className={cn(
+        "inline-flex items-center rounded-full border font-semibold tabular-nums",
+        ragTintClass(score, thresholds),
+        SIZE_CLASSES[size],
+      )}
     >
       {display}
     </span>

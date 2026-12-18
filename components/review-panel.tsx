@@ -17,12 +17,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addCommentAction, reviewAction } from "@/lib/actions/collaboration";
+import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
 import { cn } from "@/lib/utils";
-
-const REVIEW_DECISION_STYLES: Record<string, string> = {
-  APPROVED: "bg-success/10 text-success-text",
-  CLARIFICATION_REQUESTED: "bg-warning/10 text-warning-text",
-};
 
 type ReviewData = {
   decision: string;
@@ -366,7 +362,7 @@ export function ReviewPanel({
                   variant="secondary"
                   className={cn(
                     "text-xs",
-                    REVIEW_DECISION_STYLES[review.decision] ?? "",
+                    REVIEW_STATUS_STYLES[review.decision] ?? "",
                   )}
                 >
                   {decisionLabel(review.decision)}

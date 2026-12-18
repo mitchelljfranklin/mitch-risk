@@ -675,7 +675,7 @@ export default async function AssessmentDetailPage({
                       {
                         key: "approved",
                         value: reviewCounts.approved,
-                        className: "bg-[var(--rag-green)]",
+                        className: "bg-success",
                       },
                       {
                         key: "clarification",
@@ -685,7 +685,7 @@ export default async function AssessmentDetailPage({
                       {
                         key: "pending",
                         value: reviewCounts.pending,
-                        className: "bg-[var(--rag-amber)]",
+                        className: "bg-warning",
                       },
                       {
                         key: "unanswered",
@@ -700,7 +700,7 @@ export default async function AssessmentDetailPage({
                         key: "approved",
                         label: translations("responses.progress.approved"),
                         count: reviewCounts.approved,
-                        dot: "bg-[var(--rag-green)]",
+                        dot: "bg-success",
                       },
                       {
                         key: "clarification",
@@ -712,7 +712,7 @@ export default async function AssessmentDetailPage({
                         key: "pending",
                         label: translations("responses.progress.pending"),
                         count: reviewCounts.pending,
-                        dot: "bg-[var(--rag-amber)]",
+                        dot: "bg-warning",
                       },
                       {
                         key: "unanswered",

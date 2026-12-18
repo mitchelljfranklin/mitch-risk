@@ -32,19 +32,19 @@ export function CoverageFreshnessCard({
       key: "assessed",
       label: labels.assessed,
       count: coverage.assessedInLast12Months,
-      tone: "success" as const,
+      tone: "rag-green" as const,
     },
     {
       key: "stale",
       label: labels.stale,
       count: coverage.notAssessedInLast12Months,
-      tone: "warning" as const,
+      tone: "rag-amber" as const,
     },
     {
       key: "neverAssessed",
       label: labels.neverAssessed,
       count: coverage.neverAssessed,
-      tone: "danger" as const,
+      tone: "rag-red" as const,
     },
   ];
 

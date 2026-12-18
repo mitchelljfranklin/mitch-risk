@@ -16,7 +16,7 @@ const STATUS_ROWS: { key: string; tone: ProgressBarTone }[] = [
   { key: "SENT", tone: "warning" },
   { key: "IN_PROGRESS", tone: "accent" },
   { key: "SUBMITTED", tone: "info" },
-  { key: "UNDER_REVIEW", tone: "muted" },
+  { key: "UNDER_REVIEW", tone: "info" },
   { key: "COMPLETED", tone: "success" },
 ];
 

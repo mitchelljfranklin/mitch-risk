@@ -36,7 +36,7 @@ const STATUS_COLORS: Record<string, string> = {
   SENT: PDF_COLORS.warning,
   IN_PROGRESS: PDF_COLORS.primary,
   SUBMITTED: PDF_COLORS.info,
-  UNDER_REVIEW: PDF_COLORS.muted,
+  UNDER_REVIEW: PDF_COLORS.info,
   COMPLETED: PDF_COLORS.success,
 };
 

@@ -64,6 +64,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
 import { cn, formatDate, formatPercent } from "@/lib/utils";
 
 export const metadata = {
@@ -110,6 +111,14 @@ const ASSESSMENT_STATUSES = [
   "SUBMITTED",
   "UNDER_REVIEW",
   "COMPLETED",
+];
+
+const REVIEW_STATUSES = [
+  { key: "APPROVED", label: "Approved" },
+  { key: "CLARIFICATION_REQUESTED", label: "Clarification" },
+  { key: "PENDING", label: "Pending" },
+  { key: "UNANSWERED", label: "Unanswered" },
+  { key: "NOT_APPLICABLE", label: "Not applicable" },
 ];
 
 const RISK_LEVELS = [
@@ -196,8 +205,9 @@ export default function StyleGuidePage() {
             <CardHeader>
               <CardTitle className="text-base">Colour tokens</CardTitle>
               <CardDescription>
-                Use semantic tokens, never raw hex values. RAG tokens are
-                reserved for score, compliance, and risk indicators.
+                Use tokens, never raw hex values. Each colour has one job: RAG
+                for data, semantic for workflow and feedback, neutral for
+                metadata.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -389,9 +399,9 @@ export default function StyleGuidePage() {
           <CardHeader>
             <CardTitle className="text-base">Badges and status</CardTitle>
             <CardDescription>
-              Status is semantic and must not rely on colour alone. Status
-              badges use semantic tokens; risk-level badges use the fixed RAG
-              palette.
+              Status is semantic and must not rely on colour alone. Workflow
+              badges use semantic tokens; risk-level and score badges use the
+              fixed RAG palette; metadata stays neutral.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -404,6 +414,17 @@ export default function StyleGuidePage() {
             <div className="flex flex-wrap items-center gap-2">
               {ASSESSMENT_STATUSES.map((status) => (
                 <AssessmentStatusBadge key={status} status={status} />
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {REVIEW_STATUSES.map((status) => (
+                <Badge
+                  key={status.key}
+                  variant="secondary"
+                  className={cn("text-xs", REVIEW_STATUS_STYLES[status.key])}
+                >
+                  {status.label}
+                </Badge>
               ))}
             </div>
             <div className="flex flex-col gap-3">
@@ -428,7 +449,7 @@ export default function StyleGuidePage() {
               <Badge variant="secondary">System</Badge>
               <Badge
                 variant="secondary"
-                className="bg-primary/10 text-foreground"
+                className="bg-primary/10 text-primary-text"
               >
                 Custom
               </Badge>
@@ -449,35 +470,70 @@ export default function StyleGuidePage() {
           <CardHeader>
             <CardTitle className="text-base">Progress and scores</CardTitle>
             <CardDescription>
-              Always pair the bar, badge, or ring with a readable value. RAG
-              colours are appropriate here because this is a score indicator.
+              Always pair the bar, badge, or ring with a readable value.
+              Workflow progress uses semantic tokens; score and compliance bars
+              use the fixed RAG palette.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-5 sm:grid-cols-2">
-            <div className="flex flex-col gap-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <div className="flex-1">
-                  <ProgressBar value={64} label="Progress" tone="accent" />
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <p className="text-muted-foreground font-subtext tracking-label text-xs font-bold uppercase">
+                  Workflow progress
+                </p>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex-1">
+                    <ProgressBar value={64} label="Progress" tone="accent" />
+                  </div>
+                  <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
+                    64%
+                  </span>
                 </div>
-                <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
-                  64%
-                </span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex-1">
+                    <ProgressBar value={25} label="Progress" tone="info" />
+                  </div>
+                  <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
+                    25%
+                  </span>
+                </div>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex-1">
+                    <ProgressBar value={100} label="Progress" tone="success" />
+                  </div>
+                  <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
+                    100%
+                  </span>
+                </div>
               </div>
-              <div className="flex min-w-0 items-center gap-2">
-                <div className="flex-1">
-                  <ProgressBar value={25} label="Progress" tone="warning" />
+              <div className="flex flex-col gap-2">
+                <p className="text-muted-foreground font-subtext tracking-label text-xs font-bold uppercase">
+                  Score and compliance bars
+                </p>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex-1">
+                    <ProgressBar value={93} label="Score" tone="rag-green" />
+                  </div>
+                  <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
+                    93%
+                  </span>
                 </div>
-                <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
-                  25%
-                </span>
-              </div>
-              <div className="flex min-w-0 items-center gap-2">
-                <div className="flex-1">
-                  <ProgressBar value={100} label="Progress" tone="success" />
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex-1">
+                    <ProgressBar value={74} label="Score" tone="rag-amber" />
+                  </div>
+                  <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
+                    74%
+                  </span>
                 </div>
-                <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
-                  100%
-                </span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex-1">
+                    <ProgressBar value={42} label="Score" tone="rag-red" />
+                  </div>
+                  <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
+                    42%
+                  </span>
+                </div>
               </div>
             </div>
             <div className="flex flex-col gap-4">
@@ -898,8 +954,9 @@ export default function StyleGuidePage() {
             <CardHeader>
               <CardTitle className="text-base">RAG palette</CardTitle>
               <CardDescription>
-                RAG is reserved for score, compliance, and risk indicators.
-                Never use it for ordinary UI chrome or status badges.
+                RAG is data-only: scores, compliance bands, severity, risk
+                indicators, and coverage freshness. Never use it for workflow
+                status, workflow progress, chrome, or metadata.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 text-sm">
@@ -913,13 +970,20 @@ export default function StyleGuidePage() {
               </p>
               <p>
                 Risk-level badges use the same colours, with{" "}
-                <strong>Low rendered as neutral</strong>. Status badges use the
-                semantic primary, warning, info, success, and muted tokens.
+                <strong>Low rendered as neutral</strong>. Coverage freshness
+                uses RAG with the opposite direction: assessed in the window
+                green, stale amber, never assessed red.
               </p>
               <p>
                 Scores use the reverse direction:{" "}
-                <strong>high green, medium orange, low red</strong>. The score
+                <strong>high green, medium amber, low red</strong>. The score
                 thresholds live in Admin → Scoring.
+              </p>
+              <p>
+                Workflow statuses, review progress, findings, and feedback use
+                the semantic primary, warning, info, success, muted, and
+                destructive tokens only — never RAG classes. Metadata badges
+                stay neutral.
               </p>
               <p className="text-muted-foreground">
                 Blue is the Medium risk level, not a score band. Only Primary
@@ -943,6 +1007,10 @@ export default function StyleGuidePage() {
                 </p>
                 <ul className="text-muted-foreground list-disc space-y-1 ps-4 text-sm">
                   <li>Use tokens and shared composites.</li>
+                  <li>
+                    Keep RAG for data, semantic for workflow, neutral for
+                    metadata.
+                  </li>
                   <li>Keep 24px card padding and the current type scale.</li>
                   <li>Hide gated controls instead of disabling them.</li>
                   <li>Keep sorting, filters, and empty states intact.</li>
@@ -956,7 +1024,13 @@ export default function StyleGuidePage() {
                 <ul className="text-muted-foreground list-disc space-y-1 ps-4 text-sm">
                   <li>Raw hex, arbitrary spacing, or new radii.</li>
                   <li>Recreating page headers, cards, or tables.</li>
-                  <li>Using RAG colours for buttons or chrome.</li>
+                  <li>
+                    Using RAG for buttons, chrome, workflow status, or workflow
+                    progress.
+                  </li>
+                  <li>
+                    Using semantic status colours for scores or risk bands.
+                  </li>
                   <li>Colour-only status or progress.</li>
                   <li>Hardcoded strings or English-only dates.</li>
                 </ul>

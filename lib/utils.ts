@@ -127,3 +127,19 @@ export function ragProgressClass(
   if (ratio >= thresholds.amber) return "bg-[var(--rag-amber)]";
   return "bg-[var(--rag-red)]";
 }
+
+export function ragTintClass(
+  score: number | null | undefined,
+  thresholds: ScoreThresholds = DEFAULT_RAG_THRESHOLDS,
+): string {
+  if (typeof score !== "number" || !Number.isFinite(score)) {
+    return "bg-muted text-muted-foreground";
+  }
+  if (score >= thresholds.green) {
+    return "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]";
+  }
+  if (score >= thresholds.amber) {
+    return "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]";
+  }
+  return "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]";
+}
