@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EmptyState } from "@/components/empty-state";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
 import { summarizeAttention } from "@/lib/attention";
@@ -201,9 +202,11 @@ export function PortfolioNeedsAttention({
   if (totalItems === 0) {
     return (
       <SectionCard title={translations("attention.title")}>
-        <p className="text-muted-foreground text-sm">
-          {translations("attention.allClear")}
-        </p>
+        <EmptyState
+          compact
+          icon="findings"
+          title={translations("attention.allClear")}
+        />
       </SectionCard>
     );
   }

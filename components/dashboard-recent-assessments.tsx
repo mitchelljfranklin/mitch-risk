@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
+import { EmptyState } from "@/components/empty-state";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
@@ -48,9 +49,7 @@ export async function RecentAssessmentsCard({
       flush
     >
       {assessments.length === 0 ? (
-        <p className="text-muted-foreground p-6 text-sm">
-          {translations("empty")}
-        </p>
+        <EmptyState compact icon="assessments" title={translations("empty")} />
       ) : (
         <Table>
           <TableHeader>
@@ -102,7 +101,9 @@ export async function RecentAssessmentsCard({
                       title={assessment.title}
                       className="hover:text-primary-text inline-flex items-center gap-1 hover:underline"
                     >
-                      <span className="max-w-48 truncate">{templateLabel}</span>
+                      <span dir="auto" className="max-w-48 truncate">
+                        {templateLabel}
+                      </span>
                       {assessment.templateVersion !== null ? (
                         <span className="text-muted-foreground text-xs">
                           {translations("version", {

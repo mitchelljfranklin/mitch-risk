@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { EmptyState } from "@/components/empty-state";
 import { SectionCard } from "@/components/section-card";
 import { type DashboardUpcomingReview } from "@/lib/db/dashboard-overview";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,7 @@ export async function UpcomingReviewsCard({
       description={translations("description")}
     >
       {reviews.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{translations("empty")}</p>
+        <EmptyState compact icon="calendar" title={translations("empty")} />
       ) : (
         <div className="flex flex-col divide-y">
           {reviews.map((review) => {

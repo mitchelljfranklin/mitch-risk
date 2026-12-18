@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import { type DashboardCoverage } from "@/lib/db/dashboard-overview";
@@ -55,7 +56,7 @@ export function CoverageFreshnessCard({
       actions={actions}
     >
       {totalVendors === 0 ? (
-        <p className="text-muted-foreground text-sm">{labels.empty}</p>
+        <EmptyState compact icon="frameworks" title={labels.empty} />
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3">

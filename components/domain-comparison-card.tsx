@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { EmptyState } from "@/components/empty-state";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import { type DomainRadarPoint } from "@/lib/db/compliance";
@@ -21,9 +22,11 @@ export async function DomainComparisonCard({
       description={heatmapTranslations("comparisonDescription")}
     >
       {points.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {heatmapTranslations("emptyDescription")}
-        </p>
+        <EmptyState
+          compact
+          icon="frameworks"
+          title={heatmapTranslations("emptyDescription")}
+        />
       ) : (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -49,7 +52,7 @@ export async function DomainComparisonCard({
             return (
               <div key={point.domain} className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                  <span className="min-w-0 font-medium break-words">
+                  <span dir="auto" className="min-w-0 font-medium break-words">
                     {point.domain}
                   </span>
                   <span className="text-muted-foreground shrink-0 text-xs tabular-nums">

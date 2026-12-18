@@ -23,7 +23,7 @@ import { getVendor, listVendorOptions } from "@/lib/db/vendors";
 import { ScoreBadge } from "@/components/score-badge";
 import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
 import { formatResponseValue } from "@/lib/utils";
-import { compareResponses } from "@/lib/compare";
+import { compareResponses, compareRowToneClassName } from "@/lib/compare";
 import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -211,7 +211,7 @@ export default async function CompareVendorsPage({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <SectionCard
-          title={vendorA.name}
+          title={<span dir="auto">{vendorA.name}</span>}
           actions={
             <ScoreBadge
               score={aScore}
@@ -230,7 +230,7 @@ export default async function CompareVendorsPage({
           </p>
         </SectionCard>
         <SectionCard
-          title={vendorB.name}
+          title={<span dir="auto">{vendorB.name}</span>}
           actions={
             <ScoreBadge
               score={bScore}
@@ -255,8 +255,12 @@ export default async function CompareVendorsPage({
           <TableHeader className="bg-background sticky top-14">
             <TableRow className="bg-muted/50">
               <TableHead scope="col">{translations("question")}</TableHead>
-              <TableHead scope="col">{vendorA.name}</TableHead>
-              <TableHead scope="col">{vendorB.name}</TableHead>
+              <TableHead scope="col">
+                <span dir="auto">{vendorA.name}</span>
+              </TableHead>
+              <TableHead scope="col">
+                <span dir="auto">{vendorB.name}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -284,14 +288,14 @@ export default async function CompareVendorsPage({
               return (
                 <TableRow
                   key={text}
-                  className={`even:bg-muted/30 ${answersDiffer ? "bg-accent/20" : ""}`}
+                  className={compareRowToneClassName(Boolean(answersDiffer))}
                 >
                   <TableCell className="whitespace-normal">
-                    <span className="text-muted-foreground text-xs">
+                    <span dir="auto" className="text-muted-foreground text-xs">
                       {aq?.sectionTitle ?? bq?.sectionTitle ?? "—"}
                     </span>
                     <br />
-                    <span>{text}</span>
+                    <span dir="auto">{text}</span>
                     <br />
                     <Badge variant="secondary" className="text-xs">
                       {questionTypeTranslations.has(aq?.type ?? bq?.type ?? "")
@@ -305,6 +309,7 @@ export default async function CompareVendorsPage({
                     {aq ? (
                       <>
                         <span
+                          dir="auto"
                           className={
                             aCompliant === false
                               ? "text-[var(--rag-red-text)]"
@@ -345,6 +350,7 @@ export default async function CompareVendorsPage({
                     {bq ? (
                       <>
                         <span
+                          dir="auto"
                           className={
                             bCompliant === false
                               ? "text-[var(--rag-red-text)]"

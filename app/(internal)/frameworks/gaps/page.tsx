@@ -82,7 +82,7 @@ export default async function FrameworkGapsPage() {
               key={gap.frameworkId}
               title={
                 <span className="flex flex-wrap items-center gap-2">
-                  {gap.frameworkName}
+                  <span dir="auto">{gap.frameworkName}</span>
                   {gap.frameworkVersion ? (
                     <span className="text-muted-foreground text-sm font-normal">
                       v{gap.frameworkVersion}
@@ -140,15 +140,18 @@ export default async function FrameworkGapsPage() {
                       <Link
                         key={control.id}
                         href={`/frameworks/${gap.frameworkId}/controls/${control.id}`}
-                        className="hover:bg-accent/40 flex items-center justify-between rounded-md px-2 py-1.5 text-sm"
+                        className="hover:bg-accent/40 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors"
                       >
-                        <span>
-                          <span className="font-mono text-xs">
+                        <span className="min-w-0">
+                          <span dir="ltr" className="font-mono text-xs">
                             {control.code}
                           </span>{" "}
-                          {control.title}
+                          <span dir="auto">{control.title}</span>
                         </span>
-                        <span className="text-muted-foreground shrink-0 text-xs">
+                        <span
+                          dir="auto"
+                          className="text-muted-foreground shrink-0 text-xs"
+                        >
                           {control.domain}
                         </span>
                       </Link>

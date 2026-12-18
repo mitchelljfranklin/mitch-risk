@@ -18,7 +18,8 @@ type EmptyStateProps = {
     | "users"
     | "roles"
     | "webhooks"
-    | "keys";
+    | "keys"
+    | "calendar";
   title: string;
   description?: string;
   action?: ReactNode;
@@ -352,6 +353,31 @@ const ICONS: Record<EmptyStateProps["icon"], React.ReactNode> = {
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  calendar: (
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect
+        x="10"
+        y="14"
+        width="44"
+        height="40"
+        rx="4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M10 24h44M22 10v8M42 10v8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M22 34h6M36 34h6M22 42h6M36 42h6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
       />
     </svg>
   ),

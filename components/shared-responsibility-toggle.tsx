@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { toggleSharedResponsibilityAction } from "@/lib/actions/frameworks";
 
 export function SharedResponsibilityToggle({
@@ -44,12 +45,12 @@ export function SharedResponsibilityToggle({
           formRef.current?.requestSubmit();
         }}
       />
-      <label
+      <Label
         htmlFor={`shared-${controlId}`}
-        className="text-muted-foreground cursor-pointer text-xs whitespace-nowrap"
+        className="text-muted-foreground cursor-pointer text-xs font-normal whitespace-nowrap"
       >
         {translations("shared")}
-      </label>
+      </Label>
     </form>
   );
 }

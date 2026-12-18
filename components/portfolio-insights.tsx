@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/empty-state";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
@@ -46,9 +47,11 @@ export async function TopDeficientControlsCard({
       }
     >
       {controls.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {portfolioTranslations("topControlsEmpty")}
-        </p>
+        <EmptyState
+          compact
+          icon="frameworks"
+          title={portfolioTranslations("topControlsEmpty")}
+        />
       ) : (
         <div className="flex flex-col divide-y rounded-lg border">
           {controls.slice(0, 5).map((control) => (
@@ -109,9 +112,11 @@ export async function HighestRiskVendorsCard({
       }
     >
       {topRiskVendors.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {translations("emptyReadOnly")}
-        </p>
+        <EmptyState
+          compact
+          icon="vendors"
+          title={translations("emptyReadOnly")}
+        />
       ) : (
         <div className="flex flex-col divide-y rounded-lg border">
           {topRiskVendors.map((vendor) => (
@@ -124,7 +129,10 @@ export async function HighestRiskVendorsCard({
                 <span dir="auto" className="truncate text-sm font-medium">
                   {vendor.name}
                 </span>
-                <span className="text-muted-foreground truncate text-xs">
+                <span
+                  dir="auto"
+                  className="text-muted-foreground truncate text-xs"
+                >
                   {vendor.latestAssessmentTitle ??
                     translations("noAssessments")}
                   {vendor.latestAssessmentDate

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { AlertTriangle } from "lucide-react";
 
 import { BarBreakdown, StackedBarBreakdown } from "@/components/bar-breakdown";
+import { EmptyState } from "@/components/empty-state";
 import { SectionCard } from "@/components/section-card";
 import { type ProgressBarTone } from "@/components/progress-bar";
 import { ASSESSMENT_STATUS_TONES } from "@/lib/schemas/assessment";
@@ -77,9 +78,11 @@ export async function AssessmentStatusCard({
   return (
     <SectionCard title={translations("assessmentStatus")}>
       {items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {translations("noAssessments")}
-        </p>
+        <EmptyState
+          compact
+          icon="assessments"
+          title={translations("noAssessments")}
+        />
       ) : (
         <BarBreakdown items={items} />
       )}
@@ -143,9 +146,11 @@ export async function RiskByTierCard({
   return (
     <SectionCard title={translations("riskByTier")}>
       {items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {dashboardTranslations("emptyReadOnly")}
-        </p>
+        <EmptyState
+          compact
+          icon="vendors"
+          title={dashboardTranslations("emptyReadOnly")}
+        />
       ) : (
         <StackedBarBreakdown items={items} />
       )}

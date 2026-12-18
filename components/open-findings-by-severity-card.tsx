@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { BarBreakdown } from "@/components/bar-breakdown";
+import { EmptyState } from "@/components/empty-state";
 import { SectionCard } from "@/components/section-card";
 import { type ProgressBarTone } from "@/components/progress-bar";
 
@@ -59,9 +60,11 @@ export async function OpenFindingsBySeverityCard({
       }
     >
       {totalOpen === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {findingTranslations("empty")}
-        </p>
+        <EmptyState
+          compact
+          icon="findings"
+          title={findingTranslations("empty")}
+        />
       ) : (
         <BarBreakdown items={items} />
       )}

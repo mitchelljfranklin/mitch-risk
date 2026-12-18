@@ -89,11 +89,15 @@ export default async function FrameworkDetailPage({
         icon={Library}
         title={
           <span className="flex flex-wrap items-center gap-2">
-            {framework.name}
+            <span dir="auto">{framework.name}</span>
             <Badge variant="outline">v{framework.version}</Badge>
           </span>
         }
-        description={framework.description || undefined}
+        description={
+          framework.description ? (
+            <span dir="auto">{framework.description}</span>
+          ) : undefined
+        }
         actions={
           canDelete ? (
             <form
@@ -169,7 +173,9 @@ export default async function FrameworkDetailPage({
           {[...controlsByDomain.entries()].map(([domain, domainControls]) => (
             <section key={domain} className="flex flex-col gap-2">
               <div className="border-border/60 flex flex-wrap items-baseline justify-between gap-2 border-b pb-2">
-                <h2 className="text-sm font-semibold">{domain}</h2>
+                <h2 dir="auto" className="text-sm font-semibold">
+                  {domain}
+                </h2>
                 <span className="text-muted-foreground text-xs tabular-nums">
                   {listTranslations("controls", {
                     count: domainControls.length,
@@ -189,7 +195,10 @@ export default async function FrameworkDetailPage({
                       >
                         {control.code}
                       </Badge>
-                      <span className="min-w-0 flex-1 text-sm break-words">
+                      <span
+                        dir="auto"
+                        className="min-w-0 flex-1 text-sm break-words"
+                      >
                         {control.title}
                       </span>
                     </Link>

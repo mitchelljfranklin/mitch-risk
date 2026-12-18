@@ -19,6 +19,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { EmptyState } from "@/components/empty-state";
 import { SectionCard } from "@/components/section-card";
 import {
   type MonthlyFindingTrendPoint,
@@ -268,11 +269,11 @@ export function RiskPostureCard({
             </AreaChart>
           </ChartContainer>
         ) : (
-          <div className="flex h-[280px] items-center justify-center">
-            <p className="text-muted-foreground text-sm">
-              {translations("noScores")}
-            </p>
-          </div>
+          <EmptyState
+            compact
+            icon="assessments"
+            title={translations("noScores")}
+          />
         )
       ) : (
         <>

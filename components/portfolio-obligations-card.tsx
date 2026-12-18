@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { EmptyState } from "@/components/empty-state";
 import { SectionCard } from "@/components/section-card";
 import { useActionSheet } from "@/hooks/use-action-sheet";
 import { type UpcomingKeyDate } from "@/lib/db/dashboard";
@@ -109,9 +110,7 @@ export function PortfolioObligationsCard({
         }
       >
         {items.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            {translations("empty")}
-          </p>
+          <EmptyState compact icon="calendar" title={translations("empty")} />
         ) : (
           <div className="flex flex-col divide-y">
             {previewItems.map((item) => renderItem(item, false))}

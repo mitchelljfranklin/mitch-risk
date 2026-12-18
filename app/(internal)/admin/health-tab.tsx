@@ -258,7 +258,7 @@ export async function HealthTab({
           actions={
             <Link
               href="/admin/scheduling"
-              className="text-primary-text inline-flex items-center gap-1 text-xs font-medium hover:underline"
+              className="text-primary-text inline-flex items-center gap-1 rounded-sm text-xs font-medium underline-offset-4 hover:underline"
             >
               {translations("configure")}
               <ArrowRight
@@ -372,7 +372,7 @@ export async function HealthTab({
                 href={updateState.releaseUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary-text w-fit text-xs hover:underline"
+                className="text-primary-text w-fit rounded-sm text-xs underline-offset-4 hover:underline"
               >
                 {translations("updatesReleaseNotes")}
               </Link>

@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { EmptyState } from "@/components/empty-state";
 import { StackedProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import { cn } from "@/lib/utils";
@@ -83,9 +84,11 @@ export async function PortfolioHealthCard({
       })}
     >
       {totalVendors === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {dashboardTranslations("emptyReadOnly")}
-        </p>
+        <EmptyState
+          compact
+          icon="vendors"
+          title={dashboardTranslations("emptyReadOnly")}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex items-baseline gap-1.5">

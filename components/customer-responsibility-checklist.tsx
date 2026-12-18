@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
@@ -173,9 +174,7 @@ function ChecklistCard({
       {expanded ? (
         <div id={contentId} className="px-6 pt-3 pb-6">
           {total === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              {translations("empty")}
-            </p>
+            <EmptyState compact icon="roles" title={translations("empty")} />
           ) : (
             <div className="flex flex-col divide-y rounded-lg border">
               {group.actions.map((action) => (
@@ -240,7 +239,9 @@ function ActionRow({
             <span className="text-muted-foreground font-mono text-xs">
               {action.controlCode}
             </span>
-            <span className="truncate text-sm">{action.controlTitle}</span>
+            <span dir="auto" className="truncate text-sm">
+              {action.controlTitle}
+            </span>
           </div>
           {metaLine ? (
             <span className="text-muted-foreground text-xs">{metaLine}</span>

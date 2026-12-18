@@ -9,6 +9,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { EmptyState } from "@/components/empty-state";
+
 type TimelineEvent = {
   id: string;
   type: "assessment" | "finding" | "certification";
@@ -35,9 +37,7 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
   const dateFormatter = useFormatter();
 
   if (events.length === 0) {
-    return (
-      <p className="text-muted-foreground text-sm">{translations("empty")}</p>
-    );
+    return <EmptyState compact icon="audit" title={translations("empty")} />;
   }
 
   return (
@@ -58,12 +58,17 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
             </div>
 
             <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
-              <span className="text-xs font-medium">{event.action}</span>
-              <span className="text-muted-foreground truncate text-xs">
+              <span dir="auto" className="text-xs font-medium">
+                {event.action}
+              </span>
+              <span
+                dir="auto"
+                className="text-muted-foreground truncate text-xs"
+              >
                 {event.link ? (
                   <Link
                     href={event.link}
-                    className="hover:text-primary-text hover:underline"
+                    className="hover:text-primary-text underline-offset-4 hover:underline"
                   >
                     {event.description}
                   </Link>

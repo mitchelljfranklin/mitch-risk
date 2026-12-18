@@ -25,7 +25,7 @@ import { getAssessment } from "@/lib/db/assessments";
 import { getVendor } from "@/lib/db/vendors";
 import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
 import { formatResponseValue } from "@/lib/utils";
-import { compareResponses } from "@/lib/compare";
+import { compareResponses, compareRowToneClassName } from "@/lib/compare";
 
 export const dynamic = "force-dynamic";
 
@@ -201,8 +201,12 @@ export default async function ComparePage({
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead scope="col">{translations("question")}</TableHead>
-              <TableHead scope="col">{left.title}</TableHead>
-              <TableHead scope="col">{right.title}</TableHead>
+              <TableHead scope="col">
+                <span dir="auto">{left.title}</span>
+              </TableHead>
+              <TableHead scope="col">
+                <span dir="auto">{right.title}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -226,14 +230,14 @@ export default async function ComparePage({
               return (
                 <TableRow
                   key={qId}
-                  className={changed ? "bg-accent/20" : undefined}
+                  className={compareRowToneClassName(changed)}
                 >
                   <TableCell className="whitespace-normal">
-                    <span className="text-muted-foreground text-xs">
+                    <span dir="auto" className="text-muted-foreground text-xs">
                       {lq?.sectionTitle ?? rq?.sectionTitle ?? "—"}
                     </span>
                     <br />
-                    <span>{lq?.text ?? rq?.text ?? "—"}</span>
+                    <span dir="auto">{lq?.text ?? rq?.text ?? "—"}</span>
                     <br />
                     <Badge variant="secondary" className="text-xs">
                       {questionTypeTranslations.has(lq?.type ?? rq?.type ?? "")
@@ -245,6 +249,7 @@ export default async function ComparePage({
                   </TableCell>
                   <TableCell className="align-top whitespace-normal">
                     <span
+                      dir="auto"
                       className={
                         lCompliant === false
                           ? "text-[var(--rag-red-text)]"
@@ -282,6 +287,7 @@ export default async function ComparePage({
                   <TableCell className="align-top whitespace-normal">
                     <>
                       <span
+                        dir="auto"
                         className={
                           rCompliant === false
                             ? "text-[var(--rag-red-text)]"

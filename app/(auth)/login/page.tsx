@@ -100,7 +100,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <Link
               href="/forgot-password"
               variant="muted"
-              className="hover:text-primary-text text-center text-xs hover:bg-transparent hover:underline"
+              className="hover:text-primary-text text-center text-xs hover:underline"
             >
               {translations("forgot")}
             </Link>

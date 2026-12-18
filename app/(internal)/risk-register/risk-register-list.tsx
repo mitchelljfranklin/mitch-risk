@@ -23,7 +23,6 @@ import { FilterField } from "@/components/filter-field";
 import { InfoCallout } from "@/components/info-callout";
 import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
-import { ProgressBar, type ProgressBarTone } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import { StatCard } from "@/components/stat-card";
 import { useErrorToast } from "@/hooks/use-error-toast";
@@ -45,16 +44,6 @@ import { cn } from "@/lib/utils";
 
 import { fetchRegisterListAction } from "./actions";
 import { type RegisterFilters, type RegisterResult } from "./register-data";
-
-const RESPONSIBILITY_STATUS_PROGRESS: Record<
-  string,
-  { value: number; tone: ProgressBarTone }
-> = {
-  PENDING: { value: 0, tone: "muted" },
-  IN_PROGRESS: { value: 50, tone: "accent" },
-  COMPLETED: { value: 100, tone: "success" },
-  NOT_APPLICABLE: { value: 100, tone: "muted" },
-};
 
 type RiskRegisterListProps = {
   initialResult: RegisterResult;
@@ -593,9 +582,6 @@ export function RiskRegisterList({
                   )
                     ? responsibilityTranslations(`statuses.${action.status}`)
                     : action.status;
-                  const progress = RESPONSIBILITY_STATUS_PROGRESS[
-                    action.status
-                  ] ?? { value: 0, tone: "muted" as const };
                   return (
                     <section
                       key={action.id}
@@ -668,12 +654,6 @@ export function RiskRegisterList({
                             {action.notes}
                           </p>
                         ) : null}
-                        <ProgressBar
-                          value={progress.value}
-                          tone={progress.tone}
-                          label={`${action.controlTitle}: ${statusLabel}`}
-                          trackClassName="mt-1 h-1.5"
-                        />
                       </div>
                     </section>
                   );

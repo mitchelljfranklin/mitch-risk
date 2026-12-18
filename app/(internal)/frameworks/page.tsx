@@ -110,6 +110,7 @@ export default async function FrameworksPage({
               title={
                 <Link
                   href={`/frameworks/${framework.id}`}
+                  dir="auto"
                   className="hover:text-primary-text focus-visible:ring-ring focus-visible:ring-offset-background block truncate rounded-md after:absolute after:inset-0 after:content-[''] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                   {framework.name}
@@ -117,7 +118,9 @@ export default async function FrameworksPage({
               }
               description={
                 framework.description ? (
-                  <span className="line-clamp-2">{framework.description}</span>
+                  <span dir="auto" className="line-clamp-2">
+                    {framework.description}
+                  </span>
                 ) : undefined
               }
               actions={<Badge variant="outline">v{framework.version}</Badge>}
@@ -154,7 +157,7 @@ export default async function FrameworksPage({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-destructive-text hover:text-destructive-text"
+                        className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
                       >
                         <Trash2 aria-hidden="true" className="size-4" />
                         {translations("delete")}
