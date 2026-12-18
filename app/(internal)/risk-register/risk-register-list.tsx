@@ -515,7 +515,7 @@ export function RiskRegisterList({
               defaultValue={filters.sort}
               key={`sort-${filters.sort}`}
               id="sort"
-              className="w-40"
+              className="w-56"
               ariaLabel={translations("filters.sortAriaLabel")}
               options={sortOptions}
             />

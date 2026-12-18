@@ -51,6 +51,24 @@ test("risk register filters and responsibility mode update without a document re
     page.locator('a[href="/risk-register?status=RISK_ACCEPTED"]'),
   ).toBeVisible();
 
+  await page.getByRole("combobox", { name: "Sort findings" }).click();
+  const priorityOption = page.getByRole("option", {
+    name: "Priority: open first, then severity",
+  });
+  await expect(priorityOption).toBeVisible();
+  const optionTextBox = await priorityOption
+    .locator("span")
+    .last()
+    .boundingBox();
+  const optionCheckBox = await priorityOption.locator("svg").boundingBox();
+  if (!optionTextBox || !optionCheckBox) {
+    throw new Error("sort option geometry missing");
+  }
+  expect(optionTextBox.x + optionTextBox.width).toBeLessThanOrEqual(
+    optionCheckBox.x,
+  );
+  await page.keyboard.press("Escape");
+
   await page
     .getByRole("combobox", { name: "Filter findings by severity" })
     .click();
