@@ -59,6 +59,7 @@ import {
 } from "@/lib/db/templates";
 import { summarizeConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
+import { SEVERITY_STYLES } from "@/lib/schemas/assessment";
 
 export const dynamic = "force-dynamic";
 
@@ -475,7 +476,13 @@ export default async function TemplateBuilderPage({
                                   )
                                 : question.type}
                             </Badge>
-                            <Badge variant="outline">
+                            <Badge
+                              variant="secondary"
+                              className={
+                                SEVERITY_STYLES[question.riskWeight] ??
+                                "bg-muted text-muted-foreground"
+                              }
+                            >
                               {commonTranslations.has(
                                 `tiers.${question.riskWeight}`,
                               )
