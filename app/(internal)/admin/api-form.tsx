@@ -79,7 +79,9 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
     createState &&
     !createState.ok &&
     createState.field !== "name" &&
-    createState.field !== "permissions";
+    createState.field !== "permissions" &&
+    createState.field !== "allowedIps" &&
+    createState.field !== "rateLimit";
 
   return (
     <div className="flex flex-col gap-6">
@@ -183,14 +185,22 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
                 </Select>
               )}
             </FormField>
-            <FormField label={translations("allowedIps")} htmlFor="allowedIps">
+            <FormField
+              label={translations("allowedIps")}
+              htmlFor="allowedIps"
+              error={createFieldError("allowedIps")}
+            >
               <Input
                 id="allowedIps"
                 name="allowedIps"
                 placeholder={translations("allowedIpsPlaceholder")}
               />
             </FormField>
-            <FormField label={translations("rateLimit")} htmlFor="rateLimit">
+            <FormField
+              label={translations("rateLimit")}
+              htmlFor="rateLimit"
+              error={createFieldError("rateLimit")}
+            >
               <Input
                 id="rateLimit"
                 name="rateLimit"

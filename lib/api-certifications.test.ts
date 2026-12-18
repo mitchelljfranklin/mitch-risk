@@ -15,7 +15,7 @@ vi.mock("@/lib/db/vendors", () => ({
 
 vi.mock("@/lib/db/certifications", () => ({
   listVendorCertifications: vi.fn(),
-  listAttachments: vi.fn(),
+  listAttachmentsForEntities: vi.fn(),
 }));
 
 import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
@@ -23,13 +23,13 @@ import { GET } from "@/app/api/v1/vendors/[vendorId]/certifications/route";
 import { getVendor } from "@/lib/db/vendors";
 import {
   listVendorCertifications,
-  listAttachments,
+  listAttachmentsForEntities,
 } from "@/lib/db/certifications";
 
 const mockedAuth = vi.mocked(authenticateRequest);
 const mockedGetVendor = vi.mocked(getVendor);
 const mockedCerts = vi.mocked(listVendorCertifications);
-const mockedAttachments = vi.mocked(listAttachments);
+const mockedAttachments = vi.mocked(listAttachmentsForEntities);
 
 function auth(permissions: string[]): AuthResult {
   return { userId: "user-1", roleId: "role-1", permissions, method: "session" };
@@ -83,6 +83,8 @@ describe("GET /v1/vendors/{vendorId}/certifications", () => {
     mockedAttachments.mockResolvedValueOnce([
       {
         id: "att1",
+        entityType: "VendorCertification",
+        entityId: "c1",
         fileName: "cert.pdf",
         displayName: "Certificate",
         mimeType: "application/pdf",

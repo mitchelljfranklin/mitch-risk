@@ -21,6 +21,8 @@ Query assessment lists and full assessment detail including questions, responses
 | `overdue` | boolean | Set to `true` to show only overdue assessments (past due date while SENT or IN_PROGRESS) |
 | `fromDate` | ISO 8601 | Assessments created on or after this date |
 | `toDate` | ISO 8601 | Assessments created on or before this date |
+| `page` | number | Page number (default 1) |
+| `pageSize` | number | Results per page (default 25, maximum 1000; JSON only) |
 | `format` | string | Set to `csv` for CSV export instead of JSON (exports every matching row up to 100,000; paging is ignored) |
 
 List entries include the stored `recurrence` and `nextRunAt` fields when present. CSV exports include both columns, with dates formatted as `YYYY-MM-DD`.
@@ -63,6 +65,6 @@ curl -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   http://localhost:3000/api/v1/assessments/{assessment-id}
 ```
 
-The detail response includes the full assessment object with questions, vendor responses, findings, comments, evidence, review decisions, and score breakdown.
+The detail response includes the full assessment object with vendor/template/reviewer metadata, questions with conditional logic and `sharedControlIds`, vendor responses, review decisions with reviewer details, reviewable evidence metadata, findings, and threaded comments with question/parent associations.
 
 > Full request/response schemas are available in the Swagger UI at `/docs` on your running instance.

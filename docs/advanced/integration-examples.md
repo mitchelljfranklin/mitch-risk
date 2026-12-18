@@ -213,4 +213,4 @@ Recommended crontab for a production deployment:
 | Revoke or re-enable key | **Admin → API** → Revoke / Enable |
 | Delete key | **Admin → API** → Delete |
 | Global enable/disable | **Admin → API** → Enable API key authentication |
-| Default rate limit | Per-key rate limit set at creation; keys left blank use the built-in default of 30/min per IP/per key |
+| Default rate limit | Per-key rate limit set at creation; keys left blank use the built-in default of 30/min per key. Failed authentication attempts are limited separately per IP. Browser-session API calls use a per-user limit. |

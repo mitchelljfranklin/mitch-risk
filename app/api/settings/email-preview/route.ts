@@ -3,7 +3,7 @@ import { marked } from "marked";
 
 import { authResultHasPermission } from "@/lib/api-auth";
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
-import { apiError } from "@/lib/api-response";
+import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   getEmailTemplateSettings,
@@ -29,39 +29,10 @@ const PREVIEW_HEADERS = {
   "Referrer-Policy": "no-referrer",
 };
 
-export async function GET(request: Request) {
-  const auth = await authenticateRequestSafe(request);
-  if (auth instanceof Response) return auth;
-  if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
-    return apiError("Forbidden", 403);
-  }
-  // Read-only preview renders must not invalidate the settings page cache.
-
-  const url = new URL(request.url);
-  const templateType = url.searchParams.get("templateType");
-
-  if (!templateType) {
-    return new Response("templateType query param is required", {
-      status: 400,
-    });
-  }
-
-  const definition = getEmailTemplateDefinition(templateType);
-  if (!definition) {
-    return new Response("Unknown template type", { status: 400 });
-  }
-
-  const settings = await getEmailTemplateSettings();
-  const organization = await getOrganizationSettings();
-  const rawSubject = String(
-    settings[definition.subjectField] ?? definition.label,
-  );
-  const rawBody = String(
-    settings[definition.bodyField] ??
-      "This is a sample email body. Configure this template in Settings → Email.",
-  );
-
-  const sampleTokens: Record<string, string> = {
+function buildSampleTokens(
+  overrides: Record<string, string> = {},
+): Record<string, string> {
+  return {
     vendorName: "Acme Logistics",
     assessmentTitle: "Annual security review",
     portalUrl: "https://mitch-risk.local/portal/sample-token",
@@ -78,8 +49,31 @@ export async function GET(request: Request) {
       .toISOString()
       .slice(0, 10),
     vendorUrl: "https://mitch-risk.local/vendors/sample-id",
+    ...overrides,
   };
+}
 
+async function renderPreview(
+  templateType: string,
+  tokenOverrides?: Record<string, string>,
+): Promise<Response> {
+  const definition = getEmailTemplateDefinition(templateType);
+  if (!definition) {
+    return apiError("Unknown template type", 400);
+  }
+
+  const [settings, organization] = await Promise.all([
+    getEmailTemplateSettings(),
+    getOrganizationSettings(),
+  ]);
+  const rawSubject = String(
+    settings[definition.subjectField] ?? definition.label,
+  );
+  const rawBody = String(
+    settings[definition.bodyField] ??
+      "This is a sample email body. Configure this template in Settings → Email.",
+  );
+  const sampleTokens = buildSampleTokens(tokenOverrides);
   const heading = replaceTokens(rawSubject, sampleTokens);
   const bodyText = replaceTokens(rawBody, sampleTokens);
 
@@ -103,88 +97,71 @@ export async function GET(request: Request) {
       "Email preview render failed:",
       error instanceof Error ? error.message : String(error),
     );
-    return new Response("Failed to render email preview", { status: 500 });
+    return apiError("Failed to render email preview", 500);
   }
 }
 
+export async function GET(request: Request) {
+  return runApiHandler(async () => {
+    const auth = await authenticateRequestSafe(request);
+    if (auth instanceof Response) return auth;
+    if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
+      return apiError("Forbidden", 403);
+    }
+    // Read-only preview renders must not invalidate the settings page cache.
+
+    const url = new URL(request.url);
+    const templateType = url.searchParams.get("templateType");
+    if (!templateType) {
+      return apiError("templateType query param is required", 400);
+    }
+
+    return renderPreview(templateType);
+  });
+}
+
 export async function POST(request: Request) {
-  const auth = await authenticateRequestSafe(request);
-  if (auth instanceof Response) return auth;
-  if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
-    return apiError("Forbidden", 403);
-  }
+  return runApiHandler(async () => {
+    const auth = await authenticateRequestSafe(request);
+    if (auth instanceof Response) return auth;
+    if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
+      return apiError("Forbidden", 403);
+    }
 
-  let body: { templateType?: string; tokens?: Record<string, string> };
-  try {
-    body = await request.json();
-  } catch {
-    return new Response("Invalid JSON", { status: 400 });
-  }
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return apiError("Invalid JSON", 400);
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return apiError("Invalid request body", 400);
+    }
 
-  const { templateType, tokens = {} } = body;
+    const record = body as Record<string, unknown>;
+    const templateType = record.templateType;
+    if (typeof templateType !== "string" || templateType.length === 0) {
+      return apiError("templateType is required", 400);
+    }
 
-  if (!templateType) {
-    return new Response("templateType is required", { status: 400 });
-  }
+    const overrides: Record<string, string> = {};
+    if (record.tokens !== undefined) {
+      if (
+        !record.tokens ||
+        typeof record.tokens !== "object" ||
+        Array.isArray(record.tokens)
+      ) {
+        return apiError("Invalid tokens", 400);
+      }
+      for (const [key, value] of Object.entries(
+        record.tokens as Record<string, unknown>,
+      )) {
+        if (typeof value === "string") {
+          overrides[key] = value;
+        }
+      }
+    }
 
-  const definition = getEmailTemplateDefinition(templateType);
-  if (!definition) {
-    return new Response("Unknown template type", { status: 400 });
-  }
-
-  const settings = await getEmailTemplateSettings();
-  const organization = await getOrganizationSettings();
-  const rawSubject = String(
-    settings[definition.subjectField] ?? definition.label,
-  );
-  const rawBody = String(
-    settings[definition.bodyField] ??
-      "This is a sample email body. Configure this template in Settings → Email.",
-  );
-
-  const sampleTokens: Record<string, string> = {
-    vendorName: "Acme Logistics",
-    assessmentTitle: "Annual security review",
-    portalUrl: "https://mitch-risk.local/portal/sample-token",
-    dueDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-    reviewerName: "Internal reviewer",
-    assessmentUrl: "https://mitch-risk.local/assessments/sample-id",
-    portalPassword: "sample-password",
-    message: "Please review these items and respond by the due date.",
-    appName: "Mitch‑Risk",
-    resetUrl: "https://mitch-risk.local/reset-password?token=sample-token",
-    expiresIn: "24 hours",
-    itemName: "SOC 2 Type II",
-    expiresDate: new Date(Date.now() + 60 * 86400000)
-      .toISOString()
-      .slice(0, 10),
-    vendorUrl: "https://mitch-risk.local/vendors/sample-id",
-    ...tokens,
-  };
-
-  const heading = replaceTokens(rawSubject, sampleTokens);
-  const bodyText = replaceTokens(rawBody, sampleTokens);
-
-  try {
-    const htmlBody = await marked.parse(bodyText);
-    const html = await render(
-      DynamicEmail({
-        heading,
-        body: bodyText,
-        htmlBody,
-        language: organization.defaultLocale,
-        direction: localeDirection(organization.defaultLocale),
-      }),
-    );
-
-    return new Response(html, {
-      headers: PREVIEW_HEADERS,
-    });
-  } catch (error) {
-    console.error(
-      "Email preview render failed:",
-      error instanceof Error ? error.message : String(error),
-    );
-    return new Response("Failed to render email preview", { status: 500 });
-  }
+    return renderPreview(templateType, overrides);
+  });
 }

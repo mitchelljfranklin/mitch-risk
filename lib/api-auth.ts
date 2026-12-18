@@ -1,10 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { verifyApiKey, isIpAllowed, extractKeyPrefix } from "@/lib/api-keys";
 import { getClientIp } from "@/lib/client-ip";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitWithRetryAfter } from "@/lib/rate-limit";
 import { auth as nextAuth } from "@/lib/auth";
 import { RateLimitedError } from "@/lib/api-errors";
 import { type Permission, hasPermission } from "@/lib/permissions";
+
+const DEFAULT_API_RATE_LIMIT_PER_MIN = 30;
 
 async function isApiEnabled(): Promise<boolean> {
   const row = await prisma.appSetting.findUnique({
@@ -13,12 +15,41 @@ async function isApiEnabled(): Promise<boolean> {
   return row?.value === true;
 }
 
+async function getDefaultRateLimitPerMin(): Promise<number> {
+  const row = await prisma.appSetting.findUnique({
+    where: { key: "api.defaultRateLimitPerMin" },
+  });
+  const value = row?.value;
+  if (typeof value === "number" && Number.isInteger(value) && value > 0) {
+    return value;
+  }
+  return DEFAULT_API_RATE_LIMIT_PER_MIN;
+}
+
+function resolveKeyRateLimit(
+  configured: number | null,
+  fallback: number,
+): number {
+  if (
+    typeof configured === "number" &&
+    Number.isInteger(configured) &&
+    configured > 0
+  ) {
+    return configured;
+  }
+  return fallback;
+}
+
 export type AuthResult = {
   userId: string | null;
   roleId: string | null;
   permissions: string[];
   method: "session" | "apikey";
   apiKeyId?: string | null;
+};
+
+export type AuthenticateRequestOptions = {
+  applySessionRateLimit?: boolean;
 };
 
 export function authResultHasPermission(
@@ -30,9 +61,21 @@ export function authResultHasPermission(
 
 export async function authenticateRequest(
   request: Request,
+  options: AuthenticateRequestOptions = {},
 ): Promise<AuthResult | null> {
   const session = await nextAuth();
   if (session?.user?.id) {
+    if (options.applySessionRateLimit !== false) {
+      const sessionLimit = await getDefaultRateLimitPerMin();
+      const limit = rateLimitWithRetryAfter(
+        "api-session",
+        session.user.id,
+        sessionLimit,
+      );
+      if (!limit.allowed) {
+        throw new RateLimitedError(limit.retryAfterSeconds);
+      }
+    }
     return {
       userId: session.user.id,
       roleId: session.user.roleId,
@@ -52,36 +95,25 @@ export async function authenticateRequest(
   const keyPrefix = extractKeyPrefix(key);
   if (!keyPrefix || key.length < 20) return null;
 
-  const defaultRateRow = await prisma.appSetting.findUnique({
-    where: { key: "api.defaultRateLimitPerMin" },
-  });
-  const defaultRate = (
-    defaultRateRow && typeof defaultRateRow.value === "number"
-      ? defaultRateRow.value
-      : 30
-  ) as number;
-
+  const defaultRate = await getDefaultRateLimitPerMin();
   const ip = getClientIp(request.headers);
-
-  if (!rateLimit("apikey-ip", ip, defaultRate)) {
-    throw new RateLimitedError();
-  }
-
   const candidates = await prisma.apiKey.findMany({
     where: { keyPrefix, disabled: false },
   });
 
   for (const apiKey of candidates) {
     if (apiKey.expiresAt && apiKey.expiresAt < new Date()) continue;
-
     if (!(await verifyApiKey(key, apiKey.keyHash))) continue;
-
-    const ip = getClientIp(request.headers);
     if (!isIpAllowed(apiKey.allowedIps, ip)) continue;
 
-    const keyLimit = apiKey.rateLimitPerMin ?? defaultRate;
-    if (!rateLimit("apikey", apiKey.id, keyLimit)) {
-      throw new RateLimitedError();
+    const keyLimit = resolveKeyRateLimit(apiKey.rateLimitPerMin, defaultRate);
+    const keyLimitResult = rateLimitWithRetryAfter(
+      "apikey",
+      apiKey.id,
+      keyLimit,
+    );
+    if (!keyLimitResult.allowed) {
+      throw new RateLimitedError(keyLimitResult.retryAfterSeconds);
     }
 
     await prisma.apiKey.update({
@@ -101,6 +133,15 @@ export async function authenticateRequest(
       method: "apikey",
       apiKeyId: apiKey.id,
     };
+  }
+
+  const failedLimit = rateLimitWithRetryAfter(
+    "apikey-failed-ip",
+    ip,
+    defaultRate,
+  );
+  if (!failedLimit.allowed) {
+    throw new RateLimitedError(failedLimit.retryAfterSeconds);
   }
 
   return null;

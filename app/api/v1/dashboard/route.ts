@@ -16,14 +16,15 @@ export async function GET(request: Request) {
       auth,
       PERMISSIONS.SETTINGS_MANAGE,
     );
-    const includeAssessmentAttentionLists = authResultHasPermission(
+    const includeAssessmentData = authResultHasPermission(
       auth,
       PERMISSIONS.ASSESSMENTS_VIEW,
     );
     const [data, responsibilitySummary] = await Promise.all([
       getDashboardData({
         includeFailedEmails,
-        includeAssessmentAttentionLists,
+        includeAssessmentAttentionLists: includeAssessmentData,
+        includeAssessmentData,
       }),
       getPortfolioResponsibilitySummary(),
     ]);

@@ -3,12 +3,24 @@ import { logApiAudit } from "@/lib/api-audit";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { Prisma } from "../../../../../prisma/generated/prisma/client";
-import { getVendor, updateVendor, deleteVendor } from "@/lib/db/vendors";
+import {
+  getVendor,
+  getVendorAuditSnapshot,
+  updateVendor,
+  deleteVendor,
+} from "@/lib/db/vendors";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getVendorProfile } from "@/lib/db/compliance";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
+import { listAttachments } from "@/lib/db/certifications";
 import { vendorSchema } from "@/lib/schemas/vendor";
 import { buildVendorDetailResponse } from "@/lib/api/vendor-detail";
+import {
+  VENDOR_AUDIT_FIELDS,
+  auditChangeValues,
+  auditChangesMeta,
+  changedAuditFields,
+} from "@/lib/audit-changes";
 
 export async function GET(
   request: Request,
@@ -29,13 +41,20 @@ export async function GET(
       return apiError("Not found", 404);
     }
 
-    const [profile, responsibilityCompliance] = await Promise.all([
+    const [profile, responsibilityCompliance, attachments] = await Promise.all([
       getVendorProfile(vendorId),
       getCustomerResponsibilityCompliance(vendorId),
+      listAttachments("Vendor", vendorId),
     ]);
 
     return Response.json(
-      buildVendorDetailResponse(vendor, profile, responsibilityCompliance),
+      buildVendorDetailResponse(vendor, profile, responsibilityCompliance, {
+        includeAssessmentData: authResultHasPermission(
+          auth,
+          PERMISSIONS.ASSESSMENTS_VIEW,
+        ),
+        attachments,
+      }),
     );
   });
 }
@@ -110,7 +129,7 @@ export async function PUT(
         record.geographicRisk !== undefined
           ? (record.geographicRisk ?? "")
           : (existing.geographicRisk ?? ""),
-      tags: Array.isArray(record.tags) ? record.tags : (existing.tags ?? []),
+      tags: record.tags !== undefined ? record.tags : (existing.tags ?? []),
       ownerId:
         record.ownerId !== undefined
           ? (record.ownerId ?? "")
@@ -120,8 +139,26 @@ export async function PUT(
     if (!parsed.success) return apiError("Invalid vendor data.", 400);
 
     try {
+      const before = await getVendorAuditSnapshot(vendorId);
       const updated = await updateVendor(vendorId, parsed.data);
-      await logApiAudit(auth, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId);
+      const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+      const afterValues = parsed.data as unknown as Record<string, unknown>;
+      const changes = before
+        ? changedAuditFields(beforeValues, afterValues, VENDOR_AUDIT_FIELDS)
+        : [...VENDOR_AUDIT_FIELDS];
+      const meta = auditChangesMeta(
+        changes,
+        auditChangeValues(beforeValues, afterValues, changes),
+      );
+      if (meta) {
+        await logApiAudit(
+          auth,
+          AUDIT_ACTIONS.UPDATE_VENDOR,
+          "Vendor",
+          vendorId,
+          meta,
+        );
+      }
       return Response.json(updated);
     } catch (error) {
       if (
@@ -156,7 +193,14 @@ export async function DELETE(
     if (!existing) return apiError("Not found", 404);
 
     await deleteVendor(vendorId);
-    await logApiAudit(auth, AUDIT_ACTIONS.DELETE_VENDOR, "Vendor", vendorId);
+    await logApiAudit(
+      auth,
+      AUDIT_ACTIONS.DELETE_VENDOR,
+      "Vendor",
+      vendorId,
+      undefined,
+      existing.name,
+    );
     return Response.json({ deleted: true });
   });
 }

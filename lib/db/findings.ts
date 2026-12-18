@@ -5,7 +5,11 @@ import {
 } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { clampPageToTotal, normalisePage } from "@/lib/pagination";
+import {
+  clampPageToTotal,
+  normalisePage,
+  normalisePageSize,
+} from "@/lib/pagination";
 import {
   FINDING_SORTS,
   FINDING_STATUSES,
@@ -61,6 +65,7 @@ export type FindingFilters = {
   vendorId?: string;
   sort?: FindingSort;
   page?: number;
+  pageSize?: number;
 };
 
 function buildFindingWhere(filters: FindingFilters): Prisma.FindingWhereInput {
@@ -182,12 +187,13 @@ export async function listFindings(filters: FindingFilters = {}): Promise<{
       ? filters.sort
       : "priority";
   const page = normalisePage(filters.page);
+  const pageSize = normalisePageSize(filters.pageSize, FINDINGS_PAGE_SIZE, 100);
   const findPage = (pageNumber: number) =>
     prisma.finding.findMany({
       where,
       orderBy: buildFindingOrderBy(sort),
-      take: FINDINGS_PAGE_SIZE,
-      skip: (pageNumber - 1) * FINDINGS_PAGE_SIZE,
+      take: pageSize,
+      skip: (pageNumber - 1) * pageSize,
       select: FINDING_REPORT_SELECT,
     });
   const [initialRows, totalCount] = await Promise.all([
@@ -198,7 +204,7 @@ export async function listFindings(filters: FindingFilters = {}): Promise<{
   let currentPage = page;
 
   if (rows.length === 0 && totalCount > 0) {
-    currentPage = clampPageToTotal(page, FINDINGS_PAGE_SIZE, totalCount);
+    currentPage = clampPageToTotal(page, pageSize, totalCount);
     rows = await findPage(currentPage);
   }
 
@@ -208,7 +214,7 @@ export async function listFindings(filters: FindingFilters = {}): Promise<{
     findings,
     totalCount,
     page: currentPage,
-    pageSize: FINDINGS_PAGE_SIZE,
+    pageSize,
   };
 }
 

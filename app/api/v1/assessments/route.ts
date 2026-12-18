@@ -17,7 +17,11 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
 
-    const { page: requestedPage, ...filters } = parseAssessmentApiFilters({
+    const {
+      page: requestedPage,
+      pageSize: requestedPageSize,
+      ...filters
+    } = parseAssessmentApiFilters({
       query: searchParams.get("query"),
       status: searchParams.get("status"),
       vendorId: searchParams.get("vendorId"),
@@ -25,6 +29,7 @@ export async function GET(request: Request) {
       toDate: searchParams.get("toDate"),
       overdue: searchParams.get("overdue"),
       page: searchParams.get("page"),
+      pageSize: searchParams.get("pageSize"),
     });
     const format = searchParams.get("format") ?? "json";
     const isCsv = format === "csv";
@@ -42,6 +47,7 @@ export async function GET(request: Request) {
       const result = await listAssessments({
         ...filters,
         page: requestedPage,
+        pageSize: requestedPageSize,
       });
       assessments = result.assessments;
       page = result.page;

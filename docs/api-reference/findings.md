@@ -17,6 +17,9 @@ List and update findings across all assessments.
 | `status` | string | Filter by status (`OPEN`, `REMEDIATED`, `RISK_ACCEPTED`) |
 | `severity` | string | Filter by severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) |
 | `vendorId` | string | Filter by vendor ID |
+| `sort` | string | Sort order: `priority` (default), `newest`, or `severity` |
+| `page` | number | Page number (default 1) |
+| `pageSize` | number | Results per page (default 20, maximum 100) |
 
 ### Request Body — Update Status
 

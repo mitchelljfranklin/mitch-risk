@@ -4,7 +4,7 @@ The Mitch‑Risk REST API provides programmatic access to vendors, assessments, 
 
 ## Base URL
 
-All API endpoints are under `/api/v1/`:
+REST v1 endpoints live under `/api/v1/`:
 
 ```
 http://localhost:3000/api/v1/
@@ -16,13 +16,15 @@ In production, use your deployment URL:
 https://risk.example.com/api/v1/
 ```
 
+Additional authenticated endpoints (PDF reports, CSV exports, templates, files/attachments, and the cron trigger) live under `/api/...` outside the `/v1/` prefix; see the endpoint groups below and Swagger UI for their paths.
+
 ## Authentication
 
 Two authentication methods are supported:
 
 ### 1. Session Cookie (Browser)
 
-When logged into the web dashboard, your Auth.js session cookie is automatically sent with requests. No additional headers needed. Useful for testing from the browser console.
+When logged into the web dashboard, your Auth.js session cookie is automatically sent with requests. No additional headers needed. Useful for testing from the browser console. When a session cookie is present it takes precedence over a Bearer token.
 
 ### 2. API Key (Bearer Token)
 
@@ -38,9 +40,19 @@ API keys can be created with **full access** (a snapshot of the creator's curren
 
 > **Important:** The full key is shown **only once** at creation. Copy it immediately — only the key prefix is displayed afterward.
 
+## Rate Limits
+
+Authenticated API requests are rate-limited per minute in memory:
+
+- **API keys:** each key has its own limit (`rateLimitPerMin`, or the built-in default of 30/min). Failed authentication attempts are tracked in a separate per-IP bucket so failed attempts do not consume a valid key's quota. Keys can also be restricted to allowed IPv4/IPv6 addresses or CIDR ranges.
+- **Browser sessions:** session-authenticated API calls share a per-user limit using the built-in default. Binary media downloads (`/api/files/{evidenceId}` and `/api/attachments/{attachmentId}`) are exempt from the session API limiter so inline previews are not interrupted by preview volume.
+- **PDF reports:** additionally limited to 10 reports per minute per user or API key.
+
+A `429` response includes a `Retry-After` header with the remaining seconds until the window resets.
+
 ## Error Format
 
-All errors use a consistent JSON envelope:
+API routes return a consistent JSON envelope:
 
 ```json
 {
@@ -55,6 +67,7 @@ All errors use a consistent JSON envelope:
 | `401` | Missing or invalid authentication |
 | `403` | Authenticated but not authorized for this endpoint |
 | `404` | Resource not found |
+| `409` | Conflict (duplicate external ID, mapped framework cannot be deleted, or a cron run already in progress) |
 | `429` | Rate limit exceeded; retry after the `Retry-After` header (seconds) |
 | `500` | Internal server error (generic message, no details leaked) |
 
@@ -64,13 +77,17 @@ Unexpected errors always return a generic 500 — no stack traces or internal st
 
 | Group | Methods | Description |
 |-------|---------|-------------|
-| [Vendors](./vendors) | GET, POST, PUT, DELETE | Vendor CRUD, score, export, sub-resources |
-| [Assessments](./assessments) | GET | Assessment list and detail |
+| [Vendors](./vendors) | GET, POST, PUT, DELETE | Vendor CRUD/import, score, export, assessments, certifications |
+| [Assessments](./assessments) | GET | Assessment list, CSV export, detail, and PDF reports |
+| Templates | GET | Template JSON export (`/api/templates/{templateId}/export`) |
 | [Findings](./findings) | GET, PATCH | Findings list and status updates |
 | [Frameworks](./frameworks) | GET, DELETE | Framework list, detail with controls, and delete |
-| [Dashboard](./dashboard) | GET | Portfolio metrics aggregation |
+| [Dashboard](./dashboard) | GET | Portfolio metrics aggregation and portfolio PDF |
 | [Reports](./reports) | GET | PDF report downloads (scoped by caller permissions) |
 | [Audit](./audit) | GET | Audit log query with pagination and filters |
+| Files | GET | Authenticated evidence and attachment downloads |
+| Trust Center | GET | Public published documents and brand images |
+| Automation | GET | `/api/cron/run` external scheduler trigger (`x-cron-secret`) |
 
 ## Full Documentation
 

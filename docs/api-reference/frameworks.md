@@ -35,7 +35,7 @@ curl -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   http://localhost:3000/api/v1/frameworks/{framework-id}
 ```
 
-Returns the framework with its full control list: domain, code, title, guidance for each control.
+Returns the framework with its full control list: domain, code, title, guidance, and `isSharedResponsibility` for each control.
 
 ### Search Controls in a Framework
 

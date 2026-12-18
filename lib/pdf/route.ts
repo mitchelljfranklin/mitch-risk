@@ -3,7 +3,7 @@ import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { RateLimitedError, rateLimitedResponse } from "@/lib/api-errors";
 import { apiError } from "@/lib/api-response";
 import { type Permission } from "@/lib/permissions";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitWithRetryAfter } from "@/lib/rate-limit";
 
 const PDF_REPORTS_PER_MIN = 10;
 
@@ -31,8 +31,13 @@ export async function servePdfReport(
   }
 
   const rateLimitKey = auth.apiKeyId ?? auth.userId ?? "api";
-  if (!rateLimit("pdf-report", rateLimitKey, PDF_REPORTS_PER_MIN)) {
-    return rateLimitedResponse(new RateLimitedError());
+  const limit = rateLimitWithRetryAfter(
+    "pdf-report",
+    rateLimitKey,
+    PDF_REPORTS_PER_MIN,
+  );
+  if (!limit.allowed) {
+    return rateLimitedResponse(new RateLimitedError(limit.retryAfterSeconds));
   }
 
   const validationError = options.validate?.(request);

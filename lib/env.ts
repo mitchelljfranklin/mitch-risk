@@ -106,7 +106,7 @@ function loadEnvironment(): Environment {
     !isTrustedProxyConfigured(parsed.data)
   ) {
     console.warn(
-      "[security] TRUSTED_PROXY_COUNT is 0 and CLIENT_IP_HEADER is unset: all clients share one client identity for rate limiting. Set the trusted proxy hop count or a dedicated client-IP header, or expose the app only through a proxy that overwrites the client IP header.",
+      "[security] TRUSTED_PROXY_COUNT is 0 and CLIENT_IP_HEADER is unset: all clients share one client identity for rate limiting and API key IP allowlisting. Set the trusted proxy hop count or a dedicated client-IP header, or expose the app only through a proxy that overwrites the client IP header.",
     );
   }
 

@@ -116,6 +116,26 @@ test.describe("admin form patterns", () => {
     ).toBeVisible({ timeout: 15000 });
   });
 
+  test("API key creation rejects malformed IP allowlists inline", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin/api");
+    const keyName = `E2E invalid ip key ${Date.now()}`;
+    await page.getByLabel("Name").fill(keyName);
+    await page.getByLabel("Allowed IPs (optional)").fill("not-an-ip");
+    await page.getByRole("button", { name: "Create key" }).click();
+
+    await expect(page.getByLabel("Allowed IPs (optional)")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Invalid input." }).first(),
+    ).toBeVisible({ timeout: 15000 });
+    expect(await prisma.apiKey.count({ where: { name: keyName } })).toBe(0);
+  });
+
   test("API key creation still reveals the one-time key", async ({ page }) => {
     await signInAsAdmin(page);
     await page.goto("/admin/api");

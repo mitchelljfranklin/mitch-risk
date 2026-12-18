@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   authenticateRequestSafe: vi.fn(),
-  rateLimit: vi.fn(),
+  rateLimitWithRetryAfter: vi.fn(),
 }));
 
 vi.mock("@/lib/api-auth", () => ({
@@ -15,7 +15,7 @@ vi.mock("@/lib/api-auth-safe", () => ({
   authenticateRequestSafe: mocks.authenticateRequestSafe,
 }));
 vi.mock("@/lib/rate-limit", () => ({
-  rateLimit: mocks.rateLimit,
+  rateLimitWithRetryAfter: mocks.rateLimitWithRetryAfter,
 }));
 
 import { PERMISSIONS } from "@/lib/permissions";
@@ -37,8 +37,11 @@ function auth(permissions: string[], overrides: Record<string, unknown> = {}) {
 describe("servePdfReport", () => {
   beforeEach(() => {
     mocks.authenticateRequestSafe.mockReset();
-    mocks.rateLimit.mockReset();
-    mocks.rateLimit.mockReturnValue(true);
+    mocks.rateLimitWithRetryAfter.mockReset();
+    mocks.rateLimitWithRetryAfter.mockReturnValue({
+      allowed: true,
+      retryAfterSeconds: 60,
+    });
   });
 
   it("returns the auth error response", async () => {
@@ -68,7 +71,7 @@ describe("servePdfReport", () => {
       generate,
     });
     expect(response.status).toBe(403);
-    expect(mocks.rateLimit).not.toHaveBeenCalled();
+    expect(mocks.rateLimitWithRetryAfter).not.toHaveBeenCalled();
     expect(generate).not.toHaveBeenCalled();
   });
 
@@ -76,7 +79,10 @@ describe("servePdfReport", () => {
     mocks.authenticateRequestSafe.mockResolvedValue(
       auth([PERMISSIONS.VENDORS_VIEW], { apiKeyId: "key-1", method: "apikey" }),
     );
-    mocks.rateLimit.mockReturnValue(false);
+    mocks.rateLimitWithRetryAfter.mockReturnValue({
+      allowed: false,
+      retryAfterSeconds: 17,
+    });
     const response = await servePdfReport(request, {
       permissions: [PERMISSIONS.VENDORS_VIEW],
       filename: "test.pdf",
@@ -84,8 +90,12 @@ describe("servePdfReport", () => {
       generate: vi.fn(),
     });
     expect(response.status).toBe(429);
-    expect(response.headers.get("Retry-After")).toBe("60");
-    expect(mocks.rateLimit).toHaveBeenCalledWith("pdf-report", "key-1", 10);
+    expect(response.headers.get("Retry-After")).toBe("17");
+    expect(mocks.rateLimitWithRetryAfter).toHaveBeenCalledWith(
+      "pdf-report",
+      "key-1",
+      10,
+    );
   });
 
   it("runs validation after auth and rate limiting", async () => {

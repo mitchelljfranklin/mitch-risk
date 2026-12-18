@@ -327,13 +327,13 @@ The REST API exposes scores and findings:
 
 | Endpoint | What it returns |
 |---|---|
-| `GET /api/v1/vendors` | List with `overallScore` per vendor |
-| `GET /api/v1/vendors/{id}` | Vendor details with assessment history, domain breakdown, and customer responsibility compliance summary |
-| `GET /api/v1/vendors/{id}/score` | Current score, latest score, assessment count, and domain breakdown |
-| `GET /api/v1/vendors/{id}/export` | Multi-section vendor CSV (risk summary, assessments, certifications, responsibilities, framework coverage, findings) |
-| `GET /api/v1/assessments/{id}` | Assessment score, per-response compliance, linked findings |
-| `GET /api/v1/dashboard` | RAG distribution counts (green/amber/red/unscored), average portfolio score, open findings count, assessment status counts, and portfolio trends |
-| `GET /api/v1/findings` | Filter by `vendorId`, `severity`, and `status` (paginated) |
+| `GET /api/v1/vendors` | List with `overallScore` per vendor (supports search, tier/tag/externalId filters, sort, and pagination) |
+| `GET /api/v1/vendors/{id}` | Vendor details with owner/attachments and domain breakdown; assessment history requires `assessments:view` |
+| `GET /api/v1/vendors/{id}/score` | Current score and domain breakdown; latest score and assessment count require `assessments:view` |
+| `GET /api/v1/vendors/{id}/export` | Multi-section vendor CSV (risk summary, assessments, certifications, responsibilities, framework coverage, findings); assessment/finding sections require `assessments:view` |
+| `GET /api/v1/assessments/{id}` | Assessment score, per-response compliance, evidence metadata, linked findings, and comments |
+| `GET /api/v1/dashboard` | Vendor-level RAG distribution/average score; assessment/finding metrics require `assessments:view` |
+| `GET /api/v1/findings` | Filter by `vendorId`, `severity`, and `status`, sort, and paginate |
 
 See the [API Reference](../api-reference/overview) for full request/response schemas. The interactive Swagger UI at `/docs` provides live API documentation.
 

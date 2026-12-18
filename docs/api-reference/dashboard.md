@@ -6,13 +6,18 @@ Retrieve aggregated portfolio metrics for the dashboard.
 
 | Method | Path | Permission | Purpose |
 |--------|------|------------|---------|
-| `GET` | `/api/v1/dashboard` | `vendors:view` | Portfolio metrics aggregation |
+| `GET` | `/api/v1/dashboard` | `vendors:view` (+ `assessments:view` for assessment/finding metrics) | Portfolio metrics aggregation |
 | `GET` | `/api/dashboard/report` | `vendors:view` | Download portfolio PDF report (assessment sections require `assessments:view`) ([Reports](./reports)) |
 | `GET` | `/api/reports/obligations` | `vendors:view` | Download certificates, contracts and reassessments PDF (reassessments require `assessments:view`) ([Reports](./reports)) |
 
 ## Response
 
-The summary endpoint returns aggregated data across all vendors and assessments:
+The summary endpoint returns aggregated data across all vendors and assessments. Fields are permission-scoped:
+
+- **With `vendors:view`** — `vendorCount`, `averageScore`, `scoreDistribution`, `riskByTier`, `vendorsByTier`, `vendorTrend`, per-vendor identity/score fields (`id`, `name`, `tier`, `overallScore`, `lastAssessedAt`), `customerResponsibilitySummary`, and `attentionGroups.belowThreshold` (from vendor scores). Failed-email fields require **Settings: manage**.
+- **Additionally with `assessments:view`** — `openFindings`, `topDeficientControls`, `assessmentStatusCounts`, `portfolioScoreTrend`, `findingTrend`, `scoreTrend`, per-vendor `assessmentCount`/`overdueCount`/`latestAssessmentTitle`/`latestAssessmentDate`, and the assessment attention categories (`unreviewed`, `overdueAssessments`, `reassessments`, `clarifications`) plus their triage lists and overdue attention group.
+
+Without **Assessments: view**, all assessment- and finding-derived fields are zeroed, null, or empty arrays; `needsAttention` counts only remaining categories (below-threshold vendors and, with **Settings: manage**, failed emails). Within the response:
 
 - **Score distribution** — RAG breakdown (green/amber/red/unscored counts)
 - **Findings** — `openFindings`, the count of currently open findings

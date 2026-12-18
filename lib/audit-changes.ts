@@ -1,3 +1,20 @@
+export const VENDOR_AUDIT_FIELDS = [
+  "name",
+  "externalId",
+  "contactName",
+  "contactEmail",
+  "tier",
+  "website",
+  "notes",
+  "serviceDescription",
+  "dataSensitivity",
+  "contractRenewalDate",
+  "contractValue",
+  "geographicRisk",
+  "ownerId",
+  "tags",
+] as const;
+
 const FIELD_LABELS: Record<string, string> = {
   assignedToId: "Assigned to",
   contractRenewalDate: "Contract renewal date",

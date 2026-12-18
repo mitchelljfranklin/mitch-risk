@@ -64,7 +64,8 @@ Abuse-protection limits are configured across three Admin pages:
 | Portal password attempts | 5/min | Admin → Rate limits; per link password attempt limit |
 | Password resets | 1/min | Admin → Rate limits; per email + IP (plus a fixed 10/min per IP guard) |
 | Break-glass attempts | 10/min | Admin → Rate limits; per IP |
-| API key rate limit | 30/min default | Admin → API; per IP, then per key ID (key-specific limit set at creation) |
+| API key rate limit | 30/min default | Admin → API; per key ID (key-specific limit set at creation), with failed authentication attempts limited separately per IP |
+| API session rate limit | 30/min default | Per authenticated browser user for API routes (binary media downloads exempt); PDF report endpoints also enforce 10/min per user or key |
 | Auto-logout (session timeout) | 30 min | Admin → Sign-in; client-side countdown plus server-side `lastActiveAt` enforcement |
 
 The rate limiter is **in-memory per process** — sufficient for single-container deployment. For horizontal scaling, a Redis-backed limiter would be needed (not currently implemented).

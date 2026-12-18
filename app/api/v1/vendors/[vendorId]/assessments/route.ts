@@ -12,8 +12,12 @@ export async function GET(
   return runApiHandler(async () => {
     const auth = await authenticateRequest(request);
     if (!auth) return apiError("Unauthorized", 401);
-    if (!authResultHasPermission(auth, PERMISSIONS.VENDORS_VIEW))
+    if (
+      !authResultHasPermission(auth, PERMISSIONS.VENDORS_VIEW) ||
+      !authResultHasPermission(auth, PERMISSIONS.ASSESSMENTS_VIEW)
+    ) {
       return apiError("Forbidden", 403);
+    }
 
     const { vendorId } = await params;
     const vendor = await getVendor(vendorId);
@@ -23,12 +27,14 @@ export async function GET(
     const safeFilters = parseVendorAssessmentsApiFilters({
       status: searchParams.get("status"),
       page: searchParams.get("page"),
+      pageSize: searchParams.get("pageSize"),
     });
 
     const { assessments, totalCount, page, pageSize } = await listAssessments({
       vendorId,
       status: safeFilters.status,
       page: safeFilters.page,
+      pageSize: safeFilters.pageSize,
     });
 
     return Response.json({
@@ -37,6 +43,8 @@ export async function GET(
       entries: assessments.map((assessment) => ({
         id: assessment.id,
         title: assessment.title,
+        vendorId: assessment.vendorId,
+        vendorName: vendor.name,
         status: assessment.status,
         score: assessment.score,
         dueDate: assessment.dueDate,

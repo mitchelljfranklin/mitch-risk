@@ -4,6 +4,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { getVendorByExternalId } from "@/lib/db/vendors";
 import { getVendorProfile } from "@/lib/db/compliance";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
+import { listAttachments } from "@/lib/db/certifications";
 import { buildVendorDetailResponse } from "@/lib/api/vendor-detail";
 
 export async function GET(
@@ -25,13 +26,20 @@ export async function GET(
       return apiError("Not found", 404);
     }
 
-    const [profile, responsibilityCompliance] = await Promise.all([
+    const [profile, responsibilityCompliance, attachments] = await Promise.all([
       getVendorProfile(vendor.id),
       getCustomerResponsibilityCompliance(vendor.id),
+      listAttachments("Vendor", vendor.id),
     ]);
 
     return Response.json(
-      buildVendorDetailResponse(vendor, profile, responsibilityCompliance),
+      buildVendorDetailResponse(vendor, profile, responsibilityCompliance, {
+        includeAssessmentData: authResultHasPermission(
+          auth,
+          PERMISSIONS.ASSESSMENTS_VIEW,
+        ),
+        attachments,
+      }),
     );
   });
 }

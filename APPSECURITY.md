@@ -160,16 +160,17 @@ Key lifecycle events (create, revoke, enable, delete) are audited.
 
 `authenticateRequest()` (`lib/api-auth.ts`) handles all API authentication:
 
-1. **Session first:** Tries Auth.js session cookie. If valid, returns user identity + role permissions
-2. **API key fallback:** If `api.enabled` is true, per-IP rate limit → extracts Bearer token → per-prefix rate limit → prefix lookup → bcrypt verify → checks expiry → checks IP allowlist → updates `lastUsedAt`
+1. **Session first:** Tries Auth.js session cookie. If valid, applies the per-user session API rate limit and returns user identity + role permissions. A present session cookie takes precedence over a Bearer token.
+2. **API key fallback:** If `api.enabled` is true, extracts the Bearer token → prefix lookup → bcrypt verify → checks expiry → checks IP allowlist → applies the per-key rate limit (`rateLimitPerMin` or the default) → updates `lastUsedAt` and increments `requestCount`. Failed authentication attempts are recorded in a separate per-IP failure bucket so they cannot consume a valid key's quota or block keys behind the same NAT.
 3. **Authorization:** API keys use their scoped `permissions[]` array - a subset of the creator’s permissions at creation time. “Full access” expands to exactly the creator’s permission set, and an empty stored array grants no permissions. Keys are independent of the creator afterwards - deleting or disabling the creating user does not revoke the key
 
 ### 4.4 IP Allowlisting
 
-API keys support optional IP allowlisting via `allowedIps` (newline-separated entries). Supported formats:
+API keys support optional IP allowlisting via `allowedIps` (comma- or newline-separated entries, normalized and validated on creation). Supported formats:
 - Exact IP: `192.168.1.100` or `2001:db8::1`
 - CIDR notation: `10.0.0.0/8` (IPv4) or `2001:db8::/32` (IPv6)
-- Multiple entries: one per line
+- Multiple entries: separated by commas and/or whitespace/newlines
+- IPv6 addresses are canonicalized before comparison, including compressed forms and embedded IPv4 notation
 
 IP resolution uses a trusted-proxy-aware parser (`lib/client-ip.ts`):
 1. Checks `CLIENT_IP_HEADER` env var (dedicated header, e.g., Cloudflare's `CF-Connecting-IP`)
@@ -421,9 +422,9 @@ Configurable via DB-backed settings across Admin → Rate limits, Admin → Sign
 | `portalPasswordAttemptsPerMin` | 5/min | Portal password attempts per token; Admin → Rate limits |
 | `passwordResetPerMin` | 1/min | Password reset requests per email + IP (plus a fixed 10/min per-IP guard); Admin → Rate limits |
 | `breakGlassPerMin` | 10/min | Break-glass login attempts per IP; Admin → Rate limits |
-| `api.defaultRateLimitPerMin` | 30/min | API key requests per IP, then per key ID; per-key override `rateLimitPerMin` is set at creation in Admin → API |
+| `api.defaultRateLimitPerMin` | 30/min | Authenticated API key requests per key ID and browser-session API requests per user (binary evidence/attachment media downloads are exempt from the session limiter); per-key override `rateLimitPerMin` is set at creation in Admin → API. Failed API-key authentication attempts use a separate per-IP bucket at the same default limit. |
 
-API rate-limit responses return `429` with a `Retry-After` header (60 seconds), not `401`.
+API rate-limit responses return `429` with a `Retry-After` header containing the remaining seconds in the current fixed window, not `401`.
 
 ### 8.3 Strengths & Considerations
 

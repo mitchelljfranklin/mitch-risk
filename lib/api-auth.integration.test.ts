@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 import { authenticateRequest } from "@/lib/api-auth";
+import { RateLimitedError } from "@/lib/api-errors";
 import { generateApiKey, hashApiKey } from "@/lib/api-keys";
 import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import {
@@ -13,10 +14,17 @@ import {
   SYSTEM_ROLE_NAMES,
 } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { resetRateLimitStore } from "@/lib/rate-limit";
 
 const VIEWER_EMAIL = "apikey-viewer@example.test";
 const KEY_NAME = "P64 full-access key";
 const SCOPED_KEY_NAME = "P64 scoped key";
+const LIFECYCLE_KEY_NAMES = [
+  "P64 disabled key",
+  "P64 expired key",
+  "P64 ip-blocked key",
+  "P64 custom-limit key",
+];
 
 let fullKey = "";
 let keyId = "";
@@ -32,7 +40,9 @@ let previousApiEnabled: {
 
 async function cleanup() {
   await prisma.apiKey.deleteMany({
-    where: { name: { in: [KEY_NAME, SCOPED_KEY_NAME] } },
+    where: {
+      name: { in: [KEY_NAME, SCOPED_KEY_NAME, ...LIFECYCLE_KEY_NAMES] },
+    },
   });
   await prisma.user.deleteMany({ where: { email: VIEWER_EMAIL } });
 }
@@ -160,6 +170,98 @@ describe("API key authentication (integration)", () => {
     expect(auth).not.toBeNull();
     expect(auth?.userId).toBeNull();
     expect(auth?.permissions).toContain(PERMISSIONS.API_MANAGE);
+  });
+
+  it("rejects disabled, expired, and IP-blocked keys", async () => {
+    const disabledGenerated = generateApiKey();
+    const expiredGenerated = generateApiKey();
+    const ipBlockedGenerated = generateApiKey();
+    await prisma.apiKey.createMany({
+      data: [
+        {
+          name: "P64 disabled key",
+          keyHash: await hashApiKey(disabledGenerated.fullKey),
+          keyPrefix: disabledGenerated.keyPrefix,
+          prefix: disabledGenerated.displayPrefix,
+          createdBy: null,
+          disabled: true,
+          permissions: [PERMISSIONS.VENDORS_VIEW],
+        },
+        {
+          name: "P64 expired key",
+          keyHash: await hashApiKey(expiredGenerated.fullKey),
+          keyPrefix: expiredGenerated.keyPrefix,
+          prefix: expiredGenerated.displayPrefix,
+          createdBy: null,
+          expiresAt: new Date(Date.now() - 1000),
+          permissions: [PERMISSIONS.VENDORS_VIEW],
+        },
+        {
+          name: "P64 ip-blocked key",
+          keyHash: await hashApiKey(ipBlockedGenerated.fullKey),
+          keyPrefix: ipBlockedGenerated.keyPrefix,
+          prefix: ipBlockedGenerated.displayPrefix,
+          createdBy: null,
+          allowedIps: "203.0.113.10",
+          permissions: [PERMISSIONS.VENDORS_VIEW],
+        },
+      ],
+    });
+
+    for (const key of [
+      disabledGenerated.fullKey,
+      expiredGenerated.fullKey,
+      ipBlockedGenerated.fullKey,
+    ]) {
+      resetRateLimitStore();
+      const request = new Request("http://localhost/api/v1/vendors", {
+        headers: { authorization: `Bearer ${key}` },
+      });
+      await expect(authenticateRequest(request)).resolves.toBeNull();
+    }
+    await prisma.apiKey.deleteMany({
+      where: {
+        name: {
+          in: ["P64 disabled key", "P64 expired key", "P64 ip-blocked key"],
+        },
+      },
+    });
+  });
+
+  it("honours a custom per-key rate limit above the default", async () => {
+    const generated = generateApiKey();
+    await prisma.apiKey.create({
+      data: {
+        name: "P64 custom-limit key",
+        keyHash: await hashApiKey(generated.fullKey),
+        keyPrefix: generated.keyPrefix,
+        prefix: generated.displayPrefix,
+        createdBy: null,
+        rateLimitPerMin: 2,
+        permissions: [PERMISSIONS.VENDORS_VIEW],
+      },
+    });
+    const request = () =>
+      new Request("http://localhost/api/v1/vendors", {
+        headers: { authorization: `Bearer ${generated.fullKey}` },
+      });
+    resetRateLimitStore();
+    try {
+      await expect(authenticateRequest(request())).resolves.toMatchObject({
+        method: "apikey",
+      });
+      await expect(authenticateRequest(request())).resolves.toMatchObject({
+        method: "apikey",
+      });
+      await expect(authenticateRequest(request())).rejects.toBeInstanceOf(
+        RateLimitedError,
+      );
+    } finally {
+      resetRateLimitStore();
+      await prisma.apiKey.deleteMany({
+        where: { name: "P64 custom-limit key" },
+      });
+    }
   });
 
   it("scoped key has only the granted permissions", async () => {

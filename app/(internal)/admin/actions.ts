@@ -9,7 +9,11 @@ import {
   arePermissionsSubset,
   hasPermission,
 } from "@/lib/permissions";
-import { resolveApiKeyPermissions } from "@/lib/api-key-policy";
+import {
+  normalizeApiKeyAllowedIps,
+  parseApiKeyRateLimit,
+  resolveApiKeyPermissions,
+} from "@/lib/api-key-policy";
 import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS, listAuditLogs } from "@/lib/db/audit";
 import { listEmailLogs } from "@/lib/db/notifications";
@@ -765,8 +769,31 @@ export async function createApiKeyAction(
   }
 
   const expiresIn = (formData.get("expiresIn") as string) || "";
-  const allowedIps = (formData.get("allowedIps") as string) || "";
-  const rateLimitStr = (formData.get("rateLimit") as string) || "";
+  const rawAllowedIps = formData.get("allowedIps");
+  const allowedIpsResult = normalizeApiKeyAllowedIps(
+    typeof rawAllowedIps === "string" ? rawAllowedIps : "",
+  );
+  if (!allowedIpsResult.ok) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "allowedIps",
+    };
+  }
+  const allowedIps = allowedIpsResult.allowedIps;
+
+  const rawRateLimit = formData.get("rateLimit");
+  const rateLimitResult = parseApiKeyRateLimit(
+    typeof rawRateLimit === "string" ? rawRateLimit : "",
+  );
+  if (!rateLimitResult.ok) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "rateLimit",
+    };
+  }
+  const rateLimitPerMin = rateLimitResult.rateLimitPerMin;
 
   const rawPermissions = formData.getAll("permissions") as string[];
   const hasFullAccess = formData.get("fullAccess") !== null;
@@ -810,7 +837,7 @@ export async function createApiKeyAction(
       createdBy: user.id,
       expiresAt,
       allowedIps,
-      rateLimitPerMin: rateLimitStr ? parseInt(rateLimitStr, 10) || null : null,
+      rateLimitPerMin,
       permissions,
     },
   });

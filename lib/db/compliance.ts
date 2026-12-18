@@ -566,13 +566,138 @@ export async function getDashboardData(
   options: {
     includeFailedEmails?: boolean;
     includeAssessmentAttentionLists?: boolean;
+    includeAssessmentData?: boolean;
     now?: Date;
   } = {},
 ) {
   const includeFailedEmails = options.includeFailedEmails ?? true;
   const includeAssessmentAttentionLists =
     options.includeAssessmentAttentionLists ?? true;
+  const includeAssessmentData = options.includeAssessmentData ?? true;
   const now = options.now ?? new Date();
+
+  if (!includeAssessmentData) {
+    const [vendorRows, scoringSettings] = await Promise.all([
+      prisma.vendor.findMany({
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          tier: true,
+          overallScore: true,
+          lastAssessedAt: true,
+          createdAt: true,
+        },
+      }),
+      getScoringSettings(),
+    ]);
+    const ragThresholds = scoringSettings.ragThresholds;
+    const { distribution, totalScore, scoredCount } = computeScoreDistribution(
+      vendorRows,
+      ragThresholds,
+    );
+    const averageScore = scoredCount > 0 ? totalScore / scoredCount : null;
+    const riskByTier = computeRiskByTier(
+      vendorRows.map((vendor) => ({
+        tier: vendor.tier,
+        overallScore: vendor.overallScore,
+      })),
+      ragThresholds,
+    );
+    const vendorsByTier: Record<string, number> = {
+      CRITICAL: 0,
+      HIGH: 0,
+      MEDIUM: 0,
+      LOW: 0,
+      Unspecified: 0,
+    };
+    for (const vendor of vendorRows) {
+      const tier =
+        vendor.tier && vendor.tier in vendorsByTier
+          ? vendor.tier
+          : "Unspecified";
+      vendorsByTier[tier] += 1;
+    }
+    const sixMonthsAgo = subtractUtcMonthsClamped(now, 6);
+    const vendorTrend = computeTrendDirection(
+      vendorRows.length,
+      vendorRows.filter((vendor) => vendor.createdAt > sixMonthsAgo).length,
+    );
+    const failedEmailSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const failedEmails = includeFailedEmails
+      ? await prisma.notificationLog.findMany({
+          where: { status: "FAILED", sentAt: { gte: failedEmailSince } },
+          select: { id: true, sentTo: true, subject: true, sentAt: true },
+          orderBy: { sentAt: "desc" },
+        })
+      : [];
+    const belowThreshold = vendorRows.filter(
+      (vendor) =>
+        vendor.overallScore !== null &&
+        vendor.overallScore < ragThresholds.amber,
+    );
+    const attentionBreakdown = {
+      unreviewed: 0,
+      overdueAssessments: 0,
+      belowThreshold: belowThreshold.length,
+      reassessments: 0,
+      clarifications: 0,
+      failedEmails: failedEmails.length,
+    };
+    const needsAttentionSummary = summarizeAttention(attentionBreakdown);
+    return {
+      vendors: vendorRows.map((vendor) => ({
+        id: vendor.id,
+        name: vendor.name,
+        tier: vendor.tier,
+        overallScore: vendor.overallScore,
+        lastAssessedAt: vendor.lastAssessedAt,
+        overdueCount: 0,
+        assessmentCount: 0,
+        latestAssessmentTitle: null,
+        latestAssessmentDate: null,
+      })),
+      vendorCount: vendorRows.length,
+      averageScore,
+      openFindings: 0,
+      needsAttention: needsAttentionSummary.totalItems,
+      attentionBreakdown,
+      scoreDistribution: distribution,
+      topDeficientControls: [],
+      riskByTier,
+      assessmentStatusCounts: {
+        DRAFT: 0,
+        SENT: 0,
+        IN_PROGRESS: 0,
+        SUBMITTED: 0,
+        UNDER_REVIEW: 0,
+        COMPLETED: 0,
+        OVERDUE: 0,
+      },
+      vendorsByTier,
+      portfolioScoreTrend: [],
+      vendorTrend,
+      findingTrend: "stable" as const,
+      scoreTrend: "stable" as const,
+      attentionGroups: {
+        overdue: [],
+        belowThreshold: belowThreshold.map((vendor) => ({
+          vendorId: vendor.id,
+          vendorName: vendor.name,
+          score: vendor.overallScore,
+        })),
+        unreviewed: [],
+        clarifications: [],
+        failedEmails: failedEmails.map((email) => ({
+          id: email.id,
+          sentTo: email.sentTo,
+          subject: email.subject,
+          sentAt: email.sentAt,
+        })),
+        amberThreshold: ragThresholds.amber,
+      },
+    };
+  }
 
   const allVendors = await prisma.vendor.findMany({
     orderBy: { name: "asc" },

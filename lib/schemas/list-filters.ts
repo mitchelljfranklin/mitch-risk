@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   normalisePage,
+  normalisePageSize,
   resolveListPageSize,
   type ListPageSize,
 } from "@/lib/pagination";
@@ -101,6 +102,21 @@ function allowListPageSizeValue() {
           : undefined,
       ),
     );
+}
+
+function apiPageSizeValue(fallback: number, max: number) {
+  return z
+    .unknown()
+    .optional()
+    .transform((value) => {
+      const numeric =
+        typeof value === "number"
+          ? value
+          : typeof value === "string" && value.trim() !== ""
+            ? Number(value)
+            : undefined;
+      return normalisePageSize(numeric, fallback, max);
+    });
 }
 
 function choice<T extends string>(allowed: readonly T[], fallback: T) {
@@ -210,6 +226,7 @@ const assessmentApiFilterShape = z.object({
   toDate: dateOnlyValue(),
   overdue: booleanFlagValue(),
   page: pageValue(),
+  pageSize: apiPageSizeValue(25, 1000),
 });
 
 export type AssessmentApiFilterValues = {
@@ -220,6 +237,7 @@ export type AssessmentApiFilterValues = {
   toDate?: string;
   overdue?: boolean;
   page: number;
+  pageSize: number;
 };
 
 export function parseAssessmentApiFilters(
@@ -234,17 +252,20 @@ export function parseAssessmentApiFilters(
     toDate: parsed.toDate || undefined,
     overdue: parsed.overdue,
     page: parsed.page,
+    pageSize: parsed.pageSize,
   };
 }
 
 const vendorAssessmentsApiFilterShape = z.object({
   status: choice(["", ...ASSESSMENT_STATUSES] as const, ""),
   page: pageValue(),
+  pageSize: apiPageSizeValue(25, 1000),
 });
 
 export type VendorAssessmentsApiFilterValues = {
   status?: string;
   page: number;
+  pageSize: number;
 };
 
 export function parseVendorAssessmentsApiFilters(
@@ -254,10 +275,76 @@ export function parseVendorAssessmentsApiFilters(
   return {
     status: parsed.status || undefined,
     page: parsed.page,
+    pageSize: parsed.pageSize,
   };
 }
 
 const VENDOR_SORT_VALUES = Object.keys(VENDOR_SORTS) as VendorSort[];
+
+const vendorApiFilterShape = z.object({
+  query: boundedText(200),
+  tier: choice(["", ...VENDOR_TIERS] as const, ""),
+  tag: boundedText(100),
+  externalId: boundedText(200),
+  sort: choice(VENDOR_SORT_VALUES, "name"),
+  page: pageValue(),
+  pageSize: apiPageSizeValue(25, 1000),
+});
+
+export type VendorApiFilterValues = {
+  query?: string;
+  tier?: string;
+  tag?: string;
+  externalId?: string;
+  sort: VendorSort;
+  page: number;
+  pageSize: number;
+};
+
+export function parseVendorApiFilters(input: unknown): VendorApiFilterValues {
+  const parsed = vendorApiFilterShape.parse(asRecord(input));
+  return {
+    query: parsed.query || undefined,
+    tier: parsed.tier || undefined,
+    tag: parsed.tag || undefined,
+    externalId: parsed.externalId || undefined,
+    sort: parsed.sort,
+    page: parsed.page,
+    pageSize: parsed.pageSize,
+  };
+}
+
+const findingsApiFilterShape = z.object({
+  status: choice(["", ...FINDING_STATUSES] as const, ""),
+  severity: choice(["", ...RISK_WEIGHTS] as const, ""),
+  vendorId: boundedText(100),
+  sort: choice(FINDING_SORTS, "priority"),
+  page: pageValue(),
+  pageSize: apiPageSizeValue(20, 100),
+});
+
+export type FindingsApiFilterValues = {
+  status?: string;
+  severity?: string;
+  vendorId?: string;
+  sort: FindingSort;
+  page: number;
+  pageSize: number;
+};
+
+export function parseFindingsApiFilters(
+  input: unknown,
+): FindingsApiFilterValues {
+  const parsed = findingsApiFilterShape.parse(asRecord(input));
+  return {
+    status: parsed.status || undefined,
+    severity: parsed.severity || undefined,
+    vendorId: parsed.vendorId || undefined,
+    sort: parsed.sort,
+    page: parsed.page,
+    pageSize: parsed.pageSize,
+  };
+}
 
 const vendorListFilterShape = z.object({
   query: boundedText(200),

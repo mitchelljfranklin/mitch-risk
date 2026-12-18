@@ -2,6 +2,7 @@ import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listVendors } from "@/lib/db/vendors";
+import { parseVendorApiFilters } from "@/lib/schemas/list-filters";
 
 export async function GET(request: Request) {
   return runApiHandler(async () => {
@@ -14,14 +15,16 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const { vendors, totalCount, page, pageSize } = await listVendors({
-      query: searchParams.get("query") ?? undefined,
-      tier: searchParams.get("tier") ?? undefined,
-      tag: searchParams.get("tag") ?? undefined,
-      externalId: searchParams.get("externalId") ?? undefined,
-      page: parseInt(searchParams.get("page") ?? "1", 10) || 1,
-      pageSize: parseInt(searchParams.get("pageSize") ?? "25", 10) || 25,
+    const filters = parseVendorApiFilters({
+      query: searchParams.get("query"),
+      tier: searchParams.get("tier"),
+      tag: searchParams.get("tag"),
+      externalId: searchParams.get("externalId"),
+      sort: searchParams.get("sort"),
+      page: searchParams.get("page"),
+      pageSize: searchParams.get("pageSize"),
     });
+    const { vendors, totalCount, page, pageSize } = await listVendors(filters);
 
     return Response.json({
       entries: vendors.map((vendor) => ({

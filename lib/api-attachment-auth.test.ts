@@ -111,6 +111,9 @@ describe("attachment entity authorization", () => {
     ];
     const response = await requestAttachment(unknownAttachmentId);
     expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toEqual({
+      error: "Attachment not found",
+    });
   });
 
   it("returns 429 when the request is rate limited", async () => {

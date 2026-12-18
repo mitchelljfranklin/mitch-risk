@@ -8,7 +8,7 @@ This environment variable controls how the client IP is resolved from `X-Forward
 
 | Setup | Value | Explanation |
 |-------|:-----:|-------------|
-| Direct access (no proxy) | `0` | `X-Forwarded-For` is ignored. All clients share the `unknown` rate-limit bucket, so direct internet exposure is not supported |
+| Direct access (no proxy) | `0` | `X-Forwarded-For` is ignored. All clients share the `unknown` rate-limit/API-key IP bucket, so direct internet exposure is not supported |
 | Single reverse proxy | `1` | The proxy appends/forwards one entry; with a single proxy the header normally contains just the client IP |
 | CDN in front of proxy (2 hops) | `2` | Both the CDN and your proxy are trusted; selects the client entry from `client, first-proxy` |
 | Azure Application Gateway | `1` | Single Azure hop |

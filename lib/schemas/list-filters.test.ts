@@ -183,6 +183,7 @@ describe("parseAssessmentApiFilters", () => {
       toDate: "2026-06-01",
       overdue: true,
       page: 10_000,
+      pageSize: 25,
     });
     expect(parseAssessmentApiFilters(null)).toEqual({
       query: undefined,
@@ -192,7 +193,9 @@ describe("parseAssessmentApiFilters", () => {
       toDate: undefined,
       overdue: undefined,
       page: 1,
+      pageSize: 25,
     });
+    expect(parseAssessmentApiFilters({ pageSize: "5000" }).pageSize).toBe(1000);
   });
 });
 
@@ -203,10 +206,10 @@ describe("parseVendorAssessmentsApiFilters", () => {
         status: "UNDER_REVIEW",
         page: "2",
       }),
-    ).toEqual({ status: "UNDER_REVIEW", page: 2 });
+    ).toEqual({ status: "UNDER_REVIEW", page: 2, pageSize: 25 });
     expect(
       parseVendorAssessmentsApiFilters({ status: "BOGUS", page: "-3" }),
-    ).toEqual({ status: undefined, page: 1 });
+    ).toEqual({ status: undefined, page: 1, pageSize: 25 });
   });
 });
 

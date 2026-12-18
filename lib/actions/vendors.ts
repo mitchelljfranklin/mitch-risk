@@ -19,6 +19,7 @@ import {
   updateVendor,
 } from "@/lib/db/vendors";
 import {
+  VENDOR_AUDIT_FIELDS,
   auditChangesMeta,
   auditChangeValues,
   changedAuditFields,
@@ -47,23 +48,6 @@ import {
 
 export type VendorFormState =
   { error: string } | { ok: true; message: string } | undefined;
-
-const VENDOR_AUDIT_FIELDS = [
-  "name",
-  "externalId",
-  "contactName",
-  "contactEmail",
-  "tier",
-  "website",
-  "notes",
-  "serviceDescription",
-  "dataSensitivity",
-  "contractRenewalDate",
-  "contractValue",
-  "geographicRisk",
-  "ownerId",
-  "tags",
-] as const;
 
 function isDuplicateExternalId(error: unknown): boolean {
   return (

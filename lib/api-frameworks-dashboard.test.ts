@@ -122,6 +122,7 @@ describe("GET /v1/frameworks/{frameworkId}", () => {
         title: "Policies",
         guidance: "Maintain...",
         order: 1,
+        isSharedResponsibility: true,
       } as any,
     ]);
     const response = await frameworkDetailHandler(
@@ -132,6 +133,7 @@ describe("GET /v1/frameworks/{frameworkId}", () => {
     const body = await response.json();
     expect(body.controls.length).toBe(1);
     expect(body.controls[0].code).toBe("A.5.1");
+    expect(body.controls[0].isSharedResponsibility).toBe(true);
   });
 });
 
@@ -154,7 +156,7 @@ describe("DELETE /v1/frameworks/{frameworkId}", () => {
 
   it("deletes and audits when no controls are mapped", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.FRAMEWORKS_DELETE]));
-    mockedGet.mockResolvedValueOnce({ id: "f1" } as any);
+    mockedGet.mockResolvedValueOnce({ id: "f1", name: "ISO 27001" } as any);
     mockedMappedCount.mockResolvedValueOnce(0);
     mockedDelete.mockResolvedValueOnce(true);
 
@@ -172,6 +174,8 @@ describe("DELETE /v1/frameworks/{frameworkId}", () => {
       AUDIT_ACTIONS.DELETE_FRAMEWORK,
       "Framework",
       "f1",
+      undefined,
+      "ISO 27001",
     );
   });
 });
@@ -235,6 +239,50 @@ describe("GET /v1/dashboard", () => {
     expect(mockedDashboard).toHaveBeenLastCalledWith({
       includeFailedEmails: false,
       includeAssessmentAttentionLists: false,
+      includeAssessmentData: false,
+    });
+  });
+
+  it("includes assessment and finding metrics when the caller has assessments:view", async () => {
+    mockedAuth.mockResolvedValueOnce(
+      auth([PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW]),
+    );
+    mockedDashboard.mockResolvedValueOnce({
+      vendors: [],
+      vendorCount: 0,
+      averageScore: null,
+      openFindings: 2,
+      needsAttention: 1,
+      attentionBreakdown: {
+        unreviewed: 1,
+        overdueAssessments: 0,
+        belowThreshold: 0,
+        reassessments: 0,
+        clarifications: 0,
+        failedEmails: 0,
+      },
+      scoreDistribution: { green: 0, amber: 0, red: 0, unscored: 0 },
+      topDeficientControls: [],
+      riskByTier: [],
+      assessmentStatusCounts: {},
+      vendorsByTier: {
+        CRITICAL: 0,
+        HIGH: 0,
+        MEDIUM: 0,
+        LOW: 0,
+        Unspecified: 0,
+      },
+    } as any);
+    const response = await dashboardHandler(
+      new Request("http://localhost/api/v1/dashboard"),
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.openFindings).toBe(2);
+    expect(mockedDashboard).toHaveBeenLastCalledWith({
+      includeFailedEmails: false,
+      includeAssessmentAttentionLists: true,
+      includeAssessmentData: true,
     });
   });
 });

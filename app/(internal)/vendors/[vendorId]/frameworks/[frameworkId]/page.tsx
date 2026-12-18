@@ -123,6 +123,10 @@ export default async function VendorHeatmapPage({
     user.permissions,
     PERMISSIONS.FRAMEWORKS_VIEW,
   );
+  const canViewAssessments = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
   const translations = await getTranslations("Frameworks.heatmap");
   const bandTranslations = await getTranslations("Dashboard.charts.rag");
   const formatter = await getFormatter();
@@ -249,7 +253,7 @@ export default async function VendorHeatmapPage({
                 {translations("backToCompliance")}
               </Link>
             </Button>
-            {controls.length > 0 ? (
+            {controls.length > 0 && canViewAssessments ? (
               <Button asChild variant="outline" size="sm">
                 <PendingLink
                   href={`/api/vendors/${vendorId}/frameworks/${frameworkId}/report`}

@@ -70,6 +70,7 @@ describe("IP allowlisting", () => {
   it("matches multiple IPs", () => {
     expect(isIpAllowed("192.168.1.1\n10.0.0.1", "10.0.0.1")).toBe(true);
     expect(isIpAllowed("192.168.1.1\n10.0.0.1", "10.0.0.2")).toBe(false);
+    expect(isIpAllowed("192.168.1.1, 10.0.0.1", "10.0.0.1")).toBe(true);
   });
 
   it("matches CIDR ranges", () => {
@@ -87,6 +88,7 @@ describe("IP allowlisting", () => {
   it("matches IPv6 exact address", () => {
     expect(isIpAllowed("2001:db8::1", "2001:db8::1")).toBe(true);
     expect(isIpAllowed("2001:db8::1", "2001:db8::2")).toBe(false);
+    expect(isIpAllowed("2001:db8::1", "2001:0db8::0001")).toBe(true);
   });
 
   it("matches IPv6 CIDR /64", () => {

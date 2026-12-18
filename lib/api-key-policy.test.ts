@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveApiKeyPermissions } from "@/lib/api-key-policy";
+import {
+  normalizeApiKeyAllowedIps,
+  parseApiKeyRateLimit,
+  resolveApiKeyPermissions,
+} from "@/lib/api-key-policy";
 import { PERMISSIONS } from "@/lib/permissions";
 
 describe("resolveApiKeyPermissions", () => {
@@ -57,5 +61,35 @@ describe("resolveApiKeyPermissions", () => {
       ok: true,
       permissions: [PERMISSIONS.API_MANAGE],
     });
+  });
+});
+
+describe("API key option validation", () => {
+  it("accepts comma-separated valid IPs and normalizes to newlines", () => {
+    expect(
+      normalizeApiKeyAllowedIps("192.168.1.0/24, 203.0.113.10\n2001:db8::1"),
+    ).toEqual({
+      ok: true,
+      allowedIps: "192.168.1.0/24\n203.0.113.10\n2001:db8::1",
+    });
+  });
+
+  it("rejects malformed IP allowlist entries", () => {
+    expect(normalizeApiKeyAllowedIps("not-an-ip")).toEqual({ ok: false });
+    expect(normalizeApiKeyAllowedIps("10.0.0.0/33")).toEqual({ ok: false });
+  });
+
+  it("accepts only positive integer rate limits", () => {
+    expect(parseApiKeyRateLimit("")).toEqual({
+      ok: true,
+      rateLimitPerMin: null,
+    });
+    expect(parseApiKeyRateLimit("60")).toEqual({
+      ok: true,
+      rateLimitPerMin: 60,
+    });
+    for (const invalid of ["0", "-5", "1.5", "abc", "01"]) {
+      expect(parseApiKeyRateLimit(invalid)).toEqual({ ok: false });
+    }
   });
 });

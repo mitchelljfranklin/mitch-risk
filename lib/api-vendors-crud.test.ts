@@ -12,10 +12,12 @@ vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
 
 vi.mock("@/lib/db/vendors", () => ({
   getVendor: vi.fn(),
+  getVendorAuditSnapshot: vi.fn(),
   updateVendor: vi.fn(),
   deleteVendor: vi.fn(),
   listVendors: vi.fn(),
 }));
+vi.mock("@/lib/db/certifications", () => ({ listAttachments: vi.fn() }));
 vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
 
 import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
@@ -23,6 +25,7 @@ import { PUT, DELETE } from "@/app/api/v1/vendors/[vendorId]/route";
 import { GET as listVendorsHandler } from "@/app/api/v1/vendors/route";
 import {
   getVendor,
+  getVendorAuditSnapshot,
   updateVendor,
   deleteVendor,
   listVendors,
@@ -33,6 +36,7 @@ import { RateLimitedError } from "@/lib/api-errors";
 
 const mockedAuth = vi.mocked(authenticateRequest);
 const mockedGetVendor = vi.mocked(getVendor);
+const mockedGetVendorAuditSnapshot = vi.mocked(getVendorAuditSnapshot);
 const mockedUpdateVendor = vi.mocked(updateVendor);
 const mockedDeleteVendor = vi.mocked(deleteVendor);
 const mockedListVendors = vi.mocked(listVendors);
@@ -84,6 +88,31 @@ describe("GET /v1/vendors", () => {
     expect(mockedListVendors).toHaveBeenCalledWith(
       expect.objectContaining({ page: 2, pageSize: 50 }),
     );
+  });
+
+  it("sanitizes an invalid tier instead of passing an invalid enum to Prisma", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
+    mockedListVendors.mockResolvedValueOnce({
+      vendors: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 25,
+    });
+    const response = await listVendorsHandler(
+      new Request(
+        "http://localhost/api/v1/vendors?tier=HIGHISH&sort=score-desc&pageSize=50",
+      ),
+    );
+    expect(response.status).toBe(200);
+    expect(mockedListVendors).toHaveBeenCalledWith({
+      query: undefined,
+      tier: undefined,
+      tag: undefined,
+      externalId: undefined,
+      sort: "score-desc",
+      page: 1,
+      pageSize: 50,
+    });
   });
 
   it("returns 429 with Retry-After when the client is rate limited", async () => {
@@ -149,9 +178,25 @@ describe("PUT /v1/vendors/{vendorId}", () => {
     expect(response.status).toBe(400);
   });
 
-  it("updates successfully and returns updated vendor", async () => {
+  it("updates successfully and logs changed fields", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
     mockedGetVendor.mockResolvedValueOnce(mockVendor as any);
+    mockedGetVendorAuditSnapshot.mockResolvedValueOnce({
+      name: "TestCo",
+      externalId: null,
+      contactName: "Jane",
+      contactEmail: "jane@testco.example",
+      tier: "MEDIUM",
+      website: "",
+      notes: "",
+      serviceDescription: "",
+      dataSensitivity: "",
+      contractRenewalDate: null,
+      contractValue: "",
+      geographicRisk: "",
+      ownerId: "",
+      tags: [],
+    } as any);
     mockedUpdateVendor.mockResolvedValueOnce({
       ...mockVendor,
       name: "UpdatedCo",
@@ -171,7 +216,25 @@ describe("PUT /v1/vendors/{vendorId}", () => {
       AUDIT_ACTIONS.UPDATE_VENDOR,
       "Vendor",
       "v1",
+      {
+        changes: ["name"],
+        values: { name: { from: "TestCo", to: "UpdatedCo" } },
+      },
     );
+  });
+
+  it("rejects a non-array tags value instead of silently ignoring it", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
+    mockedGetVendor.mockResolvedValueOnce(mockVendor as any);
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({ tags: "not-an-array" }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(400);
+    expect(mockedUpdateVendor).not.toHaveBeenCalled();
   });
 
   it("rejects a contractValue outside the stored enum", async () => {
@@ -267,6 +330,8 @@ describe("DELETE /v1/vendors/{vendorId}", () => {
       AUDIT_ACTIONS.DELETE_VENDOR,
       "Vendor",
       "v1",
+      undefined,
+      "TestCo",
     );
   });
 });

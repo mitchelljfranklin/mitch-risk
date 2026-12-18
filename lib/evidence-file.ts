@@ -39,7 +39,7 @@ export function buildEvidenceFileResponse({
       "Content-Disposition": isInline
         ? `inline; filename="${encodeURIComponent(evidence.fileName)}"`
         : `attachment; filename="${encodeURIComponent(evidence.fileName)}"`,
-      "Content-Length": String(evidence.sizeBytes),
+      "Content-Length": String(data.length),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
       Vary: "Cookie",

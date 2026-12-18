@@ -42,6 +42,7 @@ export async function GET(
         title: control.title,
         guidance: control.guidance,
         order: control.order,
+        isSharedResponsibility: control.isSharedResponsibility,
       })),
     });
   });
@@ -87,6 +88,8 @@ export async function DELETE(
       AUDIT_ACTIONS.DELETE_FRAMEWORK,
       "Framework",
       frameworkId,
+      undefined,
+      framework.name,
     );
     return new Response(null, { status: 204 });
   });

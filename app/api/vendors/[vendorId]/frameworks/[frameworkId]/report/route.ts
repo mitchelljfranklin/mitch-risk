@@ -8,7 +8,7 @@ export async function GET(
 ) {
   const { vendorId, frameworkId } = await params;
   return servePdfReport(request, {
-    permissions: [PERMISSIONS.VENDORS_VIEW],
+    permissions: [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW],
     filename: `compliance-report-${vendorId}-${frameworkId}.pdf`,
     label: "Framework report",
     generate: () => generateFrameworkReportPdf(vendorId, frameworkId),

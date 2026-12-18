@@ -180,12 +180,13 @@ Manage API keys for programmatic access.
 |---------|-------------|
 | **Enable API** | Global toggle to enable or disable all API access |
 | **Create key** | Generate API keys with optional expiry (30/90/180/365 days or permanent) |
-| **IP allowlisting** | Restrict keys to specific IPv4/IPv6 addresses or CIDR ranges |
+| **IP allowlisting** | Restrict keys to specific IPv4/IPv6 addresses or CIDR ranges (comma- or newline-separated; validated on creation) |
+| **Rate limit** | Optional positive per-key requests-per-minute override (blank uses the built-in default) |
 | **Permission scoping** | Restrict keys to specific permission groups (e.g., read-only audit key) or select full access, which grants a snapshot of the creator's current permissions |
 | **Revoke** | Instantly disable a key without deleting it |
 | **Audit** | All key lifecycle events (`API_KEY_CREATED`, `API_KEY_REVOKED`, `API_KEY_ENABLED`, `API_KEY_DELETED`) are logged |
 
-Keys can never carry permissions the creator does not hold. Created keys remain valid until revoked, deleted, or expired, and survive deletion of the creating user. API authentication supports Bearer tokens and session cookies. Full interactive documentation is available at `/docs`.
+Keys can never carry permissions the creator does not hold. Created keys remain valid until revoked, deleted, or expired, and survive deletion of the creating user. API authentication supports Bearer tokens and session cookies; each key has its own per-minute rate limit (blank uses the 30/min built-in default), and failed authentication attempts are tracked in a separate per-IP bucket. Full interactive documentation is available at `/docs`.
 
 ---
 

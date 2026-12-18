@@ -560,9 +560,9 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 - `mrk_` namespace prefix for identification
 - 8-char hex prefix stored in `keyPrefix` for indexed DB lookup (prevents full table scan)
 - 48-char hex secret bcrypt-hashed (12 rounds), stored as `keyHash`
-- API keys can be **scoped** to a specific set of permissions (via `permissions[]`). When left empty (default), the key retains full access (ALL_PERMISSIONS) for backward compatibility. Scoped keys are restricted to only the granted permissions
-- IP allowlisting via CIDR matching (`ipInCidr()`)
-- Configurable per-key rate limit (`rateLimitPerMin`)
+- API keys carry a **scoped** permission set (via `permissions[]`). An empty stored permissions array grants no permissions; legacy full-access keys were backfilled by migration, and full-access keys store a snapshot of the creator's permissions at creation
+- IP allowlisting via normalized IPv4/IPv6 and CIDR matching (`lib/ip-allowlist.ts`)
+- Configurable per-key rate limit (`rateLimitPerMin`), with failed authentication attempts isolated in a separate per-IP bucket
 
 ### 5.4 Role-Based Access Control (RBAC)
 
