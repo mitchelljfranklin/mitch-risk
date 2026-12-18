@@ -274,7 +274,7 @@ export function PortfolioNeedsAttention({
               {entry.vendorName}
             </p>
             <p className="text-muted-foreground truncate text-xs">
-              {entry.title}
+              <span dir="auto">{entry.title}</span>
               {entry.submittedAt ? ` · ${formatDate(entry.submittedAt)}` : ""}
             </p>
           </div>
@@ -359,7 +359,7 @@ export function PortfolioNeedsAttention({
                 {entry.vendorName}
               </p>
               <p className="text-muted-foreground truncate text-xs">
-                {entry.label} · {formatDate(entry.date)}
+                <span dir="auto">{entry.label}</span> · {formatDate(entry.date)}
               </p>
             </div>
             <span
@@ -395,7 +395,7 @@ export function PortfolioNeedsAttention({
               {entry.vendorName}
             </p>
             <p className="text-muted-foreground truncate text-xs">
-              {entry.title}
+              <span dir="auto">{entry.title}</span>
             </p>
           </div>
           <ChevronRight
@@ -413,9 +413,11 @@ export function PortfolioNeedsAttention({
         className={ROW_CLASSES}
       >
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{entry.sentTo}</p>
+          <p dir="auto" className="truncate text-sm font-medium">
+            {entry.sentTo}
+          </p>
           <p className="text-muted-foreground truncate text-xs">
-            {entry.subject} · {formatDate(entry.sentAt)}
+            <span dir="auto">{entry.subject}</span> · {formatDate(entry.sentAt)}
           </p>
         </div>
         <ChevronRight

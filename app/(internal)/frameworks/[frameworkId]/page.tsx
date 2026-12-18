@@ -191,6 +191,7 @@ export default async function FrameworkDetailPage({
                     >
                       <Badge
                         variant="outline"
+                        dir="ltr"
                         className="shrink-0 font-mono text-xs"
                       >
                         {control.code}

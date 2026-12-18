@@ -127,7 +127,10 @@ function ChecklistCard({
               <h2 className="text-base font-semibold">
                 {translations("title")}
                 {group.certificationName ? (
-                  <span className="text-muted-foreground text-sm font-normal">
+                  <span
+                    dir="auto"
+                    className="text-muted-foreground text-sm font-normal"
+                  >
                     {" "}
                     ({group.certificationName})
                   </span>
@@ -236,7 +239,7 @@ function ActionRow({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <div className="flex items-center gap-1.5">
-            <span className="text-muted-foreground font-mono text-xs">
+            <span dir="ltr" className="text-muted-foreground font-mono text-xs">
               {action.controlCode}
             </span>
             <span dir="auto" className="truncate text-sm">
@@ -244,7 +247,9 @@ function ActionRow({
             </span>
           </div>
           {metaLine ? (
-            <span className="text-muted-foreground text-xs">{metaLine}</span>
+            <span dir="auto" className="text-muted-foreground text-xs">
+              {metaLine}
+            </span>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -299,7 +304,8 @@ function ActionRow({
                     href={`/api/attachments/${attachment.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary-text truncate text-xs hover:underline"
+                    dir="auto"
+                    className="text-primary-text truncate text-xs underline-offset-4 hover:underline"
                   >
                     {attachment.displayName ?? attachment.fileName}
                   </a>

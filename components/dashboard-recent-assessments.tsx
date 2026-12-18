@@ -86,7 +86,7 @@ export async function RecentAssessmentsCard({
                         title={assessment.title}
                         className="hover:text-primary-text text-muted-foreground max-w-48 truncate text-xs hover:underline md:hidden"
                       >
-                        {templateLabel}
+                        <span dir="auto">{templateLabel}</span>
                         {assessment.templateVersion !== null
                           ? ` ${translations("version", {
                               version: assessment.templateVersion,

@@ -623,14 +623,18 @@ export function RiskRegisterList({
                               translations("responsibility.vendorFallback")}
                           </Link>
                           {action.frameworkName ? (
-                            <span>· {action.frameworkName}</span>
+                            <span>
+                              · <span dir="auto">{action.frameworkName}</span>
+                            </span>
                           ) : null}
                           {action.assignedToName ? (
                             <span>
                               ·{" "}
-                              {translations("responsibility.assignedTo", {
-                                name: action.assignedToName,
-                              })}
+                              <span dir="auto">
+                                {translations("responsibility.assignedTo", {
+                                  name: action.assignedToName,
+                                })}
+                              </span>
                             </span>
                           ) : null}
                           <span>
