@@ -167,6 +167,22 @@ export const REVIEW_STATUS_STYLES: Record<string, string> = {
   NOT_APPLICABLE: "bg-muted text-muted-foreground",
 };
 
+export const ASSESSMENT_STATUS_TONES = {
+  DRAFT: "muted",
+  SENT: "warning",
+  IN_PROGRESS: "accent",
+  SUBMITTED: "info",
+  UNDER_REVIEW: "info",
+  COMPLETED: "success",
+} as const;
+
+export const SEVERITY_ICON_STYLES: Record<string, string> = {
+  CRITICAL: "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]",
+  HIGH: "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
+  MEDIUM: "bg-[var(--rag-blue)]/10 text-[var(--rag-blue-text)]",
+  LOW: "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]",
+};
+
 export function isAssessmentOverdue(
   dueDate: Date | string | null | undefined,
   status: string,

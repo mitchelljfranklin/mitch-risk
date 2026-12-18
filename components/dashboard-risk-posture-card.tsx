@@ -24,7 +24,8 @@ import {
   type MonthlyFindingTrendPoint,
   type MonthlyScoreTrendPoint,
 } from "@/lib/dashboard-overview";
-import { cn } from "@/lib/utils";
+import { ragBand } from "@/lib/dashboard-insights";
+import { cn, type ScoreThresholds } from "@/lib/utils";
 
 type RiskPostureMode = "score" | "findings";
 
@@ -32,6 +33,7 @@ type RiskPostureCardProps = {
   scoreTrend: MonthlyScoreTrendPoint[];
   findingsTrend: MonthlyFindingTrendPoint[];
   targetScorePercent: number;
+  thresholds: ScoreThresholds;
 };
 
 const MODES: RiskPostureMode[] = ["score", "findings"];
@@ -45,6 +47,7 @@ export function RiskPostureCard({
   scoreTrend,
   findingsTrend,
   targetScorePercent,
+  thresholds,
 }: RiskPostureCardProps) {
   const translations = useTranslations("Dashboard.overview.riskPosture");
   const formatter = useFormatter();
@@ -66,10 +69,25 @@ export function RiskPostureCard({
     (point) => point.averageScore !== null,
   );
 
+  let latestScore: number | null = null;
+  for (const point of scoreTrend) {
+    if (point.averageScore !== null) {
+      latestScore = point.averageScore;
+    }
+  }
+  const scoreBand = ragBand(latestScore, thresholds);
+  const scoreLineColor =
+    scoreBand === "green"
+      ? "var(--rag-green)"
+      : scoreBand === "amber"
+        ? "var(--rag-amber)"
+        : scoreBand === "red"
+          ? "var(--rag-red)"
+          : "var(--rag-unscored)";
   const scoreConfig = {
     averageScore: {
       label: translations("scoreSeries"),
-      color: "var(--primary)",
+      color: scoreLineColor,
     },
   };
   const findingsConfig = {

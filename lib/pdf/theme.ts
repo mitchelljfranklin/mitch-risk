@@ -22,3 +22,12 @@ export const PDF_COLORS = {
   ragRed: "#dc2626",
   ragUnscored: "#9ca3af",
 } as const;
+
+export const ASSESSMENT_STATUS_PDF_COLORS: Record<string, string> = {
+  DRAFT: PDF_COLORS.mutedBar,
+  SENT: PDF_COLORS.warning,
+  IN_PROGRESS: PDF_COLORS.primary,
+  SUBMITTED: PDF_COLORS.info,
+  UNDER_REVIEW: PDF_COLORS.info,
+  COMPLETED: PDF_COLORS.success,
+};

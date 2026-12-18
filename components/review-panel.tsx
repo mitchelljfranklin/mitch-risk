@@ -51,16 +51,11 @@ type ReviewPanelProps = {
 
 function VisibilityBadge({ visibility }: { visibility: string }) {
   const translations = useTranslations("Assessments.detail.review");
-  if (visibility === "VENDOR") {
-    return (
-      <span className="text-success-text border-success/30 rounded border px-1 text-xs">
-        {translations("vendor")}
-      </span>
-    );
-  }
   return (
     <span className="text-muted-foreground rounded border px-1 text-xs">
-      {translations("internal")}
+      {visibility === "VENDOR"
+        ? translations("vendor")
+        : translations("internal")}
     </span>
   );
 }

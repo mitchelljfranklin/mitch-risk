@@ -97,14 +97,7 @@ function PermissionSummary({ permissions }: { permissions: string[] }) {
         })}
       </span>
       {visible.map((group) => (
-        <Badge
-          key={group.resource}
-          variant="secondary"
-          className={cn(
-            "text-xs",
-            group.coverage === "full" && "bg-primary/10 text-primary-text",
-          )}
-        >
+        <Badge key={group.resource} variant="secondary" className="text-xs">
           {translations(`groups.${group.resource}`)}
           {group.coverage === "partial"
             ? ` ${group.granted}/${group.total}`
@@ -124,10 +117,7 @@ function RoleTypeBadge({ isSystem }: { isSystem: boolean }) {
   const translations = useTranslations("Admin.roles");
 
   return (
-    <Badge
-      variant="secondary"
-      className={cn("text-xs", !isSystem && "bg-primary/10 text-primary-text")}
-    >
+    <Badge variant={isSystem ? "secondary" : "outline"} className="text-xs">
       {isSystem ? translations("system") : translations("custom")}
     </Badge>
   );

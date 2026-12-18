@@ -92,54 +92,67 @@ export function csvEscape(value: unknown): string {
  */
 export type ScoreThresholds = RagThresholds;
 
+const RAG_SCORE_CLASSES = {
+  green: {
+    text: "text-[var(--rag-green-text)]",
+    indicator: "text-[var(--rag-green)]",
+    progress: "bg-[var(--rag-green)]",
+    tint: "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]",
+  },
+  amber: {
+    text: "text-[var(--rag-amber-text)]",
+    indicator: "text-[var(--rag-amber)]",
+    progress: "bg-[var(--rag-amber)]",
+    tint: "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
+  },
+  red: {
+    text: "text-[var(--rag-red-text)]",
+    indicator: "text-[var(--rag-red)]",
+    progress: "bg-[var(--rag-red)]",
+    tint: "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]",
+  },
+} as const;
+
+function resolveRagBand(
+  score: number | null | undefined,
+  thresholds: ScoreThresholds,
+): keyof typeof RAG_SCORE_CLASSES | null {
+  if (typeof score !== "number" || !Number.isFinite(score)) {
+    return null;
+  }
+  if (score >= thresholds.green) return "green";
+  if (score >= thresholds.amber) return "amber";
+  return "red";
+}
+
 export function ragTextClass(
   score: number | null | undefined,
   thresholds: ScoreThresholds = DEFAULT_RAG_THRESHOLDS,
 ): string {
-  if (typeof score !== "number" || !Number.isFinite(score)) {
-    return "text-muted-foreground";
-  }
-  if (score >= thresholds.green) return "text-[var(--rag-green-text)]";
-  if (score >= thresholds.amber) return "text-[var(--rag-amber-text)]";
-  return "text-[var(--rag-red-text)]";
+  const band = resolveRagBand(score, thresholds);
+  return band ? RAG_SCORE_CLASSES[band].text : "text-muted-foreground";
 }
 
 export function ragIndicatorClass(
   score: number | null | undefined,
   thresholds: ScoreThresholds = DEFAULT_RAG_THRESHOLDS,
 ): string {
-  if (typeof score !== "number" || !Number.isFinite(score)) {
-    return "text-muted-foreground";
-  }
-  if (score >= thresholds.green) return "text-[var(--rag-green)]";
-  if (score >= thresholds.amber) return "text-[var(--rag-amber)]";
-  return "text-[var(--rag-red)]";
+  const band = resolveRagBand(score, thresholds);
+  return band ? RAG_SCORE_CLASSES[band].indicator : "text-muted-foreground";
 }
 
 export function ragProgressClass(
   ratio: number | null | undefined,
   thresholds: ScoreThresholds = DEFAULT_RAG_THRESHOLDS,
 ): string {
-  if (typeof ratio !== "number" || !Number.isFinite(ratio)) {
-    return "bg-muted";
-  }
-  if (ratio >= thresholds.green) return "bg-[var(--rag-green)]";
-  if (ratio >= thresholds.amber) return "bg-[var(--rag-amber)]";
-  return "bg-[var(--rag-red)]";
+  const band = resolveRagBand(ratio, thresholds);
+  return band ? RAG_SCORE_CLASSES[band].progress : "bg-muted";
 }
 
 export function ragTintClass(
   score: number | null | undefined,
   thresholds: ScoreThresholds = DEFAULT_RAG_THRESHOLDS,
 ): string {
-  if (typeof score !== "number" || !Number.isFinite(score)) {
-    return "bg-muted text-muted-foreground";
-  }
-  if (score >= thresholds.green) {
-    return "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]";
-  }
-  if (score >= thresholds.amber) {
-    return "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]";
-  }
-  return "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]";
+  const band = resolveRagBand(score, thresholds);
+  return band ? RAG_SCORE_CLASSES[band].tint : "bg-muted text-muted-foreground";
 }

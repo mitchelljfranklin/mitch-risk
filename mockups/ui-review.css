@@ -1010,6 +1010,21 @@ a {
   color: var(--primary-text);
 }
 
+.status-pill.success {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+
+.status-pill.warning {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.status-pill.danger {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
 .status-pill.neutral {
   background: #f3f4f6;
   color: var(--subtle);

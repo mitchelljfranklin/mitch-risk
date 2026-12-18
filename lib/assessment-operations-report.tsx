@@ -4,7 +4,7 @@ import { formatPercent } from "@/lib/utils";
 import { type AssessmentOperationRow } from "@/lib/db/reports";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import { type PdfTranslate } from "@/lib/pdf-i18n";
-import { PDF_COLORS } from "@/lib/pdf/theme";
+import { ASSESSMENT_STATUS_PDF_COLORS, PDF_COLORS } from "@/lib/pdf/theme";
 import {
   ReportBreakdownRow,
   ReportDocument,
@@ -31,15 +31,6 @@ const STATUS_KEYS = [
   "UNDER_REVIEW",
   "COMPLETED",
 ] as const;
-const STATUS_COLORS: Record<string, string> = {
-  DRAFT: PDF_COLORS.mutedBar,
-  SENT: PDF_COLORS.warning,
-  IN_PROGRESS: PDF_COLORS.primary,
-  SUBMITTED: PDF_COLORS.info,
-  UNDER_REVIEW: PDF_COLORS.info,
-  COMPLETED: PDF_COLORS.success,
-};
-
 type OperationsReportData = {
   organizationName: string;
   generatedLabel: string;
@@ -323,7 +314,9 @@ function OperationsReportDocument({
                     percent: percentOf(count, data.totalAssessments),
                   })}
                   ratio={count / data.totalAssessments}
-                  color={STATUS_COLORS[statusKey] ?? PDF_COLORS.muted}
+                  color={
+                    ASSESSMENT_STATUS_PDF_COLORS[statusKey] ?? PDF_COLORS.muted
+                  }
                 />
               );
             })

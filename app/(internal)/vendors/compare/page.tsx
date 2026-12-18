@@ -307,7 +307,7 @@ export default async function CompareVendorsPage({
                         <span
                           className={
                             aCompliant === false
-                              ? "text-destructive"
+                              ? "text-[var(--rag-red-text)]"
                               : aCompliant === true
                                 ? "text-[var(--rag-green-text)]"
                                 : "text-muted-foreground"
@@ -316,13 +316,16 @@ export default async function CompareVendorsPage({
                           {aAnswer}
                         </span>
                         {diff.complianceDegraded ? (
-                          <Badge variant="destructive" className="ms-1 text-xs">
+                          <Badge
+                            variant="secondary"
+                            className="bg-destructive/10 text-destructive-text ms-1 text-xs"
+                          >
                             ↓
                           </Badge>
                         ) : diff.complianceImproved ? (
                           <Badge
                             variant="secondary"
-                            className="ms-1 bg-[var(--rag-green)]/10 text-xs text-[var(--rag-green-text)]"
+                            className="bg-success/10 text-success-text ms-1 text-xs"
                           >
                             ↑
                           </Badge>
@@ -338,7 +341,7 @@ export default async function CompareVendorsPage({
                         <span
                           className={
                             bCompliant === false
-                              ? "text-destructive"
+                              ? "text-[var(--rag-red-text)]"
                               : bCompliant === true
                                 ? "text-[var(--rag-green-text)]"
                                 : "text-muted-foreground"

@@ -31,6 +31,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
 import { type ScoreThresholds } from "@/lib/utils";
 import {
+  ASSESSMENT_STATUS_TONES,
   type AssessmentSort,
   isAssessmentOverdue,
 } from "@/lib/schemas/assessment";
@@ -56,16 +57,6 @@ const COLUMN_CELL_CLASSES: Record<string, string> = {
   score: "hidden sm:table-cell xl:w-[9%]",
   dueDate: "hidden md:table-cell xl:w-[16%]",
 };
-
-type ProgressTone = "accent" | "info" | "success" | "warning" | "muted";
-
-function progressTone(status: string): ProgressTone {
-  if (status === "COMPLETED") return "success";
-  if (status === "DRAFT") return "muted";
-  if (status === "SENT") return "warning";
-  if (status === "SUBMITTED" || status === "UNDER_REVIEW") return "info";
-  return "accent";
-}
 
 function sortParamToState(sort: AssessmentSort | undefined): SortingState {
   if (!sort) return [{ id: "created", desc: true }];
@@ -239,7 +230,11 @@ export function AssessmentsTable({
               <ProgressBar
                 value={assessment.progress}
                 label={translations("columns.progress")}
-                tone={progressTone(assessment.status)}
+                tone={
+                  ASSESSMENT_STATUS_TONES[
+                    assessment.status as keyof typeof ASSESSMENT_STATUS_TONES
+                  ] ?? "accent"
+                }
               />
             </div>
             <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">

@@ -150,7 +150,7 @@ function VendorReportDocument({
         value: data.openFindings ?? 0,
         color:
           (data.openFindings ?? 0) > 0
-            ? PDF_COLORS.destructiveText
+            ? PDF_COLORS.warningText
             : PDF_COLORS.foreground,
       },
     );

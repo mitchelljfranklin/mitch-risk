@@ -5,6 +5,7 @@ import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
 import { SectionCard } from "@/components/section-card";
+import { ASSESSMENT_STATUS_TONES } from "@/lib/schemas/assessment";
 import { type ScoreThresholds } from "@/lib/utils";
 import {
   Table,
@@ -21,22 +22,6 @@ type RecentAssessmentsCardProps = {
   thresholds: ScoreThresholds;
   className?: string;
 };
-
-function progressTone(status: DashboardRecentAssessment["status"]) {
-  if (status === "COMPLETED") {
-    return "success" as const;
-  }
-  if (status === "DRAFT") {
-    return "muted" as const;
-  }
-  if (status === "SENT") {
-    return "warning" as const;
-  }
-  if (status === "SUBMITTED" || status === "UNDER_REVIEW") {
-    return "info" as const;
-  }
-  return "accent" as const;
-}
 
 export async function RecentAssessmentsCard({
   assessments,
@@ -134,7 +119,11 @@ export async function RecentAssessmentsCard({
                     <div className="flex min-w-28 items-center gap-2">
                       <ProgressBar
                         value={assessment.progressPercent}
-                        tone={progressTone(assessment.status)}
+                        tone={
+                          ASSESSMENT_STATUS_TONES[
+                            assessment.status as keyof typeof ASSESSMENT_STATUS_TONES
+                          ] ?? "accent"
+                        }
                         label={translations("progressLabel", {
                           vendor: assessment.vendorName,
                         })}

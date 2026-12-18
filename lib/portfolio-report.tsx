@@ -11,7 +11,7 @@ import { summarizeAttention, type AttentionCounts } from "@/lib/attention";
 import { type Locale } from "@/lib/i18n/config";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import { reportDocumentMetadata } from "@/lib/pdf/report-kit";
-import { PDF_COLORS } from "@/lib/pdf/theme";
+import { ASSESSMENT_STATUS_PDF_COLORS, PDF_COLORS } from "@/lib/pdf/theme";
 import {
   createPdfRuntime,
   createPdfRuntimeForLocale,
@@ -142,15 +142,6 @@ const ASSESSMENT_STATUS_KEYS = [
   "UNDER_REVIEW",
   "COMPLETED",
 ] as const;
-
-const STATUS_COLORS: Record<string, string> = {
-  DRAFT: PDF_COLORS.mutedBar,
-  SENT: PDF_COLORS.warning,
-  IN_PROGRESS: PDF_COLORS.primary,
-  SUBMITTED: PDF_COLORS.info,
-  UNDER_REVIEW: PDF_COLORS.info,
-  COMPLETED: PDF_COLORS.success,
-};
 
 const TIER_LABELS: Record<string, string> = {
   CRITICAL: "Critical",
@@ -584,7 +575,7 @@ function SummaryStats({
             {
               color:
                 data.findings.open > 0
-                  ? PDF_COLORS.destructiveText
+                  ? PDF_COLORS.warningText
                   : PDF_COLORS.foreground,
             },
           ]}
@@ -965,7 +956,7 @@ function AssessmentStatusCard({
             percent: percentOf(status.count, total),
           })}
           ratio={total > 0 ? status.count / total : 0}
-          color={STATUS_COLORS[status.key] ?? PDF_COLORS.muted}
+          color={ASSESSMENT_STATUS_PDF_COLORS[status.key] ?? PDF_COLORS.muted}
         />
       ))}
       <Text style={styles.summaryLine}>

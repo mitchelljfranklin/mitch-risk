@@ -51,7 +51,7 @@ const RESPONSIBILITY_STATUS_PROGRESS: Record<
   { value: number; tone: ProgressBarTone }
 > = {
   PENDING: { value: 0, tone: "muted" },
-  IN_PROGRESS: { value: 50, tone: "warning" },
+  IN_PROGRESS: { value: 50, tone: "accent" },
   COMPLETED: { value: 100, tone: "success" },
   NOT_APPLICABLE: { value: 100, tone: "muted" },
 };
@@ -340,7 +340,7 @@ export function RiskRegisterList({
               value={responsibilitySummary.inProgress}
               note={translations("stats.inProgressNote")}
               icon={<Clock aria-hidden="true" className="size-4" />}
-              tone="info"
+              tone="accent"
             />
             <StatCard
               label={responsibilityTranslations("statuses.COMPLETED")}

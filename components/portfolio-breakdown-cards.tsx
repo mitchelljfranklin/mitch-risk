@@ -5,20 +5,27 @@ import { AlertTriangle } from "lucide-react";
 import { BarBreakdown, StackedBarBreakdown } from "@/components/bar-breakdown";
 import { SectionCard } from "@/components/section-card";
 import { type ProgressBarTone } from "@/components/progress-bar";
+import { ASSESSMENT_STATUS_TONES } from "@/lib/schemas/assessment";
 
 const GREEN_FILL = "var(--rag-green)";
 const AMBER_FILL = "var(--rag-amber)";
 const RED_FILL = "var(--rag-red)";
 const UNSCORED_FILL = "var(--rag-unscored)";
 
-const STATUS_ROWS: { key: string; tone: ProgressBarTone }[] = [
-  { key: "DRAFT", tone: "muted" },
-  { key: "SENT", tone: "warning" },
-  { key: "IN_PROGRESS", tone: "accent" },
-  { key: "SUBMITTED", tone: "info" },
-  { key: "UNDER_REVIEW", tone: "info" },
-  { key: "COMPLETED", tone: "success" },
-];
+const STATUS_ROWS: {
+  key: keyof typeof ASSESSMENT_STATUS_TONES;
+  tone: ProgressBarTone;
+}[] = [
+  "DRAFT",
+  "SENT",
+  "IN_PROGRESS",
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "COMPLETED",
+].map((key) => ({
+  key: key as keyof typeof ASSESSMENT_STATUS_TONES,
+  tone: ASSESSMENT_STATUS_TONES[key as keyof typeof ASSESSMENT_STATUS_TONES],
+}));
 
 const TIER_KEYS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const;
 

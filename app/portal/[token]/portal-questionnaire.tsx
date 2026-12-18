@@ -813,8 +813,8 @@ export function PortalQuestionnaire({
             return null;
           }
           return (
-            <div className="border-warning/40 bg-warning/10 rounded-lg border-s-2 p-3 text-sm">
-              <p className="text-warning-text text-xs font-medium">
+            <div className="border-info/40 bg-info/10 rounded-lg border-s-2 p-3 text-sm">
+              <p className="text-info-text text-xs font-medium">
                 {translations("clarification")}
               </p>
               {review.note ? (

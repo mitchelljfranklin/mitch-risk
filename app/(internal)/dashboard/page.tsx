@@ -197,7 +197,7 @@ export default async function DashboardPage() {
                     count: overview.findingsClosedThisMonth,
                   })}
                   icon={<AlertTriangle className="size-4" />}
-                  tone="danger"
+                  tone="warning"
                 />
                 <StatCard
                   label={overviewTranslations("assessmentsInFlight")}
@@ -228,6 +228,7 @@ export default async function DashboardPage() {
                     scoreTrend={overview.scoreTrend}
                     findingsTrend={overview.findingsTrend}
                     targetScorePercent={overview.targetScorePercent}
+                    thresholds={scoringSettings.ragThresholds}
                   />
                   <RecentAssessmentsCard
                     assessments={overview.recentAssessments}

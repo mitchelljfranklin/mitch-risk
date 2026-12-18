@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   ASSESSMENT_STATUS_STYLES,
+  ASSESSMENT_STATUS_TONES,
   FINDING_STATUS_STYLES,
   REVIEW_STATUS_STYLES,
+  SEVERITY_ICON_STYLES,
   assessmentSchema,
   assessmentValidationErrorKey,
   isAssessmentOverdue,
@@ -97,6 +99,32 @@ describe("status colour styles", () => {
     ]) {
       expect(style).not.toContain("rag-");
     }
+  });
+
+  it("uses a single assessment status tone map", () => {
+    expect(ASSESSMENT_STATUS_TONES).toEqual({
+      DRAFT: "muted",
+      SENT: "warning",
+      IN_PROGRESS: "accent",
+      SUBMITTED: "info",
+      UNDER_REVIEW: "info",
+      COMPLETED: "success",
+    });
+  });
+
+  it("uses RAG tints for every severity icon", () => {
+    expect(SEVERITY_ICON_STYLES.CRITICAL).toBe(
+      "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]",
+    );
+    expect(SEVERITY_ICON_STYLES.HIGH).toBe(
+      "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
+    );
+    expect(SEVERITY_ICON_STYLES.MEDIUM).toBe(
+      "bg-[var(--rag-blue)]/10 text-[var(--rag-blue-text)]",
+    );
+    expect(SEVERITY_ICON_STYLES.LOW).toBe(
+      "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]",
+    );
   });
 
   it("maps review answer statuses consistently", () => {

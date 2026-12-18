@@ -247,7 +247,7 @@ export default async function ComparePage({
                     <span
                       className={
                         lCompliant === false
-                          ? "text-destructive"
+                          ? "text-[var(--rag-red-text)]"
                           : lCompliant === true
                             ? "text-[var(--rag-green-text)]"
                             : "text-muted-foreground"
@@ -258,13 +258,16 @@ export default async function ComparePage({
                         : formatResponseValue(lr?.value)}
                     </span>
                     {diff.complianceDegraded ? (
-                      <Badge variant="destructive" className="ms-1 text-xs">
+                      <Badge
+                        variant="secondary"
+                        className="bg-destructive/10 text-destructive-text ms-1 text-xs"
+                      >
                         ↓
                       </Badge>
                     ) : diff.complianceImproved ? (
                       <Badge
                         variant="secondary"
-                        className="ms-1 bg-[var(--rag-green)]/10 text-xs text-[var(--rag-green-text)]"
+                        className="bg-success/10 text-success-text ms-1 text-xs"
                       >
                         ↑
                       </Badge>
@@ -275,7 +278,7 @@ export default async function ComparePage({
                       <span
                         className={
                           rCompliant === false
-                            ? "text-destructive"
+                            ? "text-[var(--rag-red-text)]"
                             : rCompliant === true
                               ? "text-[var(--rag-green-text)]"
                               : "text-muted-foreground"

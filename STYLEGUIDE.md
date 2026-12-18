@@ -65,7 +65,8 @@ Use CSS-variable tokens. The main roles are:
 - `border`, `input`, `ring`
 - `success`, `warning`, `info`
 - `sidebar` tokens
-- `--rag-green`, `--rag-amber`, `--rag-red`, `--rag-unscored`
+- `--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`, `--rag-unscored`, and the
+  `--rag-*-text` contrast tokens
 
 Rules:
 
@@ -153,7 +154,8 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 
 `StatCard` tones are semantic: `neutral` for generic totals, `accent` for the primary/current
 status, `info` for under review, `warning` for awaiting vendor, `success` for completed, and
-`danger` for attention.
+`danger` for attention. Icon tile tones are semantic context, not data bands; score and compliance
+values themselves use RAG through `ScoreStatCard`/`ScoreBadge`.
 
 ### Page recipes
 
@@ -384,15 +386,18 @@ Three colour families, one job each. Do not borrow a colour across families.
   Submitted `info`; Under review `info`; Completed `success`; overdue `destructive`.
 - Review answer statuses: Approved `success`; Clarification `info`; Pending `warning`;
   Unanswered / Not applicable `muted`. Review progress bars and legends use the same tokens.
-- Findings: Open `muted`; Remediated `success`; Risk accepted `muted`.
+- Findings: Open `muted`; Remediated `success`; Risk accepted `muted`. Summary KPI/stat
+  counts for open findings may use the semantic `warning` attention tone; individual finding
+  status badges stay `muted`.
 - Feedback and actions: success/error toasts, warnings, destructive delete controls, and info
   callouts use the semantic tokens only.
 - Tinted status/feedback badges use the semantic token at 10% opacity with `*-text` for text.
 
 ### Metadata
 
-- Non-status labels (question types, Required, tags, control codes, template versions) stay
-  neutral `secondary`/`outline` badges. Do not tint them for decoration.
+- Non-status labels (question types, Required, tags, control codes, template versions, role types
+  and permission coverage, comment visibility) stay neutral `secondary`/`outline` badges. Do not
+  tint them for decoration.
 
 ### Governance
 

@@ -19,6 +19,7 @@ import {
 import { DataTableShell } from "@/components/data-table-shell";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
+import { ASSESSMENT_STATUS_TONES } from "@/lib/schemas/assessment";
 import {
   Table,
   TableBody,
@@ -77,15 +78,6 @@ const SAMPLE_ROWS: SampleRow[] = [
   },
 ];
 
-function progressTone(status: string) {
-  if (status === "COMPLETED") return "success" as const;
-  if (status === "DRAFT") return "muted" as const;
-  if (status === "SENT") return "warning" as const;
-  if (status === "SUBMITTED" || status === "UNDER_REVIEW")
-    return "info" as const;
-  return "accent" as const;
-}
-
 export function StyleGuideTable() {
   const formatter = useFormatter();
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -133,7 +125,11 @@ export function StyleGuideTable() {
             <ProgressBar
               value={row.original.progress}
               label="Progress"
-              tone={progressTone(row.original.status)}
+              tone={
+                ASSESSMENT_STATUS_TONES[
+                  row.original.status as keyof typeof ASSESSMENT_STATUS_TONES
+                ] ?? "accent"
+              }
             />
           </div>
           <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">

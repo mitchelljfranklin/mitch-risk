@@ -545,7 +545,7 @@
 
       .trend-dot.latest {
         fill: var(--rag-amber);
-        stroke: var(--warning-soft);
+        stroke: rgba(217, 119, 6, 0.25);
         stroke-width: 5;
       }
 
@@ -749,18 +749,23 @@
       }
 
       .finding-icon.critical {
-        background: var(--danger-soft);
-        color: var(--danger-text);
+        background: rgba(220, 38, 38, 0.1);
+        color: var(--rag-red-text);
       }
 
       .finding-icon.high {
-        background: var(--warning-soft);
-        color: var(--warning-text);
+        background: rgba(217, 119, 6, 0.12);
+        color: var(--rag-amber-text);
       }
 
       .finding-icon.medium {
-        background: var(--info-soft);
-        color: var(--info-text);
+        background: rgba(37, 99, 235, 0.1);
+        color: var(--rag-blue-text);
+      }
+
+      .finding-icon.low {
+        background: rgba(22, 163, 74, 0.1);
+        color: var(--rag-green-text);
       }
 
       .finding-title {
@@ -1662,7 +1667,7 @@
                 />
                 <polygon
                   points="20,43 115,34 210,39 305,30 400,26 400,72 20,72"
-                  fill="var(--warning-soft)"
+                  fill="rgba(217, 119, 6, 0.12)"
                   opacity="0.65"
                 />
                 <polyline

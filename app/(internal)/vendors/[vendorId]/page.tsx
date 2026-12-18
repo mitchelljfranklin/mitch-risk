@@ -67,10 +67,13 @@ import { UrlTabs } from "@/components/url-tabs";
 import { assessmentTimestamp } from "@/lib/latest-assessment";
 import { resolveBackHref } from "@/lib/nav";
 import { ragBand } from "@/lib/dashboard-insights";
-import { SEVERITY_STYLES } from "@/lib/schemas/assessment";
+import {
+  SEVERITY_ICON_STYLES,
+  SEVERITY_STYLES,
+} from "@/lib/schemas/assessment";
 import { FindingBadges } from "@/components/finding-badges";
 import { getScoringSettings } from "@/lib/settings";
-import { cn, ragProgressClass } from "@/lib/utils";
+import { cn, ragProgressClass, ragTintClass } from "@/lib/utils";
 import {
   buildScoreTrendSeries,
   computeInherentRisk,
@@ -739,14 +742,9 @@ export default async function VendorDetailPage({
                       />
                       <Badge
                         variant="secondary"
-                        className={cn(
-                          ragBand(profile.overallScore, ragThresholds) ===
-                            "green"
-                            ? "bg-success/10 text-success-text"
-                            : ragBand(profile.overallScore, ragThresholds) ===
-                                "amber"
-                              ? "bg-warning/10 text-warning-text"
-                              : "bg-destructive/10 text-destructive-text",
+                        className={ragTintClass(
+                          profile.overallScore,
+                          ragThresholds,
                         )}
                       >
                         {bandTranslations(
@@ -1036,11 +1034,8 @@ export default async function VendorDetailPage({
                               <span
                                 className={cn(
                                   "mt-1 flex size-7 shrink-0 items-center justify-center rounded-md",
-                                  finding.severity === "CRITICAL"
-                                    ? "bg-destructive/10 text-destructive-text"
-                                    : finding.severity === "HIGH"
-                                      ? "bg-warning/10 text-warning-text"
-                                      : "bg-info/10 text-info-text",
+                                  SEVERITY_ICON_STYLES[finding.severity] ??
+                                    "bg-muted text-muted-foreground",
                                 )}
                               >
                                 <AlertTriangle
@@ -1574,29 +1569,6 @@ export default async function VendorDetailPage({
                       <span className="font-subtext text-2xl leading-none font-bold tabular-nums">
                         {responsibilityCompliance.percent}%
                       </span>
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          ragBand(
-                            responsibilityCompliance.percent / 100,
-                            ragThresholds,
-                          ) === "green"
-                            ? "bg-success/10 text-success-text"
-                            : ragBand(
-                                  responsibilityCompliance.percent / 100,
-                                  ragThresholds,
-                                ) === "amber"
-                              ? "bg-warning/10 text-warning-text"
-                              : "bg-destructive/10 text-destructive-text",
-                        )}
-                      >
-                        {bandTranslations(
-                          ragBand(
-                            responsibilityCompliance.percent / 100,
-                            ragThresholds,
-                          ),
-                        )}
-                      </Badge>
                     </div>
                     <ProgressBar
                       value={responsibilityCompliance.percent}
@@ -1605,10 +1577,11 @@ export default async function VendorDetailPage({
                         total: responsibilityCompliance.total,
                         percent: responsibilityCompliance.percent,
                       })}
-                      className={ragProgressClass(
-                        responsibilityCompliance.percent / 100,
-                        ragThresholds,
-                      )}
+                      tone={
+                        responsibilityCompliance.percent >= 100
+                          ? "success"
+                          : "accent"
+                      }
                     />
                     <span className="text-muted-foreground text-xs">
                       {customerResponsibilityTranslations("progress", {
@@ -1656,14 +1629,6 @@ export default async function VendorDetailPage({
                       <span className="font-subtext text-2xl leading-none font-bold tabular-nums">
                         {responsibilityCompliance.percent}%
                       </span>
-                      <Badge variant="secondary">
-                        {bandTranslations(
-                          ragBand(
-                            responsibilityCompliance.percent / 100,
-                            ragThresholds,
-                          ),
-                        )}
-                      </Badge>
                     </div>
                     <StackedProgressBar
                       label={customerResponsibilityTranslations("progress", {
@@ -1680,7 +1645,7 @@ export default async function VendorDetailPage({
                         {
                           key: "inProgress",
                           value: responsibilityCompliance.inProgress,
-                          className: "bg-info",
+                          className: "bg-primary",
                         },
                         {
                           key: "pending",

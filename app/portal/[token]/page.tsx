@@ -7,6 +7,7 @@ import { getClientIp } from "@/lib/client-ip";
 import { PORTAL_AUTH_COOKIE, isPortalGateSatisfied } from "@/lib/portal-access";
 import { rateLimit } from "@/lib/rate-limit";
 import { isNoteVisibleToVendor } from "@/lib/portal";
+import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
 import { formatResponseValue } from "@/lib/utils";
 import {
   getAppearanceSettings,
@@ -337,9 +338,8 @@ export default async function PortalPage({ params }: PortalPageProps) {
                             <Badge
                               variant="secondary"
                               className={
-                                review.decision === "APPROVED"
-                                  ? "bg-success/10 text-success-text"
-                                  : "bg-warning/10 text-warning-text"
+                                REVIEW_STATUS_STYLES[review.decision] ??
+                                "bg-muted text-muted-foreground"
                               }
                             >
                               {translations.has(`decisions.${review.decision}`)

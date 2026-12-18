@@ -129,7 +129,7 @@ function FindingsReportDocument({
               value: openFindings.length,
               color:
                 openFindings.length > 0
-                  ? PDF_COLORS.destructiveText
+                  ? PDF_COLORS.warningText
                   : PDF_COLORS.foreground,
               note: translations("portfolio.criticalOpen", {
                 count: openBySeverity.CRITICAL,

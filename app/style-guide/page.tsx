@@ -94,6 +94,10 @@ const COLOR_TOKENS = [
   { name: "RAG amber", className: "bg-[var(--rag-amber)] border-transparent" },
   { name: "RAG blue", className: "bg-[var(--rag-blue)] border-transparent" },
   { name: "RAG red", className: "bg-[var(--rag-red)] border-transparent" },
+  {
+    name: "RAG unscored",
+    className: "bg-[var(--rag-unscored)] border-transparent",
+  },
 ];
 
 const RADII = [
@@ -447,12 +451,7 @@ export default function StyleGuidePage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">System</Badge>
-              <Badge
-                variant="secondary"
-                className="bg-primary/10 text-primary-text"
-              >
-                Custom
-              </Badge>
+              <Badge variant="outline">Custom</Badge>
               <span className="bg-primary/10 text-primary-text grid size-8 place-items-center rounded-full text-xs font-semibold">
                 AD
               </span>
