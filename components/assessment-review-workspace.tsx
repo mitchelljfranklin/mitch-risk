@@ -399,12 +399,18 @@ export function AssessmentReviewWorkspace({
                       )
                         ? commonTranslations(`tiers.${question.riskWeight}`)
                         : question.riskWeight;
-                      const typeBadgeClass =
+                      const complianceBadgeClass =
                         response?.isCompliant === true
                           ? "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]"
                           : response?.isCompliant === false
                             ? "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]"
                             : "";
+                      const complianceLabel =
+                        response?.isCompliant === true
+                          ? translations("compliant")
+                          : response?.isCompliant === false
+                            ? translations("nonCompliant")
+                            : null;
                       const answerText = response?.isNotApplicable
                         ? translations("notApplicable")
                         : response
@@ -443,12 +449,20 @@ export function AssessmentReviewWorkspace({
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                              <Badge
-                                variant="secondary"
-                                className={cn("text-xs", typeBadgeClass)}
-                              >
+                              <Badge variant="secondary" className="text-xs">
                                 {typeLabel}
                               </Badge>
+                              {complianceLabel ? (
+                                <Badge
+                                  variant="secondary"
+                                  className={cn(
+                                    "text-xs",
+                                    complianceBadgeClass,
+                                  )}
+                                >
+                                  {complianceLabel}
+                                </Badge>
+                              ) : null}
                               <Badge variant="secondary" className="text-xs">
                                 {question.sectionTitle}
                               </Badge>

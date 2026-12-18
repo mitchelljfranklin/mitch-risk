@@ -835,7 +835,9 @@
         },
         "progressHint": "{count} perguntas sem resposta. Pendente cobre respostas salvas sem decisão; perguntas sem resposta entram nos totais, mas não exigem decisão de revisão.",
         "weightMeta": "Peso: {weight}",
-        "sectionScore": "Pontuação da seção {percent}%"
+        "sectionScore": "Pontuação da seção {percent}%",
+        "compliant": "Conforme",
+        "nonCompliant": "Não conforme"
       },
       "sender": {
         "password": "Senha do portal (opcional)",

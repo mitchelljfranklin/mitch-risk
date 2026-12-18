@@ -102,7 +102,7 @@ function PermissionSummary({ permissions }: { permissions: string[] }) {
           variant="secondary"
           className={cn(
             "text-xs",
-            group.coverage === "full" && "bg-primary/10 text-foreground",
+            group.coverage === "full" && "bg-primary/10 text-primary-text",
           )}
         >
           {translations(`groups.${group.resource}`)}
@@ -126,7 +126,7 @@ function RoleTypeBadge({ isSystem }: { isSystem: boolean }) {
   return (
     <Badge
       variant="secondary"
-      className={cn("text-xs", !isSystem && "bg-primary/10 text-foreground")}
+      className={cn("text-xs", !isSystem && "bg-primary/10 text-primary-text")}
     >
       {isSystem ? translations("system") : translations("custom")}
     </Badge>

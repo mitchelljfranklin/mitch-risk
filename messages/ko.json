@@ -835,7 +835,9 @@
         },
         "progressHint": "미응답 질문 {count}개. 대기는 결정이 없는 저장된 응답을 대상으로 합니다. 미응답 질문은 합계에 포함되지만 검토 결정이 필요하지 않습니다.",
         "weightMeta": "가중치: {weight}",
-        "sectionScore": "섹션 점수 {percent}%"
+        "sectionScore": "섹션 점수 {percent}%",
+        "compliant": "준수",
+        "nonCompliant": "미준수"
       },
       "sender": {
         "password": "포털 비밀번호(선택사항)",

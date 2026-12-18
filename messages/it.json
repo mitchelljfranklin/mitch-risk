@@ -835,7 +835,9 @@
         },
         "progressHint": "{count} domande senza risposta. In sospeso riguarda le risposte salvate senza decisione; le domande senza risposta sono conteggiate nei totali ma non richiedono una decisione di revisione.",
         "weightMeta": "Peso: {weight}",
-        "sectionScore": "Punteggio della sezione {percent}%"
+        "sectionScore": "Punteggio della sezione {percent}%",
+        "compliant": "Conforme",
+        "nonCompliant": "Non conforme"
       },
       "sender": {
         "password": "Password del portale (facoltativa)",

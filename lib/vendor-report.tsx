@@ -103,7 +103,7 @@ function findingStatusKey(status: string): string {
 }
 
 function findingStatusColor(status: string): string {
-  if (status === "OPEN") return PDF_COLORS.destructiveText;
+  if (status === "OPEN") return PDF_COLORS.muted;
   if (status === "REMEDIATED") return PDF_COLORS.successText;
   return PDF_COLORS.muted;
 }

@@ -647,6 +647,22 @@ a {
   background: var(--rag-unscored);
 }
 
+.progress-fill.primary {
+  background: var(--primary);
+}
+
+.progress-fill.success {
+  background: var(--success);
+}
+
+.progress-fill.warning {
+  background: var(--warning);
+}
+
+.progress-fill.info {
+  background: var(--info);
+}
+
 .stacked {
   display: flex;
   height: 10px;
@@ -698,6 +714,22 @@ a {
 
 .dot.grey {
   background: var(--rag-unscored);
+}
+
+.dot.primary {
+  background: var(--primary);
+}
+
+.dot.success {
+  background: var(--success);
+}
+
+.dot.warning {
+  background: var(--warning);
+}
+
+.dot.info {
+  background: var(--info);
 }
 
 .bar-row {
@@ -971,6 +1003,11 @@ a {
 .status-pill.info {
   background: var(--info-soft);
   color: var(--info-text);
+}
+
+.status-pill.primary {
+  background: var(--primary-soft);
+  color: var(--primary-text);
 }
 
 .status-pill.neutral {

@@ -115,7 +115,7 @@ function findingStatusKey(status: string): string {
 }
 
 function findingStatusColor(status: string): string {
-  if (status === "OPEN") return PDF_COLORS.destructiveText;
+  if (status === "OPEN") return PDF_COLORS.muted;
   if (status === "REMEDIATED") return PDF_COLORS.successText;
   return PDF_COLORS.muted;
 }
@@ -186,13 +186,13 @@ function EvidencePackDocument({
       key: "clarification",
       label: translations("evidencePack.clarificationRequested"),
       count: data.responseSummary.clarification,
-      color: PDF_COLORS.warning,
+      color: PDF_COLORS.info,
     },
     {
       key: "pending",
       label: translations("evidencePack.pending"),
       count: data.responseSummary.pending,
-      color: PDF_COLORS.mutedBar,
+      color: PDF_COLORS.warning,
     },
     {
       key: "na",

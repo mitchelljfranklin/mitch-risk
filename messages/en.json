@@ -835,7 +835,9 @@
         },
         "progressHint": "{count} unanswered questions. Pending covers saved responses without a decision; unanswered questions are included in totals but do not require a review decision.",
         "weightMeta": "{weight} weight",
-        "sectionScore": "Section score {percent}%"
+        "sectionScore": "Section score {percent}%",
+        "compliant": "Compliant",
+        "nonCompliant": "Non-compliant"
       },
       "sender": {
         "password": "Portal password (optional)",

@@ -835,7 +835,9 @@
         },
         "progressHint": "{count} onbeantwoorde vragen. Openstaand dekt opgeslagen antwoorden zonder beslissing; onbeantwoorde vragen tellen mee in totalen maar vereisen geen beoordelingsbeslissing.",
         "weightMeta": "Gewicht: {weight}",
-        "sectionScore": "Sectiescore {percent}%"
+        "sectionScore": "Sectiescore {percent}%",
+        "compliant": "Conform",
+        "nonCompliant": "Niet conform"
       },
       "sender": {
         "password": "Portaalwachtwoord (optioneel)",

@@ -2,7 +2,6 @@ import { CustomerResponsibilityChecklist } from "@/components/customer-responsib
 import { listActionsByVendor } from "@/lib/db/customer-responsibility";
 import { listAssignableUsers } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
-import { type ScoreThresholds } from "@/lib/utils";
 
 export type ResponsibilityAction = {
   id: string;
@@ -25,11 +24,9 @@ export type ResponsibilityCertGroup = {
 export async function CustomerResponsibilityManager({
   vendorId,
   canEdit,
-  thresholds,
 }: {
   vendorId: string;
   canEdit: boolean;
-  thresholds: ScoreThresholds;
 }) {
   const actions = await listActionsByVendor(vendorId);
 
@@ -106,7 +103,6 @@ export async function CustomerResponsibilityManager({
       canEdit={canEdit}
       attachments={attachmentMap}
       users={users}
-      thresholds={thresholds}
     />
   );
 }

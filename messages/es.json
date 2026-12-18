@@ -835,7 +835,9 @@
         },
         "progressHint": "{count} preguntas sin responder. Pendiente cubre respuestas guardadas sin decisión; las preguntas sin responder se incluyen en los totales pero no requieren decisión de revisión.",
         "weightMeta": "Peso: {weight}",
-        "sectionScore": "Puntuación de la sección {percent}%"
+        "sectionScore": "Puntuación de la sección {percent}%",
+        "compliant": "Conforme",
+        "nonCompliant": "No conforme"
       },
       "sender": {
         "password": "Contraseña del portal (opcional)",

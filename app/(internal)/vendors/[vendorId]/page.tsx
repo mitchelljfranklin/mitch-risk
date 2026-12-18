@@ -1642,7 +1642,6 @@ export default async function VendorDetailPage({
                 <CustomerResponsibilityManager
                   vendorId={vendor.id}
                   canEdit={canEditVendor}
-                  thresholds={ragThresholds}
                 />
               </div>
               <div className="flex min-w-0 flex-col gap-6">

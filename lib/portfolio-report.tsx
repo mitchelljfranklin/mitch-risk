@@ -826,19 +826,19 @@ function CoverageCard({
       key: "assessed",
       label: translations("portfolio.assessedInLast12Months"),
       count: coverage.assessedInLast12Months,
-      color: PDF_COLORS.success,
+      color: PDF_COLORS.ragGreen,
     },
     {
       key: "stale",
       label: translations("portfolio.notAssessedInLast12Months"),
       count: coverage.notAssessedInLast12Months,
-      color: PDF_COLORS.warning,
+      color: PDF_COLORS.ragAmber,
     },
     {
       key: "never",
       label: translations("portfolio.neverAssessed"),
       count: coverage.neverAssessed,
-      color: PDF_COLORS.destructive,
+      color: PDF_COLORS.ragRed,
     },
     {
       key: "mapped",

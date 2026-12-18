@@ -835,7 +835,9 @@
         },
         "progressHint": "{count} questions sans réponse. En attente couvre les réponses enregistrées sans décision ; les questions sans réponse sont comptées dans les totaux mais ne nécessitent pas de décision de revue.",
         "weightMeta": "Pondération : {weight}",
-        "sectionScore": "Score de la section {percent}%"
+        "sectionScore": "Score de la section {percent}%",
+        "compliant": "Conforme",
+        "nonCompliant": "Non conforme"
       },
       "sender": {
         "password": "Mot de passe du portail (facultatif)",

@@ -835,7 +835,9 @@
         },
         "progressHint": "{count} 个未回答的问题。待处理涵盖已保存但未决定的回答；未回答的问题计入总数但不需要审查决定。",
         "weightMeta": "权重：{weight}",
-        "sectionScore": "部分得分 {percent}%"
+        "sectionScore": "部分得分 {percent}%",
+        "compliant": "合规",
+        "nonCompliant": "不合规"
       },
       "sender": {
         "password": "门户密码（可选）",

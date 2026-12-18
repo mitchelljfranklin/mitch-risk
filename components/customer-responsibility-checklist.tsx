@@ -26,7 +26,7 @@ import {
   removeResponsibilityAttachment,
 } from "@/lib/actions/customer-responsibility";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { cn, ragProgressClass, type ScoreThresholds } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronUp, Paperclip, Save, Trash2 } from "lucide-react";
 
 const STATUS_OPTIONS = [
@@ -70,14 +70,12 @@ export function CustomerResponsibilityChecklist({
   canEdit,
   attachments,
   users,
-  thresholds,
 }: {
   groups: CertGroup[];
   vendorId: string;
   canEdit: boolean;
   attachments?: Map<string, AttachmentView[]>;
   users: AssignableUser[];
-  thresholds: ScoreThresholds;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -89,7 +87,6 @@ export function CustomerResponsibilityChecklist({
           canEdit={canEdit}
           attachments={attachments}
           users={users}
-          thresholds={thresholds}
         />
       ))}
     </div>
@@ -102,14 +99,12 @@ function ChecklistCard({
   canEdit,
   attachments,
   users,
-  thresholds,
 }: {
   group: CertGroup;
   vendorId: string;
   canEdit: boolean;
   attachments?: Map<string, AttachmentView[]>;
   users: AssignableUser[];
-  thresholds: ScoreThresholds;
 }) {
   const [expanded, setExpanded] = useState(true);
   const contentId = useId();
@@ -170,7 +165,7 @@ function ChecklistCard({
               total,
               percent,
             })}
-            className={ragProgressClass(percent / 100, thresholds)}
+            tone={percent >= 100 ? "success" : "accent"}
           />
         </div>
       }

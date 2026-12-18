@@ -26,6 +26,12 @@ function progressTone(status: DashboardRecentAssessment["status"]) {
   if (status === "COMPLETED") {
     return "success" as const;
   }
+  if (status === "DRAFT") {
+    return "muted" as const;
+  }
+  if (status === "SENT") {
+    return "warning" as const;
+  }
   if (status === "SUBMITTED" || status === "UNDER_REVIEW") {
     return "info" as const;
   }

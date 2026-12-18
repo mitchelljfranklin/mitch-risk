@@ -835,7 +835,9 @@
         },
         "progressHint": "{count} 件の未回答の質問。保留は決定のない保存済み回答を対象とします。未回答の質問は合計に含まれますが、レビュー決定は不要です。",
         "weightMeta": "ウェイト: {weight}",
-        "sectionScore": "セクションスコア {percent}%"
+        "sectionScore": "セクションスコア {percent}%",
+        "compliant": "適合",
+        "nonCompliant": "非適合"
       },
       "sender": {
         "password": "ポータルのパスワード (オプション)",

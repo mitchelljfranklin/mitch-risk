@@ -18,7 +18,9 @@ export function ScoreBadge({
   thresholds,
 }: ScoreBadgeProps) {
   const display =
-    score !== null && score !== undefined ? `${Math.round(score * 100)}%` : "—";
+    typeof score === "number" && Number.isFinite(score)
+      ? `${Math.round(score * 100)}%`
+      : "—";
 
   return (
     <span
