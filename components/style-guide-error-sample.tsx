@@ -13,12 +13,14 @@ export function StyleGuideErrorSample() {
         title="Example route error"
         description={
           retryCount > 0
-            ? `Retry clicked ${retryCount} time${retryCount === 1 ? "" : "s"}.`
+            ? "Retry clicked — the retry action is wired."
             : "This is the shared route error state with a consistent retry action."
         }
         retryLabel="Try again"
         reset={() => setRetryCount((count) => count + 1)}
         className="min-h-0 p-0"
+        headingLevel={2}
+        liveAlert={false}
       />
     </div>
   );

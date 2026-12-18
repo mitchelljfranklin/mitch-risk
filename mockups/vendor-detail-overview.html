@@ -17,13 +17,13 @@
         --primary: #4f46e5;
         --primary-text: #4338ca;
         --primary-soft: rgba(79, 70, 229, 0.1);
-        --success: #16a34a;
+        --success: oklch(0.6 0.15 150);
         --success-text: #166534;
         --success-soft: rgba(22, 163, 74, 0.1);
-        --warning: #d97706;
-        --warning-text: #b45309;
+        --warning: oklch(0.769 0.16 70);
+        --warning-text: #92400e;
         --warning-soft: rgba(217, 119, 6, 0.12);
-        --danger: #dc2626;
+        --danger: oklch(0.577 0.245 27.325);
         --danger-text: #b91c1c;
         --danger-soft: rgba(220, 38, 38, 0.1);
         --info: #2563eb;
@@ -916,20 +916,20 @@
         box-shadow: 0 0 0 3px var(--card);
       }
 
-      .activity-dot.green {
-        background: var(--rag-green);
+      .activity-dot.primary {
+        background: var(--primary);
       }
 
-      .activity-dot.red {
-        background: var(--rag-red);
+      .activity-dot.danger {
+        background: var(--danger);
       }
 
-      .activity-dot.amber {
-        background: var(--rag-amber);
+      .activity-dot.warning {
+        background: var(--warning);
       }
 
-      .activity-dot.blue {
-        background: var(--rag-blue, #2563eb);
+      .activity-dot.info {
+        background: var(--info);
       }
 
       .activity-title {
@@ -2092,7 +2092,7 @@
                 <div class="activity-list">
                   <div class="activity-row">
                     <div class="activity-rail">
-                      <span class="activity-dot green"></span>
+                      <span class="activity-dot primary"></span>
                     </div>
                     <div>
                       <div class="activity-title">
@@ -2103,7 +2103,7 @@
                   </div>
                   <div class="activity-row">
                     <div class="activity-rail">
-                      <span class="activity-dot red"></span>
+                      <span class="activity-dot danger"></span>
                     </div>
                     <div>
                       <div class="activity-title">
@@ -2114,7 +2114,7 @@
                   </div>
                   <div class="activity-row">
                     <div class="activity-rail">
-                      <span class="activity-dot amber"></span>
+                      <span class="activity-dot warning"></span>
                     </div>
                     <div>
                       <div class="activity-title">Reminder sent to vendor</div>
@@ -2123,7 +2123,7 @@
                   </div>
                   <div class="activity-row">
                     <div class="activity-rail">
-                      <span class="activity-dot blue"></span>
+                      <span class="activity-dot info"></span>
                     </div>
                     <div>
                       <div class="activity-title">Vendor added</div>

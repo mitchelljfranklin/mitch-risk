@@ -14,6 +14,8 @@ type RouteErrorProps = {
   reset: () => void;
   fullHeight?: boolean;
   className?: string;
+  headingLevel?: 1 | 2;
+  liveAlert?: boolean;
 };
 
 export function RouteError({
@@ -24,6 +26,8 @@ export function RouteError({
   reset,
   fullHeight = false,
   className,
+  headingLevel = 1,
+  liveAlert = true,
 }: RouteErrorProps) {
   useEffect(() => {
     if (!error) {
@@ -36,16 +40,20 @@ export function RouteError({
     );
   }, [error]);
 
+  const Heading = headingLevel === 2 ? "h2" : "h1";
+
   return (
     <div
-      role="alert"
+      role={liveAlert ? "alert" : undefined}
       className={cn(
         "flex flex-col items-center justify-center gap-4 p-6 text-center",
         fullHeight ? "min-h-svh" : "min-h-[50vh]",
         className,
       )}
     >
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <Heading className="text-2xl font-semibold tracking-tight">
+        {title}
+      </Heading>
       <p className="text-muted-foreground max-w-md text-sm">{description}</p>
       <Button type="button" onClick={() => reset()}>
         <RotateCcw aria-hidden="true" className="size-4" />

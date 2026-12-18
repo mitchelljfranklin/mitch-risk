@@ -1,15 +1,21 @@
 import { Suspense } from "react";
 import {
+  AlertTriangle,
   Building2,
   CheckCircle2,
   Clock,
   Columns2,
   Download,
+  ExternalLink,
+  FileDown,
+  Gauge,
   Hourglass,
   MessageSquare,
   MoreHorizontal,
   Palette,
+  Pencil,
   Plus,
+  RotateCcw,
   Save,
   Send,
   SlidersHorizontal,
@@ -31,7 +37,7 @@ import { ScoreRing } from "@/components/score-ring";
 import { SectionCard } from "@/components/section-card";
 import { SettingsSection } from "@/components/settings-section";
 import { TableFrame } from "@/components/data-table-shell";
-import { StatCard } from "@/components/stat-card";
+import { ScoreStatCard, StatCard } from "@/components/stat-card";
 import { StyleGuideErrorSample } from "@/components/style-guide-error-sample";
 import { StyleGuideFormSamples } from "@/components/style-guide-form-samples";
 import { StyleGuideInteractions } from "@/components/style-guide-interactions";
@@ -68,7 +74,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
+import {
+  FINDING_STATUS_LABELS,
+  FINDING_STATUS_STYLES,
+  FINDING_STATUSES,
+  REVIEW_STATUS_STYLES,
+  SEVERITY_LABELS,
+  SEVERITY_STYLES,
+} from "@/lib/schemas/assessment";
 import { cn, formatDate, formatPercent } from "@/lib/utils";
 
 export const metadata = {
@@ -137,11 +150,13 @@ const ASSESSMENT_STATUSES = [
 
 const REVIEW_STATUSES = [
   { key: "APPROVED", label: "Approved" },
-  { key: "CLARIFICATION_REQUESTED", label: "Clarification" },
+  { key: "CLARIFICATION_REQUESTED", label: "Clarification requested" },
   { key: "PENDING", label: "Pending" },
   { key: "UNANSWERED", label: "Unanswered" },
-  { key: "NOT_APPLICABLE", label: "Not applicable" },
+  { key: "NOT_APPLICABLE", label: "N/A" },
 ];
+
+const SEVERITY_LEVELS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const;
 
 const RISK_LEVELS = [
   {
@@ -423,6 +438,29 @@ export default function StyleGuidePage() {
                 </Button>
               </div>
             </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-muted-foreground font-subtext tracking-label text-xs font-bold uppercase">
+                Edit and secondary actions
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline">
+                  <Pencil aria-hidden="true" className="size-4" />
+                  Edit
+                </Button>
+                <Button variant="outline">
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                  Reopen
+                </Button>
+                <Button variant="outline">
+                  <FileDown aria-hidden="true" className="size-4" />
+                  Download PDF
+                </Button>
+                <Button variant="outline">
+                  <ExternalLink aria-hidden="true" className="size-4" />
+                  External link
+                </Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
@@ -464,6 +502,34 @@ export default function StyleGuidePage() {
               </span>
               {TEMPLATE_STATUSES.map((status) => (
                 <TemplateStatusBadge key={status} status={status} />
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
+                Findings
+              </span>
+              {FINDING_STATUSES.map((status) => (
+                <Badge
+                  key={status}
+                  variant="secondary"
+                  className={cn("text-xs", FINDING_STATUS_STYLES[status])}
+                >
+                  {FINDING_STATUS_LABELS[status]}
+                </Badge>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
+                Finding severity
+              </span>
+              {SEVERITY_LEVELS.map((severity) => (
+                <Badge
+                  key={severity}
+                  variant="secondary"
+                  className={cn("text-xs", SEVERITY_STYLES[severity])}
+                >
+                  {SEVERITY_LABELS[severity]}
+                </Badge>
               ))}
             </div>
             <div className="flex flex-col gap-3">
@@ -569,6 +635,47 @@ export default function StyleGuidePage() {
                   </span>
                 </div>
               </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-muted-foreground font-subtext tracking-label text-xs font-bold uppercase">
+                  Coverage freshness
+                </p>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex-1">
+                    <ProgressBar
+                      value={75}
+                      label="Assessed in window"
+                      tone="rag-green"
+                    />
+                  </div>
+                  <span className="text-muted-foreground w-12 text-end text-xs tabular-nums">
+                    18 / 24
+                  </span>
+                </div>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex-1">
+                    <ProgressBar value={17} label="Stale" tone="rag-amber" />
+                  </div>
+                  <span className="text-muted-foreground w-12 text-end text-xs tabular-nums">
+                    4 / 24
+                  </span>
+                </div>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex-1">
+                    <ProgressBar
+                      value={8}
+                      label="Never assessed"
+                      tone="rag-red"
+                    />
+                  </div>
+                  <span className="text-muted-foreground w-12 text-end text-xs tabular-nums">
+                    2 / 24
+                  </span>
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  Coverage freshness, not vendor compliance: assessed in window
+                  green, stale amber, never assessed red.
+                </p>
+              </div>
             </div>
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center gap-3">
@@ -673,10 +780,18 @@ export default function StyleGuidePage() {
           </CardContent>
         </Card>
 
-        <InfoCallout title="Definition pattern">
-          Use InfoCallout for definitions, explanations, and warning notes
-          instead of ad hoc tinted paragraphs.
-        </InfoCallout>
+        <div className="grid gap-3 lg:grid-cols-3">
+          <InfoCallout title="Definition pattern">
+            Use InfoCallout for definitions, explanations, and warning notes
+            instead of ad hoc tinted paragraphs.
+          </InfoCallout>
+          <InfoCallout tone="warning" title="Attention note">
+            Use the warning tone for conditions that need follow-up.
+          </InfoCallout>
+          <InfoCallout tone="neutral" title="Neutral note">
+            Use the neutral tone for supplementary context and definitions.
+          </InfoCallout>
+        </div>
 
         <EmptyState
           icon="vendors"
@@ -690,6 +805,33 @@ export default function StyleGuidePage() {
             </Button>
           }
         />
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <EmptyState
+            compact
+            icon="calendar"
+            title="No upcoming dates"
+            description="Obligations and reviews appear here."
+          />
+          <EmptyState
+            compact
+            icon="badges"
+            title="No badges yet"
+            description="Upload certifications to display."
+          />
+          <EmptyState
+            compact
+            icon="documents"
+            title="No documents yet"
+            description="Policies and reports appear here."
+          />
+          <EmptyState
+            compact
+            icon="users"
+            title="No staff yet"
+            description="Invite staff to assign roles."
+          />
+        </div>
       </section>
 
       <section id="patterns" className="flex scroll-mt-6 flex-col gap-4">
@@ -729,6 +871,31 @@ export default function StyleGuidePage() {
             icon={<CheckCircle2 aria-hidden="true" className="size-4" />}
             tone="success"
             note="Last 12 months"
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <StatCard
+            label="Open findings"
+            value={3}
+            icon={<AlertTriangle aria-hidden="true" className="size-4" />}
+            tone="warning"
+            note="Summary KPI warning tone"
+          />
+          <StatCard
+            label="Application health"
+            value="Operational"
+            icon={<CheckCircle2 aria-hidden="true" className="size-4" />}
+            tone="success"
+            note="String KPI value"
+          />
+          <ScoreStatCard
+            label="Average score"
+            score={0.82}
+            icon={<Gauge aria-hidden="true" className="size-4" />}
+            tone="accent"
+            note="Latest scored assessment"
+            thresholds={{ green: 0.85, amber: 0.6 }}
           />
         </div>
 
@@ -822,10 +989,7 @@ export default function StyleGuidePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div
-              aria-hidden="true"
-              className="border-border/60 rounded-lg border p-4"
-            >
+            <div className="border-border/60 rounded-lg border p-4">
               <PageSkeleton>
                 <PageSkeleton.Title width="w-40" />
                 <PageSkeleton.FieldGrid rows={2} />

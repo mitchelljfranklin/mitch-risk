@@ -53,7 +53,13 @@ test.describe("shared composites", () => {
       page.getByText("Score and compliance bars", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText("Clarification", { exact: true }),
+      page.getByText("Clarification requested", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Risk accepted", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Download PDF" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Open editor sheet" }),
@@ -100,14 +106,66 @@ test.describe("shared composites", () => {
     ).toBeVisible();
     await expect(page.getByText("Loading and error states")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Example route error" }),
+      page.getByRole("heading", { level: 2, name: "Example route error" }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(
+      page.getByText("Coverage freshness", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Attention note")).toBeVisible();
+    await expect(page.getByText("Neutral note")).toBeVisible();
+    await expect(page.getByText("No upcoming dates")).toBeVisible();
+    await expect(page.getByText("No documents yet")).toBeVisible();
+    await expect(page.getByText("Operational", { exact: true })).toBeVisible();
+    await expect(page.getByText("Latest scored assessment")).toBeVisible();
+  });
+
+  test("style guide samples and overlays are interactive", async ({ page }) => {
+    await page.goto("/style-guide");
+
+    await page.getByRole("button", { name: "Open editor sheet" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByLabel("Vendor name")).toHaveValue("Acme Logistics");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText("Changes saved").first()).toBeVisible();
+
+    await page.getByRole("button", { name: "Row actions" }).click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await expect(page.getByText("Edit selected").first()).toBeVisible();
+
+    await page.getByRole("button", { name: "Delete item" }).click();
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByText("Item deleted").first()).toBeVisible();
+
+    const vendorCombobox = page.getByRole("combobox", { name: "Vendor" });
+    await vendorCombobox.click();
+    await page.getByRole("option", { name: "Northwind" }).click();
+    await expect(vendorCombobox).toContainText("Northwind");
+
+    await page.getByRole("combobox", { name: "Tier" }).click();
+    await page.getByRole("option", { name: "High" }).click();
+    await expect(page.getByRole("combobox", { name: "Tier" })).toContainText(
+      "High",
+    );
+
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText(/Retry clicked/)).toBeVisible();
   });
 
   test("style guide does not overflow at 390px", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/style-guide");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Style guide" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Coverage freshness", { exact: true }),
+    ).toBeVisible();
 
     const pageOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

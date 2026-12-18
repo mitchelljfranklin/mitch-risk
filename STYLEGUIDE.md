@@ -26,8 +26,8 @@ showcase in the same batch.
    that implies the user has access.
 5. **Status is semantic.** Status is communicated by label and shape, not colour alone. RAG is
    reserved for score, compliance, severity, risk, and coverage-freshness indicators.
-6. **Design for translation.** No hardcoded UI strings. Use logical properties, ICU plurals, and
-   formatted dates.
+6. **Design for translation.** No hardcoded UI strings on production surfaces (`/style-guide` is
+   an English-only developer showcase). Use logical properties, ICU plurals, and formatted dates.
 7. **Preserve function while restyling.** Sorting, filters, pagination, empty states, row links,
    and server-action feedback must survive a visual change.
 
@@ -45,7 +45,8 @@ showcase in the same batch.
 
 - Keep the existing size scale. Do not shrink body text to fit a design.
 - Page titles use `text-2xl font-semibold tracking-tight`.
-- Section titles use `text-base font-semibold`.
+- Major region headings on long-form pages and the showcase use `text-xl font-semibold`; card and
+  section titles use `text-base font-semibold`.
 - Uppercase labels use `font-subtext text-xs font-bold tracking-label uppercase`.
 - Numbers that align in tables or stat cards use `tabular-nums`.
 - Status labels use sentence case: “Awaiting vendor”, “In progress”, “Under review”.
@@ -65,8 +66,9 @@ Use CSS-variable tokens. The main roles are:
 - `border`, `input`, `ring`
 - `success`, `warning`, `info`
 - `sidebar` tokens
-- `--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`, `--rag-unscored`, and the
-  `--rag-*-text` contrast tokens
+- `--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`, `--rag-unscored`
+- contrast text tokens: `--primary-text`, `--success-text`, `--warning-text`, `--info-text`,
+  `--destructive-text`, and the `--rag-*-text` tokens
 
 Rules:
 
@@ -80,9 +82,9 @@ Rules:
   `secondary`/`outline` badges with no semantic or RAG tint.
 - Tinted badges use the semantic or RAG colour as text on a low-opacity tint. Small tinted labels
   use the `*-text` tokens (`--primary-text`, `--success-text`, `--warning-text`, `--info-text`,
-  `--rag-*-text`) so the text clears AA contrast; bars, accents and solid fills use the base
-  RAG/semantic tokens. Do not use `text-primary` for text on a primary tint or as a link colour;
-  use `text-primary-text`. The default palette is hand-tuned for this treatment.
+  `--destructive-text`, `--rag-*-text`) so the text clears AA contrast; bars, accents and solid
+  fills use the base RAG/semantic tokens. Do not use `text-primary` for text on a primary tint or
+  as a link colour; use `text-primary-text`. The default palette is hand-tuned for this treatment.
 - The admin-chosen primary replaces primary buttons, focus rings, the active sidebar icon, the
   active sidebar ring, and primary-tinted labels/links through a derived `--primary-text` that
   clears AA on the worst-case light/dark surface. The default indigo tokens are hand-tuned for AA.
@@ -142,17 +144,21 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
 | `TableFrame` | `components/data-table-shell.tsx` | Bordered scrollable table frame; use `embedded` inside `SettingsSection` |
 | `StatCard` / `ScoreStatCard` | `components/stat-card.tsx` | Summary value (numeric or string KPI), label, note, optional trend; `ScoreStatCard` renders RAG score values |
-| `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states; pass `action` to render the primary next step inside the empty state |
-| `FormField` | `components/ui/form-field.tsx` | Label, control, helper text below the control, and inline error with `aria-describedby`/`aria-invalid` wiring |
-| `Link` | `components/ui/link.tsx` | Shared text-link primitive with focus ring and primary/muted variants |
+| `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states; required `icon` key (`vendors`, `assessments`, `templates`, `frameworks`, `findings`, `audit`, `email`, `badges`, `documents`, `subprocessors`, `sections`, `users`, `roles`, `webhooks`, `keys`, `calendar`); pass `action` to render the primary next step inside the empty state |
+| `FormField` | `components/ui/form-field.tsx` | Label, control, helper text below the control, and inline error with `aria-describedby`/`aria-invalid` wiring; use render-prop children for `Select`/`Combobox` triggers |
+| `Combobox` | `components/ui/combobox.tsx` | Searchable combobox with hidden input, accessible label via `FormField`, and `aria-describedby`/`aria-invalid` wiring |
+| `Link` | `components/ui/link.tsx` | Shared text-link primitive with focus ring and `default` / `muted` / `unstyled` variants |
 | `MarkdownContent` | `components/markdown-content.tsx` | Safe markdown renderer with token-based headings, lists, tables, code, and `dir="auto"` |
-| `RouteError` | `components/route-error.tsx` | Shared route error boundary body with title, description, and retry action |
-| `PageSkeleton` | `components/page-skeleton.tsx` | Loading presets (`Title`, `Header`, `Breadcrumbs`, `FieldGrid`, `FormCard`, `StatCards`, `Cards`, `Table`, `Content`) |
+| `RouteError` | `components/route-error.tsx` | Shared route error boundary body with title, description, and retry action; defaults to `h1`/`role="alert"`, with `headingLevel`/`liveAlert` overrides for embedded samples |
+| `PageSkeleton` | `components/page-skeleton.tsx` | Decorative (`aria-hidden`) loading presets: `Title`, `Subtitle`, `Breadcrumbs`, `Header`, `Filters`, `Tabs`, `Cards`, `StatCards`, `Table`, `Form`, `FormCard`, `FieldGrid`, `Content` |
+| `ProgressBar` / `StackedProgressBar` | `components/progress-bar.tsx` | Semantic/RAG progress tracks; always pair with a readable value or label |
 | `InfoCallout` | `components/info-callout.tsx` | Definition, explanation, and warning callouts with semantic info/warning/neutral tones |
-| `Pagination` | `components/pagination.tsx` | Page navigation; use `showRange` for “Showing X–Y of Z” |
+| `Pagination` | `components/pagination.tsx` | Page navigation; use `showRange` for “Showing X–Y of Z `itemLabel`” |
 | `ConfirmDialog` | `components/confirm-dialog.tsx` | Destructive confirmation tied to a form id |
 | `AssessmentStatusBadge` | `components/assessment-status-badge.tsx` | Semantic assessment status pill |
 | `TemplateStatusBadge` | `components/template-status-badge.tsx` | Semantic draft/published/archived template status |
+| `VendorTierBadge` | `components/vendor-tier-badge.tsx` | Fixed RAG risk-level badge (Low neutral) |
+| `FindingBadges` | `components/finding-badges.tsx` | Severity (RAG) and finding status (semantic) badge pair |
 | `ScoreBadge` / `ScoreRing` | `components/score-badge.tsx`, `components/score-ring.tsx` | Tinted RAG score pill (`tabular-nums`) for compact/table contexts and radial gauge for vendor cards; both pair colour with a readable percentage |
 | `VendorRiskTrendChart` | `components/vendor-risk-trend-chart.tsx` | Compact residual score history line chart for the vendor risk profile band; pass configured `ragThresholds` via `thresholds` |
 
@@ -193,9 +199,10 @@ a separate wrapper beside it. Use `compact` for card-level and admin lists. Defi
 
 **Loading and error states**
 
-Route loading files compose `PageSkeleton` presets instead of ad hoc skeleton layouts. Route
-error boundaries render `RouteError` with the route's localized title, description, and retry
-label so every failure has the same structure and retry affordance.
+Route loading files compose `PageSkeleton` presets instead of ad hoc skeleton layouts;
+`Skeleton` and `PageSkeleton` are decorative and default to `aria-hidden="true"`. Route error
+boundaries render `RouteError` with the route's localized title, description, and retry label so
+every failure has the same structure and retry affordance.
 
 **Slide-over editor**
 
@@ -248,7 +255,7 @@ Reference: `app/(internal)/admin/users-manager.tsx`,
 - Progress cells pair `ProgressBar` with the percentage. Score cells use `ScoreBadge`; vendor
   cards use `ScoreRing` with the percentage centred inside the gauge. Status cells use
   `AssessmentStatusBadge` (or the equivalent semantic badge) and can wrap on narrow columns.
-- Pagination copy: use the `showRange` prop on list pages to show “Showing X–Y of Z”.
+- Pagination copy: use the `showRange` prop on list pages to show “Showing X–Y of Z `itemLabel`”.
 - Do not use RAG for row chrome; use semantic status colours.
 
 ---
@@ -321,9 +328,9 @@ Overdue is an attention state shown with the destructive token on rows/links, no
 status. List progress bars follow the same status colours (`SENT` warning, `IN_PROGRESS` primary,
 `SUBMITTED`/`UNDER_REVIEW` info, `COMPLETED` success, `DRAFT` muted).
 
-Review answer statuses use the same semantic family: Approved `success`, Clarification `info`,
-Pending `warning`, Unanswered / Not applicable `muted`. The review progress bar and legend use
-these same semantic tokens, never the RAG palette.
+Review answer statuses use the same semantic family: Approved `success`, Clarification requested
+`info`, Pending `warning`, Unanswered / N/A `muted`. The review progress bar and legend use these
+same semantic tokens, never the RAG palette.
 
 Assessment overview cards are global:
 
@@ -344,6 +351,8 @@ empty values do not.
 ## 8. Accessibility and internationalisation
 
 - Every icon-only button needs an `aria-label`; decorative icons use `aria-hidden="true"`.
+- Loading skeletons (`Skeleton`, `PageSkeleton`) are decorative placeholders with
+  `aria-hidden="true"`; do not place meaningful content inside them.
 - Focus is always visible through the ring token. Inline links use the shared `Link` primitive
   or the base anchor focus ring; link-styled buttons use `Button` (which excludes itself from
   the base anchor ring to avoid a double outline). Test keyboard traversal on dialogs, sheets,
@@ -357,6 +366,8 @@ empty values do not.
   descriptions that may be in another language.
 - Locale is cookie-based (`NEXT_LOCALE`); there are no `/[locale]/` routes. Server components use
   `getTranslations`; client components use `useTranslations`. Name the translator `translations`.
+- `/style-guide` is an English-only developer showcase and is excluded from catalog localization;
+  all production surfaces follow these translation rules.
 - Every catalog key must exist in all 12 locale files. ICU plurals and formatted dates are
   required; do not concatenate translated sentences.
 - Arabic sets `dir="rtl"` at the root, in PDFs, and in outbound HTML email. Test at least one RTL
@@ -398,11 +409,13 @@ Three colour families, one job each. Do not borrow a colour across families.
 
 - Assessment statuses: Draft `muted`; Awaiting vendor `warning`; In progress `primary`;
   Submitted `info`; Under review `info`; Completed `success`; overdue `destructive`.
-- Review answer statuses: Approved `success`; Clarification `info`; Pending `warning`;
-  Unanswered / Not applicable `muted`. Review progress bars and legends use the same tokens.
+- Template statuses: Draft `muted`; Published `success`; Archived `muted`.
+- Review answer statuses: Approved `success`; Clarification requested `info`; Pending `warning`;
+  Unanswered / N/A `muted`. Review progress bars and legends use the same tokens.
 - Findings: Open `muted`; Remediated `success`; Risk accepted `muted`. Summary KPI/stat
   counts for open findings may use the semantic `warning` attention tone; individual finding
-  status badges stay `muted`.
+  status badges follow the status matrix above (Open `muted`, Remediated `success`, Risk
+  accepted `muted`).
 - Feedback and actions: success/error toasts, warnings, destructive delete controls, and info
   callouts use the semantic tokens only.
 - Tinted status/feedback badges use the semantic token at 10% opacity with `*-text` for text.
@@ -439,7 +452,8 @@ Before handing back a UI change:
 - [ ] 390/768/1440 checked; no page-level horizontal overflow.
 - [ ] Table sorting, filters, pagination, row links, and empty states still work.
 - [ ] RBAC gates are enforced server-side and the controls are hidden in the UI.
-- [ ] All new strings exist in all 12 catalogs; ICU plural/date formatting is used.
+- [ ] All new production strings exist in all 12 catalogs; ICU plural/date formatting is used
+      (`/style-guide` is the English-only developer showcase exception).
 - [ ] RTL and logical properties checked for shared layouts.
 - [ ] Focus, labels, dialog behaviour, and contrast checked.
 - [ ] `npm run typecheck`, `npm run lint`, relevant tests, and `npm run build` pass.
@@ -468,7 +482,9 @@ Before handing back a UI change:
 
 ## 13. Governance
 
-- The live page is `/style-guide`; the review reference is this file.
+- The live page is `/style-guide`; the review reference is this file. The live page is an
+  English-only developer showcase; it may frame examples with raw `Card` primitives while
+  production pages use the shared composites.
 - Do not generate screenshots for this guide. The user manages site images separately.
 - `UIRevamp.md` is the historical plan for the initial visual pass, not the current reference.
 - When a decision in this guide changes, update the live page, this file, and the relevant tests in

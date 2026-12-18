@@ -10,13 +10,13 @@
   --primary: #4f46e5;
   --primary-text: #4338ca;
   --primary-soft: rgba(79, 70, 229, 0.1);
-  --success: #16a34a;
+  --success: oklch(0.6 0.15 150);
   --success-text: #166534;
   --success-soft: rgba(22, 163, 74, 0.1);
-  --warning: #d97706;
-  --warning-text: #b45309;
+  --warning: oklch(0.769 0.16 70);
+  --warning-text: #92400e;
   --warning-soft: rgba(217, 119, 6, 0.12);
-  --danger: #dc2626;
+  --danger: oklch(0.577 0.245 27.325);
   --danger-text: #b91c1c;
   --danger-soft: rgba(220, 38, 38, 0.1);
   --info: #2563eb;
@@ -652,6 +652,10 @@ a {
   background: var(--rag-unscored);
 }
 
+.progress-fill.muted {
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
+}
+
 .progress-fill.primary {
   background: var(--primary);
 }
@@ -719,6 +723,10 @@ a {
 
 .dot.grey {
   background: var(--rag-unscored);
+}
+
+.dot.muted {
+  background: var(--muted);
 }
 
 .dot.primary {
