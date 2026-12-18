@@ -1038,7 +1038,8 @@
         "title": "Aggiungi sezione",
         "placeholder": "Titolo della sezione",
         "button": "Aggiungi sezione"
-      }
+      },
+      "readOnlyDraft": "Questa bozza è di sola lettura perché il tuo ruolo non include l'autorizzazione a modificare i modelli."
     },
     "question": {
       "text": "Testo della domanda",

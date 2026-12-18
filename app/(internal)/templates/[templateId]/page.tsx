@@ -292,7 +292,11 @@ export default async function TemplateBuilderPage({
         </SectionCard>
       ) : !isDraft ? (
         <InfoCallout tone="neutral">{translations("readOnly")}</InfoCallout>
-      ) : null}
+      ) : (
+        <InfoCallout tone="neutral">
+          {translations("readOnlyDraft")}
+        </InfoCallout>
+      )}
 
       {template.sections.length > 0 ? (
         <nav

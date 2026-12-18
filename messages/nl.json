@@ -1038,7 +1038,8 @@
         "title": "Sectie toevoegen",
         "placeholder": "Sectietitel",
         "button": "Sectie toevoegen"
-      }
+      },
+      "readOnlyDraft": "Dit concept is alleen-lezen omdat je rol geen toestemming heeft om sjablonen te bewerken."
     },
     "question": {
       "text": "Vraag tekst",

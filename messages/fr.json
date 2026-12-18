@@ -1038,7 +1038,8 @@
         "title": "Ajouter une rubrique",
         "placeholder": "Titre de la section",
         "button": "Ajouter une rubrique"
-      }
+      },
+      "readOnlyDraft": "Ce brouillon est en lecture seule car votre rôle n'inclut pas l'autorisation de modifier les modèles."
     },
     "question": {
       "text": "Texte de la question",

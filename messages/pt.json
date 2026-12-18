@@ -1038,7 +1038,8 @@
         "title": "Adicionar seção",
         "placeholder": "Título da seção",
         "button": "Adicionar seção"
-      }
+      },
+      "readOnlyDraft": "Este rascunho é somente leitura porque sua função não inclui permissão para editar modelos."
     },
     "question": {
       "text": "Texto da pergunta",

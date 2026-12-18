@@ -1038,7 +1038,8 @@
         "title": "Abschnitt hinzufügen",
         "placeholder": "Abschnittstitel",
         "button": "Abschnitt hinzufügen"
-      }
+      },
+      "readOnlyDraft": "Dieser Entwurf ist schreibgeschützt, da Ihre Rolle keine Berechtigung zum Bearbeiten von Vorlagen enthält."
     },
     "question": {
       "text": "Fragetext",

@@ -1038,7 +1038,8 @@
         "title": "Add section",
         "placeholder": "Section title",
         "button": "Add section"
-      }
+      },
+      "readOnlyDraft": "This draft is read-only because your role does not include permission to edit templates."
     },
     "question": {
       "text": "Question text",

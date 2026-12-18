@@ -1038,7 +1038,8 @@
         "title": "添加部分",
         "placeholder": "章节标题",
         "button": "添加部分"
-      }
+      },
+      "readOnlyDraft": "此草稿为只读，因为您的角色没有编辑模板的权限。"
     },
     "question": {
       "text": "问题正文",
