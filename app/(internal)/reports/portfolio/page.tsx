@@ -25,7 +25,7 @@ import { PortfolioObligationsCard } from "@/components/portfolio-obligations-car
 import { CoverageFreshnessCard } from "@/components/coverage-freshness-card";
 import { InfoCallout } from "@/components/info-callout";
 import { PageHeader } from "@/components/page-header";
-import { StatCard } from "@/components/stat-card";
+import { ScoreStatCard, StatCard } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
 import { summarizeAttention } from "@/lib/attention";
 import { requirePermission } from "@/lib/auth";
@@ -126,19 +126,15 @@ export default async function PortfolioOverviewPage() {
             <StatCard
               label={translations("summary.vendors")}
               value={dashboardData.vendorCount}
-              icon={<Building2 className="size-4" />}
+              icon={<Building2 aria-hidden="true" className="size-4" />}
             />
-            <StatCard
+            <ScoreStatCard
               label={translations("summary.averageScore")}
-              value={
-                dashboardData.averageScore === null
-                  ? null
-                  : Math.round(dashboardData.averageScore * 100)
-              }
-              format="percent"
+              score={dashboardData.averageScore}
               note={translations("summary.averageDefinition")}
-              icon={<Gauge className="size-4" />}
+              icon={<Gauge aria-hidden="true" className="size-4" />}
               tone="accent"
+              thresholds={scoringSettings.ragThresholds}
             />
             <StatCard
               label={translations("summary.openFindings")}
@@ -146,7 +142,7 @@ export default async function PortfolioOverviewPage() {
               note={translations("summary.criticalOpen", {
                 count: findingSummary.openBySeverity.CRITICAL,
               })}
-              icon={<AlertTriangle className="size-4" />}
+              icon={<AlertTriangle aria-hidden="true" className="size-4" />}
               tone="warning"
             />
             <StatCard
@@ -155,7 +151,7 @@ export default async function PortfolioOverviewPage() {
               note={translations("summary.attentionAreas", {
                 count: attentionSummary.areas,
               })}
-              icon={<ShieldAlert className="size-4" />}
+              icon={<ShieldAlert aria-hidden="true" className="size-4" />}
               tone="warning"
             />
           </div>

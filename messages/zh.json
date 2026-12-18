@@ -2580,7 +2580,9 @@
     "statusLabel": "{title} · {status}",
     "question": "问题",
     "changed": "改变了",
-    "notApplicable": "不适用"
+    "notApplicable": "不适用",
+    "improved": "合规性改善",
+    "degraded": "合规性下降"
   },
   "ApiDocs": {
     "metaTitle": "API文档",
@@ -2605,7 +2607,9 @@
     "compare": "比较",
     "notEnoughAssessmentsForVendorTitle": "评估不足",
     "notEnoughAssessmentsForVendor": "此供应商至少需要两项评估才能并排比较。",
-    "backToVendor": "返回供应商"
+    "backToVendor": "返回供应商",
+    "improved": "合规性改善",
+    "degraded": "合规性下降"
   },
   "Profile": {
     "metaTitle": "轮廓",

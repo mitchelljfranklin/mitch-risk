@@ -10,7 +10,15 @@ type EmptyStateProps = {
     | "frameworks"
     | "findings"
     | "audit"
-    | "email";
+    | "email"
+    | "badges"
+    | "documents"
+    | "subprocessors"
+    | "sections"
+    | "users"
+    | "roles"
+    | "webhooks"
+    | "keys";
   title: string;
   description?: string;
   action?: ReactNode;
@@ -194,6 +202,152 @@ const ICONS: Record<EmptyStateProps["icon"], React.ReactNode> = {
       />
       <path
         d="M8 20l24 16 24-16"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  badges: (
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="26" r="14" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M25 39l-3 15 10-5 10 5-3-15"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M27 26l4 4 7-8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  documents: (
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path
+        d="M18 8h20l10 10v38H18z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M38 8v10h10M25 30h16M25 38h16M25 46h10"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  subprocessors: (
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect
+        x="12"
+        y="24"
+        width="40"
+        height="30"
+        rx="3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M24 24V14a4 4 0 014-4h8a4 4 0 014 4v10M22 36h20M22 44h20"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  sections: (
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect
+        x="10"
+        y="12"
+        width="44"
+        height="12"
+        rx="3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="10"
+        y="30"
+        width="44"
+        height="10"
+        rx="3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="10"
+        y="46"
+        width="28"
+        height="10"
+        rx="3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+    </svg>
+  ),
+  users: (
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="24" cy="22" r="8" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M10 48c0-8 6-14 14-14s14 6 14 14"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <circle cx="44" cy="25" r="6" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M42 40c7 0 12 4 12 10"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  roles: (
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path
+        d="M32 8l18 7v14c0 12-7 21-18 27-11-6-18-15-18-27V15z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M26 32l4 4 9-10"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  webhooks: (
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="18" cy="42" r="8" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="46" cy="42" r="8" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="32" cy="18" r="8" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M27 25l-6 11M37 25l6 11M26 42h16"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  keys: (
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="22" cy="26" r="10" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M29 33l22 22M42 46l6-6M48 52l6-6"
         stroke="currentColor"
         strokeWidth="1.5"
         strokeLinecap="round"

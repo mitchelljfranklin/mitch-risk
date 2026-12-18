@@ -7,8 +7,8 @@ import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   type AssessmentFormState,
   createAndStartSelfAssessmentAction,
@@ -45,17 +45,19 @@ export function NewSelfAssessmentForm({
   return (
     <form action={formAction} className="grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="vendorId" value={vendorId} />
-      <div className="grid gap-2 sm:col-span-2">
-        <Label htmlFor="title">{translations("title")}</Label>
+      <FormField
+        label={translations("title")}
+        htmlFor="title"
+        className="sm:col-span-2"
+      >
         <Input
           id="title"
           name="title"
           placeholder={translations("titlePlaceholder")}
           required
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="templateId">{translations("template")}</Label>
+      </FormField>
+      <FormField label={translations("template")} htmlFor="templateId">
         <Combobox
           id="templateId"
           name="templateId"
@@ -64,11 +66,10 @@ export function NewSelfAssessmentForm({
           emptyText={translations("noTemplates")}
           required
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="dueDate">{translations("dueDate")}</Label>
+      </FormField>
+      <FormField label={translations("dueDate")} htmlFor="dueDate">
         <Input id="dueDate" name="dueDate" type="date" />
-      </div>
+      </FormField>
       {templates.length === 0 ? (
         <p className="text-muted-foreground text-sm sm:col-span-2">
           {translations("publishFirst")}

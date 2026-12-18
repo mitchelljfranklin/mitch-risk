@@ -88,6 +88,12 @@ test.describe("shared composites", () => {
     await expect(
       page.getByText("Use InfoCallout for definitions"),
     ).toBeVisible();
+    await expect(page.getByText("Links and markdown")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Jump to foundations" }),
+    ).toBeVisible();
+    await expect(page.getByText("Loading and error states")).toBeVisible();
+    await expect(page.getByText("RouteError", { exact: true })).toBeVisible();
   });
 
   test("style guide does not overflow at 390px", async ({ page }) => {

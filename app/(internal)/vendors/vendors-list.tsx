@@ -278,7 +278,9 @@ export function VendorsList({
                     <SectionCard
                       className="hover:bg-accent/40 h-full transition-colors"
                       title={
-                        <span className="block truncate">{vendor.name}</span>
+                        <span dir="auto" className="block truncate">
+                          {vendor.name}
+                        </span>
                       }
                       description={
                         <span className="block truncate">
@@ -336,7 +338,10 @@ export function VendorsList({
                             </span>
                             {(vendorFindings?.openCount ?? 0) > 0 ? (
                               <span className="text-destructive flex items-center gap-1">
-                                <AlertTriangle className="size-3" />
+                                <AlertTriangle
+                                  aria-hidden="true"
+                                  className="size-3"
+                                />
                                 {translations("openFindingCount", {
                                   count: vendorFindings?.openCount ?? 0,
                                 })}

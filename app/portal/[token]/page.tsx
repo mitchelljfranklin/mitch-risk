@@ -64,7 +64,10 @@ function PortalShell({
   logoAlt: string;
 }) {
   return (
-    <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-6 p-6">
+    <main
+      id="main-content"
+      className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-6 p-4 sm:p-6"
+    >
       <div className="flex items-center justify-end gap-2">
         <LocaleSwitcher />
         <ThemeToggle />
@@ -82,12 +85,12 @@ function PortalShell({
             width={80}
             height={40}
             loading="lazy"
-            className="h-10 w-auto object-contain"
+            className="max-h-10 w-auto max-w-48 object-contain"
           />
         </div>
       ) : null}
       {children}
-    </div>
+    </main>
   );
 }
 
@@ -241,10 +244,16 @@ export default async function PortalPage({ params }: PortalPageProps) {
       >
         <div className="flex flex-col gap-6">
           <header>
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1
+              dir="auto"
+              className="text-2xl font-semibold tracking-tight break-words"
+            >
               {translations("submittedTitle", { title: assessment.title })}
             </h1>
-            <p className="text-muted-foreground font-subtext text-sm">
+            <p
+              dir="auto"
+              className="text-muted-foreground font-subtext text-sm break-words"
+            >
               {assessment.vendor.name}
             </p>
           </header>
@@ -264,7 +273,10 @@ export default async function PortalPage({ params }: PortalPageProps) {
           </div>
           {[...submittedSections.entries()].map(
             ([sectionTitle, sectionQuestions]) => (
-              <SectionCard key={sectionTitle} title={sectionTitle}>
+              <SectionCard
+                key={sectionTitle}
+                title={<span dir="auto">{sectionTitle}</span>}
+              >
                 <div className="divide-border/60 flex flex-col divide-y">
                   {sectionQuestions.map((question) => {
                     const response = responseMap.get(question.id);
@@ -288,8 +300,16 @@ export default async function PortalPage({ params }: PortalPageProps) {
                         key={question.id}
                         className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0"
                       >
-                        <p className="text-sm font-medium">{question.text}</p>
-                        <p className="text-muted-foreground text-sm">
+                        <p
+                          dir="auto"
+                          className="text-sm font-medium break-words"
+                        >
+                          {question.text}
+                        </p>
+                        <p
+                          dir="auto"
+                          className="text-muted-foreground text-sm break-words"
+                        >
                           {answerText}
                         </p>
                         {(submittedEvidence.get(question.id) ?? []).length >
@@ -315,14 +335,15 @@ export default async function PortalPage({ params }: PortalPageProps) {
                                         loading="lazy"
                                         width={400}
                                         height={256}
-                                        className="max-h-64 rounded-md border object-contain"
+                                        className="max-h-64 max-w-full rounded-md border object-contain"
                                       />
                                     ) : (
                                       <a
                                         href={`/api/portal/${encodeURIComponent(token)}/files/${item.id}?inline=true`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-primary-text text-xs hover:underline"
+                                        dir="auto"
+                                        className="text-primary-text rounded-sm text-xs break-all underline-offset-4 hover:underline"
                                       >
                                         {item.fileName}
                                       </a>
@@ -348,7 +369,10 @@ export default async function PortalPage({ params }: PortalPageProps) {
                             </Badge>
                             {review.note &&
                             isNoteVisibleToVendor(review.decision) ? (
-                              <span className="text-muted-foreground text-xs">
+                              <span
+                                dir="auto"
+                                className="text-muted-foreground text-xs break-words"
+                              >
                                 {review.note}
                               </span>
                             ) : null}
@@ -361,7 +385,7 @@ export default async function PortalPage({ params }: PortalPageProps) {
                                 key={comment.id}
                                 className="text-muted-foreground text-xs"
                               >
-                                <span className="font-medium">
+                                <span dir="auto" className="font-medium">
                                   {comment.authorName}
                                 </span>{" "}
                                 ·{" "}
@@ -370,7 +394,12 @@ export default async function PortalPage({ params }: PortalPageProps) {
                                   month: "short",
                                   year: "numeric",
                                 })}
-                                <p className="mt-0.5 text-sm">{comment.body}</p>
+                                <p
+                                  dir="auto"
+                                  className="mt-0.5 text-sm break-words"
+                                >
+                                  {comment.body}
+                                </p>
                               </div>
                             ))}
                           </div>

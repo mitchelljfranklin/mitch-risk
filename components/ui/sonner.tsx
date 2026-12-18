@@ -21,14 +21,27 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       icons={{
         success: (
-          <CircleCheckIcon className="size-5 text-[var(--toast-success-icon)]" />
+          <CircleCheckIcon
+            aria-hidden="true"
+            className="size-5 text-[var(--toast-success-icon)]"
+          />
         ),
-        info: <InfoIcon className="text-info-text size-5" />,
-        warning: <TriangleAlertIcon className="text-warning-text size-5" />,
+        info: <InfoIcon aria-hidden="true" className="text-info-text size-5" />,
+        warning: (
+          <TriangleAlertIcon
+            aria-hidden="true"
+            className="text-warning-text size-5"
+          />
+        ),
         error: (
-          <OctagonXIcon className="size-5 text-[var(--toast-error-icon)]" />
+          <OctagonXIcon
+            aria-hidden="true"
+            className="size-5 text-[var(--toast-error-icon)]"
+          />
         ),
-        loading: <Loader2Icon className="size-5 animate-spin" />,
+        loading: (
+          <Loader2Icon aria-hidden="true" className="size-5 animate-spin" />
+        ),
       }}
       toastOptions={{
         classNames: {

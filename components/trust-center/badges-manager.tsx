@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -93,9 +94,7 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
     >
       <div className="flex flex-col gap-2">
         {badges.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            {translations("empty")}
-          </p>
+          <EmptyState compact icon="badges" title={translations("empty")} />
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             {badges.map((badge, index) => {
@@ -127,7 +126,7 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
                         aria-hidden="true"
                         className="text-muted-foreground size-4"
                       />
-                      <span className="truncate text-sm font-medium">
+                      <span dir="auto" className="truncate text-sm font-medium">
                         {badge.title}
                       </span>
                       {badge.published ? null : (
@@ -137,7 +136,10 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
                       )}
                     </div>
                     {badge.issuer ? (
-                      <p className="text-muted-foreground truncate text-xs">
+                      <p
+                        dir="auto"
+                        className="text-muted-foreground truncate text-xs"
+                      >
                         {badge.issuer}
                       </p>
                     ) : null}

@@ -80,7 +80,7 @@ export async function RecentAssessmentsCard({
                         href={`/vendors/${assessment.vendorId}`}
                         className="hover:text-primary-text font-medium hover:underline"
                       >
-                        {assessment.vendorName}
+                        <span dir="auto">{assessment.vendorName}</span>
                       </Link>
                       <Link
                         href={`/assessments/${assessment.id}`}

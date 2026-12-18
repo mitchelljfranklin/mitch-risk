@@ -30,6 +30,8 @@ type ComboboxProps = {
   required?: boolean;
   className?: string;
   id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 };
 
 export function Combobox({
@@ -41,6 +43,8 @@ export function Combobox({
   required,
   className,
   id,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
 }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(defaultValue ?? "");
@@ -58,6 +62,8 @@ export function Combobox({
             role="combobox"
             aria-expanded={open}
             aria-required={required || undefined}
+            aria-describedby={ariaDescribedBy}
+            aria-invalid={ariaInvalid}
             className={cn(
               "w-full justify-between font-normal",
               !selectedId && "text-muted-foreground",
@@ -65,7 +71,10 @@ export function Combobox({
             )}
           >
             {selectedLabel || placeholder}
-            <ChevronsUpDown className="ms-2 size-4 shrink-0 opacity-50" />
+            <ChevronsUpDown
+              aria-hidden="true"
+              className="ms-2 size-4 shrink-0 opacity-50"
+            />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
@@ -84,6 +93,7 @@ export function Combobox({
                     }}
                   >
                     <Check
+                      aria-hidden="true"
                       className={cn(
                         "me-2 size-4",
                         selectedId === option.id ? "opacity-100" : "opacity-0",

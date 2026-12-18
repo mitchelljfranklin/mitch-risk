@@ -12,7 +12,7 @@ export type FormFieldControlProps = {
 };
 
 type FormFieldProps = {
-  label: string;
+  label: ReactNode;
   htmlFor?: string;
   error?: string;
   helpText?: ReactNode;

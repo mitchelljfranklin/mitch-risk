@@ -2580,7 +2580,9 @@
     "statusLabel": "{title} · {status}",
     "question": "सवाल",
     "changed": "बदल गया",
-    "notApplicable": "एन/ए"
+    "notApplicable": "एन/ए",
+    "improved": "अनुपालन में सुधार",
+    "degraded": "अनुपालन में गिरावट"
   },
   "ApiDocs": {
     "metaTitle": "एपीआई दस्तावेज़ीकरण",
@@ -2605,7 +2607,9 @@
     "compare": "तुलना करें",
     "notEnoughAssessmentsForVendorTitle": "पर्याप्त मूल्यांकन नहीं",
     "notEnoughAssessmentsForVendor": "साथ-साथ तुलना के लिए इस विक्रेता के पास कम से कम दो मूल्यांकन चाहिए।",
-    "backToVendor": "विक्रेता पर वापस जाएँ"
+    "backToVendor": "विक्रेता पर वापस जाएँ",
+    "improved": "अनुपालन में सुधार",
+    "degraded": "अनुपालन में गिरावट"
   },
   "Profile": {
     "metaTitle": "प्रोफ़ाइल",

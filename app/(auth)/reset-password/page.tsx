@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SectionCard } from "@/components/section-card";
+import { Link } from "@/components/ui/link";
 import { getCurrentUser } from "@/lib/auth";
 import { resolveLandingPath } from "@/lib/landing";
 import { countUsers, findValidResetToken } from "@/lib/db/users";

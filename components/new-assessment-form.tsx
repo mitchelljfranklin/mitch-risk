@@ -7,8 +7,8 @@ import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -60,8 +60,11 @@ export function NewAssessmentForm({
       {vendorId ? (
         <input type="hidden" name="vendorId" value={vendorId} />
       ) : (
-        <div className="grid gap-2 sm:col-span-2">
-          <Label htmlFor="vendorId">{translations("vendor")}</Label>
+        <FormField
+          label={translations("vendor")}
+          htmlFor="vendorId"
+          className="sm:col-span-2"
+        >
           <Combobox
             id="vendorId"
             name="vendorId"
@@ -70,19 +73,17 @@ export function NewAssessmentForm({
             emptyText={translations("noVendors")}
             required
           />
-        </div>
+        </FormField>
       )}
-      <div className="grid gap-2">
-        <Label htmlFor="title">{translations("title")}</Label>
+      <FormField label={translations("title")} htmlFor="title">
         <Input
           id="title"
           name="title"
           placeholder={translations("titlePlaceholder")}
           required
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="templateId">{translations("template")}</Label>
+      </FormField>
+      <FormField label={translations("template")} htmlFor="templateId">
         <Combobox
           id="templateId"
           name="templateId"
@@ -91,26 +92,26 @@ export function NewAssessmentForm({
           emptyText={translations("noTemplates")}
           required
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="dueDate">{translations("dueDate")}</Label>
+      </FormField>
+      <FormField label={translations("dueDate")} htmlFor="dueDate">
         <Input id="dueDate" name="dueDate" type="date" />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="reviewerId">{translations("reviewer")}</Label>
-        <Select name="reviewerId" defaultValue={defaultReviewerId ?? ""}>
-          <SelectTrigger id="reviewerId">
-            <SelectValue placeholder={translations("unassigned")} />
-          </SelectTrigger>
-          <SelectContent>
-            {reviewers.map((reviewer) => (
-              <SelectItem key={reviewer.id} value={reviewer.id}>
-                {reviewer.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      </FormField>
+      <FormField label={translations("reviewer")} htmlFor="reviewerId">
+        {(controlProps) => (
+          <Select name="reviewerId" defaultValue={defaultReviewerId ?? ""}>
+            <SelectTrigger id={controlProps.id}>
+              <SelectValue placeholder={translations("unassigned")} />
+            </SelectTrigger>
+            <SelectContent>
+              {reviewers.map((reviewer) => (
+                <SelectItem key={reviewer.id} value={reviewer.id}>
+                  {reviewer.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </FormField>
       {templates.length === 0 || hasNoVendors ? (
         <p className="text-muted-foreground text-sm sm:col-span-2">
           {hasNoVendors

@@ -1,5 +1,8 @@
+"use client";
+
+import { FormField } from "@/components/ui/form-field";
+
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -35,36 +38,38 @@ export function ComparePairForm({
 }) {
   return (
     <form className="flex flex-wrap items-end gap-3">
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={leftName}>{leftLabel}</Label>
-        <Select name={leftName} defaultValue={leftValue}>
-          <SelectTrigger id={leftName} className="w-56">
-            <SelectValue placeholder={placeholder} />
-          </SelectTrigger>
-          <SelectContent>
-            {leftOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={rightName}>{rightLabel}</Label>
-        <Select name={rightName} defaultValue={rightValue}>
-          <SelectTrigger id={rightName} className="w-56">
-            <SelectValue placeholder={placeholder} />
-          </SelectTrigger>
-          <SelectContent>
-            {rightOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <FormField label={leftLabel} htmlFor={leftName}>
+        {(controlProps) => (
+          <Select name={leftName} defaultValue={leftValue}>
+            <SelectTrigger id={controlProps.id} className="w-56 max-w-full">
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {leftOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </FormField>
+      <FormField label={rightLabel} htmlFor={rightName}>
+        {(controlProps) => (
+          <Select name={rightName} defaultValue={rightValue}>
+            <SelectTrigger id={controlProps.id} className="w-56 max-w-full">
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {rightOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </FormField>
       <Button type="submit" size="sm" className="mb-px">
         {submitLabel}
       </Button>

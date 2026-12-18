@@ -31,7 +31,7 @@ export function ScrollToTop() {
       aria-label={translations("scrollToTop")}
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
     >
-      <ChevronUp className="size-5" />
+      <ChevronUp aria-hidden="true" className="size-5" />
     </Button>
   );
 }

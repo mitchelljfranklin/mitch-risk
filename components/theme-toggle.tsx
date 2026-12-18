@@ -25,8 +25,8 @@ export function ThemeToggle() {
           type="button"
           aria-label={translations("toggleTheme")}
         >
-          <Sun className="size-4 dark:hidden" />
-          <Moon className="hidden size-4 dark:block" />
+          <Sun aria-hidden="true" className="size-4 dark:hidden" />
+          <Moon aria-hidden="true" className="hidden size-4 dark:block" />
           <span className="sr-only">{translations("toggleTheme")}</span>
         </Button>
       </DropdownMenuTrigger>

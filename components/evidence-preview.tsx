@@ -77,7 +77,7 @@ export function EvidencePreview({
         aria-label={translations("preview", { fileName })}
         onClick={() => setOpen(true)}
       >
-        <ExternalLink className="size-3" />
+        <ExternalLink aria-hidden="true" className="size-3" />
       </Button>
     </>
   );

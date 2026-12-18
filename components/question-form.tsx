@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useActionState } from "react";
+import { useEffect, useId, useRef, useState, useActionState } from "react";
 import { useTranslations } from "next-intl";
 import MDEditor, { commands } from "@uiw/react-md-editor";
 import { Save } from "lucide-react";
@@ -10,6 +10,7 @@ import { ConditionalRulesEditor } from "@/components/conditional-rules-editor";
 import { ControlMultiSelect } from "@/components/control-multi-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -90,20 +91,27 @@ function OptionChecklist({
   onToggle,
   emptyMessage,
 }: OptionChecklistProps) {
+  const idPrefix = useId();
   if (options.length === 0) {
     return <p className="text-muted-foreground text-sm">{emptyMessage}</p>;
   }
   return (
     <div className="grid gap-2 rounded-md border p-3">
-      {options.map((option) => (
-        <label key={option} className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={selected.includes(option)}
-            onCheckedChange={() => onToggle(option)}
-          />
-          {option}
-        </label>
-      ))}
+      {options.map((option, index) => {
+        const optionId = `${idPrefix}-option-${index}`;
+        return (
+          <div key={option} className="flex items-center gap-2 text-sm">
+            <Checkbox
+              id={optionId}
+              checked={selected.includes(option)}
+              onCheckedChange={() => onToggle(option)}
+            />
+            <Label htmlFor={optionId} className="font-normal">
+              {option}
+            </Label>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -175,112 +183,132 @@ export function QuestionForm({
         <input type="hidden" name="questionId" value={questionId} />
       ) : null}
 
-      <div className="grid gap-2">
-        <Label htmlFor="text">{translations("text")}</Label>
-        <Input id="text" name="text" defaultValue={defaults?.text} required />
-      </div>
-
-      <div className="grid gap-2">
-        <Label htmlFor="helpText">{translations("help")}</Label>
-        <input type="hidden" name="helpText" value={liveHelpText} />
-        <p className="text-muted-foreground text-xs">
-          {translations("helpHint")}
-        </p>
-        <MDEditor
-          value={liveHelpText}
-          onChange={(value) => setLiveHelpText(value ?? "")}
-          textareaProps={{ id: "helpText" }}
-          preview="edit"
-          height={200}
-          visibleDragbar={false}
-          extraCommands={[commands.codeEdit, commands.codePreview]}
-          commandsFilter={(cmd) => {
-            const name = cmd.name ?? "";
-            if (name === "image") return { ...cmd, disabled: true };
-            if (
-              ["fullscreen", "code", "code-block", "comment"].includes(name)
-            ) {
-              return false;
-            }
-            return cmd;
-          }}
+      <FormField label={translations("text")} htmlFor="text">
+        <Input
+          id="text"
+          name="text"
+          defaultValue={defaults?.text}
+          dir="auto"
+          required
         />
-      </div>
+      </FormField>
+
+      <FormField
+        label={translations("help")}
+        htmlFor="helpText"
+        helpText={translations("helpHint")}
+      >
+        {(controlProps) => (
+          <>
+            <input type="hidden" name="helpText" value={liveHelpText} />
+            <MDEditor
+              value={liveHelpText}
+              onChange={(value) => setLiveHelpText(value ?? "")}
+              textareaProps={{
+                id: controlProps.id,
+                "aria-describedby": controlProps["aria-describedby"],
+                "aria-invalid": controlProps["aria-invalid"],
+              }}
+              preview="edit"
+              height={200}
+              visibleDragbar={false}
+              extraCommands={[commands.codeEdit, commands.codePreview]}
+              commandsFilter={(cmd) => {
+                const name = cmd.name ?? "";
+                if (name === "image") return { ...cmd, disabled: true };
+                if (
+                  ["fullscreen", "code", "code-block", "comment"].includes(name)
+                ) {
+                  return false;
+                }
+                return cmd;
+              }}
+            />
+          </>
+        )}
+      </FormField>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-2">
-          <Label htmlFor="type">{translations("answerType")}</Label>
-          <Select
-            name="type"
-            value={type}
-            onValueChange={(value) => {
-              const nextType = value as QuestionType;
-              // Stash the outgoing key, restore any stashed key for the
-              // incoming type.
-              selectionSnapshot.current = {
-                accepted: acceptedAnswers,
-                selections: expectedSelections,
-              };
-              if (nextType === "MULTI_SELECT") {
-                setExpectedSelections(
-                  selectionSnapshot.current.selections ?? [],
-                );
-                setAcceptedAnswers([]);
-              } else if (
-                nextType === "MULTIPLE_CHOICE" ||
-                nextType === "COMBOBOX"
-              ) {
-                setAcceptedAnswers(selectionSnapshot.current.accepted ?? []);
-                setExpectedSelections([]);
-              } else {
-                setAcceptedAnswers([]);
-                setExpectedSelections([]);
-              }
-              setType(nextType);
-            }}
-          >
-            <SelectTrigger id="type">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {QUESTION_TYPES.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {questionTypes.has(value) ? questionTypes(value) : value}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="riskWeight">{translations("riskWeight")}</Label>
-          <Select
-            name="riskWeight"
-            defaultValue={defaults?.riskWeight ?? "MEDIUM"}
-          >
-            <SelectTrigger id="riskWeight">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {RISK_WEIGHTS.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {riskWeights.has(value) ? riskWeights(value) : value}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <FormField label={translations("answerType")} htmlFor="type">
+          {(controlProps) => (
+            <Select
+              name="type"
+              value={type}
+              onValueChange={(value) => {
+                const nextType = value as QuestionType;
+                // Stash the outgoing key, restore any stashed key for the
+                // incoming type.
+                selectionSnapshot.current = {
+                  accepted: acceptedAnswers,
+                  selections: expectedSelections,
+                };
+                if (nextType === "MULTI_SELECT") {
+                  setExpectedSelections(
+                    selectionSnapshot.current.selections ?? [],
+                  );
+                  setAcceptedAnswers([]);
+                } else if (
+                  nextType === "MULTIPLE_CHOICE" ||
+                  nextType === "COMBOBOX"
+                ) {
+                  setAcceptedAnswers(selectionSnapshot.current.accepted ?? []);
+                  setExpectedSelections([]);
+                } else {
+                  setAcceptedAnswers([]);
+                  setExpectedSelections([]);
+                }
+                setType(nextType);
+              }}
+            >
+              <SelectTrigger id={controlProps.id}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {QUESTION_TYPES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {questionTypes.has(value) ? questionTypes(value) : value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
+        <FormField label={translations("riskWeight")} htmlFor="riskWeight">
+          {(controlProps) => (
+            <Select
+              name="riskWeight"
+              defaultValue={defaults?.riskWeight ?? "MEDIUM"}
+            >
+              <SelectTrigger id={controlProps.id}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {RISK_WEIGHTS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {riskWeights.has(value) ? riskWeights(value) : value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox name="required" defaultChecked={defaults?.required ?? true} />
-        {translations("required")}
-      </label>
+      <div className="flex items-center gap-2 text-sm">
+        <Checkbox
+          id="question-required"
+          name="required"
+          defaultChecked={defaults?.required ?? true}
+        />
+        <Label htmlFor="question-required" className="font-normal">
+          {translations("required")}
+        </Label>
+      </div>
 
       {type === "MULTIPLE_CHOICE" ||
       type === "COMBOBOX" ||
       type === "MULTI_SELECT" ? (
-        <div className="grid gap-2">
-          <Label htmlFor="options">{translations("options")}</Label>
+        <FormField label={translations("options")} htmlFor="options">
           <Textarea
             id="options"
             name="options"
@@ -288,39 +316,43 @@ export function QuestionForm({
             onChange={(event) => setOptionsText(event.target.value)}
             rows={4}
           />
-        </div>
+        </FormField>
       ) : null}
 
       {type === "YES_NO" ? (
-        <div className="grid gap-2">
-          <Label htmlFor="expectedAnswer">
-            {translations("expectedAnswer")}
-          </Label>
-          <Select
-            name="expectedAnswer"
-            defaultValue={
-              typeof defaults?.expectedAnswer === "string"
-                ? defaults.expectedAnswer
-                : ""
-            }
-          >
-            <SelectTrigger id="expectedAnswer">
-              <SelectValue placeholder={translations("noExpectedAnswer")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">
-                {translations("noExpectedAnswer")}
-              </SelectItem>
-              <SelectItem value="YES">{translations("yes")}</SelectItem>
-              <SelectItem value="NO">{translations("no")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <FormField
+          label={translations("expectedAnswer")}
+          htmlFor="expectedAnswer"
+        >
+          {(controlProps) => (
+            <Select
+              name="expectedAnswer"
+              defaultValue={
+                typeof defaults?.expectedAnswer === "string"
+                  ? defaults.expectedAnswer
+                  : ""
+              }
+            >
+              <SelectTrigger id={controlProps.id}>
+                <SelectValue placeholder={translations("noExpectedAnswer")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">
+                  {translations("noExpectedAnswer")}
+                </SelectItem>
+                <SelectItem value="YES">{translations("yes")}</SelectItem>
+                <SelectItem value="NO">{translations("no")}</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
       ) : null}
 
       {type === "MULTIPLE_CHOICE" || type === "COMBOBOX" ? (
         <div className="grid gap-2">
-          <Label>{translations("acceptedAnswers")}</Label>
+          <p className="text-sm leading-none font-medium">
+            {translations("acceptedAnswers")}
+          </p>
           <p className="text-muted-foreground text-xs">
             {translations("acceptedHint")}
           </p>
@@ -341,10 +373,10 @@ export function QuestionForm({
       ) : null}
 
       {type === "NUMERIC" || type === "RATING" ? (
-        <div className="grid gap-2">
-          <Label htmlFor="expectedAnswer">
-            {translations("expectedAnswer")}
-          </Label>
+        <FormField
+          label={translations("expectedAnswer")}
+          htmlFor="expectedAnswer"
+        >
           <Input
             id="expectedAnswer"
             name="expectedAnswer"
@@ -357,12 +389,14 @@ export function QuestionForm({
                 : ""
             }
           />
-        </div>
+        </FormField>
       ) : null}
 
       {type === "MULTI_SELECT" ? (
         <div className="grid gap-2">
-          <Label>{translations("expectedSelections")}</Label>
+          <p className="text-sm leading-none font-medium">
+            {translations("expectedSelections")}
+          </p>
           <p className="text-muted-foreground text-xs">
             {translations("selectionsHint")}
           </p>
@@ -395,25 +429,29 @@ export function QuestionForm({
       ) : null}
 
       {type === "CHECKBOX" ? (
-        <div className="grid gap-2">
-          <Label htmlFor="expectedAnswer">
-            {translations("expectedAnswer")}
-          </Label>
-          <Select
-            name="expectedAnswer"
-            defaultValue={
-              defaults?.expectedAnswer === "false" ? "false" : "true"
-            }
-          >
-            <SelectTrigger id="expectedAnswer">
-              <SelectValue placeholder={translations("checked")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="true">{translations("checked")}</SelectItem>
-              <SelectItem value="false">{translations("unchecked")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <FormField
+          label={translations("expectedAnswer")}
+          htmlFor="expectedAnswer"
+        >
+          {(controlProps) => (
+            <Select
+              name="expectedAnswer"
+              defaultValue={
+                defaults?.expectedAnswer === "false" ? "false" : "true"
+              }
+            >
+              <SelectTrigger id={controlProps.id}>
+                <SelectValue placeholder={translations("checked")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="true">{translations("checked")}</SelectItem>
+                <SelectItem value="false">
+                  {translations("unchecked")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
       ) : null}
 
       <fieldset>

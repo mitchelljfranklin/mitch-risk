@@ -11,6 +11,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/section-card";
+import { StatCard } from "@/components/stat-card";
 import { getBuildInfo } from "@/lib/build-info";
 import { prisma } from "@/lib/prisma";
 import { parseEmailList } from "@/lib/report-schedule";
@@ -25,54 +26,9 @@ import {
   getCronSettings,
 } from "@/lib/settings";
 import { getUpdateState } from "@/lib/updates";
-import { cn } from "@/lib/utils";
 import { checkForUpdateAction, saveUpdateSettingsAction } from "./actions";
 
-const KPI_TONE_CLASSES = {
-  success: "bg-success/10 text-success-text",
-  warning: "bg-warning/10 text-warning-text",
-  danger: "bg-destructive/10 text-destructive-text",
-  info: "bg-info/10 text-info-text",
-  neutral: "bg-muted text-muted-foreground",
-} as const;
-
-type KpiTone = keyof typeof KPI_TONE_CLASSES;
-
-function StatusKpiCard({
-  icon: Icon,
-  tone,
-  value,
-  label,
-  note,
-}: {
-  icon: LucideIcon;
-  tone: KpiTone;
-  value: string;
-  label: string;
-  note: string;
-}) {
-  return (
-    <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
-      <div
-        className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-lg",
-          KPI_TONE_CLASSES[tone],
-        )}
-      >
-        <Icon aria-hidden="true" className="size-4" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="font-subtext text-xl leading-tight font-bold tabular-nums">
-          {value}
-        </p>
-        <p className="font-subtext text-muted-foreground tracking-label mt-0.5 text-xs font-bold uppercase">
-          {label}
-        </p>
-        <p className="text-muted-foreground mt-0.5 text-xs">{note}</p>
-      </div>
-    </div>
-  );
-}
+type KpiTone = "success" | "warning" | "danger" | "info" | "neutral";
 
 const SUCCESS_BADGE_CLASS = "bg-success/10 text-success-text";
 const WARNING_BADGE_CLASS = "bg-warning/10 text-warning-text";
@@ -244,8 +200,8 @@ export async function HealthTab({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatusKpiCard
-          icon={CheckCircle2}
+        <StatCard
+          icon={<CheckCircle2 aria-hidden="true" className="size-4" />}
           tone="success"
           value={translations("running")}
           label={translations("application")}
@@ -254,8 +210,14 @@ export async function HealthTab({
             commit: commitLabel,
           })}
         />
-        <StatusKpiCard
-          icon={dbStatus === "ok" ? CheckCircle2 : TriangleAlert}
+        <StatCard
+          icon={
+            dbStatus === "ok" ? (
+              <CheckCircle2 aria-hidden="true" className="size-4" />
+            ) : (
+              <TriangleAlert aria-hidden="true" className="size-4" />
+            )
+          }
           tone={dbStatus === "ok" ? "success" : "danger"}
           value={
             dbStatus === "ok"
@@ -269,15 +231,15 @@ export async function HealthTab({
               : translations("databaseUnhealthy")
           }
         />
-        <StatusKpiCard
-          icon={SchedulerKpiIcon}
+        <StatCard
+          icon={<SchedulerKpiIcon aria-hidden="true" className="size-4" />}
           tone={schedulerKpiTone}
           value={lastRunLabel}
           label={translations("schedulerTitle")}
           note={schedulerKpiNote}
         />
-        <StatusKpiCard
-          icon={UpdatesKpiIcon}
+        <StatCard
+          icon={<UpdatesKpiIcon aria-hidden="true" className="size-4" />}
           tone={updatesKpiTone}
           value={updatesKpiValue}
           label={translations("updatesTitle")}

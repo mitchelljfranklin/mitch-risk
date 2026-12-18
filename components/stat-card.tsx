@@ -76,7 +76,7 @@ function useCountUp(end: number, durationMs = 800) {
 
 type StatCardProps = {
   label: string;
-  value: number | null;
+  value: number | string | null;
   suffix?: string;
   format?: "number" | "percent";
   trend?: StatTrend;
@@ -102,26 +102,24 @@ export function StatCard({
   href,
 }: StatCardProps) {
   const formatter = useFormatter();
-  const numericValue = value ?? 0;
+  const numericValue = typeof value === "number" ? value : 0;
   const animated = useCountUp(numericValue);
   const TrendIcon = trend ? TREND_ICONS[trend] : null;
   const trendTone = trend ? trendColorClass(trend, trendPolarity) : "";
 
-  const formattedValue =
-    value === null
-      ? "—"
-      : format === "percent"
+  let display = "—";
+  if (typeof value === "string") {
+    display = suffix ? `${value} ${suffix}` : value;
+  } else if (value !== null) {
+    const formattedValue =
+      format === "percent"
         ? formatter.number(animated / 100, {
             style: "percent",
             maximumFractionDigits: 0,
           })
         : formatter.number(animated);
-  const display =
-    value === null
-      ? "—"
-      : suffix
-        ? `${formattedValue} ${suffix}`
-        : formattedValue;
+    display = suffix ? `${formattedValue} ${suffix}` : formattedValue;
+  }
 
   const card = (
     <div

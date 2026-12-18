@@ -21,8 +21,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   BadgeCheck,
   ChevronDown,
@@ -264,23 +264,26 @@ export default async function TemplateBuilderPage({
             className="grid gap-4 sm:grid-cols-2"
           >
             <input type="hidden" name="templateId" value={template.id} />
-            <div className="grid gap-2">
-              <Label htmlFor="name">{translations("name")}</Label>
+            <FormField label={translations("name")} htmlFor="name">
               <Input
                 id="name"
                 name="name"
                 defaultValue={template.name}
+                dir="auto"
                 required
               />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="description">{translations("description")}</Label>
+            </FormField>
+            <FormField
+              label={translations("description")}
+              htmlFor="description"
+            >
               <Input
                 id="description"
                 name="description"
                 defaultValue={template.description ?? ""}
+                dir="auto"
               />
-            </div>
+            </FormField>
             <Button
               type="submit"
               variant="secondary"

@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/ui/submit-button";
 import {
   generateLinkAction,
@@ -22,8 +22,11 @@ export function SendForms({ assessmentId }: SendFormsProps) {
 
   return (
     <>
-      <div className="grid gap-2">
-        <Label htmlFor="portalPassword">{translations("password")}</Label>
+      <FormField
+        label={translations("password")}
+        htmlFor="portalPassword"
+        helpText={translations("passwordHint")}
+      >
         <Input
           id="portalPassword"
           value={password}
@@ -31,10 +34,7 @@ export function SendForms({ assessmentId }: SendFormsProps) {
           placeholder={translations("passwordPlaceholder")}
           className="w-full max-w-72"
         />
-        <p className="text-muted-foreground text-xs">
-          {translations("passwordHint")}
-        </p>
-      </div>
+      </FormField>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <form action={sendAssessmentAction} className="flex items-center gap-2">
@@ -62,6 +62,7 @@ export function SendForms({ assessmentId }: SendFormsProps) {
           <Input
             type="email"
             name="customEmail"
+            aria-label={translations("customEmailPlaceholder")}
             placeholder={translations("customEmailPlaceholder")}
             className="h-9 w-48"
           />

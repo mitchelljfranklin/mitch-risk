@@ -48,7 +48,9 @@ export async function UpcomingReviewsCard({
                 className="hover:bg-accent/40 flex items-center justify-between gap-3 py-3 transition-colors first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{review.title}</p>
+                  <p dir="auto" className="truncate text-sm font-medium">
+                    {review.title}
+                  </p>
                   <p className="text-muted-foreground truncate text-xs">
                     {review.vendorName} · {kindLabel} · {dateLabel}
                   </p>

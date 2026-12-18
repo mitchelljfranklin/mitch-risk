@@ -2580,7 +2580,9 @@
     "statusLabel": "{title} · {status}",
     "question": "Pregunta",
     "changed": "cambiada",
-    "notApplicable": "N/A"
+    "notApplicable": "N/A",
+    "improved": "Cumplimiento mejorado",
+    "degraded": "Cumplimiento empeorado"
   },
   "ApiDocs": {
     "metaTitle": "Documentación de la API",
@@ -2605,7 +2607,9 @@
     "compare": "Comparar",
     "notEnoughAssessmentsForVendorTitle": "No hay suficientes evaluaciones",
     "notEnoughAssessmentsForVendor": "Este proveedor necesita al menos dos evaluaciones para poder compararlas en paralelo.",
-    "backToVendor": "Volver al proveedor"
+    "backToVendor": "Volver al proveedor",
+    "improved": "Cumplimiento mejorado",
+    "degraded": "Cumplimiento empeorado"
   },
   "Profile": {
     "metaTitle": "Perfil",

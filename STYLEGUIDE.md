@@ -144,6 +144,10 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `StatCard` / `ScoreStatCard` | `components/stat-card.tsx` | Summary value, label, note, optional trend |
 | `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states; pass `action` to render the primary next step inside the empty state |
 | `FormField` | `components/ui/form-field.tsx` | Label, control, helper text below the control, and inline error with `aria-describedby`/`aria-invalid` wiring |
+| `Link` | `components/ui/link.tsx` | Shared text-link primitive with focus ring and primary/muted variants |
+| `MarkdownContent` | `components/markdown-content.tsx` | Safe markdown renderer with token-based headings, lists, tables, code, and `dir="auto"` |
+| `RouteError` | `components/route-error.tsx` | Shared route error boundary body with title, description, and retry action |
+| `PageSkeleton` | `components/page-skeleton.tsx` | Loading presets (`Title`, `Header`, `Breadcrumbs`, `FieldGrid`, `FormCard`, `StatCards`, `Cards`, `Table`, `Content`) |
 | `InfoCallout` | `components/info-callout.tsx` | Definition, explanation, and warning callouts with semantic info/warning/neutral tones |
 | `Pagination` | `components/pagination.tsx` | Page navigation; use `showRange` for “Showing X–Y of Z” |
 | `ConfirmDialog` | `components/confirm-dialog.tsx` | Destructive confirmation tied to a form id |
@@ -184,8 +188,14 @@ Reference: `app/(internal)/assessments/new/page.tsx`,
 **Empty state**
 
 Use `EmptyState` with an optional `action` for the next step, rather than placing buttons in
-a separate wrapper beside it. Definitions use `InfoCallout` rather than ad hoc tinted
-paragraphs.
+a separate wrapper beside it. Use `compact` for card-level and admin lists. Definitions use
+`InfoCallout` rather than ad hoc tinted paragraphs.
+
+**Loading and error states**
+
+Route loading files compose `PageSkeleton` presets instead of ad hoc skeleton layouts. Route
+error boundaries render `RouteError` with the route's localized title, description, and retry
+label so every failure has the same structure, focus target, and retry affordance.
 
 **Slide-over editor**
 
@@ -334,8 +344,12 @@ empty values do not.
 ## 8. Accessibility and internationalisation
 
 - Every icon-only button needs an `aria-label`; decorative icons use `aria-hidden="true"`.
-- Focus is always visible through the ring token. Test keyboard traversal on dialogs, sheets,
+- Focus is always visible through the ring token. Inline links use the shared `Link` primitive
+  or the base anchor focus ring; link-styled buttons use `Button` (which excludes itself from
+  the base anchor ring to avoid a double outline). Test keyboard traversal on dialogs, sheets,
   menus, selects, and tables.
+- Public routes and the style guide expose `id="main-content"` so the skip link lands on the
+  page content; internal pages get it from `PageMain`.
 - Do not rely on colour alone for status, progress, or scores.
 - Tinted badges use the semantic or RAG colour as text on a low-opacity tint. Check a custom
   primary against its tint; the default palette is tuned for this treatment.

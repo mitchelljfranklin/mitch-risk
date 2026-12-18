@@ -22,6 +22,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { InfoCallout } from "@/components/info-callout";
 import { FilterField } from "@/components/filter-field";
 import { PageHeader } from "@/components/page-header";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
 import { ScoreRing } from "@/components/score-ring";
@@ -29,6 +30,7 @@ import { SectionCard } from "@/components/section-card";
 import { SettingsSection } from "@/components/settings-section";
 import { TableFrame } from "@/components/data-table-shell";
 import { StatCard } from "@/components/stat-card";
+import { StyleGuideFormSamples } from "@/components/style-guide-form-samples";
 import { StyleGuideInteractions } from "@/components/style-guide-interactions";
 import { VendorRiskTrendChart } from "@/components/vendor-risk-trend-chart";
 import { StyleGuideTable } from "@/components/style-guide-table";
@@ -43,12 +45,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Combobox } from "@/components/ui/combobox";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Link } from "@/components/ui/link";
+import { MarkdownContent } from "@/components/markdown-content";
 import {
   Select,
   SelectContent,
@@ -165,15 +165,12 @@ const STATUS_MEANINGS = [
   ["COMPLETED", "Finalised and counted in the completed window."],
 ] as const;
 
-const VENDOR_OPTIONS = [
-  { id: "acme", label: "Acme Logistics" },
-  { id: "northwind", label: "Northwind" },
-  { id: "salesforce", label: "Salesforce" },
-];
-
 export default function StyleGuidePage() {
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-10 p-4 sm:p-8">
+    <main
+      id="main-content"
+      className="mx-auto flex max-w-6xl flex-col gap-10 p-4 sm:p-8"
+    >
       <PageHeader
         icon={Palette}
         title="Style guide"
@@ -589,76 +586,36 @@ export default function StyleGuidePage() {
           </CardContent>
         </Card>
 
+        <StyleGuideFormSamples />
+
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Form controls</CardTitle>
+            <CardTitle className="text-base">Links and markdown</CardTitle>
             <CardDescription>
-              Labels stay visible. Errors use the destructive token and a role
-              alert. Selects and comboboxes keep their accessible labels.
+              Inline links use the shared Link primitive with a visible focus
+              ring. Markdown blocks use MarkdownContent so headings, lists,
+              tables, and code share one token-based style.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="sg-name">Name</Label>
-              <Input id="sg-name" placeholder="Acme Logistics" />
+            <div className="flex flex-col gap-2 text-sm">
+              <p className="text-muted-foreground">
+                Primary link:{" "}
+                <Link href="#foundations">Jump to foundations</Link>
+              </p>
+              <p className="text-muted-foreground">
+                Muted link:{" "}
+                <Link href="#components" variant="muted">
+                  Browse components
+                </Link>
+              </p>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="sg-tier">Tier</Label>
-              <Select defaultValue="medium">
-                <SelectTrigger id="sg-tier">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="sg-vendor">Vendor</Label>
-              <Combobox
-                id="sg-vendor"
-                name="sg-vendor"
-                options={VENDOR_OPTIONS}
-                placeholder="Search vendors..."
-                emptyText="No vendors found."
-              />
-            </div>
-            <FormField
-              label="Email"
-              htmlFor="sg-email"
-              helpText="We only use this address for account notices."
-              error="Enter a valid email address."
-            >
-              <Input id="sg-email" type="email" defaultValue="not-an-email" />
-            </FormField>
-            <div className="flex items-center gap-2">
-              <Checkbox id="sg-overdue" defaultChecked />
-              <Label htmlFor="sg-overdue">Overdue only</Label>
-            </div>
-            <div className="grid gap-2">
-              <span className="text-sm font-medium">Scope</span>
-              <RadioGroup
-                defaultValue="all"
-                className="flex flex-wrap gap-4"
-                aria-label="Scope"
-              >
-                <label className="flex items-center gap-2 text-sm">
-                  <RadioGroupItem value="all" id="sg-scope-all" />
-                  All
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <RadioGroupItem value="mine" id="sg-scope-mine" />
-                  Mine
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <RadioGroupItem value="overdue" id="sg-scope-overdue" />
-                  Overdue
-                </label>
-              </RadioGroup>
-            </div>
+            <MarkdownContent
+              className="border-border/60 rounded-lg border p-4"
+              markdown={
+                "**Markdown** blocks share one stylesheet.\n\n- Lists use token spacing\n- [Links](#foundations) stay readable\n\n`inline code` uses the mono font."
+              }
+            />
           </CardContent>
         </Card>
 
@@ -757,10 +714,13 @@ export default function StyleGuidePage() {
           title="Settings section"
           description="Admin sections share one tinted head band."
         >
-          <div className="grid max-w-sm gap-2">
-            <Label htmlFor="sg-settings-example">Setting</Label>
+          <FormField
+            label="Setting"
+            htmlFor="sg-settings-example"
+            className="max-w-sm"
+          >
             <Input id="sg-settings-example" placeholder="Value" />
-          </div>
+          </FormField>
         </SettingsSection>
 
         <FilterBar
@@ -812,6 +772,36 @@ export default function StyleGuidePage() {
             </Select>
           </FilterField>
         </FilterBar>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              Loading and error states
+            </CardTitle>
+            <CardDescription>
+              Route loading files compose the PageSkeleton presets; error
+              boundaries share RouteError for a consistent retry affordance.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div
+              aria-hidden="true"
+              className="border-border/60 rounded-lg border p-4"
+            >
+              <PageSkeleton>
+                <PageSkeleton.Title width="w-40" />
+                <PageSkeleton.FieldGrid rows={2} />
+              </PageSkeleton>
+            </div>
+            <div className="border-border/60 flex flex-col justify-center gap-2 rounded-lg border p-4 text-sm">
+              <p className="font-medium">RouteError</p>
+              <p className="text-muted-foreground text-xs">
+                Consistent localized title, description, and retry action for
+                route-level failures.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="flex flex-col gap-2">
           <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
@@ -865,10 +855,13 @@ export default function StyleGuidePage() {
                   <MoreHorizontal aria-hidden="true" className="size-4" />
                 </Button>
               </div>
-              <div className="grid max-w-sm gap-2">
-                <Label htmlFor="sg-focus-email">Email</Label>
+              <FormField
+                label="Email"
+                htmlFor="sg-focus-email"
+                className="max-w-sm"
+              >
                 <Input id="sg-focus-email" type="email" />
-              </div>
+              </FormField>
               <p className="text-muted-foreground text-sm">
                 Tinted badges use the semantic colour on a low-opacity tint.
                 Check contrast when the primary accent is customised; the

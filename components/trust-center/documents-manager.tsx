@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useActionState, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   ChevronDown,
   ChevronUp,
@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,18 +66,38 @@ type DocumentsManagerProps = {
   documents: TrustDocumentView[];
 };
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 export function DocumentsManager({ documents }: DocumentsManagerProps) {
   const translations = useTranslations("TrustCenterManager.documents");
   const commonTranslations = useTranslations("TrustCenterManager.common");
+  const formatter = useFormatter();
   const [editing, setEditing] = useState<"new" | TrustDocumentView | null>(
     null,
   );
+
+  function formatSize(bytes: number): string {
+    if (bytes < 1024) {
+      return formatter.number(bytes, {
+        style: "unit",
+        unit: "byte",
+        unitDisplay: "short",
+        maximumFractionDigits: 0,
+      });
+    }
+    if (bytes < 1024 * 1024) {
+      return formatter.number(bytes / 1024, {
+        style: "unit",
+        unit: "kilobyte",
+        unitDisplay: "short",
+        maximumFractionDigits: 0,
+      });
+    }
+    return formatter.number(bytes / (1024 * 1024), {
+      style: "unit",
+      unit: "megabyte",
+      unitDisplay: "short",
+      maximumFractionDigits: 1,
+    });
+  }
 
   return (
     <SectionCard
@@ -90,9 +111,7 @@ export function DocumentsManager({ documents }: DocumentsManagerProps) {
     >
       <div className="flex flex-col gap-2">
         {documents.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            {translations("empty")}
-          </p>
+          <EmptyState compact icon="documents" title={translations("empty")} />
         ) : (
           <div className="flex flex-col divide-y rounded-lg border">
             {documents.map((document, index) => {
@@ -109,7 +128,7 @@ export function DocumentsManager({ documents }: DocumentsManagerProps) {
                         aria-hidden="true"
                         className="text-muted-foreground size-4"
                       />
-                      <span className="truncate text-sm font-medium">
+                      <span dir="auto" className="truncate text-sm font-medium">
                         {document.title}
                       </span>
                       <Badge variant="secondary" className="text-xs">
@@ -122,7 +141,10 @@ export function DocumentsManager({ documents }: DocumentsManagerProps) {
                       )}
                     </div>
                     {document.description ? (
-                      <p className="text-muted-foreground truncate text-xs">
+                      <p
+                        dir="auto"
+                        className="text-muted-foreground truncate text-xs"
+                      >
                         {document.description}
                       </p>
                     ) : null}

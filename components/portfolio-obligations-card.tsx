@@ -71,9 +71,11 @@ export function PortfolioObligationsCard({
         )}
       >
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{title}</p>
+          <p dir="auto" className="truncate text-sm font-medium">
+            {title}
+          </p>
           <p className="text-muted-foreground truncate text-xs">
-            {item.vendorName} · {dateLabel}
+            <span dir="auto">{item.vendorName}</span> · {dateLabel}
           </p>
         </div>
         <span

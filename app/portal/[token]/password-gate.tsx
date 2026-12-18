@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { SectionCard } from "@/components/section-card";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { SectionCard } from "@/components/section-card";
 import { validatePortalPassword } from "./actions";
 
 type PasswordGateProps = {
@@ -42,24 +42,22 @@ export function PasswordGate({ token }: PasswordGateProps) {
           <p className="text-muted-foreground text-center text-sm">
             {translations("description")}
           </p>
-          <div className="flex w-64 flex-col gap-2">
-            <Label htmlFor="portal-password" className="sr-only">
-              {translations("label")}
-            </Label>
-            <Input
-              id="portal-password"
-              name="password"
-              type="password"
-              placeholder={translations("placeholder")}
-              autoFocus
-              required
-            />
+          <div className="w-64 max-w-full">
+            <FormField
+              label={translations("label")}
+              htmlFor="portal-password"
+              error={state?.message}
+            >
+              <Input
+                id="portal-password"
+                name="password"
+                type="password"
+                placeholder={translations("placeholder")}
+                autoFocus
+                required
+              />
+            </FormField>
           </div>
-          {state?.message ? (
-            <p className="text-destructive text-sm" role="alert">
-              {state.message}
-            </p>
-          ) : null}
           <Button type="submit" disabled={isPending}>
             {isPending ? translations("verifying") : translations("continue")}
           </Button>

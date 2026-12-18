@@ -96,7 +96,9 @@ export function VendorsTable({
         const vendor = row.original;
         return (
           <Link href={`/vendors/${vendor.id}${backParam}`} className="block">
-            <span className="truncate text-sm font-medium">{vendor.name}</span>
+            <span dir="auto" className="truncate text-sm font-medium">
+              {vendor.name}
+            </span>
             <span className="text-muted-foreground block truncate text-xs">
               {vendor.contactEmail}
             </span>

@@ -103,7 +103,7 @@ export function AppSidebar({
           ) : (
             <ShieldCheck className="size-5" />
           )}
-          <span className="truncate font-semibold" title={orgName}>
+          <span dir="auto" className="truncate font-semibold" title={orgName}>
             {orgName}
           </span>
         </div>
@@ -346,7 +346,10 @@ function AdminNav({ permissions }: { permissions: string[] }) {
                 tooltip={translations("backToWorkspace")}
               >
                 <Link href="/">
-                  <ArrowLeft />
+                  <ArrowLeft
+                    aria-hidden="true"
+                    className="size-4 rtl:rotate-180"
+                  />
                   <span>{translations("backToWorkspace")}</span>
                 </Link>
               </SidebarMenuButton>

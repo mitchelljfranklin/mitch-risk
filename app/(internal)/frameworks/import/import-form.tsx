@@ -5,8 +5,8 @@ import { useActionState, useEffect, useState, startTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -123,8 +123,7 @@ export function FrameworkImportForm() {
       </StepperList>
 
       <StepperContent value="setup" className="flex flex-col gap-4">
-        <div className="grid gap-2">
-          <Label htmlFor="name">{translations("form.name")}</Label>
+        <FormField label={translations("form.name")} htmlFor="name">
           <Input
             id="name"
             value={name}
@@ -132,9 +131,8 @@ export function FrameworkImportForm() {
             required
             placeholder={translations("form.namePlaceholder")}
           />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="version">{translations("form.version")}</Label>
+        </FormField>
+        <FormField label={translations("form.version")} htmlFor="version">
           <Input
             id="version"
             value={version}
@@ -142,11 +140,11 @@ export function FrameworkImportForm() {
             required
             placeholder={translations("form.versionPlaceholder")}
           />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="description">
-            {translations("form.description")}
-          </Label>
+        </FormField>
+        <FormField
+          label={translations("form.description")}
+          htmlFor="description"
+        >
           <Textarea
             id="description"
             value={description}
@@ -154,24 +152,13 @@ export function FrameworkImportForm() {
             rows={2}
             placeholder={translations("form.descriptionPlaceholder")}
           />
-        </div>
+        </FormField>
 
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="csvFile">{translations("form.csvFile")}</Label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 px-1.5 text-xs"
-              onClick={() =>
-                downloadCsv(CSV_TEMPLATE, "framework-template.csv")
-              }
-            >
-              <Download aria-hidden="true" className="size-3" />
-              {translations("form.downloadTemplate")}
-            </Button>
-          </div>
+        <FormField
+          label={translations("form.csvFile")}
+          htmlFor="csvFile"
+          helpText={translations("form.csvHint")}
+        >
           <Input
             id="csvFile"
             type="file"
@@ -179,10 +166,17 @@ export function FrameworkImportForm() {
             required
             onChange={handleFileChange}
           />
-          <p className="text-muted-foreground text-xs">
-            {translations("form.csvHint")}
-          </p>
-        </div>
+        </FormField>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-6 w-fit px-1.5 text-xs"
+          onClick={() => downloadCsv(CSV_TEMPLATE, "framework-template.csv")}
+        >
+          <Download aria-hidden="true" className="size-3" />
+          {translations("form.downloadTemplate")}
+        </Button>
 
         {parsedRows.length > 0 ? (
           <div>

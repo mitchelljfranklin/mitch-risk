@@ -4,8 +4,8 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 import { createInitialAdmin, type SetupState } from "./actions";
 
@@ -20,12 +20,10 @@ export function SetupForm() {
 
   return (
     <form action={formAction} className="grid gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="name">{translations("fullName")}</Label>
+      <FormField label={translations("fullName")} htmlFor="name">
         <Input id="name" name="name" autoComplete="name" required />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="email">{translations("email")}</Label>
+      </FormField>
+      <FormField label={translations("email")} htmlFor="email">
         <Input
           id="email"
           name="email"
@@ -33,9 +31,12 @@ export function SetupForm() {
           autoComplete="email"
           required
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="password">{translations("password")}</Label>
+      </FormField>
+      <FormField
+        label={translations("password")}
+        htmlFor="password"
+        helpText={translations("passwordHint")}
+      >
         <Input
           id="password"
           name="password"
@@ -44,10 +45,7 @@ export function SetupForm() {
           minLength={12}
           required
         />
-        <p className="text-muted-foreground text-xs">
-          {translations("passwordHint")}
-        </p>
-      </div>
+      </FormField>
       {state?.error ? (
         <p className="text-destructive text-sm" role="alert">
           {state.error}

@@ -21,8 +21,8 @@ export default async function AuthLayout({
       </div>
       <div className="absolute inset-0 overflow-hidden">
         <div className="from-primary/5 via-background to-primary/10 absolute inset-0 bg-gradient-to-br" />
-        <div className="bg-primary/5 absolute end-0 top-0 h-96 w-96 translate-x-1/3 -translate-y-1/3 rounded-full blur-3xl" />
-        <div className="bg-primary/5 absolute start-0 bottom-0 h-64 w-64 -translate-x-1/3 translate-y-1/3 rounded-full blur-3xl" />
+        <div className="bg-primary/5 absolute end-0 top-0 h-96 w-96 translate-x-1/3 -translate-y-1/3 rounded-full blur-3xl rtl:-translate-x-1/3" />
+        <div className="bg-primary/5 absolute start-0 bottom-0 h-64 w-64 -translate-x-1/3 translate-y-1/3 rounded-full blur-3xl rtl:translate-x-1/3" />
       </div>
       <div className="relative w-full max-w-sm" id="main-content">
         {appearance.logoKey ? (
@@ -33,15 +33,18 @@ export default async function AuthLayout({
               width={96}
               height={56}
               loading="lazy"
-              className="h-14 w-auto object-contain"
+              className="max-h-14 w-auto max-w-56 object-contain"
             />
-            <h1 className="text-muted-foreground text-sm font-medium">
+            <h1
+              dir="auto"
+              className="text-muted-foreground text-sm font-medium"
+            >
               {organization.name}
             </h1>
           </div>
         ) : (
           <div className="mb-8 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1 dir="auto" className="text-2xl font-semibold tracking-tight">
               {organization.name}
             </h1>
             <p className="text-muted-foreground mt-1 text-sm">

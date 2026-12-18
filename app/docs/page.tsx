@@ -81,7 +81,7 @@ export default function DocsPage() {
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css"
       />
-      <div style={{ height: "100vh" }}>
+      <main id="main-content" style={{ height: "100vh" }}>
         <div id="swagger-ui" />
         {!ready && !error ? (
           <div className="text-muted-foreground p-10 text-center text-sm">
@@ -93,7 +93,7 @@ export default function DocsPage() {
             {error}
           </div>
         ) : null}
-      </div>
+      </main>
     </>
   );
 }

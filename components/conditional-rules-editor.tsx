@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -234,7 +233,6 @@ export function ConditionalRulesEditor({
           </Button>
         </div>
       ) : null}
-      <Label className="sr-only">{translations("legend")}</Label>
     </div>
   );
 }

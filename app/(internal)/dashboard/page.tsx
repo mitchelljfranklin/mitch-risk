@@ -13,7 +13,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatCard } from "@/components/stat-card";
+import { ScoreStatCard, StatCard } from "@/components/stat-card";
 import { CoverageFreshnessCard } from "@/components/coverage-freshness-card";
 import { OpenFindingsBySeverityCard } from "@/components/open-findings-by-severity-card";
 import { RecentAssessmentsCard } from "@/components/dashboard-recent-assessments";
@@ -186,7 +186,7 @@ export default async function DashboardPage() {
               note={overviewTranslations("vendorsAdded", {
                 count: vendorSummary.vendorsAddedThisQuarter,
               })}
-              icon={<Building2 className="size-4" />}
+              icon={<Building2 aria-hidden="true" className="size-4" />}
             />
             {overview ? (
               <>
@@ -196,7 +196,7 @@ export default async function DashboardPage() {
                   note={overviewTranslations("findingsClosed", {
                     count: overview.findingsClosedThisMonth,
                   })}
-                  icon={<AlertTriangle className="size-4" />}
+                  icon={<AlertTriangle aria-hidden="true" className="size-4" />}
                   tone="warning"
                 />
                 <StatCard
@@ -205,16 +205,22 @@ export default async function DashboardPage() {
                   note={overviewTranslations("awaitingVendor", {
                     count: overview.awaitingVendor,
                   })}
-                  icon={<ClipboardCheck className="size-4" />}
+                  icon={
+                    <ClipboardCheck aria-hidden="true" className="size-4" />
+                  }
                   tone="info"
                 />
-                <StatCard
+                <ScoreStatCard
                   label={overviewTranslations("averageScore")}
-                  value={overview.averageScorePercent}
-                  format="percent"
+                  score={
+                    overview.averageScorePercent === null
+                      ? null
+                      : overview.averageScorePercent / 100
+                  }
                   note={averageScoreNote}
-                  icon={<Gauge className="size-4" />}
+                  icon={<Gauge aria-hidden="true" className="size-4" />}
                   tone="accent"
+                  thresholds={scoringSettings.ragThresholds}
                 />
               </>
             ) : null}

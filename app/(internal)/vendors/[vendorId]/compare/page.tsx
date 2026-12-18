@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Scale } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Scale } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
@@ -262,14 +262,20 @@ export default async function ComparePage({
                         variant="secondary"
                         className="bg-destructive/10 text-destructive-text ms-1 text-xs"
                       >
-                        ↓
+                        <ArrowDown aria-hidden="true" className="size-3" />
+                        <span className="sr-only">
+                          {translations("degraded")}
+                        </span>
                       </Badge>
                     ) : diff.complianceImproved ? (
                       <Badge
                         variant="secondary"
                         className="bg-success/10 text-success-text ms-1 text-xs"
                       >
-                        ↑
+                        <ArrowUp aria-hidden="true" className="size-3" />
+                        <span className="sr-only">
+                          {translations("improved")}
+                        </span>
                       </Badge>
                     ) : null}
                   </TableCell>

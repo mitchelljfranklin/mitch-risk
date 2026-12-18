@@ -2580,7 +2580,9 @@
     "statusLabel": "{title} · {status}",
     "question": "Vraag",
     "changed": "veranderd",
-    "notApplicable": "N.v.t"
+    "notApplicable": "N.v.t",
+    "improved": "Naleving verbeterd",
+    "degraded": "Naleving verslechterd"
   },
   "ApiDocs": {
     "metaTitle": "API-documentatie",
@@ -2605,7 +2607,9 @@
     "compare": "Vergelijken",
     "notEnoughAssessmentsForVendorTitle": "Niet genoeg assessments",
     "notEnoughAssessmentsForVendor": "Deze leverancier heeft minstens twee assessments nodig om ze naast elkaar te vergelijken.",
-    "backToVendor": "Terug naar leverancier"
+    "backToVendor": "Terug naar leverancier",
+    "improved": "Naleving verbeterd",
+    "degraded": "Naleving verslechterd"
   },
   "Profile": {
     "metaTitle": "Profiel",

@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -116,22 +116,11 @@ export function ImportVendorsForm() {
       </StepperList>
 
       <StepperContent value="upload" className="flex flex-col gap-4">
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="file">{translations("csvFile")}</Label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 px-1.5 text-xs"
-              onClick={() =>
-                downloadCsv(CSV_TEMPLATE, "vendor-import-template.csv")
-              }
-            >
-              <Download aria-hidden="true" className="size-3" />
-              {translations("template")}
-            </Button>
-          </div>
+        <FormField
+          label={translations("csvFile")}
+          htmlFor="file"
+          helpText={translations("columnsHelp")}
+        >
           <Input
             id="file"
             type="file"
@@ -139,10 +128,19 @@ export function ImportVendorsForm() {
             required
             onChange={handleFileChange}
           />
-          <p className="text-muted-foreground text-xs">
-            {translations("columnsHelp")}
-          </p>
-        </div>
+        </FormField>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-6 w-fit px-1.5 text-xs"
+          onClick={() =>
+            downloadCsv(CSV_TEMPLATE, "vendor-import-template.csv")
+          }
+        >
+          <Download aria-hidden="true" className="size-3" />
+          {translations("template")}
+        </Button>
 
         {parsedRows.length > 0 ? (
           <div>

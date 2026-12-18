@@ -12,8 +12,8 @@ import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -202,26 +202,11 @@ export function ImportTemplateForm() {
       </StepperList>
 
       <StepperContent value="upload" className="flex flex-col gap-4">
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="file">{translations("file.label")}</Label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 px-1.5 text-xs"
-              onClick={() =>
-                downloadText(
-                  JSON_TEMPLATE,
-                  "template-import-template.json",
-                  "application/json;charset=utf-8",
-                )
-              }
-            >
-              <Download aria-hidden="true" className="size-3" />
-              {translations("file.downloadTemplate")}
-            </Button>
-          </div>
+        <FormField
+          label={translations("file.label")}
+          htmlFor="file"
+          helpText={translations("file.hint")}
+        >
           <Input
             id="file"
             type="file"
@@ -229,10 +214,23 @@ export function ImportTemplateForm() {
             onChange={handleFileChange}
             required
           />
-          <p className="text-muted-foreground text-xs">
-            {translations("file.hint")}
-          </p>
-        </div>
+        </FormField>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-6 w-fit px-1.5 text-xs"
+          onClick={() =>
+            downloadText(
+              JSON_TEMPLATE,
+              "template-import-template.json",
+              "application/json;charset=utf-8",
+            )
+          }
+        >
+          <Download aria-hidden="true" className="size-3" />
+          {translations("file.downloadTemplate")}
+        </Button>
 
         {parseError ? (
           <p className="text-destructive text-sm" role="alert">

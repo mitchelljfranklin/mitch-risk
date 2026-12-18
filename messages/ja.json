@@ -2580,7 +2580,9 @@
     "statusLabel": "{title} · {status}",
     "question": "質問",
     "changed": "変わった",
-    "notApplicable": "該当なし"
+    "notApplicable": "該当なし",
+    "improved": "コンプライアンス改善",
+    "degraded": "コンプライアンス低下"
   },
   "ApiDocs": {
     "metaTitle": "APIドキュメント",
@@ -2605,7 +2607,9 @@
     "compare": "比較",
     "notEnoughAssessmentsForVendorTitle": "評価が不足しています",
     "notEnoughAssessmentsForVendor": "並べて比較するには、このベンダーに少なくとも2件の評価が必要です。",
-    "backToVendor": "ベンダーに戻る"
+    "backToVendor": "ベンダーに戻る",
+    "improved": "コンプライアンス改善",
+    "degraded": "コンプライアンス低下"
   },
   "Profile": {
     "metaTitle": "プロフィール",

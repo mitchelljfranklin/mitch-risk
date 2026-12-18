@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Link } from "@/components/ui/link";
 import {
   type ForgotPasswordState,
   sendResetEmailAction,
@@ -27,8 +27,7 @@ export function ForgotPasswordForm() {
         <p className="text-success-text text-sm">{state.message}</p>
       ) : (
         <>
-          <div className="grid gap-2">
-            <Label htmlFor="email">{translations("email")}</Label>
+          <FormField label={translations("email")} htmlFor="email">
             <Input
               id="email"
               name="email"
@@ -36,7 +35,7 @@ export function ForgotPasswordForm() {
               autoComplete="email"
               required
             />
-          </div>
+          </FormField>
           {state?.message ? (
             <p className="text-destructive text-sm" role="alert">
               {state.message}
@@ -49,7 +48,8 @@ export function ForgotPasswordForm() {
       )}
       <Link
         href="/login"
-        className="text-muted-foreground text-center text-xs hover:underline"
+        variant="muted"
+        className="text-center text-xs hover:underline"
       >
         {translations("back")}
       </Link>

@@ -267,7 +267,9 @@ export function PortfolioNeedsAttention({
           className={ROW_CLASSES}
         >
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{entry.vendorName}</p>
+            <p dir="auto" className="truncate text-sm font-medium">
+              {entry.vendorName}
+            </p>
             <p className="text-muted-foreground truncate text-xs">
               {entry.title}
               {entry.submittedAt ? ` · ${formatDate(entry.submittedAt)}` : ""}
@@ -289,7 +291,9 @@ export function PortfolioNeedsAttention({
         return (
           <Link key={entry.vendorId} href={href} className={ROW_CLASSES}>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{entry.vendorName}</p>
+              <p dir="auto" className="truncate text-sm font-medium">
+                {entry.vendorName}
+              </p>
               <p className="text-muted-foreground truncate text-xs">
                 {translations("attention.overdueAssessment", {
                   count: entry.overdueCount,
@@ -318,7 +322,9 @@ export function PortfolioNeedsAttention({
           className={ROW_CLASSES}
         >
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{entry.vendorName}</p>
+            <p dir="auto" className="truncate text-sm font-medium">
+              {entry.vendorName}
+            </p>
             <p className="text-muted-foreground text-xs">
               {translations("attention.belowThreshold", {
                 percent: amberPercent,
@@ -346,7 +352,9 @@ export function PortfolioNeedsAttention({
             className={ROW_CLASSES}
           >
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{entry.vendorName}</p>
+              <p dir="auto" className="truncate text-sm font-medium">
+                {entry.vendorName}
+              </p>
               <p className="text-muted-foreground truncate text-xs">
                 {entry.label} · {formatDate(entry.date)}
               </p>
@@ -380,7 +388,9 @@ export function PortfolioNeedsAttention({
           className={ROW_CLASSES}
         >
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{entry.vendorName}</p>
+            <p dir="auto" className="truncate text-sm font-medium">
+              {entry.vendorName}
+            </p>
             <p className="text-muted-foreground truncate text-xs">
               {entry.title}
             </p>

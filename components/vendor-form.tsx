@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -90,198 +90,212 @@ export function VendorForm({
           <input type="hidden" name="vendorId" value={vendorId} />
         ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
-            <Label htmlFor="name">{translations("vendorName")}</Label>
+          <FormField label={translations("vendorName")} htmlFor="name">
             <Input
               id="name"
               name="name"
               defaultValue={defaults?.name}
+              dir="auto"
               required
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="externalId">{translations("externalId")}</Label>
+          </FormField>
+          <FormField
+            label={translations("externalId")}
+            htmlFor="externalId"
+            helpText={translations("externalIdHint")}
+          >
             <Input
               id="externalId"
               name="externalId"
               placeholder={translations("externalIdPlaceholder")}
               defaultValue={defaults?.externalId}
+              dir="auto"
             />
-            <span className="text-muted-foreground text-xs">
-              {translations("externalIdHint")}
-            </span>
-          </div>
+          </FormField>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
-            <Label htmlFor="contactName">{translations("contactName")}</Label>
+          <FormField label={translations("contactName")} htmlFor="contactName">
             <Input
               id="contactName"
               name="contactName"
               defaultValue={defaults?.contactName}
+              dir="auto"
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="contactEmail">{translations("contactEmail")}</Label>
+          </FormField>
+          <FormField
+            label={translations("contactEmail")}
+            htmlFor="contactEmail"
+          >
             <Input
               id="contactEmail"
               name="contactEmail"
               type="email"
               defaultValue={defaults?.contactEmail}
+              dir="auto"
               required
             />
-          </div>
+          </FormField>
         </div>
         <Separator className="my-1" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
-            <Label htmlFor="tier">{translations("tier")}</Label>
-            <Select name="tier" defaultValue={defaults?.tier ?? ""}>
-              <SelectTrigger id="tier">
-                <SelectValue placeholder={translations("unspecified")} />
-              </SelectTrigger>
-              <SelectContent>
-                {VENDOR_TIERS.map((tier) => (
-                  <SelectItem key={tier} value={tier}>
-                    {commonTranslations(`tiers.${tier}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="website">{translations("website")}</Label>
+          <FormField label={translations("tier")} htmlFor="tier">
+            {(controlProps) => (
+              <Select name="tier" defaultValue={defaults?.tier ?? ""}>
+                <SelectTrigger id={controlProps.id}>
+                  <SelectValue placeholder={translations("unspecified")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {VENDOR_TIERS.map((tier) => (
+                    <SelectItem key={tier} value={tier}>
+                      {commonTranslations(`tiers.${tier}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <FormField label={translations("website")} htmlFor="website">
             <Input
               id="website"
               name="website"
               defaultValue={defaults?.website}
             />
-          </div>
+          </FormField>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
-            <Label htmlFor="ownerId">{translations("riskOwner")}</Label>
-            <Select name="ownerId" defaultValue={defaults?.ownerId ?? ""}>
-              <SelectTrigger id="ownerId">
-                <SelectValue placeholder={translations("unassigned")} />
-              </SelectTrigger>
-              <SelectContent>
-                {owners.map((owner) => (
-                  <SelectItem key={owner.id} value={owner.id}>
-                    {owner.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="dataSensitivity">
-              {translations("dataSensitivity")}
-            </Label>
-            <Select
-              name="dataSensitivity"
-              defaultValue={defaults?.dataSensitivity ?? ""}
-            >
-              <SelectTrigger id="dataSensitivity">
-                <SelectValue placeholder={translations("unspecified")} />
-              </SelectTrigger>
-              <SelectContent>
-                {DATA_SENSITIVITIES.map((level) => (
-                  <SelectItem key={level} value={level}>
-                    {translations(`dataSensitivities.${level}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="contractValue">
-              {translations("contractValue")}
-            </Label>
-            <Select
-              name="contractValue"
-              defaultValue={defaults?.contractValue ?? ""}
-            >
-              <SelectTrigger id="contractValue">
-                <SelectValue placeholder={translations("unspecified")} />
-              </SelectTrigger>
-              <SelectContent>
-                {RISK_LEVELS.map((level) => (
-                  <SelectItem key={level} value={level}>
-                    {translations(`levels.${level}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="geographicRisk">
-              {translations("geographicRisk")}
-            </Label>
-            <Select
-              name="geographicRisk"
-              defaultValue={defaults?.geographicRisk ?? ""}
-            >
-              <SelectTrigger id="geographicRisk">
-                <SelectValue placeholder={translations("unspecified")} />
-              </SelectTrigger>
-              <SelectContent>
-                {RISK_LEVELS.map((level) => (
-                  <SelectItem key={level} value={level}>
-                    {translations(`levels.${level}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            <Label htmlFor="tags">{translations("tags")}</Label>
+          <FormField label={translations("riskOwner")} htmlFor="ownerId">
+            {(controlProps) => (
+              <Select name="ownerId" defaultValue={defaults?.ownerId ?? ""}>
+                <SelectTrigger id={controlProps.id}>
+                  <SelectValue placeholder={translations("unassigned")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {owners.map((owner) => (
+                    <SelectItem key={owner.id} value={owner.id}>
+                      {owner.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <FormField
+            label={translations("dataSensitivity")}
+            htmlFor="dataSensitivity"
+          >
+            {(controlProps) => (
+              <Select
+                name="dataSensitivity"
+                defaultValue={defaults?.dataSensitivity ?? ""}
+              >
+                <SelectTrigger id={controlProps.id}>
+                  <SelectValue placeholder={translations("unspecified")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {DATA_SENSITIVITIES.map((level) => (
+                    <SelectItem key={level} value={level}>
+                      {translations(`dataSensitivities.${level}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <FormField
+            label={translations("contractValue")}
+            htmlFor="contractValue"
+          >
+            {(controlProps) => (
+              <Select
+                name="contractValue"
+                defaultValue={defaults?.contractValue ?? ""}
+              >
+                <SelectTrigger id={controlProps.id}>
+                  <SelectValue placeholder={translations("unspecified")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {RISK_LEVELS.map((level) => (
+                    <SelectItem key={level} value={level}>
+                      {translations(`levels.${level}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <FormField
+            label={translations("geographicRisk")}
+            htmlFor="geographicRisk"
+          >
+            {(controlProps) => (
+              <Select
+                name="geographicRisk"
+                defaultValue={defaults?.geographicRisk ?? ""}
+              >
+                <SelectTrigger id={controlProps.id}>
+                  <SelectValue placeholder={translations("unspecified")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {RISK_LEVELS.map((level) => (
+                    <SelectItem key={level} value={level}>
+                      {translations(`levels.${level}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <FormField
+            label={translations("tags")}
+            htmlFor="tags"
+            helpText={translations("tagsHint")}
+            className="sm:col-span-2"
+          >
             <Input
               id="tags"
               name="tags"
               placeholder={translations("tagsPlaceholder")}
               defaultValue={defaults?.tags ?? ""}
+              dir="auto"
             />
-            <span className="text-muted-foreground text-xs">
-              {translations("tagsHint")}
-            </span>
-          </div>
+          </FormField>
         </div>
         <Separator className="my-1" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
-            <Label htmlFor="serviceDescription">
-              {translations("serviceProvided")}
-            </Label>
+          <FormField
+            label={translations("serviceProvided")}
+            htmlFor="serviceDescription"
+          >
             <Input
               id="serviceDescription"
               name="serviceDescription"
               placeholder={translations("servicePlaceholder")}
               defaultValue={defaults?.serviceDescription}
+              dir="auto"
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="contractRenewalDate">
-              {translations("contractRenewalDate")}
-            </Label>
+          </FormField>
+          <FormField
+            label={translations("contractRenewalDate")}
+            htmlFor="contractRenewalDate"
+          >
             <Input
               id="contractRenewalDate"
               name="contractRenewalDate"
               type="date"
               defaultValue={defaults?.contractRenewalDate}
             />
-          </div>
+          </FormField>
         </div>
         <Separator className="my-1" />
-        <div className="grid gap-2">
-          <Label htmlFor="notes">{translations("notes")}</Label>
+        <FormField label={translations("notes")} htmlFor="notes">
           <Textarea
             id="notes"
             name="notes"
             defaultValue={defaults?.notes}
+            dir="auto"
             rows={4}
           />
-        </div>
+        </FormField>
         {state && "error" in state ? (
           <p className="text-destructive text-sm" role="alert">
             {state.error}

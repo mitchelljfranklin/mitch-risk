@@ -1,4 +1,4 @@
-import { Scale } from "lucide-react";
+import { ArrowDown, ArrowUp, Scale } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ComparePairForm } from "@/components/compare-pair-form";
 import { EmptyState } from "@/components/empty-state";
@@ -320,14 +320,20 @@ export default async function CompareVendorsPage({
                             variant="secondary"
                             className="bg-destructive/10 text-destructive-text ms-1 text-xs"
                           >
-                            ↓
+                            <ArrowDown aria-hidden="true" className="size-3" />
+                            <span className="sr-only">
+                              {translations("degraded")}
+                            </span>
                           </Badge>
                         ) : diff.complianceImproved ? (
                           <Badge
                             variant="secondary"
                             className="bg-success/10 text-success-text ms-1 text-xs"
                           >
-                            ↑
+                            <ArrowUp aria-hidden="true" className="size-3" />
+                            <span className="sr-only">
+                              {translations("improved")}
+                            </span>
                           </Badge>
                         ) : null}
                       </>

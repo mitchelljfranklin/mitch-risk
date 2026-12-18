@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { Download, ExternalLink, ShieldCheck } from "lucide-react";
 
 import { getClientIp } from "@/lib/client-ip";
-import { renderSafeMarkdown } from "@/lib/markdown";
 import { rateLimit } from "@/lib/rate-limit";
 import {
   getAppearanceSettings,
@@ -27,15 +27,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { MarkdownContent } from "@/components/markdown-content";
 import { SectionCard } from "@/components/section-card";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
-
-function renderMarkdown(markdown: string): string {
-  return renderSafeMarkdown(markdown);
-}
 
 export default async function TrustCenterPublicPage() {
   const requestHeaders = await headers();
@@ -60,8 +56,8 @@ export default async function TrustCenterPublicPage() {
 
   const contactEmail = settings.contactEmail || organization.supportEmail;
   return (
-    <div className="bg-background min-h-svh">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-12">
+    <main id="main-content" className="bg-background min-h-svh">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
         <div className="flex items-center justify-end gap-2">
           <LocaleSwitcher />
           <ThemeToggle />
@@ -72,7 +68,7 @@ export default async function TrustCenterPublicPage() {
             <img
               src={`/api/brand/logo?v=${appearance.logoKey}`}
               alt={organization.name}
-              className="h-16 w-auto"
+              className="max-h-16 w-auto max-w-56 object-contain"
             />
           ) : (
             <ShieldCheck
@@ -80,15 +76,16 @@ export default async function TrustCenterPublicPage() {
               className="text-muted-foreground size-10"
             />
           )}
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1
+            dir="auto"
+            className="text-2xl font-semibold tracking-tight break-words"
+          >
             {translations("title", { orgName: organization.name })}
           </h1>
           {settings.intro ? (
-            <div
-              className="text-muted-foreground [&_a]:text-primary-text text-sm [&_a]:underline [&_p]:my-2"
-              dangerouslySetInnerHTML={{
-                __html: renderMarkdown(settings.intro),
-              }}
+            <MarkdownContent
+              markdown={settings.intro}
+              className="text-muted-foreground text-center text-sm"
             />
           ) : null}
         </header>
@@ -131,7 +128,7 @@ export default async function TrustCenterPublicPage() {
                 return (
                   <div
                     key={badge.id}
-                    className="border-border/60 bg-muted/20 flex items-start gap-3 rounded-lg border p-4"
+                    className="border-border/60 bg-muted/20 flex min-w-0 items-start gap-3 rounded-lg border p-4"
                   >
                     {badge.imageKey ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -148,7 +145,10 @@ export default async function TrustCenterPublicPage() {
                     )}
                     <div className="flex min-w-0 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-medium">
+                        <span
+                          dir="auto"
+                          className="text-sm font-medium break-words"
+                        >
                           {badge.title}
                         </span>
                         {badgeStatus ? (
@@ -165,7 +165,10 @@ export default async function TrustCenterPublicPage() {
                         ) : null}
                       </div>
                       {badge.issuer ? (
-                        <p className="text-muted-foreground text-xs">
+                        <p
+                          dir="auto"
+                          className="text-muted-foreground text-xs break-words"
+                        >
                           {badge.issuer}
                         </p>
                       ) : null}
@@ -175,7 +178,10 @@ export default async function TrustCenterPublicPage() {
                         </p>
                       ) : null}
                       {badge.description ? (
-                        <p className="text-muted-foreground text-xs">
+                        <p
+                          dir="auto"
+                          className="text-muted-foreground text-xs break-words"
+                        >
                           {badge.description}
                         </p>
                       ) : null}
@@ -184,9 +190,10 @@ export default async function TrustCenterPublicPage() {
                           href={badge.externalUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary-text text-xs hover:underline"
+                          className="text-primary-text inline-flex w-fit items-center gap-1 rounded-sm text-xs font-medium underline-offset-4 hover:underline"
                         >
                           {translations("verify")}
+                          <ExternalLink aria-hidden="true" className="size-3" />
                         </a>
                       ) : null}
                     </div>
@@ -203,18 +210,21 @@ export default async function TrustCenterPublicPage() {
               {documents.map((document) => (
                 <div
                   key={document.id}
-                  className="flex items-center justify-between gap-3 px-6 py-4"
+                  className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
+                    <p dir="auto" className="text-sm font-medium break-words">
                       {document.title}
                     </p>
                     {document.description ? (
-                      <p className="text-muted-foreground truncate text-xs">
+                      <p
+                        dir="auto"
+                        className="text-muted-foreground text-xs break-words"
+                      >
                         {document.description}
                       </p>
                     ) : null}
-                    <p className="text-muted-foreground truncate text-xs">
+                    <p className="text-muted-foreground text-xs break-words">
                       {translations.has(`categories.${document.category}`)
                         ? translations(`categories.${document.category}`)
                         : (TRUST_CENTER_DOCUMENT_CATEGORY_LABELS[
@@ -236,9 +246,10 @@ export default async function TrustCenterPublicPage() {
                   {document.file ? (
                     <a
                       href={`/api/trust/documents/${document.id}`}
-                      className="text-primary-text shrink-0 text-sm hover:underline"
+                      className="text-primary-text inline-flex shrink-0 items-center gap-1.5 rounded-sm text-sm font-medium underline-offset-4 hover:underline"
                       download={document.file.fileName}
                     >
+                      <Download aria-hidden="true" className="size-4" />
                       {translations("download")}
                     </a>
                   ) : null}
@@ -250,18 +261,21 @@ export default async function TrustCenterPublicPage() {
 
         {subprocessors.length > 0 ? (
           <SectionCard title={translations("subprocessors")} flush>
-            <Table>
-              <TableHeader>
+            <Table className="block sm:table">
+              <TableHeader className="hidden sm:table-header-group">
                 <TableRow>
                   <TableHead scope="col">{translations("name")}</TableHead>
                   <TableHead scope="col">{translations("purpose")}</TableHead>
                   <TableHead scope="col">{translations("location")}</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="block sm:table-row-group">
                 {subprocessors.map((subprocessor) => (
-                  <TableRow key={subprocessor.id}>
-                    <TableCell className="whitespace-normal">
+                  <TableRow
+                    key={subprocessor.id}
+                    className="block p-4 sm:table-row sm:p-0"
+                  >
+                    <TableCell className="block p-0 py-1 whitespace-normal sm:table-cell sm:px-4 sm:py-3">
                       <div className="flex items-center gap-2">
                         {subprocessor.logoKey ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -278,19 +292,34 @@ export default async function TrustCenterPublicPage() {
                             href={subprocessor.websiteUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary-text hover:underline"
+                            dir="auto"
+                            className="text-primary-text rounded-sm underline-offset-4 hover:underline"
                           >
                             {subprocessor.name}
                           </a>
                         ) : (
-                          subprocessor.name
+                          <span dir="auto" className="break-words">
+                            {subprocessor.name}
+                          </span>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground whitespace-normal">
+                    <TableCell
+                      dir="auto"
+                      className="text-muted-foreground block p-0 py-1 break-words whitespace-normal sm:table-cell sm:px-4 sm:py-3"
+                    >
+                      <span className="text-foreground me-1 font-medium sm:hidden">
+                        {translations("purpose")}:
+                      </span>
                       {subprocessor.purpose}
                     </TableCell>
-                    <TableCell className="text-muted-foreground whitespace-normal">
+                    <TableCell
+                      dir="auto"
+                      className="text-muted-foreground block p-0 py-1 break-words whitespace-normal sm:table-cell sm:px-4 sm:py-3"
+                    >
+                      <span className="text-foreground me-1 font-medium sm:hidden">
+                        {translations("location")}:
+                      </span>
                       {subprocessor.location}
                     </TableCell>
                   </TableRow>
@@ -302,12 +331,7 @@ export default async function TrustCenterPublicPage() {
 
         {sections.map((section) => (
           <SectionCard key={section.id} title={section.title}>
-            <div
-              className="[&_a]:text-primary-text text-sm [&_a]:underline [&_li]:ms-4 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc"
-              dangerouslySetInnerHTML={{
-                __html: renderMarkdown(section.body),
-              }}
-            />
+            <MarkdownContent markdown={section.body} />
           </SectionCard>
         ))}
 
@@ -316,13 +340,13 @@ export default async function TrustCenterPublicPage() {
             {translations("contactPrompt")}{" "}
             <a
               href={`mailto:${contactEmail}`}
-              className="text-primary-text hover:underline"
+              className="text-primary-text rounded-sm underline-offset-4 hover:underline"
             >
               {contactEmail}
             </a>
           </footer>
         ) : null}
       </div>
-    </div>
+    </main>
   );
 }

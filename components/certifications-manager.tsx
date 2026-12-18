@@ -8,6 +8,8 @@ import { Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -106,41 +108,44 @@ function CertificationEditor({
             value={certification?.id}
           />
         ) : null}
-        <div className="grid gap-2">
-          <Label htmlFor="certification-name">{translations("name")}</Label>
+        <FormField label={translations("name")} htmlFor="certification-name">
           <Input
             id="certification-name"
             name="name"
             defaultValue={certification?.name ?? ""}
             placeholder={translations("namePlaceholder")}
+            dir="auto"
             required
           />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="certification-issuer">{translations("issuer")}</Label>
+        </FormField>
+        <FormField
+          label={translations("issuer")}
+          htmlFor="certification-issuer"
+        >
           <Input
             id="certification-issuer"
             name="issuer"
             defaultValue={certification?.issuer ?? ""}
             placeholder={translations("issuerPlaceholder")}
+            dir="auto"
           />
-        </div>
+        </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
-            <Label htmlFor="certification-issued">
-              {translations("issued")}
-            </Label>
+          <FormField
+            label={translations("issued")}
+            htmlFor="certification-issued"
+          >
             <Input
               id="certification-issued"
               name="issuedDate"
               type="date"
               defaultValue={certification?.issuedDate ?? ""}
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="certification-expires">
-              {translations("expires")}
-            </Label>
+          </FormField>
+          <FormField
+            label={translations("expires")}
+            htmlFor="certification-expires"
+          >
             <Input
               id="certification-expires"
               name="expiresDate"
@@ -148,17 +153,17 @@ function CertificationEditor({
               defaultValue={certification?.expiresDate ?? ""}
               required
             />
-          </div>
+          </FormField>
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor="certification-notes">{translations("notes")}</Label>
+        <FormField label={translations("notes")} htmlFor="certification-notes">
           <Textarea
             id="certification-notes"
             name="notes"
             defaultValue={certification?.notes ?? ""}
+            dir="auto"
             rows={3}
           />
-        </div>
+        </FormField>
 
         <div className="flex items-start gap-2">
           <Checkbox
@@ -200,20 +205,23 @@ function CertificationEditor({
           </div>
         </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="certification-file">
-            {translations("attachment")}
-          </Label>
+        <FormField
+          label={translations("attachment")}
+          htmlFor="certification-file"
+          helpText={translations("attachmentHint")}
+        >
           <Input
             id="certification-file"
             name="attachmentFile"
             type="file"
             accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
           />
-          <p className="text-muted-foreground text-xs">
-            {translations("attachmentHint")}
+        </FormField>
+        {state && !state.ok ? (
+          <p className="text-destructive text-xs" role="alert">
+            {state.message}
           </p>
-        </div>
+        ) : null}
       </form>
       {attachments && attachments.length > 0 ? (
         <div className="border-t px-4 pt-4">
@@ -230,7 +238,7 @@ function CertificationEditor({
                   href={`/api/attachments/${attachment.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary-text truncate text-xs hover:underline"
+                  className="text-primary-text truncate rounded-sm text-xs underline-offset-4 hover:underline"
                 >
                   {attachment.displayName ?? attachment.fileName} ↗
                 </a>
@@ -248,7 +256,7 @@ function CertificationEditor({
                     className="h-6 w-6 p-0"
                     aria-label={certificationTranslations("delete")}
                   >
-                    <Trash2 className="size-3.5" />
+                    <Trash2 aria-hidden="true" className="size-3.5" />
                   </Button>
                 </form>
               </div>
@@ -304,7 +312,7 @@ export function CertificationsManager({
   return (
     <div className="flex flex-col gap-3">
       {certifications.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{translations("empty")}</p>
+        <EmptyState compact icon="badges" title={translations("empty")} />
       ) : (
         <div className="flex flex-col divide-y rounded-lg border">
           {certifications.map((certification) => {

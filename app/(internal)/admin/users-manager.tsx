@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { TableFrame } from "@/components/data-table-shell";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -484,7 +485,7 @@ function UserActionsMenu({
             aria-label={translations("moreActions")}
             onClick={(event) => event.stopPropagation()}
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal aria-hidden="true" className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -641,9 +642,13 @@ export function UsersManager({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {users.length === 0 ? translations("empty") : translations("noMatch")}
-        </p>
+        <EmptyState
+          compact
+          icon="users"
+          title={
+            users.length === 0 ? translations("empty") : translations("noMatch")
+          }
+        />
       ) : (
         <TableFrame embedded>
           <Table>
@@ -706,10 +711,16 @@ export function UsersManager({
                           {initialsFor(user.name)}
                         </span>
                         <div className="flex min-w-0 flex-col">
-                          <span className="truncate text-sm font-medium">
+                          <span
+                            dir="auto"
+                            className="truncate text-sm font-medium"
+                          >
                             {user.name}
                           </span>
-                          <span className="text-muted-foreground hidden truncate text-xs sm:block">
+                          <span
+                            dir="auto"
+                            className="text-muted-foreground hidden truncate text-xs sm:block"
+                          >
                             {user.email}
                           </span>
                         </div>
@@ -746,7 +757,7 @@ export function UsersManager({
                             setEditing(user);
                           }}
                         >
-                          <Pencil className="size-4" />
+                          <Pencil aria-hidden="true" className="size-4" />
                         </Button>
                         <UserActionsMenu
                           user={user}

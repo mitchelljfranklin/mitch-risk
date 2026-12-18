@@ -12,8 +12,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetContent,
@@ -108,13 +108,12 @@ export function StyleGuideInteractions() {
             onSubmit={handleSheetSubmit}
             className="flex flex-1 flex-col gap-4 px-4"
           >
-            <div className="grid gap-2">
-              <Label htmlFor="style-guide-vendor-name">Vendor name</Label>
+            <FormField label="Vendor name" htmlFor="style-guide-vendor-name">
               <Input
                 id="style-guide-vendor-name"
                 defaultValue="Acme Logistics"
               />
-            </div>
+            </FormField>
             <SheetFooter className="px-0">
               <Button type="submit">
                 <Save aria-hidden="true" className="size-4" />

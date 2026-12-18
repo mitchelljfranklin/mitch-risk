@@ -16,7 +16,11 @@ export function SubmitButton({
 
   return (
     <Button {...props} disabled={disabled || pending}>
-      {pending ? <Loader2 className="size-3.5 animate-spin" /> : icon}
+      {pending ? (
+        <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+      ) : (
+        icon
+      )}
       {children}
     </Button>
   );

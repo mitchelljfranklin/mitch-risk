@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -147,59 +147,60 @@ export function BulkSendForm({
 
       <StepperContent value="configure" className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="grid gap-2">
-            <Label htmlFor="templateId">{translations("template")}</Label>
-            <Select value={templateId} onValueChange={setTemplateId} required>
-              <SelectTrigger id="templateId">
-                <SelectValue placeholder={translations("selectTemplate")} />
-              </SelectTrigger>
-              <SelectContent>
-                {templates.map((template) => (
-                  <SelectItem key={template.id} value={template.id}>
-                    {template.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="dueDate">{translations("dueDate")}</Label>
+          <FormField label={translations("template")} htmlFor="templateId">
+            {(controlProps) => (
+              <Select value={templateId} onValueChange={setTemplateId} required>
+                <SelectTrigger id={controlProps.id}>
+                  <SelectValue placeholder={translations("selectTemplate")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {templates.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <FormField label={translations("dueDate")} htmlFor="dueDate">
             <Input
               id="dueDate"
               type="date"
               value={dueDate}
               onChange={(event) => setDueDate(event.target.value)}
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="reviewerId">{translations("reviewer")}</Label>
-            <Select value={reviewerId} onValueChange={setReviewerId}>
-              <SelectTrigger id="reviewerId">
-                <SelectValue placeholder={translations("unassigned")} />
-              </SelectTrigger>
-              <SelectContent>
-                {reviewers.map((reviewer) => (
-                  <SelectItem key={reviewer.id} value={reviewer.id}>
-                    {reviewer.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          </FormField>
+          <FormField label={translations("reviewer")} htmlFor="reviewerId">
+            {(controlProps) => (
+              <Select value={reviewerId} onValueChange={setReviewerId}>
+                <SelectTrigger id={controlProps.id}>
+                  <SelectValue placeholder={translations("unassigned")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {reviewers.map((reviewer) => (
+                    <SelectItem key={reviewer.id} value={reviewer.id}>
+                      {reviewer.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
         </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="portalPassword">
-            {translations("portalPassword")}
-          </Label>
+        <FormField
+          label={translations("portalPassword")}
+          htmlFor="portalPassword"
+        >
           <Input
             id="portalPassword"
             value={portalPassword}
             onChange={(event) => setPortalPassword(event.target.value)}
             placeholder={translations("portalPasswordPlaceholder")}
-            className="w-72"
+            className="w-72 max-w-full"
           />
-        </div>
+        </FormField>
 
         <StepperNext asChild>
           <Button size="sm" className="w-fit" disabled={!templateId}>

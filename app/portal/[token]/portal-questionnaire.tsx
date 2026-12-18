@@ -35,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import ReactMarkdown from "react-markdown";
+import { MarkdownContent } from "@/components/markdown-content";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import {
@@ -784,13 +784,17 @@ export function PortalQuestionnaire({
       <div
         key={question.id}
         id={`question-${question.id}`}
-        className={`flex scroll-mt-24 flex-col gap-2 px-6 py-5 transition-colors duration-300 ${
+        className={`flex scroll-mt-24 flex-col gap-2 px-4 py-4 transition-colors duration-300 sm:px-6 sm:py-5 ${
           isHighlighted
             ? "bg-destructive/5 ring-destructive ring-2 ring-inset"
             : ""
         }`}
       >
-        <div id={questionLabelId(question.id)} className="text-sm font-medium">
+        <div
+          id={questionLabelId(question.id)}
+          dir="auto"
+          className="text-sm font-medium break-words"
+        >
           {question.text}
           {question.required ? (
             <span aria-hidden="true" className="text-destructive">
@@ -800,12 +804,11 @@ export function PortalQuestionnaire({
           ) : null}
         </div>
         {question.helpText ? (
-          <div
+          <MarkdownContent
             id={questionHelpId(question.id)}
-            className="text-muted-foreground prose prose-xs dark:prose-invert max-w-none text-xs"
-          >
-            <ReactMarkdown>{question.helpText}</ReactMarkdown>
-          </div>
+            markdown={question.helpText}
+            className="text-muted-foreground text-xs"
+          />
         ) : null}
         {(() => {
           const review = reviewByQuestionId[question.id];
@@ -818,7 +821,10 @@ export function PortalQuestionnaire({
                 {translations("clarification")}
               </p>
               {review.note ? (
-                <p className="text-muted-foreground mt-1 text-xs">
+                <p
+                  dir="auto"
+                  className="text-muted-foreground mt-1 text-xs break-words"
+                >
                   {review.note}
                 </p>
               ) : null}
@@ -862,14 +868,18 @@ export function PortalQuestionnaire({
                       key={comment.id}
                       className="text-muted-foreground text-xs"
                     >
-                      <span className="font-medium">{comment.authorName}</span>
+                      <span dir="auto" className="font-medium">
+                        {comment.authorName}
+                      </span>
                       {" · "}
                       {dateFormatter.dateTime(new Date(comment.createdAt), {
                         day: "2-digit",
                         month: "short",
                         year: "numeric",
                       })}
-                      <p className="mt-0.5 text-sm">{comment.body}</p>
+                      <p dir="auto" className="mt-0.5 text-sm break-words">
+                        {comment.body}
+                      </p>
                     </div>
                   ))
                 : null}
@@ -920,12 +930,14 @@ export function PortalQuestionnaire({
       return null;
     }
     return (
-      <SectionCard key={title} title={title} flush>
+      <SectionCard key={title} title={<span dir="auto">{title}</span>} flush>
         <div className="divide-border/60 flex flex-col divide-y">
           {visible.map(renderQuestionRow)}
         </div>
         {footer ? (
-          <div className="border-border/60 border-t px-6 py-4">{footer}</div>
+          <div className="border-border/60 border-t px-4 py-4 sm:px-6">
+            {footer}
+          </div>
         ) : null}
       </SectionCard>
     );
@@ -1053,8 +1065,16 @@ export function PortalQuestionnaire({
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="text-muted-foreground font-subtext text-sm">
+          <h1
+            dir="auto"
+            className="text-2xl font-semibold tracking-tight break-words"
+          >
+            {title}
+          </h1>
+          <p
+            dir="auto"
+            className="text-muted-foreground font-subtext text-sm break-words"
+          >
             {vendorName}
           </p>
         </div>
@@ -1095,7 +1115,7 @@ export function PortalQuestionnaire({
       {/* Sticky strip — a direct child of the page column so it pins for the
           entire form (a sticky element only sticks within its parent, so it
           must not live inside the short header). */}
-      <div className="bg-background/95 sticky top-0 z-20 -mx-6 flex items-center gap-3 border-b px-6 py-2.5 backdrop-blur-sm">
+      <div className="bg-background/95 sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 backdrop-blur-sm sm:-mx-6 sm:px-6">
         <ProgressBar
           className="bg-primary"
           label={translations("reviewAnswered", {
@@ -1154,7 +1174,7 @@ export function PortalQuestionnaire({
 
       {!isStepped && steppedSections.length === 0 ? (
         <SectionCard flush>
-          <div className="px-6 py-4">{renderSubmitAction()}</div>
+          <div className="px-4 py-4 sm:px-6">{renderSubmitAction()}</div>
         </SectionCard>
       ) : null}
 
@@ -1205,10 +1225,12 @@ export function PortalQuestionnaire({
               return (
                 <div
                   key={group.title}
-                  className="flex items-center justify-between gap-3 px-6 py-4"
+                  className="flex items-center justify-between gap-3 px-4 py-4 sm:px-6"
                 >
-                  <div>
-                    <p className="text-sm font-medium">{group.title}</p>
+                  <div className="min-w-0">
+                    <p dir="auto" className="text-sm font-medium break-words">
+                      {group.title}
+                    </p>
                     <p className="text-muted-foreground font-subtext text-xs">
                       {translations("reviewAnswered", {
                         answered,
@@ -1235,7 +1257,7 @@ export function PortalQuestionnaire({
               );
             })}
           </div>
-          <div className="border-border/60 border-t px-6 py-4">
+          <div className="border-border/60 border-t px-4 py-4 sm:px-6">
             {renderSubmitAction()}
           </div>
         </SectionCard>

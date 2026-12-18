@@ -33,7 +33,7 @@ export function AdminNavButton({
           isActive ? "border-primary text-primary-text relative" : "relative"
         }
       >
-        <Settings className="size-4" />
+        <Settings aria-hidden="true" className="size-4" />
         {updateAvailable ? (
           <span
             className="bg-destructive absolute -end-1 -top-1 size-2 rounded-full"

@@ -127,7 +127,7 @@ export function VendorAttachments({
                     className="h-auto p-1"
                     aria-label={translations("removeAria")}
                   >
-                    <Trash2 className="size-3.5" />
+                    <Trash2 aria-hidden="true" className="size-3.5" />
                   </Button>
                 </ConfirmDialog>
               </form>
@@ -160,7 +160,7 @@ export function VendorAttachments({
               : "border-muted-foreground/25 hover:border-muted-foreground/50",
           )}
         >
-          <FileUp className="text-muted-foreground size-5" />
+          <FileUp aria-hidden="true" className="text-muted-foreground size-5" />
           <span className="text-muted-foreground text-xs">
             {translations("dropHint")}
           </span>
@@ -187,7 +187,7 @@ export function VendorAttachments({
           size="sm"
           disabled={isUploading}
         >
-          <FileUp className="size-3.5" />
+          <FileUp aria-hidden="true" className="size-3.5" />
           {isUploading ? translations("uploading") : translations("upload")}
         </Button>
       </form>

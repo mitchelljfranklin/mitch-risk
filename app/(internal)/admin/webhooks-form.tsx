@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -200,8 +201,10 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
         </form>
       ) : null}
 
-      {endpoints.length === 0 && !showNew ? (
-        <p className="text-muted-foreground text-sm">{translations("empty")}</p>
+      {endpoints.length === 0 ? (
+        showNew ? null : (
+          <EmptyState compact icon="webhooks" title={translations("empty")} />
+        )
       ) : (
         <div className="flex flex-col divide-y rounded-lg border">
           {endpoints.map((endpoint) => (

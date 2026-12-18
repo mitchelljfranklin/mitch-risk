@@ -71,7 +71,7 @@ export default async function SelfAssessmentPage() {
             >
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-sm font-medium">
-                  {assessment.title}
+                  <span dir="auto">{assessment.title}</span>
                 </span>
                 <span className="text-muted-foreground truncate text-xs">
                   {assessment.template

@@ -21,14 +21,21 @@ export function ControlCodePills({ codes }: ControlCodePillsProps) {
   return (
     <div className="flex flex-wrap items-center gap-1">
       {visible.map((code) => (
-        <Badge key={code} variant="outline" className="font-mono text-xs">
+        <Badge
+          key={code}
+          variant="outline"
+          dir="ltr"
+          className="font-mono text-xs"
+        >
           {code}
         </Badge>
       ))}
       {hiddenCount > 0 && !expanded ? (
         <Button
+          type="button"
           variant="link"
           size="sm"
+          aria-expanded={false}
           className="text-muted-foreground h-auto p-0 text-xs"
           onClick={() => setExpanded(true)}
         >
@@ -37,8 +44,10 @@ export function ControlCodePills({ codes }: ControlCodePillsProps) {
       ) : null}
       {expanded && hiddenCount > 0 ? (
         <Button
+          type="button"
           variant="link"
           size="sm"
+          aria-expanded={true}
           className="text-muted-foreground h-auto p-0 text-xs"
           onClick={() => setExpanded(false)}
         >

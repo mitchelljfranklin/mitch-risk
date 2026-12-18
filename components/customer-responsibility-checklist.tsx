@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import {
@@ -346,69 +346,76 @@ function ActionRow({
               <input type="hidden" name="vendorId" value={vendorId} />
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`responsibility-status-${action.id}`}>
-                    {translations("status")}
-                  </Label>
-                  <Select
-                    key={action.status}
-                    name="status"
-                    defaultValue={action.status}
-                  >
-                    <SelectTrigger id={`responsibility-status-${action.id}`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUS_OPTIONS.map((option) => (
-                        <SelectItem key={option} value={option}>
-                          {translations.has(`statuses.${option}`)
-                            ? translations(`statuses.${option}`)
-                            : option}
+                <FormField
+                  label={translations("status")}
+                  htmlFor={`responsibility-status-${action.id}`}
+                >
+                  {(controlProps) => (
+                    <Select
+                      key={action.status}
+                      name="status"
+                      defaultValue={action.status}
+                    >
+                      <SelectTrigger id={controlProps.id}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option} value={option}>
+                            {translations.has(`statuses.${option}`)
+                              ? translations(`statuses.${option}`)
+                              : option}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </FormField>
+                <FormField
+                  label={translations("assignedToLabel")}
+                  htmlFor={`responsibility-assigned-${action.id}`}
+                >
+                  {(controlProps) => (
+                    <Select
+                      key={action.assignedToId ?? "__unassigned__"}
+                      name="assignedToId"
+                      defaultValue={action.assignedToId ?? "__unassigned__"}
+                    >
+                      <SelectTrigger id={controlProps.id}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__unassigned__">
+                          {detailTranslations("overview.unassigned")}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`responsibility-assigned-${action.id}`}>
-                    {translations("assignedToLabel")}
-                  </Label>
-                  <Select
-                    key={action.assignedToId ?? "__unassigned__"}
-                    name="assignedToId"
-                    defaultValue={action.assignedToId ?? "__unassigned__"}
-                  >
-                    <SelectTrigger id={`responsibility-assigned-${action.id}`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__unassigned__">
-                        {detailTranslations("overview.unassigned")}
-                      </SelectItem>
-                      {users.map((user) => (
-                        <SelectItem key={user.id} value={user.id}>
-                          {user.name}
-                        </SelectItem>
-                      ))}
-                      {action.assignedToId &&
-                      !users.some((user) => user.id === action.assignedToId) ? (
-                        <SelectItem value={action.assignedToId}>
-                          {action.assignedToName ?? action.assignedToId}
-                        </SelectItem>
-                      ) : null}
-                    </SelectContent>
-                  </Select>
-                </div>
+                        {users.map((user) => (
+                          <SelectItem key={user.id} value={user.id}>
+                            {user.name}
+                          </SelectItem>
+                        ))}
+                        {action.assignedToId &&
+                        !users.some(
+                          (user) => user.id === action.assignedToId,
+                        ) ? (
+                          <SelectItem value={action.assignedToId}>
+                            {action.assignedToName ?? action.assignedToId}
+                          </SelectItem>
+                        ) : null}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </FormField>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <Label
-                  htmlFor={`responsibility-attachment-${action.id}`}
-                  className="flex items-center gap-1"
-                >
-                  <Paperclip aria-hidden="true" className="size-3" />
-                  {translations("attachment")}
-                </Label>
+              <FormField
+                label={
+                  <span className="flex items-center gap-1">
+                    <Paperclip aria-hidden="true" className="size-3" />
+                    {translations("attachment")}
+                  </span>
+                }
+                htmlFor={`responsibility-attachment-${action.id}`}
+              >
                 <input
                   id={`responsibility-attachment-${action.id}`}
                   name="attachmentFile"
@@ -416,20 +423,21 @@ function ActionRow({
                   accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
                   className="text-muted-foreground file:border-input file:bg-background file:text-foreground w-full min-w-0 cursor-pointer text-sm file:me-2 file:cursor-pointer file:rounded-md file:border file:px-3 file:py-1 file:text-sm"
                 />
-              </div>
+              </FormField>
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor={`responsibility-notes-${action.id}`}>
-                  {translations("notes")}
-                </Label>
+              <FormField
+                label={translations("notes")}
+                htmlFor={`responsibility-notes-${action.id}`}
+              >
                 <Textarea
                   id={`responsibility-notes-${action.id}`}
                   name="notes"
                   defaultValue={action.notes ?? ""}
+                  dir="auto"
                   rows={3}
                   placeholder={translations("notesPlaceholder")}
                 />
-              </div>
+              </FormField>
 
               <div className="flex items-center gap-2">
                 <Button type="submit" disabled={isPending} size="sm">

@@ -60,7 +60,10 @@ export async function TopDeficientControlsCard({
                 <Badge variant="outline" className="shrink-0 font-mono text-xs">
                   {control.code}
                 </Badge>
-                <span className="min-w-0 truncate text-sm font-medium">
+                <span
+                  dir="auto"
+                  className="min-w-0 truncate text-sm font-medium"
+                >
                   {control.title}
                 </span>
               </div>
@@ -118,7 +121,7 @@ export async function HighestRiskVendorsCard({
               className="hover:bg-accent/40 flex items-center justify-between gap-4 p-3 transition-colors"
             >
               <div className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-medium">
+                <span dir="auto" className="truncate text-sm font-medium">
                   {vendor.name}
                 </span>
                 <span className="text-muted-foreground truncate text-xs">

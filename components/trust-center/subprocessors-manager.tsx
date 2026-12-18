@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -74,9 +75,11 @@ export function SubprocessorsManager({
     >
       <div className="flex flex-col gap-2">
         {subprocessors.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            {translations("empty")}
-          </p>
+          <EmptyState
+            compact
+            icon="subprocessors"
+            title={translations("empty")}
+          />
         ) : (
           <div className="flex flex-col divide-y rounded-lg border">
             {subprocessors.map((subprocessor, index) => {
@@ -97,7 +100,7 @@ export function SubprocessorsManager({
                           className="size-6 shrink-0 object-contain"
                         />
                       ) : null}
-                      <span className="truncate text-sm font-medium">
+                      <span dir="auto" className="truncate text-sm font-medium">
                         {subprocessor.name}
                       </span>
                       {subprocessor.published ? null : (
@@ -107,12 +110,15 @@ export function SubprocessorsManager({
                       )}
                     </div>
                     {subprocessor.purpose ? (
-                      <p className="text-muted-foreground truncate text-xs">
+                      <p
+                        dir="auto"
+                        className="text-muted-foreground truncate text-xs"
+                      >
                         {subprocessor.purpose}
                       </p>
                     ) : null}
                     {subprocessor.location ? (
-                      <p className="text-muted-foreground text-xs">
+                      <p dir="auto" className="text-muted-foreground text-xs">
                         {subprocessor.location}
                       </p>
                     ) : null}

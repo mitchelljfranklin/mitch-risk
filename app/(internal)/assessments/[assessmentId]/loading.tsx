@@ -1,23 +1,15 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function AssessmentDetailLoading() {
   return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-8 w-72" />
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-5 w-20" />
-          <Skeleton className="h-4 w-48" />
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <Skeleton className="h-8 w-28 rounded-md" />
-        <Skeleton className="h-8 w-28 rounded-md" />
-      </div>
-      <Skeleton className="h-32 w-full rounded-lg" />
-      <Skeleton className="h-48 w-full rounded-lg" />
-      <Skeleton className="h-24 w-full rounded-lg" />
-    </div>
+    <PageSkeleton>
+      <PageSkeleton.Breadcrumbs width="w-32" />
+      <PageSkeleton.Title width="w-72" />
+      <PageSkeleton.Subtitle width="w-56" />
+      <PageSkeleton.Filters widths={["w-28", "w-28"]} />
+      <PageSkeleton.Content height="h-32" />
+      <PageSkeleton.Content height="h-48" />
+      <PageSkeleton.Content height="h-24" />
+    </PageSkeleton>
   );
 }

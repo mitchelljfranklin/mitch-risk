@@ -610,7 +610,10 @@ export function RiskRegisterList({
                             >
                               {action.controlCode}
                             </Badge>
-                            <h2 className="min-w-0 text-sm font-semibold">
+                            <h2
+                              dir="auto"
+                              className="min-w-0 text-sm font-semibold"
+                            >
                               {action.controlTitle}
                             </h2>
                           </div>
@@ -627,7 +630,8 @@ export function RiskRegisterList({
                         <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
                           <Link
                             href={`/vendors/${action.vendorId}?tab=responsibilities${backSuffix}`}
-                            className="text-primary-text font-medium hover:underline"
+                            dir="auto"
+                            className="text-primary-text font-medium underline-offset-4 hover:underline"
                           >
                             {action.vendorName ??
                               translations("responsibility.vendorFallback")}
@@ -657,7 +661,10 @@ export function RiskRegisterList({
                           </span>
                         </p>
                         {action.notes ? (
-                          <p className="text-muted-foreground text-sm">
+                          <p
+                            dir="auto"
+                            className="text-muted-foreground text-sm break-words"
+                          >
                             {action.notes}
                           </p>
                         ) : null}

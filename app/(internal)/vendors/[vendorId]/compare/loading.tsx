@@ -1,17 +1,12 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function VendorCompareLoading() {
   return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-8 w-56" />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-20 w-full rounded-lg" />
-      </div>
-      <Skeleton className="h-64 w-full rounded-lg" />
-    </div>
+    <PageSkeleton>
+      <PageSkeleton.Breadcrumbs width="w-32" />
+      <PageSkeleton.Title width="w-56" />
+      <PageSkeleton.Cards count={2} height="h-20" columns={2} />
+      <PageSkeleton.Content height="h-64" />
+    </PageSkeleton>
   );
 }

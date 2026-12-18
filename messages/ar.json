@@ -2580,7 +2580,9 @@
     "statusLabel": "{title} · {status}",
     "question": "سؤال",
     "changed": "تغير",
-    "notApplicable": "لا يوجد"
+    "notApplicable": "لا يوجد",
+    "improved": "تحسن الامتثال",
+    "degraded": "تراجع الامتثال"
   },
   "ApiDocs": {
     "metaTitle": "وثائق واجهة برمجة التطبيقات",
@@ -2605,7 +2607,9 @@
     "compare": "مقارنة",
     "notEnoughAssessmentsForVendorTitle": "تقييمات غير كافية",
     "notEnoughAssessmentsForVendor": "يحتاج هذا المورّد إلى تقييمين على الأقل لمقارنتهما جنبًا إلى جنب.",
-    "backToVendor": "العودة إلى المورّد"
+    "backToVendor": "العودة إلى المورّد",
+    "improved": "تحسن الامتثال",
+    "degraded": "تراجع الامتثال"
   },
   "Profile": {
     "metaTitle": "حساب تعريفي",

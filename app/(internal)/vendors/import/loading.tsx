@@ -1,15 +1,11 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function ImportVendorsLoading() {
   return (
-    <div className="flex w-full flex-col gap-6">
-      <Skeleton className="h-4 w-32" />
-      <Skeleton className="h-8 w-48" />
-      <div className="flex flex-col gap-4 rounded-lg border p-6">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-9 w-full rounded-md" />
-        <Skeleton className="h-9 w-36 rounded-md" />
-      </div>
-    </div>
+    <PageSkeleton>
+      <PageSkeleton.Breadcrumbs width="w-32" />
+      <PageSkeleton.Title width="w-48" />
+      <PageSkeleton.FormCard inputRows={2} />
+    </PageSkeleton>
   );
 }

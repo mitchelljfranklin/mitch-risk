@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,7 +14,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { applyGroupToggle, groupSelectionState } from "@/lib/control-selection";
-import { cn } from "@/lib/utils";
 
 type ControlOption = {
   id: string;
@@ -33,6 +32,7 @@ export function ControlMultiSelect({
   selectedIds,
 }: ControlMultiSelectProps) {
   const translations = useTranslations("Templates.controls");
+  const idPrefix = useId();
   const [filter, setFilter] = useState("");
   const [frameworkFilter, setFrameworkFilter] = useState("");
   const [selected, setSelected] = useState(() => new Set(selectedIds));
@@ -54,19 +54,6 @@ export function ControlMultiSelect({
     return map;
   }, [controls]);
 
-  const grouped = useMemo(() => {
-    const map = new Map<string, ControlOption[]>();
-    for (const control of controls) {
-      if (frameworkFilter && control.frameworkName !== frameworkFilter) {
-        continue;
-      }
-      const groupedControls = map.get(control.frameworkName) ?? [];
-      groupedControls.push(control);
-      map.set(control.frameworkName, groupedControls);
-    }
-    return [...map.entries()];
-  }, [controls, frameworkFilter]);
-
   function toggle(id: string, checked: boolean | "indeterminate") {
     setSelected((current) => {
       const next = new Set(current);
@@ -84,31 +71,56 @@ export function ControlMultiSelect({
     setSelected((current) => applyGroupToggle(current, groupIds, select));
   }
 
-  function isVisible(control: ControlOption) {
-    if (!normalizedFilter) {
-      return true;
+  const grouped = useMemo(() => {
+    const map = new Map<string, ControlOption[]>();
+    for (const control of controls) {
+      if (frameworkFilter && control.frameworkName !== frameworkFilter) {
+        continue;
+      }
+      if (
+        normalizedFilter &&
+        !control.code.toLowerCase().includes(normalizedFilter) &&
+        !control.title.toLowerCase().includes(normalizedFilter)
+      ) {
+        continue;
+      }
+      const groupedControls = map.get(control.frameworkName) ?? [];
+      groupedControls.push(control);
+      map.set(control.frameworkName, groupedControls);
     }
-    return (
-      control.code.toLowerCase().includes(normalizedFilter) ||
-      control.title.toLowerCase().includes(normalizedFilter)
-    );
-  }
+    return [...map.entries()];
+  }, [controls, frameworkFilter, normalizedFilter]);
+
+  const groupLabelId = `${idPrefix}-label`;
+  const hintId = `${idPrefix}-hint`;
 
   return (
-    <div className="grid gap-2">
+    <div
+      className="grid gap-2"
+      role="group"
+      aria-labelledby={groupLabelId}
+      aria-describedby={hintId}
+    >
       <div className="flex items-center justify-between">
-        <Label>{translations("mappedControls")}</Label>
+        <span id={groupLabelId} className="text-sm leading-none font-medium">
+          {translations("mappedControls")}
+        </span>
         <span className="text-muted-foreground text-xs">
           {translations("selectedCount", { count: selected.size })}
         </span>
       </div>
-      <p className="text-muted-foreground text-xs">{translations("hint")}</p>
+      <p id={hintId} className="text-muted-foreground text-xs">
+        {translations("hint")}
+      </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Select
           value={frameworkFilter || ""}
           onValueChange={(value) => setFrameworkFilter(value)}
         >
-          <SelectTrigger className="w-full text-xs sm:w-48">
+          <SelectTrigger
+            aria-label={translations("allFrameworks")}
+            className="w-full text-xs sm:w-48"
+          >
             <SelectValue placeholder={translations("allFrameworks")} />
           </SelectTrigger>
           <SelectContent>
@@ -120,6 +132,7 @@ export function ControlMultiSelect({
           </SelectContent>
         </Select>
         <Input
+          aria-label={translations("filterPlaceholder")}
           placeholder={translations("filterPlaceholder")}
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
@@ -132,16 +145,18 @@ export function ControlMultiSelect({
             {translations("noMatch")}
           </p>
         ) : (
-          grouped.map(([frameworkName, frameworkControls]) => {
+          grouped.map(([frameworkName, frameworkControls], groupIndex) => {
             const groupIds = frameworkControlIds.get(frameworkName) ?? [];
             const state = groupSelectionState(selected, groupIds);
             const selectedInGroup = groupIds.filter((id) =>
               selected.has(id),
             ).length;
+            const groupId = `${idPrefix}-framework-${groupIndex}`;
             return (
               <div key={frameworkName} className="mb-2">
-                <label className="flex items-center gap-2 px-1 py-1 text-xs font-medium">
+                <div className="flex items-center gap-2 px-1 py-1 text-xs font-medium">
                   <Checkbox
+                    id={groupId}
                     checked={
                       state === "all"
                         ? true
@@ -153,29 +168,46 @@ export function ControlMultiSelect({
                       toggleFramework(frameworkName, checked === true)
                     }
                   />
-                  <span>{frameworkName}</span>
-                  <span className="text-muted-foreground font-normal">
-                    {selectedInGroup} / {groupIds.length}
-                  </span>
-                </label>
-                {frameworkControls.map((control) => (
-                  <label
-                    key={control.id}
-                    className={cn(
-                      "hover:bg-accent/40 flex items-center gap-2 rounded px-1 py-1 text-sm",
-                      !isVisible(control) && "hidden",
-                    )}
+                  <Label
+                    htmlFor={groupId}
+                    className="flex flex-1 items-center gap-2 font-medium"
                   >
-                    <Checkbox
-                      name="controlIds"
-                      value={control.id}
-                      checked={selected.has(control.id)}
-                      onCheckedChange={(checked) => toggle(control.id, checked)}
-                    />
-                    <span className="font-mono text-xs">{control.code}</span>
-                    <span className="truncate">{control.title}</span>
-                  </label>
-                ))}
+                    <span className="break-words">{frameworkName}</span>
+                    <span className="text-muted-foreground font-normal">
+                      {selectedInGroup} / {groupIds.length}
+                    </span>
+                  </Label>
+                </div>
+                {frameworkControls.map((control) => {
+                  const controlId = `${idPrefix}-control-${control.id}`;
+                  return (
+                    <div
+                      key={control.id}
+                      className="hover:bg-accent/40 flex items-center gap-2 rounded px-1 py-1 text-sm"
+                    >
+                      <Checkbox
+                        id={controlId}
+                        name="controlIds"
+                        value={control.id}
+                        checked={selected.has(control.id)}
+                        onCheckedChange={(checked) =>
+                          toggle(control.id, checked)
+                        }
+                      />
+                      <Label
+                        htmlFor={controlId}
+                        className="flex min-w-0 flex-1 items-center gap-2 font-normal"
+                      >
+                        <span dir="ltr" className="font-mono text-xs">
+                          {control.code}
+                        </span>
+                        <span dir="auto" className="truncate">
+                          {control.title}
+                        </span>
+                      </Label>
+                    </div>
+                  );
+                })}
               </div>
             );
           })

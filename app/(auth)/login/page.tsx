@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { SsoButtons } from "@/components/auth/sso-buttons";
 import { SectionCard } from "@/components/section-card";
+import { Link } from "@/components/ui/link";
 import { Separator } from "@/components/ui/separator";
 import { getCurrentUser } from "@/lib/auth";
 import { resolveLandingPath } from "@/lib/landing";
@@ -99,7 +99,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             />
             <Link
               href="/forgot-password"
-              className="hover:text-primary-text text-muted-foreground text-center text-xs hover:underline"
+              variant="muted"
+              className="hover:text-primary-text text-center text-xs hover:bg-transparent hover:underline"
             >
               {translations("forgot")}
             </Link>

@@ -131,7 +131,7 @@ export function AssessmentsTable({
             href={`/assessments/${assessment.id}${backParam}`}
             className="block max-w-[28rem]"
           >
-            <span className="block truncate text-sm font-medium">
+            <span dir="auto" className="block truncate text-sm font-medium">
               {assessment.title}
             </span>
             <span className="text-muted-foreground block truncate text-xs">
@@ -163,7 +163,7 @@ export function AssessmentsTable({
           : null;
         const vendorSummary = (
           <>
-            <span className="block truncate text-sm font-medium">
+            <span dir="auto" className="block truncate text-sm font-medium">
               {assessment.vendorName}
             </span>
             {tierLabel ? (

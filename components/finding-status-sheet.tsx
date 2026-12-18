@@ -6,8 +6,8 @@ import { Save } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { InfoCallout } from "@/components/info-callout";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -125,30 +125,32 @@ export function FindingStatusSheet({
             className="flex flex-1 flex-col gap-4 px-4"
           >
             <input type="hidden" name="findingId" value={findingId} />
-            <div className="grid gap-2">
-              <Label htmlFor={`finding-status-${findingId}`}>
-                {translations("statusLabel")}
-              </Label>
-              <Select name="status" value={status} onValueChange={setStatus}>
-                <SelectTrigger
-                  id={`finding-status-${findingId}`}
-                  className="w-full"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {FINDING_STATUSES.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {commonTranslations.has(`findingStatuses.${status}`)
-                        ? commonTranslations(`findingStatuses.${status}`)
-                        : status}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor={`finding-note-${findingId}`}>{noteLabel}</Label>
+            <FormField
+              label={translations("statusLabel")}
+              htmlFor={`finding-status-${findingId}`}
+            >
+              {(controlProps) => (
+                <Select name="status" value={status} onValueChange={setStatus}>
+                  <SelectTrigger id={controlProps.id} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FINDING_STATUSES.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {commonTranslations.has(`findingStatuses.${status}`)
+                          ? commonTranslations(`findingStatuses.${status}`)
+                          : status}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+            <FormField
+              label={noteLabel}
+              htmlFor={`finding-note-${findingId}`}
+              helpText={translations("sheetHint")}
+            >
               <Textarea
                 id={`finding-note-${findingId}`}
                 name="resolutionNote"
@@ -156,10 +158,7 @@ export function FindingStatusSheet({
                 rows={4}
                 placeholder={translations("resolutionNotePlaceholder")}
               />
-              <p className="text-muted-foreground text-xs">
-                {translations("sheetHint")}
-              </p>
-            </div>
+            </FormField>
             <InfoCallout
               tone="neutral"
               title={translations("whatChangesTitle")}

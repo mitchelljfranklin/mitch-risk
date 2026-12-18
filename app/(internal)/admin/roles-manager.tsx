@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { TableFrame } from "@/components/data-table-shell";
 import {
   DropdownMenu,
@@ -491,9 +492,7 @@ export function RolesManager({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {translations("noMatch")}
-        </p>
+        <EmptyState compact icon="roles" title={translations("noMatch")} />
       ) : (
         <TableFrame embedded>
           <Table className="xl:table-fixed">
