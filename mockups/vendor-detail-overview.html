@@ -283,17 +283,28 @@
       }
 
       .badge.score {
-        border: 1px solid currentColor;
-        background: transparent;
+        border: 1px solid var(--border);
+        background: var(--surface);
         padding: 2px 8px;
+        font-variant-numeric: tabular-nums;
       }
 
       .badge.score.amber {
+        border-color: transparent;
+        background: rgba(217, 119, 6, 0.12);
         color: var(--rag-amber-text);
       }
 
       .badge.score.green {
+        border-color: transparent;
+        background: rgba(22, 163, 74, 0.1);
         color: var(--rag-green-text);
+      }
+
+      .badge.score.red {
+        border-color: transparent;
+        background: rgba(220, 38, 38, 0.1);
+        color: var(--rag-red-text);
       }
 
       .tabs {
@@ -1571,7 +1582,7 @@
           </div>
 
           <div class="kpi-card">
-            <div class="kpi-icon danger">
+            <div class="kpi-icon warning">
               <svg class="icon"><use href="#i-alert" /></svg>
             </div>
             <div>

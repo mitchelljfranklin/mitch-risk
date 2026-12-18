@@ -631,7 +631,7 @@ export default async function VendorDetailPage({
             {showOpenFindingsCard && openFindingsPreview ? (
               <VendorKpiCard
                 icon={<AlertTriangle aria-hidden="true" className="size-4" />}
-                tone="danger"
+                tone="warning"
                 label={statsTranslations("openFindings")}
                 value={String(openFindingsPreview.openCount)}
                 note={

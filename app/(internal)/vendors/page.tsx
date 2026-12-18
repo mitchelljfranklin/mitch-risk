@@ -196,7 +196,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
             value={findingSummary.open}
             note={openFindingsNote}
             icon={<AlertTriangle aria-hidden="true" className="size-4" />}
-            tone="danger"
+            tone="warning"
           />
         ) : null}
       </div>

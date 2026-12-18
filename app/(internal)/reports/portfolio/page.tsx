@@ -147,7 +147,7 @@ export default async function PortfolioOverviewPage() {
                 count: findingSummary.openBySeverity.CRITICAL,
               })}
               icon={<AlertTriangle className="size-4" />}
-              tone="danger"
+              tone="warning"
             />
             <StatCard
               label={translations("summary.needsAttention")}

@@ -494,6 +494,11 @@ a {
   color: var(--info-text);
 }
 
+.kpi-icon.neutral {
+  background: var(--surface);
+  color: var(--muted);
+}
+
 .kpi-value {
   font-size: 20px;
   line-height: 1.1;
