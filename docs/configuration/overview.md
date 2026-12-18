@@ -95,7 +95,7 @@ See [Scoring Configuration](./scoring) for examples and formula details.
 
 ## Scheduling
 
-Configure assessment deadlines, reminders, and escalation behaviour.
+Configure assessment deadlines, reminders, escalation behaviour, and the scheduled portfolio board pack. The card is split into **Assessment cadence** (reminders, escalation, default due date, and the built-in scheduler toggle) and **Portfolio board pack** (recipients, frequency, send day, and delivery status). The card header shows whether the scheduler is healthy and when it last ran.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
@@ -213,4 +213,4 @@ Requires **Webhooks: manage** permission (Admin by default).
 
 ## Health
 
-System diagnostics for operators. Shows the current application status. The **Scheduler** section shows whether the built-in scheduler is enabled and when scheduled jobs last ran, with a link to Scheduling. The **Database** section shows whether the connection is healthy. The **Updates** section shows the current and latest stable release, whether an update is available, a release-notes link, and a **Check now** button. Automatic checks can be disabled; when enabled they use the public GitHub release feed at most once a day and send no instance data. Requires **Settings: manage** permission.
+System diagnostics and scheduled-job status for operators. Four status cards summarize **Application** (version and commit), **Database** (connection and query latency), **Scheduler** (last-run age and enabled state), and **Updates** (release status and automatic checks), with an **Open scheduling** action in the page header. A **Scheduled jobs** card reports the built-in scheduler, the last scheduled run, and the scheduled portfolio board pack (frequency, send day, recipient count, and delivery status), with a **Configure** link to Scheduling. The **Updates** card shows the current and latest stable release, whether an update is available, a release-notes link, an automatic-checks badge, and a **Check now** button. Automatic checks can be disabled; when enabled they use the public GitHub release feed at most once a day and send no instance data. Requires **Settings: manage** permission.

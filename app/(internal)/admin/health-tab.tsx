@@ -1,14 +1,81 @@
 import Link from "next/link";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/section-card";
-import { getBuildInfo, getUptimeSeconds } from "@/lib/build-info";
-import { getUpdateState } from "@/lib/updates";
+import { getBuildInfo } from "@/lib/build-info";
 import { prisma } from "@/lib/prisma";
-import { getCronSettings } from "@/lib/settings";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { parseEmailList } from "@/lib/report-schedule";
+import {
+  formatSchedulerLastRun,
+  isSchedulerHealthy,
+} from "@/lib/scheduler-status";
+import {
+  getBoardPackLastSentOn,
+  getBoardPackSettings,
+  getCronSettings,
+} from "@/lib/settings";
+import { getUpdateState } from "@/lib/updates";
+import { cn } from "@/lib/utils";
 import { checkForUpdateAction, saveUpdateSettingsAction } from "./actions";
+
+const KPI_TONE_CLASSES = {
+  success: "bg-success/10 text-success-text",
+  warning: "bg-warning/10 text-warning-text",
+  danger: "bg-destructive/10 text-destructive-text",
+  info: "bg-info/10 text-info-text",
+  neutral: "bg-muted text-muted-foreground",
+} as const;
+
+type KpiTone = keyof typeof KPI_TONE_CLASSES;
+
+function StatusKpiCard({
+  icon: Icon,
+  tone,
+  value,
+  label,
+  note,
+}: {
+  icon: LucideIcon;
+  tone: KpiTone;
+  value: string;
+  label: string;
+  note: string;
+}) {
+  return (
+    <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
+      <div
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-lg",
+          KPI_TONE_CLASSES[tone],
+        )}
+      >
+        <Icon aria-hidden="true" className="size-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-subtext text-xl leading-tight font-bold tabular-nums">
+          {value}
+        </p>
+        <p className="font-subtext text-muted-foreground tracking-label mt-0.5 text-xs font-bold uppercase">
+          {label}
+        </p>
+        <p className="text-muted-foreground mt-0.5 text-xs">{note}</p>
+      </div>
+    </div>
+  );
+}
+
+const SUCCESS_BADGE_CLASS = "bg-success/10 text-success-text";
+const WARNING_BADGE_CLASS = "bg-warning/10 text-warning-text";
+const MUTED_BADGE_CLASS = "bg-muted text-muted-foreground";
 
 async function getDbStatus(): Promise<"ok" | "error"> {
   try {
@@ -19,255 +86,372 @@ async function getDbStatus(): Promise<"ok" | "error"> {
   }
 }
 
-function formatUptime(seconds: number, lessThanMinute: string): string {
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const parts: string[] = [];
-  if (days > 0) parts.push(`${days}d`);
-  if (hours > 0) parts.push(`${hours}h`);
-  if (minutes > 0) parts.push(`${minutes}m`);
-  return parts.length > 0 ? parts.join(" ") : lessThanMinute;
-}
-
-export async function HealthTab() {
+export async function HealthTab({
+  canConfigureBoardPack,
+}: {
+  canConfigureBoardPack: boolean;
+}) {
   const translations = await getTranslations("Admin.health");
+  const schedulingTranslations = await getTranslations("Admin.scheduling");
   const formatter = await getFormatter();
+  const locale = await getLocale();
+  const nowMs = new Date().getTime();
   const build = getBuildInfo();
-  const uptime = getUptimeSeconds();
-  const memoryUsage = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
-  const [dbStatus, updateState, cronSettings, cronLastRunRow] =
-    await Promise.all([
-      getDbStatus(),
-      getUpdateState(),
-      getCronSettings(),
-      prisma.appSetting.findUnique({ where: { key: "cron.lastRun" } }),
-    ]);
+  const [
+    dbStatus,
+    updateState,
+    cronSettings,
+    cronLastRunRow,
+    boardPackSettings,
+    boardPackLastSentOn,
+  ] = await Promise.all([
+    getDbStatus(),
+    getUpdateState(),
+    getCronSettings(),
+    prisma.appSetting.findUnique({ where: { key: "cron.lastRun" } }),
+    canConfigureBoardPack ? getBoardPackSettings() : Promise.resolve(null),
+    canConfigureBoardPack ? getBoardPackLastSentOn() : Promise.resolve(""),
+  ]);
   const cronLastRun =
     cronLastRunRow && typeof cronLastRunRow.value === "string"
       ? cronLastRunRow.value
       : null;
-  const updateStatusKey =
-    !updateState.checkedAt && !updateState.latestVersion
-      ? "updatesNotChecked"
-      : updateState.lastError
-        ? "updatesUnableToCheck"
-        : updateState.updateAvailable
-          ? "updatesUpdateAvailable"
-          : "updatesUpToDate";
-  const updateStatusVariant = updateState.lastError
-    ? "destructive"
+  const schedulerEnabled = cronSettings.internalSchedulerEnabled;
+  const schedulerHealthy = isSchedulerHealthy(
+    schedulerEnabled,
+    cronLastRun,
+    nowMs,
+  );
+  const lastRunLabel = formatSchedulerLastRun(
+    cronLastRun,
+    (key, values) => schedulingTranslations(key, values),
+    nowMs,
+  );
+  const updatesNotChecked =
+    !updateState.checkedAt && !updateState.latestVersion;
+  const updateStatusKey = updatesNotChecked
+    ? "updatesNotChecked"
+    : updateState.lastError
+      ? "updatesUnableToCheck"
+      : updateState.updateAvailable
+        ? "updatesUpdateAvailable"
+        : "updatesUpToDate";
+  const updateStatusClass = updateState.lastError
+    ? "bg-destructive/10 text-destructive-text"
     : updateState.updateAvailable
-      ? "default"
-      : "secondary";
+      ? "bg-primary/10 text-primary-text"
+      : updatesNotChecked
+        ? MUTED_BADGE_CLASS
+        : SUCCESS_BADGE_CLASS;
+
+  let updatesKpiValue = translations("updatesUpToDate");
+  let updatesKpiTone: KpiTone = "success";
+  let UpdatesKpiIcon: LucideIcon = CheckCircle2;
+  if (updatesNotChecked) {
+    updatesKpiValue = translations("updatesKpiNotChecked");
+    updatesKpiTone = "warning";
+    UpdatesKpiIcon = TriangleAlert;
+  } else if (updateState.lastError) {
+    updatesKpiValue = translations("updatesUnableToCheck");
+    updatesKpiTone = "danger";
+    UpdatesKpiIcon = TriangleAlert;
+  } else if (updateState.updateAvailable) {
+    updatesKpiValue = translations("updatesUpdateAvailable");
+    updatesKpiTone = "info";
+    UpdatesKpiIcon = TriangleAlert;
+  }
+
+  const schedulerKpiTone: KpiTone = !schedulerEnabled
+    ? "neutral"
+    : schedulerHealthy
+      ? "success"
+      : "warning";
+  const SchedulerKpiIcon: LucideIcon = !schedulerEnabled
+    ? Clock
+    : schedulerHealthy
+      ? CheckCircle2
+      : TriangleAlert;
+  const schedulerKpiNote = schedulerEnabled
+    ? translations("schedulerKpiEnabled")
+    : translations("schedulerKpiDisabled");
+
+  let lastRunBadgeLabel = translations("needsAttention");
+  let lastRunBadgeClass = WARNING_BADGE_CLASS;
+  if (!schedulerEnabled) {
+    lastRunBadgeLabel = translations("schedulerDisabled");
+    lastRunBadgeClass = MUTED_BADGE_CLASS;
+  } else if (schedulerHealthy) {
+    lastRunBadgeLabel = translations("healthy");
+    lastRunBadgeClass = SUCCESS_BADGE_CLASS;
+  }
+
+  let boardPackSummary: string | null = null;
+  let boardPackBadgeLabel: string | null = null;
+  let boardPackBadgeClass = MUTED_BADGE_CLASS;
+  if (boardPackSettings) {
+    if (!boardPackSettings.enabled) {
+      boardPackSummary = translations("boardPackDisabled");
+      boardPackBadgeLabel = translations("schedulerDisabled");
+    } else {
+      const recipients = parseEmailList(boardPackSettings.recipients);
+      const frequencyLabel =
+        boardPackSettings.frequency === "weekly"
+          ? schedulingTranslations("boardPack.frequencyWeekly")
+          : schedulingTranslations("boardPack.frequencyMonthly");
+      let scheduleLabel = translations("boardPackDayOfMonth", {
+        day: boardPackSettings.dayOfMonth,
+      });
+      if (boardPackSettings.frequency === "weekly") {
+        const weekdayFormatter = new Intl.DateTimeFormat(locale, {
+          weekday: "long",
+          timeZone: "UTC",
+        });
+        scheduleLabel = weekdayFormatter.format(
+          new Date(Date.UTC(2024, 0, 7 + boardPackSettings.dayOfWeek)),
+        );
+      }
+      const recipientLabel = translations("boardPackRecipientsCount", {
+        count: recipients.length,
+      });
+      boardPackSummary = [frequencyLabel, scheduleLabel, recipientLabel].join(
+        " · ",
+      );
+      if (boardPackLastSentOn) {
+        const dateFormatter = new Intl.DateTimeFormat(locale, {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+        const sentDate = dateFormatter.format(
+          new Date(`${boardPackLastSentOn}T00:00:00Z`),
+        );
+        boardPackBadgeLabel = translations("boardPackSent", {
+          date: sentDate,
+        });
+        boardPackBadgeClass = SUCCESS_BADGE_CLASS;
+      } else {
+        boardPackBadgeLabel = translations("boardPackNotSent");
+      }
+    }
+  }
+
+  const commitLabel = build.commit !== "unknown" ? build.commit : "—";
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionCard title={translations("application")}>
-        <div className="grid gap-3 text-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("status")}
-            </span>
-            <Badge className="bg-success/10 text-success-text">
-              {translations("running")}
-            </Badge>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("version")}
-            </span>
-            <span className="font-mono text-xs">{build.version}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("commit")}
-            </span>
-            <span className="font-mono text-xs">
-              {build.commit !== "unknown" ? build.commit : "—"}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("buildTime")}
-            </span>
-            <span className="text-xs">
-              {build.buildTime
-                ? formatter.dateTime(new Date(build.buildTime), {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })
-                : "—"}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("uptime")}
-            </span>
-            <span className="text-xs">
-              {formatUptime(uptime, translations("lessThanMinute"))}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("memory")}
-            </span>
-            <span className="text-xs">{memoryUsage} MB</span>
-          </div>
-        </div>
-      </SectionCard>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatusKpiCard
+          icon={CheckCircle2}
+          tone="success"
+          value={translations("running")}
+          label={translations("application")}
+          note={translations("applicationKpiNote", {
+            version: build.version,
+            commit: commitLabel,
+          })}
+        />
+        <StatusKpiCard
+          icon={dbStatus === "ok" ? CheckCircle2 : TriangleAlert}
+          tone={dbStatus === "ok" ? "success" : "danger"}
+          value={
+            dbStatus === "ok"
+              ? translations("connected")
+              : translations("error")
+          }
+          label={translations("database")}
+          note={
+            dbStatus === "ok"
+              ? translations("databaseHealthy")
+              : translations("databaseUnhealthy")
+          }
+        />
+        <StatusKpiCard
+          icon={SchedulerKpiIcon}
+          tone={schedulerKpiTone}
+          value={lastRunLabel}
+          label={translations("schedulerTitle")}
+          note={schedulerKpiNote}
+        />
+        <StatusKpiCard
+          icon={UpdatesKpiIcon}
+          tone={updatesKpiTone}
+          value={updatesKpiValue}
+          label={translations("updatesTitle")}
+          note={
+            updateState.enabled
+              ? translations("updatesKpiAutomaticOn")
+              : translations("updatesKpiAutomaticOff")
+          }
+        />
+      </div>
 
-      <SectionCard title={translations("schedulerTitle")}>
-        <div className="grid gap-3 text-sm">
-          <p className="text-muted-foreground text-xs">
-            {cronSettings.internalSchedulerEnabled
-              ? translations("schedulerHintEnabled")
-              : translations("schedulerHintDisabled", {
-                  endpoint: "/api/cron/run",
-                })}
-          </p>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">
-              {translations("status")}
-            </span>
-            <Badge
-              className={
-                cronSettings.internalSchedulerEnabled
-                  ? "bg-success/10 text-success-text"
-                  : "bg-muted text-muted-foreground"
-              }
-            >
-              {cronSettings.internalSchedulerEnabled
-                ? translations("schedulerEnabled")
-                : translations("schedulerDisabled")}
-            </Badge>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">
-              {translations("schedulerLastRun")}
-            </span>
-            <span className="text-xs">
-              {cronLastRun
-                ? formatter.dateTime(new Date(cronLastRun), {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })
-                : translations("schedulerNever")}
-            </span>
-          </div>
-          <Link
-            href="/admin/scheduling"
-            className="text-primary-text w-fit text-xs hover:underline"
-          >
-            {translations("schedulerManage")}
-          </Link>
-        </div>
-      </SectionCard>
-
-      <SectionCard title={translations("updatesTitle")}>
-        <div className="grid gap-4 text-sm">
-          <p className="text-muted-foreground text-xs">
-            {translations("updatesDescription")}
-          </p>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("updatesStatus")}
-            </span>
-            <Badge variant={updateStatusVariant}>
-              {translations(updateStatusKey)}
-            </Badge>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("updatesCurrentVersion")}
-            </span>
-            <span className="font-mono text-xs">
-              {updateState.currentVersion}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("updatesLatestVersion")}
-            </span>
-            <span className="font-mono text-xs">
-              {updateState.latestVersion || "-"}
-            </span>
-          </div>
-          {updateState.updateAvailable && updateState.releaseUrl ? (
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SectionCard
+          title={translations("scheduledJobsTitle")}
+          description={translations("scheduledJobsDescription")}
+          actions={
             <Link
-              href={updateState.releaseUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary-text text-xs hover:underline"
+              href="/admin/scheduling"
+              className="text-primary-text inline-flex items-center gap-1 text-xs font-medium hover:underline"
             >
-              {translations("updatesReleaseNotes")}
+              {translations("configure")}
+              <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
-          ) : null}
-          {updateState.lastError ? (
-            <p className="text-destructive text-xs">
-              {translations("updatesCheckFailedHint")}
-            </p>
-          ) : null}
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("updatesLastChecked")}
-            </span>
-            <span className="text-xs">
-              {updateState.checkedAt
-                ? formatter.dateTime(new Date(updateState.checkedAt), {
+          }
+        >
+          <div className="divide-border/60 flex flex-col divide-y">
+            <div className="flex items-start justify-between gap-3 py-3 first:pt-0">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">
+                  {translations("builtInScheduler")}
+                </p>
+                <p className="text-muted-foreground mt-0.5 text-xs">
+                  {translations("builtInSchedulerDescription")}
+                </p>
+              </div>
+              <Badge
+                className={
+                  schedulerEnabled ? SUCCESS_BADGE_CLASS : MUTED_BADGE_CLASS
+                }
+              >
+                {schedulerEnabled
+                  ? translations("schedulerEnabled")
+                  : translations("schedulerDisabled")}
+              </Badge>
+            </div>
+            <div className="flex items-start justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">
+                  {translations("schedulerLastRun")}
+                </p>
+                <p className="text-muted-foreground mt-0.5 text-xs">
+                  {cronLastRun
+                    ? formatter.dateTime(new Date(cronLastRun), {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })
+                    : translations("schedulerNever")}
+                </p>
+              </div>
+              <Badge className={lastRunBadgeClass}>{lastRunBadgeLabel}</Badge>
+            </div>
+            {boardPackSummary && boardPackBadgeLabel ? (
+              <div className="flex items-start justify-between gap-3 py-3 last:pb-0">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">
+                    {translations("boardPackTitle")}
+                  </p>
+                  <p className="text-muted-foreground mt-0.5 text-xs">
+                    {boardPackSummary}
+                  </p>
+                </div>
+                <Badge className={boardPackBadgeClass}>
+                  {boardPackBadgeLabel}
+                </Badge>
+              </div>
+            ) : null}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title={translations("updatesTitle")}
+          description={translations("updatesDescription")}
+        >
+          <div className="flex flex-col gap-2.5 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">
+                {translations("updatesCurrentVersion")}
+              </span>
+              <span className="font-mono text-xs">
+                {updateState.currentVersion}
+              </span>
+            </div>
+            {updateState.latestVersion ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">
+                  {translations("updatesLatestVersion")}
+                </span>
+                <span className="font-mono text-xs">
+                  {updateState.latestVersion}
+                </span>
+              </div>
+            ) : null}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">
+                {translations("updatesStatus")}
+              </span>
+              <Badge className={updateStatusClass}>
+                {translations(updateStatusKey)}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">
+                {translations("updatesAutomaticChecks")}
+              </span>
+              <Badge
+                className={
+                  updateState.enabled ? SUCCESS_BADGE_CLASS : MUTED_BADGE_CLASS
+                }
+              >
+                {updateState.enabled
+                  ? translations("updatesOn")
+                  : translations("updatesOff")}
+              </Badge>
+            </div>
+            {updateState.updateAvailable && updateState.releaseUrl ? (
+              <Link
+                href={updateState.releaseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary-text w-fit text-xs hover:underline"
+              >
+                {translations("updatesReleaseNotes")}
+              </Link>
+            ) : null}
+            {updateState.lastError ? (
+              <p className="text-destructive text-xs">
+                {translations("updatesCheckFailedHint")}
+              </p>
+            ) : null}
+            {updateState.checkedAt ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">
+                  {translations("updatesLastChecked")}
+                </span>
+                <span className="text-xs">
+                  {formatter.dateTime(new Date(updateState.checkedAt), {
                     dateStyle: "medium",
                     timeStyle: "short",
-                  })
-                : translations("updatesNever")}
-            </span>
+                  })}
+                </span>
+              </div>
+            ) : null}
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <form action={checkForUpdateAction}>
+                <Button type="submit" variant="outline" size="sm">
+                  {translations("updatesCheckNow")}
+                </Button>
+              </form>
+              <form action={saveUpdateSettingsAction}>
+                <input
+                  type="hidden"
+                  name="enabled"
+                  value={updateState.enabled ? "false" : "true"}
+                />
+                <Button type="submit" variant="outline" size="sm">
+                  {updateState.enabled
+                    ? translations("updatesDisableAutomatic")
+                    : translations("updatesEnableAutomatic")}
+                </Button>
+              </form>
+            </div>
+            <p className="text-muted-foreground text-xs">
+              {translations("updatesCheckHint")}
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-            <form action={checkForUpdateAction}>
-              <Button type="submit" variant="outline" size="sm">
-                {translations("updatesCheckNow")}
-              </Button>
-            </form>
-            <form action={saveUpdateSettingsAction}>
-              <input
-                type="hidden"
-                name="enabled"
-                value={updateState.enabled ? "false" : "true"}
-              />
-              <Button type="submit" variant="outline" size="sm">
-                {updateState.enabled
-                  ? translations("updatesDisableAutomatic")
-                  : translations("updatesEnableAutomatic")}
-              </Button>
-            </form>
-          </div>
-          <p className="text-muted-foreground text-xs">
-            {updateState.enabled
-              ? translations("updatesAutomaticOn")
-              : translations("updatesAutomaticOff")}
-          </p>
-        </div>
-      </SectionCard>
-
-      <SectionCard title={translations("database")}>
-        <div className="grid gap-3 text-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {translations("connection")}
-            </span>
-            <Badge
-              className={
-                dbStatus === "ok"
-                  ? "bg-success/10 text-success-text"
-                  : "bg-destructive/10 text-destructive-text"
-              }
-            >
-              {dbStatus === "ok"
-                ? translations("connected")
-                : translations("error")}
-            </Badge>
-          </div>
-        </div>
-      </SectionCard>
+        </SectionCard>
+      </div>
     </div>
   );
 }

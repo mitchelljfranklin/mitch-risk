@@ -137,14 +137,58 @@ test.describe("admin form patterns", () => {
     }
   });
 
-  test("health shows scheduler status and last run", async ({ page }) => {
+  test("health shows status cards and scheduler details", async ({ page }) => {
     await signInAsAdmin(page);
     await page.goto("/admin/health");
 
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Health" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Open scheduling" }),
+    ).toHaveAttribute("href", "/admin/scheduling");
+    await expect(page.getByText("Application", { exact: true })).toBeVisible();
+    await expect(page.getByText("Database", { exact: true })).toBeVisible();
     await expect(page.getByText("Scheduler", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Updates", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Scheduled jobs" }),
+    ).toBeVisible();
+    await expect(page.getByText("Built-in scheduler")).toBeVisible();
     await expect(page.getByText("Last scheduled run")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Manage scheduling" }),
-    ).toHaveAttribute("href", "/admin/scheduling");
+      page.getByText("Scheduled portfolio board pack"),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Configure" })).toHaveAttribute(
+      "href",
+      "/admin/scheduling",
+    );
+  });
+
+  test("scheduling splits cadence from the portfolio board pack", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin/scheduling");
+
+    await expect(
+      page.getByRole("heading", { name: "Assessment cadence" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Portfolio board pack" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Emails the full portfolio risk PDF/),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Reminder offsets (days before due)"),
+    ).toBeVisible();
+    await expect(page.getByLabel("Built-in scheduler")).toBeVisible();
+    await expect(page.getByText("Pending", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Save changes" }),
+    ).toBeVisible();
   });
 });

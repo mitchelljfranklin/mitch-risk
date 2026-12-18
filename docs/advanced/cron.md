@@ -4,7 +4,7 @@ Mitch-Risk handles scheduled maintenance automatically. By default the applicati
 
 ## Built-in scheduler (default)
 
-The scheduler starts with the application. You can verify it is working under **Admin → Scheduling**, which shows when jobs last ran ("Last scheduled run"). To turn it off, untick **Run scheduled jobs inside the app** on that tab and save — the change takes effect within five minutes, no restart required.
+The scheduler starts with the application. You can verify its status under **Admin → Health** (the Scheduler card and the Scheduled jobs card) or **Admin → Scheduling**, which shows the scheduler health badge and when jobs last ran beside the card title. To turn it off, untick **Built-in scheduler** on the Scheduling page and save - the change takes effect within five minutes, no restart required.
 
 ## External scheduling (optional)
 

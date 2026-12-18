@@ -423,7 +423,9 @@ test.describe("settings hardening regression", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Scheduling" }),
     ).toBeVisible();
-    await expect(page.getByLabel("Reminder offset days")).toBeVisible();
+    await expect(
+      page.getByLabel("Reminder offsets (days before due)"),
+    ).toBeVisible();
   });
 
   test("scoring tab has no exclude-N/A control and saves cleanly", async ({
@@ -459,7 +461,7 @@ test.describe("settings hardening regression", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Health" }),
     ).toBeVisible();
-    await expect(page.getByText("Updates", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Updates" })).toBeVisible();
     await expect(page.getByText("Current version")).toBeVisible();
     await expect(page.getByRole("button", { name: "Check now" })).toBeVisible();
     await expect(

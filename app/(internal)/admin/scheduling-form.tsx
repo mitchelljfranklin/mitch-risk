@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { InfoCallout } from "@/components/info-callout";
 import { saveSchedulingSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 
@@ -32,7 +34,6 @@ type SchedulingFormProps = {
   reminderOffsetDays: number[];
   escalationAfterDays: number;
   defaultDueInDays: number;
-  cronLastRun: string | null;
   internalSchedulerEnabled: boolean;
   canConfigureBoardPack: boolean;
   boardPack: BoardPackFormValues | null;
@@ -42,7 +43,6 @@ export function SchedulingForm({
   reminderOffsetDays,
   escalationAfterDays,
   defaultDueInDays,
-  cronLastRun,
   internalSchedulerEnabled,
   canConfigureBoardPack,
   boardPack,
@@ -51,6 +51,9 @@ export function SchedulingForm({
   const locale = useLocale();
   const [frequency, setFrequency] = useState<"weekly" | "monthly">(
     boardPack?.frequency ?? "monthly",
+  );
+  const [schedulerEnabled, setSchedulerEnabled] = useState(
+    internalSchedulerEnabled,
   );
   const weekdayFormatter = new Intl.DateTimeFormat(locale, {
     weekday: "long",
@@ -84,23 +87,6 @@ export function SchedulingForm({
     return state.message;
   }
 
-  const cronLabel = (() => {
-    if (!cronLastRun) return translations("never");
-    const then = new Date(cronLastRun);
-    const diffMs = new Date().getTime() - then.getTime();
-    if (diffMs < 0) return translations("justNow");
-    const minutes = Math.floor(diffMs / 60000);
-    if (minutes < 1) return translations("lessThanMinute");
-    if (minutes === 1) return translations("minuteAgo");
-    if (minutes < 60) return translations("minutesAgo", { count: minutes });
-    const hours = Math.floor(minutes / 60);
-    if (hours === 1) return translations("hourAgo");
-    if (hours < 24) return translations("hoursAgo", { count: hours });
-    const days = Math.floor(hours / 24);
-    if (days === 1) return translations("dayAgo");
-    return translations("daysAgo", { count: days });
-  })();
-
   return (
     <form action={action} className="flex flex-col gap-6">
       <input
@@ -113,209 +99,244 @@ export function SchedulingForm({
           .join(",")}
       />
 
-      <FormField
-        label={translations("reminderLabel")}
-        htmlFor="reminderDays"
-        helpText={translations("reminderHint")}
-        error={fieldError("reminderDays")}
-      >
-        <Input
-          id="reminderDays"
-          value={reminderDays}
-          onChange={(event) => setReminderDays(event.target.value)}
-          placeholder={translations("reminderPlaceholder")}
-          className="w-48"
-        />
-      </FormField>
-
-      <FormField
-        label={translations("escalationLabel")}
-        htmlFor="escalationDays"
-        helpText={translations("escalationHint")}
-        error={fieldError("escalationDays")}
-      >
-        <Input
-          id="escalationDays"
-          name="escalationDays"
-          type="number"
-          min={1}
-          defaultValue={escalationAfterDays}
-          className="w-32"
-        />
-      </FormField>
-
-      <FormField
-        label={translations("defaultDueLabel")}
-        htmlFor="defaultDueDays"
-        helpText={translations("defaultDueHint")}
-        error={fieldError("defaultDueDays")}
-      >
-        <Input
-          id="defaultDueDays"
-          name="defaultDueDays"
-          type="number"
-          min={1}
-          defaultValue={defaultDueInDays}
-          className="w-32"
-        />
-      </FormField>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <Checkbox
-            key={String(internalSchedulerEnabled)}
-            id="internalSchedulerEnabled"
-            name="internalSchedulerEnabled"
-            defaultChecked={internalSchedulerEnabled}
-          />
-          <Label htmlFor="internalSchedulerEnabled">
-            {translations("schedulerLabel")}
-          </Label>
-        </div>
-        <p className="text-muted-foreground text-xs">
-          {translations("schedulerHint", { endpoint: "/api/cron/run" })}
-        </p>
-      </div>
-
-      {canConfigureBoardPack && boardPack ? (
-        <div className="border-border flex flex-col gap-4 rounded-lg border p-4">
-          <input type="hidden" name="boardPackConfigured" value="1" />
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-3">
-              <Checkbox
-                key={`boardPackEnabled-${boardPack.enabled}`}
-                id="boardPackEnabled"
-                name="boardPackEnabled"
-                defaultChecked={boardPack.enabled}
-              />
-              <Label htmlFor="boardPackEnabled">
-                {translations("boardPack.enabledLabel")}
-              </Label>
-            </div>
-            <p className="text-muted-foreground text-xs">
-              {translations("boardPack.enabledHint")}
-            </p>
-          </div>
-
+      <section className="flex flex-col gap-4">
+        <h3 className="text-sm font-semibold">
+          {translations("cadenceHeading")}
+        </h3>
+        <div className="grid gap-4 sm:grid-cols-2">
           <FormField
-            label={translations("boardPack.recipientsLabel")}
-            htmlFor="boardPackRecipients"
-            helpText={translations("boardPack.recipientsHint")}
-            error={fieldError("boardPackRecipients")}
+            label={translations("reminderLabel")}
+            htmlFor="reminderDays"
+            helpText={translations("reminderHint")}
+            error={fieldError("reminderDays")}
           >
             <Input
-              key={boardPack.recipients}
-              id="boardPackRecipients"
-              name="boardPackRecipients"
-              defaultValue={boardPack.recipients}
-              placeholder="security@example.com, board@example.com"
+              id="reminderDays"
+              value={reminderDays}
+              onChange={(event) => setReminderDays(event.target.value)}
+              placeholder={translations("reminderPlaceholder")}
             />
           </FormField>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              label={translations("boardPack.frequencyLabel")}
-              htmlFor="boardPackFrequency"
-            >
-              {(controlProps) => (
-                <Select
-                  name="boardPackFrequency"
-                  defaultValue={boardPack.frequency}
-                  onValueChange={(value) =>
-                    setFrequency(value === "weekly" ? "weekly" : "monthly")
-                  }
-                >
-                  <SelectTrigger {...controlProps}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="weekly">
-                      {translations("boardPack.frequencyWeekly")}
-                    </SelectItem>
-                    <SelectItem value="monthly">
-                      {translations("boardPack.frequencyMonthly")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            </FormField>
-            {frequency === "weekly" ? (
-              <>
-                <input
-                  type="hidden"
-                  name="boardPackDayOfMonth"
-                  value={boardPack.dayOfMonth}
-                />
-                <FormField
-                  label={translations("boardPack.dayOfWeekLabel")}
-                  htmlFor="boardPackDayOfWeek"
-                  error={fieldError("boardPackDayOfWeek")}
-                >
-                  {(controlProps) => (
-                    <Select
-                      key={`boardPackDayOfWeek-${boardPack.dayOfWeek}`}
-                      name="boardPackDayOfWeek"
-                      defaultValue={String(boardPack.dayOfWeek)}
-                    >
-                      <SelectTrigger {...controlProps}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {weekdayOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </FormField>
-              </>
-            ) : (
-              <>
-                <input
-                  type="hidden"
-                  name="boardPackDayOfWeek"
-                  value={boardPack.dayOfWeek}
-                />
-                <FormField
-                  label={translations("boardPack.dayOfMonthLabel")}
-                  htmlFor="boardPackDayOfMonth"
-                  error={fieldError("boardPackDayOfMonth")}
-                >
-                  <Input
-                    key={`boardPackDayOfMonth-${boardPack.dayOfMonth}`}
-                    id="boardPackDayOfMonth"
-                    name="boardPackDayOfMonth"
-                    type="number"
-                    min={1}
-                    max={28}
-                    defaultValue={boardPack.dayOfMonth}
-                    className="w-32"
-                  />
-                </FormField>
-              </>
-            )}
-          </div>
+          <FormField
+            label={translations("escalationLabel")}
+            htmlFor="escalationDays"
+            helpText={translations("escalationHint")}
+            error={fieldError("escalationDays")}
+          >
+            <Input
+              id="escalationDays"
+              name="escalationDays"
+              type="number"
+              min={1}
+              defaultValue={escalationAfterDays}
+            />
+          </FormField>
 
-          <p className="text-muted-foreground text-xs">
-            {lastSentLabel
-              ? translations("boardPack.lastSent", { date: lastSentLabel })
-              : translations("boardPack.neverSent")}
-          </p>
+          <FormField
+            label={translations("defaultDueLabel")}
+            htmlFor="defaultDueDays"
+            helpText={translations("defaultDueHint")}
+            error={fieldError("defaultDueDays")}
+          >
+            <Input
+              id="defaultDueDays"
+              name="defaultDueDays"
+              type="number"
+              min={1}
+              defaultValue={defaultDueInDays}
+            />
+          </FormField>
+
+          <div className="grid gap-2">
+            <Label htmlFor="internalSchedulerEnabled">
+              {translations("schedulerLabel")}
+            </Label>
+            <div className="border-input bg-background flex h-9 items-center gap-2 rounded-md border px-3 shadow-xs">
+              <Checkbox
+                key={String(internalSchedulerEnabled)}
+                id="internalSchedulerEnabled"
+                name="internalSchedulerEnabled"
+                defaultChecked={internalSchedulerEnabled}
+                aria-describedby="schedulerHint"
+                onCheckedChange={(checked) =>
+                  setSchedulerEnabled(checked === true)
+                }
+              />
+              <span className="text-sm">
+                {schedulerEnabled
+                  ? translations("schedulerEnabledState")
+                  : translations("schedulerDisabledState")}
+              </span>
+            </div>
+            <p id="schedulerHint" className="text-muted-foreground text-xs">
+              {translations("schedulerHint", { endpoint: "/api/cron/run" })}
+            </p>
+          </div>
         </div>
+      </section>
+
+      {canConfigureBoardPack && boardPack ? (
+        <>
+          <div className="border-border/60 border-t" />
+          <section className="flex flex-col gap-4">
+            <h3 className="text-sm font-semibold">
+              {translations("boardPackHeading")}
+            </h3>
+            <InfoCallout tone="neutral">
+              {translations("boardPackDescription")}
+            </InfoCallout>
+            <input type="hidden" name="boardPackConfigured" value="1" />
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-3">
+                <Checkbox
+                  key={`boardPackEnabled-${boardPack.enabled}`}
+                  id="boardPackEnabled"
+                  name="boardPackEnabled"
+                  defaultChecked={boardPack.enabled}
+                />
+                <Label htmlFor="boardPackEnabled">
+                  {translations("boardPack.enabledLabel")}
+                </Label>
+              </div>
+              <p className="text-muted-foreground text-xs">
+                {translations("boardPack.enabledHint")}
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                label={translations("boardPack.recipientsLabel")}
+                htmlFor="boardPackRecipients"
+                helpText={translations("boardPack.recipientsHint")}
+                error={fieldError("boardPackRecipients")}
+              >
+                <Input
+                  key={boardPack.recipients}
+                  id="boardPackRecipients"
+                  name="boardPackRecipients"
+                  defaultValue={boardPack.recipients}
+                  placeholder="security@example.com, board@example.com"
+                />
+              </FormField>
+
+              <FormField
+                label={translations("boardPack.frequencyLabel")}
+                htmlFor="boardPackFrequency"
+              >
+                {(controlProps) => (
+                  <Select
+                    name="boardPackFrequency"
+                    defaultValue={boardPack.frequency}
+                    onValueChange={(value) =>
+                      setFrequency(value === "weekly" ? "weekly" : "monthly")
+                    }
+                  >
+                    <SelectTrigger {...controlProps}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="weekly">
+                        {translations("boardPack.frequencyWeekly")}
+                      </SelectItem>
+                      <SelectItem value="monthly">
+                        {translations("boardPack.frequencyMonthly")}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </FormField>
+
+              {frequency === "weekly" ? (
+                <>
+                  <input
+                    type="hidden"
+                    name="boardPackDayOfMonth"
+                    value={boardPack.dayOfMonth}
+                  />
+                  <FormField
+                    label={translations("boardPack.dayOfWeekLabel")}
+                    htmlFor="boardPackDayOfWeek"
+                    error={fieldError("boardPackDayOfWeek")}
+                  >
+                    {(controlProps) => (
+                      <Select
+                        key={`boardPackDayOfWeek-${boardPack.dayOfWeek}`}
+                        name="boardPackDayOfWeek"
+                        defaultValue={String(boardPack.dayOfWeek)}
+                      >
+                        <SelectTrigger {...controlProps}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {weekdayOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </FormField>
+                </>
+              ) : (
+                <>
+                  <input
+                    type="hidden"
+                    name="boardPackDayOfWeek"
+                    value={boardPack.dayOfWeek}
+                  />
+                  <FormField
+                    label={translations("boardPack.dayOfMonthLabel")}
+                    htmlFor="boardPackDayOfMonth"
+                    error={fieldError("boardPackDayOfMonth")}
+                  >
+                    <Input
+                      key={`boardPackDayOfMonth-${boardPack.dayOfMonth}`}
+                      id="boardPackDayOfMonth"
+                      name="boardPackDayOfMonth"
+                      type="number"
+                      min={1}
+                      max={28}
+                      defaultValue={boardPack.dayOfMonth}
+                    />
+                  </FormField>
+                </>
+              )}
+
+              <div className="grid gap-2">
+                <p className="text-sm font-medium">
+                  {translations("boardPack.statusLabel")}
+                </p>
+                <div className="border-input bg-muted/30 flex h-9 items-center justify-between gap-2 rounded-md border px-3 text-sm shadow-xs">
+                  <span className="text-muted-foreground truncate">
+                    {lastSentLabel
+                      ? translations("boardPack.lastSent", {
+                          date: lastSentLabel,
+                        })
+                      : translations("boardPack.neverSent")}
+                  </span>
+                  <Badge variant="secondary">
+                    {lastSentLabel
+                      ? translations("boardPack.statusSent")
+                      : translations("boardPack.statusPending")}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-muted-foreground text-xs">
+          {translations("footerHint")}
+        </p>
         <Button type="submit" disabled={isPending} size="sm">
           <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}
         </Button>
       </div>
-
-      <p className="text-muted-foreground text-xs">
-        {translations("lastRun", { when: cronLabel })}
-      </p>
     </form>
   );
 }

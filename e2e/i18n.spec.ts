@@ -838,19 +838,21 @@ test.describe("internal shell", () => {
       page.getByRole("heading", { level: 1, name: "Programación" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Días de antelación de los recordatorios"),
+      page.getByText(
+        "Desplazamientos de recordatorio (días antes del vencimiento)",
+      ),
     ).toBeVisible();
     await expect(page.getByText("Escalar después de (días)")).toBeVisible();
     await expect(
       page.getByText("Vencimiento predeterminado de la evaluación (días)"),
     ).toBeVisible();
     await expect(
-      page.getByText("Ejecutar trabajos programados dentro de la app"),
+      page.getByText("Programador integrado", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Guardar programación" }),
+      page.getByRole("button", { name: "Guardar cambios" }),
     ).toBeVisible();
-    await expect(page.getByText(/Última ejecución programada/)).toBeVisible();
+    await expect(page.getByText(/Última ejecución/)).toBeVisible();
   });
 
   test("translates admin storage, sign-in and rate limits", async ({
