@@ -113,7 +113,10 @@ export function ConditionalRulesEditor({
               value={match}
               onValueChange={(value) => setMatch(value as "all" | "any")}
             >
-              <SelectTrigger className="h-8 w-28 text-xs">
+              <SelectTrigger
+                aria-label={translations("match")}
+                className="h-8 w-28 text-xs"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -156,7 +159,10 @@ export function ConditionalRulesEditor({
                     updateRule(index, { questionId: value, value: "" })
                   }
                 >
-                  <SelectTrigger className="h-8 w-full text-xs sm:w-56">
+                  <SelectTrigger
+                    aria-label={translations("selectQuestion")}
+                    className="h-8 w-full text-xs sm:w-56"
+                  >
                     <SelectValue placeholder={translations("selectQuestion")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -173,7 +179,10 @@ export function ConditionalRulesEditor({
                     updateRule(index, { operator: value as ConditionOperator })
                   }
                 >
-                  <SelectTrigger className="h-8 w-full text-xs sm:w-44">
+                  <SelectTrigger
+                    aria-label={translations("operator")}
+                    className="h-8 w-full text-xs sm:w-44"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -190,7 +199,10 @@ export function ConditionalRulesEditor({
                       value={rule.value}
                       onValueChange={(value) => updateRule(index, { value })}
                     >
-                      <SelectTrigger className="h-8 w-full text-xs sm:w-36">
+                      <SelectTrigger
+                        aria-label={translations("value")}
+                        className="h-8 w-full text-xs sm:w-36"
+                      >
                         <SelectValue placeholder={translations("value")} />
                       </SelectTrigger>
                       <SelectContent>
@@ -203,6 +215,7 @@ export function ConditionalRulesEditor({
                     </Select>
                   ) : (
                     <Input
+                      aria-label={translations("value")}
                       value={rule.value}
                       onChange={(event) =>
                         updateRule(index, { value: event.target.value })

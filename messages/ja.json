@@ -1092,7 +1092,8 @@
         "yes": "はい",
         "no": "いいえ",
         "checked": "チェック済み",
-        "unchecked": "チェックなし"
+        "unchecked": "チェックなし",
+        "operator": "演算子"
       },
       "operators": {
         "equals": "等しい",

@@ -13,6 +13,7 @@ type RouteErrorProps = {
   error?: Error & { digest?: string };
   reset: () => void;
   fullHeight?: boolean;
+  className?: string;
 };
 
 export function RouteError({
@@ -22,6 +23,7 @@ export function RouteError({
   error,
   reset,
   fullHeight = false,
+  className,
 }: RouteErrorProps) {
   useEffect(() => {
     if (!error) {
@@ -40,6 +42,7 @@ export function RouteError({
       className={cn(
         "flex flex-col items-center justify-center gap-4 p-6 text-center",
         fullHeight ? "min-h-svh" : "min-h-[50vh]",
+        className,
       )}
     >
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>

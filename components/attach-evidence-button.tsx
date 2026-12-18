@@ -194,7 +194,11 @@ export function AttachEvidenceButton({
                     value={selectedFramework || undefined}
                     onValueChange={setSelectedFramework}
                   >
-                    <SelectTrigger className="h-7 text-xs">
+                    <SelectTrigger
+                      id={`framework-${evidenceId}`}
+                      aria-label={translations("selectFramework")}
+                      className="h-7 text-xs"
+                    >
                       <SelectValue
                         placeholder={translations("selectFramework")}
                       />

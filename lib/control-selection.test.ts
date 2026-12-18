@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { applyGroupToggle, groupSelectionState } from "@/lib/control-selection";
+import {
+  applyGroupToggle,
+  groupSelectionState,
+  unrenderedSelectedControlIds,
+} from "@/lib/control-selection";
 
 describe("groupSelectionState", () => {
   it("returns 'none' for an empty group", () => {
@@ -41,5 +45,22 @@ describe("applyGroupToggle", () => {
     const original = new Set(["a"]);
     applyGroupToggle(original, ["b"], true);
     expect([...original]).toEqual(["a"]);
+  });
+});
+
+describe("unrenderedSelectedControlIds", () => {
+  it("returns selected ids that are hidden by the current filter", () => {
+    const selected = new Set(["a", "b", "c"]);
+    const rendered = new Set(["a"]);
+    expect(unrenderedSelectedControlIds(selected, rendered).sort()).toEqual([
+      "b",
+      "c",
+    ]);
+  });
+
+  it("returns an empty list when every selected id is rendered", () => {
+    expect(
+      unrenderedSelectedControlIds(new Set(["a"]), new Set(["a", "b"])),
+    ).toEqual([]);
   });
 });

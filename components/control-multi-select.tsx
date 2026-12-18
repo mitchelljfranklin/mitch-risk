@@ -13,7 +13,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { applyGroupToggle, groupSelectionState } from "@/lib/control-selection";
+import {
+  applyGroupToggle,
+  groupSelectionState,
+  unrenderedSelectedControlIds,
+} from "@/lib/control-selection";
 
 type ControlOption = {
   id: string;
@@ -90,6 +94,17 @@ export function ControlMultiSelect({
     }
     return [...map.entries()];
   }, [controls, frameworkFilter, normalizedFilter]);
+
+  const renderedIds = useMemo(
+    () =>
+      new Set(
+        grouped.flatMap(([, groupedControls]) =>
+          groupedControls.map((control) => control.id),
+        ),
+      ),
+    [grouped],
+  );
+  const hiddenSelectedIds = unrenderedSelectedControlIds(selected, renderedIds);
 
   const groupLabelId = `${idPrefix}-label`;
   const hintId = `${idPrefix}-hint`;
@@ -213,6 +228,9 @@ export function ControlMultiSelect({
           })
         )}
       </div>
+      {hiddenSelectedIds.map((id) => (
+        <input key={id} type="hidden" name="controlIds" value={id} />
+      ))}
     </div>
   );
 }

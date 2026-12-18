@@ -1092,7 +1092,8 @@
         "yes": "Sí",
         "no": "No",
         "checked": "Marcada",
-        "unchecked": "Sin marcar"
+        "unchecked": "Sin marcar",
+        "operator": "Operador"
       },
       "operators": {
         "equals": "es igual a",

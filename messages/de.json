@@ -1092,7 +1092,8 @@
         "yes": "Ja",
         "no": "NEIN",
         "checked": "Geprüft",
-        "unchecked": "Ungeprüft"
+        "unchecked": "Ungeprüft",
+        "operator": "Operator"
       },
       "operators": {
         "equals": "gleicht",

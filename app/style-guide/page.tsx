@@ -30,6 +30,7 @@ import { SectionCard } from "@/components/section-card";
 import { SettingsSection } from "@/components/settings-section";
 import { TableFrame } from "@/components/data-table-shell";
 import { StatCard } from "@/components/stat-card";
+import { StyleGuideErrorSample } from "@/components/style-guide-error-sample";
 import { StyleGuideFormSamples } from "@/components/style-guide-form-samples";
 import { StyleGuideInteractions } from "@/components/style-guide-interactions";
 import { VendorRiskTrendChart } from "@/components/vendor-risk-trend-chart";
@@ -793,13 +794,7 @@ export default function StyleGuidePage() {
                 <PageSkeleton.FieldGrid rows={2} />
               </PageSkeleton>
             </div>
-            <div className="border-border/60 flex flex-col justify-center gap-2 rounded-lg border p-4 text-sm">
-              <p className="font-medium">RouteError</p>
-              <p className="text-muted-foreground text-xs">
-                Consistent localized title, description, and retry action for
-                route-level failures.
-              </p>
-            </div>
+            <StyleGuideErrorSample />
           </CardContent>
         </Card>
 

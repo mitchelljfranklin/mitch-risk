@@ -1092,7 +1092,8 @@
         "yes": "نعم",
         "no": "لا",
         "checked": "تم الفحص",
-        "unchecked": "غير محدد"
+        "unchecked": "غير محدد",
+        "operator": "عامل التشغيل"
       },
       "operators": {
         "equals": "يساوي",

@@ -1092,7 +1092,8 @@
         "yes": "是的",
         "no": "不",
         "checked": "已检查",
-        "unchecked": "未选中"
+        "unchecked": "未选中",
+        "operator": "运算符"
       },
       "operators": {
         "equals": "等于",

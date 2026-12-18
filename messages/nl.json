@@ -1092,7 +1092,8 @@
         "yes": "Ja",
         "no": "Nee",
         "checked": "Gecontroleerd",
-        "unchecked": "Niet aangevinkt"
+        "unchecked": "Niet aangevinkt",
+        "operator": "Operator"
       },
       "operators": {
         "equals": "gelijk aan",

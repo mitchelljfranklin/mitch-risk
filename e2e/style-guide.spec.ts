@@ -93,7 +93,10 @@ test.describe("shared composites", () => {
       page.getByRole("link", { name: "Jump to foundations" }),
     ).toBeVisible();
     await expect(page.getByText("Loading and error states")).toBeVisible();
-    await expect(page.getByText("RouteError", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Example route error" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
   test("style guide does not overflow at 390px", async ({ page }) => {

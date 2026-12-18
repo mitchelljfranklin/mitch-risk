@@ -1092,7 +1092,8 @@
         "yes": "Yes",
         "no": "No",
         "checked": "Checked",
-        "unchecked": "Unchecked"
+        "unchecked": "Unchecked",
+        "operator": "Operator"
       },
       "operators": {
         "equals": "equals",

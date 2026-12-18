@@ -330,7 +330,10 @@ export default async function TrustCenterPublicPage() {
         ) : null}
 
         {sections.map((section) => (
-          <SectionCard key={section.id} title={section.title}>
+          <SectionCard
+            key={section.id}
+            title={<span dir="auto">{section.title}</span>}
+          >
             <MarkdownContent markdown={section.body} />
           </SectionCard>
         ))}

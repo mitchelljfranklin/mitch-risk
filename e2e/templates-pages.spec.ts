@@ -343,3 +343,66 @@ test("a viewer sees read-only copy on a published template without create action
     if (templateId) await deleteTemplate(templateId);
   }
 });
+
+test("selected controls hidden by the filter still persist on save", async ({
+  page,
+}) => {
+  const suffix = Date.now();
+  let templateId: string | null = null;
+
+  try {
+    const controls = await prisma.control.findMany({
+      take: 10,
+      select: { id: true, code: true, title: true },
+    });
+    const firstControl = controls[0];
+    const secondControl = controls.find(
+      (control) => control.code !== firstControl?.code,
+    );
+    if (!firstControl || !secondControl) {
+      throw new Error("E2E controls missing");
+    }
+
+    const template = await createTemplate({
+      name: `E2E Control Filter Template ${suffix}`,
+      description: "",
+    });
+    templateId = template.id;
+    const section = await addSection(template.id, "General");
+
+    await signInAsAdmin(page);
+    await page.goto(
+      `/templates/${template.id}/sections/${section.id}/questions/new`,
+    );
+
+    await page.getByLabel("Question text").fill("Filtered control persistence");
+    const firstCheckbox = page.locator(`[id$="-control-${firstControl.id}"]`);
+    const secondCheckbox = page.locator(`[id$="-control-${secondControl.id}"]`);
+    await firstCheckbox.click();
+    await secondCheckbox.click();
+    await expect(firstCheckbox).toHaveAttribute("aria-checked", "true");
+    await expect(secondCheckbox).toHaveAttribute("aria-checked", "true");
+
+    await page
+      .getByRole("textbox", { name: /Filter controls/ })
+      .fill(firstControl.code);
+    await expect(secondCheckbox).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Save question" }).click();
+    await page.waitForURL(`**/templates/${template.id}`);
+
+    const savedQuestion = await prisma.question.findFirstOrThrow({
+      where: {
+        sectionId: section.id,
+        text: "Filtered control persistence",
+      },
+      include: { controls: true },
+    });
+    const savedControlIds = savedQuestion.controls
+      .map((link) => link.controlId)
+      .sort();
+    expect(savedControlIds).toEqual([firstControl.id, secondControl.id].sort());
+  } finally {
+    if (templateId) await deleteTemplate(templateId);
+  }
+});

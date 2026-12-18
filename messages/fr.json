@@ -1092,7 +1092,8 @@
         "yes": "Oui",
         "no": "Non",
         "checked": "À carreaux",
-        "unchecked": "Décoché"
+        "unchecked": "Décoché",
+        "operator": "Opérateur"
       },
       "operators": {
         "equals": "est égal",

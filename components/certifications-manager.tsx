@@ -325,7 +325,7 @@ export function CertificationsManager({
                 className="flex flex-wrap items-center justify-between gap-2 p-3"
               >
                 <div className="flex min-w-0 flex-col">
-                  <span className="text-sm font-medium">
+                  <span dir="auto" className="text-sm font-medium">
                     {certification.name}
                     {certification.issuer ? (
                       <span className="text-muted-foreground text-xs font-normal">

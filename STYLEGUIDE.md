@@ -195,7 +195,7 @@ a separate wrapper beside it. Use `compact` for card-level and admin lists. Defi
 
 Route loading files compose `PageSkeleton` presets instead of ad hoc skeleton layouts. Route
 error boundaries render `RouteError` with the route's localized title, description, and retry
-label so every failure has the same structure, focus target, and retry affordance.
+label so every failure has the same structure and retry affordance.
 
 **Slide-over editor**
 

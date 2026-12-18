@@ -37,3 +37,16 @@ export function applyGroupToggle(
   }
   return next;
 }
+
+export function unrenderedSelectedControlIds(
+  selected: Set<string>,
+  renderedIds: Set<string>,
+): string[] {
+  const hiddenIds: string[] = [];
+  for (const id of selected) {
+    if (!renderedIds.has(id)) {
+      hiddenIds.push(id);
+    }
+  }
+  return hiddenIds;
+}

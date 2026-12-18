@@ -52,7 +52,8 @@ export async function UpcomingReviewsCard({
                     {review.title}
                   </p>
                   <p className="text-muted-foreground truncate text-xs">
-                    {review.vendorName} · {kindLabel} · {dateLabel}
+                    <span dir="auto">{review.vendorName}</span> · {kindLabel} ·{" "}
+                    {dateLabel}
                   </p>
                 </div>
                 <span

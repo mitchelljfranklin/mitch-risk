@@ -1,7 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 function PageSkeletonWrapper({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-col gap-6">{children}</div>;
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-6">
+      {children}
+    </div>
+  );
 }
 
 function Title({ width = "w-48" }: { width?: string }) {
