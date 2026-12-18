@@ -83,7 +83,10 @@ type AppSettingSnapshot = {
   isSecret: boolean;
 };
 
+const SETTINGS_TEST_USER_EMAIL = "settings-integration@example.test";
+
 let settingsSnapshot: AppSettingSnapshot[] = [];
+let settingsTestUserId = "";
 
 async function restoreSettingsFromSnapshot(): Promise<void> {
   await prisma.$transaction([
@@ -111,6 +114,21 @@ beforeAll(async () => {
       isSecret: true,
     },
   });
+
+  await prisma.user.deleteMany({
+    where: { email: SETTINGS_TEST_USER_EMAIL },
+  });
+  const role = await prisma.role.findFirstOrThrow({ select: { id: true } });
+  const testUser = await prisma.user.create({
+    data: {
+      name: "Settings Integration User",
+      email: SETTINGS_TEST_USER_EMAIL,
+      passwordHash: "x",
+      roleId: role.id,
+    },
+    select: { id: true },
+  });
+  settingsTestUserId = testUser.id;
 });
 
 beforeEach(async () => {
@@ -120,6 +138,9 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await restoreSettingsFromSnapshot();
+  await prisma.user.deleteMany({
+    where: { email: SETTINGS_TEST_USER_EMAIL },
+  });
   await prisma.$disconnect();
 });
 
@@ -598,10 +619,8 @@ describe("settings save isolation (integration)", () => {
     formData.set("autoProvisionRoleId", "");
     formData.set("allowedDomain", "");
     formData.set("entraIdClientSecret", "draft-entra-secret");
-    const user = await prisma.user.findFirst({ select: { id: true } });
-    if (!user) throw new Error("no user available for the audit log");
     vi.mocked(requirePermission).mockResolvedValueOnce({
-      id: user.id,
+      id: settingsTestUserId,
       permissions: ["settings:manage"],
     } as never);
 
@@ -618,7 +637,11 @@ describe("settings save isolation (integration)", () => {
       expect(configuredSecrets.entraId).toBe(false);
     } finally {
       await prisma.auditLog.deleteMany({
-        where: { userId: user.id, action: "UPDATE_SETTINGS", entityId: "sso" },
+        where: {
+          userId: settingsTestUserId,
+          action: "UPDATE_SETTINGS",
+          entityId: "sso",
+        },
       });
     }
   });
@@ -626,9 +649,9 @@ describe("settings save isolation (integration)", () => {
   it("records only the changed settings keys in the audit log", async () => {
     await seedDistinctiveBaselines();
     await updateAssessmentSettings({ defaultDueInDays: 30 });
-    const user = await prisma.user.findFirst({ select: { id: true } });
-    if (!user) throw new Error("no user available for the audit log");
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: user.id } as never);
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      id: settingsTestUserId,
+    } as never);
 
     try {
       const result = await saveSchedulingSettings(
@@ -639,7 +662,7 @@ describe("settings save isolation (integration)", () => {
 
       const entry = await prisma.auditLog.findFirst({
         where: {
-          userId: user.id,
+          userId: settingsTestUserId,
           action: "UPDATE_SETTINGS",
           entityType: "Setting",
           entityId: "scheduling",

@@ -107,24 +107,38 @@ test("admin log paging updates in place without a document reload", async ({
 test("admin log tables hide lower-priority columns on mobile", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await signInAsAdmin(page);
+  const marker = `e2e-mobile-columns-${Date.now()}@example.test`;
+  await prisma.notificationLog.create({
+    data: {
+      type: "INVITE",
+      sentTo: marker,
+      subject: "E2E mobile columns",
+      status: "SENT",
+    },
+  });
 
-  await page.goto("/admin/audit");
-  await expect(
-    page.getByRole("columnheader", { name: "Action" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("columnheader", { name: "Details" }),
-  ).toBeHidden();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signInAsAdmin(page);
 
-  await page.goto("/admin/email-tracking");
-  await expect(
-    page.getByRole("columnheader", { name: "Status" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("columnheader", { name: "Sent by" }),
-  ).toBeHidden();
+    await page.goto("/admin/audit");
+    await expect(
+      page.getByRole("columnheader", { name: "Action" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: "Details" }),
+    ).toBeHidden();
+
+    await page.goto("/admin/email-tracking");
+    await expect(
+      page.getByRole("columnheader", { name: "Status" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: "Sent by" }),
+    ).toBeHidden();
+  } finally {
+    await prisma.notificationLog.deleteMany({ where: { sentTo: marker } });
+  }
 });
 
 test("a router refresh keeps the applied audit filter", async ({ page }) => {

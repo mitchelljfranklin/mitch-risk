@@ -247,6 +247,7 @@ test("uploading responsibility evidence updates the action timestamp", async ({
     });
     await page.getByRole("button", { name: "Save", exact: true }).click();
 
+    await expect(page.getByText("responsibility-upload.pdf")).toBeVisible();
     await expect
       .poll(async () => {
         const updated =
@@ -266,7 +267,6 @@ test("uploading responsibility evidence updates the action timestamp", async ({
       select: { id: true, storageKey: true },
     });
     uploadedStorageKey = uploaded.storageKey;
-    await expect(page.getByText("responsibility-upload.pdf")).toBeVisible();
   } finally {
     if (uploadedStorageKey) {
       await storage.delete(uploadedStorageKey).catch(() => undefined);
