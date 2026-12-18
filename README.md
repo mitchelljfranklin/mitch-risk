@@ -322,6 +322,27 @@ TEST_DATABASE_URL="postgresql://mitch:<db-password>@localhost:5432/mitch_risk_te
 npm run test:e2e    # Playwright
 ```
 
+### Release smoke test
+
+Check a running deployment (including one behind a trusted reverse proxy) without touching the database directly:
+
+```bash
+# Public checks only
+SMOKE_BASE_URL=https://risk.example.com npm run smoke
+
+# Authenticated checks (admin session, dashboard, APIs, exports, PDFs, media exemption)
+SMOKE_BASE_URL=https://risk.example.com \
+SMOKE_ADMIN_EMAIL=admin@example.com \
+SMOKE_ADMIN_PASSWORD='<admin-password>' \
+SMOKE_EXPECT_VERSION=1.9.0 \
+npm run smoke
+
+# After running the demo seed, also require demo data to be present
+SMOKE_EXPECT_DEMO=1 npm run smoke
+```
+
+Optional API-key checks: set `SMOKE_API_KEY` (valid key), `SMOKE_BLOCKED_API_KEY` (key whose allowed IPs do not match), and `SMOKE_RATE_LIMITED_API_KEY` (key with a low custom rate limit) to verify API-key auth, IP allowlisting, and `429 Retry-After`. Set `SMOKE_CRON_SECRET` and `SMOKE_RUN_CRON=1` to exercise the authorized cron trigger.
+
 ### Backup
 
 ```bash

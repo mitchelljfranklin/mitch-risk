@@ -39,6 +39,43 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run build
+      - run: npm run docs:build
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: mitch
+          POSTGRES_PASSWORD: mitch
+          POSTGRES_DB: mitch_risk_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mitch -d mitch_risk_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: "postgresql://mitch:mitch@localhost:5432/mitch_risk_test?schema=public"
+      TEST_DATABASE_URL: "postgresql://mitch:mitch@localhost:5432/mitch_risk_test?schema=public"
+      AUTH_SECRET: "ci-tests-auth-secret-000000000000000000000"
+      APP_ENCRYPTION_KEY: "ci-tests-encryption-key-000000000000000000"
+      CRON_SECRET: "ci-tests-cron-secret-0123456789abcdef012345"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "26.14.0"
+          cache: "npm"
+      - run: npm ci --no-audit --no-fund --legacy-peer-deps
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npx prisma db seed
+      - run: npm run test
 
   e2e:
     runs-on: ubuntu-latest

@@ -110,6 +110,8 @@ extend it.
 - `npm run test` — Vitest unit + integration (`lib/**`, `app/**`, `scripts/**`). Needs a test DB
   — see the test-database rules below.
 - `npm run test:e2e` — Playwright; exercises the **production** build (see gotchas).
+- `npm run smoke` — HTTP release smoke test against a running deployment (`SMOKE_BASE_URL`,
+  optional admin/API-key/cron env vars; see README → Release smoke test).
 - `npm run db:migrate` (`prisma migrate dev`) / `npm run db:deploy` (`prisma migrate deploy`) /
   `npm run db:seed` / `npm run db:generate` / `npm run db:studio`.
 - `npm run docs:dev` / `docs:build` / `docs:preview` — VitePress docs site.
@@ -154,9 +156,10 @@ extend it.
 - **Playwright + Radix Select.** `selectOption()` mutates the hidden native `<select>` without
   updating React state, so the app never sees the change. Drive the visible trigger: click the
   combobox, `waitFor` the listbox, click `getByRole("option", …)`.
-- **CI runs `prisma generate` → typecheck → lint → format:check → build** on every push. A
-  separate e2e job migrates + seeds a `mitch_risk_test` service, builds, and runs Playwright with
-  one worker. Prettier failures are the most common CI rejection.
+- **CI runs `prisma generate` → typecheck → lint → format:check → build → docs:build** plus a
+  separate Vitest job (migrates + seeds a `mitch_risk_test` service, runs `npm run test`) on every
+  push/PR. A separate e2e job migrates + seeds a `mitch_risk_test` service, builds, and runs
+  Playwright with one worker. Prettier failures are the most common CI rejection.
 
 ## Client/Server state patterns
 
