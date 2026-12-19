@@ -2,11 +2,12 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { saveUploadSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
@@ -39,14 +40,19 @@ export function UploadsForm({
     undefined,
   );
   useActionFeedback(state);
+  const error =
+    state && !state.ok && state.field === "maxUploadMb"
+      ? state.message
+      : undefined;
 
   return (
     <form action={action} className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="maxUploadMb">{translations("maxSize")}</Label>
-        <p className="text-muted-foreground text-xs">
-          {translations("maxSizeHint")}
-        </p>
+      <FormField
+        label={translations("maxSize")}
+        htmlFor="maxUploadMb"
+        helpText={translations("maxSizeHint")}
+        error={error}
+      >
         <Input
           id="maxUploadMb"
           name="maxUploadMb"
@@ -56,10 +62,12 @@ export function UploadsForm({
           defaultValue={maxUploadMb}
           className="w-32"
         />
-      </div>
+      </FormField>
 
-      <div className="flex flex-col gap-2">
-        <Label>{translations("allowedExtensions")}</Label>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-medium">
+          {translations("allowedExtensions")}
+        </legend>
         <p className="text-muted-foreground text-xs">
           {translations("allowedHint")}
         </p>
@@ -79,10 +87,11 @@ export function UploadsForm({
             );
           })}
         </div>
-      </div>
+      </fieldset>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending} size="sm">
+          <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}
         </Button>
       </div>

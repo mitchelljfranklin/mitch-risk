@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -69,7 +70,7 @@ export function AttachEvidenceButton({
         className="h-6 px-1.5 text-xs"
         onClick={() => setOpen(true)}
       >
-        <Paperclip className="size-3" />
+        <Paperclip aria-hidden="true" className="size-3" />
         {translations("trigger")}
       </Button>
     );
@@ -82,34 +83,39 @@ export function AttachEvidenceButton({
     >
       <input type="hidden" name="evidenceId" value={evidenceId} />
       <input type="hidden" name="attachType" value={attachType} />
-      <div className="grid gap-1.5">
-        <Label className="text-xs">{translations("attachAs")}</Label>
-        <Select
-          value={attachType}
-          onValueChange={(selectedValue) =>
-            setAttachType(selectedValue as typeof attachType)
-          }
-        >
-          <SelectTrigger className="h-7 text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="certification">
-              {translations("certificationOption")}
-            </SelectItem>
-            <SelectItem value="general">
-              {translations("generalOption")}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <FormField
+        label={translations("attachAs")}
+        htmlFor={`attach-type-${evidenceId}`}
+        className="gap-1"
+      >
+        {(controlProps) => (
+          <Select
+            value={attachType}
+            onValueChange={(selectedValue) =>
+              setAttachType(selectedValue as typeof attachType)
+            }
+          >
+            <SelectTrigger id={controlProps.id} className="h-7 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="certification">
+                {translations("certificationOption")}
+              </SelectItem>
+              <SelectItem value="general">
+                {translations("generalOption")}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+      </FormField>
 
       {attachType === "certification" ? (
         <>
-          <div className="grid gap-1.5">
-            <Label htmlFor={`name-${evidenceId}`} className="text-xs">
-              {translations("certificationName")}
-            </Label>
+          <FormField
+            label={translations("certificationName")}
+            htmlFor={`name-${evidenceId}`}
+          >
             <Input
               id={`name-${evidenceId}`}
               name="name"
@@ -117,22 +123,22 @@ export function AttachEvidenceButton({
               placeholder={translations("namePlaceholder")}
               className="h-7 text-xs"
             />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor={`issuer-${evidenceId}`} className="text-xs">
-              {translations("issuer")}
-            </Label>
+          </FormField>
+          <FormField
+            label={translations("issuer")}
+            htmlFor={`issuer-${evidenceId}`}
+          >
             <Input
               id={`issuer-${evidenceId}`}
               name="issuer"
               placeholder={translations("issuerPlaceholder")}
               className="h-7 text-xs"
             />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor={`expires-${evidenceId}`} className="text-xs">
-              {translations("expiryDate")}
-            </Label>
+          </FormField>
+          <FormField
+            label={translations("expiryDate")}
+            htmlFor={`expires-${evidenceId}`}
+          >
             <Input
               id={`expires-${evidenceId}`}
               name="expiresDate"
@@ -140,22 +146,22 @@ export function AttachEvidenceButton({
               required
               className="h-7 text-xs"
             />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor={`displayName-${evidenceId}`} className="text-xs">
-              {translations("displayNameForFile")}
-            </Label>
+          </FormField>
+          <FormField
+            label={translations("displayNameForFile")}
+            htmlFor={`displayName-${evidenceId}`}
+          >
             <Input
               id={`displayName-${evidenceId}`}
               name="displayName"
               defaultValue={fileName}
               className="h-7 text-xs"
             />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor={`notes-${evidenceId}`} className="text-xs">
-              {translations("notes")}
-            </Label>
+          </FormField>
+          <FormField
+            label={translations("notes")}
+            htmlFor={`notes-${evidenceId}`}
+          >
             <Textarea
               id={`notes-${evidenceId}`}
               name="notes"
@@ -163,7 +169,7 @@ export function AttachEvidenceButton({
               className="min-h-12 text-xs"
               placeholder={translations("notesPlaceholder")}
             />
-          </div>
+          </FormField>
 
           {frameworkOptions.length > 0 ? (
             <div className="flex items-start gap-2">
@@ -188,7 +194,11 @@ export function AttachEvidenceButton({
                     value={selectedFramework || undefined}
                     onValueChange={setSelectedFramework}
                   >
-                    <SelectTrigger className="h-7 text-xs">
+                    <SelectTrigger
+                      id={`framework-${evidenceId}`}
+                      aria-label={translations("selectFramework")}
+                      className="h-7 text-xs"
+                    >
                       <SelectValue
                         placeholder={translations("selectFramework")}
                       />
@@ -208,21 +218,21 @@ export function AttachEvidenceButton({
         </>
       ) : (
         <>
-          <div className="grid gap-1.5">
-            <Label htmlFor={`displayName-${evidenceId}`} className="text-xs">
-              {translations("displayName")}
-            </Label>
+          <FormField
+            label={translations("displayName")}
+            htmlFor={`displayName-${evidenceId}`}
+          >
             <Input
               id={`displayName-${evidenceId}`}
               name="displayName"
               defaultValue={fileName}
               className="h-7 text-xs"
             />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor={`notes-${evidenceId}`} className="text-xs">
-              {translations("notes")}
-            </Label>
+          </FormField>
+          <FormField
+            label={translations("notes")}
+            htmlFor={`notes-${evidenceId}`}
+          >
             <Textarea
               id={`notes-${evidenceId}`}
               name="notes"
@@ -230,7 +240,7 @@ export function AttachEvidenceButton({
               className="min-h-12 text-xs"
               placeholder={translations("generalNotesPlaceholder")}
             />
-          </div>
+          </FormField>
         </>
       )}
 

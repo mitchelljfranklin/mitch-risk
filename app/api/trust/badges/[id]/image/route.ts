@@ -1,3 +1,4 @@
+import { apiError, runApiHandler } from "@/lib/api-response";
 import { storage } from "@/lib/storage";
 import { getPublishedTrustCenterBadgeImage } from "@/lib/db/trust-center";
 import { getTrustCenterSettings } from "@/lib/settings";
@@ -17,42 +18,44 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await params;
+  return runApiHandler(async () => {
+    const { id } = await params;
 
-  const settings = await getTrustCenterSettings();
-  if (!settings.enabled) {
-    return new Response("Not found", { status: 404 });
-  }
+    const settings = await getTrustCenterSettings();
+    if (!settings.enabled) {
+      return apiError("Not found", 404);
+    }
 
-  const badge = await getPublishedTrustCenterBadgeImage(id);
-  if (!badge) {
-    return new Response("Not found", { status: 404 });
-  }
+    const badge = await getPublishedTrustCenterBadgeImage(id);
+    if (!badge) {
+      return apiError("Not found", 404);
+    }
 
-  const ext = badge.imageKey.split(".").pop()?.toLowerCase() ?? "";
-  const mimeType = IMAGE_MIME_BY_EXT[ext];
-  // Unrecognised extension on a published badge means the stored key was
-  // written outside the upload validation - refuse rather than guess.
-  if (!mimeType) {
-    return new Response("Not found", { status: 404 });
-  }
+    const ext = badge.imageKey.split(".").pop()?.toLowerCase() ?? "";
+    const mimeType = IMAGE_MIME_BY_EXT[ext];
+    // Unrecognised extension on a published badge means the stored key was
+    // written outside the upload validation - refuse rather than guess.
+    if (!mimeType) {
+      return apiError("Not found", 404);
+    }
 
-  let file: Buffer;
-  try {
-    file = await storage.read(badge.imageKey);
-  } catch {
-    return new Response("Not found", { status: 404 });
-  }
-  if (!file) {
-    return new Response("Not found", { status: 404 });
-  }
+    let file: Buffer;
+    try {
+      file = await storage.read(badge.imageKey);
+    } catch {
+      return apiError("Not found", 404);
+    }
+    if (!file) {
+      return apiError("Not found", 404);
+    }
 
-  return new Response(new Uint8Array(file), {
-    headers: {
-      "Content-Type": mimeType,
-      "Content-Length": String(file.length),
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "public, max-age=3600",
-    },
+    return new Response(new Uint8Array(file), {
+      headers: {
+        "Content-Type": mimeType,
+        "Content-Length": String(file.length),
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
   });
 }

@@ -1,5 +1,6 @@
 import { type Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { CUSTOMER_RESPONSIBILITY_STATUSES } from "@/lib/schemas/certification";
 
 type ResponsibilityTx = Prisma.TransactionClient;
 
@@ -18,10 +19,10 @@ export type CustomerResponsibilityActionView = {
   createdAt: Date;
 };
 
-export function listActionsByVendor(
+export async function listActionsByVendor(
   vendorId: string,
 ): Promise<CustomerResponsibilityActionView[]> {
-  return prisma.customerResponsibilityAction.findMany({
+  const rows = await prisma.customerResponsibilityAction.findMany({
     where: { vendorId },
     orderBy: { createdAt: "asc" },
     select: {
@@ -38,7 +39,21 @@ export function listActionsByVendor(
       completedAt: true,
       createdAt: true,
     },
-  }) as unknown as Promise<CustomerResponsibilityActionView[]>;
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    vendorId: row.vendorId,
+    certificationId: row.certificationId,
+    controlCode: row.controlCode,
+    frameworkName: row.frameworkName,
+    controlTitle: row.controlTitle,
+    status: row.status,
+    assignedToId: row.assignedToId,
+    assignedToName: row.assignedTo?.name ?? null,
+    notes: row.notes,
+    completedAt: row.completedAt,
+    createdAt: row.createdAt,
+  }));
 }
 
 export function matchFrameworkForCertification(
@@ -220,6 +235,7 @@ export function getActionForAudit(id: string) {
 export type CustomerResponsibilityCompliance = {
   total: number;
   completed: number;
+  effectiveCompleted: number;
   inProgress: number;
   pending: number;
   notApplicable: number;
@@ -267,11 +283,43 @@ export async function getCustomerResponsibilityCompliance(
 
   return {
     ...counts,
+    effectiveCompleted,
     percent:
       counts.total > 0
         ? Math.round((effectiveCompleted / counts.total) * 100)
         : 0,
   };
+}
+
+export type ResponsibilityStatusSummary = {
+  total: number;
+  pending: number;
+  inProgress: number;
+  completed: number;
+  notApplicable: number;
+};
+
+export async function getResponsibilityStatusSummary(): Promise<ResponsibilityStatusSummary> {
+  const groups = await prisma.customerResponsibilityAction.groupBy({
+    by: ["status"],
+    _count: { _all: true },
+  });
+  const summary: ResponsibilityStatusSummary = {
+    total: 0,
+    pending: 0,
+    inProgress: 0,
+    completed: 0,
+    notApplicable: 0,
+  };
+  for (const group of groups) {
+    summary.total += group._count._all;
+    if (group.status === "PENDING") summary.pending = group._count._all;
+    if (group.status === "IN_PROGRESS") summary.inProgress = group._count._all;
+    if (group.status === "COMPLETED") summary.completed = group._count._all;
+    if (group.status === "NOT_APPLICABLE")
+      summary.notApplicable = group._count._all;
+  }
+  return summary;
 }
 
 export type PortfolioResponsibilitySummary = {
@@ -312,37 +360,73 @@ export type ResponsibilityActionWithVendor = {
   id: string;
   vendorId: string;
   vendorName: string;
+  frameworkName: string;
   controlCode: string;
   controlTitle: string;
   status: string;
   assignedToName: string | null;
+  notes: string | null;
   createdAt: Date;
+  updatedAt: Date;
+  evidenceCount: number;
 };
 
 export async function listAllResponsibilityActions(
   vendorId?: string,
   status?: string,
 ): Promise<ResponsibilityActionWithVendor[]> {
-  return prisma.customerResponsibilityAction.findMany({
+  const validStatus =
+    status &&
+    (CUSTOMER_RESPONSIBILITY_STATUSES as readonly string[]).includes(status)
+      ? (status as (typeof CUSTOMER_RESPONSIBILITY_STATUSES)[number])
+      : undefined;
+  const rows = await prisma.customerResponsibilityAction.findMany({
     where: {
       ...(vendorId ? { vendorId } : {}),
-      ...(status
-        ? {
-            status: status as
-              "PENDING" | "IN_PROGRESS" | "COMPLETED" | "NOT_APPLICABLE",
-          }
-        : {}),
+      ...(validStatus ? { status: validStatus } : {}),
     },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
       vendorId: true,
       vendor: { select: { name: true } },
+      frameworkName: true,
       controlCode: true,
       controlTitle: true,
       status: true,
       assignedTo: { select: { name: true } },
+      notes: true,
       createdAt: true,
+      updatedAt: true,
     },
-  }) as unknown as Promise<ResponsibilityActionWithVendor[]>;
+  });
+  const actionIds = rows.map((row) => row.id);
+  const attachmentCounts =
+    actionIds.length > 0
+      ? await prisma.attachment.groupBy({
+          by: ["entityId"],
+          where: {
+            entityType: "CustomerResponsibilityAction",
+            entityId: { in: actionIds },
+          },
+          _count: { _all: true },
+        })
+      : [];
+  const attachmentCountByAction = new Map(
+    attachmentCounts.map((group) => [group.entityId, group._count._all]),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    vendorId: row.vendorId,
+    vendorName: row.vendor.name,
+    frameworkName: row.frameworkName,
+    controlCode: row.controlCode,
+    controlTitle: row.controlTitle,
+    status: row.status,
+    assignedToName: row.assignedTo?.name ?? null,
+    notes: row.notes,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    evidenceCount: attachmentCountByAction.get(row.id) ?? 0,
+  }));
 }

@@ -21,6 +21,12 @@ export function getFramework(frameworkId: string): Promise<Framework | null> {
   return prisma.framework.findUnique({ where: { id: frameworkId } });
 }
 
+export function countControlsForFramework(
+  frameworkId: string,
+): Promise<number> {
+  return prisma.control.count({ where: { frameworkId } });
+}
+
 export function createFramework(
   input: Pick<Framework, "name" | "version" | "description">,
 ): Promise<Framework> {
@@ -65,6 +71,17 @@ export function updateControlSharedResponsibility(
     where: { id: controlId },
     data: { isSharedResponsibility: isShared },
   });
+}
+
+export async function listSharedResponsibilityControlIds(
+  controlIds: string[],
+): Promise<string[]> {
+  if (controlIds.length === 0) return [];
+  const controls = await prisma.control.findMany({
+    where: { id: { in: controlIds }, isSharedResponsibility: true },
+    select: { id: true },
+  });
+  return controls.map((control) => control.id);
 }
 
 export async function listFrameworksWithSharedControls(): Promise<

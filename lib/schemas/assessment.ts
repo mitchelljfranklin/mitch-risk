@@ -19,16 +19,21 @@ export const assessmentDueDateSchema = z
   });
 
 export const assessmentSchema = z.object({
+  vendorId: z.string().trim().min(1, "Select a vendor"),
   title: assessmentTitleSchema,
   templateId: z.string().min(1, "Select a template"),
   dueDate: assessmentDueDateSchema.optional().default(""),
   reviewerId: z.string().optional().default(""),
 });
 
-export type AssessmentInput = z.infer<typeof assessmentSchema>;
+export type AssessmentInput = Omit<
+  z.infer<typeof assessmentSchema>,
+  "vendorId"
+>;
 
 export type AssessmentValidationErrorKey =
   | "invalidInput"
+  | "vendorRequired"
   | "titleRequired"
   | "titleTooLong"
   | "templateRequired"
@@ -42,6 +47,9 @@ export function assessmentValidationErrorKey(
     return "invalidInput";
   }
   const field = firstIssue.path[0];
+  if (field === "vendorId") {
+    return "vendorRequired";
+  }
   if (field === "title") {
     return firstIssue.code === "too_big" ? "titleTooLong" : "titleRequired";
   }
@@ -59,14 +67,42 @@ export const updateAssessmentSchema = z.object({
   dueDate: assessmentDueDateSchema,
 });
 
+export const ASSESSMENT_STATUSES = [
+  "DRAFT",
+  "SENT",
+  "IN_PROGRESS",
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "COMPLETED",
+] as const;
+
 export const ASSESSMENT_STATUS_LABELS: Record<string, string> = {
   DRAFT: "Draft",
-  SENT: "Sent",
+  SENT: "Awaiting vendor",
   IN_PROGRESS: "In progress",
   SUBMITTED: "Submitted",
   UNDER_REVIEW: "Under review",
   COMPLETED: "Completed",
 };
+
+export const ASSESSMENT_SCOPES = ["all", "mine", "overdue"] as const;
+
+export type AssessmentScope = (typeof ASSESSMENT_SCOPES)[number];
+
+export const ASSESSMENT_SORTS = [
+  "created",
+  "created-asc",
+  "due-asc",
+  "due-desc",
+  "score-asc",
+  "score-desc",
+  "vendor",
+  "vendor-desc",
+  "status",
+  "status-desc",
+] as const;
+
+export type AssessmentSort = (typeof ASSESSMENT_SORTS)[number];
 
 export const FINDING_STATUSES = [
   "OPEN",
@@ -74,41 +110,77 @@ export const FINDING_STATUSES = [
   "RISK_ACCEPTED",
 ] as const;
 
+export const FINDING_SORTS = ["priority", "newest", "severity"] as const;
+
+export type FindingSort = (typeof FINDING_SORTS)[number];
+
 export const FINDING_STATUS_LABELS: Record<string, string> = {
   OPEN: "Open",
   REMEDIATED: "Remediated",
   RISK_ACCEPTED: "Risk accepted",
 };
 
-export const FINDING_STATUS_STYLES: Record<string, string> = {
-  OPEN: "bg-destructive text-white",
-  REMEDIATED: "bg-success text-success-foreground",
-  RISK_ACCEPTED: "bg-secondary text-secondary-foreground",
+export const SEVERITY_LABELS: Record<string, string> = {
+  CRITICAL: "Critical",
+  HIGH: "High",
+  MEDIUM: "Medium",
+  LOW: "Low",
 };
 
-// Severity is a risk indicator, so it may use the RAG palette (per AGENTS).
+export const FINDING_STATUS_STYLES: Record<string, string> = {
+  OPEN: "bg-muted text-muted-foreground",
+  REMEDIATED: "bg-success/10 text-success-text",
+  RISK_ACCEPTED: "bg-muted text-muted-foreground",
+};
+
+// Severity is a risk indicator, so it may use the fixed four-colour RAG palette.
+// Low is the neutral tier; the green RAG value is used by its bar/accent.
 export const SEVERITY_STYLES: Record<string, string> = {
-  CRITICAL: "bg-[var(--rag-red)] text-white",
-  HIGH: "bg-[var(--rag-amber)] text-black",
-  MEDIUM: "bg-[var(--rag-amber)]/70 text-black",
+  CRITICAL: "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]",
+  HIGH: "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
+  MEDIUM: "bg-[var(--rag-blue)]/10 text-[var(--rag-blue-text)]",
   LOW: "bg-muted text-muted-foreground",
 };
 
 export const SEVERITY_ACCENT: Record<string, string> = {
-  CRITICAL: "border-l-4 border-l-destructive",
-  HIGH: "border-l-4 border-l-[var(--rag-amber)]",
-  MEDIUM: "border-l-4 border-l-yellow-500",
-  LOW: "border-l-4 border-l-muted-foreground",
+  CRITICAL: "[border-inline-start:4px_solid_var(--rag-red)]",
+  HIGH: "[border-inline-start:4px_solid_var(--rag-amber)]",
+  MEDIUM: "[border-inline-start:4px_solid_var(--rag-blue)]",
+  LOW: "[border-inline-start:4px_solid_var(--rag-green)]",
 };
 
 // Semantic Tailwind classes per status (chrome only — never the RAG palette).
 export const ASSESSMENT_STATUS_STYLES: Record<string, string> = {
   DRAFT: "bg-muted text-muted-foreground",
-  SENT: "bg-secondary text-secondary-foreground",
-  IN_PROGRESS: "bg-secondary text-secondary-foreground",
-  SUBMITTED: "bg-primary text-primary-foreground",
-  UNDER_REVIEW: "bg-primary/80 text-primary-foreground",
-  COMPLETED: "bg-success text-success-foreground",
+  SENT: "bg-warning/10 text-warning-text",
+  IN_PROGRESS: "bg-primary/10 text-primary-text",
+  SUBMITTED: "bg-info/10 text-info-text",
+  UNDER_REVIEW: "bg-info/10 text-info-text",
+  COMPLETED: "bg-success/10 text-success-text",
+};
+
+export const REVIEW_STATUS_STYLES: Record<string, string> = {
+  APPROVED: "bg-success/10 text-success-text",
+  CLARIFICATION_REQUESTED: "bg-info/10 text-info-text",
+  PENDING: "bg-warning/10 text-warning-text",
+  UNANSWERED: "bg-muted text-muted-foreground",
+  NOT_APPLICABLE: "bg-muted text-muted-foreground",
+};
+
+export const ASSESSMENT_STATUS_TONES = {
+  DRAFT: "muted",
+  SENT: "warning",
+  IN_PROGRESS: "accent",
+  SUBMITTED: "info",
+  UNDER_REVIEW: "info",
+  COMPLETED: "success",
+} as const;
+
+export const SEVERITY_ICON_STYLES: Record<string, string> = {
+  CRITICAL: "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]",
+  HIGH: "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
+  MEDIUM: "bg-[var(--rag-blue)]/10 text-[var(--rag-blue-text)]",
+  LOW: "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]",
 };
 
 export function isAssessmentOverdue(

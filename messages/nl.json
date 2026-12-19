@@ -18,7 +18,10 @@
     "pagination": {
       "pageOf": "Pagina {page} van {totalPages} · {totalCount} {itemLabel}",
       "previous": "Vorig",
-      "next": "Volgende"
+      "next": "Volgende",
+      "showingRange": "Toont {start}–{end} van {totalCount} {itemLabel}",
+      "rows": "Rijen",
+      "label": "Paginanavigatie"
     },
     "viewToggle": {
       "rows": "Rijweergave",
@@ -26,7 +29,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "Voorlopige versie",
-      "SENT": "Verstuurd",
+      "SENT": "Wacht op leverancier",
       "IN_PROGRESS": "In uitvoering",
       "SUBMITTED": "Ingediend",
       "UNDER_REVIEW": "Wordt beoordeeld",
@@ -67,7 +70,8 @@
     },
     "search": {
       "placeholder": "Zoekopdracht…"
-    }
+    },
+    "progressSteps": "Voortgangsstappen"
   },
   "Metadata": {
     "description": "Whitelabel-oplossing voor risicobeheer van externe leveranciers"
@@ -98,23 +102,42 @@
     "attention": {
       "title": "Heeft aandacht nodig",
       "allClear": "Alles duidelijk: niets heeft op dit moment aandacht nodig.",
-      "titleWithCount": "Heeft aandacht nodig ({count})",
-      "unreviewed": "niet beoordeeld",
-      "clarification": "verduidelijking",
-      "clarifications": "verduidelijkingen",
-      "failedEmail": "mislukte e-mail (24 uur)",
-      "failedEmails": "mislukte e-mails (24 uur)",
       "groups": {
         "overdue": "Achterstallige beoordelingen",
         "belowThreshold": "Onder de scoredrempel",
-        "keyDates": "Belangrijke data (60 dagen)"
+        "keyDates": "Achterstallige of aankomende herbeoordelingen"
       },
       "overdueAssessment": "{count,plural,one{# achterstallige beoordeling} other{# achterstallige beoordelingen}}",
       "oldestSince": "oudste sinds {date}",
       "belowThreshold": "onderstaand {percent}% drempelwaarde",
-      "contractRenewal": "Contractverlenging",
       "daysOverdue": "{days}d te laat",
-      "inDays": "in {days}D"
+      "inDays": "in {days}D",
+      "triage": {
+        "summary": "{count, plural, one {# open item} other {# open items}} in {areas, plural, one {# gebied} other {# gebieden}} · elke rij opent het detailpaneel",
+        "unreviewedTitle": "Niet-beoordeelde inzendingen",
+        "unreviewedDescription": "Ingediende beoordelingen wachten op beoordeling",
+        "clarificationsTitle": "Verduidelijkingen wachten op leverancier",
+        "clarificationsDescription": "Antwoorden van leverancier in afwachting",
+        "failedEmailsTitle": "Mislukte e-mails (24 u)",
+        "failedEmailsDescription": "Alleen beheerders · opnieuw proberen via E-mail volgen",
+        "overdueDescription": "Achterstallig en niet voltooid",
+        "belowThresholdDescription": "Leveranciers onder de Amber-drempel ({percent}%)",
+        "reassessmentsDescription": "Terugkerende beoordelingen in de komende 60 dagen of achterstallig",
+        "overdueSheetDescription": "Open een leverancier of de meest achterstallige beoordeling.",
+        "belowThresholdSheetDescription": "Leveranciers met een score onder de drempel van {percent}%.",
+        "reassessmentsSheetDescription": "Terugkerende beoordelingen die achterstallig zijn of binnen 60 dagen verschuldigd zijn.",
+        "viewOverdue": "Alle achterstallige beoordelingen bekijken",
+        "viewBelowThreshold": "Leveranciers op score bekijken",
+        "viewReassessments": "Beoordelingen bekijken",
+        "columns": {
+          "area": "Gebied",
+          "what": "Wat",
+          "count": "Aantal",
+          "open": "Openen"
+        },
+        "viewUnreviewed": "Ingediende beoordelingen bekijken",
+        "viewClarifications": "Beoordelingen bekijken"
+      }
     },
     "charts": {
       "portfolioHealth": "Portefeuille gezondheid",
@@ -125,15 +148,15 @@
       "assessments": "Beoordelingen",
       "openFindings": "Bevindingen openen",
       "ragShort": {
-        "green": "Groente",
+        "green": "Groen",
         "amber": "Amber",
         "red": "Rood",
         "unscored": "Ongescoord"
       },
       "rag": {
-        "green": "Groen (≥85%)",
-        "amber": "Amberkleurig (60–84%)",
-        "red": "Rood (<60%)",
+        "green": "Groen",
+        "amber": "Amber",
+        "red": "Rood",
         "unscored": "Ongescoord"
       },
       "severity": {
@@ -144,7 +167,7 @@
       },
       "status": {
         "DRAFT": "Voorlopige versie",
-        "SENT": "Verstuurd",
+        "SENT": "Wacht op leverancier",
         "IN_PROGRESS": "In uitvoering",
         "SUBMITTED": "Ingediend",
         "UNDER_REVIEW": "Wordt beoordeeld",
@@ -159,15 +182,93 @@
         "Unspecified": "Niet gespecificeerd"
       },
       "activity": {
-        "title": "Beoordelingsactiviteit",
-        "noActivity": "Geen activiteit in deze periode",
+        "title": "Gemaakte assessments",
+        "noActivity": "Geen assessments gemaakt in deze periode.",
         "timeRange": "Selecteer een tijdbereik",
         "ranges": {
           "90d": "Laatste 3 maanden",
           "30d": "Laatste 30 dagen",
           "7d": "Laatste 7 dagen"
         },
-        "assessments": "Beoordelingen"
+        "assessments": "Beoordelingen",
+        "description": "Niet-concept assessments gemaakt per dag · UTC"
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "Nog geen beoordelingen.",
+      "ragThresholds": "Drempels: groen ≥ {green}%, amber ≥ {amber}%",
+      "vendorShare": "{count, plural, one {# leverancier} other {# leveranciers}} · {percent}%"
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "Gemonitorde leveranciers",
+        "vendorsAdded": "{count, plural, one {# dit kwartaal toegevoegd} other {# dit kwartaal toegevoegd}}",
+        "openFindings": "Open bevindingen",
+        "findingsClosed": "{count, plural, one {# deze maand gesloten} other {# deze maand gesloten}}",
+        "assessmentsInFlight": "Lopende beoordelingen",
+        "awaitingVendor": "{count, plural, one {# wacht op leverancier} other {# wachten op leverancier}}",
+        "averageScore": "Gemiddelde score",
+        "scoreDelta": "{delta} punten t.o.v. vorig kwartaal",
+        "noChange": "Geen wijziging t.o.v. vorig kwartaal",
+        "noPriorQuarter": "Geen vorig kwartaal",
+        "averageScoreDefinition": "Gemiddelde van de laatst gescoorde assessment per leverancier"
+      },
+      "riskPosture": {
+        "title": "Risicopositie",
+        "descriptionScore": "Gemiddelde van de laatst gescoorde assessment per leverancier · laatste 12 maanden",
+        "descriptionFindings": "Nieuwe versus opgeloste bevindingen per maand",
+        "score": "Score",
+        "findings": "Bevindingen",
+        "modeLabel": "Weergave risicopositie",
+        "scoreSeries": "Gemiddelde score",
+        "newFindings": "Nieuwe bevindingen",
+        "resolvedFindings": "Opgeloste bevindingen",
+        "target": "Doel {percent}%",
+        "noScores": "Geen scores van afgeronde beoordelingen in de afgelopen 12 maanden.",
+        "emptyValue": "Geen gegevens",
+        "scoreChartLabel": "Gemiddelde risicopositiescore over de afgelopen 12 maanden: {summary}. Doel {percent}%.",
+        "findingsChartLabel": "Bevindingen van de risicopositie over de afgelopen 12 maanden: {summary}."
+      },
+      "recentAssessments": {
+        "title": "Recente beoordelingen",
+        "viewAll": "Alles bekijken",
+        "viewAllAria": "Alle beoordelingen bekijken",
+        "vendor": "Leverancier",
+        "template": "Sjabloon",
+        "status": "Status",
+        "progress": "Voortgang",
+        "score": "Score",
+        "empty": "Nog geen beoordelingen.",
+        "progressLabel": "Voortgang beoordeling voor {vendor}",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "Open bevindingen",
+        "openLink": "Open",
+        "openLinkAria": "Open bevindingen in het risicoregister bekijken",
+        "empty": "Geen open bevindingen.",
+        "severityLabel": "{severity}: {count, plural, one {# open} other {# open}}"
+      },
+      "upcomingReviews": {
+        "title": "Aankomende beoordelingen",
+        "description": "Komende 30 dagen",
+        "recurrence": "Terugkerende beoordeling",
+        "due": "Vervaldatum",
+        "today": "Vandaag",
+        "days": "{count, plural, one {# dag} other {# dagen}}",
+        "empty": "Niets gepland in de komende 30 dagen."
+      },
+      "coverage": {
+        "title": "Dekking",
+        "assessed": "Beoordeeld in de afgelopen 12 maanden",
+        "neverAssessed": "Nooit beoordeeld",
+        "mapped": "Gekoppeld aan een framework",
+        "ofTotal": "{covered} van {total}",
+        "vendorCount": "{count, plural, one {# leverancier} other {# leveranciers}}",
+        "description": "Actualiteit en framework-mapping zijn verschillende maatstaven.",
+        "stale": "Verouderd (ouder dan 12 maanden)",
+        "mappedHint": "De actualiteitsgroepen tellen op tot alle leveranciers. Framework-mapping overlapt: het meet of de laatst gescoorde assessment minstens één vraag bevat die aan een framework is gekoppeld.",
+        "empty": "Er worden nog geen leveranciers gevolgd.",
+        "rowLabel": "{label}: {covered} van {total, plural, one {# leverancier} other {# leveranciers}}"
       }
     }
   },
@@ -270,7 +371,9 @@
       "removeAria": "Bijlage verwijderen",
       "dropHint": "Zet een bestand neer of klik om te bladeren",
       "uploading": "Uploaden…",
-      "upload": "Uploaden"
+      "upload": "Uploaden",
+      "deleteTitle": "Bijlage verwijderen?",
+      "deleteDescription": "\"{name}\" wordt permanent verwijderd."
     },
     "export": {
       "button": "CSV exporteren",
@@ -308,10 +411,10 @@
         "overview": "Overzicht",
         "compliance": "Naleving",
         "findings": "Bevindingen",
-        "assessments": "Beoordelingen"
+        "assessments": "Beoordelingen",
+        "responsibilities": "Verantwoordelijkheden"
       },
       "overview": {
-        "title": "Overzicht",
         "serviceProvided": "Dienst verleend",
         "riskOwner": "Risico-eigenaar",
         "unassigned": "Niet toegewezen",
@@ -322,8 +425,24 @@
         "contractRenewal": "Contractverlenging",
         "overdue": " · verlopen",
         "attachments": "Bijlagen",
-        "emptyTitle": "Geen overzichtsdetails",
-        "emptyDescription": "Bewerk deze leverancier om servicedetails, een risico-eigenaar en andere profielinformatie toe te voegen."
+        "vendorProfileTitle": "Leveranciersprofiel",
+        "vendorProfileSubtitle": "Eigendoms- en contractgegevens.",
+        "scoreBreakdownSubtitle": "Laatste beoordeling, per controledomein.",
+        "viewCompliance": "Compliance bekijken →",
+        "assessmentHistoryTitle": "Beoordelingsgeschiedenis",
+        "assessmentHistorySubtitle": "Alle vragenlijsten voor deze leverancier.",
+        "assessmentColumn": "Beoordeling",
+        "statusColumn": "Status",
+        "scoreColumn": "Score",
+        "completedColumn": "Afgerond / vervaldatum",
+        "due": "Vanwege: {date}",
+        "openFindingsSubtitle": "Open bevindingen uit beoordelingen.",
+        "viewAll": "Alles bekijken →",
+        "frameworkCoverageTitle": "Frameworkdekking",
+        "frameworkCoverageSubtitle": "Laatste score per gekoppeld framework.",
+        "activitySubtitle": "Recente leveranciersgebeurtenissen.",
+        "viewTimeline": "Tijdlijn bekijken →",
+        "opened": "Geopend {date}"
       },
       "riskProfile": {
         "title": "Risicoprofiel",
@@ -334,7 +453,10 @@
         "stable": "Stabiel →",
         "noScore": "Nog geen score: dien een beoordeling in",
         "trend": "Trend",
-        "compareLastTwo": "Vergelijk de laatste twee →"
+        "compareLastTwo": "Vergelijk de laatste twee →",
+        "trendAria": "Verloop van de restscore over gescoorde beoordelingen ({count})",
+        "subtitle": "Inherent risico vóór beoordeling vergeleken met beoordeelde compliance en scoretrend.",
+        "trendNote": "Trend over gescoorde beoordelingen"
       },
       "certifications": "Certificeringen & attesten",
       "compliance": {
@@ -343,10 +465,26 @@
         "domainCompliance": "Domeinnaleving",
         "noDataTitle": "Geen nalevingsgegevens",
         "noDataDescription": "Voer een beoordeling uit om de nalevingsscores van domeinen te bekijken.",
-        "frameworkHeatmaps": "Kader-heatmaps",
         "noAssessmentData": "Geen beoordelingsgegevens",
         "noFrameworksTitle": "Geen raamwerken beschikbaar",
-        "noFrameworksDescription": "Importeer of zaai raamwerkbibliotheken om besturingselementen toe te wijzen aan beoordelingsvragen."
+        "noFrameworksDescription": "Importeer of zaai raamwerkbibliotheken om besturingselementen toe te wijzen aan beoordelingsvragen.",
+        "manageResponsibilities": "Verantwoordelijkheden beheren →",
+        "latestAssessment": "Laatste beoordeling",
+        "yourComplianceNote": "{completed} van {total} voltooid of N/A",
+        "noResponsibilities": "Nog geen klantverantwoordelijkheden.",
+        "howNumbersDifferTitle": "Waarom deze cijfers verschillen",
+        "howNumbersDifferBody": "Leverancierscompliance is de totaalscore uit de laatst gescoorde beoordeling. Uw compliance volgt klantacties uit controles met gedeelde verantwoordelijkheid. Domein- en frameworkresultaten gebruiken de laatst gescoorde beoordeling die elk framework dekt.",
+        "domainComplianceSubtitle": "Laatst gescoorde beoordeling · risicogewogen beantwoorde vragen, N/A uitgesloten",
+        "ragGreen": "Groen ≥ {percent}%",
+        "ragAmber": "Amber ≥ {percent}%",
+        "ragRed": "Rood < {percent}%",
+        "frameworkCompliance": "Frameworkcompliance",
+        "frameworkComplianceSubtitle": "Laatst gescoorde beoordeling per gekoppeld framework",
+        "frameworkCardMeta": "{assessed}/{total} controles beoordeeld · {gaps} hiaten",
+        "frameworkNoData": "Koppeling beschikbaar — voltooi een beoordeling die dit framework dekt om resultaten te vullen.",
+        "yourResponsibilitiesTitle": "Uw verantwoordelijkheden",
+        "yourResponsibilitiesSubtitle": "Controles met gedeelde verantwoordelijkheid uit certificeringen",
+        "controlsCount": "{count, plural, one {# controle} other {# controles}}"
       },
       "findings": {
         "title": "Bevindingen",
@@ -364,7 +502,13 @@
         "due": " · vanwege {date}",
         "viewAll": "{count,plural,one{Bekijk de beoordeling →} other{Bekijk alles # beoordelingen →}}",
         "activity": "Activiteit"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} in uitvoering",
+        "nextReview": "Volgende beoordeling {date}",
+        "overallScore": "Totaalscore"
+      },
+      "moreActions": "Meer acties"
     },
     "timeline": {
       "empty": "Nog geen activiteit geregistreerd.",
@@ -457,8 +601,28 @@
         "missingFields": "Er ontbreken verplichte velden.",
         "invalidStatus": "Ongeldige status.",
         "noChanges": "Geen wijzigingen opgegeven.",
-        "saved": "Opgeslagen."
-      }
+        "saved": "Opgeslagen.",
+        "invalidAssignee": "De geselecteerde gebruiker is niet beschikbaar."
+      },
+      "overviewTitle": "Overzicht verantwoordelijkheden",
+      "overviewSubtitle": "Voortgang van klantverantwoordelijke controles.",
+      "howItWorksTitle": "Hoe dit werkt",
+      "howItWorksBody": "Gedeelde verantwoordelijkheidscontroles worden gegenereerd op basis van de certificeringen van de leverancier en bijbehorende frameworks. Werk de status bij, wijs een eigenaar toe, voeg notities toe en voeg bewijs toe voor elke klantverantwoordelijke controle. Wijzigingen voeden de score Uw compliance op het tabblad Compliance.",
+      "emptyTitle": "Geen klantverantwoordelijkheden",
+      "emptyDescription": "Klantverantwoordelijkheden worden aangemaakt wanneer een leverancierscertificering wordt gekoppeld aan een framework met gedeelde verantwoordelijkheidscontroles."
+    },
+    "loadError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning.",
+    "stats": {
+      "totalVendors": "Totaal aantal leveranciers",
+      "assessed": "Beoordeeld",
+      "averageScore": "Gemiddelde score",
+      "openFindings": "Open bevindingen",
+      "addedThisQuarter": "{count, plural, one {# dit kwartaal toegevoegd} other {# dit kwartaal toegevoegd}}",
+      "neverAssessedCount": "{count, plural, one {# nooit beoordeeld} other {# nooit beoordeeld}}",
+      "scoreDelta": "{delta} punten t.o.v. vorig kwartaal",
+      "noChange": "Geen wijziging t.o.v. vorig kwartaal",
+      "noPriorQuarter": "Geen vorig kwartaal",
+      "openFindingsNote": "{critical} kritiek, {high} hoog"
     }
   },
   "Assessments": {
@@ -476,7 +640,6 @@
         "to": "Naar",
         "sort": "Soort",
         "sortAriaLabel": "Sorteer beoordelingen",
-        "overdueOnly": "Alleen achterstallig",
         "apply": "Filter",
         "clear": "Duidelijk"
       },
@@ -488,6 +651,7 @@
         "score-asc": "Score (laag → hoog)",
         "score-desc": "Score (hoog → laag)",
         "vendor": "Leverancier (A-Z)",
+        "vendor-desc": "Leverancier (Z–A)",
         "status": "Status (A-Z)",
         "status-desc": "Status (Z-A)"
       },
@@ -496,13 +660,39 @@
       "emptyDescription": "Maak een beoordeling en stuur de leverancier de link om deze te voltooien.",
       "items": "beoordelingen",
       "columns": {
-        "assessmentVendor": "Beoordeling · Leverancier",
         "score": "Scoren",
         "status": "Status",
-        "due": "Vanwege"
+        "due": "Vanwege",
+        "assessment": "Beoordeling",
+        "vendor": "Leverancier",
+        "progress": "Voortgang"
       },
       "overdue": "Verlopen",
-      "due": " · vanwege {date}"
+      "due": " · vanwege {date}",
+      "actions": {
+        "export": "Exporteren",
+        "exporting": "Exporteren...",
+        "exportFailed": "Kan beoordelingen niet exporteren."
+      },
+      "cards": {
+        "inProgress": "In behandeling",
+        "inProgressNote": "{count, plural, =0 {Geen leveranciers in behandeling} one {Bij # leverancier} other {Bij # leveranciers}}",
+        "awaitingVendor": "Wacht op leverancier",
+        "awaitingVendorNote": "{count, plural, =0 {Oudste vandaag} one {Oudste sinds # dag} other {Oudste sinds # dagen}}",
+        "underReview": "In beoordeling",
+        "underReviewNote": "{count, plural, =0 {Geen follow-ups gemarkeerd} one {# gemarkeerd voor follow-up} other {# gemarkeerd voor follow-up}}",
+        "completed": "Afgerond",
+        "completedNote": "Laatste 12 maanden"
+      },
+      "scope": {
+        "all": "Alle",
+        "mine": "Mijn",
+        "overdue": "Achterstallig",
+        "label": "Beoordelingen filteren op bereik"
+      },
+      "questionCount": "{count, plural, one {# vraag} other {# vragen}}",
+      "noTemplate": "Geen sjabloon",
+      "loadError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning."
     },
     "new": {
       "title": "Nieuwe beoordeling voor {vendorName}",
@@ -520,8 +710,12 @@
         "publishFirst": "Publiceer eerst een sjabloon om een ​​beoordeling te maken.",
         "creating": "Creëren...",
         "create": "Beoordeling maken",
-        "cancel": "Annuleren"
-      }
+        "cancel": "Annuleren",
+        "vendor": "Leverancier",
+        "vendorPlaceholder": "Selecteer een leverancier",
+        "noVendors": "Geen leveranciers gevonden. Maak eerst een leverancier aan."
+      },
+      "titleGeneric": "Nieuwe beoordeling"
     },
     "detail": {
       "notFound": "Beoordeling niet gevonden",
@@ -542,7 +736,18 @@
       },
       "meta": {
         "due": " · vanwege {date}",
-        "reviewer": " · recensent {name}"
+        "reviewer": " · recensent {name}",
+        "notSet": "Niet ingesteld",
+        "dueDate": "Vervaldatum",
+        "sent": "Verzonden",
+        "submitted": "Ingediend door leverancier",
+        "recurrence": "Herhaling",
+        "nextReview": "volgende {date}",
+        "recurrences": {
+          "NONE": "Geen",
+          "QUARTERLY": "Per kwartaal",
+          "ANNUAL": "Jaarlijks"
+        }
       },
       "draft": {
         "createLinkTitle": "Leverancierslink maken",
@@ -564,20 +769,32 @@
         "revokeTitle": "Leverancierslink intrekken?",
         "revokeDescription": "De leverancier heeft geen toegang meer tot de vragenlijst. Indien nodig kunt u de koppeling later opnieuw genereren.",
         "revokedTitle": "Leverancierslink",
-        "revokedDescription": "De link is ingetrokken."
+        "revokedDescription": "De link is ingetrokken.",
+        "active": "Actieve link",
+        "inactive": "Geen actieve link",
+        "regenerateTitle": "Leverancierslink opnieuw genereren?",
+        "regenerateDescription": "De oude link stopt onmiddellijk met werken en er wordt een nieuwe link zonder login aangemaakt. Deel de nieuwe link met de leverancier.",
+        "decryptFailedDescription": "De bestaande leverancierslink kan niet worden gelezen. Genereer de link opnieuw om een nieuwe URL uit te geven."
       },
       "score": {
         "title": "Scoren",
         "low": "Laag risico",
         "moderate": "Matig risico",
-        "high": "Hoog risico"
+        "high": "Hoog risico",
+        "subtitle": "Gewogen antwoorden · drempels in Admin → Scoring",
+        "legend": "{band} · Groen ≥ {green}% · Amber ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, one {# vraag} other {# vragen}}",
+        "notScored": "Niet gescoord",
+        "howTitle": "Hoe wordt dit berekend?",
+        "howBody": "Conforme antwoorden krijgen het risicogewicht van hun vraag; niet-conforme antwoorden krijgen 0. N/A en niet-scoorbare typen worden uitgesloten. Drempels worden ingesteld in Admin → Scoring."
       },
       "findings": {
         "summary": "Bevindingen ({count} · {open, plural, one {# open} other {# open}})",
         "deletedUser": "Gebruiker verwijderd",
         "noneTitle": "Bevindingen",
         "allCompliant": "Alle antwoorden voldoen – geen bevindingen.",
-        "automatedDescription": "Het antwoord van de leverancier voldeed niet aan het verwachte antwoord."
+        "automatedDescription": "Het antwoord van de leverancier voldeed niet aan het verwachte antwoord.",
+        "viewInRegister": "Bekijk in register →"
       },
       "responses": {
         "title": "Reacties",
@@ -587,12 +804,40 @@
           "all": "Alle",
           "pending": "In behandeling ({count})",
           "approved": "Goedgekeurd ({count})",
-          "clarification": "Verduidelijking ({count})"
+          "clarification": "Verduidelijking ({count})",
+          "allWithCount": "Alle ({count})",
+          "unanswered": "Onbeantwoord ({count})",
+          "label": "Beoordelingsfilters"
         },
         "notApplicable": "N.v.t",
         "evidenceAlt": "Bewijsdossier: {fileName}",
         "viewPdf": "PDF bekijken: {fileName} ↗",
-        "attachToVendor": "Koppelen aan leverancier"
+        "attachToVendor": "Koppelen aan leverancier",
+        "summaryTotal": "{approved} van {total} beantwoordbare antwoorden goedgekeurd · {pending} openstaand · {clarification} verduidelijking · {unanswered} onbeantwoord · {notApplicable} N/A",
+        "searchPlaceholder": "Antwoorden zoeken…",
+        "searchLabel": "Antwoorden zoeken",
+        "nextPending": "Volgende openstaande",
+        "sectionSummary": "{reviewed} van {total} beoordeeld",
+        "expandSection": "Sectie uitklappen",
+        "collapseSection": "Sectie inklappen",
+        "statusPending": "Openstaand",
+        "statusUnanswered": "Onbeantwoord",
+        "expected": "Verwacht {answer}",
+        "noMatches": "Geen antwoorden komen overeen met dit filter.",
+        "progressTitle": "Beoordelingsvoortgang",
+        "progressDescription": "Inclusief onbeantwoorde vragen",
+        "progressAria": "Verdeling van beoordelingsbeslissingen",
+        "progress": {
+          "approved": "Goedgekeurd",
+          "clarification": "Verduidelijking",
+          "pending": "Openstaand",
+          "unanswered": "Onbeantwoord"
+        },
+        "progressHint": "{count} onbeantwoorde vragen. Openstaand dekt opgeslagen antwoorden zonder beslissing; onbeantwoorde vragen tellen mee in totalen maar vereisen geen beoordelingsbeslissing.",
+        "weightMeta": "Gewicht: {weight}",
+        "sectionScore": "Sectiescore {percent}%",
+        "compliant": "Conform",
+        "nonCompliant": "Niet conform"
       },
       "sender": {
         "password": "Portaalwachtwoord (optioneel)",
@@ -623,7 +868,7 @@
         "approve": "Goedkeuren",
         "requestClarification": "Vraag om opheldering",
         "notePlaceholder": "Optionele opmerking (zichtbaar voor de leverancier als om verduidelijking wordt gevraagd)",
-        "save": "Redden",
+        "save": "Beslissing opslaan",
         "vendor": "leverancier",
         "internal": "intern",
         "replyPlaceholder": "Antwoord",
@@ -633,11 +878,28 @@
         "commentPlaceholder": "Voeg een opmerking toe",
         "comment": "Opmerking",
         "commentCount": "{count,plural,one{# opmerking} other{# opmerkingen}}",
-        "previousReview": "Vorige recensie ({decision}): {note}"
+        "previousReview": "Vorige recensie ({decision}): {note}",
+        "reviewDecision": "Beoordelingsbeslissing",
+        "answerLabel": "Antwoord",
+        "noteLabel": "Opmerking voor de leverancier",
+        "noteHint": "Opmerkingen bij verzoeken om verduidelijking zijn zichtbaar voor de leverancier; opmerkingen bij goedgekeurde antwoorden blijven intern. Een beslissing wijzigen archiveert de vorige voor de leverancier zichtbare opmerking als reactie.",
+        "reviewedBy": "Beoordeeld door {name} · {date}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "Resolutienota (optioneel)",
-        "save": "Redden"
+        "resolutionNotePlaceholder": "Voeg oplossingsnotities of onderbouwing van risicoacceptatie toe…",
+        "updateTrigger": "Status bijwerken",
+        "sheetTitle": "Bevinding bijwerken",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "Status",
+        "sheetHint": "Voeg context toe voor herstelbewijs. Bij Risico geaccepteerd wordt dit label “Onderbouwing van risicoacceptatie”.",
+        "whatChangesTitle": "Wat verandert",
+        "whatChangesBody": "De bevinding behoudt de koppeling met de beoordeling en controlecodes. Oplossingsdatum en -gebruiker worden vastgelegd; notities verschijnen in het PDF-rapport en beoordelingsdetail.",
+        "saving": "Opslaan...",
+        "saveStatus": "Status opslaan",
+        "saved": "Bevinding bijgewerkt.",
+        "invalid": "Bevinding kon niet worden bijgewerkt.",
+        "remediationNoteLabel": "Herstelnotitie",
+        "riskAcceptanceLabel": "Onderbouwing van risicoacceptatie"
       },
       "attachEvidence": {
         "trigger": "Bijvoegen",
@@ -666,6 +928,28 @@
         "title": "Kan beoordeling niet laden",
         "description": "Er is een fout opgetreden bij het laden van deze beoordeling. Probeer het opnieuw.",
         "retry": "Probeer het opnieuw"
+      },
+      "lifecycle": {
+        "label": "Assessmentlevenscyclus"
+      },
+      "guidance": {
+        "draftTitle": "Conceptassessment",
+        "draftBody": "Controleer vragen, vervaldatum en portaalinstellingen voordat u verzendt. Verzenden maakt een veilige link en mailt de leverancierscontactpersoon; alleen de link genereren laat u handmatig delen.",
+        "pendingTitle": "{count, plural, one {# antwoord heeft nog een beslissing nodig voordat kan worden afgerond} other {# antwoorden hebben nog een beslissing nodig voordat kan worden afgerond}}",
+        "pendingBody": "Afronden vereist dat elk opgeslagen niet-N/A-antwoord is goedgekeurd. Goedkeuren of verduidelijking aanvragen verplaatst de assessment van Ingediend naar In beoordeling. Onbeantwoorde vragen tellen mee in totalen voor zichtbaarheid maar blokkeren afronden niet. Gebruik Terug naar leverancier als antwoorden moeten worden bewerkt; de link wordt 30 dagen verlengd.",
+        "readyTitle": "Klaar om af te ronden",
+        "readyBody": "Alle opgeslagen antwoorden zijn goedgekeurd. Rond de assessment af om deze als voltooid te markeren.",
+        "completedTitle": "Assessment voltooid",
+        "completedBody": "Deze assessment is afgerond. Heropen de beoordeling als een beoordelaar een beslissing moet wijzigen.",
+        "awaitingTitle": "Wachten op leveranciersantwoord",
+        "awaitingBody": "De leverancier kan antwoorden bewerken via de actieve portaal-link. Antwoorden worden gescoord zodra ze zijn ingediend."
+      },
+      "vendorAccess": {
+        "title": "Leverancierstoegang",
+        "description": "Linkstatus, ontvanger en exportrichtlijnen",
+        "draftDescription": "Beheert de portaal-link en ontvanger",
+        "openPortal": "Portaal openen",
+        "exportHint": "PDF downloaden is het opgemaakte assessmentrapport. Het audit-bewijspakket bundelt antwoorden, beoordelingsbeslissingen, bevindingen, bewijsindex en opmerkingen voor audit-export."
       }
     },
     "errors": {
@@ -677,7 +961,8 @@
       "saved": "Opgeslagen.",
       "started": "Beoordeling gestart.",
       "portalLinkFailed": "Beoordeling gemaakt, maar portallink kan niet worden gegenereerd.",
-      "missingReviews": "{count,plural,one{# reactie moet nog worden beoordeeld.} other{# De reacties moeten nog worden beoordeeld.}}"
+      "missingReviews": "{count,plural,one{# reactie moet nog worden beoordeeld.} other{# De reacties moeten nog worden beoordeeld.}}",
+      "vendorRequired": "Selecteer een leverancier."
     }
   },
   "Templates": {
@@ -755,7 +1040,9 @@
         "title": "Sectie toevoegen",
         "placeholder": "Sectietitel",
         "button": "Sectie toevoegen"
-      }
+      },
+      "readOnlyDraft": "Dit concept is alleen-lezen omdat je rol geen toestemming heeft om sjablonen te bewerken.",
+      "readOnlyNoCreate": "Deze versie is alleen-lezen."
     },
     "question": {
       "text": "Vraag tekst",
@@ -805,7 +1092,8 @@
         "yes": "Ja",
         "no": "Nee",
         "checked": "Gecontroleerd",
-        "unchecked": "Niet aangevinkt"
+        "unchecked": "Niet aangevinkt",
+        "operator": "Operator"
       },
       "operators": {
         "equals": "gelijk aan",
@@ -888,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: het veld \"expectedAnswer\" moet een tekenreeks zijn."
         },
         "controlAmbiguous": "Controlecodes {codes} zijn dubbelzinnig: dezelfde code bestaat in meerdere raamwerken. Verwijder het duplicaat of hernoem een ​​van de besturingselementen.",
-        "controlNotFound": "Controlecode niet gevonden: {code}"
+        "controlNotFound": "Controlecode niet gevonden: {code}",
+        "invalidStructure": "Ongeldige sjabloonstructuur.",
+        "descriptionType": "Sjabloon: beschrijving moet een tekst zijn wanneer opgegeven.",
+        "conditionalLogicType": "{where}: conditionalLogic moet een geldig object met regels zijn.",
+        "conditionalLogicReference": "{where}: conditionalLogic verwijst naar een onbekende vraag-ID \"{id}\"."
       }
     },
     "preview": {
@@ -910,7 +1202,8 @@
       "editTitle": "Vraag bewerken",
       "editBreadcrumb": "Vraag bewerken",
       "addTitle": "Vraag toevoegen",
-      "addBreadcrumb": "Vraag toevoegen"
+      "addBreadcrumb": "Vraag toevoegen",
+      "cardTitle": "Vraagdetails"
     },
     "error": {
       "title": "Kan sjabloon niet laden",
@@ -933,7 +1226,7 @@
       "gaps": "Dekkingslacunes",
       "deleteBlocked": "{count,plural,one{Kan niet verwijderen: # controle wordt nog steeds toegewezen aan vragenlijstvragen. Ontkoppel het eerst.} other{Kan niet verwijderen: # controles worden nog steeds toegewezen aan vragenlijstvragen. Ontkoppel ze eerst.}}",
       "emptyTitle": "Geen kaders",
-      "emptyDescription": "Frameworkgegevens kunnen niet worden geladen.",
+      "emptyDescription": "Importeer een framework-CSV om controles aan vragenlijstvragen te koppelen.",
       "controls": "{count,plural,one{# controle} other{# controles}}",
       "deleteTitle": "Kader verwijderen \"{name} v{version}\"?",
       "deleteDescription": "Hierdoor worden dit raamwerk en de bijbehorende bestanden permanent verwijderd {count,plural,one{# controle} other{# controles}}. Sjabloonvragen die aan deze besturingselementen zijn toegewezen, verliezen hun toewijzingen. Bestaande beoordelingen en bevindingen worden niet beïnvloed.",
@@ -945,7 +1238,13 @@
       "deleteFramework": "Kader verwijderen",
       "searchPlaceholder": "Zoekbediening…",
       "noControlsTitle": "Geen bijpassende bedieningselementen",
-      "noControlsDescription": "Probeer een andere zoekterm."
+      "noControlsDescription": "Probeer een andere zoekterm.",
+      "sharedDefinitionTitle": "Gedeelde verantwoordelijkheid",
+      "sharedDefinition": "Markeer controles waarvoor klantactie nodig is wanneer een leverancier een passende certificering heeft. Klantverantwoordelijkheden worden op de leverancier aangemaakt wanneer die certificering wordt toegevoegd.",
+      "searchLabel": "Controles zoeken",
+      "clearSearch": "Zoekopdracht wissen",
+      "emptyTitle": "Geen controles",
+      "emptyDescription": "Dit framework heeft nog geen controles."
     },
     "control": {
       "notFound": "Controle niet gevonden",
@@ -953,7 +1252,8 @@
       "guidance": "Begeleiding",
       "mappedQuestions": "In kaart gebrachte vragen ({count})",
       "noMappedTitle": "Geen in kaart gebrachte vragen",
-      "noMappedDescription": "Er zijn nog geen vragenlijstvragen toegewezen aan deze controle."
+      "noMappedDescription": "Er zijn nog geen vragenlijstvragen toegewezen aan deze controle.",
+      "backToFrameworkResults": "Terug naar frameworkresultaten"
     },
     "gaps": {
       "title": "Beheers dekkingslacunes",
@@ -1039,11 +1339,41 @@
       "metadataNotFound": "Leverancier niet gevonden",
       "metadataTitle": "Warmtekaart — {name}",
       "breadcrumbs": "Leveranciers",
-      "subtitle": "Domeinnalevingsradar en heatmap op controleniveau uit recente beoordelingen.",
       "downloadReport": "PDF-rapport downloaden",
       "preparingReport": "Rapport voorbereiden…",
       "emptyTitle": "Geen gegevens beschikbaar",
-      "emptyDescription": "Voor dit raamwerk zijn nog geen beoordelingsgegevens beschikbaar."
+      "emptyDescription": "Voor dit raamwerk zijn nog geen beoordelingsgegevens beschikbaar.",
+      "comparisonTitle": "Domeinvergelijking",
+      "comparisonDescription": "Huidige vs vorige gescoorde beoordeling per domein. Balken gebruiken de geconfigureerde RAG-drempels.",
+      "viewComparison": "Domeinvergelijking",
+      "viewRadar": "Radar",
+      "viewGroupLabel": "Frameworkweergave",
+      "frameworkCompliance": "Frameworkconformiteit",
+      "gaps": "Hiaten",
+      "assessedControls": "Beoordeelde controles",
+      "latestAssessment": "Laatste beoordeling",
+      "methodNote": "Risicogewogen domeinconformiteit uit beantwoorde vragen gekoppeld aan controles; N/A en onbeantwoord worden uitgesloten. Niet beoordeeld betekent dat geen beantwoorde vraag aan die controle is gekoppeld.",
+      "statusCompliant": "Conform",
+      "statusPartial": "Gedeeltelijk",
+      "statusGap": "Hiaat",
+      "statusUnassessed": "Niet beoordeeld",
+      "howToReadTitle": "Zo leest u deze resultaten",
+      "backToCompliance": "Terug naar compliance",
+      "scopeSubtitle": "Controleresultaten voor {vendor} uit de laatst gescoorde beoordeling die dit framework dekt.",
+      "gapsNote": "Controles onder de ingestelde hiaatdrempel",
+      "noAssessmentScope": "Nog geen gescoorde beoordeling dekt dit framework.",
+      "statusTitle": "Status in één oogopslag",
+      "statusDescription": "Controleresultaten samengevat per RAG-status",
+      "statusAria": "Verdeling controlestatus",
+      "thresholdNote": "Kleuren gebruiken de ingestelde RAG-drempels: Groen ≥ {green}%, Amber ≥ {amber}%.",
+      "controlsTitle": "Controleresultaten",
+      "controlsDescription": "Selecteer een controle voor details en begeleiding · gegroepeerd per domein",
+      "domainMeta": "{count} controles · {percent}",
+      "sharedResponsibilityControls": "Controls met gedeelde verantwoordelijkheid",
+      "sharedResponsibilityDescription": "Gemarkeerd in de frameworkbibliotheek",
+      "largestGapDomain": "Domein met grootste hiaat",
+      "largestGapEmpty": "Nog geen beoordeelde domeinen",
+      "unmappedNote": "Controls die niet aan een vraag zijn gekoppeld, worden gemarkeerd in Frameworks → Hiaten. Hier worden controls zonder gekoppelde vraag of zonder antwoord weergegeven als {status}."
     }
   },
   "RiskRegister": {
@@ -1054,32 +1384,35 @@
       "open": "Bevindingen openen",
       "criticalOpen": "Kritisch geopend",
       "remediated": "Gesaneerd",
-      "riskAccepted": "Risico geaccepteerd"
+      "riskAccepted": "Risico geaccepteerd",
+      "openNote": "{critical} kritiek · {high} hoog · {mediumLow} middel/laag",
+      "criticalOpenNote": "Filter op kritieke open bevindingen",
+      "remediatedNote": "Gesloten na beoordeling",
+      "riskAcceptedNote": "Geaccepteerd met onderbouwing",
+      "pendingNote": "Niet gestart",
+      "inProgressNote": "Werk in uitvoering",
+      "completedNote": "Bewijs beschikbaar",
+      "notApplicableNote": "Uitgesloten van voortgang"
     },
     "filters": {
       "status": "Status",
-      "allFindings": "Alle bevindingen",
       "statusAriaLabel": "Filter bevindingen op status",
       "severity": "Ernst",
-      "anySeverity": "Elke ernst",
       "severityAriaLabel": "Filter bevindingen op ernst",
       "vendor": "Leverancier",
       "allVendors": "Alle leveranciers",
       "vendorAriaLabel": "Filter bevindingen op leverancier",
       "sort": "Soort",
       "sortAriaLabel": "Sorteer bevindingen",
-      "show": "Show",
-      "findingsOnly": "Alleen bevindingen",
-      "responsibilityAriaLabel": "Filter op verantwoordelijkheid",
-      "customerResponsibility": "Verantwoordelijkheid van de klant",
-      "apply": "Filter",
       "clear": "Duidelijk",
       "sorts": {
-        "priority": "Prioriteit",
-        "newest": "Nieuwste",
-        "severity": "Ernst"
+        "priority": "Prioriteit: eerst open, dan ernst",
+        "newest": "Nieuwste eerst",
+        "severity": "Ernst eerst"
       },
-      "allResponsibility": "Alle verantwoordelijkheidsstatussen"
+      "allResponsibility": "Alle verantwoordelijkheidsstatussen",
+      "allStatuses": "Alle statussen",
+      "allSeverities": "Alle ernstniveaus"
     },
     "emptyFiltered": "Er zijn geen bevindingen die overeenkomen met de geselecteerde filters.",
     "emptyTitle": "Nog geen bevindingen",
@@ -1089,7 +1422,12 @@
       "title": "Verantwoordelijkheid van de klant",
       "noMatch": "Er zijn geen klantverantwoordelijkheidsitems die overeenkomen met de geselecteerde filters.",
       "vendorFallback": "Leverancier",
-      "assignedTo": "Toegewezen aan {name}"
+      "assignedTo": "Toegewezen aan {name}",
+      "badge": "Uw verplichtingen",
+      "subtitle": "Acties met gedeelde verantwoordelijkheid gegenereerd uit leverancierscertificeringen",
+      "howBody": "Deze controles zijn uw eigen verplichtingen uit een certificering met gedeelde verantwoordelijkheid van een leverancier. Het zijn geen leveranciersbevindingen. Open een leverancier om status, eigenaar, notities en bewijs te volgen.",
+      "evidenceFiles": "{count, plural, one {# bewijsbestand} other {# bewijsbestanden}}",
+      "updated": "Bijgewerkt {date}"
     },
     "bulk": {
       "selected": "{count} gekozen",
@@ -1109,12 +1447,45 @@
         "noFindings": "Geen bevindingen geselecteerd.",
         "updated": "{count,plural,one{# bijgewerkt vinden} other{# bevindingen bijgewerkt}}",
         "alreadyRemoved": "({count} al verwijderd)."
-      }
+      },
+      "selectAll": "Alles op deze pagina selecteren",
+      "selectAllHint": "Bulkupdates wijzigen alleen de status; open een bevinding om een onderbouwing toe te voegen.",
+      "setStatus": "Status instellen",
+      "applySelected": "{count, plural, one {# bevinding bijwerken} other {# bevindingen bijwerken}}",
+      "selectedOnPage": "{count} geselecteerd op deze pagina"
     },
     "error": {
       "title": "Er is iets misgegaan",
       "description": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning.",
       "retry": "Probeer het opnieuw"
+    },
+    "views": {
+      "findings": "Bevindingen",
+      "responsibilities": "Klantverantwoordelijkheden",
+      "groupLabel": "Registerweergave"
+    },
+    "howFindingsTitle": "Hoe bevindingen werken",
+    "howFindingsBody": "Bevindingen ontstaan uit niet-conforme antwoorden; de ernst volgt het risicogewicht van de vraag. Markeer een bevinding als hersteld met een notitie of risico geaccepteerd met een onderbouwing. Klantverantwoordelijkheden zijn uw eigen verplichtingen uit leverancierscertificeringen — beheer ze in de weergave Klantverantwoordelijkheden.",
+    "emptyFilteredTitle": "Geen bevindingen gevonden",
+    "card": {
+      "opened": "Geopend op {date}",
+      "resolutionNote": "Herstelnotitie:",
+      "riskAcceptanceNote": "Onderbouwing risicoacceptatie:",
+      "resolvedBy": "Opgelost op {date} door {name}",
+      "openDays": "{days, plural, one {# dag open} other {# dagen open}}",
+      "suggestedNextStep": "Voorgestelde volgende stap: vraag herstelbewijs op en leg de uitkomst vast in een herstelnotitie.",
+      "assessmentAnswer": "Antwoord op beoordeling: gewicht {weight}",
+      "assessmentAnswerExpected": "Antwoord op beoordeling: gewicht {weight} · Verwacht {answer}"
+    },
+    "subtitleSorted": "Elke bevinding van uw leveranciers op één plek · gesorteerd op prioriteit",
+    "help": {
+      "title": "Hulp bij filters en sortering",
+      "description": "Definities in een korte uitleg",
+      "priorityLabel": "Prioriteit",
+      "priorityBody": "Eerst open, dan Kritiek → Hoog → Middel → Laag, dan nieuwste.",
+      "severityBody": "Kritiek eerst; gelijk aan het risicogewicht van de vraag die de bevinding heeft veroorzaakt.",
+      "openBody": "wacht op herstel.",
+      "riskAcceptedBody": "geaccepteerd met vastgelegde onderbouwing."
     }
   },
   "SelfAssessment": {
@@ -1140,7 +1511,11 @@
         "publishFirst": "Publiceer eerst een sjabloon om een ​​zelfevaluatie te starten.",
         "starting": "Beginnen...",
         "start": "Beoordeling starten"
-      }
+      },
+      "emptyTitle": "Geen gepubliceerde sjablonen",
+      "emptyDescription": "Publiceer of importeer een vragenlijstsjabloon voordat u een zelfevaluatie start.",
+      "goToTemplates": "Naar sjablonen",
+      "importTemplate": "Sjabloon importeren"
     }
   },
   "Admin": {
@@ -1184,16 +1559,6 @@
       "secondaryColour": "Secundaire kleur",
       "secondaryColourHint": "Gebruikt voor tags, pillen, badges en secundaire elementen.",
       "reset": "Opnieuw instellen",
-      "ragTitle": "RAG-indicatorkleuren",
-      "ragHint": "Wordt gebruikt voor score-indicatoren, voortgangsbalken en de heatmap voor leveranciersrisico's.",
-      "ragGreen": "Groen (compatibel)",
-      "ragGreenHint": "Score ≥ 85%",
-      "ragAmber": "Amber (heeft aandacht nodig)",
-      "ragAmberHint": "Score 60-84%",
-      "ragRed": "Rood (tekort)",
-      "ragRedHint": "Score < 60%",
-      "ragUnscored": "Ongescoord (neutraal)",
-      "ragUnscoredHint": "Nog niet beoordeeld",
       "layoutTitle": "Indeling",
       "layoutHint": "Pas de algehele look en feel van het platform aan.",
       "borderRadius": "Randradius (px)",
@@ -1208,17 +1573,14 @@
       "errors": {
         "primaryHex": "De primaire kleur moet een geldige hexadecimale kleur zijn (bijvoorbeeld #3b82f6).",
         "secondaryHex": "De secundaire kleur moet een geldige hexadecimale kleur zijn (bijvoorbeeld #f59e0b).",
-        "ragGreen": "RAG-groen moet een geldige hexkleur zijn.",
-        "ragAmber": "RAG-amber moet een geldige hexkleur zijn.",
-        "ragRed": "RAG rood moet een geldige hexkleur zijn.",
-        "ragUnscored": "RAG zonder score moet een geldige hexkleur zijn.",
         "logoTooLarge": "Logo moet kleiner zijn dan 2 MB.",
         "logoImage": "Logo moet een afbeeldingsbestand zijn.",
         "logoFormat": "Het logo moet een PNG-, JPG-, GIF- of WEBP-afbeelding zijn.",
         "logoContent": "De inhoud van het logobestand komt niet overeen met de extensie.",
         "invalidInput": "Ongeldige invoer."
       },
-      "wide": "Breed"
+      "wide": "Breed",
+      "colorPicker": "Kleurkiezer"
     },
     "error": {
       "title": "Er is iets misgegaan",
@@ -1354,7 +1716,8 @@
         "CLARIFICATION": "Verduidelijking",
         "RESET": "Wachtwoord opnieuw instellen",
         "EXPIRY": "Vervaldatum",
-        "TEST": "Test"
+        "TEST": "Test",
+        "BOARD_PACK": "Portfoliopakket"
       },
       "table": {
         "date": "Datum",
@@ -1383,7 +1746,8 @@
         "resetSingleUse": "Resetlinks zijn voor eenmalig gebruik en kunnen niet opnieuw worden verzonden. Vraag de gebruiker om een ​​nieuwe reset aan te vragen.",
         "resendFailed": "Het opnieuw verzenden van e-mail is mislukt. Controleer het tabblad tracking voor meer informatie.",
         "retentionInvalid": "Het bewaren van e-maillogboeken moet 0 of een positief getal zijn.",
-        "retentionSaved": "Het bewaren van e-maillogboeken is opgeslagen."
+        "retentionSaved": "Het bewaren van e-maillogboeken is opgeslagen.",
+        "boardPackAutoRetry": "Bezorgingen van het portfoliopakket worden automatisch opnieuw geprobeerd door de scheduler en kunnen hier niet opnieuw worden verzonden."
       }
     },
     "scoring": {
@@ -1401,27 +1765,36 @@
       "save": "Score opslaan",
       "success": "Score-instellingen opgeslagen.",
       "errors": {
-        "invalidInput": "Ongeldige invoer."
-      }
+        "invalidInput": "Ongeldige invoer.",
+        "thresholdOrder": "De amberdrempel moet lager zijn dan de groene drempel."
+      },
+      "riskWeightsHint": "Hogere gewichten geven conforme antwoorden meer invloed op scores; de ernst van bevindingen volgt het risiconiveau van de vraag.",
+      "amberHint": "Moet lager zijn dan de groene drempel.",
+      "greenHint": "Standaard 0,85 (85%).",
+      "previewTitle": "Live voorbeeld",
+      "previewAria": "RAG-banden: rood onder {amber}%, amber van {amber}% tot {green}%, groen vanaf {green}%",
+      "redBand": "Rood < {value}%",
+      "amberBand": "Amberkleurig {amber}–{green}%",
+      "greenBand": "Groen ≥ {value}%",
+      "appliesImmediately": "Geldt direct voor bestaande scores; er is geen herberekeningstaak nodig."
     },
     "scheduling": {
       "metaTitle": "Beheerder — Planning",
       "title": "Planning",
       "subtitle": "Herinneringen, escalaties en de ingebouwde planner.",
       "cardTitle": "Planning",
-      "cardDescription": "Geautomatiseerde herinneringen vóór de vervaldatum en escalaties van reviewers voor achterstallige beoordelingen.",
-      "reminderLabel": "Herinnering compensatiedagen",
+      "cardDescription": "Gesplitst in beoordelingscadans en gepland portfoliopakket",
+      "reminderLabel": "Herinneringsverschuiving (dagen vóór vervaldatum)",
       "reminderHint": "Door komma's gescheiden lijst met dagen vóór de vervaldatum voor het verzenden van herinneringen. Voorbeeld: 7, 1 stuurt herinneringen 7 dagen en 1 dag vóór de vervaldatum.",
       "reminderPlaceholder": "7, 1",
       "escalationLabel": "Escalatie na (dagen)",
       "escalationHint": "Dagen na de vervaldatum voordat de reviewer een escalatie-e-mail ontvangt.",
       "defaultDueLabel": "Standaard verschuldigde aanslag (dagen)",
       "defaultDueHint": "Nieuwe aanslagen worden standaard ingesteld op dit aantal dagen tot de vervaldatum.",
-      "schedulerLabel": "Voer geplande taken uit binnen de app",
+      "schedulerLabel": "Ingebouwde planner",
       "schedulerHint": "Indien ingeschakeld, controleert de applicatie elke vijf minuten op vervalste herinneringen, escalaties, vervalmeldingen, terugkerende beoordelingen, het opschonen van logboeken en het opschonen van zwevende bestanden. Er is geen externe cron-job of planner nodig. Schakel dit alleen uit als u triggert {endpoint} zelf (bijvoorbeeld vanuit een systeemcrontab of Azure Function).",
       "saving": "Besparing...",
-      "save": "Bewaar planning",
-      "lastRun": "Laatste geplande run: {when}",
+      "save": "Wijzigingen opslaan",
       "never": "Nooit",
       "justNow": "zojuist",
       "lessThanMinute": "minder dan een minuut geleden",
@@ -1434,8 +1807,39 @@
       "success": "Configuratie opgeslagen.",
       "errors": {
         "escalationInvalid": "Escalatiedagen moeten minimaal 1 zijn.",
-        "defaultDueInvalid": "De standaard vervaldagen moeten minimaal 1 zijn."
-      }
+        "defaultDueInvalid": "De standaard vervaldagen moeten minimaal 1 zijn.",
+        "boardPackRecipientsRequired": "Voer ten minste één ontvanger in wanneer het portfoliopakket is ingeschakeld.",
+        "boardPackRecipientsInvalid": "Ongeldig e-mailadres van ontvanger: {emails}",
+        "boardPackDayInvalid": "Kies een geldige dag van de week en een dag van de maand van 1 tot 28.",
+        "boardPackPermission": "U hebt toestemming nodig om beoordelingen en leveranciers te bekijken om het portfoliopakket te configureren.",
+        "remindersInvalid": "Voer herinneringsverschuivingen in als niet-negatieve hele dagen, gescheiden door komma's."
+      },
+      "boardPack": {
+        "enabledLabel": "Gepland portfoliopakket per e-mail verzenden",
+        "enabledHint": "Verzendt het volledige portfolio-PDF-rapport als e-mailbijlage op het gekozen schema. Vereist SMTP en ten minste één ontvanger.",
+        "recipientsLabel": "Ontvangers",
+        "recipientsHint": "E-mailadressen gescheiden door komma's of puntkomma's.",
+        "frequencyLabel": "Frequentie",
+        "frequencyWeekly": "Wekelijks",
+        "frequencyMonthly": "Maandelijks",
+        "dayOfWeekLabel": "Dag van de week",
+        "dayOfMonthLabel": "Dag van de maand (1–28)",
+        "lastSent": "Laatst verzonden: {date}",
+        "neverSent": "Nog niet verzonden.",
+        "statusLabel": "Status",
+        "statusPending": "In behandeling",
+        "statusSent": "Verzonden"
+      },
+      "cadenceHeading": "Beoordelingscadans",
+      "boardPackHeading": "Portfoliopakket",
+      "boardPackDescription": "Verstuurt de volledige portfolio-risico-PDF wekelijks of maandelijks in UTC naar de geconfigureerde ontvangers. Vereist SMTP en de machtigingen Beoordelingen: bekijken + Leveranciers: bekijken om te configureren.",
+      "footerHint": "Ongeldige herinneringswaarden worden voor het opslaan in het formulier gevalideerd.",
+      "schedulerHealthy": "Planner gezond",
+      "schedulerNeedsAttention": "Planner vereist aandacht",
+      "schedulerDisabledBadge": "Planner uitgeschakeld",
+      "lastRunShort": "Laatste run: {when}",
+      "schedulerEnabledState": "Ingeschakeld",
+      "schedulerDisabledState": "Uitgeschakeld"
     },
     "retention": {
       "saving": "Besparing...",
@@ -1587,9 +1991,9 @@
       "title": "API",
       "subtitle": "Programmatische toegang tot de REST API.",
       "cardTitle": "API-toegang",
-      "cardDescription": "Genereer API-sleutels voor programmatische toegang tot de REST API. Sleutels maken gebruik van Bearer-authenticatie en kunnen worden beperkt op basis van een IP-adres. Sleutels worden slechts één keer weergegeven wanneer ze worden gemaakt.",
+      "cardDescription": "Genereer API-sleutels voor programmatische toegang tot de REST-API. Sleutels gebruiken Bearer-authenticatie, zijn beperkt tot rechten die u bezit en kunnen worden beperkt op IP-adres en frequentielimiet. Sleutels worden slechts één keer bij aanmaak getoond.",
       "enabled": "Schakel API-sleutelverificatie in",
-      "enabledHint": "Met API-sleutels kunnen externe tools de REST API aanroepen zonder browseraanmelding. Sleutels hebben volledige toegang tot elk eindpunt en blijven geldig, onafhankelijk van het account dat ze heeft aangemaakt. Sleutels worden slechts één keer getoond en kunnen later niet meer worden opgehaald. Sleutels die vóór de update van het opzoekvoorvoegsel zijn gemaakt, zijn om veiligheidsredenen uitgeschakeld en moeten opnieuw worden gegenereerd.",
+      "enabledHint": "API-sleutels laten externe tools de REST-API aanroepen zonder browseraanmelding. Elke sleutel draagt de bij aanmaak gekozen rechten, die nooit meer mogen zijn dan die van de maker, en blijft geldig tot intrekking, verwijdering of vervaldatum. Sleutels worden slechts één keer getoond en kunnen niet worden opgehaald.",
       "saving": "Besparing...",
       "save": "Redden",
       "docs": "API-documentatie →",
@@ -1638,7 +2042,8 @@
         "nameRequired": "Sleutelnaam is vereist.",
         "permissionsRequired": "Selecteer ten minste één machtiging of schakel volledige toegang in.",
         "invalidInput": "Ongeldige invoer."
-      }
+      },
+      "noPermissions": "Geen rechten"
     },
     "webhooks": {
       "metaTitle": "Beheerder — Webhooks",
@@ -1819,7 +2224,17 @@
         "roleNotFound": "Geselecteerde rol bestaat niet.",
         "emailExists": "Er bestaat al een gebruiker met dit e-mailadres.",
         "createFailed": "Kan de gebruiker niet aanmaken. Probeer het opnieuw."
-      }
+      },
+      "user": "Gebruiker",
+      "status": "Status",
+      "lastActive": "Laatst actief",
+      "active": "Actief",
+      "invited": "Uitgenodigd",
+      "neverSignedIn": "Nooit ingelogd",
+      "now": "Nu",
+      "yesterday": "Gisteren",
+      "edit": "Bewerken",
+      "moreActions": "Meer acties"
     },
     "roles": {
       "metaTitle": "Beheerder — Rollen",
@@ -1831,6 +2246,13 @@
       "newRole": "Nieuwe rol",
       "noMatch": "Er zijn geen rollen die overeenkomen met uw zoekopdracht.",
       "system": "Systeem",
+      "columnRole": "Rol",
+      "columnUsers": "Gebruikers",
+      "columnPermissions": "Machtigingen",
+      "columnType": "Type",
+      "custom": "Aangepast",
+      "locked": "Vergrendeld",
+      "moreActions": "Meer acties",
       "userCount": "{count,plural,one{# gebruiker} other{# gebruikers}}",
       "edit": "Bewerking",
       "duplicate": "Duplicaat",
@@ -1897,7 +2319,6 @@
       "pageSummary": "Pagina {page} van {totalPages} ({totalCount, plural, one {# item} other {# items}})",
       "previous": "Vorig",
       "next": "Volgende",
-      "csvHeader": "Datum, Gebruiker, Actie, Entiteit, ID",
       "success": "Auditretentie opgeslagen.",
       "clarificationRequested": "opheldering gevraagd",
       "errors": {
@@ -2005,23 +2426,18 @@
         "mediumWeight": "Gemiddeld gewicht",
         "lowWeight": "Laag gewicht",
         "attachment": "Bijlage"
-      }
+      },
+      "details": "Details",
+      "client": "Client",
+      "viaApi": "Via API (sleutel {keyId})"
     },
     "health": {
       "metaTitle": "Beheerder — Gezondheid",
       "title": "Gezondheid",
-      "subtitle": "Systeemdiagnostiek en status van geplande taken.",
+      "subtitle": "Systeemdiagnostiek, opslag en status van geplande taken.",
       "application": "Sollicitatie",
-      "status": "Status",
       "running": "Rennen",
-      "version": "Versie",
-      "commit": "Verbinden",
-      "buildTime": "Bouw tijd",
-      "uptime": "Uptime",
-      "memory": "Geheugen (hoop)",
-      "lessThanMinute": "minder dan 1m",
       "database": "Database",
-      "connection": "Verbinding",
       "connected": "Aangesloten",
       "error": "Fout",
       "updatesTitle": "Updates",
@@ -2033,15 +2449,43 @@
       "updatesUpdateAvailable": "Update beschikbaar",
       "updatesUnableToCheck": "Kan niet controleren",
       "updatesLastChecked": "Laatst gecontroleerd",
-      "updatesNever": "Nooit",
       "updatesCheckNow": "Nu controleren",
       "updatesEnableAutomatic": "Automatische controles inschakelen",
       "updatesDisableAutomatic": "Automatische controles uitschakelen",
-      "updatesAutomaticOn": "Automatische controles staan aan.",
-      "updatesAutomaticOff": "Automatische controles staan uit.",
       "updatesReleaseNotes": "Releaseopmerkingen bekijken",
       "updatesCheckFailedHint": "De laatste controle kon GitHub niet bereiken. Probeer het later opnieuw.",
-      "updatesNotChecked": "Nog niet gecontroleerd"
+      "updatesNotChecked": "Nog niet gecontroleerd",
+      "schedulerTitle": "Planning",
+      "schedulerEnabled": "Ingeschakeld",
+      "schedulerDisabled": "Uitgeschakeld",
+      "schedulerLastRun": "Laatste geplande run",
+      "schedulerNever": "Nooit",
+      "openScheduling": "Planning openen",
+      "applicationKpiNote": "Versie {version} · commit {commit}",
+      "databaseHealthy": "Querylatentie gezond",
+      "databaseUnhealthy": "Verbindingscontrole mislukt",
+      "schedulerKpiEnabled": "Ingeschakeld · draait elke 5 min",
+      "schedulerKpiDisabled": "Uitgeschakeld · externe trigger",
+      "updatesKpiNotChecked": "Niet gecontroleerd",
+      "updatesKpiAutomaticOn": "Automatische controles aan",
+      "updatesKpiAutomaticOff": "Automatische controles uit",
+      "scheduledJobsTitle": "Geplande taken",
+      "scheduledJobsDescription": "Gedeelde status met Admin → Planning",
+      "configure": "Configureren",
+      "builtInScheduler": "Ingebouwde planner",
+      "builtInSchedulerDescription": "Herinneringen, escalaties, vervalberichten, portfoliopakket, herhalingen, opschoning, wezen-sweep",
+      "boardPackTitle": "Gepland portfoliopakket",
+      "boardPackDisabled": "Niet ingeschakeld",
+      "boardPackDayOfMonth": "dag {day}",
+      "boardPackRecipientsCount": "{count, plural, one {# ontvanger} other {# ontvangers}}",
+      "boardPackNotSent": "Nog niet verzonden",
+      "boardPackSent": "Verzonden op {date}",
+      "updatesAutomaticChecks": "Automatische controles",
+      "updatesOn": "Aan",
+      "updatesOff": "Uit",
+      "updatesCheckHint": "‘Nu controleren’ neemt direct contact op met GitHub. Het resultaat wordt bewaard; er wordt nooit een update gedownload of geïnstalleerd.",
+      "healthy": "Gezond",
+      "needsAttention": "Aandacht vereist"
     }
   },
   "NotFound": {
@@ -2098,15 +2542,16 @@
     },
     "csvFile": "CSV-bestand",
     "template": "Sjabloon",
-    "columnsHelp": "CSV moet kolommen bevatten: id (optioneel), naam, e-mail contact, plus optioneel: externalid, contactnaam, niveau, website, notities, servicebeschrijving, gegevensgevoeligheid, contracthernieuwde datum, contractwaarde, geografisch risico, tags. Alleen naam en e-mailadres zijn vereist. Maximaal 1 MB. Voeg een leveranciers-ID of externalid toe om een ​​bestaande leverancier bij te werken in plaats van een nieuwe te maken.",
+    "columnsHelp": "CSV moet kolommen bevatten: id (optioneel), naam, e-mail contact, plus optioneel: externalid, contactnaam, owneremail, niveau, website, notities, servicebeschrijving, gegevensgevoeligheid, contracthernieuwde datum, contractwaarde, geografisch risico, tags. Alleen naam en e-mailadres zijn vereist. Maximaal 1 MB. Voeg een leveranciers-ID of externalid toe om een ​​bestaande leverancier bij te werken in plaats van een nieuwe te maken. De optionele kolom owneremail wijst de interne risicobeheerder toe.",
     "found": "{count,plural,one{# leverancier gevonden} other{# leveranciers gevonden}}",
     "showingFirst": "Toont de eerste 10 van {count} rijen",
     "next": "Volgende →",
     "back": "← Terug",
     "aboutToImport": "U staat op het punt te importeren {count,plural,one{# leverancier} other{# leveranciers}}.",
-    "skippedNote": "Sommige rijen kunnen worden overgeslagen als de validatie mislukt (dubbele e-mails, ontbrekende verplichte velden).",
+    "skippedNote": "Rijen die de validatie niet halen of verwijzen naar een onbekend e-mailadres van een verantwoordelijke worden overgeslagen en na de import gemeld.",
     "importing": "Importeren…",
     "importVendors": "Leveranciers importeren",
+    "importAnother": "Nog een bestand importeren",
     "errors": {
       "noFile": "Geen bestand geselecteerd.",
       "fileTooLarge": "Bestand is te groot (max. 1 MB).",
@@ -2122,7 +2567,9 @@
       "importComplete": "Importeren voltooid: {summary}.",
       "created": "{count} gemaakt",
       "updated": "{count} bijgewerkt",
-      "skipped": "{count,plural,one{# rij overgeslagen} other{# rijen overgeslagen}}"
+      "skipped": "{count,plural,one{# rij overgeslagen} other{# rijen overgeslagen}}",
+      "rowInvalidField": "Rij {row}: {field} is ongeldig.",
+      "rowOwnerNotFound": "Rij {row}: e-mailadres van risicobeheerder \"{email}\" is niet gevonden."
     }
   },
   "CompareVendors": {
@@ -2137,12 +2584,14 @@
     "selectVendor": "Selecteer een leverancier",
     "compare": "Vergelijken",
     "notEnoughAssessmentsTitle": "Niet genoeg beoordelingen",
-    "notEnoughAssessmentsDescription": "Beide leveranciers moeten ten minste één voltooide of nog te beoordelen beoordeling hebben om te kunnen vergelijken.",
+    "notEnoughAssessmentsDescription": "Beide leveranciers moeten minstens één gescoorde assessment hebben (ingediend, in beoordeling of voltooid) om te vergelijken.",
     "comparisonSubtitle": "{vendorA} versus {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "Vraag",
     "changed": "veranderd",
-    "notApplicable": "N.v.t"
+    "notApplicable": "N.v.t",
+    "improved": "Naleving verbeterd",
+    "degraded": "Naleving verslechterd"
   },
   "ApiDocs": {
     "metaTitle": "API-documentatie",
@@ -2155,11 +2604,21 @@
     "notFound": "Leverancier niet gevonden",
     "title": "Vergelijk beoordelingen",
     "breadcrumb": "Vergelijk beoordelingen",
-    "instructions": "Selecteer twee beoordelingen op de leverancierspagina om ze naast elkaar te vergelijken. Nadat u er twee heeft geopend, maakt u een bladwijzer voor deze pagina met ?left=[id]&right=[id].",
+    "instructions": "Kies twee assessments om naast elkaar te vergelijken. U kunt de resulterende URL opslaan met ?left=[id]&right=[id].",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) versus {rightTitle} ({rightStatus})",
     "question": "Vraag",
     "changed": "veranderd",
-    "notApplicable": "N.v.t"
+    "notApplicable": "N.v.t",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "Linkerassessment",
+    "rightLabel": "Rechterassessment",
+    "selectAssessment": "Selecteer een assessment",
+    "compare": "Vergelijken",
+    "notEnoughAssessmentsForVendorTitle": "Niet genoeg assessments",
+    "notEnoughAssessmentsForVendor": "Deze leverancier heeft minstens twee assessments nodig om ze naast elkaar te vergelijken.",
+    "backToVendor": "Terug naar leverancier",
+    "improved": "Naleving verbeterd",
+    "degraded": "Naleving verslechterd"
   },
   "Profile": {
     "metaTitle": "Profiel",
@@ -2197,9 +2656,9 @@
   "TrustCenterManager": {
     "metaTitle": "Vertrouwenscentrum",
     "title": "Vertrouwenscentrum",
-    "subtitle": "Publiceer nalevingsbadges, beveiligingsdocumenten, subverwerkers en verhalende secties op uw openbare vertrouwenscentrumpagina.",
+    "subtitle": "Beheer de openbare pagina op /trust en de instellingen.",
     "viewPublic": "Bekijk openbare pagina",
-    "disabledBanner": "Het vertrouwenscentrum is momenteel uitgeschakeld. Schakel het in via Instellingen → Vertrouwenscentrum — tot die tijd toont de openbare pagina een niet-gevonden bericht.",
+    "disabledBanner": "Het Trust Center is momenteel uitgeschakeld. Schakel het in op het tabblad Instellingen — tot die tijd toont de openbare pagina een niet-gevonden-melding.",
     "errorDescription": "De beheerder van het vertrouwenscentrum kan niet worden geladen. Probeer het opnieuw.",
     "common": {
       "edit": "Bewerking",
@@ -2230,7 +2689,12 @@
       "image": "Badge-afbeelding",
       "imageHint": "PNG, JPG, GIF of WebP. Maximaal 2 MB. SVG-bestanden zijn niet toegestaan.",
       "imageHintKeep": " Laat leeg om de huidige afbeelding te behouden.",
-      "save": "Badge opslaan"
+      "save": "Badge opslaan",
+      "issuedDate": "Uitgiftedatum",
+      "expiresDate": "Vervaldatum",
+      "issuedOn": "Uitgegeven op {date}",
+      "expiresOn": "Verloopt op {date}",
+      "orderSummary": "In deze volgorde getoond op /trust · {published} van {total} gepubliceerd"
     },
     "documents": {
       "cardTitle": "Beveiligingsdocumenten",
@@ -2317,8 +2781,14 @@
       "fileInvalid": "Bestandsinhoud komt niet overeen met de extensie.",
       "fileType": "Dit bestandstype wordt niet geaccepteerd.",
       "imageFetchFailed": "Afbeeldings-URL kan niet worden opgehaald.",
-      "imageContent": "Afbeeldings-URL moet PNG-, JPG-, GIF- of WebP-inhoud retourneren."
-    }
+      "imageContent": "Afbeeldings-URL moet PNG-, JPG-, GIF- of WebP-inhoud retourneren.",
+      "invalidDate": "Voer een geldige datum in."
+    },
+    "disabled": "Uitgeschakeld",
+    "tabContent": "Inhoud",
+    "tabSettings": "Instellingen",
+    "publishingTitle": "Publicatiemodel",
+    "publishingBody": "Items beginnen niet-gepubliceerd en zijn verborgen op /trust. Herorden elk blok met de bedieningselementen op de rij; wijzigingen staan direct live omdat de openbare pagina dynamisch wordt gerenderd."
   },
   "Shell": {
     "noAccess": {
@@ -2339,7 +2809,8 @@
         "risk": "Risico",
         "frameworks": "Kaders",
         "manage": "Beheren"
-      }
+      },
+      "portfolioOverview": "Portfolio-overzicht"
     },
     "admin": {
       "backToWorkspace": "Terug naar werkruimte",
@@ -2366,7 +2837,6 @@
         "rateLimits": "Tarieflimieten",
         "api": "API",
         "webhooks": "Webhaken",
-        "trustCenter": "Vertrouwenscentrum",
         "auditLog": "Auditlogboek",
         "health": "Gezondheid"
       }
@@ -2425,6 +2895,10 @@
         "apiDocs": {
           "label": "API-documenten",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "Portfolio-overzicht",
+          "subtitle": "Portfolioanalyses en aandachtspunten"
         }
       }
     },
@@ -2459,7 +2933,11 @@
       "COMPLIANCE": "Naleving",
       "PRIVACY": "Privacy",
       "OTHER": "Ander"
-    }
+    },
+    "badgeAlt": "Badge {title}",
+    "logoAlt": "Logo van {name}",
+    "issuedOn": "Uitgegeven op {date}",
+    "expiresOn": "Verloopt op {date}"
   },
   "Portal": {
     "metaTitle": "Vragenlijst leverancier",
@@ -2554,7 +3032,9 @@
       "missingRequired": "{count,plural,one{Geef alstublieft antwoord # verplichte vraag voordat u deze indient.} other{Geef alstublieft antwoord # vereiste vragen voordat u deze indient.}}",
       "linkInvalid": "Deze link is niet langer geldig.",
       "vendorAuthor": "Leverancier"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "Ingediend bewijs: {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2576,7 +3056,8 @@
       "CRITICAL": "Kritisch",
       "HIGH": "Hoog",
       "MEDIUM": "Medium",
-      "LOW": "Laag"
+      "LOW": "Laag",
+      "Unspecified": "Niet gespecificeerd"
     },
     "questionTypes": {
       "YES_NO": "Ja / Nee",
@@ -2594,7 +3075,7 @@
     },
     "statuses": {
       "DRAFT": "Voorlopige versie",
-      "SENT": "Verstuurd",
+      "SENT": "Wacht op leverancier",
       "IN_PROGRESS": "In uitvoering",
       "SUBMITTED": "Ingediend",
       "UNDER_REVIEW": "Wordt beoordeeld",
@@ -2602,7 +3083,7 @@
     },
     "assessment": {
       "score": "Scoren",
-      "customerResponsibility": "Verantwoordelijkheid van de klant: {percent}% ({completed}/{total} voltooid)",
+      "customerResponsibility": "Klantverantwoordelijkheid (hele leverancier): {percent}% ({completed}/{total} voltooid of N/A)",
       "responses": "Reacties ({count})",
       "question": "Vraag",
       "answer": "Antwoord",
@@ -2634,28 +3115,256 @@
       "ragNone": "Niet beoordeeld"
     },
     "portfolio": {
-      "title": "Titel",
+      "title": "Risicorapport portefeuille",
       "vendors": "Leveranciers",
       "averageScore": "Gemiddelde score",
-      "openFindings": "Bevindingen openen",
-      "needsAttention": "Heeft aandacht nodig",
+      "openFindings": "Open bevindingen",
+      "needsAttention": "Aandacht nodig",
+      "criticalOpen": "{count, plural, one {# kritiek} other {# kritiek}}",
+      "overdueCount": "{count, plural, one {# achterstallig} other {# achterstallig}}",
       "scoreDistribution": "Scoreverdeling",
-      "green": "Groen (≥85%)",
-      "amber": "Amberkleurig (60–84%)",
-      "red": "Rood (<60%)",
+      "ragThresholds": "Drempels: groen ≥ {green}%, amber ≥ {amber}%",
+      "green": "Groen (≥{green}%)",
+      "amber": "Amberkleurig (≥{amber}%)",
+      "red": "Rood (<{amber}%)",
       "unscored": "Ongescoord",
+      "noVendors": "Er worden nog geen leveranciers gemonitord.",
+      "countPercent": "{count} ({percent}%)",
+      "openFindingsBySeverity": "Open bevindingen op ernst",
+      "findingsSummary": "Totaal geregistreerd: {open} open · {remediated} verholpen · {accepted} risico geaccepteerd",
+      "coverage": "Dekking",
+      "assessedInLast12Months": "Beoordeeld in de afgelopen 12 maanden",
+      "notAssessedInLast12Months": "Niet beoordeeld in de afgelopen 12 maanden",
+      "neverAssessed": "Nooit beoordeeld",
+      "mappedToFramework": "Gekoppeld aan een framework",
+      "ofTotalPercent": "{covered} van {total} ({percent}%)",
       "vendorsByTier": "Leveranciers per niveau",
+      "tier": "Niveau",
+      "total": "Totaal",
       "assessmentsByStatus": "Beoordelingen op status",
+      "totalAssessments": "Totaal aantal beoordelingen: {count}",
+      "overdue": "Verlopen",
       "vendorsCount": "Leveranciers ({count})",
       "vendor": "Leverancier",
-      "tier": "Laag",
-      "score": "Scoren",
+      "score": "Score",
       "lastAssessed": "Laatst beoordeeld",
       "assessments": "Beoordelingen",
       "notAssessed": "Niet beoordeeld",
+      "overdueAssessmentsTitle": "Achterstallige beoordelingen ({count})",
+      "noOverdueAssessments": "Geen achterstallige beoordelingen.",
+      "oldestDue": "Oudste vervaldatum",
+      "belowThresholdTitle": "Leveranciers onder de drempel ({count})",
+      "noBelowThresholdVendors": "Geen leveranciers onder de amberkleurige scoredrempel.",
+      "reassessmentsTitle": "Herbeoordelingen verschuldigd of achterstallig ({count})",
+      "noReassessments": "Geen herbeoordelingen gepland in de komende 60 dagen.",
+      "assessment": "Beoordeling",
+      "dueDate": "Vervaldatum",
       "topDeficientControls": "Meest gebrekkige controles ({count})",
       "control": "Controle",
-      "vendorsAffected": "Leveranciers getroffen"
+      "frameworkDomain": "Framework / domein",
+      "vendorsAffected": "Leveranciers getroffen",
+      "noDeficientControls": "Geen gekoppelde niet-conforme controles in de huidige beoordelingen.",
+      "certificatesContracts": "Certificaten en contracten",
+      "certificatesContractsWindow": "Achterstallig of binnen de komende 60 dagen",
+      "noObligations": "Geen certificaten of contractverlengingen die achterstallig zijn of binnen de komende 60 dagen verlopen.",
+      "item": "Item",
+      "date": "Datum",
+      "contract": "Contractverlenging",
+      "today": "Vandaag",
+      "inDays": "{count, plural, one {over # dag} other {over # dagen}}",
+      "daysOverdue": "{count, plural, one {# dag te laat} other {# dagen te laat}}",
+      "notesTitle": "Methodologie en opmerkingen",
+      "noteScoring": "Scores: De score van een leverancier gebruikt zijn laatste beoordeelde beoordeling en het portefeuillegemiddelde is het gemiddelde van de laatste scores van beoordeelde leveranciers. RAG-banden gebruiken de geconfigureerde drempels (groen ≥ {green}%, amber ≥ {amber}%, rood < {amber}%).",
+      "noteScope": "Bereik: Alle leveranciers en beoordelingen zijn opgenomen. De beoordelingsstatus omvat elke beoordeling; achterstallig is een subset van verzonden en lopende beoordelingen na hun vervaldatum. Bevindingen worden gegroepeerd op huidige status in het risicoregister.",
+      "noteAttention": "Aandacht nodig: Telt onbeoordeelde inzendingen, achterstallige beoordelingen, leveranciers onder de amberkleurige scoredrempel, herbeoordelingen met opgeslagen volgende-revisiedatum binnen 60 dagen of achterstallig, verduidelijkingen in afwachting van leveranciers en (alleen voor gebruikers met instellingenrechten) mislukte e-mails in de laatste 24 uur. Detailtabellen tonen achterstallige beoordelingen, achterstallige of aanstaande herbeoordelingen en leveranciers onder de drempel.",
+      "noteCoverage": "Dekking: Beoordeeld in de afgelopen 12 maanden gebruikt de meest recente beoordeelde indieningsdatum van elke leverancier. Gekoppeld aan een framework betekent dat de laatst beoordeelde beoordeling van de leverancier ten minste één vraag bevat die aan een frameworkcontrole is gekoppeld.",
+      "noteControls": "Meest gebrekkige controles: Gesorteerd op het aantal leveranciers waarvan de laatst beoordeelde beoordeling de gekoppelde controle als niet-conform markeerde, weergegeven als aandeel van alle leveranciers.",
+      "noteObligations": "Certificaten en contracten: Leverancierscertificeringen en contractverlengingen die achterstallig zijn of binnen de komende 60 dagen verlopen.",
+      "noteSnapshot": "Momentopname: De cijfers weerspiegelen gegevens vastgelegd in {orgName} op {date} en kunnen veranderen wanneer beoordelingen, bevindingen en leveranciersgegevens worden bijgewerkt.",
+      "submittedAwaitingReview": "Ingediend in afwachting van beoordeling ({count})",
+      "submittedAwaitingReviewDescription": "Ingediende beoordelingen die wachten op interne beoordeling.",
+      "noteRestricted": "Toegang: Secties voor beoordelingen, bevindingen, dekking en scores zijn weggelaten omdat uw rol geen toestemming heeft om beoordelingen te bekijken.",
+      "needsAttentionBreakdown": "Uitsplitsing aandacht vereist",
+      "unreviewedSubmissions": "Onbeoordeelde indieningen",
+      "overdueAssessmentsLabel": "Achterstallige assessments",
+      "belowThresholdLabel": "Onder scoredrempel",
+      "reassessmentsLabel": "Herbeoordelingen verschuldigd of achterstallig",
+      "clarificationsLabel": "Verduidelijkingen wachtend op leverancier",
+      "failedEmailsLabel": "Mislukte e-mails (24 u)"
+    },
+    "commonValues": {
+      "RESTRICTED": "Beperkt",
+      "CONFIDENTIAL": "Vertrouwelijk",
+      "INTERNAL": "Intern",
+      "PUBLIC": "Openbaar",
+      "NONE": "Geen",
+      "LOW": "Laag",
+      "MEDIUM": "Medium",
+      "HIGH": "Hoog"
+    },
+    "vendorReport": {
+      "title": "Leveranciersrisicoprofiel",
+      "overallScore": "Totaalscore",
+      "profileDetails": "Gegevens van de leverancier",
+      "contactName": "Naam contactpersoon",
+      "contactEmail": "E-mailadres voor contact",
+      "owner": "Risico-eigenaar",
+      "website": "Website",
+      "dataSensitivity": "Gegevensgevoeligheid",
+      "contractRenewalDate": "Contractverlengingsdatum",
+      "contractValue": "Contractwaarde",
+      "geographicRisk": "Geografisch risico",
+      "externalId": "Externe ID",
+      "tags": "Labels",
+      "serviceDescription": "Dienstbeschrijving",
+      "notes": "Opmerkingen",
+      "certifications": "Certificeringen",
+      "certification": "Certificering",
+      "issuer": "Uitgever",
+      "issued": "Uitgegeven",
+      "expires": "Verloopt",
+      "noCertifications": "Geen certificeringen vastgelegd.",
+      "statusValid": "Geldig",
+      "statusExpiring": "Verloopt binnenkort",
+      "statusExpired": "Verlopen",
+      "riskSummary": "Risicosamenvatting",
+      "trend": "Trend",
+      "trendUp": "Verbeterend",
+      "trendDown": "Verslechterend",
+      "trendStable": "Stabiel",
+      "assessmentHistory": "Beoordelingsgeschiedenis",
+      "submittedDate": "Ingediend",
+      "frameworkCompliance": "Framework-naleving",
+      "noCompliance": "Geen framework-compliancegegevens beschikbaar.",
+      "domain": "Domein",
+      "controls": "Controles",
+      "findingsTitle": "Bevindingen",
+      "finding": "Bevinding",
+      "severity": "Ernst",
+      "resolution": "Oplossing",
+      "created": "Aangemaakt",
+      "noFindings": "Geen bevindingen vastgelegd.",
+      "restrictedNote": "Beoordelingsgeschiedenis, bevindingen en framework-naleving zijn weggelaten omdat uw rol geen toestemming heeft om beoordelingen te bekijken.",
+      "inherentRisk": "Inherent risico",
+      "nextReview": "Volgende beoordeling",
+      "customerResponsibility": "Klantverantwoordelijkheid",
+      "control": "Controle",
+      "assignedTo": "Toegewezen aan",
+      "noResponsibilities": "Geen acties voor klantverantwoordelijkheid vastgelegd."
+    },
+    "findingsReport": {
+      "title": "Risicoregisterrapport",
+      "totalFindings": "Totaal aantal bevindingen",
+      "open": "Open",
+      "remediated": "Gesaneerd",
+      "riskAccepted": "Risico geaccepteerd",
+      "statusOpen": "Open",
+      "statusRemediated": "Gesaneerd",
+      "statusRiskAccepted": "Risico geaccepteerd",
+      "filtersApplied": "Toegepaste filters",
+      "noFilters": "Geen filters toegepast",
+      "summaryTitle": "Bevindingen",
+      "ageDays": "{count, plural, one {# dag oud} other {# dagen oud}}",
+      "noFindings": "Geen bevindingen komen overeen met de huidige filters.",
+      "noteScope": "Bevindingen tonen hun huidige status en oplossingsnotities bij het genereren van dit rapport.",
+      "unknownVendor": "Onbekende leverancier"
+    },
+    "evidencePack": {
+      "title": "Audit-bewijspakket",
+      "openFindings": "Bevindingen openen",
+      "evidenceFiles": "Bewijsbestanden",
+      "assessmentDetails": "Beoordelingsdetails",
+      "template": "Sjabloon",
+      "reviewer": "Recensent",
+      "submittedDate": "Ingediend",
+      "completedDate": "Voltooid",
+      "responseSummary": "Antwoordsamenvatting",
+      "noResponses": "Geen antwoorden vastgelegd.",
+      "responseDetails": "Antwoorddetails",
+      "question": "Vraag",
+      "review": "Beoordeling",
+      "evidence": "Bewijs",
+      "findings": "Bevindingen",
+      "resolution": "Oplossing",
+      "controls": "Controles",
+      "resolved": "Opgelost",
+      "file": "Bestand",
+      "size": "Grootte",
+      "uploaded": "Geüpload",
+      "note": "Notitie",
+      "noEvidence": "Geen bewijsbestanden bijgevoegd.",
+      "commentsTitle": "Opmerkingen",
+      "author": "Auteur",
+      "visibility": "Zichtbaarheid",
+      "comment": "Opmerking",
+      "noComments": "Geen opmerkingen vastgelegd.",
+      "evidenceNote": "Bewijsbestanden worden opgeslagen in {orgName} en zijn niet ingesloten in deze PDF. Download ze via de geauthenticeerde beoordelingsweergave.",
+      "approved": "Goedgekeurd",
+      "clarificationRequested": "Opheldering gevraagd",
+      "pending": "Beoordeling in afwachting",
+      "notApplicable": "Niet van toepassing",
+      "noReview": "Geen beoordelingsbeslissing",
+      "internalActor": "Intern",
+      "vendorActor": "Leverancier",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
+    },
+    "frameworkPortfolio": {
+      "title": "Framework-naleving en hiaten",
+      "frameworksCount": "Kaders",
+      "vendorsAssessed": "Beoordeelde leveranciers",
+      "vendorCountNote": "{count} van {total} leveranciers",
+      "mappedControls": "In kaart gebrachte bedieningselementen",
+      "controlCountNote": "{count} van {total} controles",
+      "gapControls": "Niet-gekoppelde controles",
+      "assessedControlCountNote": "{count, plural, one {# controle beoordeeld} other {# controles beoordeeld}}",
+      "overviewTitle": "Samenvatting frameworkdekking",
+      "framework": "Framework",
+      "version": "Versie",
+      "totalControls": "Controles",
+      "assessedControls": "Beoordeelde controles",
+      "controls": "Controles",
+      "assessed": "Beoordeeld",
+      "domainCompliance": "Domeinnaleving",
+      "controlCompliance": "Controlenaleving",
+      "gapControlsTitle": "Dekkingslacunes",
+      "noGaps": "Alle controles zijn gekoppeld aan ten minste één vragenlijstvraag.",
+      "noControls": "Geen controles in dit framework.",
+      "noFrameworks": "Geen frameworks geconfigureerd.",
+      "noteMethod": "Naleving gebruikt de laatste beoordeling per leverancier. Een controle is conform wanneer geen toepasselijk antwoord van die leverancier deze als niet-conform markeerde.",
+      "noteGaps": "Niet-gekoppelde controles worden door geen enkele vragenlijstvraag genoemd en kunnen daarom nog niet worden gescoord."
+    },
+    "obligationsReport": {
+      "title": "Certificaten, contracten en herbeoordelingen",
+      "certifications": "Certificeringen",
+      "contracts": "Contractverlengingen",
+      "reassessments": "Herbeoordelingen",
+      "reassessmentsRestricted": "Herbeoordelingen zijn weggelaten omdat uw rol geen toestemming heeft om beoordelingen te bekijken.",
+      "noteReassessments": "Herbeoordelingen gebruiken opgeslagen terugkerende volgende-revisiedata (verouderde planningen die niet via UI of API kunnen worden geconfigureerd) en omvatten achterstallige of binnen de komende 60 dagen verschuldigde items.",
+      "noReassessments": "Geen herbeoordelingen zijn achterstallig of binnen de komende 60 dagen verschuldigd."
+    },
+    "operationsReport": {
+      "title": "Operationeel beoordelingsrapport",
+      "totalAssessments": "Totaal aantal beoordelingen",
+      "underReview": "Wordt beoordeeld",
+      "completedLast12Months": "Afgerond (12 maanden)",
+      "statusBreakdown": "Beoordelingsstatus",
+      "noAssessments": "Geen beoordelingen vastgelegd.",
+      "awaitingVendorTitle": "Wachten op leveranciersactie ({count})",
+      "awaitingReviewTitle": "Ingediend of in beoordeling ({count})",
+      "completedTitle": "Afgerond in de afgelopen 12 maanden ({count})",
+      "noRows": "Geen beoordelingen.",
+      "daysOverdue": "Dagen achterstallig",
+      "progress": "Voortgang",
+      "dueDate": "Deadline",
+      "noteOperations": "Achterstallig omvat verzonden en lopende beoordelingen na hun vervaldatum. Afgerond toont beoordelingen afgerond in de afgelopen 12 maanden."
+    },
+    "responsibilityStatuses": {
+      "PENDING": "In afwachting",
+      "IN_PROGRESS": "In uitvoering",
+      "COMPLETED": "Voltooid",
+      "NOT_APPLICABLE": "Niet van toepassing"
     }
   },
   "Email": {
@@ -2667,7 +3376,9 @@
     "smtpNotConfigured": "SMTP is niet geconfigureerd.",
     "transporterFailed": "Kan transporter niet maken.",
     "sendFailed": "Kan niet verzenden: {reason}",
-    "retryMessage": "Controleer uw vragenlijst en verzend deze opnieuw."
+    "retryMessage": "Controleer uw vragenlijst en verzend deze opnieuw.",
+    "boardPackSubject": "{appName} — Portfoliopakket {date}",
+    "boardPackBody": "Bijgevoegd is het portfoliorisicorapport voor {appName}, gegenereerd op {date}.\n\nBekijk het volledige portfolio-overzicht: {portfolioUrl}"
   },
   "Auth": {
     "tagline": "Risicobeheer van leveranciers",
@@ -2728,5 +3439,57 @@
     "sso": {
       "orSignInWith": "of log in met"
     }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "Portfolio-overzicht",
+    "title": "Portfolio-overzicht",
+    "description": "Portfolioanalyses, aandachtspunten en aankomende verplichtingen.",
+    "downloadPdf": "PDF downloaden",
+    "downloadPdfAria": "Portfoliorapport als PDF downloaden",
+    "certificatesContracts": {
+      "title": "Certificaten en contracten",
+      "description": "Afloop of verlenging in de komende 60 dagen",
+      "empty": "Geen certificaten of contractverlengingen in de komende 60 dagen.",
+      "contract": "Contractverlenging",
+      "today": "Vandaag",
+      "inDays": "{count, plural, one {over # dag} other {over # dagen}}",
+      "daysOverdue": "{count, plural, one {# dag te laat} other {# dagen te laat}}",
+      "viewAll": "Alles bekijken ({count})"
+    },
+    "summary": {
+      "vendors": "Leveranciers",
+      "averageScore": "Gemiddelde score",
+      "openFindings": "Open bevindingen",
+      "needsAttention": "Open aandachtspunten",
+      "criticalOpen": "{count, plural, one {# kritiek} other {# kritiek}}",
+      "overdue": "{count, plural, one {# achterstallig} other {# achterstallig}}",
+      "averageDefinition": "Gemiddelde van de laatst gescoorde assessment per leverancier",
+      "attentionAreas": "{count, plural, one {In # gebied} other {In # gebieden}}"
+    },
+    "coverage": {
+      "title": "Dekking",
+      "description": "Actualiteitsgroepen sluiten elkaar uit; framework-mapping overlapt.",
+      "assessed": "Beoordeeld in de afgelopen 12 maanden",
+      "stale": "Niet beoordeeld in de afgelopen 12 maanden",
+      "neverAssessed": "Nooit beoordeeld",
+      "mapped": "Gekoppeld aan een framework",
+      "ofTotal": "{covered} van {total}",
+      "rowLabel": "{label}: {covered} van {total, plural, one {# leverancier} other {# leveranciers}}",
+      "viewVendors": "Leveranciers bekijken",
+      "empty": "Er worden nog geen leveranciers gemonitord.",
+      "mappedHint": "De laatst gescoorde assessment heeft minstens één vraag die aan een frameworkcontrole is gekoppeld. Overlapt met actualiteit hierboven."
+    },
+    "topControlsEmpty": "Geen gekoppelde niet-conforme controles in de huidige beoordelingen.",
+    "descriptionRestricted": "Certificaten en contracten",
+    "restrictedTitle": "Assessmentanalyses zijn verborgen",
+    "restrictedBody": "Portfolioscores, bevindingen, dekking en analyses voor aandacht vereist vereisen Assessments: bekijken. U kunt nog wel certificaten, contracten en de voor uw rol toegestane PDF-uitvoer bekijken."
+  },
+  "Reports": {
+    "downloadVendorProfile": "PDF downloaden",
+    "downloadEvidencePack": "Audit-bewijspakket",
+    "downloadFrameworkPortfolio": "Nalevings-PDF",
+    "downloadRiskRegister": "PDF downloaden",
+    "downloadObligations": "Verplichtingen-PDF",
+    "downloadAssessmentOperations": "Operationele PDF"
   }
 }

@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { ClipboardList } from "lucide-react";
 import { QuestionForm } from "@/components/question-form";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listControlOptions } from "@/lib/db/frameworks";
@@ -76,28 +79,28 @@ export default async function EditQuestionPage({
           { label: translations("editBreadcrumb") },
         ]}
       />
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {translations("editTitle")}
-      </h1>
-      <QuestionForm
-        templateId={templateId}
-        sectionId={question.sectionId}
-        questionId={question.id}
-        controls={controls}
-        selectedControlIds={question.controls.map((link) => link.controlId)}
-        otherQuestions={otherQuestions}
-        defaults={{
-          text: question.text,
-          helpText: question.helpText ?? "",
-          type: question.type,
-          riskWeight: question.riskWeight,
-          required: question.required,
-          options,
-          expectedAnswer,
-          conditionMatch: parsedLogic?.match ?? "all",
-          conditionRules: parsedLogic?.rules ?? [],
-        }}
-      />
+      <PageHeader icon={ClipboardList} title={translations("editTitle")} />
+      <SettingsSection icon={ClipboardList} title={translations("cardTitle")}>
+        <QuestionForm
+          templateId={templateId}
+          sectionId={question.sectionId}
+          questionId={question.id}
+          controls={controls}
+          selectedControlIds={question.controls.map((link) => link.controlId)}
+          otherQuestions={otherQuestions}
+          defaults={{
+            text: question.text,
+            helpText: question.helpText ?? "",
+            type: question.type,
+            riskWeight: question.riskWeight,
+            required: question.required,
+            options,
+            expectedAnswer,
+            conditionMatch: parsedLogic?.match ?? "all",
+            conditionRules: parsedLogic?.rules ?? [],
+          }}
+        />
+      </SettingsSection>
     </div>
   );
 }

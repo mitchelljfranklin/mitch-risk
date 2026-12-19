@@ -147,7 +147,7 @@ async function createCompletedAssessment(
 
   await prisma.assessment.update({
     where: { id: assessment.id },
-    data: { status: "COMPLETED", submittedAt },
+    data: { status: "COMPLETED", submittedAt, completedAt: submittedAt },
   });
   await scoreAssessment(assessment.id);
 }

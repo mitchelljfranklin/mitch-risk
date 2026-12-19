@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
+import { CircleCheck } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getAssessmentByToken, isTokenExpired } from "@/lib/db/assessments";
 import { getClientIp } from "@/lib/client-ip";
 import { PORTAL_AUTH_COOKIE, isPortalGateSatisfied } from "@/lib/portal-access";
 import { rateLimit } from "@/lib/rate-limit";
 import { isNoteVisibleToVendor } from "@/lib/portal";
+import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
+import { formatResponseValue } from "@/lib/utils";
 import {
   getAppearanceSettings,
   getAssessmentSettings,
   getFileSettings,
 } from "@/lib/settings";
+import { Badge } from "@/components/ui/badge";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { SectionCard } from "@/components/section-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 import { PortalQuestionnaire } from "./portal-questionnaire";
@@ -59,7 +64,10 @@ function PortalShell({
   logoAlt: string;
 }) {
   return (
-    <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-6 p-6">
+    <main
+      id="main-content"
+      className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-6 p-4 sm:p-6"
+    >
       <div className="flex items-center justify-end gap-2">
         <LocaleSwitcher />
         <ThemeToggle />
@@ -77,12 +85,12 @@ function PortalShell({
             width={80}
             height={40}
             loading="lazy"
-            className="h-10 w-auto object-contain"
+            className="max-h-10 w-auto max-w-48 object-contain"
           />
         </div>
       ) : null}
       {children}
-    </div>
+    </main>
   );
 }
 
@@ -105,10 +113,10 @@ function PortalMessage({
       noscriptText={noscriptText}
       logoAlt={logoAlt}
     >
-      <div className="mt-24 text-center">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+      <SectionCard className="mt-16 text-center">
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         <p className="text-muted-foreground mt-2 text-sm">{body}</p>
-      </div>
+      </SectionCard>
     </PortalShell>
   );
 }
@@ -209,6 +217,25 @@ export default async function PortalPage({ params }: PortalPageProps) {
         response,
       ]),
     );
+    const submittedSections = new Map<
+      string,
+      (typeof assessment.questions)[number][]
+    >();
+    for (const question of assessment.questions) {
+      const sectionQuestions =
+        submittedSections.get(question.sectionTitle) ?? [];
+      sectionQuestions.push(question);
+      submittedSections.set(question.sectionTitle, sectionQuestions);
+    }
+    const submittedEvidence = new Map<string, typeof assessment.evidence>();
+    for (const item of assessment.evidence) {
+      if (!item.assessmentQuestionId) continue;
+      const evidenceForQuestion =
+        submittedEvidence.get(item.assessmentQuestionId) ?? [];
+      evidenceForQuestion.push(item);
+      submittedEvidence.set(item.assessmentQuestionId, evidenceForQuestion);
+    }
+
     return (
       <PortalShell
         logoUrl={logoUrl}
@@ -216,89 +243,174 @@ export default async function PortalPage({ params }: PortalPageProps) {
         logoAlt={translations("logoAlt")}
       >
         <div className="flex flex-col gap-6">
-          <header className="flex items-center justify-between gap-4">
+          <header>
+            <h1
+              dir="auto"
+              className="text-2xl font-semibold tracking-tight break-words"
+            >
+              {translations("submittedTitle", { title: assessment.title })}
+            </h1>
+            <p
+              dir="auto"
+              className="text-muted-foreground font-subtext text-sm break-words"
+            >
+              {assessment.vendor.name}
+            </p>
+          </header>
+          <div className="border-success/30 bg-success/10 flex items-start gap-3 rounded-xl border px-4 py-3">
+            <CircleCheck
+              aria-hidden="true"
+              className="text-success-text mt-0.5 size-4 shrink-0"
+            />
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {translations("submittedTitle", { title: assessment.title })}
-              </h1>
-              <p className="text-muted-foreground text-sm">
-                {assessment.vendor.name}
+              <p className="text-success-text text-sm font-medium">
+                {translations("submittedBanner")}
+              </p>
+              <p className="text-muted-foreground mt-1 text-xs">
+                {translations("submittedBody")}
               </p>
             </div>
-          </header>
-          <div className="rounded-md border border-[var(--success)] bg-[var(--success)]/10 px-4 py-3">
-            <p className="text-sm font-medium">
-              {translations("submittedBanner")}
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {translations("submittedBody")}
-            </p>
           </div>
-          {assessment.questions.map((question) => {
-            const response = responseMap.get(question.id);
-            const review = response?.review;
-            const questionComments = assessment.comments.filter(
-              (comment) =>
-                comment.assessmentQuestionId === question.id &&
-                (comment.visibility === "VENDOR" ||
-                  comment.authorType === "VENDOR"),
-            );
-            let answerText = "—";
-            if (response) {
-              if (response.isNotApplicable) {
-                answerText = translations("notApplicableShort");
-              } else {
-                answerText = String(response.value ?? "—");
-              }
-            }
-            return (
-              <div key={question.id} className="rounded-md border p-4">
-                <p className="text-sm font-medium">{question.text}</p>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  {answerText}
-                </p>
-                {review ? (
-                  <p className="text-muted-foreground mt-1 text-xs">
-                    <span
-                      className={
-                        review.decision === "APPROVED"
-                          ? "text-[var(--success)]"
-                          : "text-muted-foreground"
+          {[...submittedSections.entries()].map(
+            ([sectionTitle, sectionQuestions]) => (
+              <SectionCard
+                key={sectionTitle}
+                title={<span dir="auto">{sectionTitle}</span>}
+              >
+                <div className="divide-border/60 flex flex-col divide-y">
+                  {sectionQuestions.map((question) => {
+                    const response = responseMap.get(question.id);
+                    const review = response?.review;
+                    const questionComments = assessment.comments.filter(
+                      (comment) =>
+                        comment.assessmentQuestionId === question.id &&
+                        (comment.visibility === "VENDOR" ||
+                          comment.authorType === "VENDOR"),
+                    );
+                    let answerText = translations("notAnsweredShort");
+                    if (response) {
+                      if (response.isNotApplicable) {
+                        answerText = translations("notApplicableShort");
+                      } else {
+                        answerText = formatResponseValue(response.value);
                       }
-                    >
-                      {translations.has(`decisions.${review.decision}`)
-                        ? translations(`decisions.${review.decision}`)
-                        : review.decision}
-                    </span>
-                    {review.note && isNoteVisibleToVendor(review.decision)
-                      ? ` — ${review.note}`
-                      : ""}
-                  </p>
-                ) : null}
-                {questionComments.length > 0 ? (
-                  <div className="mt-3 flex flex-col gap-1.5 border-t pt-3">
-                    {questionComments.map((comment) => (
+                    }
+                    return (
                       <div
-                        key={comment.id}
-                        className="text-muted-foreground text-xs"
+                        key={question.id}
+                        className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0"
                       >
-                        <span className="font-medium">
-                          {comment.authorName}
-                        </span>{" "}
-                        ·{" "}
-                        {dateFormatter.dateTime(comment.createdAt, {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                        <p className="mt-0.5 text-sm">{comment.body}</p>
+                        <p
+                          dir="auto"
+                          className="text-sm font-medium break-words"
+                        >
+                          {question.text}
+                        </p>
+                        <p
+                          dir="auto"
+                          className="text-muted-foreground text-sm break-words"
+                        >
+                          {answerText}
+                        </p>
+                        {(submittedEvidence.get(question.id) ?? []).length >
+                        0 ? (
+                          <div className="flex flex-col gap-1.5">
+                            {(submittedEvidence.get(question.id) ?? []).map(
+                              (item) => {
+                                const isImage = /^image\//.test(item.mimeType);
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className="flex flex-col gap-1"
+                                  >
+                                    {isImage ? (
+                                      <img
+                                        src={`/api/portal/${encodeURIComponent(token)}/files/${item.id}?inline=true`}
+                                        alt={
+                                          item.note ??
+                                          translations("submittedEvidenceAlt", {
+                                            fileName: item.fileName,
+                                          })
+                                        }
+                                        loading="lazy"
+                                        width={400}
+                                        height={256}
+                                        className="max-h-64 max-w-full rounded-md border object-contain"
+                                      />
+                                    ) : (
+                                      <a
+                                        href={`/api/portal/${encodeURIComponent(token)}/files/${item.id}?inline=true`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        dir="auto"
+                                        className="text-primary-text rounded-sm text-xs break-all underline-offset-4 hover:underline"
+                                      >
+                                        {item.fileName}
+                                      </a>
+                                    )}
+                                  </div>
+                                );
+                              },
+                            )}
+                          </div>
+                        ) : null}
+                        {review ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge
+                              variant="secondary"
+                              className={
+                                REVIEW_STATUS_STYLES[review.decision] ??
+                                "bg-muted text-muted-foreground"
+                              }
+                            >
+                              {translations.has(`decisions.${review.decision}`)
+                                ? translations(`decisions.${review.decision}`)
+                                : review.decision}
+                            </Badge>
+                            {review.note &&
+                            isNoteVisibleToVendor(review.decision) ? (
+                              <span
+                                dir="auto"
+                                className="text-muted-foreground text-xs break-words"
+                              >
+                                {review.note}
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {questionComments.length > 0 ? (
+                          <div className="border-border/60 mt-2 flex flex-col gap-1.5 border-t pt-3">
+                            {questionComments.map((comment) => (
+                              <div
+                                key={comment.id}
+                                className="text-muted-foreground text-xs"
+                              >
+                                <span dir="auto" className="font-medium">
+                                  {comment.authorName}
+                                </span>{" "}
+                                ·{" "}
+                                {dateFormatter.dateTime(comment.createdAt, {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                })}
+                                <p
+                                  dir="auto"
+                                  className="mt-0.5 text-sm break-words"
+                                >
+                                  {comment.body}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
+                    );
+                  })}
+                </div>
+              </SectionCard>
+            ),
+          )}
         </div>
       </PortalShell>
     );

@@ -37,18 +37,23 @@ export function ViewToggle({ value, cookieName, ariaLabel }: ViewToggleProps) {
     <div
       role="group"
       aria-label={ariaLabel}
-      className="flex items-center rounded-md border p-0.5"
+      className="bg-muted flex items-center rounded-lg p-1"
     >
       {options.map(({ view, label, Icon }) => (
         <Button
           key={view}
           type="button"
           size="sm"
-          variant={value === view ? "secondary" : "ghost"}
+          variant="ghost"
           aria-pressed={value === view}
           title={label}
           onClick={() => setView(view)}
-          className={cn("h-7 px-2", value !== view && "text-muted-foreground")}
+          className={cn(
+            "h-7 px-2",
+            value === view
+              ? "bg-card hover:bg-card shadow-sm"
+              : "text-muted-foreground",
+          )}
         >
           <Icon className="size-4" />
           <span className="sr-only">{label}</span>

@@ -1,6 +1,6 @@
 export type PageWidth = "constrained" | "wide" | "full";
 
-export const FULL_WIDTH_ROUTES = ["/dashboard"];
+export const FULL_WIDTH_ROUTES = ["/dashboard", "/reports/portfolio"];
 
 export const WIDE_ROUTES = [
   "/admin/api",

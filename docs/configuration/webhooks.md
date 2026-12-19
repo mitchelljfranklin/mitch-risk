@@ -1,6 +1,6 @@
 # Webhooks
 
-Webhooks let your external systems receive real-time event notifications from Mitch‑Risk. When an assessment is submitted, a finding is created, or a certification is about to expire, a signed JSON payload is POSTed to your configured HTTPS endpoint.
+Webhooks let your external systems receive real-time event notifications from Mitch‑Risk. When an assessment is submitted, a finding is created, or a certification is about to expire, a JSON payload is POSTed to your configured HTTPS endpoint (Generic deliveries include an HMAC-SHA256 signature).
 
 Configuration is under **Admin → Webhooks** (requires **Webhooks: manage** permission — Admin by default).
 
@@ -10,7 +10,7 @@ When creating a webhook endpoint, choose a platform preset to have the payload a
 
 | Platform | Format | Auth |
 |---|---|---|
-| **Generic (HTTP)** | Raw JSON with `event`, `timestamp`, and `data` fields. HMAC-SHA256 signature in `X-MitchRisk-Signature` header | HMAC secret |
+| **Generic (HTTP)** | Raw JSON with `event`, `timestamp`, and `data` fields. HMAC-SHA256 signature in `X-MitchRisk-Signature` header | Server-side HMAC secret (not exposed in UI/API) |
 | **Slack** | Slack Block Kit message with header, fields section, and timestamp context. Uses `blocks` array with `mrkdwn` formatting | URL-based (Slack incoming webhook) |
 | **Microsoft Teams** | Adaptive Card with `FactSet` layout. Uses `application/vnd.microsoft.card.adaptive` content type | URL-based (Teams incoming webhook connector) |
 | **Discord** | Discord embed with title, colour bar, inline fields, timestamp, and footer. Uses `embeds` array | URL-based (Discord webhook URL) |
@@ -41,7 +41,9 @@ Each endpoint subscribes to the events you select — you can configure differen
 6. Select the **events** to subscribe to (all checked by default)  
 7. Click **Create**
 
-A signing secret is generated automatically for each endpoint. The secret is displayed once when the endpoint is created and is used to verify that incoming payloads originated from Mitch‑Risk.
+A 32-byte hex signing secret is generated automatically for each endpoint and stored server-side for signing Generic deliveries. The secret is not shown in the UI or returned by the API. Slack, Microsoft Teams, and Discord presets use the platform URL's own authentication and do not send an HMAC header.
+
+Webhook URLs must use HTTPS and resolve to a public address: loopback, private, link-local, and internal hosts are rejected at creation and delivery, DNS is re-checked before each delivery, and HTTP redirects are not followed.
 
 ## Payload Format
 
@@ -60,17 +62,17 @@ Every webhook delivery is an `HTTP POST` with a JSON body:
 }
 ```
 
-The `data` object varies by event type. Assessment events include the assessment ID, vendor information, and score when available. Finding events include the finding ID, severity, status, and assessment reference. Certification events include the certification name, vendor, and expiry date.
+The `data` object varies by event type. Assessment events include the assessment ID, vendor information, and score when available. Finding events include the finding ID, severity, and assessment reference (with resolution `status` on `FINDING_RESOLVED` events). Certification events include the certification name, vendor, and expiry date.
 
-## Verifying Payloads
+## Verifying Generic Payloads
 
-Every delivery includes an HMAC-SHA256 signature in the `X-MitchRisk-Signature` header:
+Every **Generic** delivery includes an HMAC-SHA256 signature in the `X-MitchRisk-Signature` header; Slack, Microsoft Teams, and Discord deliveries do not carry an HMAC header:
 
 ```
 X-MitchRisk-Signature: sha256=<hex-encoded-hmac>
 ```
 
-**Verify deliveries on your end** to ensure they originated from Mitch‑Risk:
+The platform signs Generic deliveries with the endpoint's server-side secret. The secret is stored server-side and is not retrievable through the UI/API or deployment configuration; the verification examples below apply only if the operator retrieves the endpoint secret directly from the database:
 
 ```javascript
 // Node.js
@@ -120,15 +122,17 @@ Always use constant-time comparison (`timingSafeEqual` / `compare_digest`) to pr
 
 ## Example: Slack Notification on Assessment Submission
 
-A common integration pattern is forwarding assessment submissions to a Slack channel. Set up a webhook endpoint pointing to your integration middleware (e.g., a small Cloudflare Worker or Lambda) that:
+A common integration pattern is forwarding assessment submissions to a Slack channel. Set up a **Generic** webhook endpoint pointing to your integration middleware (e.g., a small Cloudflare Worker or Lambda) that:
 
 1. Receives the `ASSESSMENT_SUBMITTED` event
-2. Verifies the `X-MitchRisk-Signature` header
+2. For Generic payloads, verifies the `X-MitchRisk-Signature` header using the endpoint's signing secret (managed outside the UI, since the UI/API does not expose it)
 3. Formats a Slack message and posts it to your Slack incoming webhook
+
+Alternatively, choose the **Slack** platform preset and paste the Slack incoming webhook URL directly; Slack's URL auth is used and no HMAC header is sent.
 
 ## Security
 
-- **Secrets are stored encrypted** — webhook signing secrets are stored with AES-256-GCM encryption, same as SMTP passwords and SSO credentials
-- **Secrets shown once** — after creation, only the endpoint URL and event list are visible. If you lose a secret, delete and re-create the endpoint
-- **Payload verification is your responsibility** — the signature header is provided for verification; it is up to your receiving endpoint to validate it
-- **Use HTTPS** — webhook URLs should always use HTTPS to prevent payload interception
+- **Signing secret is generated server-side** — each endpoint has a random 32-byte hex secret used to sign Generic payloads; it is not displayed in the UI or returned by the API
+- **Use HTTPS / public targets only** — URLs must use HTTPS and resolve to public addresses; internal, loopback, and link-local destinations are rejected, and redirects are refused
+- **No retries / 10s timeout** — failed deliveries are logged server-side and not retried; the request aborts after 10 seconds
+- **Payload verification** — Generic deliveries include the `X-MitchRisk-Signature` header; the current UI/API does not expose the secret for client-side verification

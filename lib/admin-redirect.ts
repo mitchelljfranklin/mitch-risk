@@ -14,7 +14,7 @@ export const SETTINGS_TAB_REDIRECTS: Readonly<Record<string, string>> = {
   roles: "/admin/roles",
   api: "/admin/api",
   webhooks: "/admin/webhooks",
-  "trust-center": "/admin/trust-center",
+  "trust-center": "/trust-center?tab=settings",
   audit: "/admin/audit",
   health: "/admin/health",
   // The old grab-bag "limits" tab: rate limits are its largest, most

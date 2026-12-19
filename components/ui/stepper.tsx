@@ -751,7 +751,7 @@ function Stepper({
 
 function StepperList({
   className,
-  "aria-label": ariaLabel = "Progress steps",
+  "aria-label": ariaLabel,
   children,
   ...props
 }: StepperListProps) {
@@ -1005,7 +1005,7 @@ function StepperTrigger({
       data-state={stepState}
       data-disabled={isDisabled ? "" : undefined}
       className={cn(
-        "group inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg text-left text-sm font-medium outline-none",
+        "group inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg text-start text-sm font-medium outline-none",
         "text-muted-foreground hover:text-foreground transition-[color,background-color,border-color,box-shadow,transform] active:scale-[0.96]",
         "focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none",
         "disabled:pointer-events-none disabled:opacity-50",

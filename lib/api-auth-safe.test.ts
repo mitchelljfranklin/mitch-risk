@@ -53,4 +53,15 @@ describe("authenticateRequestSafe", () => {
     expect((result as Response).status).toBe(429);
     expect((result as Response).headers.get("Retry-After")).toBe("60");
   });
+
+  it("forwards authentication options for media requests", async () => {
+    const request = new Request("http://localhost/api/files/e1");
+    mockedAuthenticate.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
+
+    await authenticateRequestSafe(request, { applySessionRateLimit: false });
+
+    expect(mockedAuthenticate).toHaveBeenCalledWith(request, {
+      applySessionRateLimit: false,
+    });
+  });
 });

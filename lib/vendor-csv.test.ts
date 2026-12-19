@@ -8,13 +8,14 @@ const baseVendor = {
   externalId: null,
   contactName: "Dana",
   contactEmail: "dana@example.test",
+  ownerEmail: "owner@example.test",
   tier: "HIGH",
   website: null,
   notes: 'Line one\n"quoted"',
   serviceDescription: null,
   dataSensitivity: "CONFIDENTIAL",
   contractRenewalDate: new Date("2026-01-02T00:00:00.000Z"),
-  contractValue: "$1M–$5M",
+  contractValue: "HIGH",
   geographicRisk: null,
   tags: ["critical", "cloud"],
 };
@@ -25,11 +26,12 @@ describe("buildVendorCsv", () => {
     const [header, row] = csv.split("\n");
 
     expect(header).toBe(
-      "id,name,externalid,contactname,contactemail,tier,website,notes,servicedescription,datasensitivity,contractrenewaldate,contractvalue,geographicrisk,tags",
+      "id,name,externalid,contactname,contactemail,owneremail,tier,website,notes,servicedescription,datasensitivity,contractrenewaldate,contractvalue,geographicrisk,tags",
     );
     expect(row).toContain("vendor-1");
     expect(row).toContain('"Acme, Inc"');
     expect(row).toContain("2026-01-02");
+    expect(row).toContain("owner@example.test");
     expect(row).toContain("critical, cloud");
   });
 

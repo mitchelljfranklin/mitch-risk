@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Undo2 } from "lucide-react";
 
 import {
   AlertDialog,
@@ -13,7 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
 import { sendBackToVendorAction } from "@/lib/actions/collaboration";
@@ -25,6 +26,7 @@ export function SendBackDialog({ assessmentId }: { assessmentId: string }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button type="button" variant="outline" size="sm">
+          <Undo2 aria-hidden="true" className="size-4" />
           {translations("trigger")}
         </Button>
       </AlertDialogTrigger>
@@ -41,15 +43,17 @@ export function SendBackDialog({ assessmentId }: { assessmentId: string }) {
           className="grid gap-2"
         >
           <input type="hidden" name="assessmentId" value={assessmentId} />
-          <Label htmlFor={`${formId}-message`}>
-            {translations("messageLabel")}
-          </Label>
-          <Textarea
-            id={`${formId}-message`}
-            name="message"
-            placeholder={translations("messagePlaceholder")}
-            rows={4}
-          />
+          <FormField
+            label={translations("messageLabel")}
+            htmlFor={`${formId}-message`}
+          >
+            <Textarea
+              id={`${formId}-message`}
+              name="message"
+              placeholder={translations("messagePlaceholder")}
+              rows={4}
+            />
+          </FormField>
           <AlertDialogFooter>
             <AlertDialogCancel type="button">
               {translations("cancel")}

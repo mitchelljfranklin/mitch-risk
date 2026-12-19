@@ -10,6 +10,9 @@ responses, map answers to ISO 27001 / SOC 2 / NIST CSF / Essential Eight control
 as findings, and track each vendor's risk over time. REST API is documented via Swagger/OpenAPI
 at `/docs`.
 
+**Visual reference:** `STYLEGUIDE.md` and the live `/style-guide` page. `UIRevamp.md` is the
+historical execution plan for the initial visual pass, not the current reference.
+
 Design principle: **simple and easy to manage.** Prefer fewer, well-connected screens over
 sprawling configuration. Do not add features that are not in the plan without asking.
 
@@ -25,52 +28,65 @@ sprawling configuration. Do not add features that are not in the plan without as
 - **Nodemailer over SMTP** + React Email templates.
 - **recharts** (dashboard charts), **@react-pdf/renderer** (PDF reports), **bcryptjs** (user +
   API-key hashing), **zod** (all external input).
-- **Pluggable file storage** — local disk / S3 / Azure Blob behind `lib/storage/`. Files are
-  served only through authenticated routes.
+- **Pluggable file storage** — local disk / S3 / Azure Blob behind `lib/storage/`. Evidence and
+  attachments are served only through authenticated routes (or token-scoped portal routes for the
+  vendor); the brand logo and published Trust Center assets use dedicated public routes.
 - **Built-in scheduler** (`lib/scheduler.ts`, started from `instrumentation.ts`, 5-minute tick):
-  reminders, escalations, recurring assessments, audit/email-log pruning, orphaned-file sweep.
-  Toggle in Admin → Scheduling; optional external trigger at secured `/api/cron/run`.
+  reminders, escalations, expiry notices, scheduled portfolio board packs, audit/email-log pruning,
+  orphaned-file sweep, and the daily update check. Toggle in Admin → Scheduling; optional external
+  trigger at secured `GET /api/cron/run`.
 - **Docker Compose** (app + Postgres), reverse proxy for TLS — self-hosted.
 
 ## Repository layout — where things belong
 
 ```
 app/                 Next.js App Router
-  (internal)/          authenticated dashboard (admin/, settings/, trust-center/,
+  (internal)/          authenticated dashboard (admin/, trust-center/,
                        risk-register/, vendors/import/, templates/import/, frameworks/import/)
-  (auth)/              login, first-run setup
+  (auth)/              login, first-run setup, forgot/reset password
   portal/[token]/      public vendor questionnaire (no login)
   trust/               public, published-only trust center
+  style-guide/         English-only developer showcase for the shared design system
   api/                 cron, authenticated file serving (attachments/), public trust files,
                        REST v1 (v1/), Swagger docs
-  docs/  style-guide/  Swagger UI page, component showcase
-components/          reusable composites; components/ui/ = shadcn primitives only
+  docs/                Swagger UI page
+components/          reusable composites; components/ui/ = shadcn primitives + shared primitives
+  shared composites    PageHeader, SectionCard, SettingsSection, FilterBar/Field,
+                       DataTableShell/TableFrame, StatCard/ScoreStatCard, EmptyState, FormField,
+                       Link, MarkdownContent, RouteError, PageSkeleton, InfoCallout, Pagination,
+                       ConfirmDialog, ProgressBar/StackedProgressBar, status/tier badges, charts
   trust-center/        badges/documents/subprocessors/sections managers
   auth/                SSO buttons
 lib/                 cross-cutting logic
-  actions/             Server Actions (assessments, collaboration, portal, templates, users,
-                       vendors, findings, frameworks, certifications, trust-center, roles, auth,
-                       customer-responsibility, profile)
+  actions/             Server Actions (assessments, auth, certifications, collaboration,
+                       customer-responsibility, findings, frameworks, locale, portal, profile,
+                       roles, templates, trust-center, users, vendors)
   db/                  typed data-access layer — all Prisma queries live here
     roles.ts             role CRUD + convergeSystemRolePermissions()
     audit.ts             logAudit() + AUDIT_ACTIONS (single source of truth for event types)
   cron/                scheduler job bodies + orphan sweep referenced-key set
   schemas/             shared zod schemas + inferred types
   settings/            DB-backed operational config (schema, accessor, read/write)
-  storage/             storage interface + local-disk/s3/azure + orphan-sweep
+  storage/             storage interface + local-disk/s3/azure + orphan-sweep + keys.ts prefix
   email/               Nodemailer mailer + token replacer
   i18n/                cookie-based locale config, resolver, and request config
   pdf/                 PDF font registration + bundled Noto fonts (per-locale families)
+  compare.ts           response diff + compare row tone helper
+  control-selection.ts control group selection helpers
+  trust-center-form.ts shared Trust Center form error/date/button helpers
+  markdown.ts          safe markdown rendering helpers
   permissions.ts       PERMISSIONS catalog, SYSTEM_ROLE_DEFINITIONS/NAMES, hasPermission()
   auth.ts              Auth.js config + requirePermission()
   prisma.ts            shared Prisma client instance
-hooks/               use-form-toast, use-action-feedback, use-locale-switch, use-mobile
+hooks/               use-action-feedback, use-action-sheet, use-error-toast, use-form-toast,
+                     use-locale-switch, use-mobile, use-server-table
 emails/              React Email templates rendered from Settings via token replacement
 messages/            locale catalogs (12 languages; key parity enforced by a unit test)
 prisma/              schema.prisma, migrations, seed.ts, seed-demo.ts, seed-data/
 scripts/             backup, bump-version.mjs, prepare-standalone.mjs
 e2e/                 Playwright end-to-end tests
 docs/                VitePress user docs (GitHub Pages, auto-deploys on push to master)
+mockups/             reference mockups aligned to STYLEGUIDE.md
 proxy.ts             Next 16 proxy: CSP nonce + security headers
 instrumentation.ts   boot: converge system role permissions, then start scheduler
 ```
@@ -94,6 +110,8 @@ extend it.
 - `npm run test` — Vitest unit + integration (`lib/**`, `app/**`, `scripts/**`). Needs a test DB
   — see the test-database rules below.
 - `npm run test:e2e` — Playwright; exercises the **production** build (see gotchas).
+- `npm run smoke` — HTTP release smoke test against a running deployment (`SMOKE_BASE_URL`,
+  optional admin/API-key/cron env vars; see README → Release smoke test).
 - `npm run db:migrate` (`prisma migrate dev`) / `npm run db:deploy` (`prisma migrate deploy`) /
   `npm run db:seed` / `npm run db:generate` / `npm run db:studio`.
 - `npm run docs:dev` / `docs:build` / `docs:preview` — VitePress docs site.
@@ -138,9 +156,10 @@ extend it.
 - **Playwright + Radix Select.** `selectOption()` mutates the hidden native `<select>` without
   updating React state, so the app never sees the change. Drive the visible trigger: click the
   combobox, `waitFor` the listbox, click `getByRole("option", …)`.
-- **CI runs `prisma generate` → typecheck → lint → format:check → build** on every push. A
-  separate e2e job migrates + seeds a `mitch_risk_test` service, builds, and runs Playwright with
-  one worker. Prettier failures are the most common CI rejection.
+- **CI runs `prisma generate` → typecheck → lint → format:check → build → docs:build** plus a
+  separate Vitest job (migrates + seeds a `mitch_risk_test` service, runs `npm run test`) on every
+  push/PR. A separate e2e job migrates + seeds a `mitch_risk_test` service, builds, and runs
+  Playwright with one worker. Prettier failures are the most common CI rejection.
 
 ## Client/Server state patterns
 
@@ -169,7 +188,7 @@ extend it.
   inside that form.
 - **Key-based remounting for uncontrolled inputs.** Changing a shadcn/Radix control's `key` prop
   remounts it, so the fresh instance picks up the new default. Simpler and more reliable than
-  controlled state. Reference: `app/(internal)/assessments/[assessmentId]/finding-status-form.tsx`.
+  controlled state. Reference: `components/customer-responsibility-checklist.tsx`.
 - **Match existing patterns before inventing new ones.** Subtle differences (a raw `<button>` vs.
   a shadcn `<Button>`) often cause breakage — read the closest existing component first.
 
@@ -179,7 +198,7 @@ extend it.
   `node_modules`: missing `pg/esm/`, `postgres-array/index.js`, empty nested dirs). Use
   `COPY --from=deps /app/node_modules ./node_modules` then `npm prune --production --legacy-peer-deps`.
 - **Add `--legacy-peer-deps` to every `npm install` / `npm ci` / `npm prune` in the Dockerfile.**
-  Without it, peer conflicts (next-auth beta, nodemailer v9) cause ERESOLVE or silent failures.
+  Without it, peer conflicts (next-auth beta, nodemailer) cause ERESOLVE or silent failures.
 - **`public/` must be tracked by git** (keep a `.gitkeep`). Empty dirs are invisible to git;
   `actions/checkout` and `COPY --from=build /app/public` then fail. Same for any explicitly
   copied directory.
@@ -306,8 +325,15 @@ UI hiding is cosmetic; the server guard is the real control — **both are alway
   handle.
 - **Styling = tokens only.** No hardcoded hex/spacing/radius/font sizes. Extend shadcn primitives
   via `cva` + `cn`; don't fork them.
-- **Status colours are semantic.** UI chrome uses `--success`/`--destructive`; never reuse the
-  user-configurable `--rag-*` palette (score/compliance indicators only).
+- **Internal pages share the layout composites.** Use `PageHeader` for the page's only `h1`,
+  `SectionCard` for grouped content, `SettingsSection` for admin sections, and
+  `FilterBar`/`FilterField` for list filters. Do not recreate bare `h1` + `CardHeader` shells.
+- **Colour roles are not interchangeable.** The fixed RAG palette is data-only (scores,
+  compliance, severity, risk, coverage freshness); semantic tokens (`primary`, `muted`, `success`,
+  `warning`, `info`, `destructive`) style workflow status, progress, feedback, and actions;
+  metadata stays neutral (`secondary`/`outline`). Never use RAG for workflow status/progress,
+  buttons, navigation, or chrome. `STYLEGUIDE.md` §7/§10 are the binding status and colour
+  matrices.
 - **No copy-paste.** If markup or logic appears twice, extract a component/function; a reused
   Prisma query belongs in `lib/db/`.
 - **i18n is cookie-based** (`NEXT_LOCALE`): there are no `/[locale]/` URL segments and no
@@ -330,7 +356,10 @@ UI hiding is cosmetic; the server guard is the real control — **both are alway
   (not `formatDate()`, which is fixed to en-GB) for dates on translated surfaces. PDFs use the
   bundled Noto families in `lib/pdf/fonts/`; keep `outputFileTracingIncludes` in `next.config.ts` so
   standalone builds include them. Arabic sets `dir="rtl"` at the root, in PDFs, and in outbound HTML
-  email, but the layout is only RTL best-effort.
+  email, but the layout is only RTL best-effort. `/style-guide` is an English-only developer
+  showcase excluded from catalog localization; production surfaces still follow the rules above.
+- **Style-guide governance.** A token, component, or pattern change updates `STYLEGUIDE.md`,
+  the live `/style-guide` page, and the relevant tests in the same batch.
 
 ## Windows / PowerShell tooling notes
 
@@ -375,3 +404,13 @@ fine if clearly labelled); clean under `lint`/`typecheck`/`build`; tested (new f
 tests; changed ones update affected tests; core logic — especially scoring — has unit tests);
 RBAC-wired per the section above; built on migrations that apply to a fresh DB with idempotent
 seeds; and manually verified with results recorded.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

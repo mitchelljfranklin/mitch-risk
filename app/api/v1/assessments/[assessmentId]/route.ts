@@ -2,7 +2,7 @@ import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
-import { prisma } from "@/lib/prisma";
+import { listSharedResponsibilityControlIds } from "@/lib/db/frameworks";
 
 export async function GET(
   request: Request,
@@ -23,19 +23,9 @@ export async function GET(
         assessment.questions.flatMap((question) => question.controlIds),
       ),
     ];
-    const sharedControls =
-      allControlIds.length > 0
-        ? await prisma.control.findMany({
-            where: {
-              code: { in: allControlIds },
-              isSharedResponsibility: true,
-            },
-            select: { code: true },
-          })
-        : [];
-    const sharedControlCodes = new Set(
-      sharedControls.map((control) => control.code),
-    );
+    const sharedControlIdList =
+      await listSharedResponsibilityControlIds(allControlIds);
+    const sharedControlIds = new Set(sharedControlIdList);
 
     return Response.json({
       id: assessment.id,
@@ -45,8 +35,10 @@ export async function GET(
       dueDate: assessment.dueDate,
       sentAt: assessment.sentAt,
       submittedAt: assessment.submittedAt,
+      completedAt: assessment.completedAt,
       createdAt: assessment.createdAt,
       recurrence: assessment.recurrence,
+      nextRunAt: assessment.nextRunAt,
       vendor: {
         id: assessment.vendor.id,
         name: assessment.vendor.name,
@@ -67,29 +59,28 @@ export async function GET(
             email: assessment.reviewer.email,
           }
         : null,
-      questions: assessment.questions.map((question) => ({
-        id: question.id,
-        sectionTitle: question.sectionTitle,
-        text: question.text,
-        helpText: question.helpText,
-        type: question.type,
-        riskWeight: question.riskWeight,
-        required: question.required,
-        expectedAnswer: question.expectedAnswer,
-        options: question.options,
-        order: question.order,
-        controlIds: question.controlIds,
-        sharedControlIds: question.controlIds.filter((code) =>
-          sharedControlCodes.has(code),
-        ),
-        response: assessment.responses.find(
-          (response) => response.assessmentQuestionId === question.id,
-        )
-          ? (() => {
-              const response = assessment.responses.find(
-                (res) => res.assessmentQuestionId === question.id,
-              )!;
-              return {
+      questions: assessment.questions.map((question) => {
+        const response = assessment.responses.find(
+          (item) => item.assessmentQuestionId === question.id,
+        );
+        return {
+          id: question.id,
+          sectionTitle: question.sectionTitle,
+          text: question.text,
+          helpText: question.helpText,
+          type: question.type,
+          riskWeight: question.riskWeight,
+          required: question.required,
+          expectedAnswer: question.expectedAnswer,
+          options: question.options,
+          conditionalLogic: question.conditionalLogic,
+          order: question.order,
+          controlIds: question.controlIds,
+          sharedControlIds: question.controlIds.filter((controlId) =>
+            sharedControlIds.has(controlId),
+          ),
+          response: response
+            ? {
                 value: response.value,
                 isNotApplicable: response.isNotApplicable,
                 isCompliant: response.isCompliant,
@@ -99,11 +90,26 @@ export async function GET(
                   ? {
                       decision: response.review.decision,
                       note: response.review.note,
+                      reviewer: response.review.reviewer
+                        ? {
+                            name: response.review.reviewer.name,
+                            email: response.review.reviewer.email,
+                          }
+                        : null,
                     }
                   : null,
-              };
-            })()
-          : null,
+              }
+            : null,
+        };
+      }),
+      evidence: assessment.evidence.map((item) => ({
+        id: item.id,
+        assessmentQuestionId: item.assessmentQuestionId,
+        fileName: item.fileName,
+        mimeType: item.mimeType,
+        sizeBytes: item.sizeBytes,
+        note: item.note,
+        createdAt: item.createdAt,
       })),
       findings: assessment.findings.map((finding) => ({
         id: finding.id,
@@ -117,22 +123,28 @@ export async function GET(
         resolvedByName: finding.resolvedBy?.name ?? null,
         createdAt: finding.createdAt,
       })),
-      comments: assessment.comments.map((comment) => ({
-        id: comment.id,
-        authorType: comment.authorType,
-        authorName: comment.authorName,
-        body: comment.body,
-        visibility: comment.visibility,
-        createdAt: comment.createdAt,
-        replies: comment.replies.map((response) => ({
-          id: response.id,
-          authorType: response.authorType,
-          authorName: response.authorName,
-          body: response.body,
-          visibility: response.visibility,
-          createdAt: response.createdAt,
+      comments: assessment.comments
+        .filter((comment) => !comment.parentId)
+        .map((comment) => ({
+          id: comment.id,
+          assessmentQuestionId: comment.assessmentQuestionId,
+          parentId: comment.parentId,
+          authorType: comment.authorType,
+          authorName: comment.authorName,
+          body: comment.body,
+          visibility: comment.visibility,
+          createdAt: comment.createdAt,
+          replies: comment.replies.map((response) => ({
+            id: response.id,
+            assessmentQuestionId: response.assessmentQuestionId,
+            parentId: response.parentId,
+            authorType: response.authorType,
+            authorName: response.authorName,
+            body: response.body,
+            visibility: response.visibility,
+            createdAt: response.createdAt,
+          })),
         })),
-      })),
     });
   });
 }

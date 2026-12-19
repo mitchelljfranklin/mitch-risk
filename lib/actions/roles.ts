@@ -23,7 +23,8 @@ import {
 import { getField } from "@/lib/utils";
 import { roleSchema } from "@/lib/schemas/role";
 
-export type RoleActionState = { ok: boolean; message: string } | undefined;
+export type RoleActionState =
+  { ok: boolean; message: string; field?: string } | undefined;
 
 function parseRoleForm(formData: FormData) {
   return roleSchema.safeParse({
@@ -66,7 +67,11 @@ export async function createRoleAction(
     } else if (issue?.path[0] === "description") {
       messageKey = "errors.descriptionTooLong";
     }
-    return { ok: false, message: translations(messageKey) };
+    return {
+      ok: false,
+      message: translations(messageKey),
+      field: typeof issue?.path[0] === "string" ? issue.path[0] : undefined,
+    };
   }
   if (!arePermissionsSubset(parsed.data.permissions, actor.permissions)) {
     return { ok: false, message: translations("errors.invalidInput") };
@@ -80,7 +85,11 @@ export async function createRoleAction(
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      return { ok: false, message: translations("errors.roleExists") };
+      return {
+        ok: false,
+        message: translations("errors.roleExists"),
+        field: "name",
+      };
     }
     return { ok: false, message: translations("errors.createFailed") };
   }
@@ -113,7 +122,11 @@ export async function updateRoleAction(
     } else if (issue?.path[0] === "description") {
       messageKey = "errors.descriptionTooLong";
     }
-    return { ok: false, message: translations(messageKey) };
+    return {
+      ok: false,
+      message: translations(messageKey),
+      field: typeof issue?.path[0] === "string" ? issue.path[0] : undefined,
+    };
   }
 
   const existing = await getRole(roleId);

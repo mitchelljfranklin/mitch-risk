@@ -1,13 +1,18 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { cache } from "react";
+import { ArrowLeft, BookOpen } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { InfoCallout } from "@/components/info-callout";
+import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
+import { TemplateStatusBadge } from "@/components/template-status-badge";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getControlWithMappings } from "@/lib/db/templates";
@@ -21,6 +26,7 @@ const getControlForRequest = cache(getControlWithMappings);
 
 type ControlDetailPageProps = {
   params: Promise<{ frameworkId: string; controlId: string }>;
+  searchParams: Promise<{ back?: string }>;
 };
 
 export async function generateMetadata({
@@ -37,11 +43,15 @@ export async function generateMetadata({
 
 export default async function ControlDetailPage({
   params,
+  searchParams,
 }: ControlDetailPageProps) {
   const user = await requirePermission(PERMISSIONS.FRAMEWORKS_VIEW);
   const translations = await getTranslations("Frameworks.control");
-  const statusTranslations = await getTranslations("Templates.statuses");
+  const frameworksTranslations = await getTranslations("Frameworks.detail");
   const { frameworkId, controlId } = await params;
+  const { back } = await searchParams;
+  const backHref =
+    back && (back.startsWith("/vendors/") || back === "/vendors") ? back : null;
 
   const control = await getControlForRequest(controlId);
   if (!control || control.frameworkId !== frameworkId) {
@@ -87,43 +97,56 @@ export default async function ControlDetailPage({
           { label: control.title },
         ]}
       />
-      <div>
-        <div className="mt-2 flex items-center gap-3">
-          <Badge variant="outline" className="font-mono">
-            {control.code}
-          </Badge>
-          <h1 className="text-2xl font-semibold tracking-tight">
+      <PageHeader
+        icon={BookOpen}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            <Badge variant="outline" className="font-mono">
+              {control.code}
+            </Badge>
             {control.title}
-          </h1>
-        </div>
-        <p className="text-muted-foreground mt-1 text-sm">{control.domain}</p>
-        {canEdit ? (
-          <div className="mt-2">
-            <SharedResponsibilityToggle
-              controlId={control.id}
-              frameworkId={frameworkId}
-              defaultValue={control.isSharedResponsibility}
-            />
-          </div>
-        ) : null}
-      </div>
+          </span>
+        }
+        description={control.domain}
+        actions={
+          <>
+            {backHref ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={backHref}>
+                  <ArrowLeft
+                    aria-hidden="true"
+                    className="size-4 rtl:rotate-180"
+                  />
+                  {translations("backToFrameworkResults")}
+                </Link>
+              </Button>
+            ) : null}
+            {canEdit ? (
+              <SharedResponsibilityToggle
+                controlId={control.id}
+                frameworkId={frameworkId}
+                defaultValue={control.isSharedResponsibility}
+                controlLabel={`${control.code} ${control.title}`}
+              />
+            ) : null}
+          </>
+        }
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("guidance")}</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm">{control.guidance}</CardContent>
-      </Card>
+      <InfoCallout title={frameworksTranslations("sharedDefinitionTitle")}>
+        {frameworksTranslations("sharedDefinition")}
+      </InfoCallout>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {translations("mappedQuestions", {
-              count: control.questionControls.length,
-            })}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+      <SectionCard title={translations("guidance")}>
+        <p className="text-sm">{control.guidance}</p>
+      </SectionCard>
+
+      <SectionCard
+        title={translations("mappedQuestions", {
+          count: control.questionControls.length,
+        })}
+      >
+        <div className="flex flex-col gap-4">
           {mappedTemplates.length === 0 ? (
             <EmptyState
               compact
@@ -142,13 +165,9 @@ export default async function ControlDetailPage({
                   <Badge variant="outline" className="text-xs">
                     v{template.version}
                   </Badge>
-                  <Badge variant="secondary" className="text-xs">
-                    {statusTranslations.has(template.status)
-                      ? statusTranslations(template.status)
-                      : template.status.toLowerCase()}
-                  </Badge>
+                  <TemplateStatusBadge status={template.status} />
                 </Link>
-                <ul className="text-muted-foreground ml-4 list-disc text-sm">
+                <ul className="text-muted-foreground ms-4 list-disc text-sm">
                   {template.questions.map((question) => (
                     <li key={question.id}>{question.text}</li>
                   ))}
@@ -156,8 +175,8 @@ export default async function ControlDetailPage({
               </div>
             ))
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
     </div>
   );
 }

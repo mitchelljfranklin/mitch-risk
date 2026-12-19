@@ -2,13 +2,15 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 
-type SettingsActionState = { ok: boolean; message: string } | undefined;
+type SettingsActionState =
+  { ok: boolean; message: string; field?: string } | undefined;
 
 type RetentionAction = (
   state: SettingsActionState,
@@ -23,8 +25,6 @@ type RetentionFormProps = {
   value: number;
 };
 
-// A single "keep N days" setting, embedded on the page of the feature whose
-// data it prunes (audit log, email tracking).
 export function RetentionForm({
   action,
   fieldName,
@@ -35,12 +35,20 @@ export function RetentionForm({
   const translations = useTranslations("Admin.retention");
   const [state, formAction, isPending] = useActionState(action, undefined);
   useActionFeedback(state);
+  const error =
+    state && !state.ok && state.field === fieldName ? state.message : undefined;
 
   return (
-    <form action={formAction} className="flex items-end gap-3">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={fieldName}>{label}</Label>
-        <p className="text-muted-foreground text-xs">{help}</p>
+    <form
+      action={formAction}
+      className="flex flex-col items-start gap-3 sm:flex-row sm:items-end"
+    >
+      <FormField
+        label={label}
+        htmlFor={fieldName}
+        helpText={help}
+        error={error}
+      >
         <Input
           id={fieldName}
           name={fieldName}
@@ -49,8 +57,9 @@ export function RetentionForm({
           defaultValue={value}
           className="w-32"
         />
-      </div>
+      </FormField>
       <Button type="submit" disabled={isPending} size="sm">
+        <Save aria-hidden="true" className="size-4" />
         {isPending ? translations("saving") : translations("save")}
       </Button>
     </form>

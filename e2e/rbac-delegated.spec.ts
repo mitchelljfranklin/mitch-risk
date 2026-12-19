@@ -122,7 +122,12 @@ test("a users-only manager sees an out-of-scope account as read-only", async ({
   const page = await context.newPage();
   try {
     await signIn(page, actor.email, "**/admin/users");
-    await page.getByRole("button", { name: /E2E Admin/ }).click();
+    const adminRow = page
+      .locator("tbody tr")
+      .filter({ hasText: "e2e-admin@example.test" })
+      .first();
+    await expect(adminRow).toBeVisible();
+    await adminRow.click();
 
     const dialog = page.getByRole("dialog");
     await expect(
@@ -196,12 +201,50 @@ test("an assessments-only role cannot see responsibility data", async ({
   const page = await context.newPage();
   try {
     await signIn(page, actor.email, "**/assessments");
-    await page.goto("/risk-register?responsibility=1");
+    const vendor = await prisma.vendor.findFirst({
+      select: { id: true, name: true },
+    });
+    if (!vendor) {
+      throw new Error("The seeded test database has no vendors.");
+    }
+    await page.goto(`/risk-register?responsibility=1&vendorId=${vendor.id}`);
 
     await expect(page.locator("#responsibility")).toHaveCount(0);
+    await expect(page.locator("#vendorId")).toHaveCount(0);
+    await expect(
+      page.getByRole("combobox", { name: "Filter findings by vendor" }),
+    ).toHaveCount(0);
     await expect(
       page.getByText("Customer Responsibility", { exact: true }),
     ).toHaveCount(0);
+
+    await page.goto(`/assessments?vendorId=${vendor.id}`);
+    await expect(page.getByText(`Assessments for ${vendor.name}.`)).toHaveCount(
+      0,
+    );
+    await expect(page.getByText("Assessments sent to vendors.")).toBeVisible();
+    await expect(page.locator('tbody a[href^="/vendors/"]')).toHaveCount(0);
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});
+
+test("an assessments-create role without vendors:view cannot open vendor catalogues", async ({
+  browser,
+}) => {
+  const actor = await createActor([
+    PERMISSIONS.ASSESSMENTS_CREATE,
+    PERMISSIONS.PROFILE_VIEW,
+  ]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/self-assessment");
+    await page.goto("/assessments/new");
+    await expect(page).toHaveURL(/\/self-assessment$/);
+    await page.goto("/vendors/bulk-send");
+    await expect(page).toHaveURL(/\/self-assessment$/);
   } finally {
     await context.close();
     await removeActor(actor);
@@ -222,6 +265,39 @@ test("a webhooks-only role sees neither the admin gear nor the admin area", asyn
 
     await page.goto("/admin");
     await page.waitForURL("**/no-access");
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});
+
+test("a settings-only role cannot see board-pack health or configuration", async ({
+  browser,
+}) => {
+  const actor = await createActor([PERMISSIONS.SETTINGS_MANAGE]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/admin/general");
+
+    await page.goto("/admin/health");
+    await expect(
+      page.getByRole("heading", { name: "Scheduled jobs" }),
+    ).toBeVisible();
+    await expect(page.getByText("Scheduled portfolio board pack")).toHaveCount(
+      0,
+    );
+
+    await page.goto("/admin/scheduling");
+    await expect(
+      page.getByRole("heading", { name: "Assessment cadence" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Portfolio board pack" }),
+    ).toHaveCount(0);
+    await expect(page.locator('input[name="boardPackConfigured"]')).toHaveCount(
+      0,
+    );
   } finally {
     await context.close();
     await removeActor(actor);

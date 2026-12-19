@@ -1,26 +1,30 @@
+import { ArrowDown, ArrowUp, Scale } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ComparePairForm } from "@/components/compare-pair-form";
 import { EmptyState } from "@/components/empty-state";
-import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/page-header";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
 import { getVendor, listVendorOptions } from "@/lib/db/vendors";
 import { ScoreBadge } from "@/components/score-badge";
+import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
 import { formatResponseValue } from "@/lib/utils";
-import { compareResponses } from "@/lib/compare";
+import { compareResponses, compareRowToneClassName } from "@/lib/compare";
+import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +41,7 @@ export default async function CompareVendorsPage({
   searchParams,
 }: ComparePageProps) {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const translations = await getTranslations("CompareVendors");
   const shellTranslations = await getTranslations("Shell.workspace");
   const questionTypeTranslations = await getTranslations(
@@ -44,9 +49,40 @@ export default async function CompareVendorsPage({
   );
   const statusTranslations = await getTranslations("Common.assessmentStatuses");
   const { a: vendorAId, b: vendorBId } = await searchParams;
+  const vendorOptions = await listVendorOptions();
+  const pickerOptions = vendorOptions.map((vendor) => ({
+    value: vendor.id,
+    label: vendor.name,
+  }));
+
+  function renderPicker(leftValue?: string, rightValue?: string) {
+    if (vendorOptions.length < 2) {
+      return (
+        <EmptyState
+          compact
+          icon="vendors"
+          title={translations("notEnoughVendorsTitle")}
+          description={translations("notEnoughVendorsDescription")}
+        />
+      );
+    }
+    return (
+      <ComparePairForm
+        leftName="a"
+        rightName="b"
+        leftLabel={translations("vendorA")}
+        rightLabel={translations("vendorB")}
+        leftOptions={pickerOptions}
+        rightOptions={pickerOptions}
+        leftValue={leftValue}
+        rightValue={rightValue}
+        placeholder={translations("selectVendor")}
+        submitLabel={translations("compare")}
+      />
+    );
+  }
 
   if (!vendorAId || !vendorBId) {
-    const vendorOptions = await listVendorOptions();
     return (
       <div className="flex flex-col gap-6">
         <Breadcrumbs
@@ -55,61 +91,18 @@ export default async function CompareVendorsPage({
             { label: translations("breadcrumb") },
           ]}
         />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
-
-        {vendorOptions.length < 2 ? (
-          <EmptyState
-            compact
-            icon="vendors"
-            title={translations("notEnoughVendorsTitle")}
-            description={translations("notEnoughVendorsDescription")}
-          />
-        ) : (
-          <form className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="a">{translations("vendorA")}</Label>
-              <Select name="a" defaultValue={vendorAId ?? undefined}>
-                <SelectTrigger id="a" className="w-56">
-                  <SelectValue placeholder={translations("selectVendor")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {vendorOptions.map((vendor) => (
-                    <SelectItem key={vendor.id} value={vendor.id}>
-                      {vendor.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="b">{translations("vendorB")}</Label>
-              <Select name="b" defaultValue={vendorBId ?? undefined}>
-                <SelectTrigger id="b" className="w-56">
-                  <SelectValue placeholder={translations("selectVendor")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {vendorOptions.map((vendor) => (
-                    <SelectItem key={vendor.id} value={vendor.id}>
-                      {vendor.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" size="sm" className="mb-px">
-              {translations("compare")}
-            </Button>
-          </form>
-        )}
+        <PageHeader
+          icon={Scale}
+          title={translations("title")}
+          description={translations("subtitle")}
+        />
+        {renderPicker(vendorAId, vendorBId)}
       </div>
     );
+  }
+
+  if (vendorAId === vendorBId) {
+    redirect(`/vendors/${vendorAId}/compare`);
   }
 
   const [vendorA, vendorB] = await Promise.all([
@@ -119,35 +112,38 @@ export default async function CompareVendorsPage({
 
   if (!vendorA || !vendorB) notFound();
 
-  const completedA = vendorA.assessments
+  const scoredStatuses = new Set(["SUBMITTED", "UNDER_REVIEW", "COMPLETED"]);
+  const completedA = [...vendorA.assessments]
     .filter(
       (assessment) =>
-        assessment.status === "COMPLETED" ||
-        assessment.status === "UNDER_REVIEW",
+        scoredStatuses.has(assessment.status) && assessment.score !== null,
     )
-    .sort(
-      (x, y) =>
-        (y.submittedAt?.getTime() ?? 0) - (x.submittedAt?.getTime() ?? 0),
-    )[0];
-  const completedB = vendorB.assessments
+    .sort(compareAssessmentsByLatest)[0];
+  const completedB = [...vendorB.assessments]
     .filter(
       (assessment) =>
-        assessment.status === "COMPLETED" ||
-        assessment.status === "UNDER_REVIEW",
+        scoredStatuses.has(assessment.status) && assessment.score !== null,
     )
-    .sort(
-      (x, y) =>
-        (y.submittedAt?.getTime() ?? 0) - (x.submittedAt?.getTime() ?? 0),
-    )[0];
+    .sort(compareAssessmentsByLatest)[0];
 
   if (!completedA || !completedB) {
     return (
       <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-        </div>
+        <Breadcrumbs
+          segments={[
+            { label: shellTranslations("vendors"), href: "/vendors" },
+            { label: translations("breadcrumb") },
+          ]}
+        />
+        <PageHeader
+          icon={Scale}
+          title={translations("title")}
+          description={translations("comparisonSubtitle", {
+            vendorA: vendorA.name,
+            vendorB: vendorB.name,
+          })}
+        />
+        {renderPicker(vendorAId, vendorBId)}
         <EmptyState
           compact
           icon="assessments"
@@ -158,9 +154,10 @@ export default async function CompareVendorsPage({
     );
   }
 
-  const [assessmentA, assessmentB] = await Promise.all([
+  const [assessmentA, assessmentB, scoringSettings] = await Promise.all([
     getAssessment(completedA.id),
     getAssessment(completedB.id),
+    getScoringSettings(),
   ]);
 
   if (!assessmentA || !assessmentB) notFound();
@@ -201,69 +198,72 @@ export default async function CompareVendorsPage({
           { label: translations("breadcrumb") },
         ]}
       />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("comparisonSubtitle", {
-            vendorA: vendorA.name,
-            vendorB: vendorB.name,
-          })}
-        </p>
+      <PageHeader
+        icon={Scale}
+        title={translations("title")}
+        description={translations("comparisonSubtitle", {
+          vendorA: vendorA.name,
+          vendorB: vendorB.name,
+        })}
+      />
+
+      {renderPicker(vendorAId, vendorBId)}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SectionCard
+          title={<span dir="auto">{vendorA.name}</span>}
+          actions={
+            <ScoreBadge
+              score={aScore}
+              thresholds={scoringSettings.ragThresholds}
+              size="lg"
+            />
+          }
+        >
+          <p className="text-muted-foreground text-xs">
+            {translations("statusLabel", {
+              title: assessmentA.title,
+              status: statusTranslations.has(assessmentA.status)
+                ? statusTranslations(assessmentA.status)
+                : assessmentA.status.toLowerCase(),
+            })}
+          </p>
+        </SectionCard>
+        <SectionCard
+          title={<span dir="auto">{vendorB.name}</span>}
+          actions={
+            <ScoreBadge
+              score={bScore}
+              thresholds={scoringSettings.ragThresholds}
+              size="lg"
+            />
+          }
+        >
+          <p className="text-muted-foreground text-xs">
+            {translations("statusLabel", {
+              title: assessmentB.title,
+              status: statusTranslations.has(assessmentB.status)
+                ? statusTranslations(assessmentB.status)
+                : assessmentB.status.toLowerCase(),
+            })}
+          </p>
+        </SectionCard>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{vendorA.name}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ScoreBadge score={aScore} size="lg" />
-            <p className="text-muted-foreground text-xs">
-              {translations("statusLabel", {
-                title: assessmentA.title,
-                status: statusTranslations.has(assessmentA.status)
-                  ? statusTranslations(assessmentA.status)
-                  : assessmentA.status.toLowerCase(),
-              })}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{vendorB.name}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ScoreBadge score={bScore} size="lg" />
-            <p className="text-muted-foreground text-xs">
-              {translations("statusLabel", {
-                title: assessmentB.title,
-                status: statusTranslations.has(assessmentB.status)
-                  ? statusTranslations(assessmentB.status)
-                  : assessmentB.status.toLowerCase(),
-              })}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-background sticky top-14">
-            <tr className="bg-muted/50 border-b">
-              <th scope="col" className="p-3 text-left font-medium">
-                {translations("question")}
-              </th>
-              <th scope="col" className="p-3 text-left font-medium">
-                {vendorA.name}
-              </th>
-              <th scope="col" className="p-3 text-left font-medium">
-                {vendorB.name}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+      <SectionCard flush>
+        <Table>
+          <TableHeader className="bg-background sticky top-14">
+            <TableRow className="bg-muted/50">
+              <TableHead scope="col">{translations("question")}</TableHead>
+              <TableHead scope="col">
+                <span dir="auto">{vendorA.name}</span>
+              </TableHead>
+              <TableHead scope="col">
+                <span dir="auto">{vendorB.name}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {[...allTexts].sort().map((text) => {
               const aq = aQuestionsByText.get(text);
               const bq = bQuestionsByText.get(text);
@@ -286,16 +286,16 @@ export default async function CompareVendorsPage({
               );
 
               return (
-                <tr
+                <TableRow
                   key={text}
-                  className={`even:bg-muted/30 border-b ${answersDiffer ? "bg-accent/20" : ""}`}
+                  className={compareRowToneClassName(Boolean(answersDiffer))}
                 >
-                  <td className="p-3">
-                    <span className="text-muted-foreground text-xs">
+                  <TableCell className="whitespace-normal">
+                    <span dir="auto" className="text-muted-foreground text-xs">
                       {aq?.sectionTitle ?? bq?.sectionTitle ?? "—"}
                     </span>
                     <br />
-                    <span>{text}</span>
+                    <span dir="auto">{text}</span>
                     <br />
                     <Badge variant="secondary" className="text-xs">
                       {questionTypeTranslations.has(aq?.type ?? bq?.type ?? "")
@@ -304,16 +304,17 @@ export default async function CompareVendorsPage({
                           )
                         : (aq?.type ?? bq?.type ?? "FREE_TEXT")}
                     </Badge>
-                  </td>
-                  <td className="p-3 align-top">
+                  </TableCell>
+                  <TableCell className="align-top whitespace-normal">
                     {aq ? (
                       <>
                         <span
+                          dir="auto"
                           className={
                             aCompliant === false
-                              ? "text-destructive"
+                              ? "text-[var(--rag-red-text)]"
                               : aCompliant === true
-                                ? "text-[var(--rag-green)]"
+                                ? "text-[var(--rag-green-text)]"
                                 : "text-muted-foreground"
                           }
                         >
@@ -321,37 +322,47 @@ export default async function CompareVendorsPage({
                         </span>
                         {diff.complianceDegraded ? (
                           <Badge
-                            variant="destructive"
-                            className="ml-1 text-[10px]"
+                            variant="secondary"
+                            className="bg-destructive/10 text-destructive-text ms-1 text-xs"
                           >
-                            ↓
+                            <ArrowDown aria-hidden="true" className="size-3" />
+                            <span className="sr-only">
+                              {translations("degraded")}
+                            </span>
                           </Badge>
                         ) : diff.complianceImproved ? (
-                          <Badge className="ml-1 bg-[var(--rag-green)] text-[10px] text-white">
-                            ↑
+                          <Badge
+                            variant="secondary"
+                            className="bg-success/10 text-success-text ms-1 text-xs"
+                          >
+                            <ArrowUp aria-hidden="true" className="size-3" />
+                            <span className="sr-only">
+                              {translations("improved")}
+                            </span>
                           </Badge>
                         ) : null}
                       </>
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}
-                  </td>
-                  <td className="p-3 align-top">
+                  </TableCell>
+                  <TableCell className="align-top whitespace-normal">
                     {bq ? (
                       <>
                         <span
+                          dir="auto"
                           className={
                             bCompliant === false
-                              ? "text-destructive"
+                              ? "text-[var(--rag-red-text)]"
                               : bCompliant === true
-                                ? "text-[var(--rag-green)]"
+                                ? "text-[var(--rag-green-text)]"
                                 : "text-muted-foreground"
                           }
                         >
                           {bAnswer}
                         </span>
                         {diff.complianceChanged ? (
-                          <Badge variant="outline" className="ml-1 text-[10px]">
+                          <Badge variant="outline" className="ms-1 text-xs">
                             {translations("changed")}
                           </Badge>
                         ) : null}
@@ -359,13 +370,13 @@ export default async function CompareVendorsPage({
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </SectionCard>
     </div>
   );
 }

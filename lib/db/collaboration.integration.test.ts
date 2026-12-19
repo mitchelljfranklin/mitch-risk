@@ -67,9 +67,11 @@ async function cleanup() {
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 2" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 3" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 4" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 2" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 3" } });
+  await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 4" } });
   await prisma.user.deleteMany({
     where: { email: "p18-test-reviewer@example.test" },
   });
@@ -200,6 +202,81 @@ describe("collaboration finalize and reopen (integration)", () => {
     await prisma.template.deleteMany({
       where: { name: TEMPLATE_NAME + " 2" },
     });
+  });
+
+  it("ignores saved-but-unanswered responses when finalizing", async () => {
+    const template = await createTemplate({
+      name: TEMPLATE_NAME + " 4",
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Q1?", type: "YES_NO", expectedAnswer: "YES" }),
+    );
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Q2?", type: "FREE_TEXT", required: false }),
+    );
+    await publishTemplate(template.id);
+
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " 4",
+      contactName: "",
+      contactEmail: "collab4@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await createAssessment(vendor.id, {
+      title: "Collab assessment 4",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal not found");
+    const answerableQuestion = portal.questions.find(
+      (question) => question.type === "YES_NO",
+    );
+    const optionalQuestion = portal.questions.find(
+      (question) => question.type === "FREE_TEXT",
+    );
+    if (!answerableQuestion || !optionalQuestion) {
+      throw new Error("questions not found");
+    }
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: answerableQuestion.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: optionalQuestion.id,
+        value: null,
+        isNotApplicable: false,
+      },
+    ]);
+    await submitAssessment(token);
+
+    const responses = await prisma.response.findMany({
+      where: { assessmentId: assessment.id },
+    });
+    const savedResponse = responses.find(
+      (response) => response.assessmentQuestionId === answerableQuestion.id,
+    );
+    if (!savedResponse) throw new Error("saved response not found");
+    const reviewerId = await getOrCreateReviewer();
+    await setReviewDecision({
+      responseId: savedResponse.id,
+      reviewerId,
+      decision: "APPROVED",
+    });
+
+    const result = await finalizeAssessment(assessment.id);
+    expect(result).toEqual({ ok: true, missing: 0 });
   });
 
   it("send back to vendor and reopen review transition correctly", async () => {

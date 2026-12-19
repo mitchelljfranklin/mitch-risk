@@ -44,3 +44,33 @@ export function buildFilterQueryString(
   }
   return params.toString();
 }
+
+// Keeps the address bar shareable while an in-place list refresh avoids a
+// navigation. Empty values and the default page are removed from the URL.
+export function replaceFilterQuery(
+  filters: Record<string, string | undefined>,
+  options?: { page?: number; pageParam?: string; remove?: string[] },
+): void {
+  const params = new URLSearchParams(window.location.search);
+  for (const [name, value] of Object.entries(filters)) {
+    if (value) params.set(name, value);
+    else params.delete(name);
+  }
+  for (const name of options?.remove ?? []) {
+    params.delete(name);
+  }
+
+  const pageParam = options?.pageParam ?? "page";
+  if (options?.page && options.page > 1) {
+    params.set(pageParam, String(options.page));
+  } else {
+    params.delete(pageParam);
+  }
+
+  const query = params.toString();
+  window.history.replaceState(
+    null,
+    "",
+    `${window.location.pathname}${query ? `?${query}` : ""}`,
+  );
+}

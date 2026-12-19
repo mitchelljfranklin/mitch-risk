@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   rateLimit,
+  rateLimitWithRetryAfter,
   resetRateLimitStore,
   getRateLimitStoreSize,
 } from "@/lib/rate-limit";
@@ -71,5 +72,20 @@ describe("rate limiter", () => {
     }
     expect(getRateLimitStoreSize()).toBeLessThanOrEqual(5000);
     expect(rateLimit("cap", "new-key", 1)).toBe(true);
+  });
+
+  it("reports remaining retry-after seconds for rate-limited callers", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    expect(rateLimitWithRetryAfter("retry", "id", 1)).toEqual({
+      allowed: true,
+      retryAfterSeconds: 60,
+    });
+
+    vi.setSystemTime(new Date("2026-01-01T00:00:45Z"));
+    expect(rateLimitWithRetryAfter("retry", "id", 1)).toEqual({
+      allowed: false,
+      retryAfterSeconds: 15,
+    });
   });
 });

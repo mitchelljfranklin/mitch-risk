@@ -47,8 +47,16 @@ describe("GET /api/vendors/{vendorId}/frameworks/{frameworkId}/report", () => {
     expect(response.status).toBe(403);
   });
 
-  it("returns a PDF when authorized", async () => {
+  it("returns 403 without assessments:view", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
+    const response = await frameworkReportHandler(request(), params());
+    expect(response.status).toBe(403);
+  });
+
+  it("returns a PDF when authorized", async () => {
+    mockedAuth.mockResolvedValueOnce(
+      auth([PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW]),
+    );
     mockedGenerate.mockResolvedValueOnce(Buffer.from("pdf"));
     const response = await frameworkReportHandler(request(), params());
     expect(response.status).toBe(200);
@@ -56,14 +64,18 @@ describe("GET /api/vendors/{vendorId}/frameworks/{frameworkId}/report", () => {
   });
 
   it("returns 404 when the vendor or framework is not found", async () => {
-    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
+    mockedAuth.mockResolvedValueOnce(
+      auth([PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW]),
+    );
     mockedGenerate.mockResolvedValueOnce(null);
     const response = await frameworkReportHandler(request(), params());
     expect(response.status).toBe(404);
   });
 
   it("returns 500 when generation fails", async () => {
-    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
+    mockedAuth.mockResolvedValueOnce(
+      auth([PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW]),
+    );
     mockedGenerate.mockRejectedValueOnce(new Error("render failed"));
     const response = await frameworkReportHandler(request(), params());
     expect(response.status).toBe(500);

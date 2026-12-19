@@ -16,13 +16,47 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
+      position="bottom-right"
+      duration={5000}
       className="toaster group"
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        success: (
+          <CircleCheckIcon
+            aria-hidden="true"
+            className="size-5 text-[var(--toast-success-icon)]"
+          />
+        ),
+        info: <InfoIcon aria-hidden="true" className="text-info-text size-5" />,
+        warning: (
+          <TriangleAlertIcon
+            aria-hidden="true"
+            className="text-warning-text size-5"
+          />
+        ),
+        error: (
+          <OctagonXIcon
+            aria-hidden="true"
+            className="size-5 text-[var(--toast-error-icon)]"
+          />
+        ),
+        loading: (
+          <Loader2Icon aria-hidden="true" className="size-5 animate-spin" />
+        ),
+      }}
+      toastOptions={{
+        classNames: {
+          toast:
+            "!rounded-xl !border !border-border/60 !shadow-xl !p-4 !gap-3 !min-w-72",
+          title: "!text-sm !font-semibold",
+          description: "!text-xs !text-muted-foreground",
+          icon: "!size-5",
+          success:
+            "!border-[var(--toast-success-bg)] !bg-[var(--toast-success-bg)] !text-[var(--toast-success-fg)]",
+          error:
+            "!border-[var(--toast-error-bg)] !bg-[var(--toast-error-bg)] !text-[var(--toast-error-fg)]",
+          warning: "!border-warning/30 !bg-warning/5",
+          info: "!border-info/30 !bg-info/5",
+        },
       }}
       style={
         {

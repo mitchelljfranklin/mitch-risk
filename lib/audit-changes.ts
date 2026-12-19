@@ -1,3 +1,20 @@
+export const VENDOR_AUDIT_FIELDS = [
+  "name",
+  "externalId",
+  "contactName",
+  "contactEmail",
+  "tier",
+  "website",
+  "notes",
+  "serviceDescription",
+  "dataSensitivity",
+  "contractRenewalDate",
+  "contractValue",
+  "geographicRisk",
+  "ownerId",
+  "tags",
+] as const;
+
 const FIELD_LABELS: Record<string, string> = {
   assignedToId: "Assigned to",
   contractRenewalDate: "Contract renewal date",
@@ -76,10 +93,6 @@ const FIELD_TRANSLATION_KEYS: Record<string, readonly string[]> = {
   primaryHex: ["Admin.appearance.primaryColour"],
   secondaryHex: ["Admin.appearance.secondaryColour"],
   logo: ["Admin.appearance.logo"],
-  ragGreenHex: ["Admin.appearance.ragGreen"],
-  ragAmberHex: ["Admin.appearance.ragAmber"],
-  ragRedHex: ["Admin.appearance.ragRed"],
-  ragUnscoredHex: ["Admin.appearance.ragUnscored"],
   borderRadius: ["Admin.appearance.borderRadius"],
   pageWidth: ["Admin.appearance.pageWidth"],
   enabled: ["Admin.audit.fields.enabled"],

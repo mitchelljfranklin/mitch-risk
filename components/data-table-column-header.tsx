@@ -16,6 +16,22 @@ type DataTableColumnHeaderProps<TData extends RowData, TValue> = {
   className?: string;
 };
 
+export function ariaSortForColumn<TData extends RowData, TValue>(
+  column: Column<StockFeatures, TData, TValue>,
+): "ascending" | "descending" | "none" | undefined {
+  if (!column.getCanSort()) {
+    return undefined;
+  }
+  const sortDirection = column.getIsSorted();
+  if (sortDirection === "asc") {
+    return "ascending";
+  }
+  if (sortDirection === "desc") {
+    return "descending";
+  }
+  return "none";
+}
+
 export function DataTableColumnHeader<TData extends RowData, TValue>({
   column,
   title,
@@ -29,16 +45,19 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
     <Button
       variant="ghost"
       size="sm"
-      className={cn("-ml-3 h-8", className)}
+      className={cn("-ms-3 h-8 font-semibold", className)}
       onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
     >
       <span>{title}</span>
       {column.getIsSorted() === "desc" ? (
-        <ArrowDown className="ml-1 size-3.5" />
+        <ArrowDown aria-hidden="true" className="ms-1 size-3.5" />
       ) : column.getIsSorted() === "asc" ? (
-        <ArrowUp className="ml-1 size-3.5" />
+        <ArrowUp aria-hidden="true" className="ms-1 size-3.5" />
       ) : (
-        <ChevronsUpDown className="text-muted-foreground ml-1 size-3.5 opacity-50" />
+        <ChevronsUpDown
+          aria-hidden="true"
+          className="text-muted-foreground ms-1 size-3.5 opacity-50"
+        />
       )}
     </Button>
   );

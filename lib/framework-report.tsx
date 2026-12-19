@@ -1,41 +1,46 @@
-import {
-  Document,
-  Page,
-  Text,
-  View,
-  StyleSheet,
-  renderToBuffer,
-} from "@react-pdf/renderer";
-import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { Text, renderToBuffer } from "@react-pdf/renderer";
 
 import { formatPercent } from "@/lib/utils";
-import { localeDirection } from "@/lib/i18n/config";
+import { type PdfFontFamily } from "@/lib/pdf/fonts";
+import { type PdfTranslate } from "@/lib/pdf-i18n";
 import {
-  pdfFontFamily,
-  registerPdfFonts,
-  type PdfFontFamily,
-} from "@/lib/pdf/fonts";
-import {
-  type PdfFormatter,
-  type PdfTranslate,
-  translateOrRaw,
-} from "@/lib/pdf-i18n";
+  ReportDetails,
+  ReportDocument,
+  ReportFooter,
+  ReportHeader,
+  ReportNotes,
+  ReportPage,
+  ReportSection,
+  ReportStatGrid,
+  ReportTable,
+  scoreColor,
+  translateTier,
+} from "@/lib/pdf/report-kit";
+import { PDF_COLORS } from "@/lib/pdf/theme";
+import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 
 type RagThresholds = { green: number; amber: number };
 
 type FrameworkReportData = {
   organizationName: string;
+  generatedLabel: string;
+  generatedDate: Date;
   vendorName: string;
   vendorContact: string;
   vendorTier: string | null;
   frameworkName: string;
   frameworkVersion: string;
-  generatedDate: string;
-  overallScore: number | null;
+  frameworkRatio: number | null;
+  totalControlCount: number;
+  assessedControlCount: number;
+  latestAssessmentTitle: string | null;
+  latestAssessmentDate: Date | null;
   ragThresholds: RagThresholds;
   domains: {
     domain: string;
     current: number;
+    currentRatio: number;
+    controlCount: number;
     previous: number | null;
   }[];
   controls: {
@@ -47,103 +52,23 @@ type FrameworkReportData = {
   }[];
 };
 
-const styles = StyleSheet.create({
-  page: {
-    padding: 40,
-    fontSize: 10,
-    fontFamily: "Helvetica",
-  },
-  header: {
-    marginBottom: 16,
-    borderBottom: "1 solid #e5e7eb",
-    paddingBottom: 8,
-  },
-  orgName: { fontSize: 12, color: "#6b7280" },
-  title: { fontSize: 18, fontWeight: "bold", marginTop: 4 },
-  subtitle: { fontSize: 12, color: "#374151", marginTop: 4 },
-  vendorInfo: { fontSize: 10, color: "#374151", marginTop: 8 },
-  section: { marginTop: 16 },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    marginBottom: 8,
-    borderBottom: "1 solid #e5e7eb",
-    paddingBottom: 4,
-  },
-  summaryRow: {
-    flexDirection: "row",
-    gap: 24,
-    marginTop: 4,
-  },
-  summaryItem: { fontSize: 10, color: "#374151" },
-  summaryValue: { fontWeight: "bold" },
-  tableHeader: {
-    flexDirection: "row",
-    borderBottom: "2 solid #d1d5db",
-    paddingVertical: 4,
-    backgroundColor: "#f9fafb",
-  },
-  tableRow: {
-    flexDirection: "row",
-    borderBottom: "1 solid #e5e7eb",
-    paddingVertical: 4,
-  },
-  domainCol: { width: "40%", fontSize: 9 },
-  valueCol: { width: "20%", fontSize: 9 },
-  codeCol: { width: "14%", fontSize: 9, fontFamily: "Courier" },
-  titleCol: { width: "56%", fontSize: 9 },
-  ratioCol: { width: "15%", fontSize: 9 },
-  statusCol: { width: "15%", fontSize: 9 },
-  label: { fontWeight: "bold", fontSize: 9 },
-  domainHeading: {
-    fontSize: 10,
-    fontWeight: "bold",
-    marginTop: 8,
-    marginBottom: 4,
-    color: "#374151",
-  },
-  footer: {
-    position: "absolute",
-    bottom: 30,
-    left: 40,
-    right: 40,
-    textAlign: "center",
-    fontSize: 8,
-    color: "#9ca3af",
-  },
-});
-
-function scoreColor(score: number | null, thresholds: RagThresholds): string {
-  if (score === null) return "#6b7280";
-  if (score >= thresholds.green) return "#16a34a";
-  if (score >= thresholds.amber) return "#d97706";
-  return "#dc2626";
-}
-
-function domainColor(value: number, thresholds: RagThresholds): string {
-  const ratio = value / 100;
-  if (ratio >= thresholds.green) return "#16a34a";
-  if (ratio >= thresholds.amber) return "#d97706";
-  return "#dc2626";
-}
-
 function changeColor(change: number | null): string {
-  if (change === null) return "#6b7280";
-  if (change > 0) return "#16a34a";
-  if (change < 0) return "#dc2626";
-  return "#6b7280";
+  if (change === null) return PDF_COLORS.muted;
+  if (change > 0) return PDF_COLORS.ragGreenText;
+  if (change < 0) return PDF_COLORS.ragRedText;
+  return PDF_COLORS.muted;
 }
 
-function ragColor(rag: "green" | "amber" | "red" | "none"): string {
+function ragTextColor(rag: "green" | "amber" | "red" | "none"): string {
   switch (rag) {
     case "green":
-      return "#16a34a";
+      return PDF_COLORS.ragGreenText;
     case "amber":
-      return "#d97706";
+      return PDF_COLORS.ragAmberText;
     case "red":
-      return "#dc2626";
+      return PDF_COLORS.ragRedText;
     default:
-      return "#6b7280";
+      return PDF_COLORS.muted;
   }
 }
 
@@ -163,25 +88,29 @@ function ragLabel(
   }
 }
 
-function changeLabel(change: number | null): string {
-  if (change === null) return "—";
-  if (change > 0) return `+${change}`;
-  return String(change);
+function changeLabel(
+  change: number | null,
+  translations: PdfTranslate,
+): string {
+  if (change === null) return translations("common.none");
+  if (change > 0) return `+${change}%`;
+  return `${change}%`;
 }
 
 function FrameworkReportDocument({
   data,
   translations,
-  dateFormatter,
   fontFamily,
   direction,
+  formatDate,
 }: {
   data: FrameworkReportData;
   translations: PdfTranslate;
-  dateFormatter: PdfFormatter;
   fontFamily: PdfFontFamily;
   direction: "ltr" | "rtl";
+  formatDate: (value: Date) => string;
 }) {
+  const none = translations("common.none");
   const controlsByDomain = new Map<string, typeof data.controls>();
   for (const control of data.controls) {
     const domainControls = controlsByDomain.get(control.domain) ?? [];
@@ -189,201 +118,265 @@ function FrameworkReportDocument({
     controlsByDomain.set(control.domain, domainControls);
   }
 
-  return (
-    <Document>
-      <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-        <View style={styles.header}>
-          <Text style={styles.orgName}>{data.organizationName}</Text>
-          <Text style={styles.title}>{data.vendorName}</Text>
-          <Text style={styles.subtitle}>
-            {translations("framework.complianceReport", {
-              frameworkName: data.frameworkName,
-              version: data.frameworkVersion,
-            })}
-          </Text>
-          <Text style={styles.vendorInfo}>
-            {data.vendorContact}
-            {data.vendorTier
-              ? ` | ${translations("common.tier", {
-                  tier: translateOrRaw(
-                    translations,
-                    `tiers.${data.vendorTier}`,
-                    data.vendorTier,
-                  ),
-                })}`
-              : ""}
-            {` | ${translations("common.generated", {
-              date: dateFormatter.dateTime(new Date(data.generatedDate), {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-                timeZone: "UTC",
-              }),
-            })}`}
-          </Text>
-        </View>
+  const complianceTitle = translations("framework.complianceReport", {
+    frameworkName: data.frameworkName,
+    version: data.frameworkVersion,
+  });
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {translations("framework.summary")}
-          </Text>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryItem}>
-              {translations("framework.overallScore")}{" "}
-              <Text
-                style={[
-                  styles.summaryValue,
-                  { color: scoreColor(data.overallScore, data.ragThresholds) },
-                ]}
-              >
-                {data.overallScore !== null
-                  ? formatPercent(data.overallScore)
-                  : translations("common.notScored")}
-              </Text>
-            </Text>
-            <Text style={styles.summaryItem}>
-              {translations("framework.domainsAssessed")}{" "}
-              <Text style={styles.summaryValue}>{data.domains.length}</Text>
-            </Text>
-            <Text style={styles.summaryItem}>
-              {translations("framework.controlsMapped")}{" "}
-              <Text style={styles.summaryValue}>{data.controls.length}</Text>
-            </Text>
-          </View>
-        </View>
+  return (
+    <ReportDocument
+      title={complianceTitle}
+      organizationName={data.organizationName}
+    >
+      <ReportPage fontFamily={fontFamily} direction={direction}>
+        <ReportHeader
+          organizationName={data.organizationName}
+          title={complianceTitle}
+          generatedLabel={data.generatedLabel}
+        />
+        <ReportSection title={data.vendorName}>
+          <ReportDetails
+            items={[
+              {
+                key: "contact",
+                label: translations("vendorReport.contactEmail"),
+                value: data.vendorContact || none,
+              },
+              {
+                key: "tier",
+                label: translations("portfolio.tier"),
+                value: data.vendorTier
+                  ? translateTier(translations, data.vendorTier)
+                  : none,
+              },
+              {
+                key: "version",
+                label: translations("frameworkPortfolio.version"),
+                value: data.frameworkVersion,
+              },
+              {
+                key: "assessment",
+                label: translations("portfolio.assessment"),
+                value: data.latestAssessmentTitle ?? none,
+              },
+              {
+                key: "lastAssessed",
+                label: translations("portfolio.lastAssessed"),
+                value: data.latestAssessmentDate
+                  ? formatDate(data.latestAssessmentDate)
+                  : none,
+              },
+            ]}
+          />
+        </ReportSection>
+
+        <ReportSection title={translations("framework.summary")}>
+          <ReportStatGrid
+            stats={[
+              {
+                label: translations("framework.compliance"),
+                value:
+                  data.frameworkRatio !== null
+                    ? formatPercent(data.frameworkRatio)
+                    : translations("common.notScored"),
+                color: scoreColor(data.frameworkRatio, data.ragThresholds),
+              },
+              {
+                label: translations("framework.domainsAssessed"),
+                value: data.domains.length,
+              },
+              {
+                label: translations("vendorReport.controls"),
+                value: data.totalControlCount,
+              },
+              {
+                label: translations("frameworkPortfolio.assessedControls"),
+                value: data.assessedControlCount,
+              },
+            ]}
+          />
+        </ReportSection>
 
         {data.domains.length > 0 ? (
-          <View style={styles.section} wrap={false}>
-            <Text style={styles.sectionTitle}>
-              {translations("framework.domainCompliance")}
-            </Text>
-            <View style={styles.tableHeader}>
-              <Text style={styles.domainCol}>
-                <Text style={styles.label}>
-                  {translations("framework.domain")}
-                </Text>
-              </Text>
-              <Text style={styles.valueCol}>
-                <Text style={styles.label}>
-                  {translations("framework.current")}
-                </Text>
-              </Text>
-              <Text style={styles.valueCol}>
-                <Text style={styles.label}>
-                  {translations("framework.previous")}
-                </Text>
-              </Text>
-              <Text style={styles.valueCol}>
-                <Text style={styles.label}>
-                  {translations("framework.change")}
-                </Text>
-              </Text>
-            </View>
-            {data.domains.map((domain) => {
-              const change =
-                domain.previous === null
-                  ? null
-                  : domain.current - domain.previous;
-              return (
-                <View key={domain.domain} style={styles.tableRow}>
-                  <Text style={styles.domainCol}>{domain.domain}</Text>
-                  <Text
-                    style={[
-                      styles.valueCol,
-                      {
-                        color: domainColor(domain.current, data.ragThresholds),
-                      },
-                    ]}
-                  >
-                    {domain.current}%
-                  </Text>
-                  <Text style={styles.valueCol}>
-                    {domain.previous === null ? "—" : `${domain.previous}%`}
-                  </Text>
-                  <Text
-                    style={[styles.valueCol, { color: changeColor(change) }]}
-                  >
-                    {changeLabel(change)}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
+          <ReportSection title={translations("framework.domainCompliance")}>
+            <ReportTable
+              columns={[
+                {
+                  key: "domain",
+                  header: translations("framework.domain"),
+                  width: "35%",
+                  render: (domain: FrameworkReportData["domains"][number]) => (
+                    <Text style={{ fontSize: 8.5 }}>{domain.domain}</Text>
+                  ),
+                },
+                {
+                  key: "controls",
+                  header: translations("vendorReport.controls"),
+                  width: "15%",
+                  render: (domain: FrameworkReportData["domains"][number]) => (
+                    <Text style={{ fontSize: 8.5 }}>{domain.controlCount}</Text>
+                  ),
+                },
+                {
+                  key: "current",
+                  header: translations("framework.current"),
+                  width: "18%",
+                  render: (domain: FrameworkReportData["domains"][number]) => (
+                    <Text
+                      style={{
+                        fontSize: 8.5,
+                        color: scoreColor(
+                          domain.currentRatio,
+                          data.ragThresholds,
+                        ),
+                      }}
+                    >
+                      {`${domain.current}%`}
+                    </Text>
+                  ),
+                },
+                {
+                  key: "previous",
+                  header: translations("framework.previous"),
+                  width: "18%",
+                  render: (domain: FrameworkReportData["domains"][number]) => (
+                    <Text style={{ fontSize: 8.5, color: PDF_COLORS.muted }}>
+                      {domain.previous === null ? none : `${domain.previous}%`}
+                    </Text>
+                  ),
+                },
+                {
+                  key: "change",
+                  header: translations("framework.change"),
+                  width: "14%",
+                  render: (domain: FrameworkReportData["domains"][number]) => {
+                    const change =
+                      domain.previous === null
+                        ? null
+                        : domain.current - domain.previous;
+                    return (
+                      <Text
+                        style={{
+                          fontSize: 8.5,
+                          color: changeColor(change),
+                        }}
+                      >
+                        {changeLabel(change, translations)}
+                      </Text>
+                    );
+                  },
+                },
+              ]}
+              rows={data.domains}
+              getRowKey={(domain) => domain.domain}
+              emptyText={none}
+            />
+          </ReportSection>
         ) : null}
 
         {data.controls.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              {translations("framework.controlHeatmap")}
-            </Text>
+          <ReportSection title={translations("framework.controlHeatmap")}>
             {[...controlsByDomain.entries()].map(
               ([domain, controlsForDomain]) => (
-                <View key={domain}>
-                  <Text style={styles.domainHeading}>{domain}</Text>
-                  <View style={styles.tableHeader}>
-                    <Text style={styles.codeCol}>
-                      <Text style={styles.label}>
-                        {translations("framework.control")}
-                      </Text>
-                    </Text>
-                    <Text style={styles.titleCol}>
-                      <Text style={styles.label}>
-                        {translations("framework.title")}
-                      </Text>
-                    </Text>
-                    <Text style={styles.ratioCol}>
-                      <Text style={styles.label}>
-                        {translations("framework.compliance")}
-                      </Text>
-                    </Text>
-                    <Text style={styles.statusCol}>
-                      <Text style={styles.label}>
-                        {translations("framework.status")}
-                      </Text>
-                    </Text>
-                  </View>
-                  {controlsForDomain.map((control) => (
-                    <View key={control.code} style={styles.tableRow}>
-                      <Text style={styles.codeCol}>{control.code}</Text>
-                      <Text style={styles.titleCol}>{control.title}</Text>
-                      <Text
-                        style={[
-                          styles.ratioCol,
-                          { color: ragColor(control.rag) },
-                        ]}
-                      >
-                        {control.rag === "none"
-                          ? "—"
-                          : formatPercent(control.complianceRatio)}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.statusCol,
-                          { color: ragColor(control.rag) },
-                        ]}
-                      >
-                        {ragLabel(translations, control.rag)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
+                <ReportSection key={domain} title={domain}>
+                  <ReportTable
+                    columns={[
+                      {
+                        key: "code",
+                        header: translations("framework.control"),
+                        width: "14%",
+                        render: (
+                          control: FrameworkReportData["controls"][number],
+                        ) => (
+                          <Text
+                            style={{
+                              fontSize: 8,
+                              fontFamily: "Courier",
+                            }}
+                          >
+                            {control.code}
+                          </Text>
+                        ),
+                      },
+                      {
+                        key: "title",
+                        header: translations("framework.title"),
+                        width: "56%",
+                        render: (
+                          control: FrameworkReportData["controls"][number],
+                        ) => (
+                          <Text style={{ fontSize: 8.5 }}>{control.title}</Text>
+                        ),
+                      },
+                      {
+                        key: "compliance",
+                        header: translations("framework.compliance"),
+                        width: "15%",
+                        render: (
+                          control: FrameworkReportData["controls"][number],
+                        ) => (
+                          <Text
+                            style={{
+                              fontSize: 8.5,
+                              color: ragTextColor(control.rag),
+                            }}
+                          >
+                            {control.rag === "none"
+                              ? none
+                              : formatPercent(control.complianceRatio)}
+                          </Text>
+                        ),
+                      },
+                      {
+                        key: "status",
+                        header: translations("framework.status"),
+                        width: "15%",
+                        render: (
+                          control: FrameworkReportData["controls"][number],
+                        ) => (
+                          <Text
+                            style={{
+                              fontSize: 8.5,
+                              color: ragTextColor(control.rag),
+                            }}
+                          >
+                            {ragLabel(translations, control.rag)}
+                          </Text>
+                        ),
+                      },
+                    ]}
+                    rows={controlsForDomain}
+                    getRowKey={(control) => control.code}
+                    emptyText={none}
+                  />
+                </ReportSection>
               ),
             )}
-          </View>
+          </ReportSection>
         ) : null}
 
-        <Text
-          style={styles.footer}
-          render={({ pageNumber, totalPages }) =>
-            translations("common.pageOf", {
-              page: pageNumber,
-              total: totalPages,
-            })
-          }
-          fixed
+        <ReportNotes
+          translations={translations}
+          notes={[
+            {
+              key: "method",
+              text: translations("frameworkPortfolio.noteMethod"),
+            },
+            {
+              key: "snapshot",
+              text: translations("portfolio.noteSnapshot", {
+                orgName: data.organizationName,
+                date: formatDate(data.generatedDate),
+              }),
+            },
+          ]}
         />
-      </Page>
-    </Document>
+        <ReportFooter
+          organizationName={data.organizationName}
+          translations={translations}
+        />
+      </ReportPage>
+    </ReportDocument>
   );
 }
 
@@ -391,52 +384,59 @@ export async function generateFrameworkReportPdf(
   vendorId: string,
   frameworkId: string,
 ): Promise<Buffer | null> {
-  const translations = await getTranslations("Pdf");
-  const locale = await getLocale();
-  const fontFamily = pdfFontFamily(locale);
-  const direction = localeDirection(locale);
-  registerPdfFonts();
-  const formatter = await getFormatter();
-  const translate: PdfTranslate = Object.assign(
-    (key: string, values?: Record<string, string | number>) =>
-      translations(key, values),
-    { has: (key: string) => translations.has(key) },
-  );
-  const dateFormatter: PdfFormatter = {
-    dateTime: (value, options) => formatter.dateTime(value, options),
-  };
+  const runtime = await createPdfRuntime();
   const { getVendor } = await import("@/lib/db/vendors");
   const { getFramework } = await import("@/lib/db/frameworks");
-  const { getVendorHeatmap, getVendorDomainRadar } =
-    await import("@/lib/db/compliance");
+  const {
+    getVendorHeatmap,
+    getVendorDomainRadar,
+    getVendorFrameworkSummaries,
+  } = await import("@/lib/db/compliance");
   const { getOrganizationSettings, getScoringSettings } =
     await import("@/lib/settings");
 
-  const [vendor, framework, controls, radar, organization, scoring] =
-    await Promise.all([
-      getVendor(vendorId),
-      getFramework(frameworkId),
-      getVendorHeatmap(vendorId, frameworkId),
-      getVendorDomainRadar(vendorId, frameworkId),
-      getOrganizationSettings(),
-      getScoringSettings(),
-    ]);
-
+  const [vendor, framework, organization, scoring] = await Promise.all([
+    getVendor(vendorId),
+    getFramework(frameworkId),
+    getOrganizationSettings(),
+    getScoringSettings(),
+  ]);
   if (!vendor || !framework) {
     return null;
   }
 
+  const [controls, radar, summaries] = await Promise.all([
+    getVendorHeatmap(vendorId, frameworkId),
+    getVendorDomainRadar(vendorId, frameworkId),
+    getVendorFrameworkSummaries(vendorId, [framework]),
+  ]);
+  const summary = summaries[0];
+
+  const generatedDate = new Date();
   const data: FrameworkReportData = {
     organizationName: organization.name,
+    generatedLabel: summarizeGeneratedDate(runtime, generatedDate),
+    generatedDate,
     vendorName: vendor.name,
     vendorContact: vendor.contactEmail,
     vendorTier: vendor.tier,
     frameworkName: framework.name,
     frameworkVersion: framework.version,
-    generatedDate: new Date().toISOString().slice(0, 10),
-    overallScore: vendor.overallScore,
+    frameworkRatio: summary?.ratio ?? null,
+    totalControlCount: summary?.totalControlCount ?? controls.length,
+    assessedControlCount:
+      summary?.assessedControlCount ??
+      controls.filter((control) => control.rag !== "none").length,
+    latestAssessmentTitle: summary?.assessment?.title ?? null,
+    latestAssessmentDate: summary?.assessment?.date ?? null,
     ragThresholds: scoring.ragThresholds,
-    domains: radar.domains,
+    domains: radar.domains.map((domain) => ({
+      domain: domain.domain,
+      current: domain.current,
+      currentRatio: domain.currentRatio,
+      controlCount: domain.controlCount,
+      previous: domain.previous,
+    })),
     controls: controls.map((control) => ({
       domain: control.domain,
       code: control.code,
@@ -449,10 +449,10 @@ export async function generateFrameworkReportPdf(
   return renderToBuffer(
     <FrameworkReportDocument
       data={data}
-      translations={translate}
-      dateFormatter={dateFormatter}
-      fontFamily={fontFamily}
-      direction={direction}
+      translations={runtime.translations}
+      fontFamily={runtime.fontFamily}
+      direction={runtime.direction}
+      formatDate={(value) => runtime.formatDate(value)}
     />,
   );
 }

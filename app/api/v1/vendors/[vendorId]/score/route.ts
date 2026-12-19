@@ -24,6 +24,10 @@ export async function GET(
     }
 
     const profile = await getVendorProfile(vendorId);
+    const includeAssessmentData = authResultHasPermission(
+      auth,
+      PERMISSIONS.ASSESSMENTS_VIEW,
+    );
 
     return Response.json({
       id: vendor.id,
@@ -31,8 +35,12 @@ export async function GET(
       tier: vendor.tier,
       overallScore: vendor.overallScore,
       lastAssessedAt: vendor.lastAssessedAt,
-      assessmentCount: profile?.history.length ?? 0,
-      latestScore: profile?.history[0]?.score ?? null,
+      ...(includeAssessmentData
+        ? {
+            assessmentCount: vendor.assessments.length,
+            latestScore: vendor.overallScore,
+          }
+        : {}),
       domainBreakdown: profile?.domainBreakdown ?? [],
     });
   });

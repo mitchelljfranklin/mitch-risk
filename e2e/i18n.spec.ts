@@ -175,7 +175,7 @@ test.describe("internal shell", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(
-      page.getByRole("heading", { name: "ベンダーリスクの概要" }),
+      page.getByRole("heading", { level: 1, name: "ベンダーリスクの概要" }),
     ).toBeVisible();
 
     const response = await page.request.get("/api/dashboard/report");
@@ -192,9 +192,35 @@ test.describe("internal shell", () => {
 
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+    const activeSidebarLink = page.locator(
+      '[data-slot="sidebar-menu-button"][data-active="true"]',
+    );
+    await expect(activeSidebarLink).toHaveAttribute("aria-current", "page");
+
+    const viewport = page.viewportSize();
+    const sidebarContainer = await page
+      .locator('[data-slot="sidebar-container"]')
+      .boundingBox();
+    if (!viewport || !sidebarContainer) {
+      throw new Error("Sidebar metrics unavailable in RTL layout.");
+    }
+    expect(sidebarContainer.x).toBeGreaterThan(viewport.width / 2);
     await expect(
-      page.getByRole("heading", { name: "نظرة عامة على مخاطر المورد" }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "نظرة عامة على مخاطر المورد",
+      }),
     ).toBeVisible();
+
+    await page.goto("/assessments");
+    const tableHead = page.locator('[data-slot="table-head"]').first();
+    await expect(tableHead).toHaveClass(/tracking-label/);
+    await expect(tableHead).toHaveClass(/font-subtext/);
+    const labelTracking = await tableHead.evaluate(
+      (element) => getComputedStyle(element).letterSpacing,
+    );
+    expect(labelTracking).toMatch(/^(normal|0px)$/);
 
     const response = await page.request.get("/api/dashboard/report");
     expect(response.status()).toBe(200);
@@ -209,9 +235,12 @@ test.describe("internal shell", () => {
     await page.getByRole("menuitem", { name: "Español" }).click();
 
     await expect(
-      page.getByRole("heading", { name: "Resumen de riesgo de proveedores" }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Resumen de riesgo de proveedores",
+      }),
     ).toBeVisible();
-    await expect(page.getByText("Actividad de evaluaciones")).toBeVisible();
+    await expect(page.getByText("Evaluaciones creadas")).toBeVisible();
   });
 
   test("translates the vendors list", async ({ page }) => {
@@ -226,7 +255,7 @@ test.describe("internal shell", () => {
     await page.goto("/vendors");
 
     await expect(
-      page.getByRole("heading", { name: "Proveedores" }),
+      page.getByRole("heading", { level: 1, name: "Proveedores" }),
     ).toBeVisible();
     await expect(
       page.getByText("Proveedores que evalúas para el riesgo de seguridad."),
@@ -255,6 +284,9 @@ test.describe("internal shell", () => {
 
     await expect(page.getByRole("tab", { name: "Resumen" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Cumplimiento" })).toBeVisible();
+    await expect(
+      page.getByRole("tab", { name: "Responsabilidades" }),
+    ).toBeVisible();
     await expect(page.getByText("Perfil de riesgo")).toBeVisible();
     await expect(
       page.getByText("Certificaciones y acreditaciones"),
@@ -278,7 +310,7 @@ test.describe("internal shell", () => {
     await page.goto("/assessments");
 
     await expect(
-      page.getByRole("heading", { name: "Evaluaciones" }),
+      page.getByRole("heading", { level: 1, name: "Evaluaciones" }),
     ).toBeVisible();
     await expect(
       page.getByText("Evaluaciones enviadas a proveedores."),
@@ -293,7 +325,21 @@ test.describe("internal shell", () => {
     await expect(
       page.getByRole("button", { name: "Filtrar", exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Solo vencidas")).toBeVisible();
+    const scopeGroup = page.getByRole("group", {
+      name: "Filtrar evaluaciones por ámbito",
+    });
+    await expect(
+      scopeGroup.getByRole("button", { name: "Todas" }),
+    ).toBeVisible();
+    await expect(
+      scopeGroup.getByRole("button", { name: "Mías" }),
+    ).toBeVisible();
+    await expect(
+      scopeGroup.getByRole("button", { name: "Vencidas" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Esperando al proveedor", { exact: true }).first(),
+    ).toBeVisible();
   });
 
   test("translates the new assessment page", async ({ page }) => {
@@ -334,7 +380,7 @@ test.describe("internal shell", () => {
     }
     const statusLabels: Record<string, string> = {
       DRAFT: "Borrador",
-      SENT: "Enviado",
+      SENT: "Esperando al proveedor",
       IN_PROGRESS: "En curso",
       SUBMITTED: "Enviado a revisión",
       UNDER_REVIEW: "En revisión",
@@ -377,7 +423,7 @@ test.describe("internal shell", () => {
     await page.goto("/templates");
 
     await expect(
-      page.getByRole("heading", { name: "Plantillas" }),
+      page.getByRole("heading", { level: 1, name: "Plantillas" }),
     ).toBeVisible();
     await expect(
       page.getByText("Crea y versiona cuestionarios de seguridad."),
@@ -390,7 +436,7 @@ test.describe("internal shell", () => {
     await page.goto("/templates/new");
 
     await expect(
-      page.getByRole("heading", { name: "Nueva plantilla" }),
+      page.getByRole("heading", { level: 1, name: "Nueva plantilla" }),
     ).toBeVisible();
     await expect(page.getByLabel("Nombre")).toBeVisible();
     await expect(page.getByLabel("Descripción")).toBeVisible();
@@ -478,7 +524,7 @@ test.describe("internal shell", () => {
     await page.goto("/templates/import");
 
     await expect(
-      page.getByRole("heading", { name: "Importar plantilla" }),
+      page.getByRole("heading", { level: 1, name: "Importar plantilla" }),
     ).toBeVisible();
     await expect(
       page.getByText("Sube un archivo JSON para crear una nueva plantilla."),
@@ -518,7 +564,9 @@ test.describe("internal shell", () => {
 
     await page.goto("/frameworks");
 
-    await expect(page.getByRole("heading", { name: "Marcos" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Marcos" }),
+    ).toBeVisible();
     await expect(
       page.getByText(
         "Bibliotecas de controles usadas para asignar las respuestas del cuestionario a requisitos.",
@@ -534,7 +582,10 @@ test.describe("internal shell", () => {
     await page.goto("/frameworks/gaps");
 
     await expect(
-      page.getByRole("heading", { name: "Brechas de cobertura de controles" }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Brechas de cobertura de controles",
+      }),
     ).toBeVisible();
     await expect(
       page.getByText(/Controles que no tienen preguntas asignadas/),
@@ -543,7 +594,7 @@ test.describe("internal shell", () => {
     await page.goto("/frameworks/import");
 
     await expect(
-      page.getByRole("heading", { name: "Importar marco" }),
+      page.getByRole("heading", { level: 1, name: "Importar marco" }),
     ).toBeVisible();
     await expect(page.getByLabel("Nombre del marco")).toBeVisible();
     await expect(page.getByLabel("Versión")).toBeVisible();
@@ -594,15 +645,17 @@ test.describe("internal shell", () => {
     await page.goto("/risk-register");
 
     await expect(
-      page.getByRole("heading", { name: "Registro de riesgos" }),
+      page.getByRole("heading", { level: 1, name: "Registro de riesgos" }),
     ).toBeVisible();
     await expect(
       page.getByText(
-        "Todos los hallazgos de tus proveedores en un solo lugar.",
+        "Todos los hallazgos de tus proveedores en un solo lugar · ordenados por prioridad",
       ),
     ).toBeVisible();
     await expect(page.getByText("Hallazgos abiertos")).toBeVisible();
-    await expect(page.getByText("Críticos abiertos")).toBeVisible();
+    await expect(
+      page.getByText("Críticos abiertos", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("Remediados")).toBeVisible();
     await expect(page.getByText("Riesgo aceptado").first()).toBeVisible();
     await expect(
@@ -623,12 +676,11 @@ test.describe("internal shell", () => {
     await expect(
       page.getByRole("combobox", { name: "Ordenar hallazgos" }),
     ).toBeVisible();
+    await expect(page.getByRole("button", { name: /Hallazgos/ })).toBeVisible();
     await expect(
-      page.getByRole("combobox", { name: "Filtrar por responsabilidad" }),
+      page.getByRole("button", { name: /Responsabilidades del cliente/ }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Filtrar", exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText("Cómo funcionan los hallazgos")).toBeVisible();
   });
 
   test("translates self-assessment", async ({ page }) => {
@@ -644,7 +696,7 @@ test.describe("internal shell", () => {
     await page.goto("/self-assessment");
 
     await expect(
-      page.getByRole("heading", { name: "Autoevaluación" }),
+      page.getByRole("heading", { level: 1, name: "Autoevaluación" }),
     ).toBeVisible();
     await expect(
       page.getByText(
@@ -658,7 +710,7 @@ test.describe("internal shell", () => {
     await page.goto("/self-assessment/new");
 
     await expect(
-      page.getByRole("heading", { name: "Nueva autoevaluación" }),
+      page.getByRole("heading", { level: 1, name: "Nueva autoevaluación" }),
     ).toBeVisible();
     await expect(page.getByLabel("Título")).toBeVisible();
     await expect(page.getByText("Plantilla del cuestionario")).toBeVisible();
@@ -682,7 +734,9 @@ test.describe("internal shell", () => {
 
     await page.goto("/admin/general");
 
-    await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "General" }),
+    ).toBeVisible();
     await expect(
       page.getByText("Identidad de la organización mostrada en toda la app."),
     ).toBeVisible();
@@ -699,7 +753,7 @@ test.describe("internal shell", () => {
     await page.goto("/admin/appearance");
 
     await expect(
-      page.getByRole("heading", { name: "Apariencia" }),
+      page.getByRole("heading", { level: 1, name: "Apariencia" }),
     ).toBeVisible();
     await expect(page.getByText("Logotipo", { exact: true })).toBeVisible();
     await expect(
@@ -708,7 +762,6 @@ test.describe("internal shell", () => {
     await expect(
       page.getByText("Color secundario", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Colores de indicadores RAG")).toBeVisible();
     await expect(page.getByLabel("Radio de borde (px)")).toBeVisible();
     await expect(
       page.getByRole("combobox", { name: "Ancho de página" }),
@@ -732,7 +785,9 @@ test.describe("internal shell", () => {
 
     await page.goto("/admin/email");
 
-    await expect(page.getByRole("heading", { name: "Correo" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Correo" }),
+    ).toBeVisible();
     await expect(page.getByText("SMTP", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Servidor SMTP")).toBeVisible();
     await expect(page.getByLabel("Puerto SMTP")).toBeVisible();
@@ -751,7 +806,7 @@ test.describe("internal shell", () => {
     await page.goto("/admin/email-tracking");
 
     await expect(
-      page.getByRole("heading", { name: "Seguimiento de correos" }),
+      page.getByRole("heading", { level: 1, name: "Seguimiento de correos" }),
     ).toBeVisible();
     await expect(page.getByText("Retención", { exact: true })).toBeVisible();
     await expect(
@@ -767,12 +822,12 @@ test.describe("internal shell", () => {
     await page.goto("/admin/scoring");
 
     await expect(
-      page.getByRole("heading", { name: "Puntuación" }),
+      page.getByRole("heading", { level: 1, name: "Puntuación" }),
     ).toBeVisible();
     await expect(page.getByText("Pesos de riesgo (numéricos)")).toBeVisible();
     await expect(page.getByText("Umbrales RAG", { exact: true })).toBeVisible();
-    await expect(page.getByText("Verde ≥")).toBeVisible();
-    await expect(page.getByText("Ámbar ≥")).toBeVisible();
+    await expect(page.getByText("Verde ≥", { exact: true })).toBeVisible();
+    await expect(page.getByText("Ámbar ≥", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Guardar puntuación" }),
     ).toBeVisible();
@@ -780,22 +835,24 @@ test.describe("internal shell", () => {
     await page.goto("/admin/scheduling");
 
     await expect(
-      page.getByRole("heading", { name: "Programación" }),
+      page.getByRole("heading", { level: 1, name: "Programación" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Días de antelación de los recordatorios"),
+      page.getByText(
+        "Desplazamientos de recordatorio (días antes del vencimiento)",
+      ),
     ).toBeVisible();
     await expect(page.getByText("Escalar después de (días)")).toBeVisible();
     await expect(
       page.getByText("Vencimiento predeterminado de la evaluación (días)"),
     ).toBeVisible();
     await expect(
-      page.getByText("Ejecutar trabajos programados dentro de la app"),
+      page.getByText("Programador integrado", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Guardar programación" }),
+      page.getByRole("button", { name: "Guardar cambios" }),
     ).toBeVisible();
-    await expect(page.getByText(/Última ejecución programada/)).toBeVisible();
+    await expect(page.getByText(/Última ejecución/)).toBeVisible();
   });
 
   test("translates admin storage, sign-in and rate limits", async ({
@@ -813,17 +870,22 @@ test.describe("internal shell", () => {
     await page.goto("/admin/storage");
 
     await expect(
-      page.getByRole("heading", { name: "Almacenamiento" }),
+      page.getByRole("heading", { level: 1, name: "Almacenamiento" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("combobox", { name: "Proveedor" }),
-    ).toBeVisible();
+    const providerSelect = page.getByRole("combobox", { name: "Proveedor" });
+    await expect(providerSelect).toBeVisible();
+    await providerSelect.click();
+    await page.getByRole("option", { name: "Amazon S3" }).click();
     await expect(page.getByLabel("Bucket")).toBeVisible();
     await expect(page.getByLabel("Región")).toBeVisible();
     await expect(page.getByLabel("ID de clave de acceso")).toBeVisible();
     await expect(page.getByLabel("Clave de acceso secreta")).toBeVisible();
+    await expect(page.getByLabel("Nombre del contenedor")).toBeHidden();
+    await providerSelect.click();
+    await page.getByRole("option", { name: "Azure Blob" }).click();
     await expect(page.getByLabel("Nombre del contenedor")).toBeVisible();
     await expect(page.getByLabel("Cadena de conexión")).toBeVisible();
+    await expect(page.getByLabel("Bucket")).toBeHidden();
     await expect(
       page.getByLabel("Tamaño máximo de archivo (MB)"),
     ).toBeVisible();
@@ -839,7 +901,7 @@ test.describe("internal shell", () => {
     await page.goto("/admin/sign-in");
 
     await expect(
-      page.getByRole("heading", { name: "Inicio de sesión" }),
+      page.getByRole("heading", { level: 1, name: "Inicio de sesión" }),
     ).toBeVisible();
     await expect(
       page.getByText("Microsoft Entra ID", { exact: true }),
@@ -865,7 +927,7 @@ test.describe("internal shell", () => {
     await page.goto("/admin/rate-limits");
 
     await expect(
-      page.getByRole("heading", { name: "Límites de velocidad" }),
+      page.getByRole("heading", { level: 1, name: "Límites de velocidad" }),
     ).toBeVisible();
     await expect(
       page.getByLabel("Cargas de página del portal / min (por visitante)"),
@@ -891,7 +953,7 @@ test.describe("internal shell", () => {
     await page.goto("/admin/api");
 
     await expect(
-      page.getByRole("heading", { name: "API", exact: true }),
+      page.getByRole("heading", { level: 1, name: "API", exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Acceso a la API")).toBeVisible();
     await expect(page.getByText("Crear nueva clave")).toBeVisible();
@@ -909,7 +971,7 @@ test.describe("internal shell", () => {
     await page.goto("/admin/webhooks");
 
     await expect(
-      page.getByRole("heading", { name: "Webhooks", exact: true }),
+      page.getByRole("heading", { level: 1, name: "Webhooks", exact: true }),
     ).toBeVisible();
     await expect(page.getByText(/Endpoints de webhook/)).toBeVisible();
     await page.getByRole("button", { name: "Añadir endpoint" }).click();
@@ -920,12 +982,15 @@ test.describe("internal shell", () => {
     await page.getByRole("button", { name: "Cancelar" }).click();
 
     await page.goto("/admin/trust-center");
+    await expect(page).toHaveURL(/\/trust-center\?tab=settings$/);
 
     await expect(
-      page.getByRole("heading", { name: "Trust Center" }),
+      page.getByRole("heading", { level: 1, name: "Trust Center" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Configuración de la página pública de cumplimiento."),
+      page.getByText(
+        "Gestiona la página pública en /trust y su configuración.",
+      ),
     ).toBeVisible();
     await expect(page.getByLabel("Activar el Trust Center")).toBeVisible();
     await expect(page.getByLabel("Correo de contacto")).toBeVisible();
@@ -949,7 +1014,9 @@ test.describe("internal shell", () => {
 
     await page.goto("/admin/users");
 
-    await expect(page.getByRole("heading", { name: "Usuarios" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Usuarios" }),
+    ).toBeVisible();
     await expect(
       page.getByText("Cuentas del personal", { exact: true }),
     ).toBeVisible();
@@ -965,7 +1032,7 @@ test.describe("internal shell", () => {
     await page.goto("/admin/roles");
 
     await expect(
-      page.getByRole("heading", { name: "Roles", exact: true }),
+      page.getByRole("heading", { level: 1, name: "Roles", exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Nuevo rol" }).click();
     const roleDialog = page.getByRole("dialog");
@@ -984,7 +1051,7 @@ test.describe("internal shell", () => {
     await page.goto("/admin/audit");
 
     await expect(
-      page.getByRole("heading", { name: "Registro de auditoría" }),
+      page.getByRole("heading", { level: 1, name: "Registro de auditoría" }),
     ).toBeVisible();
     await expect(page.getByText("Conservación", { exact: true })).toBeVisible();
     await expect(
@@ -998,7 +1065,9 @@ test.describe("internal shell", () => {
 
     await page.goto("/admin/health");
 
-    await expect(page.getByRole("heading", { name: "Salud" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Salud" }),
+    ).toBeVisible();
     await expect(page.getByText("Aplicación", { exact: true })).toBeVisible();
     await expect(
       page.getByText("Base de datos", { exact: true }),
@@ -1019,7 +1088,9 @@ test.describe("internal shell", () => {
 
     await page.goto("/profile");
 
-    await expect(page.getByRole("heading", { name: "Perfil" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Perfil" }),
+    ).toBeVisible();
     await expect(
       page.getByText("Datos de la cuenta", { exact: true }),
     ).toBeVisible();
@@ -1031,9 +1102,15 @@ test.describe("internal shell", () => {
     ).toBeVisible();
 
     await page.goto("/vendors/bulk-send");
+    const stepperList = page.locator('ol[data-slot="stepper-list"]');
+    await expect(stepperList).toHaveAttribute("aria-label", /.+/);
+    await expect(stepperList).not.toHaveAttribute(
+      "aria-label",
+      "Progress steps",
+    );
 
     await expect(
-      page.getByRole("heading", { name: "Envío masivo" }),
+      page.getByRole("heading", { level: 1, name: "Envío masivo" }),
     ).toBeVisible();
     await expect(page.getByText("Configurar", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Plantilla")).toBeVisible();
@@ -1044,7 +1121,7 @@ test.describe("internal shell", () => {
     await page.goto("/vendors/import");
 
     await expect(
-      page.getByRole("heading", { name: "Importar proveedores" }),
+      page.getByRole("heading", { level: 1, name: "Importar proveedores" }),
     ).toBeVisible();
     await expect(
       page.getByText("Importar proveedores desde CSV"),
@@ -1055,7 +1132,7 @@ test.describe("internal shell", () => {
     await page.goto("/vendors/compare");
 
     await expect(
-      page.getByRole("heading", { name: "Comparar proveedores" }),
+      page.getByRole("heading", { level: 1, name: "Comparar proveedores" }),
     ).toBeVisible();
     await expect(
       page.getByText(
@@ -1066,7 +1143,7 @@ test.describe("internal shell", () => {
     await page.goto("/trust-center");
 
     await expect(
-      page.getByRole("heading", { name: "Trust Center" }),
+      page.getByRole("heading", { level: 1, name: "Trust Center" }),
     ).toBeVisible();
     await expect(
       page.getByText("Insignias de cumplimiento", { exact: true }),

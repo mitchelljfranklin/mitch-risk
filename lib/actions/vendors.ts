@@ -15,14 +15,17 @@ import {
   exportAllVendors,
   getVendorAuditSnapshot,
   getVendorName,
+  listVendors,
   updateVendor,
 } from "@/lib/db/vendors";
 import {
+  VENDOR_AUDIT_FIELDS,
   auditChangesMeta,
   auditChangeValues,
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { findAssignableUsersByEmails } from "@/lib/db/users";
 import { getField, isValidIsoDateString } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
@@ -35,31 +38,16 @@ import {
 import { parseCsvWithHeaders } from "@/lib/csv-parser";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
 import { buildVendorCsv } from "@/lib/vendor-csv";
+import { parseVendorListFilters } from "@/lib/schemas/list-filters";
 import {
   vendorSchema,
   vendorCsvRowSchema,
+  type VendorCsvRow,
   type VendorInput,
 } from "@/lib/schemas/vendor";
 
 export type VendorFormState =
   { error: string } | { ok: true; message: string } | undefined;
-
-const VENDOR_AUDIT_FIELDS = [
-  "name",
-  "externalId",
-  "contactName",
-  "contactEmail",
-  "tier",
-  "website",
-  "notes",
-  "serviceDescription",
-  "dataSensitivity",
-  "contractRenewalDate",
-  "contractValue",
-  "geographicRisk",
-  "ownerId",
-  "tags",
-] as const;
 
 function isDuplicateExternalId(error: unknown): boolean {
   return (
@@ -200,13 +188,113 @@ export async function deleteVendorAction(formData: FormData) {
 export async function exportAllVendorsCsvAction(): Promise<string> {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const vendors = await exportAllVendors();
-  return buildVendorCsv(vendors);
+  return buildVendorCsv(
+    vendors.map((vendor) => ({
+      ...vendor,
+      ownerEmail: vendor.owner?.email ?? null,
+    })),
+  );
+}
+
+export async function exportVendorsPageCsvAction(
+  input: unknown,
+): Promise<string> {
+  await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  const safeInput = parseVendorListFilters(input);
+  const { vendors } = await listVendors({
+    query: safeInput.query || undefined,
+    tier: safeInput.tier || undefined,
+    sort: safeInput.sort,
+    pageSize: safeInput.pageSize,
+    page: safeInput.page,
+  });
+  return buildVendorCsv(
+    vendors.map((vendor) => ({
+      ...vendor,
+      ownerEmail: vendor.owner?.email ?? null,
+    })),
+  );
 }
 
 export type VendorsImportState =
-  | { ok: true; message: string; count: number; errors?: undefined }
-  | { ok: false; error: string; count?: undefined }
+  | { ok: true; message: string; count: number; errors: string[] }
+  | { ok: false; error: string; count?: undefined; errors?: string[] }
   | undefined;
+
+function buildVendorCsvInput({
+  parsed,
+  ownerId,
+  existing,
+  present,
+}: {
+  parsed: VendorCsvRow;
+  ownerId: string;
+  existing: Awaited<ReturnType<typeof getVendorAuditSnapshot>> | null;
+  present: {
+    externalId: boolean;
+    contactName: boolean;
+    tier: boolean;
+    website: boolean;
+    notes: boolean;
+    serviceDescription: boolean;
+    dataSensitivity: boolean;
+    contractRenewalDate: boolean;
+    contractValue: boolean;
+    geographicRisk: boolean;
+    tags: boolean;
+    ownerEmail: boolean;
+  };
+}): VendorInput {
+  const existingDate = existing?.contractRenewalDate
+    ? existing.contractRenewalDate.toISOString().slice(0, 10)
+    : "";
+  return {
+    name: parsed.name,
+    externalId: present.externalId
+      ? parsed.externalId || undefined
+      : existing
+        ? (existing.externalId ?? undefined)
+        : parsed.externalId || undefined,
+    contactName: present.contactName
+      ? parsed.contactName
+      : (existing?.contactName ?? parsed.contactName),
+    contactEmail: parsed.contactEmail,
+    tier: (present.tier
+      ? parsed.tier
+      : (existing?.tier ?? parsed.tier)) as VendorInput["tier"],
+    website: present.website
+      ? parsed.website
+      : (existing?.website ?? parsed.website),
+    notes: present.notes ? parsed.notes : (existing?.notes ?? parsed.notes),
+    serviceDescription: present.serviceDescription
+      ? parsed.serviceDescription
+      : (existing?.serviceDescription ?? parsed.serviceDescription),
+    dataSensitivity: (present.dataSensitivity
+      ? parsed.dataSensitivity
+      : (existing?.dataSensitivity ??
+        parsed.dataSensitivity)) as VendorInput["dataSensitivity"],
+    contractRenewalDate: present.contractRenewalDate
+      ? parsed.contractRenewalDate
+      : existing
+        ? existingDate
+        : parsed.contractRenewalDate,
+    contractValue: (present.contractValue
+      ? parsed.contractValue
+      : (existing?.contractValue ??
+        parsed.contractValue)) as VendorInput["contractValue"],
+    geographicRisk: (present.geographicRisk
+      ? parsed.geographicRisk
+      : (existing?.geographicRisk ??
+        parsed.geographicRisk)) as VendorInput["geographicRisk"],
+    tags: present.tags
+      ? parsed.tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean)
+      : (existing?.tags ?? []),
+    ownerId: present.ownerEmail ? ownerId : (existing?.ownerId ?? ""),
+  };
+}
 
 export async function importVendorsAction(
   previousState: VendorsImportState,
@@ -230,11 +318,30 @@ export async function importVendorsAction(
     return { ok: false, error: translations("errors.noRows") };
   }
 
-  const vendorRows: { id: string; input: VendorInput }[] = [];
+  const presentHeaders = new Set(Object.keys(rows[0] ?? {}));
+  const hasHeader = (name: string) => presentHeaders.has(name);
+  const present = {
+    externalId: hasHeader("externalid"),
+    contactName: hasHeader("contactname"),
+    tier: hasHeader("tier"),
+    website: hasHeader("website"),
+    notes: hasHeader("notes"),
+    serviceDescription: hasHeader("servicedescription"),
+    dataSensitivity: hasHeader("datasensitivity"),
+    contractRenewalDate: hasHeader("contractrenewaldate"),
+    contractValue: hasHeader("contractvalue"),
+    geographicRisk: hasHeader("geographicrisk"),
+    tags: hasHeader("tags"),
+    ownerEmail: hasHeader("owneremail"),
+  };
+
+  const parsedRows: { rowNumber: number; id: string; data: VendorCsvRow }[] =
+    [];
   const rowErrors: string[] = [];
 
   for (let i = 0; i < rows.length; i++) {
     const raw = rows[i];
+    const rowNumber = i + 2;
     const parsed = vendorCsvRowSchema.safeParse({
       id: raw.id ?? raw.ID ?? "",
       name: raw.name ?? "",
@@ -252,46 +359,71 @@ export async function importVendorsAction(
       contractValue: raw.contractvalue ?? raw.contractValue ?? "",
       geographicRisk: raw.geographicrisk ?? raw.geographicRisk ?? "",
       tags: raw.tags ?? "",
+      ownerEmail: raw.owneremail ?? raw.ownerEmail ?? "",
     });
 
     if (parsed.success) {
-      vendorRows.push({
-        id: parsed.data.id,
-        input: {
-          name: parsed.data.name,
-          externalId: parsed.data.externalId || undefined,
-          contactName: parsed.data.contactName,
-          contactEmail: parsed.data.contactEmail,
-          tier: parsed.data.tier as VendorInput["tier"],
-          website: parsed.data.website,
-          notes: parsed.data.notes,
-          serviceDescription: parsed.data.serviceDescription,
-          dataSensitivity: parsed.data
-            .dataSensitivity as VendorInput["dataSensitivity"],
-          contractRenewalDate: parsed.data.contractRenewalDate,
-          contractValue: parsed.data.contractValue,
-          geographicRisk: parsed.data.geographicRisk,
-          tags: parsed.data.tags
-            .split(",")
-            .map((tag) => tag.trim())
-            .filter(Boolean),
-          ownerId: "",
-        },
-      });
+      parsedRows.push({ rowNumber, id: parsed.data.id, data: parsed.data });
     } else {
       const issue = parsed.error.issues[0];
+      const field = String(issue?.path[0] ?? "");
       let rowMessage: string;
-      if (issue?.path[0] === "name") {
-        rowMessage = translations("errors.rowNameRequired", { row: i + 2 });
-      } else if (issue?.path[0] === "contactEmail") {
-        rowMessage = translations("errors.rowContactEmailRequired", {
-          row: i + 2,
+      if (field === "name") {
+        rowMessage = translations("errors.rowNameRequired", { row: rowNumber });
+      } else if (field === "contactEmail") {
+        rowMessage =
+          issue?.code === "too_small"
+            ? translations("errors.rowContactEmailRequired", { row: rowNumber })
+            : translations("errors.rowInvalidField", {
+                row: rowNumber,
+                field: "contactEmail",
+              });
+      } else if (field) {
+        rowMessage = translations("errors.rowInvalidField", {
+          row: rowNumber,
+          field,
         });
       } else {
-        rowMessage = translations("errors.rowInvalid", { row: i + 2 });
+        rowMessage = translations("errors.rowInvalid", { row: rowNumber });
       }
       rowErrors.push(rowMessage);
     }
+  }
+
+  const ownerEmails = [
+    ...new Set(
+      parsedRows
+        .map((row) => row.data.ownerEmail.trim().toLowerCase())
+        .filter((email) => email.length > 0),
+    ),
+  ];
+  const ownerUsers = await findAssignableUsersByEmails(ownerEmails);
+  const ownerIdByEmail = new Map(
+    ownerUsers.map((user) => [user.email.toLowerCase(), user.id]),
+  );
+
+  const vendorRows: {
+    id: string;
+    data: VendorCsvRow;
+    ownerId: string;
+  }[] = [];
+  for (const row of parsedRows) {
+    const email = row.data.ownerEmail.trim();
+    let ownerId = "";
+    if (email && present.ownerEmail) {
+      const resolved = ownerIdByEmail.get(email.toLowerCase());
+      if (!resolved) {
+        rowErrors.push(
+          translations("errors.rowOwnerNotFound", {
+            row: row.rowNumber,
+            email,
+          }),
+        );
+        continue;
+      }
+      ownerId = resolved;
+    }
+    vendorRows.push({ id: row.id, data: row.data, ownerId });
   }
 
   if (vendorRows.length === 0) {
@@ -300,6 +432,7 @@ export async function importVendorsAction(
       error: translations("errors.noValidVendors", {
         reason: rowErrors[0] ?? translations("errors.unknown"),
       }),
+      errors: rowErrors,
     };
   }
 
@@ -313,7 +446,7 @@ export async function importVendorsAction(
   const externalIdCandidates = [
     ...new Set(
       vendorRows
-        .map((row) => row.input.externalId)
+        .map((row) => row.data.externalId)
         .filter((externalId): externalId is string => Boolean(externalId)),
     ),
   ];
@@ -357,29 +490,55 @@ export async function importVendorsAction(
   const user = await getCurrentUser();
   const auditWrites: Promise<unknown>[] = [];
 
-  for (const { id, input } of vendorRows) {
+  for (const { id, data, ownerId } of vendorRows) {
     try {
       const existingId =
         id && vendorsById.has(id)
           ? id
-          : input.externalId
-            ? vendorIdsByExternalId.get(input.externalId)
+          : data.externalId
+            ? vendorIdsByExternalId.get(data.externalId)
             : undefined;
       if (existingId) {
+        const before = await getVendorAuditSnapshot(existingId);
+        const input = buildVendorCsvInput({
+          parsed: data,
+          ownerId,
+          existing: before,
+          present,
+        });
         await updateVendor(existingId, input);
         if (user) {
+          const beforeValues = (before ?? {}) as unknown as Record<
+            string,
+            unknown
+          >;
+          const afterValues = input as unknown as Record<string, unknown>;
+          const changes = before
+            ? changedAuditFields(beforeValues, afterValues, VENDOR_AUDIT_FIELDS)
+            : [...VENDOR_AUDIT_FIELDS];
+          const meta = auditChangesMeta(
+            changes,
+            auditChangeValues(beforeValues, afterValues, changes),
+          );
           auditWrites.push(
             logAudit(
               user.id,
               AUDIT_ACTIONS.UPDATE_VENDOR,
               "Vendor",
               existingId,
+              meta ?? undefined,
             ),
           );
         }
         updatedCount++;
         continue;
       }
+      const input = buildVendorCsvInput({
+        parsed: data,
+        ownerId,
+        existing: null,
+        present,
+      });
       const vendor = await createVendor(input);
       if (user) {
         auditWrites.push(
@@ -390,12 +549,12 @@ export async function importVendorsAction(
     } catch (error: unknown) {
       if (isDuplicateExternalId(error)) {
         rowErrors.push(
-          translations("errors.duplicateExternalId", { name: input.name }),
+          translations("errors.duplicateExternalId", { name: data.name }),
         );
       } else {
         rowErrors.push(
           translations("errors.rowFailed", {
-            name: input.name,
+            name: data.name,
             reason:
               error instanceof Error
                 ? error.message
@@ -406,6 +565,16 @@ export async function importVendorsAction(
     }
   }
   await Promise.all(auditWrites);
+
+  if (createdCount + updatedCount === 0) {
+    return {
+      ok: false,
+      error: translations("errors.noValidVendors", {
+        reason: rowErrors[0] ?? translations("errors.unknown"),
+      }),
+      errors: rowErrors,
+    };
+  }
 
   const parts: string[] = [];
   if (createdCount > 0) {
@@ -424,6 +593,7 @@ export async function importVendorsAction(
       summary: parts.join(", "),
     }),
     count: createdCount + updatedCount,
+    errors: rowErrors,
   };
 }
 
@@ -557,9 +727,6 @@ async function handleGeneralAttachment(
     });
   }
 
-  revalidatePath(`/assessments/${evidence.assessmentId}`);
-  revalidatePath(`/vendors/${vendorId}`);
-
   return { ok: true, message } as const;
 }
 
@@ -635,9 +802,6 @@ async function handleCertificationAttachment(
       });
     }
   });
-
-  revalidatePath(`/assessments/${evidence.assessmentId}`);
-  revalidatePath(`/vendors/${vendorId}`);
 
   return {
     ok: true,

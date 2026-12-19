@@ -21,7 +21,11 @@ type ConfirmDialogProps = {
   confirmLabel?: string;
   variant?: "destructive" | "default";
   formId?: string;
-  children: ReactNode;
+  onConfirm?: () => void;
+  confirmDisabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: ReactNode;
 };
 
 export function ConfirmDialog({
@@ -30,24 +34,34 @@ export function ConfirmDialog({
   confirmLabel,
   variant = "destructive",
   formId,
+  onConfirm,
+  confirmDisabled = false,
+  open,
+  onOpenChange,
   children,
 }: ConfirmDialogProps) {
   const translations = useTranslations("Common");
   const resolvedConfirmLabel = confirmLabel ?? translations("delete");
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
-      <AlertDialogContent>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {children !== undefined && children !== null ? (
+        <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+      ) : null}
+      <AlertDialogContent onClick={(event) => event.stopPropagation()}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogDescription asChild>
+            <div>{description}</div>
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{translations("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             form={formId}
             type={formId ? "submit" : "button"}
+            onClick={onConfirm}
+            disabled={confirmDisabled}
             className={buttonVariants({
               variant: variant === "destructive" ? "destructive" : "default",
             })}

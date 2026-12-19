@@ -1,5 +1,6 @@
 import { authResultHasPermission } from "@/lib/api-auth";
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
+import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import spec from "@/lib/openapi.json";
 
@@ -18,10 +19,12 @@ const SPEC = {
 };
 
 export async function GET(request: Request) {
-  const auth = await authenticateRequestSafe(request);
-  if (auth instanceof Response) return auth;
-  if (!authResultHasPermission(auth, PERMISSIONS.API_MANAGE)) {
-    return new Response("Forbidden", { status: 403 });
-  }
-  return Response.json(SPEC);
+  return runApiHandler(async () => {
+    const auth = await authenticateRequestSafe(request);
+    if (auth instanceof Response) return auth;
+    if (!authResultHasPermission(auth, PERMISSIONS.API_MANAGE)) {
+      return apiError("Forbidden", 403);
+    }
+    return Response.json(SPEC);
+  });
 }

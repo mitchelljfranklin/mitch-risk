@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   type ColumnDef,
@@ -23,31 +21,41 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
-import { DataTableColumnHeader } from "@/components/data-table-column-header";
+import {
+  ariaSortForColumn,
+  DataTableColumnHeader,
+} from "@/components/data-table-column-header";
+import { DataTableShell } from "@/components/data-table-shell";
 import { Pagination } from "@/components/pagination";
+import { ProgressBar } from "@/components/progress-bar";
 import { ScoreBadge } from "@/components/score-badge";
-import { type AssessmentSort } from "@/lib/db/assessments";
-import { isAssessmentOverdue } from "@/lib/schemas/assessment";
+import { type ScoreThresholds } from "@/lib/utils";
+import {
+  ASSESSMENT_STATUS_TONES,
+  type AssessmentSort,
+  isAssessmentOverdue,
+} from "@/lib/schemas/assessment";
 
-type AssessmentRow = {
-  id: string;
-  title: string;
-  status: string;
-  score: number | null;
-  dueDate: string | null;
-  vendorName: string;
-  templateName: string | null;
-  templateVersion: number | null;
-};
+import { type AssessmentRow } from "./assessment-rows";
 
 const SORT_KEY_MAP: Record<
   string,
   { asc: AssessmentSort; desc: AssessmentSort }
 > = {
   created: { asc: "created-asc", desc: "created" },
+  vendor: { asc: "vendor", desc: "vendor-desc" },
   score: { asc: "score-asc", desc: "score-desc" },
   status: { asc: "status", desc: "status-desc" },
   dueDate: { asc: "due-asc", desc: "due-desc" },
+};
+
+const COLUMN_CELL_CLASSES: Record<string, string> = {
+  created: "xl:w-[27%]",
+  vendor: "hidden md:table-cell xl:w-[16%]",
+  status: "hidden sm:table-cell xl:w-[17%]",
+  progress: "hidden lg:table-cell xl:w-[15%]",
+  score: "hidden sm:table-cell xl:w-[9%]",
+  dueDate: "hidden md:table-cell xl:w-[16%]",
 };
 
 function sortParamToState(sort: AssessmentSort | undefined): SortingState {
@@ -67,48 +75,36 @@ function stateToSortParam(state: SortingState): AssessmentSort {
   return desc ? mapping.desc : mapping.asc;
 }
 
-const STATUS_ACCENT: Record<string, string> = {
-  SUBMITTED: "border-l-warning bg-warning/5",
-  UNDER_REVIEW: "border-l-primary bg-primary/5 dark:bg-primary/10",
-  COMPLETED: "border-l-[var(--rag-green)] bg-[var(--rag-green)]/5",
-};
-
 type AssessmentsTableProps = {
-  assessments: AssessmentRow[];
+  rows: AssessmentRow[];
   backParam: string;
-  initialSort: AssessmentSort | undefined;
+  sort: AssessmentSort;
+  canViewVendors: boolean;
+  thresholds: ScoreThresholds;
+  onSortChange: (sort: AssessmentSort) => void;
   page: number;
   pageSize: number;
   totalCount: number;
+  onPageChange: (page: number) => void;
 };
 
 export function AssessmentsTable({
-  assessments,
+  rows,
   backParam,
-  initialSort,
+  sort,
+  canViewVendors,
+  thresholds,
+  onSortChange,
   page,
   pageSize,
   totalCount,
+  onPageChange,
 }: AssessmentsTableProps) {
-  const router = useRouter();
   const translations = useTranslations("Assessments.list");
+  const commonTranslations = useTranslations("Common");
   const dateFormatter = useFormatter();
 
-  const [sorting, setSorting] = useState<SortingState>(() =>
-    sortParamToState(initialSort),
-  );
-  const mountedRef = useRef(false);
-
-  useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      return;
-    }
-    const params = new URLSearchParams(window.location.search);
-    params.set("sort", stateToSortParam(sorting));
-    params.delete("page");
-    router.replace(`?${params.toString()}`, { scroll: false });
-  }, [sorting, router]);
+  const sorting = sortParamToState(sort);
 
   const columns: ColumnDef<StockFeatures, AssessmentRow>[] = [
     {
@@ -118,60 +114,76 @@ export function AssessmentsTable({
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
-          title={translations("columns.assessmentVendor")}
+          title={translations("columns.assessment")}
         />
       ),
       cell: ({ row }) => {
         const assessment = row.original;
-        const overdue = isAssessmentOverdue(
-          assessment.dueDate,
-          assessment.status,
-        );
+        const templateLabel = assessment.templateName
+          ? `${assessment.templateName}${
+              assessment.templateVersion !== null
+                ? ` v${assessment.templateVersion}`
+                : ""
+            }`
+          : translations("noTemplate");
         return (
           <Link
             href={`/assessments/${assessment.id}${backParam}`}
-            className="block"
+            className="block max-w-[28rem]"
           >
-            <span className="truncate text-sm font-medium">
+            <span dir="auto" className="block truncate text-sm font-medium">
               {assessment.title}
             </span>
             <span className="text-muted-foreground block truncate text-xs">
-              {assessment.vendorName}
-              {assessment.templateName
-                ? ` · ${assessment.templateName} v${assessment.templateVersion}`
-                : ""}
-              {assessment.dueDate ? (
-                <span className={overdue ? "text-[var(--rag-red)]" : ""}>
-                  {translations("due", {
-                    date: dateFormatter.dateTime(new Date(assessment.dueDate), {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                      timeZone: "UTC",
-                    }),
-                  })}
-                </span>
-              ) : (
-                ""
-              )}
+              {templateLabel} ·{" "}
+              {translations("questionCount", {
+                count: assessment.questionCount,
+              })}
             </span>
           </Link>
         );
       },
     },
     {
-      id: "score",
-      accessorKey: "score",
+      id: "vendor",
+      accessorKey: "vendorName",
       enableSorting: true,
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
-          title={translations("columns.score")}
+          title={translations("columns.vendor")}
         />
       ),
       cell: ({ row }) => {
-        const score = row.original.score;
-        return score !== null ? <ScoreBadge score={score} size="sm" /> : null;
+        const assessment = row.original;
+        const tierLabel = assessment.vendorTier
+          ? commonTranslations.has(`tiers.${assessment.vendorTier}`)
+            ? commonTranslations(`tiers.${assessment.vendorTier}`)
+            : assessment.vendorTier
+          : null;
+        const vendorSummary = (
+          <>
+            <span dir="auto" className="block truncate text-sm font-medium">
+              {assessment.vendorName}
+            </span>
+            {tierLabel ? (
+              <span className="text-muted-foreground block truncate text-xs">
+                {tierLabel}
+              </span>
+            ) : null}
+          </>
+        );
+        if (!canViewVendors) {
+          return <span className="block max-w-[14rem]">{vendorSummary}</span>;
+        }
+        return (
+          <Link
+            href={`/vendors/${assessment.vendorId}`}
+            className="block max-w-[14rem]"
+          >
+            {vendorSummary}
+          </Link>
+        );
       },
     },
     {
@@ -191,16 +203,64 @@ export function AssessmentsTable({
           assessment.status,
         );
         return (
-          <span>
+          <span className="inline-flex flex-wrap items-center gap-1">
             {overdue ? (
-              <Badge variant="destructive" className="mr-1">
-                {translations("overdue")}
-              </Badge>
+              <Badge variant="destructive">{translations("overdue")}</Badge>
             ) : null}
             <AssessmentStatusBadge status={assessment.status} />
           </span>
         );
       },
+    },
+    {
+      id: "progress",
+      accessorKey: "progress",
+      enableSorting: false,
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title={translations("columns.progress")}
+        />
+      ),
+      cell: ({ row }) => {
+        const assessment = row.original;
+        return (
+          <div className="flex min-w-[120px] items-center gap-2">
+            <div className="flex-1">
+              <ProgressBar
+                value={assessment.progress}
+                label={translations("columns.progress")}
+                tone={
+                  ASSESSMENT_STATUS_TONES[
+                    assessment.status as keyof typeof ASSESSMENT_STATUS_TONES
+                  ] ?? "accent"
+                }
+              />
+            </div>
+            <span className="text-muted-foreground w-9 text-end text-xs tabular-nums">
+              {assessment.progress}%
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      id: "score",
+      accessorKey: "score",
+      enableSorting: true,
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title={translations("columns.score")}
+        />
+      ),
+      cell: ({ row }) => (
+        <ScoreBadge
+          score={row.original.score}
+          thresholds={thresholds}
+          size="sm"
+        />
+      ),
     },
     {
       id: "dueDate",
@@ -213,7 +273,7 @@ export function AssessmentsTable({
         />
       ),
       cell: ({ row }) => (
-        <span className="text-muted-foreground text-xs">
+        <span className="text-muted-foreground text-sm">
           {row.original.dueDate
             ? dateFormatter.dateTime(new Date(row.original.dueDate), {
                 day: "2-digit",
@@ -228,12 +288,16 @@ export function AssessmentsTable({
   ];
 
   const table = useTable({
-    data: assessments,
+    data: rows,
     columns,
     features: stockFeatures,
     manualSorting: true,
     manualPagination: true,
-    onSortingChange: setSorting,
+    onSortingChange: (updater) => {
+      const nextSorting =
+        typeof updater === "function" ? updater(sorting) : updater;
+      onSortChange(stateToSortParam(nextSorting));
+    },
     state: {
       sorting,
       pagination: { pageIndex: page - 1, pageSize },
@@ -242,67 +306,54 @@ export function AssessmentsTable({
   });
 
   return (
-    <div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.map((row) => {
-              const assessment = row.original;
-              const overdue = isAssessmentOverdue(
-                assessment.dueDate,
-                assessment.status,
-              );
-              const accentClass = overdue
-                ? "border-l-destructive border-l-4"
-                : (STATUS_ACCENT[assessment.status] ?? "");
-              return (
-                <TableRow key={row.id} className={accentClass}>
-                  {row.getVisibleCells().map((cell) => {
-                    const isFirstCol = cell.column.id === "created";
-                    return (
-                      <TableCell
-                        key={cell.id}
-                        className={
-                          isFirstCol
-                            ? "p-3"
-                            : "hidden p-3 text-right sm:table-cell"
-                        }
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
-      <Pagination
-        page={page}
-        pageSize={pageSize}
-        totalCount={totalCount}
-        itemLabel={translations("items")}
-      />
-    </div>
+    <DataTableShell
+      footer={
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          itemLabel={translations("items")}
+          showRange
+          onPageChange={onPageChange}
+        />
+      }
+    >
+      <Table className="xl:table-fixed">
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead
+                  key={header.id}
+                  className={COLUMN_CELL_CLASSES[header.column.id] ?? ""}
+                  aria-sort={ariaSortForColumn(header.column)}
+                >
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.map((row) => (
+            <TableRow key={row.id}>
+              {row.getVisibleCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  className={COLUMN_CELL_CLASSES[cell.column.id] ?? ""}
+                >
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </DataTableShell>
   );
 }

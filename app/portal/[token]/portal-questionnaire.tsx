@@ -2,7 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import {
   AlertDialog,
@@ -28,8 +35,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import ReactMarkdown from "react-markdown";
+import { MarkdownContent } from "@/components/markdown-content";
 import { ProgressBar } from "@/components/progress-bar";
+import { SectionCard } from "@/components/section-card";
 import {
   removePortalEvidenceAction,
   saveProgressAction,
@@ -99,6 +107,14 @@ type PortalQuestionnaireProps = {
 type EvidenceMap = Record<string, { id: string; fileName: string }[]>;
 
 const AUTOSAVE_DELAY_MS = 800;
+
+function questionLabelId(questionId: string) {
+  return `question-${questionId}-label`;
+}
+
+function questionHelpId(questionId: string) {
+  return `question-${questionId}-help`;
+}
 
 function buildInitialAnswers(initial: PortalInitialAnswer[]): PortalAnswers {
   const answers: PortalAnswers = {};
@@ -179,7 +195,7 @@ export function PortalQuestionnaire({
   const [saveStatus, setSaveStatus] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
-  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadingQuestion, setUploadingQuestion] = useState<string | null>(
@@ -277,10 +293,7 @@ export function PortalQuestionnaire({
     const result = await saveProgressAction(token, payload);
     if (result.ok) {
       setSaveStatus("saved");
-      const now = new Date();
-      setLastSavedAt(
-        `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`,
-      );
+      setLastSavedAt(new Date());
     } else {
       setSaveStatus("error");
     }
@@ -326,17 +339,6 @@ export function PortalQuestionnaire({
     const interval = setInterval(update, 60_000);
     return () => clearInterval(interval);
   }, [tokenExpiresAt]);
-
-  const questionSections = useMemo(() => {
-    const questionsBySection = new Map<string, PortalQuestion[]>();
-    for (const question of questions) {
-      const questionsForSection =
-        questionsBySection.get(question.sectionTitle) ?? [];
-      questionsForSection.push(question);
-      questionsBySection.set(question.sectionTitle, questionsForSection);
-    }
-    return [...questionsBySection.entries()];
-  }, [questions]);
 
   // Sections containing only currently-visible questions — the step list for
   // multi-section questionnaires. Hidden questions drop out automatically, so
@@ -464,6 +466,9 @@ export function PortalQuestionnaire({
     };
     const disabled = answer.isNotApplicable;
     const { value } = answer;
+    const labelId = questionLabelId(question.id);
+    const helpId = question.helpText ? questionHelpId(question.id) : undefined;
+    const required = question.required || undefined;
 
     if (question.type === "YES_NO") {
       return (
@@ -473,6 +478,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: nextValue })
           }
           disabled={disabled}
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
           className="flex gap-4"
         >
           <div className="flex items-center gap-2">
@@ -495,6 +503,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: nextValue })
           }
           disabled={disabled}
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         >
           {question.options.map((option) => (
             <div key={option} className="flex items-center gap-2">
@@ -514,6 +525,9 @@ export function PortalQuestionnaire({
           onChange={(event) =>
             setAnswer(question.id, { value: event.target.value })
           }
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -531,6 +545,9 @@ export function PortalQuestionnaire({
                 event.target.value === "" ? null : Number(event.target.value),
             })
           }
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -545,6 +562,9 @@ export function PortalQuestionnaire({
           onChange={(event) =>
             setAnswer(question.id, { value: event.target.value })
           }
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -561,6 +581,9 @@ export function PortalQuestionnaire({
             accept={accept}
             disabled={disabled || isUploading}
             onChange={(event) => handleFileUpload(question.id, event)}
+            aria-labelledby={labelId}
+            aria-describedby={helpId}
+            aria-required={required}
           />
           <p className="text-muted-foreground text-xs">
             {translations("maxUpload", {
@@ -597,7 +620,12 @@ export function PortalQuestionnaire({
           }
           disabled={disabled}
         >
-          <SelectTrigger className="max-w-xs">
+          <SelectTrigger
+            className="max-w-xs"
+            aria-labelledby={labelId}
+            aria-describedby={helpId}
+            aria-required={required}
+          >
             <SelectValue placeholder={translations("selectPlaceholder")} />
           </SelectTrigger>
           <SelectContent>
@@ -616,7 +644,12 @@ export function PortalQuestionnaire({
         ? (value as string[])
         : [];
       return (
-        <div className="flex flex-col gap-2">
+        <div
+          className="flex flex-col gap-2"
+          role="group"
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+        >
           {question.options.map((option) => {
             const isChecked = selected.includes(option);
             return (
@@ -648,6 +681,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: Number(nextValue) })
           }
           disabled={disabled}
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
           className="flex gap-3"
         >
           {[1, 2, 3, 4, 5].map((rating) => (
@@ -674,6 +710,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: event.target.value })
           }
           placeholder="https://"
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -689,6 +728,9 @@ export function PortalQuestionnaire({
             setAnswer(question.id, { value: event.target.value })
           }
           placeholder="name@example.com"
+          aria-labelledby={labelId}
+          aria-describedby={helpId}
+          aria-required={required}
         />
       );
     }
@@ -703,8 +745,14 @@ export function PortalQuestionnaire({
             onCheckedChange={(checked) =>
               setAnswer(question.id, { value: checked })
             }
+            aria-labelledby={`${labelId} ${question.id}-checkbox-label`}
+            aria-describedby={helpId}
+            aria-required={required}
           />
-          <Label htmlFor={`${question.id}-checkbox`}>
+          <Label
+            id={`${question.id}-checkbox-label`}
+            htmlFor={`${question.id}-checkbox`}
+          >
             {translations("confirmStatement")}
           </Label>
         </div>
@@ -729,27 +777,38 @@ export function PortalQuestionnaire({
     window.scrollTo({ top: 0 });
   }, [sectionCursor, showReview, isStepped]);
 
-  function renderQuestionCard(question: PortalQuestion) {
+  function renderQuestionRow(question: PortalQuestion) {
     const answer = answers[question.id];
     const isHighlighted = highlightedQuestionId === question.id;
     return (
       <div
         key={question.id}
         id={`question-${question.id}`}
-        className={`flex flex-col gap-2 rounded-md border p-4 transition-all duration-300 ease-in-out ${
-          isHighlighted ? "ring-destructive ring-2" : ""
+        className={`flex scroll-mt-24 flex-col gap-2 px-4 py-4 transition-colors duration-300 sm:px-6 sm:py-5 ${
+          isHighlighted
+            ? "bg-destructive/5 ring-destructive ring-2 ring-inset"
+            : ""
         }`}
       >
-        <div className="text-sm font-medium">
+        <div
+          id={questionLabelId(question.id)}
+          dir="auto"
+          className="text-sm font-medium break-words"
+        >
           {question.text}
           {question.required ? (
-            <span className="text-destructive"> *</span>
+            <span aria-hidden="true" className="text-destructive">
+              {" "}
+              *
+            </span>
           ) : null}
         </div>
         {question.helpText ? (
-          <div className="text-muted-foreground prose prose-xs dark:prose-invert max-w-none text-xs">
-            <ReactMarkdown>{question.helpText}</ReactMarkdown>
-          </div>
+          <MarkdownContent
+            id={questionHelpId(question.id)}
+            markdown={question.helpText}
+            className="text-muted-foreground text-xs"
+          />
         ) : null}
         {(() => {
           const review = reviewByQuestionId[question.id];
@@ -757,12 +816,15 @@ export function PortalQuestionnaire({
             return null;
           }
           return (
-            <div className="bg-muted/50 border-l-warning rounded-md border-l-2 p-2 text-sm">
-              <p className="text-xs font-medium">
+            <div className="border-info/40 bg-info/10 rounded-lg border-s-2 p-3 text-sm">
+              <p className="text-info-text text-xs font-medium">
                 {translations("clarification")}
               </p>
               {review.note ? (
-                <p className="text-muted-foreground mt-1 text-xs">
+                <p
+                  dir="auto"
+                  className="text-muted-foreground mt-1 text-xs break-words"
+                >
                   {review.note}
                 </p>
               ) : null}
@@ -794,7 +856,8 @@ export function PortalQuestionnaire({
           const isClarifying =
             reviewByQuestionId[question.id]?.decision ===
             "CLARIFICATION_REQUESTED";
-          if (questionComments.length === 0 && !isClarifying) {
+          const canReply = isClarifying || questionComments.length > 0;
+          if (!canReply) {
             return null;
           }
           return (
@@ -805,15 +868,26 @@ export function PortalQuestionnaire({
                       key={comment.id}
                       className="text-muted-foreground text-xs"
                     >
-                      <span className="font-medium">{comment.authorName}</span>·{" "}
-                      {comment.body}
+                      <span dir="auto" className="font-medium">
+                        {comment.authorName}
+                      </span>
+                      {" · "}
+                      {dateFormatter.dateTime(new Date(comment.createdAt), {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                      <p dir="auto" className="mt-0.5 text-sm break-words">
+                        {comment.body}
+                      </p>
                     </div>
                   ))
                 : null}
-              {isClarifying ? (
+              {canReply ? (
                 <div className="flex items-start gap-2">
                   <Textarea
                     className="min-h-16 text-xs"
+                    aria-label={translations("commentPlaceholder")}
                     placeholder={translations("commentPlaceholder")}
                     value={commentText[question.id] ?? ""}
                     onChange={(event) =>
@@ -847,6 +921,7 @@ export function PortalQuestionnaire({
   function renderSectionBlock(
     title: string,
     sectionQuestions: PortalQuestion[],
+    footer?: ReactNode,
   ) {
     const visible = sectionQuestions.filter((question) =>
       isQuestionVisible(question.conditionalLogic, answers),
@@ -855,10 +930,58 @@ export function PortalQuestionnaire({
       return null;
     }
     return (
-      <section key={title} className="flex flex-col gap-4">
-        <h2 className="text-lg font-medium">{title}</h2>
-        {visible.map(renderQuestionCard)}
-      </section>
+      <SectionCard key={title} title={<span dir="auto">{title}</span>} flush>
+        <div className="divide-border/60 flex flex-col divide-y">
+          {visible.map(renderQuestionRow)}
+        </div>
+        {footer ? (
+          <div className="border-border/60 border-t px-4 py-4 sm:px-6">
+            {footer}
+          </div>
+        ) : null}
+      </SectionCard>
+    );
+  }
+
+  function renderSubmitAction() {
+    return (
+      <div className="flex flex-col gap-3">
+        {submitError ? (
+          <p className="text-destructive text-sm" role="alert">
+            {submitError}
+          </p>
+        ) : null}
+        <div className="flex items-center gap-3">
+          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <AlertDialogTrigger asChild>
+              <Button type="button" size="lg" disabled={isSubmitting}>
+                {isSubmitting
+                  ? translations("submitting")
+                  : translations("submit")}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {translations("submitTitle")}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {translations("submitDescription")}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{translations("cancel")}</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => handleSubmit()}
+                  className="bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  {translations("submitConfirm")}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </div>
     );
   }
 
@@ -917,25 +1040,45 @@ export function PortalQuestionnaire({
     expiryMessage = translations("expiry.minutes", { minutes: expiry.value });
   }
 
+  const formattedLastSavedAt = lastSavedAt
+    ? dateFormatter.dateTime(lastSavedAt, {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
   let saveStatusMessage = "";
   if (saveStatus === "saving") {
     saveStatusMessage = translations("saving");
   } else if (saveStatus === "error") {
     saveStatusMessage = translations("saveFailed");
-  } else if (saveStatus === "saved" && lastSavedAt) {
-    saveStatusMessage = translations("savedAt", { time: lastSavedAt });
-  } else if (lastSavedAt) {
-    saveStatusMessage = translations("lastSavedAt", { time: lastSavedAt });
+  } else if (saveStatus === "saved" && formattedLastSavedAt) {
+    saveStatusMessage = translations("savedAt", {
+      time: formattedLastSavedAt,
+    });
+  } else if (formattedLastSavedAt) {
+    saveStatusMessage = translations("lastSavedAt", {
+      time: formattedLastSavedAt,
+    });
   }
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="text-muted-foreground text-sm">{vendorName}</p>
+          <h1
+            dir="auto"
+            className="text-2xl font-semibold tracking-tight break-words"
+          >
+            {title}
+          </h1>
+          <p
+            dir="auto"
+            className="text-muted-foreground font-subtext text-sm break-words"
+          >
+            {vendorName}
+          </p>
         </div>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground font-subtext text-xs">
           {translations("autosaveHint")}
         </p>
         {saveStatus === "error" ? (
@@ -972,19 +1115,23 @@ export function PortalQuestionnaire({
       {/* Sticky strip — a direct child of the page column so it pins for the
           entire form (a sticky element only sticks within its parent, so it
           must not live inside the short header). */}
-      <div className="bg-background/95 sticky top-0 z-20 -mx-6 flex items-center gap-3 border-b px-6 py-2.5 backdrop-blur-sm">
+      <div className="bg-background/95 sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 backdrop-blur-sm sm:-mx-6 sm:px-6">
         <ProgressBar
           className="bg-primary"
+          label={translations("reviewAnswered", {
+            answered: answeredCount,
+            total: totalQuestions,
+          })}
           value={
             totalQuestions > 0 ? (answeredCount / totalQuestions) * 100 : 0
           }
         />
-        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+        <span className="text-muted-foreground font-subtext shrink-0 text-xs tabular-nums">
           {answeredCount}/{totalQuestions}
         </span>
         {isStepped && !showReview ? (
           <span
-            className="text-muted-foreground shrink-0 text-xs"
+            className="text-muted-foreground font-subtext shrink-0 text-xs"
             aria-live="polite"
           >
             {translations("sectionCounter", {
@@ -994,36 +1141,42 @@ export function PortalQuestionnaire({
           </span>
         ) : null}
         {expiresLabel ? (
-          <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+          <span className="text-muted-foreground font-subtext ms-auto shrink-0 text-xs">
             {expiresLabel}
           </span>
         ) : null}
         <span
           className={
             saveStatus === "error"
-              ? "text-destructive shrink-0 text-xs font-medium"
-              : "text-muted-foreground shrink-0 text-xs"
+              ? "text-destructive font-subtext shrink-0 text-xs font-medium"
+              : "text-muted-foreground font-subtext shrink-0 text-xs"
           }
         >
           {saveStatusMessage}
         </span>
       </div>
 
-      {submitError ? (
-        <p className="text-destructive text-sm" role="alert">
-          {submitError}
-        </p>
-      ) : null}
-
       {isStepped && !showReview && currentSection
         ? renderSectionBlock(currentSection.title, currentSection.questions)
         : null}
 
       {!isStepped
-        ? questionSections.map(([sectionTitle, sectionQuestions]) =>
-            renderSectionBlock(sectionTitle, sectionQuestions),
+        ? steppedSections.map((group, sectionIndex) =>
+            renderSectionBlock(
+              group.title,
+              group.questions,
+              sectionIndex === steppedSections.length - 1
+                ? renderSubmitAction()
+                : undefined,
+            ),
           )
         : null}
+
+      {!isStepped && steppedSections.length === 0 ? (
+        <SectionCard flush>
+          <div className="px-4 py-4 sm:px-6">{renderSubmitAction()}</div>
+        </SectionCard>
+      ) : null}
 
       {isStepped && !showReview ? (
         <div className="flex items-center justify-between gap-3">
@@ -1041,7 +1194,7 @@ export function PortalQuestionnaire({
           <div className="flex flex-col items-end gap-1">
             {continueWarned && currentMissingCount > 0 ? (
               <p
-                className="text-destructive max-w-sm text-right text-xs"
+                className="text-destructive max-w-sm text-end text-xs"
                 role="alert"
               >
                 {translations("continueWarning", {
@@ -1059,105 +1212,61 @@ export function PortalQuestionnaire({
       ) : null}
 
       {isStepped && showReview ? (
-        <section
-          aria-labelledby="review-heading"
-          className="flex flex-col gap-4"
-        >
-          <h2 id="review-heading" className="text-lg font-medium">
-            {translations("reviewHeading")}
-          </h2>
-          {steppedSections.map((group, index) => {
-            const answered = group.questions.filter((question) =>
-              isAnswered(answers[question.id]),
-            ).length;
-            const missing = findMissingRequiredQuestions(
-              group.questions,
-              answers,
-            ).length;
-            return (
-              <div
-                key={group.title}
-                className="flex items-center justify-between gap-3 rounded-md border p-3"
-              >
-                <div>
-                  <p className="text-sm font-medium">{group.title}</p>
-                  <p className="text-muted-foreground text-xs">
-                    {translations("reviewAnswered", {
-                      answered,
-                      total: group.questions.length,
-                    })}
-                    {missing > 0
-                      ? ` · ${translations("reviewMissing", { count: missing })}`
-                      : ""}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setSectionCursor(index);
-                    setShowReview(false);
-                    setContinueWarned(false);
-                  }}
+        <SectionCard title={translations("reviewHeading")} flush>
+          <div className="divide-border/60 flex flex-col divide-y">
+            {steppedSections.map((group, index) => {
+              const answered = group.questions.filter((question) =>
+                isAnswered(answers[question.id]),
+              ).length;
+              const missing = findMissingRequiredQuestions(
+                group.questions,
+                answers,
+              ).length;
+              return (
+                <div
+                  key={group.title}
+                  className="flex items-center justify-between gap-3 px-4 py-4 sm:px-6"
                 >
-                  {translations("openSection")}
-                </Button>
-              </div>
-            );
-          })}
-        </section>
+                  <div className="min-w-0">
+                    <p dir="auto" className="text-sm font-medium break-words">
+                      {group.title}
+                    </p>
+                    <p className="text-muted-foreground font-subtext text-xs">
+                      {translations("reviewAnswered", {
+                        answered,
+                        total: group.questions.length,
+                      })}
+                      {missing > 0
+                        ? ` · ${translations("reviewMissing", { count: missing })}`
+                        : ""}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSectionCursor(index);
+                      setShowReview(false);
+                      setContinueWarned(false);
+                    }}
+                  >
+                    {translations("openSection")}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="border-border/60 border-t px-4 py-4 sm:px-6">
+            {renderSubmitAction()}
+          </div>
+        </SectionCard>
       ) : null}
 
       {uploadError ? (
         <p className="text-destructive text-sm" role="alert">
           {uploadError}
         </p>
-      ) : null}
-      {submitError ? (
-        <p className="text-destructive text-sm" role="alert">
-          {submitError}
-        </p>
-      ) : null}
-
-      {/* Submit lives on the review step (multi-section) or at the end of
-          single-section questionnaires — never mid-flow on an earlier page. */}
-      {!isStepped || showReview ? (
-        <div className="flex items-center gap-3">
-          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-            <AlertDialogTrigger asChild>
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                disabled={isSubmitting}
-              >
-                {isSubmitting
-                  ? translations("submitting")
-                  : translations("submit")}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {translations("submitTitle")}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {translations("submitDescription")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{translations("cancel")}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => handleSubmit()}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                  {translations("submitConfirm")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
       ) : null}
     </div>
   );

@@ -454,6 +454,7 @@ export type PublishedTrustCenterBadge = {
   description: string;
   imageKey: string;
   externalUrl: string;
+  issuedDate: Date | null;
   expiresDate: Date | null;
   expired: boolean;
   expiringSoon: boolean;
@@ -476,6 +477,7 @@ export async function listPublishedTrustCenterBadges(): Promise<
     description: badge.description,
     imageKey: badge.imageKey,
     externalUrl: badge.externalUrl,
+    issuedDate: badge.issuedDate,
     expiresDate: badge.expiresDate,
     expired: badge.expiresDate !== null && badge.expiresDate.getTime() < now,
     expiringSoon:

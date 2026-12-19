@@ -28,15 +28,16 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 ## Vendors
 
-- **CSV bulk import/export** with upsert support
+- **CSV bulk import/export** with upsert support, plus a multi-section single-vendor CSV export (risk summary, assessments, certifications, responsibilities, framework coverage, findings)
 - **External ID** field to cross-reference vendors in other systems
 - **Drag-and-drop file upload** for attachments and certifications
-- **Vendor detail pages** with tabs: Overview, Compliance, Findings, Assessments
-- **Risk owner, data sensitivity, service description, contract renewal date**
+- **Vendor list summary cards** (total vendors, assessed/never-assessed, average score with quarter delta, permission-gated open findings)
+- **Vendor detail pages** with KPI strip, risk profile band (inherent risk level, residual score and RAG band, trend, residual score history chart), two-column overview, certifications, and tabs: Overview, Compliance, Responsibilities, Findings, Assessments
+- **Risk owner, data sensitivity, service description, contract renewal date, contract value, geographic risk**
 - **Custom tags** for grouping and filtering
-- **Side-by-side vendor comparison**
+- **Side-by-side vendor comparison** with persistent pickers and guidance when a vendor has fewer than two assessments
 - **Bulk send** assessments to multiple vendors via 3-step wizard
-- **Rows/Cards view toggle** (persisted per browser)
+- **Rows/Cards view toggle** (persisted per browser), with compact RAG score rings on vendor cards
 
 ## Scoring & Compliance
 
@@ -44,10 +45,11 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **4 risk weights** per question (Critical, High, Medium, Low)
 - **Maps answers to** ISO 27001:2022 (93 controls), SOC 2 (51 TSC), NIST CSF 2.0 (129 subcategories), and Essential Eight (55 controls)
 - **Auto-generates findings** from non-compliant answers
-- **Domain-level compliance heatmaps** per vendor per framework
+- **Domain comparison bars** per vendor per framework — current vs previous scored assessment with RAG colouring and percentage-point deltas
+- **Per-framework control results** grouped by domain with Compliant / Partial / Gap / Not assessed labels, percentages, KPI strip, status overview, and links to control guidance
 - **Per-framework control compliance view** with red/amber/green per control
-- **Compliance radar chart** per framework — risk-weighted domain compliance with current vs previous assessment overlay
-- **PDF compliance reports** per vendor/framework — domain compliance table (radar values) plus per-control heatmap, ready for auditors
+- **Compliance radar** — secondary toggle to the domain comparison chart; risk-weighted domain compliance with current vs previous assessment overlay
+- **PDF compliance reports** per vendor/framework — domain compliance table (radar values) plus per-control heatmap, ready for auditors — and a portfolio-wide framework compliance and gaps report
 - **Framework gap report** — which controls have no question coverage across all templates
 
 ## Customer Responsibility Tracking
@@ -57,16 +59,20 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Track your obligations** — SOC 2 requires you to enforce MFA, conduct access reviews, classify data, and more
 - **Statuses:** Pending, In Progress, Completed, Not Applicable
 - **Assign to team members**, add notes, attach evidence
-- **Progress bar** per certification with RAG colouring
-- **Split compliance view** — Vendor compliance + Your compliance side by side
-- **Risk register integration** — filter to see all responsibility actions across vendors
+- **Dedicated Responsibilities tab** with summary sidebar (status counts, progress bar, how-it-works note)
+- **Progress bar** per certification using semantic status tones (success when complete, accent while in progress) — not RAG thresholds
+- **Split compliance view** — Vendor compliance, Your compliance, and latest assessment cards, framework compliance cards with assessed controls and gaps, and domain compliance bars with framework/domain control counts and a configured RAG legend on the Compliance tab
+- **Risk register integration** — segmented Findings / Customer responsibilities views with view-specific headings and badges, linked note-bearing statistics cards, filters, callouts, compact finding cards, and detail-rich responsibility cards
 - **Admin-controlled** — mark any control in any framework as shared responsibility
 - **CSV framework import** supports `is_shared_responsibility` column
 
 ## Review & Collaboration
 
+- **Assessment lifecycle workspace** — stepper, status guidance, metadata, in-place response filters/search/next pending, collapsible sections, stacked review progress including unanswered questions, configurable threshold score/section bars, findings slide-over, and unified Vendor access card with confirmed regeneration and non-edit-safe revoked state
+- **Draft workspace** — draft details editor beside the Vendor access send/generate-link controls
+- **Vendor-visible comments while editable** — comments and clarification notes in the editable portal, where vendors can post a new per-question comment; submitted portal shows formatted answers, evidence files, and vendor-visible comments
 - **Review decisions** — Approve each answer or Request clarification
-- **Threaded comments** with vendor visibility controls (Internal / Visible to vendor)
+- **Threaded internal comments** with vendor visibility controls (Internal / Visible to vendor); vendor portal comments are added per question rather than threaded
 - **Collapsible review panel** on assessment detail
 - **Send back to vendor** workflow for corrections and resubmission
 - **Per-question review progress** with expand/collapse toggles
@@ -74,24 +80,25 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 ## Findings & Risk Register
 
-- **Cross-vendor risk register** — every finding across all vendors in one place
+- **Cross-vendor risk register** — every finding across all vendors in one place, with linked KPI cards, priority filters and sorting help, dark bulk-status selection, open-age and assessment-answer context, and a severity-aware status sheet
 - **Auto-generated findings** from non-compliant assessment answers
 - **Status lifecycle** — Open, Remediated, Risk Accepted
 - **Resolution notes** and resolver tracking
-- **Filter by** severity, status, vendor, framework
-- **Bulk status update** via checkbox selection toolbar
-- **Customer responsibility actions** - switch the risk register between findings and customer responsibility actions
+- **Filter by** severity, status, vendor, and responsibility status (Findings and Customer responsibilities views)
+- **Bulk status update** with select-all-on-page and per-finding slide-over status editor
+- **Customer responsibility actions** — segmented risk register view with vendor links, framework labels, status filtering, evidence counts, updated dates, and notes
 
 ## Dashboard & Reporting
 
-- **Portfolio metrics** with animated count-up stat cards
-- **Donut chart** of vendor risk distribution (RAG)
-- **Bar chart** of findings by severity
-- **Assessment activity timeline** with time-range selector (7d/30d/90d)
-- **Expandable "Needs attention" groups** — overdue, below threshold
-- **Highest-risk vendors** top-6 card
-- **Upcoming key dates** — cert expiries, contract renewals, reassessments
-- **PDF assessment reports** and **CSV exports**
+- **Operational dashboard** with vendors monitored, open findings, assessments in flight, and average score cards; shared metric definitions with Portfolio overview
+- **Risk posture chart** with a Score / Findings toggle and configurable green-threshold target line
+- **Recent assessments** table and an **Assessments created** per-day chart (UTC, visible Y-axis, 7/30/90-day selector, real empty state)
+- **Open findings by severity** (shared card), **upcoming reviews**, and **assessment coverage** (separate freshness buckets and overlapping framework mapping) in the dashboard rail
+- **Portfolio overview** screen with summary stats aligned to the Needs attention card, compact Needs attention Area / What / Count triage table with slide-over detail sheets, restricted-view explanation when Assessments: view is missing, loading/error states, collapsed certificates & contracts preview, balanced analytics, shared coverage and severity cards, top deficient controls, and highest-risk vendors
+- **Certificates & contracts** expiry and renewal tracking on Portfolio overview and in the obligations PDF
+- **PDF reports**: portfolio report, vendor risk profile, audit evidence pack, portfolio framework compliance and gaps, risk register, obligations schedule, and assessment operations — each scoped by the caller's permissions
+- **Scheduled portfolio board pack** delivered by email with the full portfolio PDF attached
+- **CSV exports**
 - **Sortable, filterable data tables** across vendors, assessments, findings, and audit log
 - **Sticky header** and **scroll-to-top** button
 
@@ -112,13 +119,14 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **Markdown sections** for overviews, FAQs and disclosures
 - **Reorder every block** — chevron up/down controls in the manager
 - **Invite email footer** — optional trust-center link on every vendor invite
+- **Unified Trust Center workspace** — Content and Settings tabs (including page-load and document-download rate limits), legacy `/admin/trust-center` redirect, and one Manage sidebar entry
 - **Per-IP rate limits** for public page loads and document downloads
 
 ## API
 
 - **REST v1** under `/api/v1/` — vendors, assessments, findings, frameworks, dashboard, audit
 - **Session cookie auth** (web login) + **API key auth** (Bearer tokens)
-- **Full-access API keys** — independent of creating account, survive user deletion
+- **Permission-scoped API keys** — limited to the creator's permissions at creation, and survive user deletion
 - **Per-key permission scoping** with 24 resource:action permissions
 - **IP allowlisting** with IPv4/IPv6 CIDR support
 - **Configurable API key expiry** (30/90/180/365 days or permanent)
@@ -128,7 +136,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 ## Webhooks
 
 - **5 event types** — ASSESSMENT_SUBMITTED, ASSESSMENT_OVERDUE, FINDING_CREATED, FINDING_RESOLVED, CERTIFICATION_EXPIRING
-- **HMAC-SHA256 signed** payloads with per-endpoint secrets
+- **HMAC-SHA256 signed** Generic payloads with per-endpoint server-side signing secrets (`X-MitchRisk-Signature`); Slack, Teams, and Discord presets use their own URL auth
 - **Platform presets** — Generic JSON, Slack Block Kit, Microsoft Teams Adaptive Card, Discord Embed
 - **Configurable** in Admin → Webhooks (Admin only)
 
@@ -146,27 +154,28 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 - **SMTP provider-agnostic** — SendGrid, Mailgun, custom SMTP
 - **React Email templates** with configurable subject and body
-- **Template types** — Invite, Reminder, Escalation, Submission notification, Clarification, Password reset, Expiry
+- **Template types** — Invite, Invite (password protected), Reminder, Escalation, Submission notification, Clarification / send-back, Password reset, Expiry
 - **Password-protected invite** template with inline password
 - **Markdown-to-HTML** conversion at send time
-- **Email tracking** tab with filterable sent/failed log and retry button
-- **Test SMTP** button to verify configuration
+- **Email tracking** page with filterable sent/failed log and retry button
+- **Send test** action that verifies delivery using saved SMTP settings (save changes first)
 
 ## Automation
 
-- **Built-in scheduler** — runs every five minutes inside the app; no external cron required (optional external triggering via the secured `POST /api/cron/run` with `CRON_SECRET` header)
+- **Built-in scheduler** — runs every five minutes inside the app; no external cron required (optional external triggering via the secured `GET /api/cron/run` with `CRON_SECRET` header)
 - **Vendor reminders** at configurable offsets before due date
 - **Overdue escalation** with configurable threshold
-- **Recurring assessments** — quarterly, annually
-- **Certification expiry reminders** at 30 and 7 days
-- **Contract renewal** reminders
+- **Certification and contract expiry/renewal reminders** at 30 and 7 days
+- **Scheduled portfolio board pack** delivery (weekly or monthly UTC)
+- **Legacy stored recurring schedules** still run automatically and advance their next review date (recurrence is not configurable from the UI/API)
 - **Audit log pruning** and email log pruning
 - **Orphaned file sweep** for unreferenced storage files
+- **Daily GitHub update check** when enabled
 
 ## Security
 
-- **bcryptjs** at 12 rounds for passwords, API keys, break-glass tokens, and portal tokens
-- **AES-256-GCM** encryption for SMTP credentials, SSO secrets, and cloud storage keys at rest
+- **bcryptjs** at 12 rounds for passwords, API keys, break-glass tokens, and portal passwords
+- **AES-256-GCM** encryption for SMTP credentials, SSO secrets, cloud storage keys, and the portal token re-display copy at rest
 - **Nonce-based strict-dynamic Content Security Policy**
 - **Server-enforced idle timeout** through `users.lastActiveAt`, with a configurable window and server-side session generation revocation
 - **Permission-contained API keys** — keys can only carry permissions their creator holds

@@ -43,13 +43,13 @@ When SSO-only mode is enabled (local login hidden), a **break-glass URL** provid
 - Keys are bcrypt-hashed in the database; prefix enables indexed lookup without full table scan
 - IP allowlisting via CIDR (empty = all IPs allowed)
 - Configurable expiry (30/90/180/365 days or permanent)
-- Per-key permission scoping - a key can only be granted permissions the creator already holds; “full access” means the creator’s current set
+- Per-key permission scoping - a key can only be granted permissions the creator already holds at creation time; “full access” stores a snapshot of that permission set and never exceeds it
 - API key auth must be enabled globally under **Admin → API**
 
 ## Portal token security
 
 - Vendor questionnaire links use 43-character base64url tokens (256-bit random)
-- Tokens hashed with SHA-256 for database storage
+- Tokens stored as a SHA-256 `tokenHash` for lookup plus an AES-256-GCM-encrypted `accessToken` copy for staff re-display/regeneration; the raw token is emailed to the vendor
 - Expiry configurable (default 30 days), server-enforced
 - Optional bcrypt-hashed portal password for additional protection
 
@@ -74,13 +74,18 @@ Admin -> Health can check the public GitHub release feed for a newer stable rele
 The app uses a nonce-based `strict-dynamic` CSP:
 
 ```
-script-src 'self' 'nonce-<uuid>' 'strict-dynamic'
-style-src 'self' 'unsafe-inline'
+script-src 'self' 'nonce-<uuid>' 'strict-dynamic' https://cdn.jsdelivr.net 'unsafe-eval'
+style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net
+img-src 'self' data: blob: https://cdn.jsdelivr.net
+font-src 'self' data: https://cdn.jsdelivr.net
+connect-src 'self'
 object-src 'none'
-frame-ancestors 'none'
 base-uri 'self'
 form-action 'self'
+frame-ancestors 'none'
 ```
+
+The nonce-based CSP is applied only to full HTML document GET requests; API, RSC, and Server Action requests receive the baseline headers without rewriting their request headers. `cdn.jsdelivr.net` supports the Swagger UI page, and `'unsafe-eval'` is required by Next.js RSC and charting libraries.
 
 Additional headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
 
@@ -93,4 +98,4 @@ CSP violation reports are sent to `/api/csp-report` in production (logged to ser
 - Configurable allowed extensions (default: pdf, png, jpg, jpeg, docx, xlsx)
 - Magic-byte (file signature) validation detects renamed files
 - Content-Disposition headers URI-encoded to prevent header injection
-- Files served through authenticated routes — never via raw public URLs
+- Evidence and attachment files are served through authenticated routes, never via raw public URLs; the brand logo is public by design, and only published Trust Center assets use dedicated public routes

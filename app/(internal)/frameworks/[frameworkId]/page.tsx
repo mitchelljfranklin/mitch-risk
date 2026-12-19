@@ -1,17 +1,24 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { Library, Trash2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { SearchInput } from "@/components/search-input";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
+import { FilterSearchBar } from "@/components/filter-search-bar";
+import { InfoCallout } from "@/components/info-callout";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { getFramework, listControls } from "@/lib/db/frameworks";
+import {
+  countControlsForFramework,
+  getFramework,
+  listControls,
+} from "@/lib/db/frameworks";
 import { deleteFrameworkAction } from "@/lib/actions/frameworks";
 import { SharedResponsibilityToggle } from "@/components/shared-responsibility-toggle";
 
@@ -43,13 +50,20 @@ export default async function FrameworkDetailPage({
   const listTranslations = await getTranslations("Frameworks.list");
   const { frameworkId } = await params;
   const { q: searchQuery } = await searchParams;
+  const hasSearch = Boolean(searchQuery?.trim());
 
   const framework = await getFramework(frameworkId);
   if (!framework) {
     notFound();
   }
 
-  const controls = await listControls(frameworkId, searchQuery);
+  const [controls, totalControlCount] = await Promise.all([
+    listControls(frameworkId, searchQuery),
+    hasSearch
+      ? countControlsForFramework(frameworkId)
+      : Promise.resolve<number | null>(null),
+  ]);
+  const allControlCount = totalControlCount ?? controls.length;
   const canDelete = hasPermission(
     user.permissions,
     PERMISSIONS.FRAMEWORKS_DELETE,
@@ -71,13 +85,21 @@ export default async function FrameworkDetailPage({
           { label: framework.name },
         ]}
       />
-      <div>
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {framework.name}{" "}
-            <span className="text-muted-foreground">{framework.version}</span>
-          </h1>
-          {canDelete ? (
+      <PageHeader
+        icon={Library}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            <span dir="auto">{framework.name}</span>
+            <Badge variant="outline">v{framework.version}</Badge>
+          </span>
+        }
+        description={
+          framework.description ? (
+            <span dir="auto">{framework.description}</span>
+          ) : undefined
+        }
+        actions={
+          canDelete ? (
             <form
               id={`delete-framework-${frameworkId}`}
               action={deleteFrameworkAction}
@@ -89,55 +111,104 @@ export default async function FrameworkDetailPage({
                   version: framework.version,
                 })}
                 description={listTranslations("deleteDescription", {
-                  count: controls.length,
+                  count: allControlCount,
                 })}
                 confirmLabel={listTranslations("delete")}
                 formId={`delete-framework-${frameworkId}`}
               >
                 <Button type="button" variant="destructive" size="sm">
+                  <Trash2 aria-hidden="true" className="size-4" />
                   {translations("deleteFramework")}
                 </Button>
               </ConfirmDialog>
             </form>
-          ) : null}
-        </div>
-      </div>
+          ) : null
+        }
+      />
+
+      <InfoCallout title={translations("sharedDefinitionTitle")}>
+        {translations("sharedDefinition")}
+      </InfoCallout>
 
       <div className="bg-background sticky top-14 z-10 pb-2">
-        <SearchInput placeholder={translations("searchPlaceholder")} />
+        <FilterSearchBar
+          id="framework-control-search"
+          label={translations("searchLabel")}
+          placeholder={translations("searchPlaceholder")}
+          className="bg-card/95 backdrop-blur"
+          trailing={
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {listTranslations("controls", { count: controls.length })}
+            </span>
+          }
+        />
       </div>
 
       {controls.length === 0 ? (
         <EmptyState
           compact
           icon="frameworks"
-          title={translations("noControlsTitle")}
-          description={translations("noControlsDescription")}
+          title={
+            hasSearch
+              ? translations("noControlsTitle")
+              : translations("emptyTitle")
+          }
+          description={
+            hasSearch
+              ? translations("noControlsDescription")
+              : translations("emptyDescription")
+          }
+          action={
+            hasSearch ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/frameworks/${frameworkId}`}>
+                  {translations("clearSearch")}
+                </Link>
+              </Button>
+            ) : null
+          }
         />
       ) : (
         <div className="flex flex-col gap-6">
           {[...controlsByDomain.entries()].map(([domain, domainControls]) => (
             <section key={domain} className="flex flex-col gap-2">
-              <h2 className="text-muted-foreground text-sm font-medium">
-                {domain}
-              </h2>
+              <div className="border-border/60 flex flex-wrap items-baseline justify-between gap-2 border-b pb-2">
+                <h2 dir="auto" className="text-sm font-semibold">
+                  {domain}
+                </h2>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {listTranslations("controls", {
+                    count: domainControls.length,
+                  })}
+                </span>
+              </div>
               <div className="flex flex-col divide-y rounded-lg border">
                 {domainControls.map((control) => (
                   <div key={control.id} className="flex items-center gap-3 p-3">
                     <Link
                       href={`/frameworks/${frameworkId}/controls/${control.id}`}
-                      className="hover:bg-accent/40 -m-3 flex flex-1 items-center gap-3 p-3 transition-colors"
+                      className="hover:bg-accent/40 focus-visible:ring-ring -m-3 flex min-w-0 flex-1 items-center gap-3 rounded-md p-3 transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                     >
-                      <Badge variant="outline" className="font-mono">
+                      <Badge
+                        variant="outline"
+                        dir="ltr"
+                        className="shrink-0 font-mono text-xs"
+                      >
                         {control.code}
                       </Badge>
-                      <span className="text-sm">{control.title}</span>
+                      <span
+                        dir="auto"
+                        className="min-w-0 flex-1 text-sm break-words"
+                      >
+                        {control.title}
+                      </span>
                     </Link>
                     {canEdit ? (
                       <SharedResponsibilityToggle
                         controlId={control.id}
                         frameworkId={frameworkId}
                         defaultValue={control.isSharedResponsibility}
+                        controlLabel={`${control.code} ${control.title}`}
                       />
                     ) : null}
                   </div>

@@ -1,22 +1,14 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function VendorDetailLoading() {
   return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8 w-64" />
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-5 w-20" />
-          <Skeleton className="h-5 w-32" />
-        </div>
-      </div>
-      <Skeleton className="h-28 w-full rounded-lg" />
-      <Skeleton className="h-40 w-full rounded-lg" />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-24 w-full rounded-lg" />
-        <Skeleton className="h-24 w-full rounded-lg" />
-      </div>
-      <Skeleton className="h-64 w-full rounded-lg" />
-    </div>
+    <PageSkeleton>
+      <PageSkeleton.Title width="w-64" />
+      <PageSkeleton.Subtitle width="w-48" />
+      <PageSkeleton.Content height="h-28" />
+      <PageSkeleton.Content height="h-40" />
+      <PageSkeleton.Cards count={2} height="h-24" columns={2} />
+      <PageSkeleton.Content height="h-64" />
+    </PageSkeleton>
   );
 }

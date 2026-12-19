@@ -5,15 +5,22 @@ import {
 } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { normalisePage } from "@/lib/pagination";
+import {
+  clampPageToTotal,
+  normalisePage,
+  normalisePageSize,
+} from "@/lib/pagination";
+import {
+  FINDING_SORTS,
+  FINDING_STATUSES,
+  type FindingSort,
+} from "@/lib/schemas/assessment";
+import { RISK_WEIGHTS } from "@/lib/schemas/template";
+import { formatResponseValue } from "@/lib/utils";
 
 export function getFinding(id: string) {
   return prisma.finding.findUnique({ where: { id } });
 }
-
-export const FINDING_SORTS = ["priority", "newest", "severity"] as const;
-
-export type FindingSort = (typeof FINDING_SORTS)[number];
 
 // RiskWeight (CRITICAL→LOW) and FindingStatus (OPEN→RISK_ACCEPTED) are declared
 // in priority order, and Postgres sorts enums by declaration order, so these
@@ -39,12 +46,15 @@ export type RegisterFinding = {
   status: FindingStatus;
   controlCodes: string[];
   resolutionNote: string | null;
+  resolvedByName: string | null;
   createdAt: Date;
   resolvedAt: Date | null;
   assessmentId: string;
   assessmentTitle: string;
   vendorId: string;
   vendorName: string;
+  expectedAnswer: string | null;
+  openDays: number;
 };
 
 const FINDINGS_PAGE_SIZE = 20;
@@ -55,56 +65,75 @@ export type FindingFilters = {
   vendorId?: string;
   sort?: FindingSort;
   page?: number;
+  pageSize?: number;
 };
 
-export async function listFindings(filters: FindingFilters = {}): Promise<{
-  findings: RegisterFinding[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-}> {
+function buildFindingWhere(filters: FindingFilters): Prisma.FindingWhereInput {
   const where: Prisma.FindingWhereInput = {};
-  if (filters.status) {
+  if (
+    filters.status &&
+    (FINDING_STATUSES as readonly string[]).includes(filters.status)
+  ) {
     where.status = filters.status as FindingStatus;
   }
-  if (filters.severity) {
+  if (
+    filters.severity &&
+    (RISK_WEIGHTS as readonly string[]).includes(filters.severity)
+  ) {
     where.severity = filters.severity as RiskWeight;
   }
   if (filters.vendorId) {
     where.assessment = { vendorId: filters.vendorId };
   }
+  return where;
+}
 
-  const page = normalisePage(filters.page);
-  const [rows, totalCount] = await Promise.all([
-    prisma.finding.findMany({
-      where,
-      orderBy: buildFindingOrderBy(filters.sort ?? "priority"),
-      take: FINDINGS_PAGE_SIZE,
-      skip: (page - 1) * FINDINGS_PAGE_SIZE,
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        severity: true,
-        status: true,
-        controlCodes: true,
-        resolutionNote: true,
-        createdAt: true,
-        resolvedAt: true,
-        assessmentId: true,
-        assessment: {
-          select: {
-            title: true,
-            vendorId: true,
-            vendor: { select: { name: true } },
-          },
-        },
+const FINDING_REPORT_SELECT = {
+  id: true,
+  title: true,
+  description: true,
+  severity: true,
+  status: true,
+  controlCodes: true,
+  resolutionNote: true,
+  createdAt: true,
+  resolvedAt: true,
+  resolvedBy: { select: { name: true } },
+  assessmentId: true,
+  assessment: {
+    select: {
+      title: true,
+      vendorId: true,
+      vendor: { select: { name: true } },
+    },
+  },
+  response: {
+    select: {
+      assessmentQuestion: {
+        select: { expectedAnswer: true },
       },
-    }),
-    prisma.finding.count({ where }),
-  ]);
+    },
+  },
+} satisfies Prisma.FindingSelect;
 
-  const findings: RegisterFinding[] = rows.map((row) => ({
+type FindingReportRow = Prisma.FindingGetPayload<{
+  select: typeof FINDING_REPORT_SELECT;
+}>;
+
+function formatFindingExpectedAnswer(
+  value: Prisma.JsonValue | null | undefined,
+): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const formatted = formatResponseValue(value).trim();
+  return formatted.length > 0 && formatted !== "—" ? formatted : null;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function toRegisterFinding(row: FindingReportRow): RegisterFinding {
+  return {
     id: row.id,
     title: row.title,
     description: row.description,
@@ -112,19 +141,80 @@ export async function listFindings(filters: FindingFilters = {}): Promise<{
     status: row.status,
     controlCodes: row.controlCodes,
     resolutionNote: row.resolutionNote,
+    resolvedByName: row.resolvedBy?.name ?? null,
     createdAt: row.createdAt,
     resolvedAt: row.resolvedAt,
     assessmentId: row.assessmentId,
     assessmentTitle: row.assessment.title,
     vendorId: row.assessment.vendorId,
     vendorName: row.assessment.vendor.name,
-  }));
+    expectedAnswer: formatFindingExpectedAnswer(
+      row.response?.assessmentQuestion.expectedAnswer,
+    ),
+    openDays: Math.max(
+      0,
+      Math.floor((Date.now() - row.createdAt.getTime()) / DAY_MS),
+    ),
+  };
+}
+
+export async function listAllFindingsForReport(
+  filters: FindingFilters = {},
+): Promise<RegisterFinding[]> {
+  const rows = await prisma.finding.findMany({
+    where: buildFindingWhere(filters),
+    orderBy: buildFindingOrderBy(
+      filters.sort &&
+        (FINDING_SORTS as readonly string[]).includes(filters.sort)
+        ? filters.sort
+        : "priority",
+    ),
+    select: FINDING_REPORT_SELECT,
+  });
+  return rows.map(toRegisterFinding);
+}
+
+export async function listFindings(filters: FindingFilters = {}): Promise<{
+  findings: RegisterFinding[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}> {
+  const where = buildFindingWhere(filters);
+
+  const sort =
+    filters.sort && (FINDING_SORTS as readonly string[]).includes(filters.sort)
+      ? filters.sort
+      : "priority";
+  const page = normalisePage(filters.page);
+  const pageSize = normalisePageSize(filters.pageSize, FINDINGS_PAGE_SIZE, 100);
+  const findPage = (pageNumber: number) =>
+    prisma.finding.findMany({
+      where,
+      orderBy: buildFindingOrderBy(sort),
+      take: pageSize,
+      skip: (pageNumber - 1) * pageSize,
+      select: FINDING_REPORT_SELECT,
+    });
+  const [initialRows, totalCount] = await Promise.all([
+    findPage(page),
+    prisma.finding.count({ where }),
+  ]);
+  let rows = initialRows;
+  let currentPage = page;
+
+  if (rows.length === 0 && totalCount > 0) {
+    currentPage = clampPageToTotal(page, pageSize, totalCount);
+    rows = await findPage(currentPage);
+  }
+
+  const findings: RegisterFinding[] = rows.map(toRegisterFinding);
 
   return {
     findings,
     totalCount,
-    page,
-    pageSize: FINDINGS_PAGE_SIZE,
+    page: currentPage,
+    pageSize,
   };
 }
 
@@ -163,6 +253,80 @@ export async function getFindingSummary(): Promise<FindingSummary> {
     remediated: byStatus.get("REMEDIATED") ?? 0,
     riskAccepted: byStatus.get("RISK_ACCEPTED") ?? 0,
     openBySeverity,
+  };
+}
+
+export type VendorOpenFindingPreview = {
+  id: string;
+  title: string;
+  severity: RiskWeight;
+  status: FindingStatus;
+  controlCodes: string[];
+  assessmentId: string;
+  assessmentTitle: string;
+  createdAt: Date;
+};
+
+export async function getVendorOpenFindingsPreview(
+  vendorId: string,
+  limit = 3,
+): Promise<{
+  openCount: number;
+  openBySeverity: Record<RiskWeight, number>;
+  findings: VendorOpenFindingPreview[];
+}> {
+  const where: Prisma.FindingWhereInput = {
+    status: "OPEN",
+    assessment: { vendorId },
+  };
+  const [severityGroups, rows] = await Promise.all([
+    prisma.finding.groupBy({
+      by: ["severity"],
+      where,
+      _count: { _all: true },
+    }),
+    prisma.finding.findMany({
+      where,
+      orderBy: buildFindingOrderBy("priority"),
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        severity: true,
+        status: true,
+        controlCodes: true,
+        createdAt: true,
+        assessmentId: true,
+        assessment: { select: { title: true } },
+      },
+    }),
+  ]);
+
+  const openBySeverity: Record<RiskWeight, number> = {
+    CRITICAL: 0,
+    HIGH: 0,
+    MEDIUM: 0,
+    LOW: 0,
+  };
+  let openCount = 0;
+  for (const group of severityGroups) {
+    openBySeverity[group.severity] = group._count._all;
+    openCount += group._count._all;
+  }
+
+  return {
+    openCount,
+    openBySeverity,
+    findings: rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      severity: row.severity,
+      status: row.status,
+      controlCodes: row.controlCodes,
+      assessmentId: row.assessmentId,
+      assessmentTitle: row.assessment.title,
+      createdAt: row.createdAt,
+    })),
   };
 }
 

@@ -16,7 +16,8 @@ import { auditChangesMeta, auditChangeValues } from "@/lib/audit-changes";
 import { prisma } from "@/lib/prisma";
 import { profileNameSchema, profileUpdateSchema } from "@/lib/schemas/auth";
 
-export type ProfileState = { ok: boolean; message: string } | undefined;
+export type ProfileState =
+  { ok: boolean; message: string; field?: string } | undefined;
 
 export async function updateProfileAction(
   previousState: ProfileState,
@@ -51,6 +52,7 @@ export async function updateProfileAction(
           nameIssue?.path[0] === "name"
             ? translations("errors.nameRequired")
             : translations("errors.invalidInput"),
+        field: nameIssue?.path[0] === "name" ? "name" : undefined,
       };
     }
 
@@ -89,16 +91,24 @@ export async function updateProfileAction(
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     let messageKey = "errors.invalidInput";
-    if (issue?.path[0] === "name") messageKey = "errors.nameRequired";
-    else if (issue?.path[0] === "email") messageKey = "errors.emailInvalid";
-    else if (issue?.path[0] === "currentPassword") {
+    let field: string | undefined;
+    if (issue?.path[0] === "name") {
+      messageKey = "errors.nameRequired";
+      field = "name";
+    } else if (issue?.path[0] === "email") {
+      messageKey = "errors.emailInvalid";
+      field = "email";
+    } else if (issue?.path[0] === "currentPassword") {
       messageKey = "errors.currentPasswordRequired";
+      field = "currentPassword";
     } else if (issue?.path[0] === "newPassword") {
       messageKey = "errors.passwordTooShort";
+      field = "newPassword";
     } else if (issue?.path[0] === "confirmNewPassword") {
       messageKey = "errors.passwordMismatch";
+      field = "confirmNewPassword";
     }
-    return { ok: false, message: translations(messageKey) };
+    return { ok: false, message: translations(messageKey), field };
   }
 
   const { name, email, currentPassword, newPassword } = parsed.data;
@@ -108,6 +118,7 @@ export async function updateProfileAction(
     return {
       ok: false,
       message: translations("errors.currentPasswordIncorrect"),
+      field: "currentPassword",
     };
   }
 
@@ -117,7 +128,11 @@ export async function updateProfileAction(
   if (email.toLowerCase() !== user.email?.toLowerCase()) {
     const duplicate = await findUserByEmail(email);
     if (duplicate && duplicate.id !== user.id) {
-      return { ok: false, message: translations("errors.emailTaken") };
+      return {
+        ok: false,
+        message: translations("errors.emailTaken"),
+        field: "email",
+      };
     }
     updates.email = email.toLowerCase();
   }

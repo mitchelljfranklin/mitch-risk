@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Gauge } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessmentSettings } from "@/lib/settings";
@@ -25,34 +21,27 @@ export default async function AdminRateLimitsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Gauge}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RateLimitsForm
-            portalPageLoadsPerMin={assessment.portalPageLoadsPerMin}
-            portalUploadsPerMin={assessment.portalUploadsPerMin}
-            portalSubmitPerMin={assessment.portalSubmitPerMin}
-            portalCommentPerMin={assessment.portalCommentPerMin}
-            portalPasswordAttemptsPerMin={
-              assessment.portalPasswordAttemptsPerMin
-            }
-            passwordResetPerMin={assessment.passwordResetPerMin}
-            breakGlassPerMin={assessment.breakGlassPerMin}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Gauge}
+        title={translations("cardTitle")}
+        description={translations("cardDescription")}
+      >
+        <RateLimitsForm
+          portalPageLoadsPerMin={assessment.portalPageLoadsPerMin}
+          portalUploadsPerMin={assessment.portalUploadsPerMin}
+          portalSubmitPerMin={assessment.portalSubmitPerMin}
+          portalCommentPerMin={assessment.portalCommentPerMin}
+          portalPasswordAttemptsPerMin={assessment.portalPasswordAttemptsPerMin}
+          passwordResetPerMin={assessment.passwordResetPerMin}
+          breakGlassPerMin={assessment.breakGlassPerMin}
+        />
+      </SettingsSection>
     </div>
   );
 }

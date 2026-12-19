@@ -156,7 +156,7 @@ az containerapp create \
 
 ## 6. Scheduled tasks
 
-Scheduled jobs run inside the app by default — no Azure Function or external scheduler is required. Verify under Admin → Scheduling ("Last scheduled run").
+Scheduled jobs run inside the app by default — no Azure Function or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run).
 
 If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling and call the cron endpoint every 5 minutes from an Azure Function (timer trigger) or a separate lightweight service:
 
@@ -378,11 +378,13 @@ az storage account network-rule add \
 
 ## 9. Scaling
 
-The default config limits the app to 1 replica — sufficient for most
-deployments. To scale beyond 1 replica, you must add a Redis-backed
-rate limiter and a shared session store. The current in-memory rate
-limiter and JWT sessions are not shared across instances. See
-[Docker Deployment](./docker) for details.
+The default config limits the app to 1 replica - sufficient for most
+deployments. To scale beyond 1 replica, add a Redis-backed rate limiter
+and run scheduled jobs from exactly one instance (or use external
+scheduling). Auth.js JWT sessions are stateless and validated against the
+database on each request (`sessionVersion` and `lastActiveAt`), so no
+shared session store is required. See [Docker Deployment](./docker) for
+details.
 
 ---
 

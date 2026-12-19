@@ -5,6 +5,7 @@ import {
   computeRiskByTier,
   computeScoreTrend,
   ragBand,
+  selectLargestGapDomain,
 } from "@/lib/dashboard-insights";
 
 describe("ragBand", () => {
@@ -67,6 +68,31 @@ describe("computeRiskByTier", () => {
     expect(high.amber).toBe(1);
     expect(high.red).toBe(1);
     expect(high.green).toBe(0);
+  });
+});
+
+describe("selectLargestGapDomain", () => {
+  it("returns null when there are no assessed domains", () => {
+    expect(selectLargestGapDomain([])).toBeNull();
+  });
+
+  it("selects the lowest exact ratio and breaks ties alphabetically", () => {
+    const domains = [
+      { domain: "Zeta", currentRatio: 0.6 },
+      { domain: "Beta", currentRatio: 0.5 },
+      { domain: "Alpha", currentRatio: 0.5 },
+    ];
+    expect(selectLargestGapDomain(domains)?.domain).toBe("Alpha");
+  });
+
+  it("compares exact ratios rather than rounded percentages for the RAG band", () => {
+    const domains = [
+      { domain: "Rounded up", current: 60, currentRatio: 0.597 },
+      { domain: "Higher", current: 60, currentRatio: 0.604 },
+    ];
+    const largestGap = selectLargestGapDomain(domains);
+    expect(largestGap?.domain).toBe("Rounded up");
+    expect(ragBand(largestGap?.currentRatio ?? null)).toBe("red");
   });
 });
 
@@ -292,5 +318,9 @@ describe("computeScoreTrend", () => {
   it("ignores null scores and stays stable with fewer than two points", () => {
     expect(computeScoreTrend([null, 0.8, null])).toBe("stable");
     expect(computeScoreTrend([0.4, null, 0.402])).toBe("stable");
+  });
+
+  it("measures the trend across history even when the latest score dips", () => {
+    expect(computeScoreTrend([0.4, 0.7, 0.9, 0.8])).toBe("up");
   });
 });

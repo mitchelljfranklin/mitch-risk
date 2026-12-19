@@ -2,10 +2,11 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 import {
   saveEmailSettings,
@@ -40,14 +41,25 @@ export function EmailForm({
   );
   useActionFeedback(state);
 
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
+
   return (
     <form action={formAction} className="grid max-w-md gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="smtp-host">{translations("host")}</Label>
+      <FormField
+        label={translations("host")}
+        htmlFor="smtp-host"
+        error={fieldError("smtpHost")}
+      >
         <Input id="smtp-host" name="smtpHost" defaultValue={smtpHost} />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="smtp-port">{translations("port")}</Label>
+      </FormField>
+      <FormField
+        label={translations("port")}
+        htmlFor="smtp-port"
+        error={fieldError("smtpPort")}
+      >
         <Input
           id="smtp-port"
           name="smtpPort"
@@ -56,13 +68,20 @@ export function EmailForm({
           max={65535}
           defaultValue={smtpPort}
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="smtp-user">{translations("username")}</Label>
+      </FormField>
+      <FormField
+        label={translations("username")}
+        htmlFor="smtp-user"
+        error={fieldError("smtpUser")}
+      >
         <Input id="smtp-user" name="smtpUser" defaultValue={smtpUser} />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="smtp-password">{translations("password")}</Label>
+      </FormField>
+      <FormField
+        label={translations("password")}
+        htmlFor="smtp-password"
+        helpText={translations("passwordHint")}
+        error={fieldError("smtpPassword")}
+      >
         <Input
           id="smtp-password"
           name="smtpPassword"
@@ -74,25 +93,29 @@ export function EmailForm({
               : translations("passwordEnter")
           }
         />
-        <p className="text-muted-foreground text-xs">
-          {translations("passwordHint")}
-        </p>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="from-address">{translations("fromAddress")}</Label>
+      </FormField>
+      <FormField
+        label={translations("fromAddress")}
+        htmlFor="from-address"
+        error={fieldError("fromAddress")}
+      >
         <Input
           id="from-address"
           name="fromAddress"
           type="email"
           defaultValue={fromAddress}
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="from-name">{translations("fromName")}</Label>
+      </FormField>
+      <FormField
+        label={translations("fromName")}
+        htmlFor="from-name"
+        error={fieldError("fromName")}
+      >
         <Input id="from-name" name="fromName" defaultValue={fromName} />
-      </div>
-      <div className="flex items-center gap-3">
+      </FormField>
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending} size="sm">
+          <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}
         </Button>
       </div>
@@ -111,28 +134,40 @@ export function SmtpTestForm({
     initialState,
   );
   useActionFeedback(testState);
+  const error =
+    testState && !testState.ok && testState.field === "recipient"
+      ? testState.message
+      : undefined;
 
   return (
     <form action={testAction} className="grid max-w-md gap-2">
-      <Label htmlFor="test-recipient">{translations("label")}</Label>
-      <div className="flex items-center gap-3">
-        <Input
-          id="test-recipient"
-          name="recipient"
-          type="email"
-          defaultValue={currentUserEmail}
-          placeholder={translations("placeholder")}
-        />
-        <Button
-          type="submit"
-          variant="secondary"
-          size="sm"
-          disabled={isTesting}
-        >
-          {isTesting ? translations("sending") : translations("send")}
-        </Button>
-      </div>
-      <p className="text-muted-foreground text-xs">{translations("hint")}</p>
+      <FormField
+        label={translations("label")}
+        htmlFor="test-recipient"
+        helpText={translations("hint")}
+        error={error}
+      >
+        {(controlProps) => (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Input
+              {...controlProps}
+              name="recipient"
+              type="email"
+              defaultValue={currentUserEmail}
+              placeholder={translations("placeholder")}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              size="sm"
+              disabled={isTesting}
+              className="sm:w-auto"
+            >
+              {isTesting ? translations("sending") : translations("send")}
+            </Button>
+          </div>
+        )}
+      </FormField>
     </form>
   );
 }

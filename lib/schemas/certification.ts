@@ -54,16 +54,22 @@ export const CERTIFICATION_STATUS_LABELS: Record<CertificationStatus, string> =
     expired: "Expired",
   };
 
-// Status colours are risk indicators, so the RAG palette is allowed here.
 export const CERTIFICATION_STATUS_STYLES: Record<CertificationStatus, string> =
   {
-    valid: "bg-[var(--rag-green)] text-white",
-    expiring: "bg-[var(--rag-amber)] text-black",
-    expired: "bg-[var(--rag-red)] text-white",
+    valid: "bg-success/10 text-success-text",
+    expiring: "bg-warning/10 text-warning-text",
+    expired: "bg-destructive/10 text-destructive-text",
   };
 
 export type CustomerResponsibilityStatus =
   "PENDING" | "IN_PROGRESS" | "COMPLETED" | "NOT_APPLICABLE";
+
+export const CUSTOMER_RESPONSIBILITY_STATUSES = [
+  "PENDING",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "NOT_APPLICABLE",
+] as const satisfies readonly CustomerResponsibilityStatus[];
 
 export const CUSTOMER_RESPONSIBILITY_STATUS_LABELS: Record<
   CustomerResponsibilityStatus,
@@ -79,8 +85,8 @@ export const CUSTOMER_RESPONSIBILITY_STATUS_STYLES: Record<
   CustomerResponsibilityStatus,
   string
 > = {
-  PENDING: "bg-[var(--rag-amber)] text-black",
-  IN_PROGRESS: "bg-blue-600 text-white",
-  COMPLETED: "bg-[var(--rag-green)] text-white",
-  NOT_APPLICABLE: "bg-gray-400 text-white",
+  PENDING: "bg-warning/10 text-warning-text",
+  IN_PROGRESS: "bg-primary/10 text-primary-text",
+  COMPLETED: "bg-success/10 text-success-text",
+  NOT_APPLICABLE: "bg-muted text-muted-foreground",
 };

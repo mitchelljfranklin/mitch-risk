@@ -5,6 +5,8 @@
 // Prerequisites: `npm run db:seed` must have been run at least once to ensure
 // starter templates and system roles exist.
 
+import "dotenv/config";
+
 import { randomInt as cryptoRandomInt } from "node:crypto";
 
 import { prisma } from "../lib/prisma";
@@ -16,7 +18,7 @@ import {
 } from "../lib/db/assessments";
 import { createVendor } from "../lib/db/vendors";
 import { createCertification } from "../lib/db/certifications";
-import { scoreAssessment } from "../lib/db/scoring";
+import { refreshVendorScore, scoreAssessment } from "../lib/db/scoring";
 
 const DEMO_PREFIX = "Demo ";
 const SHOULD_RESET = process.argv.includes("--reset");
@@ -389,7 +391,8 @@ async function main() {
       assessmentIndex < assessmentCountForVendor;
       assessmentIndex++
     ) {
-      const date = assessmentIndex === 0 ? randomDate(0, 6) : randomDate(3, 6); // Second assessment is older
+      const date =
+        assessmentIndex === 0 ? randomDate(0, 11) : randomDate(3, 11); // Second assessment is older
       const assessment = await createAssessment(vendorId, {
         title: `${TEMPLATE_TITLE_MAP[templateId] ?? "ISO 27001"} assessment`,
         templateId,
@@ -487,7 +490,12 @@ async function main() {
         if (statusRoll < 0.4) {
           await prisma.assessment.update({
             where: { id: assessment.id },
-            data: { status: "COMPLETED" },
+            data: {
+              status: "COMPLETED",
+              submittedAt: date,
+              completedAt: date,
+              updatedAt: date,
+            },
           });
         } else if (statusRoll < 0.7) {
           await prisma.assessment.update({
@@ -540,16 +548,15 @@ async function main() {
   console.log("\nUpdating vendor portfolio scores...");
   const scoredVendors = await prisma.assessment.groupBy({
     by: ["vendorId"],
-    where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] } },
-    _avg: { score: true },
+    where: {
+      status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
+      score: { not: null },
+    },
   });
   for (const scoredVendor of scoredVendors) {
-    if (scoredVendor._avg.score !== null) {
-      await prisma.vendor.update({
-        where: { id: scoredVendor.vendorId },
-        data: { overallScore: scoredVendor._avg.score },
-      });
-    }
+    await prisma.$transaction((tx) =>
+      refreshVendorScore(tx, scoredVendor.vendorId),
+    );
   }
   console.log(`  Updated ${scoredVendors.length} vendor scores.`);
 

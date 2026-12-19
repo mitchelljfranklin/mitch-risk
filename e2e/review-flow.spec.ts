@@ -174,7 +174,7 @@ async function saveFirstPendingDecision(
       response.url().includes("/assessments/"),
     { timeout: 60_000 },
   );
-  await panels.first().getByRole("button", { name: "Save" }).click();
+  await panels.first().getByRole("button", { name: "Save decision" }).click();
   await actionHandled;
 
   await page.reload();

@@ -1,16 +1,31 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowDown, ArrowLeft, ArrowUp, Scale } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ComparePairForm } from "@/components/compare-pair-form";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
 import { getVendor } from "@/lib/db/vendors";
-
+import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
 import { formatResponseValue } from "@/lib/utils";
-import { compareResponses } from "@/lib/compare";
+import { compareResponses, compareRowToneClassName } from "@/lib/compare";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +51,7 @@ export default async function ComparePage({
   searchParams,
 }: ComparePageProps) {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const translations = await getTranslations("CompareAssessments");
   const shellTranslations = await getTranslations("Shell.workspace");
   const questionTypeTranslations = await getTranslations(
@@ -48,33 +64,87 @@ export default async function ComparePage({
   const vendor = await getVendor(vendorId);
   if (!vendor) notFound();
 
-  if (!leftId || !rightId) {
+  const sortedAssessments = [...vendor.assessments].sort(
+    compareAssessmentsByLatest,
+  );
+  const pickerOptions = sortedAssessments.map((assessment) => ({
+    value: assessment.id,
+    label: translations("assessmentOption", {
+      title: assessment.title,
+      status: statusTranslations.has(assessment.status)
+        ? statusTranslations(assessment.status)
+        : assessment.status.toLowerCase(),
+    }),
+  }));
+
+  const validLeftId =
+    leftId && sortedAssessments.some((assessment) => assessment.id === leftId)
+      ? leftId
+      : undefined;
+  const validRightId =
+    rightId && sortedAssessments.some((assessment) => assessment.id === rightId)
+      ? rightId
+      : undefined;
+
+  const breadcrumbs = (
+    <Breadcrumbs
+      segments={[
+        { label: shellTranslations("vendors"), href: "/vendors" },
+        { label: vendor.name, href: `/vendors/${vendorId}` },
+        { label: translations("breadcrumb") },
+      ]}
+    />
+  );
+
+  if (!validLeftId || !validRightId) {
     return (
       <div className="flex flex-col gap-6">
-        <Breadcrumbs
-          segments={[
-            { label: shellTranslations("vendors"), href: "/vendors" },
-            { label: vendor.name, href: `/vendors/${vendorId}` },
-            { label: translations("breadcrumb") },
-          ]}
+        {breadcrumbs}
+        <PageHeader
+          icon={Scale}
+          title={translations("title")}
+          description={translations("instructions")}
         />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-        </div>
-        <p className="text-muted-foreground text-sm">
-          {translations("instructions")}
-        </p>
+        {sortedAssessments.length < 2 ? (
+          <EmptyState
+            compact
+            icon="assessments"
+            title={translations("notEnoughAssessmentsForVendorTitle")}
+            description={translations("notEnoughAssessmentsForVendor")}
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/vendors/${vendorId}`}>
+                  <ArrowLeft
+                    aria-hidden="true"
+                    className="size-4 rtl:rotate-180"
+                  />
+                  {translations("backToVendor")}
+                </Link>
+              </Button>
+            }
+          />
+        ) : (
+          <ComparePairForm
+            leftName="left"
+            rightName="right"
+            leftLabel={translations("leftLabel")}
+            rightLabel={translations("rightLabel")}
+            leftOptions={pickerOptions}
+            rightOptions={pickerOptions}
+            leftValue={validLeftId}
+            rightValue={validRightId}
+            placeholder={translations("selectAssessment")}
+            submitLabel={translations("compare")}
+          />
+        )}
       </div>
     );
   }
 
   const [left, right] = await Promise.all([
-    getAssessment(leftId),
-    getAssessment(rightId),
+    getAssessment(validLeftId),
+    getAssessment(validRightId),
   ]);
-
   if (!left || left.vendorId !== vendorId) notFound();
   if (!right || right.vendorId !== vendorId) notFound();
 
@@ -95,47 +165,51 @@ export default async function ComparePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <Breadcrumbs
-        segments={[
-          { label: shellTranslations("vendors"), href: "/vendors" },
-          { label: vendor.name, href: `/vendors/${vendorId}` },
-          { label: translations("breadcrumb") },
-        ]}
+      {breadcrumbs}
+      <PageHeader
+        icon={Scale}
+        title={translations("title")}
+        description={translations("comparisonSubtitle", {
+          leftTitle: left.title,
+          leftStatus: statusTranslations.has(left.status)
+            ? statusTranslations(left.status)
+            : left.status.toLowerCase(),
+          rightTitle: right.title,
+          rightStatus: statusTranslations.has(right.status)
+            ? statusTranslations(right.status)
+            : right.status.toLowerCase(),
+        })}
       />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("comparisonSubtitle", {
-            leftTitle: left.title,
-            leftStatus: statusTranslations.has(left.status)
-              ? statusTranslations(left.status)
-              : left.status.toLowerCase(),
-            rightTitle: right.title,
-            rightStatus: statusTranslations.has(right.status)
-              ? statusTranslations(right.status)
-              : right.status.toLowerCase(),
-          })}
-        </p>
-      </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-muted/50 border-b">
-              <th scope="col" className="p-3 text-left font-medium">
-                {translations("question")}
-              </th>
-              <th scope="col" className="p-3 text-left font-medium">
-                {left.title}
-              </th>
-              <th scope="col" className="p-3 text-left font-medium">
-                {right.title}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+      {sortedAssessments.length >= 2 ? (
+        <ComparePairForm
+          leftName="left"
+          rightName="right"
+          leftLabel={translations("leftLabel")}
+          rightLabel={translations("rightLabel")}
+          leftOptions={pickerOptions}
+          rightOptions={pickerOptions}
+          leftValue={validLeftId}
+          rightValue={validRightId}
+          placeholder={translations("selectAssessment")}
+          submitLabel={translations("compare")}
+        />
+      ) : null}
+
+      <SectionCard flush>
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/50">
+              <TableHead scope="col">{translations("question")}</TableHead>
+              <TableHead scope="col">
+                <span dir="auto">{left.title}</span>
+              </TableHead>
+              <TableHead scope="col">
+                <span dir="auto">{right.title}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {[...allQuestionIds].map((qId) => {
               const lq = left.questions.find((question) => question.id === qId);
               const rq = right.questions.find(
@@ -154,16 +228,16 @@ export default async function ComparePage({
               );
 
               return (
-                <tr
+                <TableRow
                   key={qId}
-                  className={`border-b ${changed ? "bg-accent/60" : ""}`}
+                  className={compareRowToneClassName(changed)}
                 >
-                  <td className="p-3">
-                    <span className="text-muted-foreground text-xs">
+                  <TableCell className="whitespace-normal">
+                    <span dir="auto" className="text-muted-foreground text-xs">
                       {lq?.sectionTitle ?? rq?.sectionTitle ?? "—"}
                     </span>
                     <br />
-                    <span>{lq?.text ?? rq?.text ?? "—"}</span>
+                    <span dir="auto">{lq?.text ?? rq?.text ?? "—"}</span>
                     <br />
                     <Badge variant="secondary" className="text-xs">
                       {questionTypeTranslations.has(lq?.type ?? rq?.type ?? "")
@@ -172,14 +246,15 @@ export default async function ComparePage({
                           )
                         : (lq?.type ?? rq?.type ?? "FREE_TEXT")}
                     </Badge>
-                  </td>
-                  <td className="p-3 align-top">
+                  </TableCell>
+                  <TableCell className="align-top whitespace-normal">
                     <span
+                      dir="auto"
                       className={
                         lCompliant === false
-                          ? "text-destructive"
+                          ? "text-[var(--rag-red-text)]"
                           : lCompliant === true
-                            ? "text-[var(--rag-green)]"
+                            ? "text-[var(--rag-green-text)]"
                             : "text-muted-foreground"
                       }
                     >
@@ -188,23 +263,36 @@ export default async function ComparePage({
                         : formatResponseValue(lr?.value)}
                     </span>
                     {diff.complianceDegraded ? (
-                      <Badge variant="destructive" className="ml-1 text-[10px]">
-                        ↓
+                      <Badge
+                        variant="secondary"
+                        className="bg-destructive/10 text-destructive-text ms-1 text-xs"
+                      >
+                        <ArrowDown aria-hidden="true" className="size-3" />
+                        <span className="sr-only">
+                          {translations("degraded")}
+                        </span>
                       </Badge>
                     ) : diff.complianceImproved ? (
-                      <Badge className="ml-1 bg-[var(--rag-green)] text-[10px] text-white">
-                        ↑
+                      <Badge
+                        variant="secondary"
+                        className="bg-success/10 text-success-text ms-1 text-xs"
+                      >
+                        <ArrowUp aria-hidden="true" className="size-3" />
+                        <span className="sr-only">
+                          {translations("improved")}
+                        </span>
                       </Badge>
                     ) : null}
-                  </td>
-                  <td className="p-3 align-top">
+                  </TableCell>
+                  <TableCell className="align-top whitespace-normal">
                     <>
                       <span
+                        dir="auto"
                         className={
                           rCompliant === false
-                            ? "text-destructive"
+                            ? "text-[var(--rag-red-text)]"
                             : rCompliant === true
-                              ? "text-[var(--rag-green)]"
+                              ? "text-[var(--rag-green-text)]"
                               : "text-muted-foreground"
                         }
                       >
@@ -213,18 +301,18 @@ export default async function ComparePage({
                           : formatResponseValue(rr?.value)}
                       </span>
                       {diff.complianceChanged ? (
-                        <Badge variant="outline" className="ml-1 text-[10px]">
+                        <Badge variant="outline" className="ms-1 text-xs">
                           {translations("changed")}
                         </Badge>
                       ) : null}
                     </>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </SectionCard>
     </div>
   );
 }

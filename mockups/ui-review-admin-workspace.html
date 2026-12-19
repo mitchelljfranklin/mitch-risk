@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock-up — Admin workspace patterns</title>
+    <link rel="stylesheet" href="ui-review.css" />
+  </head>
+  <body>
+    <div class="mockup-bar">
+      <span
+        ><strong>UI review mock-up</strong> · Admin workspace settings &amp;
+        operations patterns</span
+      >
+      <span>Scoring · Storage · Health &amp; Scheduling</span>
+    </div>
+    <div class="mockup-tabs" role="tablist" aria-label="Mock-up views">
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="true"
+        data-tab-target="scoring"
+      >
+        Scoring + form pattern
+      </button>
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="false"
+        data-tab-target="storage"
+      >
+        Storage (provider-conditional)
+      </button>
+      <button
+        class="mockup-tab"
+        role="tab"
+        aria-selected="false"
+        data-tab-target="health"
+      >
+        Health &amp; Scheduling
+      </button>
+    </div>
+
+    <section class="mockup-panel" data-tab-panel="scoring">
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">m</span> mitch-risk</div>
+          <div class="nav-item">← Back to workspace</div>
+          <div class="nav-label">Workspace</div>
+          <div class="nav-item"><span class="nav-dot"></span> General</div>
+          <div class="nav-item"><span class="nav-dot"></span> Appearance</div>
+          <div class="nav-label">Email</div>
+          <div class="nav-item"><span class="nav-dot"></span> Email</div>
+          <div class="nav-item">
+            <span class="nav-dot"></span> Email tracking
+          </div>
+          <div class="nav-label">Assessments</div>
+          <div class="nav-item active">
+            <span class="nav-dot"></span> Scoring
+          </div>
+          <div class="nav-item"><span class="nav-dot"></span> Scheduling</div>
+          <div class="nav-label">Files</div>
+          <div class="nav-item"><span class="nav-dot"></span> Storage</div>
+          <div class="nav-label">Access &amp; security</div>
+          <div class="nav-item"><span class="nav-dot"></span> Users</div>
+          <div class="nav-item"><span class="nav-dot"></span> Roles</div>
+          <div class="nav-item"><span class="nav-dot"></span> Sign-in</div>
+          <div class="nav-item"><span class="nav-dot"></span> Rate limits</div>
+          <div class="sidebar-note">
+            Mock-up recommendation: one concise header, consistent FormField
+            layout, helper text below fields, inline validation, and a live RAG
+            band preview.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="page">
+            <div class="page-header">
+              <div class="header-identity">
+                <div class="header-icon">◎</div>
+                <div>
+                  <h1 class="page-title">Scoring</h1>
+                  <p class="page-subtitle">
+                    Risk weights and RAG score bands used across vendor
+                    profiles, heatmaps, dashboards, and PDF reports.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-body stack">
+                <div>
+                  <h2 class="section-heading">Question risk weights</h2>
+                  <p class="hint" style="margin: -4px 0 10px">
+                    Compliant answers earn their question’s weight;
+                    non-compliant answers earn 0. Higher weights pull scores and
+                    generated finding severity more strongly.
+                  </p>
+                </div>
+                <div
+                  class="two-col-form"
+                  style="grid-template-columns: repeat(4, minmax(0, 1fr))"
+                >
+                  <div class="field">
+                    <label for="w-critical">Critical</label>
+                    <div class="input" id="w-critical">10</div>
+                  </div>
+                  <div class="field">
+                    <label for="w-high">High</label>
+                    <div class="input" id="w-high">6</div>
+                  </div>
+                  <div class="field">
+                    <label for="w-medium">Medium</label>
+                    <div class="input" id="w-medium">3</div>
+                  </div>
+                  <div class="field">
+                    <label for="w-low">Low</label>
+                    <div class="input" id="w-low">1</div>
+                  </div>
+                </div>
+                <div class="divider"></div>
+                <div>
+                  <h2 class="section-heading">RAG thresholds</h2>
+                  <p class="hint" style="margin: -4px 0 10px">
+                    Scores at or above Green are green; scores at or above Amber
+                    (and below Green) are amber; lower scores are red. Changing
+                    these updates score badges, progress bars,
+                    dashboard/portfolio charts, and reports.
+                  </p>
+                </div>
+                <div class="two-col-form">
+                  <div class="field">
+                    <label for="amber">Amber band starts at ≥</label>
+                    <div class="input" id="amber">0.60</div>
+                    <span class="hint"
+                      >Must be lower than the Green threshold.</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label for="green">Green band starts at ≥</label>
+                    <div class="input" id="green">0.85</div>
+                    <span class="hint">Default 0.85 (85%).</span>
+                  </div>
+                  <div class="field full">
+                    <span class="label">Live preview</span>
+                    <div
+                      class="threshold-preview"
+                      aria-label="Score band preview: Red below 60%, Amber 60-84%, Green 85% and above"
+                    >
+                      <span class="red" style="width: 60%">Red &lt; 60%</span>
+                      <span class="amber" style="width: 25%">Amber 60–84%</span>
+                      <span class="green" style="width: 15%">Green ≥ 85%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="divider"></div>
+                <div class="field">
+                  <label for="s-amber"
+                    >Example validation state — Amber threshold</label
+                  >
+                  <div class="input error" id="s-amber">0.90</div>
+                  <span class="error-text"
+                    >Amber threshold must be lower than the Green threshold
+                    (0.85).</span
+                  >
+                </div>
+                <div class="row between" style="padding-top: 4px">
+                  <span class="hint"
+                    >Applies to existing scores immediately; no recalculation
+                    job needed.</span
+                  >
+                  <button class="btn sm primary">Save changes</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-callout neutral">
+              <span class="callout-icon">i</span>
+              <div>
+                <strong>Cross-cutting form pattern</strong>
+                <p>
+                  Field labels are linked to inputs, helpers/errors use
+                  <code>aria-describedby</code>, validation appears inline
+                  beside the field as well as in a toast, controls stack on
+                  mobile, and the save action sits in a consistent footer row.
+                </p>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section class="mockup-panel" data-tab-panel="storage" hidden>
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">m</span> mitch-risk</div>
+          <div class="nav-item">← Back to workspace</div>
+          <div class="nav-label">Files</div>
+          <div class="nav-item active">
+            <span class="nav-dot"></span> Storage
+          </div>
+          <div class="sidebar-note">
+            Mock-up recommendation: show only the selected provider’s fields,
+            deduplicate the migration warning, and standardise the save button.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="page">
+            <div class="page-header">
+              <div class="header-identity">
+                <div class="header-icon">▤</div>
+                <div>
+                  <h1 class="page-title">Storage</h1>
+                  <p class="page-subtitle">
+                    Where evidence files and attachments are stored, and what
+                    vendors can upload.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-body stack">
+                <div class="field" style="max-width: 340px">
+                  <label for="provider">Provider</label>
+                  <div class="select-like" id="provider">
+                    Local disk <span>⌄</span>
+                  </div>
+                  <span class="hint"
+                    >Changing providers does not migrate existing files. Files
+                    stored with the previous provider remain accessible only if
+                    you switch back.</span
+                  >
+                </div>
+                <div class="provider-panel">
+                  <div class="row between">
+                    <strong>Local disk</strong
+                    ><span class="badge success">Active</span>
+                  </div>
+                  <p class="hint" style="margin: 5px 0 0">
+                    Files are stored under the configured evidence storage path
+                    on this server. Back up the volume together with the
+                    database.
+                  </p>
+                </div>
+                <div class="info-callout neutral">
+                  <span class="callout-icon">i</span>
+                  <div>
+                    <strong>S3 / Azure Blob fields</strong>
+                    <p>
+                      Switching the selector to S3 or Azure Blob reveals only
+                      that provider’s credential fields, validation help, and
+                      connection guidance. Inactive provider credentials are
+                      hidden rather than shown as long empty forms.
+                    </p>
+                  </div>
+                </div>
+                <div class="divider"></div>
+                <div class="row between">
+                  <span class="hint"
+                    >Secrets stay encrypted at rest. Leave a secret blank to
+                    keep the existing stored value.</span
+                  >
+                  <button class="btn sm primary">Save changes</button>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Upload constraints</h2>
+                  <p class="card-subtitle">
+                    Applied to vendor evidence and attachment uploads.
+                  </p>
+                </div>
+              </div>
+              <div class="card-body two-col-form">
+                <div class="field">
+                  <label for="max-upload">Maximum file upload size (MB)</label>
+                  <div class="input" id="max-upload" style="max-width: 130px">
+                    20
+                  </div>
+                  <span class="hint"
+                    >Files larger than this are rejected during upload.</span
+                  >
+                </div>
+                <div class="field">
+                  <label>Allowed file extensions</label>
+                  <div class="row" style="gap: 10px">
+                    <label class="checkbox-row"
+                      ><span class="checkbox checked">✓</span> pdf</label
+                    >
+                    <label class="checkbox-row"
+                      ><span class="checkbox checked">✓</span> png</label
+                    >
+                    <label class="checkbox-row"
+                      ><span class="checkbox checked">✓</span> jpg</label
+                    >
+                    <label class="checkbox-row"
+                      ><span class="checkbox checked">✓</span> jpeg</label
+                    >
+                    <label class="checkbox-row"
+                      ><span class="checkbox checked">✓</span> docx</label
+                    >
+                    <label class="checkbox-row"
+                      ><span class="checkbox checked">✓</span> xlsx</label
+                    >
+                  </div>
+                  <span class="hint">Select at least one extension.</span>
+                </div>
+                <div class="field full row" style="justify-content: flex-end">
+                  <button class="btn sm primary">Save changes</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section class="mockup-panel" data-tab-panel="health" hidden>
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">m</span> mitch-risk</div>
+          <div class="nav-item">← Back to workspace</div>
+          <div class="nav-label">Platform</div>
+          <div class="nav-item active">
+            <span class="nav-dot"></span> Health
+          </div>
+          <div class="nav-label">Assessments</div>
+          <div class="nav-item"><span class="nav-dot"></span> Scheduling</div>
+          <div class="sidebar-note">
+            Mock-up recommendation: Health becomes a true status overview
+            including scheduler state; Scheduling splits cadence from the
+            portfolio board pack and shows last-run status beside the scheduler
+            toggle.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="page">
+            <div class="page-header">
+              <div class="header-identity">
+                <div class="header-icon">♥</div>
+                <div>
+                  <h1 class="page-title">Health</h1>
+                  <p class="page-subtitle">
+                    System diagnostics, storage, and scheduled-job status.
+                  </p>
+                </div>
+              </div>
+              <div class="header-actions">
+                <a class="btn sm" href="#">Open scheduling →</a>
+              </div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-icon success">✓</div>
+                <div>
+                  <div class="kpi-value">Running</div>
+                  <div class="kpi-label">Application</div>
+                  <div class="kpi-note">Version 1.8.0 · commit 7316022</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon success">✓</div>
+                <div>
+                  <div class="kpi-value">Connected</div>
+                  <div class="kpi-label">Database</div>
+                  <div class="kpi-note">Query latency healthy</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon success">✓</div>
+                <div>
+                  <div class="kpi-value">2 min ago</div>
+                  <div class="kpi-label">Scheduler</div>
+                  <div class="kpi-note">Enabled · runs every 5 min</div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-icon warning">!</div>
+                <div>
+                  <div class="kpi-value">Not checked</div>
+                  <div class="kpi-label">Updates</div>
+                  <div class="kpi-note">Automatic checks on</div>
+                </div>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Scheduled jobs</h2>
+                    <p class="card-subtitle">
+                      Shared status with Admin → Scheduling
+                    </p>
+                  </div>
+                  <a class="card-link" href="#">Configure →</a>
+                </div>
+                <div class="card-body">
+                  <div class="metric-row">
+                    <div>
+                      <div class="metric-title">Built-in scheduler</div>
+                      <div class="metric-desc">
+                        Reminders, escalations, expiry notices, board pack,
+                        recurrences, pruning, orphan sweep
+                      </div>
+                    </div>
+                    <span class="badge success">Enabled</span>
+                  </div>
+                  <div class="metric-row">
+                    <div>
+                      <div class="metric-title">Last scheduled run</div>
+                      <div class="metric-desc">17 Dec 2026 · 07:26 UTC</div>
+                    </div>
+                    <span class="badge success">Healthy</span>
+                  </div>
+                  <div class="metric-row">
+                    <div>
+                      <div class="metric-title">
+                        Scheduled portfolio board pack
+                      </div>
+                      <div class="metric-desc">
+                        Monthly · day 1 · 2 recipients
+                      </div>
+                    </div>
+                    <span class="badge neutral">Not sent yet</span>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Updates</h2>
+                    <p class="card-subtitle">
+                      Checks the public GitHub release feed once a day; no
+                      instance data is sent.
+                    </p>
+                  </div>
+                </div>
+                <div class="card-body stack-sm">
+                  <div class="row between">
+                    <span class="muted small">Current version</span
+                    ><strong class="tabular">1.8.0</strong>
+                  </div>
+                  <div class="row between">
+                    <span class="muted small">Status</span
+                    ><span class="badge neutral">Not checked yet</span>
+                  </div>
+                  <div class="row between">
+                    <span class="muted small">Automatic checks</span
+                    ><span class="badge success">On</span>
+                  </div>
+                  <div class="row" style="margin-top: 4px">
+                    <button class="btn sm">Check now</button
+                    ><button class="btn sm">Disable automatic checks</button>
+                  </div>
+                  <p class="hint">
+                    “Check now” contacts GitHub immediately. The result is
+                    cached; it never downloads or installs an update.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Scheduling</h2>
+                  <p class="card-subtitle">
+                    Split into assessment cadence and portfolio board pack
+                  </p>
+                </div>
+                <div class="row">
+                  <span class="badge success">Scheduler healthy</span
+                  ><span class="small muted">Last run 2 min ago</span>
+                </div>
+              </div>
+              <div class="card-body stack">
+                <div>
+                  <h3 class="section-heading">Assessment cadence</h3>
+                  <div class="two-col-form">
+                    <div class="field">
+                      <label>Reminder offsets (days before due)</label>
+                      <div class="input">7, 1</div>
+                      <span class="hint"
+                        >Send reminders 7 days and 1 day before due.</span
+                      >
+                    </div>
+                    <div class="field">
+                      <label>Escalation after (days)</label>
+                      <div class="input">3</div>
+                      <span class="hint"
+                        >Notify reviewer once an assessment is 3 days
+                        overdue.</span
+                      >
+                    </div>
+                    <div class="field">
+                      <label>Default assessment due (days)</label>
+                      <div class="input">21</div>
+                      <span class="hint"
+                        >Applied when creating a new assessment unless
+                        overridden.</span
+                      >
+                    </div>
+                    <div class="field">
+                      <label>Built-in scheduler</label>
+                      <div class="input">Enabled <span>⌄</span></div>
+                      <span class="hint"
+                        >Runs every five minutes. Disable only when driving
+                        /api/cron/run externally.</span
+                      >
+                    </div>
+                  </div>
+                </div>
+                <div class="divider"></div>
+                <div>
+                  <h3 class="section-heading">Portfolio board pack</h3>
+                  <div class="info-callout neutral" style="margin-bottom: 10px">
+                    <span class="callout-icon">i</span>
+                    <div>
+                      Emails the full portfolio risk PDF to configured
+                      recipients weekly or monthly in UTC. Requires SMTP and
+                      Assessments: view + Vendors: view permissions to
+                      configure.
+                    </div>
+                  </div>
+                  <div class="two-col-form">
+                    <div class="field">
+                      <label>Recipients</label>
+                      <div class="input">
+                        security@example.com, board@example.com
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label>Frequency</label>
+                      <div class="input">Monthly <span>⌄</span></div>
+                    </div>
+                    <div class="field">
+                      <label>Day of month (1–28)</label>
+                      <div class="input">1</div>
+                    </div>
+                    <div class="field">
+                      <label>Status</label>
+                      <div class="input">
+                        Not sent yet <span class="badge neutral">Pending</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row between">
+                  <span class="hint"
+                    >Invalid reminder entries are validated inline before
+                    saving.</span
+                  ><button class="btn sm primary">Save changes</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <script>
+      document.querySelectorAll("[data-tab-target]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const target = button.getAttribute("data-tab-target");
+          document.querySelectorAll("[data-tab-target]").forEach((item) => {
+            item.setAttribute(
+              "aria-selected",
+              item === button ? "true" : "false",
+            );
+          });
+          document.querySelectorAll("[data-tab-panel]").forEach((panel) => {
+            panel.hidden = panel.getAttribute("data-tab-panel") !== target;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

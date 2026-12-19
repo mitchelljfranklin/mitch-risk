@@ -27,13 +27,20 @@ The REST API v1 covers:
 
 | Resource | Operations |
 |----------|-----------|
-| Vendors | List, get (by id or external ID), create, update, delete, import, export, score, assessments, certifications |
-| Assessments | List, get (full detail with responses and findings) |
+| Vendors | List, get (by id or external ID), create/import, update, delete, export, score, assessments, certifications |
+| Assessments | List, CSV export, get (full detail with responses, evidence, and findings), PDF/evidence-pack reports |
+| Templates | Export template JSON (re-importable via the Templates UI) |
 | Findings | List, update status |
 | Frameworks | List, get (with controls), delete |
-| Dashboard | Portfolio summary metrics |
+| Dashboard | Portfolio summary metrics, portfolio PDF |
+| Reports | PDF report downloads (scoped by caller permissions) |
 | Audit | Paginated audit log (JSON or CSV) |
+| Files | Authenticated evidence and attachment downloads |
+| Trust Center | Public published documents and images |
+| Automation | `/api/cron/run` external scheduler trigger |
 
-Authentication is via session cookie (web login) or Bearer token (API key).
+Authentication is via session cookie (web login) or Bearer token (API key). See the [API Overview](./overview) for rate limits, permissions, and error handling.
+
+> The API surface focuses on read/export access and vendor/finding/framework write operations. Template authoring, customer-responsibility action management, user/role administration, and Trust Center content management remain web-UI workflows unless an endpoint is listed above.
 
 See the [API Overview](./overview) for getting started.

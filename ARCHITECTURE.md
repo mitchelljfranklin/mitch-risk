@@ -1,6 +1,6 @@
 # Mitch‑Risk — Architecture Solution Design Document
 
-> **Version:** 1.8.0  
+> **Version:** 1.9.0  
 > **Last Updated:** November 2026  
 > **Audience:** Engineering, Security, Operations  
 > **Status:** Approved
@@ -410,7 +410,7 @@ The platform is designed around three principles:
 | **RiskWeight** | `CRITICAL`, `HIGH`, `MEDIUM`, `LOW` | `MEDIUM` |
 | **VendorTier** | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` | — |
 | **DataSensitivity** | `PUBLIC`, `INTERNAL`, `CONFIDENTIAL`, `RESTRICTED` | — |
-| **AssessmentStatus** | `DRAFT`, `SENT`, `IN_PROGRESS`, `SUBMITTED`, `UNDER_REVIEW`, `COMPLETED`, `OVERDUE` | `DRAFT` |
+| **AssessmentStatus** | `DRAFT`, `SENT`, `IN_PROGRESS`, `SUBMITTED`, `UNDER_REVIEW`, `COMPLETED` | `DRAFT` |
 | **Recurrence** | `NONE`, `WEEKLY`, `MONTHLY`, `QUARTERLY`, `BIANNUALLY`, `ANNUALLY` | `NONE` |
 | **FindingStatus** | `OPEN`, `REMEDIATED`, `RISK_ACCEPTED` | `OPEN` |
 
@@ -469,8 +469,9 @@ The platform is designed around three principles:
 
 ### 5.2 Session Auth (NextAuth v5)
 
-- **Strategy:** JWT (stateless), no database session store
-- **Session expiry:** Server-side idle expiry via `users.lastActiveAt` and `isSessionIdle()` in `lib/session.ts`. Configurable via `sessionTimeoutMinutes` in Admin (default 30 min). Activity refreshes `lastActiveAt` at most once per minute; `sessionTimeoutMinutes = 0` disables idle expiry
+- **Strategy:** JWT (stateless), no database session store; each request checks the user's current `sessionVersion` and `lastActiveAt` against the database
+- **Session expiry:** Server-side idle expiry via `users.lastActiveAt` and `isSessionIdle()` in `lib/session.ts`. Configurable via `sessionTimeoutMinutes` in Admin → Sign-in (default 30 min, minimum 5 when enabled). Activity refreshes `lastActiveAt` at most once per minute; `sessionTimeoutMinutes = 0` disables idle expiry
+- **Session revocation:** `users.sessionVersion` increments on password change, disable, and delete; stale tokens are rejected on the next request
 - **Providers:**
   - **Credentials** — email + bcryptjs password (12 rounds), rate-limited at login
   - **Microsoft Entra ID** — OIDC, configurable in the Admin area
@@ -559,9 +560,9 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 - `mrk_` namespace prefix for identification
 - 8-char hex prefix stored in `keyPrefix` for indexed DB lookup (prevents full table scan)
 - 48-char hex secret bcrypt-hashed (12 rounds), stored as `keyHash`
-- API keys can be **scoped** to a specific set of permissions (via `permissions[]`). When left empty (default), the key retains full access (ALL_PERMISSIONS) for backward compatibility. Scoped keys are restricted to only the granted permissions
-- IP allowlisting via CIDR matching (`ipInCidr()`)
-- Configurable per-key rate limit (`rateLimitPerMin`)
+- API keys carry a **scoped** permission set (via `permissions[]`). An empty stored permissions array grants no permissions; legacy full-access keys were backfilled by migration, and full-access keys store a snapshot of the creator's permissions at creation
+- IP allowlisting via normalized IPv4/IPv6 and CIDR matching (`lib/ip-allowlist.ts`)
+- Configurable per-key rate limit (`rateLimitPerMin`), with failed authentication attempts isolated in a separate per-IP bucket
 
 ### 5.4 Role-Based Access Control (RBAC)
 
@@ -590,6 +591,8 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 │                 │ settings:manage, api:manage,                 │
 │                 │ webhooks:manage                              │
 ├─────────────────┼──────────────────────────────────────────────┤
+│ Trust Center    │ trustcenter:manage                           │
+├─────────────────┼──────────────────────────────────────────────┤
 │ Profile         │ profile:view                                 │
 └─────────────────┴──────────────────────────────────────────────┘
 ```
@@ -599,7 +602,7 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 | Role | Permissions Count | Description |
 |---|---|---|
 | **Admin** | 24 (all) | Full system control (locked, cannot be deleted) |
-| **Reviewer** | 17 | Vendor/Assessment/Template/Framework CRUD. Cannot manage users, roles, settings, API, or view audit |
+| **Reviewer** | 17 | Vendor/Assessment/Template/Framework CRUD plus `profile:view`. Cannot manage users, roles, settings, API, webhooks, or trust center content, or view audit |
 | **Viewer** | 5 | Read-only: `vendors:view`, `assessments:view`, `templates:view`, `frameworks:view`, `profile:view` |
 
 #### Enforcement Layers
@@ -652,55 +655,36 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 ### 6.1 Assessment Lifecycle State Machine
 
 ```
-                              ┌──────────┐
-                              │   DRAFT  │
-                              └────┬─────┘
-                                   │ send (token generated, email sent)
-                                   │
-                            ┌──────▼──────┐
-                            │    SENT     │
-                            └──────┬──────┘
-                                   │ vendor opens portal link
-                                   │
-                            ┌──────▼──────────┐
-                            │  IN_PROGRESS    │◄──────────────┐
-                            └──────┬──────────┘               │
-                                   │ vendor submits           │
-                                   │                          │
-                            ┌──────▼──────┐   reviewer        │
-                            │  SUBMITTED  │   requests        │
-                            └──────┬──────┘   clarification   │
-                                   │───────────────┬──────────┘
-                            reviewer opens review  │
-                                   │               │
-                            ┌──────▼──────┐        │
-                            │ UNDER_REVIEW│        │
-                            └──────┬──────┘        │
-                                   │               │
-                            complete review        │
-                                   │               │
-                            ┌──────▼──────┐        │
-                            │  COMPLETED  │        │
-                            └─────────────┘        │
-                                                   │
-                            ┌──────────┐            │
-                            │ OVERDUE  │◄──┐        │
-                            └──────────┘   │ cron scans for
-                                           │ past-due SENT/
-                                           │ IN_PROGRESS
+┌─────────┐  send   ┌─────────┐  first saved answer  ┌─────────────┐  submit  ┌────────────┐
+│  DRAFT  │────────▶│  SENT   │─────────────────────▶│ IN_PROGRESS │─────────▶│ SUBMITTED  │
+└─────────┘         └─────────┘                      └─────────────┘          └─────┬──────┘
+                                                                                    │ first saved review decision
+                                                                                    ▼
+                                                                              ┌──────────────┐
+                                                                              │ UNDER_REVIEW │
+                                                                              └──────┬───────┘
+                                                                                     │ finalize
+                                                                                     ▼
+                                                                               ┌───────────┐
+                                                                               │ COMPLETED │
+                                                                               └───────────┘
 ```
 
 **Transitions:**
 
 | From | To | Trigger |
 |---|---|---|
-| `DRAFT` | `SENT` | Staff clicks "Send" — token generated, email dispatched |
-| `SENT` | `IN_PROGRESS` | Vendor loads portal, starts answering |
-| `IN_PROGRESS` | `SUBMITTED` | Vendor clicks "Submit" |
-| `SUBMITTED` | `UNDER_REVIEW` | Reviewer opens assessment review |
-| `SUBMITTED` | `IN_PROGRESS` | Reviewer requests clarification |
-| `UNDER_REVIEW` | `COMPLETED` | Reviewer finalizes review |
-| `SENT` / `IN_PROGRESS` | `OVERDUE` | Cron detects past due date + escalation threshold |
+| `DRAFT` | `SENT` | Staff sends the assessment — token generated, email dispatched |
+| `SENT` | `IN_PROGRESS` | Vendor saves the first answer in the portal |
+| `IN_PROGRESS` | `SUBMITTED` | Vendor submits the questionnaire |
+| `SUBMITTED` | `UNDER_REVIEW` | First saved review decision |
+| `SUBMITTED` / `UNDER_REVIEW` | `IN_PROGRESS` | Reviewer sends back to vendor; token reset to 30 days |
+| `UNDER_REVIEW` | `COMPLETED` | Reviewer finalizes the review |
+| `COMPLETED` | `UNDER_REVIEW` | Reviewer reopens the review |
+
+Overdue is a computed attention state (past due date while `SENT` or `IN_PROGRESS`), not a stored
+status; cron escalation emails the reviewer and dispatches `ASSESSMENT_OVERDUE` without changing
+the assessment status.
 
 ### 6.2 Question Snapshot Mechanism
 
@@ -883,8 +867,10 @@ When a vendor holds a certification (e.g., SOC 2, ISO 27001), certain compliance
        CustomerResponsibilityAction rows for each
        shared control in the chosen framework
 
-3. Staff track obligations on vendor detail page
-   └── CustomerResponsibilityChecklist component
+3. Staff track obligations in the vendor Responsibilities tab
+   └── CustomerResponsibilityManager + checklist components
+       • Summary sidebar (status counts, progress bar, how-it-works note)
+       • Empty state when the vendor has no responsibility actions
        • Per-row expand/collapse (matches review-panel pattern)
        • Status dropdown (Pending / In Progress / Completed / N/A)
        • Assigned staff member
@@ -892,11 +878,12 @@ When a vendor holds a certification (e.g., SOC 2, ISO 27001), certain compliance
        • Evidence attachments via Attachment model
 
 4. Compliance metrics surfaced
-   └── Vendor detail: split metrics (assessment score +
-       responsibility compliance %)
+   └── Vendor detail: Overview KPI/risk profile band; Compliance tab
+       with split metrics (assessment score + responsibility compliance %)
+       and a Manage responsibilities link
    └── Risk Register: filter toggle for responsibility actions
    └── Dashboard API: portfolio-level responsibility summary
-   └── Vendor CSV export: responsibility section
+   └── Vendor CSV export: responsibility summary + section
    └── Assessment PDF report: responsibility compliance in score section
 ```
 
@@ -1284,8 +1271,7 @@ All operational configuration lives in the `AppSetting` database table. No confi
 │         ├── sso: entraId*, google*, oidc*, autoProvisionRoleId,  │
 │         │       allowedDomain, disableLocalAuth                  │
 │         ├── appearance: primaryHex, secondaryHex, logoKey,       │
-│         │               ragGreenHex, ragAmberHex, ragRedHex,     │
-│         │               ragUnscoredHex, borderRadius, pageWidth  │
+│         │               borderRadius, pageWidth                   │
 │         ├── trustcenter: enabled, intro, contactEmail,           │
 │         │       includeInInvites, pageLoadsPerMin,               │
 │         │       downloadsPerMin                                  │
@@ -1327,10 +1313,17 @@ All operational configuration lives in the `AppSetting` database table. No confi
 
 `lib/theme-tokens.tsx` injects a `<style>` tag into every page:
 
-- Reads `AppearanceSettings` for brand colors, RAG palette, border radius
-- Computes foreground text colors via relative luminance formula
-- Scopes brand colors to light mode only; dark mode uses shadcn defaults
-- RAG tokens (`--rag-green`, `--rag-amber`, `--rag-red`, `--rag-unscored`) are **only** for compliance/score indicators — NOT for UI chrome (use `--success` / `--destructive` for that)
+- Reads `AppearanceSettings` for primary/secondary colours and border radius
+- Computes foreground colours and a contrast-safe `--primary-text` (derived for the worst-case
+  light/dark surface); applies primary tokens to both `:root:not(.dark)` and `.dark`, lightening a
+  custom primary in OKLCH for the dark surface when needed; secondary is applied to the tuned
+  light palette only; radius is theme-agnostic
+- RAG tokens (`--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`, `--rag-unscored` and their
+  `*-text` contrast tokens) are fixed in `app/globals.css` and are data-only: scores, compliance,
+  severity, risk, and coverage freshness — never workflow status/progress, buttons, navigation, or
+  chrome (use semantic `--success`/`--warning`/`--info`/`--destructive`/`--primary`/`--muted` for
+  those; see `STYLEGUIDE.md` §10). Risk severity uses the four-colour scale; scores use the
+  three-band green/amber/red scale. `lib/pdf/theme.ts` maps these tokens for PDF reports.
 
 ---
 
@@ -1375,14 +1368,11 @@ All API errors use a consistent JSON envelope:
 
 ```json
 {
-  "error": {
-    "message": "Human-readable error description",
-    "status": 400
-  }
+  "error": "Human-readable error description"
 }
 ```
 
-Unexpected errors return a generic `{"error":{"message":"Internal error","status":500}}` — never exposing stack traces or internal state.
+Unexpected errors return a generic `{"error":"Internal error"}` with status 500 — never exposing stack traces or internal state.
 
 ### 12.3 Endpoint Catalog
 
@@ -1391,7 +1381,9 @@ Unexpected errors return a generic `{"error":{"message":"Internal error","status
 | GET | `/api/health` | None | Health check |
 | GET | `/api/cron/run` | CRON_SECRET header | Trigger all cron jobs |
 | GET | `/api/brand/logo` | None | Serve org logo (cache-busted) |
-| GET | `/api/attachments/[id]` | Session / API key | Serve attachment file |
+| GET | `/api/attachments/[attachmentId]` | Session / API key (`vendors:view` for vendor assets; `trustcenter:manage` for Trust Center documents) | Serve attachment file |
+| GET | `/api/files/[evidenceId]` | Session / API key (`assessments:view`) | Serve assessment evidence file |
+| GET | `/api/portal/[token]/files/[evidenceId]` | Portal token (+ password gate when set) | Serve evidence file to the assessment's vendor |
 | GET | `/api/trust/documents/[id]` | None (published only, IP rate-limited) | Serve published trust center document |
 | GET | `/api/trust/badges/[id]/image` | None (published only) | Serve badge image (raster-only) |
 | GET | `/api/trust/subprocessors/[id]/image` | None (published only) | Serve subprocessor logo (raster-only) |
@@ -1425,7 +1417,7 @@ Unexpected errors return a generic `{"error":{"message":"Internal error","status
 
 ### 12.4 Swagger/OpenAPI
 
-- Spec file: `lib/openapi.json` (OpenAPI 3.0)
+- Spec file: `lib/openapi.json` (OpenAPI 3.0, canonical) and `docs/public/openapi.json` (identical documentation-site mirror)
 - Swagger UI: CDN-loaded at `/docs` page
 - Every endpoint documented with: summary, description, parameter schemas, response schemas, error codes
 - Updated with each API change (phase requirement)
@@ -1616,7 +1608,7 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  │  • Find SENT/IN_PROGRESS overdue > escalationAfterDays     │ │
 │  │  • Send escalation email to reviewer                       │ │
 │  │  • Idempotent: checks existing ESCALATION log              │ │
-│  │  • Sets status to OVERDUE if SENT                           │ │
+│  │  • Dispatch ASSESSMENT_OVERDUE webhook (status unchanged)    │ │
 │  └─────────────────────────────────────────────────────────┘    │
 │       │                                                          │
 │       ▼                                                          │
@@ -1630,11 +1622,11 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │       │                                                          │
 │       ▼                                                          │
 │  ┌─────────────────────────────────────────────────────────┐    │
-│  │  JOB 4: Recurring Assessments                               │ │
+│  │  JOB 4: Recurring Assessments (legacy stored schedules)     │ │
 │  │  ─────────────────                                         │ │
-│  │  • Find assessments where nextRunAt <= now                 │ │
-│  │  • Clone assessment, send new invitation                   │ │
-│  │  • Schedule next run (QUARTERLY → +90d, ANNUAL → +365d)   │ │
+│  │  • Find legacy assessments where nextRunAt <= now          │ │
+│  │  • Clone assessment, send new invitation, advance nextRunAt│ │
+│  │  • No UI/API to configure new recurrence in this release   │ │
 │  └─────────────────────────────────────────────────────────┘    │
 │       │                                                          │
 │       ▼                                                          │
@@ -1665,6 +1657,8 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+The same run also handles the scheduled portfolio board pack (weekly or monthly UTC) and, at most once per day when automatic checks are enabled, the GitHub release update check.
+
 ---
 
 ## 15. UI Component Architecture
@@ -1689,35 +1683,40 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  │  └────────────────────┘                                    │ │    │
 │  └─────────────────────────────────────────────────────────┘    │
 │                                                                  │
-│  LAYER 1: PRIMITIVES (shadcn/ui)                                │
+│  LAYER 1: PRIMITIVES (shadcn/ui + shared primitives)            │
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │  Button, Card, Input, Select, Badge, Table,              │    │
 │  │  Sheet, Dialog, Tabs, DropdownMenu, Skeleton,            │    │
 │  │  Tooltip, Textarea, Checkbox, RadioGroup, Separator,     │    │
-│  │  AlertDialog, Chart                                       │    │
+│  │  AlertDialog, Chart, Combobox, FormField, Link,          │    │
+│  │  SubmitButton, Stepper                                    │    │
 │  └─────────────────────────────────────────────────────────┘    │
 │                                                                  │
 │  LAYER 2: DOMAIN COMPOSITES                                     │
 │  ┌─────────────────────────────────────────────────────────┐    │
-│  │  AssessmentTimeline    ScrollToTop                    │ │
-│  │  AttachEvidenceButton  AutoSubmitSelect   Breadcrumbs    │ │
-│  │  CertificationsMngr    ConfirmDialog      ControlPills   │ │
-│  │  ControlMultiSelect    CopyLink           DashboardCharts│ │
-│  │  ComplianceRadar                                         │ │
-│  │  EmptyState            FlashToast         Pagination     │ │
-│  │  ProgressBar           QuestionForm       ReviewPanel    │ │
-│  │  ScoreBadge            SearchInput        StatCard       │ │
-│  │  TemplatePreview       VendorAttachments  VendorForm     │ │
-│  │  ViewToggle            ConditionalRulesE  DuplicateMenu  │ │
+│  │  AssessmentTimeline    ScrollToTop         Breadcrumbs    │ │
+│  │  AttachEvidenceButton  AutoSubmitSelect   ConfirmDialog   │ │
+│  │  CertificationsMngr    ControlCodePills   ControlMultiSel │ │
+│  │  CopyLink              BarBreakdown       EmptyState      │ │
+│  │  FindingBadges         FlashToast         InfoCallout     │ │
+│  │  MarkdownContent       Pagination         PageHeader      │ │
+│  │  PageSkeleton          ProgressBar        RouteError      │ │
+│  │  QuestionForm          ReviewPanel        ScoreBadge      │ │
+│  │  ScoreRing             SearchInput        SectionCard     │ │
+│  │  SettingsSection       StatCard/ScoreStat TemplateStatus  │ │
+│  │  TemplatePreview       VendorAttachments  VendorForm      │ │
+│  │  VendorRiskTrendChart  VendorTierBadge    VendorTimeline  │ │
+│  │  ViewToggle            ConditionalRulesE  DuplicateMenu   │ │
 │  └─────────────────────────────────────────────────────────┘    │
 │                                                                  │
 │  LAYER 3: SHARED UTILITIES                                      │
 │  ┌─────────────────────────────────────────────────────────┐    │
-│  │  sonner.tsx — Sonner <Toaster /> (portal-based)             │ │
-│  │  useActionFeedback.tsx — toast + router.refresh()        │ │
-│  │  keyboardShortcuts.tsx — g+letter nav, ? help modal      │ │
-│  │  idle-timer.tsx — inactivity countdown, auto-sign-out    │ │
-│  │  view-preference.ts — cookie-backed row/card toggle      │ │
+│  │  sonner.tsx — Sonner <Toaster /> (portal-based)        │    │
+│  │  useActionFeedback / useFormToast / useErrorToast        │    │
+│  │  useActionSheet / useServerTable / useLocaleSwitch       │    │
+│  │  keyboardShortcuts.tsx — g+letter nav, ? help modal      │    │
+│  │  idle-timer.tsx — inactivity countdown, auto-sign-out    │    │
+│  │  view-preference.ts — cookie-backed row/card toggle      │    │
 │  └─────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -1808,7 +1807,7 @@ Server Components CANNOT:
 | `AUTH_SECRET` | Always | NextAuth JWT signing secret |
 | `APP_ENCRYPTION_KEY` | Always | Secret encryption key (min 32 chars) |
 | `CRON_SECRET` | Production | Cron endpoint auth token |
-| `APP_URL` | Always | Canonical app URL (for email links) |
+| `APP_URL` | Always | Canonical app URL (for email/portal links and, in production, Auth.js callbacks unless `AUTH_URL` is set) |
 | `TRUSTED_PROXY_COUNT` | Proxy behind | Number of trusted reverse proxy hops (default 0) |
 | `CLIENT_IP_HEADER` | Custom proxy | Override X-Forwarded-For header name |
 | `EVIDENCE_STORAGE_PATH` | Optional | Local file storage root (default: `./.storage/evidence`) |
@@ -1900,22 +1899,13 @@ Delete User
 
 Every significant action is recorded:
 
-```
-AuditLog
-├── LOGIN / LOGOUT
-├── USER_CREATED / USER_UPDATED / USER_DELETED
-├── ROLE_CREATED / ROLE_UPDATED / ROLE_DELETED
-├── VENDOR_CREATED / VENDOR_UPDATED / VENDOR_DELETED
-├── ASSESSMENT_CREATED / ASSESSMENT_SENT / ASSESSMENT_SUBMITTED
-├── ASSESSMENT_REVIEWED / ASSESSMENT_COMPLETED / ASSESSMENT_DELETED
-├── TEMPLATE_CREATED / TEMPLATE_UPDATED / TEMPLATE_DELETED
-├── FRAMEWORK_CREATED / FRAMEWORK_UPDATED / FRAMEWORK_DELETED
-├── API_KEY_CREATED / API_KEY_DELETED
-├── SETTING_UPDATED
-├── CERTIFICATION_CREATED / CERTIFICATION_UPDATED / CERTIFICATION_DELETED
-├── ATTACHMENT_UPLOADED / ATTACHMENT_DELETED
-└── FINDING_UPDATED (status changes)
-```
+The canonical event catalog is `AUDIT_ACTIONS` in `lib/db/audit.ts` (60 action keys), covering
+logins, assessments (`CREATE_ASSESSMENT`, `SEND_ASSESSMENT`, `SUBMIT_ASSESSMENT`,
+`REVIEW_DECISION`, `FINALIZE_ASSESSMENT`, `SEND_BACK_TO_VENDOR`, `REOPEN_REVIEW`, …), vendors,
+templates (`CREATE_TEMPLATE_VERSION`, `DUPLICATE_TEMPLATE`, …), users, roles, settings
+(`UPDATE_SETTINGS`), API keys (`API_KEY_CREATED`, `API_KEY_REVOKED`, `API_KEY_ENABLED`,
+`API_KEY_DELETED`), certifications, frameworks (`CREATE_FRAMEWORK`, `DELETE_FRAMEWORK`, shared
+responsibility toggles), webhooks, Trust Center changes, comments, findings, and profile updates.
 
 - Entity names shown as clickable links (batch-resolved across 13 entity types)
 - `meta` JSON field stores contextual data (review decisions, role changes, notes)
@@ -1968,10 +1958,10 @@ AuditLog
 
 | Framework | Version | Controls | Source |
 |---|---|---|---|
-| **ISO 27001:2022** | 2022 | Annex A controls | `prisma/seed-data/` |
-| **SOC 2** | 2020 | Trust Services Criteria (TSC) | `prisma/seed-data/` |
-| **NIST CSF** | 2.0 | Framework Core (Govern, Identify, Protect, Detect, Respond, Recover) | `prisma/seed-data/` |
-| **Essential Eight** | 2023 | Maturity Model (Levels 0-3) | `prisma/seed-data/` |
+| **ISO 27001:2022** | 2022 | 93 Annex A controls | `prisma/seed-data/` |
+| **SOC 2** | 2017 TSC (rev. 2022) | 51 Trust Services Criteria (CC1–CC9, A1, C1, PI1, P1–P8) | `prisma/seed-data/` |
+| **NIST CSF** | 2.0 | 129 subcategories across 6 functions (Govern, Identify, Protect, Detect, Respond, Recover) | `prisma/seed-data/` |
+| **Essential Eight** | 2024 | 55 controls across 8 mitigation strategies (Maturity Levels 1–3) | `prisma/seed-data/` |
 
 Each framework also ships a complete, published questionnaire template — one auto-scored question per control — in `prisma/seed-data/templates/`, alongside the shorter starter templates.
 
@@ -2118,36 +2108,45 @@ app/                          Next.js App Router
     frameworks/               Framework list + detail
       import/                 CSV framework import
     risk-register/            Cross-vendor findings view
+    self-assessment/          Internal self-assessment flow
+    trust-center/             Unified Trust Center manager + settings
     admin/                    Admin area (one page per section)
     settings/                 Legacy redirect to /admin
-  (auth)/                     Login, first-run setup
-  portal/[token]/             Vendor questionnaire (public)
+  (auth)/                     Login, setup, forgot/reset password
+  portal/[token]/             Vendor questionnaire and portal password gate (public)
+  trust/                      Public, published-only trust center
+  style-guide/                English-only developer showcase
   api/                        Route handlers
     v1/vendors/               REST v1 vendor endpoints
     v1/audit/                 REST v1 audit endpoints
+    v1/frameworks/            REST v1 framework endpoints
     attachments/[id]/         Auth-gated file serving
-    brand/logo/               Org logo serving
-    cron/run/                 Cron trigger
+    brand/logo/               Public brand logo serving
+    trust/                    Public Trust Center documents/badges/subprocessor images
+    cron/run/                 Cron trigger (GET)
     docs/                     OpenAPI spec serving
   docs/                       Swagger UI page
 
 components/                   React components
-  ui/                         shadcn/ui primitives (15+)
-  *.tsx                       Domain composites (25+)
+  ui/                         28 shared primitives (shadcn + FormField, Link, Combobox, SubmitButton, Stepper, etc.)
+  trust-center/               Badges/documents/subprocessors/sections managers
+  auth/                       SSO buttons
+  *.tsx                       Domain composites (PageHeader, SectionCard, SettingsSection, StatCard,
+                              EmptyState, RouteError, PageSkeleton, MarkdownContent, charts, forms, etc.)
 
 lib/                          Business logic
-  actions/                    Server Actions (13 files)
-  db/                         Data access layer (17+ files)
+  actions/                    Server Actions (15 modules)
+  db/                         Typed data-access layer (all Prisma queries)
   email/                      Nodemailer + React Email
   schemas/                    Zod validation schemas
   settings/                   DB-backed configuration
-  storage/                    File storage provider (local/S3/Azure)
+  storage/                    File storage provider (local/S3/Azure) + mitch-risk/ keys
     orphan-sweep.ts           Orphan file classification (pure, unit-tested)
   auth.ts                     NextAuth v5 config + guards
   permissions.ts              RBAC catalog + helpers
   scoring.ts                  Auto-scoring algorithm
   portal.ts                   Conditional question engine
-  tokens.ts                   Opaque portal tokens
+  tokens.ts                   Opaque portal tokens (hash + encrypted copy)
   api-keys.ts                 API key generation
   api-auth.ts                 Unified authentication
   api-response.ts             API error handling
@@ -2156,6 +2155,10 @@ lib/                          Business logic
   timing-safe.ts              Constant-time comparison
   client-ip.ts                Proxy-aware IP resolution
   break-glass.ts              SSO bypass tokens
+  compare.ts                  Response diff + compare row tone helper
+  control-selection.ts        Control group selection helpers
+  trust-center-form.ts        Shared Trust Center form helpers
+  markdown.ts                 Safe markdown rendering helpers
   dashboard-insights.ts       Risk aggregation helpers
   pdf-report.tsx              @react-pdf/renderer report
   framework-report.tsx        @react-pdf/renderer framework compliance report
@@ -2167,13 +2170,16 @@ lib/                          Business logic
   utils.ts                    cn(), formatDate(), etc.
 
 prisma/                       Database
-  schema.prisma               Full data model (25 tables)
+  schema.prisma               Full data model (30 Prisma models)
   migrations/                 Versioned migrations
   seed.ts                     Idempotent seed script
   seed-data/                  Framework seed data + full questionnaire templates
 
+hooks/                        7 shared hooks (form/action feedback, action sheet, error toast, locale, mobile, server table)
+emails/                       React Email templates
 e2e/                          Playwright end-to-end tests
 docs/                         VitePress user documentation site (GitHub Pages)
+mockups/                      Reference mockups aligned to STYLEGUIDE.md
 STORAGE.md                    Cloud storage setup guide
 APPSECURITY.md                Security hardening
 ARCHITECTURE.md               This document

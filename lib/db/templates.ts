@@ -7,7 +7,7 @@ import {
 
 import { copyJson } from "@/lib/json";
 import { prisma } from "@/lib/prisma";
-import { remapConditionalLogic } from "@/lib/portal";
+import { CONDITION_OPERATORS, remapConditionalLogic } from "@/lib/portal";
 import {
   QUESTION_TYPES,
   expectedAnswerErrorKey,
@@ -565,12 +565,13 @@ export function getControlWithMappings(controlId: string) {
 
 export type TemplateImportJson = {
   name: string;
-  description?: string;
+  description?: string | null;
   sections: {
     title: string;
     questions: {
+      id?: string | null;
       text: string;
-      helpText?: string;
+      helpText?: string | null;
       type: string;
       riskWeight: string;
       required?: boolean;
@@ -602,12 +603,78 @@ function isStringArray(value: unknown): value is string[] {
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function isSupportedExpectedAnswerShape(value: unknown): boolean {
   return (
     typeof value === "string" ||
     typeof value === "number" ||
     isStringArray(value)
   );
+}
+
+type NormalizedImportConditionalLogic = {
+  match: "all" | "any";
+  rules: { questionId: string; operator: string; value: string }[];
+};
+
+function normalizeImportedConditionalLogic(
+  value: unknown,
+): NormalizedImportConditionalLogic | null {
+  if (!isRecord(value)) return null;
+
+  let matchValue: unknown = value.match;
+  let rulesSource: unknown = value.rules;
+  if (
+    value.match === undefined &&
+    value.rules === undefined &&
+    typeof value.questionId === "string" &&
+    "equals" in value
+  ) {
+    if (value.equals !== undefined && typeof value.equals !== "string") {
+      return null;
+    }
+    matchValue = "all";
+    rulesSource = [
+      {
+        questionId: value.questionId,
+        operator: "equals",
+        value: typeof value.equals === "string" ? value.equals : "",
+      },
+    ];
+  }
+
+  if (matchValue !== "all" && matchValue !== "any") return null;
+  if (!Array.isArray(rulesSource)) return null;
+
+  const rules: NormalizedImportConditionalLogic["rules"] = [];
+  for (const rawRule of rulesSource) {
+    if (!isRecord(rawRule)) return null;
+    if (
+      typeof rawRule.questionId !== "string" ||
+      rawRule.questionId.trim() === ""
+    ) {
+      return null;
+    }
+    if (
+      typeof rawRule.operator !== "string" ||
+      !(CONDITION_OPERATORS as readonly string[]).includes(rawRule.operator)
+    ) {
+      return null;
+    }
+    if (rawRule.value !== undefined && typeof rawRule.value !== "string") {
+      return null;
+    }
+    rules.push({
+      questionId: rawRule.questionId,
+      operator: rawRule.operator,
+      value: typeof rawRule.value === "string" ? rawRule.value : "",
+    });
+  }
+
+  return { match: matchValue, rules };
 }
 
 /**
@@ -632,8 +699,22 @@ function validateTemplateQuestions(
   data: TemplateImportJson,
   translate?: TemplateImportTranslator,
 ): string | null {
-  if (!data.name || typeof data.name !== "string") {
+  if (!isRecord(data)) {
+    return translate
+      ? translate("invalidStructure")
+      : "Invalid template structure.";
+  }
+  if (typeof data.name !== "string" || data.name.trim() === "") {
     return translate ? translate("nameRequired") : "Template name is required.";
+  }
+  if (
+    data.description !== undefined &&
+    data.description !== null &&
+    typeof data.description !== "string"
+  ) {
+    return translate
+      ? translate("descriptionType", { where: "Template" })
+      : "Template: description must be a string when provided.";
   }
   if (!Array.isArray(data.sections) || data.sections.length === 0) {
     return translate
@@ -641,11 +722,30 @@ function validateTemplateQuestions(
       : "Template must contain at least one section.";
   }
 
+  const sourceIds = new Set<string>();
+  for (const section of data.sections) {
+    if (!isRecord(section) || !Array.isArray(section.questions)) continue;
+    for (const question of section.questions) {
+      if (
+        isRecord(question) &&
+        typeof question.id === "string" &&
+        question.id.trim() !== ""
+      ) {
+        sourceIds.add(question.id);
+      }
+    }
+  }
+
   const validTypes: string[] = [...QUESTION_TYPES];
   const validWeights = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
 
   for (const [sectionIndex, section] of data.sections.entries()) {
-    if (!section.title || typeof section.title !== "string") {
+    if (!isRecord(section)) {
+      return translate
+        ? translate("invalidStructure")
+        : "Invalid template structure.";
+    }
+    if (typeof section.title !== "string" || section.title.trim() === "") {
       return translate
         ? translate("sectionTitleRequired", { number: sectionIndex + 1 })
         : `Section ${sectionIndex + 1}: title is required.`;
@@ -657,47 +757,82 @@ function validateTemplateQuestions(
     }
     for (const [questionIndex, question] of section.questions.entries()) {
       const where = `Section "${section.title}", question ${questionIndex + 1}`;
+      if (!isRecord(question)) {
+        return translate
+          ? translate("invalidStructure")
+          : "Invalid template structure.";
+      }
       if (typeof question.text !== "string" || question.text.trim() === "") {
         return translate
           ? translate("textRequired", { where })
           : `${where}: text is required.`;
       }
       if (
+        question.id !== undefined &&
+        question.id !== null &&
+        typeof question.id !== "string"
+      ) {
+        return translate
+          ? translate("invalidStructure")
+          : "Invalid template structure.";
+      }
+      if (
         question.helpText !== undefined &&
+        question.helpText !== null &&
         typeof question.helpText !== "string"
       ) {
         return translate
           ? translate("helpTextType", { where })
           : `${where}: helpText must be a string when provided.`;
       }
-      if (!validTypes.includes(question.type)) {
+      if (
+        typeof question.type !== "string" ||
+        !validTypes.includes(question.type)
+      ) {
         return translate
-          ? translate("unknownType", { where, type: question.type })
-          : `${where}: unknown type "${question.type}".`;
+          ? translate("unknownType", { where, type: String(question.type) })
+          : `${where}: unknown type "${String(question.type)}".`;
       }
-      if (!validWeights.includes(question.riskWeight)) {
+      if (
+        typeof question.riskWeight !== "string" ||
+        !validWeights.includes(question.riskWeight)
+      ) {
         return translate
           ? translate("unknownRiskWeight", {
               where,
-              weight: question.riskWeight,
+              weight: String(question.riskWeight),
             })
-          : `${where}: unknown risk weight "${question.riskWeight}".`;
+          : `${where}: unknown risk weight "${String(question.riskWeight)}".`;
       }
       if (
         question.required !== undefined &&
+        question.required !== null &&
         typeof question.required !== "boolean"
       ) {
         return translate
           ? translate("requiredType", { where })
           : `${where}: required must be a boolean when provided.`;
       }
-      if (question.options !== undefined && !isStringArray(question.options)) {
+      if (
+        question.options !== undefined &&
+        question.options !== null &&
+        !isStringArray(question.options)
+      ) {
         return translate
           ? translate("optionsType", { where })
           : `${where}: options must be an array of strings.`;
       }
       if (
+        isStringArray(question.options) &&
+        question.options.some((entry) => entry.trim() === "")
+      ) {
+        return translate
+          ? translate("optionsType", { where })
+          : `${where}: options must be an array of non-empty strings.`;
+      }
+      if (
         question.expectedAnswer !== undefined &&
+        question.expectedAnswer !== null &&
         !isSupportedExpectedAnswerShape(question.expectedAnswer)
       ) {
         return translate
@@ -719,11 +854,38 @@ function validateTemplateQuestions(
       }
       if (
         question.controlCodes !== undefined &&
+        question.controlCodes !== null &&
         !isStringArray(question.controlCodes)
       ) {
         return translate
           ? translate("controlCodesType", { where })
           : `${where}: controlCodes must be an array of strings.`;
+      }
+      if (
+        question.conditionalLogic !== undefined &&
+        question.conditionalLogic !== null
+      ) {
+        const normalizedLogic = normalizeImportedConditionalLogic(
+          question.conditionalLogic,
+        );
+        if (
+          !normalizedLogic ||
+          JSON.stringify(normalizedLogic).length > 10_000
+        ) {
+          return translate
+            ? translate("conditionalLogicType", { where })
+            : `${where}: conditionalLogic must be a valid object with rules.`;
+        }
+        for (const rule of normalizedLogic.rules) {
+          if (!sourceIds.has(rule.questionId)) {
+            return translate
+              ? translate("conditionalLogicReference", {
+                  where,
+                  id: rule.questionId,
+                })
+              : `${where}: conditionalLogic references unknown question id "${rule.questionId}".`;
+          }
+        }
       }
     }
   }
@@ -745,6 +907,21 @@ export async function importTemplateFromJson(
       isStringArray(question.controlCodes) ? question.controlCodes : [],
     ),
   );
+  const sourceQuestionIds = data.sections.flatMap((section) =>
+    section.questions.flatMap((question) =>
+      typeof question.id === "string" && question.id.trim() !== ""
+        ? [question.id]
+        : [],
+    ),
+  );
+  if (new Set(sourceQuestionIds).size !== sourceQuestionIds.length) {
+    return {
+      ok: false,
+      error: translate
+        ? translate("invalidStructure")
+        : "Invalid template structure.",
+    };
+  }
   const uniqueCodes = [...new Set(allCodes)];
 
   // Control codes are unique per framework, not globally. A code that exists
@@ -796,11 +973,18 @@ export async function importTemplateFromJson(
     const createdTemplate = await tx.template.create({
       data: {
         name: data.name,
-        description: data.description ?? null,
+        description:
+          typeof data.description === "string" ? data.description : null,
         status: TemplateStatus.DRAFT,
         version: 1,
       },
     });
+
+    const sourceToNewQuestionId = new Map<string, string>();
+    const importedQuestions: {
+      id: string;
+      conditionalLogic: unknown;
+    }[] = [];
 
     for (const [sectionIndex, section] of data.sections.entries()) {
       const createdSection = await tx.section.create({
@@ -818,7 +1002,7 @@ export async function importTemplateFromJson(
           .map((code) => controlIdByCode.get(code))
           .filter((id): id is string => !!id);
 
-        await tx.question.create({
+        const createdQuestion = await tx.question.create({
           data: {
             sectionId: createdSection.id,
             order: questionIndex,
@@ -839,14 +1023,41 @@ export async function importTemplateFromJson(
                 ? (question.options ?? [])
                 : []) as unknown[] as Prisma.JsonValue | null,
             ),
-            conditionalLogic: copyJson(
-              (question.conditionalLogic ?? null) as Prisma.JsonValue | null,
-            ),
             controls: {
               create: [...new Set(controlIds)].map((controlId) => ({
                 controlId,
               })),
             },
+          },
+        });
+        if (typeof question.id === "string" && question.id.trim() !== "") {
+          sourceToNewQuestionId.set(question.id, createdQuestion.id);
+        }
+        const normalizedConditionalLogic = normalizeImportedConditionalLogic(
+          question.conditionalLogic,
+        );
+        importedQuestions.push({
+          id: createdQuestion.id,
+          conditionalLogic:
+            normalizedConditionalLogic &&
+            normalizedConditionalLogic.rules.length > 0
+              ? normalizedConditionalLogic
+              : null,
+        });
+      }
+    }
+
+    for (const importedQuestion of importedQuestions) {
+      if (importedQuestion.conditionalLogic === null) continue;
+      const remapped = remapConditionalLogic(
+        importedQuestion.conditionalLogic,
+        sourceToNewQuestionId,
+      );
+      if (remapped) {
+        await tx.question.update({
+          where: { id: importedQuestion.id },
+          data: {
+            conditionalLogic: remapped as unknown as Prisma.InputJsonValue,
           },
         });
       }

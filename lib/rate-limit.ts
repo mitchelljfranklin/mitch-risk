@@ -49,11 +49,20 @@ function evictOldest(namespace?: string): void {
   }
 }
 
-export function rateLimit(
+export type RateLimitResult = {
+  allowed: boolean;
+  retryAfterSeconds: number;
+};
+
+function secondsUntil(resetAt: number, now: number): number {
+  return Math.max(1, Math.ceil((resetAt - now) / 1000));
+}
+
+export function rateLimitWithRetryAfter(
   namespace: string,
   identifier: string,
   limit: number,
-): boolean {
+): RateLimitResult {
   const key = getKey(namespace, identifier);
   const now = Date.now();
 
@@ -67,16 +76,31 @@ export function rateLimit(
     if (namespaceCount(namespace) >= MAX_PER_NAMESPACE) {
       evictOldest(namespace);
     }
-    store.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return true;
+    const resetAt = now + WINDOW_MS;
+    store.set(key, { count: 1, resetAt });
+    return { allowed: true, retryAfterSeconds: secondsUntil(resetAt, now) };
   }
 
   if (entry.count < limit) {
     entry.count += 1;
-    return true;
+    return {
+      allowed: true,
+      retryAfterSeconds: secondsUntil(entry.resetAt, now),
+    };
   }
 
-  return false;
+  return {
+    allowed: false,
+    retryAfterSeconds: secondsUntil(entry.resetAt, now),
+  };
+}
+
+export function rateLimit(
+  namespace: string,
+  identifier: string,
+  limit: number,
+): boolean {
+  return rateLimitWithRetryAfter(namespace, identifier, limit).allowed;
 }
 
 export function resetRateLimitStore(): void {

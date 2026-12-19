@@ -5,10 +5,12 @@ import {
   getVendor,
   getVendorByExternalId,
   getVendorForExport,
+  getVendorListStats,
   listVendors,
   updateVendor,
 } from "@/lib/db/vendors";
 import { createCertification } from "@/lib/db/certifications";
+import { refreshVendorScore } from "@/lib/db/scoring";
 import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { createUser } from "@/lib/db/users";
 import { SYSTEM_ROLE_NAMES } from "@/lib/permissions";
@@ -18,12 +20,15 @@ const VENDOR_A = "P27 Vendor Alpha";
 const VENDOR_B = "P27 Vendor Beta";
 const VENDOR_C = "P67 Vendor Gamma";
 const VENDOR_D = "P70 Export Vendor";
+const VENDOR_STATS = "P71 Stats Vendor";
 const OWNER_EMAIL = "p67-owner@example.test";
 const EXPORT_OWNER_EMAIL = "p70-owner@example.test";
 
 async function cleanup() {
   await prisma.vendor.deleteMany({
-    where: { name: { in: [VENDOR_A, VENDOR_B, VENDOR_C, VENDOR_D] } },
+    where: {
+      name: { in: [VENDOR_A, VENDOR_B, VENDOR_C, VENDOR_D, VENDOR_STATS] },
+    },
   });
   await prisma.user.deleteMany({
     where: { email: { in: [OWNER_EMAIL, EXPORT_OWNER_EMAIL] } },
@@ -219,6 +224,40 @@ describe("vendor profile enrichment (integration)", () => {
   });
 });
 
+describe("vendor list summary stats (integration)", () => {
+  it("counts new and assessed vendors and includes in-review scored assessments in the average", async () => {
+    const before = await getVendorListStats();
+    const vendor = await createVendor({
+      name: VENDOR_STATS,
+      contactName: "",
+      contactEmail: "stats@example.test",
+      tier: "LOW",
+      website: "",
+      notes: "",
+    });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "In-review scored assessment",
+        status: "UNDER_REVIEW",
+        submittedAt: new Date(),
+        score: 0.99,
+      },
+    });
+    await prisma.$transaction((tx) => refreshVendorScore(tx, vendor.id));
+
+    const after = await getVendorListStats();
+    expect(after.totalVendors).toBe(before.totalVendors + 1);
+    expect(after.assessedVendors).toBe(before.assessedVendors + 1);
+    expect(after.neverAssessedVendors).toBe(before.neverAssessedVendors);
+    expect(after.vendorsAddedThisQuarter).toBe(
+      before.vendorsAddedThisQuarter + 1,
+    );
+    expect(after.averageScorePercent).not.toBeNull();
+    expect(after.averageScorePercent).toBeGreaterThanOrEqual(99);
+  });
+});
+
 describe("vendor export data (integration)", () => {
   it("includes owner name and certifications", async () => {
     await ensureSystemRoles();
@@ -247,6 +286,18 @@ describe("vendor export data (integration)", () => {
       name: "SOC 2 Type II",
       expiresDate: "2027-06-30",
     });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "P70 Export Assessment",
+        status: "COMPLETED",
+        score: 0.8,
+        submittedAt: new Date("2026-01-02T00:00:00Z"),
+        dueDate: new Date("2027-01-01T00:00:00Z"),
+        recurrence: "ANNUAL",
+        nextRunAt: new Date("2027-06-01T00:00:00Z"),
+      },
+    });
 
     const exported = await getVendorForExport(vendor.id);
     if (!exported) throw new Error("vendor not found");
@@ -255,5 +306,10 @@ describe("vendor export data (integration)", () => {
     expect(exported.dataSensitivity).toBe("CONFIDENTIAL");
     expect(exported.certifications).toHaveLength(1);
     expect(exported.certifications[0].name).toBe("SOC 2 Type II");
+    expect(exported.assessments).toHaveLength(1);
+    expect(exported.assessments[0]?.recurrence).toBe("ANNUAL");
+    expect(exported.assessments[0]?.nextRunAt).toEqual(
+      new Date("2027-06-01T00:00:00Z"),
+    );
   });
 });

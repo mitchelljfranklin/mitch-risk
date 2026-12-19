@@ -1,15 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { MoreHorizontal, Pencil, Plus, Save } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
+import { TableFrame } from "@/components/data-table-shell";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -35,7 +53,9 @@ import {
   type UserActionState,
 } from "@/lib/actions/users";
 import type { DeletionImpact } from "@/lib/db/users";
+import { avatarToneForName, initialsFor } from "@/lib/admin-avatar";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { cn } from "@/lib/utils";
 
 export type UserView = {
   id: string;
@@ -46,6 +66,9 @@ export type UserView = {
   canManage: boolean;
   disabled: boolean;
   createdAt: Date | string;
+  lastActiveAt: Date | string;
+  status: "active" | "invited" | "disabled";
+  lastActiveLabel: string;
   isSsoUser: boolean;
   hasLocalPassword: boolean;
 };
@@ -53,6 +76,60 @@ export type UserView = {
 type RoleOption = { id: string; name: string };
 
 const initialState: UserActionState = undefined;
+
+function DeleteUserDescription({
+  name,
+  impact,
+}: {
+  name: string;
+  impact: DeletionImpact;
+}) {
+  const translations = useTranslations("Admin.users");
+
+  return (
+    <div>
+      {translations("deleteDescription", { name })}
+      <ul className="mt-2 list-disc ps-4 text-sm">
+        {impact.ownedVendors > 0 && (
+          <li>
+            {translations("ownedVendors", {
+              count: impact.ownedVendors,
+            })}
+          </li>
+        )}
+        {impact.reviewingAssessments > 0 && (
+          <li>
+            {translations("reviewingAssessments", {
+              count: impact.reviewingAssessments,
+            })}
+          </li>
+        )}
+        {impact.resolvedFindings > 0 && (
+          <li>
+            {translations("resolvedFindings", {
+              count: impact.resolvedFindings,
+            })}
+          </li>
+        )}
+        {impact.answerReviews > 0 && (
+          <li>
+            {translations("answerReviews", {
+              count: impact.answerReviews,
+            })}
+          </li>
+        )}
+        {impact.createdApiKeys > 0 && (
+          <li>
+            {translations("createdApiKeys", {
+              count: impact.createdApiKeys,
+            })}
+          </li>
+        )}
+      </ul>
+      <p className="mt-2">{translations("auditPreserved")}</p>
+    </div>
+  );
+}
 
 type EditorTarget = UserView | "new";
 
@@ -79,18 +156,32 @@ function NewUserForm({
   const defaultRole =
     roles.find((role) => role.name === "Reviewer") ?? roles[0];
 
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
+
   return (
     <form action={formAction} className="flex flex-1 flex-col gap-4 px-4">
-      <div className="grid gap-2">
-        <Label htmlFor="new-name">{translations("name")}</Label>
+      <FormField
+        label={translations("name")}
+        htmlFor="new-name"
+        error={fieldError("name")}
+      >
         <Input id="new-name" name="name" required />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="new-email">{translations("email")}</Label>
+      </FormField>
+      <FormField
+        label={translations("email")}
+        htmlFor="new-email"
+        error={fieldError("email")}
+      >
         <Input id="new-email" name="email" type="email" required />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="new-password">{translations("password")}</Label>
+      </FormField>
+      <FormField
+        label={translations("password")}
+        htmlFor="new-password"
+        error={fieldError("password")}
+      >
         <Input
           id="new-password"
           name="password"
@@ -99,22 +190,27 @@ function NewUserForm({
           minLength={12}
           required
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="new-role">{translations("role")}</Label>
-        <Select name="roleId" defaultValue={defaultRole?.id}>
-          <SelectTrigger id="new-role">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {roles.map((role) => (
-              <SelectItem key={role.id} value={role.id}>
-                {role.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      </FormField>
+      <FormField
+        label={translations("role")}
+        htmlFor="new-role"
+        error={fieldError("roleId")}
+      >
+        {(controlProps) => (
+          <Select name="roleId" defaultValue={defaultRole?.id}>
+            <SelectTrigger {...controlProps}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {roles.map((role) => (
+                <SelectItem key={role.id} value={role.id}>
+                  {role.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </FormField>
       <SheetFooter className="px-0">
         <Button type="submit" disabled={isPending}>
           {isPending ? translations("creating") : translations("create")}
@@ -139,18 +235,30 @@ function EditUserForm({
   canManage: boolean;
 }) {
   const translations = useTranslations("Admin.users");
+  const adminTranslations = useTranslations("Admin");
   const [deletionImpact, setDeletionImpact] = useState<DeletionImpact | null>(
     null,
   );
   const [loadingImpact, setLoadingImpact] = useState(false);
+  const [impactFailed, setImpactFailed] = useState(false);
 
   const loadImpact = async () => {
     setLoadingImpact(true);
-    const formData = new FormData();
-    formData.set("userId", user.id);
-    const impact = await getUserDeletionImpactAction(formData);
-    setDeletionImpact(impact);
-    setLoadingImpact(false);
+    setImpactFailed(false);
+    try {
+      const formData = new FormData();
+      formData.set("userId", user.id);
+      const impact = await getUserDeletionImpactAction(formData);
+      if (!impact) {
+        setImpactFailed(true);
+        return;
+      }
+      setDeletionImpact(impact);
+    } catch {
+      setImpactFailed(true);
+    } finally {
+      setLoadingImpact(false);
+    }
   };
 
   return (
@@ -177,7 +285,12 @@ function EditUserForm({
                   ))}
                 </SelectContent>
               </Select>
-              <SubmitButton type="submit" size="sm" variant="secondary">
+              <SubmitButton
+                type="submit"
+                size="sm"
+                variant="secondary"
+                icon={<Save aria-hidden="true" className="size-4" />}
+              >
                 {translations("save")}
               </SubmitButton>
             </form>
@@ -274,47 +387,10 @@ function EditUserForm({
               <ConfirmDialog
                 title={translations("deleteTitle")}
                 description={
-                  <span>
-                    {translations("deleteDescription", { name: user.name })}
-                    <ul className="mt-2 list-disc pl-4 text-sm">
-                      {deletionImpact.ownedVendors > 0 && (
-                        <li>
-                          {translations("ownedVendors", {
-                            count: deletionImpact.ownedVendors,
-                          })}
-                        </li>
-                      )}
-                      {deletionImpact.reviewingAssessments > 0 && (
-                        <li>
-                          {translations("reviewingAssessments", {
-                            count: deletionImpact.reviewingAssessments,
-                          })}
-                        </li>
-                      )}
-                      {deletionImpact.resolvedFindings > 0 && (
-                        <li>
-                          {translations("resolvedFindings", {
-                            count: deletionImpact.resolvedFindings,
-                          })}
-                        </li>
-                      )}
-                      {deletionImpact.answerReviews > 0 && (
-                        <li>
-                          {translations("answerReviews", {
-                            count: deletionImpact.answerReviews,
-                          })}
-                        </li>
-                      )}
-                      {deletionImpact.createdApiKeys > 0 && (
-                        <li>
-                          {translations("createdApiKeys", {
-                            count: deletionImpact.createdApiKeys,
-                          })}
-                        </li>
-                      )}
-                    </ul>
-                    <p className="mt-2">{translations("auditPreserved")}</p>
-                  </span>
+                  <DeleteUserDescription
+                    name={user.name}
+                    impact={deletionImpact}
+                  />
                 }
                 confirmLabel={translations("delete")}
                 formId={`delete-user-${user.id}`}
@@ -325,21 +401,192 @@ function EditUserForm({
               </ConfirmDialog>
             </form>
           ) : (
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              onClick={loadImpact}
-              disabled={loadingImpact}
-            >
-              {loadingImpact
-                ? translations("loading")
-                : translations("deleteUser")}
-            </Button>
+            <div className="flex flex-col items-start gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                onClick={loadImpact}
+                disabled={loadingImpact}
+              >
+                {loadingImpact
+                  ? translations("loading")
+                  : translations("deleteUser")}
+              </Button>
+              {impactFailed ? (
+                <p className="text-destructive-text text-xs" role="alert">
+                  {adminTranslations("error.description")}
+                </p>
+              ) : null}
+            </div>
           )}
         </div>
       ) : null}
     </div>
+  );
+}
+
+function UserActionsMenu({
+  user,
+  canManage,
+  isSelf,
+  onEdit,
+}: {
+  user: UserView;
+  canManage: boolean;
+  isSelf: boolean;
+  onEdit: () => void;
+}) {
+  const translations = useTranslations("Admin.users");
+  const adminTranslations = useTranslations("Admin");
+  const [confirmAction, setConfirmAction] = useState<
+    "disable" | "delete" | null
+  >(null);
+  const [deletionImpact, setDeletionImpact] = useState<DeletionImpact | null>(
+    null,
+  );
+  const [loadingImpact, setLoadingImpact] = useState(false);
+  const [impactFailed, setImpactFailed] = useState(false);
+  const enableFormRef = useRef<HTMLFormElement>(null);
+  const disableFormRef = useRef<HTMLFormElement>(null);
+  const deleteFormRef = useRef<HTMLFormElement>(null);
+  const canChange = canManage && !isSelf;
+
+  async function requestDelete() {
+    setConfirmAction("delete");
+    setImpactFailed(false);
+    if (deletionImpact) return;
+
+    setLoadingImpact(true);
+    try {
+      const formData = new FormData();
+      formData.set("userId", user.id);
+      const impact = await getUserDeletionImpactAction(formData);
+      if (!impact) {
+        setImpactFailed(true);
+        return;
+      }
+      setDeletionImpact(impact);
+    } catch {
+      setImpactFailed(true);
+    } finally {
+      setLoadingImpact(false);
+    }
+  }
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={translations("moreActions")}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <MoreHorizontal aria-hidden="true" className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <DropdownMenuItem onSelect={onEdit}>
+            {translations("edit")}
+          </DropdownMenuItem>
+          {canChange ? (
+            user.disabled ? (
+              <DropdownMenuItem
+                onSelect={() => enableFormRef.current?.requestSubmit()}
+              >
+                {translations("enableSignIn")}
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onSelect={() => setConfirmAction("disable")}>
+                {translations("disableSignIn")}
+              </DropdownMenuItem>
+            )
+          ) : null}
+          {canChange ? (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => {
+                void requestDelete();
+              }}
+            >
+              {translations("deleteUser")}
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <form ref={enableFormRef} action={toggleUserAction} className="hidden">
+        <input type="hidden" name="userId" value={user.id} />
+        <input type="hidden" name="disabled" value="false" />
+      </form>
+      <form
+        ref={disableFormRef}
+        id={`quick-disable-${user.id}`}
+        action={toggleUserAction}
+        className="hidden"
+      >
+        <input type="hidden" name="userId" value={user.id} />
+        <input type="hidden" name="disabled" value="true" />
+      </form>
+      <form
+        ref={deleteFormRef}
+        id={`quick-delete-${user.id}`}
+        action={deleteUserAction}
+        className="hidden"
+      >
+        <input type="hidden" name="userId" value={user.id} />
+      </form>
+
+      <ConfirmDialog
+        title={
+          confirmAction === "delete"
+            ? translations("deleteTitle")
+            : translations("disableTitle")
+        }
+        description={
+          confirmAction === "delete" ? (
+            deletionImpact ? (
+              <DeleteUserDescription name={user.name} impact={deletionImpact} />
+            ) : impactFailed ? (
+              <span className="text-destructive-text" role="alert">
+                {adminTranslations("error.description")}
+              </span>
+            ) : (
+              translations("loading")
+            )
+          ) : (
+            translations("disableDescription", { name: user.name })
+          )
+        }
+        confirmLabel={
+          confirmAction === "delete"
+            ? translations("delete")
+            : translations("disable")
+        }
+        variant={confirmAction === "delete" ? "destructive" : "default"}
+        confirmDisabled={
+          confirmAction === "delete" && (!deletionImpact || loadingImpact)
+        }
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null);
+        }}
+        onConfirm={() => {
+          if (confirmAction === "delete") {
+            deleteFormRef.current?.requestSubmit();
+          } else if (confirmAction === "disable") {
+            disableFormRef.current?.requestSubmit();
+          }
+          setConfirmAction(null);
+        }}
+      />
+    </>
   );
 }
 
@@ -353,7 +600,6 @@ export function UsersManager({
   currentUserId: string;
 }) {
   const translations = useTranslations("Admin.users");
-  const dateFormatter = useFormatter();
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<EditorTarget | null>(null);
 
@@ -389,57 +635,144 @@ export function UsersManager({
         />
         {roles.length > 0 ? (
           <Button size="sm" onClick={() => setEditing("new")}>
+            <Plus aria-hidden="true" className="size-4" />
             {translations("newUser")}
           </Button>
         ) : null}
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {users.length === 0 ? translations("empty") : translations("noMatch")}
-        </p>
+        <EmptyState
+          compact
+          icon="users"
+          title={
+            users.length === 0 ? translations("empty") : translations("noMatch")
+          }
+        />
       ) : (
-        <div className="flex flex-col divide-y rounded-lg border">
-          {filtered.map((user) => (
-            <button
-              key={user.id}
-              type="button"
-              onClick={() => setEditing(user)}
-              className="hover:bg-muted/50 flex flex-wrap items-center justify-between gap-2 p-3 text-left"
-            >
-              <div className="flex flex-col">
-                <span className="text-sm font-medium">
-                  {user.name}{" "}
-                  <span className="text-muted-foreground text-xs font-normal">
-                    {user.email}
-                  </span>
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {translations("added", {
-                    date: dateFormatter.dateTime(new Date(user.createdAt), {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    }),
-                  })}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant="secondary" className="text-xs">
-                  {user.roleName}
-                </Badge>
-                <Badge variant="outline" className="text-xs">
-                  {user.isSsoUser ? translations("sso") : translations("local")}
-                </Badge>
-                {user.disabled ? (
-                  <Badge variant="destructive" className="text-xs">
-                    {translations("disabled")}
-                  </Badge>
-                ) : null}
-              </div>
-            </button>
-          ))}
-        </div>
+        <TableFrame embedded>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{translations("user")}</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {translations("role")}
+                </TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {translations("status")}
+                </TableHead>
+                <TableHead className="hidden lg:table-cell">
+                  {translations("lastActive")}
+                </TableHead>
+                <TableHead className="text-end">
+                  <span className="sr-only">{translations("moreActions")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((user) => {
+                const status = user.status;
+                const statusLabel = translations(status);
+                const statusTone =
+                  status === "active"
+                    ? "bg-success/10 text-success-text"
+                    : status === "invited"
+                      ? "bg-primary/10 text-primary-text"
+                      : "bg-muted text-muted-foreground";
+
+                const lastActiveLabel = user.lastActiveLabel;
+
+                return (
+                  <TableRow
+                    key={user.id}
+                    tabIndex={0}
+                    className="focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:outline-none"
+                    onClick={(event) => {
+                      if (!(event.target instanceof Node)) return;
+                      if (!event.currentTarget.contains(event.target)) return;
+                      setEditing(user);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setEditing(user);
+                      }
+                    }}
+                  >
+                    <TableCell className="w-full max-w-0">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={cn(
+                            "grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold",
+                            avatarToneForName(user.name),
+                          )}
+                        >
+                          {initialsFor(user.name)}
+                        </span>
+                        <div className="flex min-w-0 flex-col">
+                          <span
+                            dir="auto"
+                            className="truncate text-sm font-medium"
+                          >
+                            {user.name}
+                          </span>
+                          <span
+                            dir="auto"
+                            className="text-muted-foreground hidden truncate text-xs sm:block"
+                          >
+                            {user.email}
+                          </span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <Badge variant="secondary" className="text-xs">
+                        {user.roleName}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold",
+                          statusTone,
+                        )}
+                      >
+                        <span className="size-1.5 rounded-full bg-current" />
+                        {statusLabel}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground hidden text-sm lg:table-cell">
+                      {lastActiveLabel}
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={translations("edit")}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setEditing(user);
+                          }}
+                        >
+                          <Pencil aria-hidden="true" className="size-4" />
+                        </Button>
+                        <UserActionsMenu
+                          user={user}
+                          canManage={user.canManage}
+                          isSelf={user.id === currentUserId}
+                          onEdit={() => setEditing(user)}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableFrame>
       )}
 
       <Sheet

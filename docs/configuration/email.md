@@ -14,8 +14,8 @@ Configuration is in-app under **Admin → Email** (requires **Settings: manage**
    - **SMTP Password** — password or API key (encrypted at rest with AES-256-GCM)
    - **From Address** — email address that sends notifications
    - **From Name** — display name (e.g. "Mitch‑Risk")
-3. Click **Test SMTP** to verify the connection
-4. Click **Save**
+3. Click **Save** to store the SMTP settings
+4. In **Send test email to**, enter a recipient address and click **Send test** to verify delivery using the saved SMTP settings (save any changes first)
 
 ## Email templates
 
@@ -38,6 +38,8 @@ All email subjects and bodies are customisable under **Admin → Email → Email
 | **Clarification** | Reviewer requests more info from vendor |
 | **Reset** | Staff user requests password reset |
 | **Expiry** | Cron: certification or contract expiring |
+
+The scheduled **portfolio board pack** email and PDF attachment are generated from localized built-in text and are not editable in the Email templates editor; configure recipients and schedule under Admin → Scheduling.
 
 ## Email logging
 

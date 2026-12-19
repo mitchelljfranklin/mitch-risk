@@ -2,10 +2,11 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { saveRateLimitSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 
@@ -55,17 +56,22 @@ export function RateLimitsForm({
     breakGlassPerMin,
   };
 
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
+
   return (
     <form action={action} className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2">
         {RATE_LIMIT_FIELDS.map((field) => (
-          <div key={field.name} className="flex flex-col gap-2">
-            <Label htmlFor={field.name}>
-              {translations(`fields.${field.name}.label`)}
-            </Label>
-            <p className="text-muted-foreground text-xs">
-              {translations(`fields.${field.name}.help`)}
-            </p>
+          <FormField
+            key={field.name}
+            label={translations(`fields.${field.name}.label`)}
+            htmlFor={field.name}
+            helpText={translations(`fields.${field.name}.help`)}
+            error={fieldError(field.name)}
+          >
             <Input
               id={field.name}
               name={field.name}
@@ -74,12 +80,13 @@ export function RateLimitsForm({
               defaultValue={rateLimitValues[field.name]}
               className="w-32"
             />
-          </div>
+          </FormField>
         ))}
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending} size="sm">
+          <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}
         </Button>
       </div>

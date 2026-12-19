@@ -1,21 +1,23 @@
-// Reusable form field wrapper with proper aria-describedby wiring.
-// Available for adoption as forms need accessibility improvements.
-// Usage: <FormField label="Email" htmlFor="email" error={state?.errors?.email} helpText="Your work email address.">
-//   <Input id="email" name="email" />
-// </FormField>
-
 "use client";
 
-import { type ReactNode, useId } from "react";
+import { cloneElement, isValidElement, type ReactNode, useId } from "react";
 
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+
+export type FormFieldControlProps = {
+  id: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: true;
+};
 
 type FormFieldProps = {
-  label: string;
+  label: ReactNode;
   htmlFor?: string;
   error?: string;
-  helpText?: string;
-  children: ReactNode;
+  helpText?: ReactNode;
+  className?: string;
+  children: ReactNode | ((controlProps: FormFieldControlProps) => ReactNode);
 };
 
 export function FormField({
@@ -23,23 +25,46 @@ export function FormField({
   htmlFor,
   error,
   helpText,
+  className,
   children,
 }: FormFieldProps) {
+  const generatedId = useId();
+  const controlId = htmlFor ?? generatedId;
   const errorId = useId();
   const helpId = useId();
   const describedBy = [error ? errorId : null, helpText ? helpId : null]
     .filter(Boolean)
     .join(" ");
+  const controlProps: FormFieldControlProps = {
+    id: controlId,
+    "aria-describedby": describedBy || undefined,
+    "aria-invalid": error ? true : undefined,
+  };
+
+  let control: ReactNode;
+  if (typeof children === "function") {
+    control = children(controlProps);
+  } else if (isValidElement<Partial<FormFieldControlProps>>(children)) {
+    control = cloneElement(children, {
+      id: children.props.id ?? controlId,
+      "aria-describedby":
+        children.props["aria-describedby"] ?? controlProps["aria-describedby"],
+      "aria-invalid":
+        children.props["aria-invalid"] ?? controlProps["aria-invalid"],
+    });
+  } else {
+    control = children;
+  }
 
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={htmlFor}>{label}</Label>
+    <div className={cn("grid gap-2", className)}>
+      <Label htmlFor={controlId}>{label}</Label>
+      {control}
       {helpText ? (
         <p id={helpId} className="text-muted-foreground text-xs">
           {helpText}
         </p>
       ) : null}
-      <div aria-describedby={describedBy || undefined}>{children}</div>
       {error ? (
         <p id={errorId} className="text-destructive text-xs" role="alert">
           {error}

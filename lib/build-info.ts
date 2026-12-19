@@ -36,14 +36,10 @@ export function getBuildInfo(): BuildInfo {
   if (!cached) {
     const fromFile = tryReadBuildFile();
     cached = {
-      version: fromFile?.version ?? "1.8.0",
+      version: fromFile?.version ?? "1.9.0",
       commit: fromFile?.commit ?? tryGitCommit(),
       buildTime: fromFile?.buildTime ?? "",
     };
   }
   return cached;
-}
-
-export function getUptimeSeconds(): number {
-  return Math.floor(process.uptime());
 }

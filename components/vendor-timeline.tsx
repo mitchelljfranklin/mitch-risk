@@ -9,6 +9,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { EmptyState } from "@/components/empty-state";
+
 type TimelineEvent = {
   id: string;
   type: "assessment" | "finding" | "certification";
@@ -25,21 +27,17 @@ const ICONS: Record<TimelineEvent["type"], LucideIcon> = {
 };
 
 const ICON_COLORS: Record<TimelineEvent["type"], string> = {
-  assessment: "text-primary",
-  finding: "text-[var(--rag-red)]",
-  certification: "text-[var(--rag-green)]",
+  assessment: "text-primary-text",
+  finding: "text-destructive-text",
+  certification: "text-success-text",
 };
-
-const ICON_SIZE = 23;
 
 export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
   const translations = useTranslations("Vendors.timeline");
   const dateFormatter = useFormatter();
 
   if (events.length === 0) {
-    return (
-      <p className="text-muted-foreground text-sm">{translations("empty")}</p>
-    );
+    return <EmptyState compact icon="audit" title={translations("empty")} />;
   }
 
   return (
@@ -50,26 +48,27 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
         return (
           <div key={event.id} className="relative flex gap-3 pb-4">
             {index < events.length - 1 ? (
-              <div
-                className="bg-border absolute top-6 h-full w-px"
-                style={{ left: `${Math.round(ICON_SIZE / 2)}px` }}
-              />
+              <div className="bg-border absolute start-3 top-6 h-full w-px" />
             ) : null}
 
             <div
-              className={`relative z-10 mt-0.5 flex shrink-0 items-center justify-center rounded-full border ${ICON_COLORS[event.type]} bg-background`}
-              style={{ width: `${ICON_SIZE}px`, height: `${ICON_SIZE}px` }}
+              className={`relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border ${ICON_COLORS[event.type]} bg-background`}
             >
-              <Icon className="size-3" />
+              <Icon aria-hidden="true" className="size-3" />
             </div>
 
             <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
-              <span className="text-xs font-medium">{event.action}</span>
-              <span className="text-muted-foreground truncate text-xs">
+              <span dir="auto" className="text-xs font-medium">
+                {event.action}
+              </span>
+              <span
+                dir="auto"
+                className="text-muted-foreground truncate text-xs"
+              >
                 {event.link ? (
                   <Link
                     href={event.link}
-                    className="hover:text-primary hover:underline"
+                    className="hover:text-primary-text underline-offset-4 hover:underline"
                   >
                     {event.description}
                   </Link>
@@ -77,7 +76,7 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
                   event.description
                 )}
               </span>
-              <span className="text-muted-foreground/60 text-[11px]">
+              <span className="text-muted-foreground text-xs">
                 {dateFormatter.dateTime(event.createdAt, {
                   day: "2-digit",
                   month: "short",

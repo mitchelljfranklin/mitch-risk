@@ -2,7 +2,7 @@
 
 All operational settings in Mitch‑Risk are managed through the in-app **Admin** area (the gear icon in the header). There are no YAML config files, no environment variables to tweak after deployment, and no manual database edits required. Every option is configurable via the UI by users with the relevant admin permission.
 
-The Admin area is organised into seven groups and sixteen sections. Each section lives on its own page, and the sidebar shows only the sections your role can access:
+The Admin area is organised into seven groups and fifteen sections. Each section lives on its own page, and the sidebar shows only the sections your role can access:
 
 - **Workspace** — General, Appearance
 - **Email** — Email (SMTP + templates), Email tracking
@@ -10,13 +10,13 @@ The Admin area is organised into seven groups and sixteen sections. Each section
 - **Files** — Storage (backend + upload constraints)
 - **Access & security** — Users, Roles, Sign-in (SSO + sessions), Rate limits
 - **Integrations** — API, Webhooks
-- **Platform** — Trust Center, Audit log, Health
+- **Platform** — Audit log, Health
 
 ---
 
 ## Trust Center
 
-Configure and enable the public trust center page at `/trust` — see the [Trust Center guide](/user-guides/trust-center). Content itself (badges, documents, subprocessors, sections) is curated under **Manage → Trust center**.
+Configure and enable the public trust center page at `/trust` — see the [Trust Center guide](/user-guides/trust-center). Content and settings are managed together under **Manage → Trust Center** (Content and Settings tabs).
 
 | Setting | Description |
 |---------|-------------|
@@ -35,7 +35,7 @@ Configure your organisation's identity.
 | Setting | Description |
 |---------|-------------|
 | **Organisation name** | Displayed in the sidebar, login screen, email signatures, PDF reports, and browser tab titles |
-| **Support email** | Shown in email footers and the footer of every page for user-facing support contact |
+| **Support email** | Fallback contact email on the public Trust Center when its Contact email is blank |
 
 ---
 
@@ -46,14 +46,14 @@ Customise the platform's visual identity to match your brand.
 | Setting | Description |
 |---------|-------------|
 | **Primary colour** | Used for buttons, links, active navigation, and focus rings |
-| **Secondary colour** | Used for hover states, accents, and secondary UI elements |
+| **Secondary colour** | Used for secondary buttons, badges/pills, and neutral secondary surfaces (light mode only) |
 | **Logo** | Upload a custom logo (PNG, JPG, GIF, or WEBP). Displayed in the sidebar and on the login screen. SVG is not accepted for security reasons |
-| **RAG green** | Colour for green (compliant) scores and indicators |
-| **RAG amber** | Colour for amber (needs attention) scores and indicators |
-| **RAG red** | Colour for red (non-compliant) scores and indicators |
-| **RAG unscored** | Colour for unscored assessments |
 | **Border radius** | Controls the roundness of cards, buttons, and inputs (0–16px) |
 | **Page width** | `Constrained` (72rem), `Wide` (96rem), or `Full` (stretches to browser width) |
+
+RAG colours are fixed semantic tokens and are not configurable. Risk and severity badges use
+Critical red, High orange, Medium blue, and Low neutral (Low bars and accents use green); scores use
+green/orange/red with thresholds in Scoring.
 
 See [Appearance](./appearance) for full details.
 
@@ -74,7 +74,7 @@ See [Email Configuration](./email) for template token reference and SMTP setup.
 
 ## Email Tracking
 
-A read-only log of every email sent by the platform. Filter by status (SENT/FAILED), type (invite/reminder/escalation/etc.), recipient, or date range. Click **Clear** to reset all active filters. Failed sends can be retried. The **email log retention** policy (how long send records are kept) is configured on this page. Requires **Settings: manage** permission.
+A read-only log of every email sent by the platform. Filter by status (SENT/FAILED), type (invite/reminder/escalation/etc.), recipient, or date range. Click **Clear** to reset all active filters. Failed sends can be retried, except scheduled board pack deliveries which are retried automatically. The **email log retention** policy (how long send records are kept) is configured on this page. Requires **Settings: manage** permission.
 
 ---
 
@@ -85,9 +85,9 @@ Configure how vendor responses are scored and how findings are generated.
 | Setting | Description |
 |---------|-------------|
 | **Risk weights** | Point values for CRITICAL, HIGH, MEDIUM, and LOW question weights |
-| **RAG thresholds** | Score boundaries for amber (below green threshold) and green (at or above) |
+| **RAG thresholds** | Score boundaries for amber (must be lower than green) and green (at or above), with a live preview of the resulting red/amber/green bands |
 
-"Not Applicable" answers are always excluded from scoring; there is no toggle.
+Changes to weights and thresholds apply immediately to existing scores; no recalculation job is needed. "Not Applicable" answers are always excluded from scoring; there is no toggle.
 
 See [Scoring Configuration](./scoring) for examples and formula details.
 
@@ -95,13 +95,15 @@ See [Scoring Configuration](./scoring) for examples and formula details.
 
 ## Scheduling
 
-Configure assessment deadlines, reminders, and escalation behaviour.
+Configure assessment deadlines, reminders, escalation behaviour, and the scheduled portfolio board pack. The card is split into **Assessment cadence** (reminders, escalation, default due date, and the built-in scheduler toggle) and **Portfolio board pack** (recipients, frequency, send day, and delivery status). The card header shows whether the scheduler is healthy and when it last ran.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
 | **Default due in days** | 21 | Default deadline for new assessments (can be overridden per assessment) |
 | **Reminder offsets** | 7, 1 | Days before the due date to send automatic reminder emails. Add multiple values (e.g. `7, 3, 1`) |
-| **Escalation after days** | 3 | Days past the due date before an escalation email is sent to the support address |
+| **Escalation after days** | 3 | Days past the due date before an escalation email is sent to the assessment's assigned reviewer |
+| **Scheduled board pack** | Disabled | Emails the full portfolio PDF as an attachment to configured recipients weekly or monthly (UTC). Requires SMTP |
+| **Built-in scheduler** | Enabled | Runs reminders, escalations, expiry notices, board pack delivery, stored legacy recurring schedules, pruning, and orphan cleanup every five minutes |
 
 ---
 
@@ -111,7 +113,7 @@ Configure where evidence files and attachments are stored, and what vendors can 
 
 | Setting | Description |
 |---------|-------------|
-| **Provider** | Local disk (default), AWS S3, or Azure Blob Storage |
+| **Provider** | Local disk (default), AWS S3, or Azure Blob Storage; provider-specific fields appear only for the selected provider and hidden settings are preserved |
 | **S3 settings** | Bucket name, region, access key ID, and secret access key |
 | **Azure settings** | Connection string and container name |
 | **Max upload size** | Maximum allowed file upload size (default 20 MB, maximum 100 MB) |
@@ -127,14 +129,14 @@ Configure how staff authenticate and how long they stay signed in.
 
 | Setting | Description |
 |---------|-------------|
-| **Provider toggles** | Enable/disable Microsoft Entra ID, Google Workspace, and generic OIDC independently |
+| **Provider toggles** | Enable/disable Microsoft Entra ID, Google Workspace, and Custom OIDC independently; credential fields appear when the provider is enabled and saved values are preserved while disabled |
 | **Client credentials** | Client ID and secret for each provider (secrets encrypted at rest) |
-| **Auto-provision role** | Role assigned to users created on first SSO sign-in |
-| **Allowed domain** | Restrict SSO to a specific email domain (e.g. `@company.com`) |
-| **Disable local auth** | Hide the email/password login form when SSO is available |
-| **Break-glass URL** | Generate a 24-hour, single-use emergency login URL |
+| **Default role for new SSO users** | Role assigned to users created on first SSO sign-in; required before an unknown user can be provisioned |
+| **Restrict to domain (optional)** | Restrict SSO to a specific email domain (e.g. `@company.com`); required for Entra ID |
+| **Disable email/password sign-in (SSO only)** | Hide the email/password login form when SSO is available; ignored unless at least one provider is enabled |
+| **Break-glass URL** | Generate a 24-hour, single-use emergency login URL (previous URL revoked on regenerate) |
 | **Login rate limit** | Maximum login attempts per IP per minute (default 10/min) |
-| **Session timeout** | Inactivity timer before auto-sign-out (default 30 min, 0 = disabled). Enforced via client-side countdown + server-side JWT expiry |
+| **Auto-logout (minutes)** | Inactivity timer before auto-sign-out (default 30, 0 = disabled, minimum 5 when enabled). Enforced by a client-side countdown and database-checked `lastActiveAt` on every request; password change/disable/delete also revoke sessions via `sessionVersion` |
 
 See [SSO Configuration](./sso) for per-provider setup guides.
 
@@ -148,10 +150,10 @@ Abuse protection for the public vendor portal and account recovery.
 |---------|---------|-------------|
 | **Portal page loads** | 30/min | Maximum portal questionnaire page loads per IP per minute |
 | **Portal uploads** | 10/min | Maximum file uploads per IP per minute on the portal |
-| **Portal submissions** | 5/min | Maximum questionnaire submissions per IP per minute |
+| **Portal submissions** | 5/min | Maximum questionnaire submissions per assessment/link per minute |
 | **Portal comments** | 10/min | Maximum comments a vendor can post per link per minute |
 | **Password attempts** | 5/min | Maximum portal password attempts per token per minute |
-| **Password resets** | 1/min | Maximum password reset requests per IP per minute |
+| **Password resets** | 1/min | Maximum password reset requests per email + IP per minute (plus a fixed 10/min per-IP guard) |
 | **Break-glass attempts** | 10/min | Maximum break-glass login attempts per IP per minute |
 
 ---
@@ -178,24 +180,25 @@ Manage API keys for programmatic access.
 |---------|-------------|
 | **Enable API** | Global toggle to enable or disable all API access |
 | **Create key** | Generate API keys with optional expiry (30/90/180/365 days or permanent) |
-| **IP allowlisting** | Restrict keys to specific IPv4/IPv6 addresses or CIDR ranges |
-| **Permission scoping** | Restrict keys to specific permission groups (e.g., read-only audit key) or grant full access |
+| **IP allowlisting** | Restrict keys to specific IPv4/IPv6 addresses or CIDR ranges (comma- or newline-separated; validated on creation) |
+| **Rate limit** | Optional positive per-key requests-per-minute override (blank uses the built-in default) |
+| **Permission scoping** | Restrict keys to specific permission groups (e.g., read-only audit key) or select full access, which grants a snapshot of the creator's current permissions |
 | **Revoke** | Instantly disable a key without deleting it |
-| **Audit** | All key lifecycle events (create, revoke, enable, delete) are logged |
+| **Audit** | All key lifecycle events (`API_KEY_CREATED`, `API_KEY_REVOKED`, `API_KEY_ENABLED`, `API_KEY_DELETED`) are logged |
 
-API authentication supports Bearer tokens and session cookies. Full interactive documentation is available at `/docs`.
+Keys can never carry permissions the creator does not hold. Created keys remain valid until revoked, deleted, or expired, and survive deletion of the creating user. API authentication supports Bearer tokens and session cookies; each key has its own per-minute rate limit (blank uses the 30/min built-in default), and failed authentication attempts are tracked in a separate per-IP bucket. Full interactive documentation is available at `/docs`.
 
 ---
 
 ## Audit log
 
-A read-only, paginated log of all administrative actions. Filter by action type, user, or date range. Click **Clear** to reset all active filters. Export to CSV (all results or current page). 57 distinct action types are tracked including logins, user management, vendor CRUD, assessment lifecycle, template operations, and settings changes. The **audit retention** policy (how long entries are kept) is configured on this page. Requires **Audit: view** permission.
+A read-only, paginated log of all administrative actions. Filter by action type, user, or date range. Click **Clear** to reset all active filters. Export to CSV (all results or current page). 60 distinct action types are tracked including logins, user management, vendor CRUD, assessment lifecycle, template operations, frameworks, trust center content, webhooks, API keys, and settings changes. The **audit retention** policy (how long entries are kept) is configured on this page. Requires **Audit: view** permission.
 
 ---
 
 ## Webhooks
 
-Configure outbound HTTP callbacks that fire when key events occur. Each endpoint gets a unique signing secret for HMAC-SHA256 payload verification. Platform presets (Slack, Microsoft Teams, Discord) auto-format messages for direct delivery — no middleware needed.
+Configure outbound HTTP callbacks that fire when key events occur. Each endpoint gets a server-side signing secret used to sign Generic deliveries with HMAC-SHA256 (`X-MitchRisk-Signature`); the secret is not shown in the UI or returned by the API. Platform presets (Slack, Microsoft Teams, Discord) auto-format messages for direct delivery — no middleware needed.
 
 | Feature | Description |
 |---------|-------------|
@@ -203,7 +206,7 @@ Configure outbound HTTP callbacks that fire when key events occur. Each endpoint
 | **Platform** | Preset message format: Generic (HTTP with HMAC), Slack (Block Kit), Microsoft Teams (Adaptive Card), or Discord (Embed) |
 | **Events** | Assessment submitted, assessment overdue, finding created, finding resolved, certification expiring |
 | **Enable/Disable** | Toggle endpoints on or off without deleting |
-| **Secret** | Randomly generated per-endpoint signing secret |
+| **Secret** | Randomly generated per-endpoint signing secret (server-only, not displayed or returned) |
 
 Requires **Webhooks: manage** permission (Admin by default).
 
@@ -211,4 +214,4 @@ Requires **Webhooks: manage** permission (Admin by default).
 
 ## Health
 
-System diagnostics for operators. Shows the current application status. The **Database** section shows whether the connection is healthy. The **Updates** section shows the current and latest stable release, whether an update is available, a release-notes link, and a **Check now** button. Automatic checks can be disabled; when enabled they use the public GitHub release feed at most once a day and send no instance data. Requires **Settings: manage** permission.
+System diagnostics and scheduled-job status for operators. Four status cards summarize **Application** (version and commit), **Database** (connection and query latency), **Scheduler** (last-run age and enabled state), and **Updates** (release status and automatic checks), with an **Open scheduling** action in the page header. A **Scheduled jobs** card reports the built-in scheduler, the last scheduled run, and the scheduled portfolio board pack (frequency, send day, recipient count, and delivery status), with a **Configure** link to Scheduling. The **Updates** card shows the current and latest stable release, whether an update is available, a release-notes link, an automatic-checks badge, and a **Check now** button. Automatic checks can be disabled; when enabled they use the public GitHub release feed at most once a day and send no instance data. Requires **Settings: manage** permission.

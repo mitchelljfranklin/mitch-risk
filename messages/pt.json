@@ -18,7 +18,10 @@
     "pagination": {
       "pageOf": "Página {page} de {totalPages} · {totalCount} {itemLabel}",
       "previous": "Anterior",
-      "next": "Próximo"
+      "next": "Próximo",
+      "showingRange": "Mostrando {start}–{end} de {totalCount} {itemLabel}",
+      "rows": "Linhas",
+      "label": "Navegação de páginas"
     },
     "viewToggle": {
       "rows": "Visualização de linha",
@@ -26,7 +29,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "Rascunho",
-      "SENT": "Enviado",
+      "SENT": "Aguardando fornecedor",
       "IN_PROGRESS": "Em andamento",
       "SUBMITTED": "Enviado",
       "UNDER_REVIEW": "Em revisão",
@@ -67,7 +70,8 @@
     },
     "search": {
       "placeholder": "Procurar…"
-    }
+    },
+    "progressSteps": "Etapas do progresso"
   },
   "Metadata": {
     "description": "Solução de gerenciamento de riscos de fornecedores terceirizados de marca branca"
@@ -98,27 +102,46 @@
     "attention": {
       "title": "Precisa de atenção",
       "allClear": "Tudo claro – nada precisa de atenção agora.",
-      "titleWithCount": "Precisa de atenção ({count})",
-      "unreviewed": "não revisado",
-      "clarification": "esclarecimento",
-      "clarifications": "esclarecimentos",
-      "failedEmail": "e-mail com falha (24h)",
-      "failedEmails": "e-mails falhados (24h)",
       "groups": {
         "overdue": "Avaliações atrasadas",
         "belowThreshold": "Abaixo do limite de pontuação",
-        "keyDates": "Datas importantes (60 dias)"
+        "keyDates": "Reavaliações vencidas ou próximas"
       },
       "overdueAssessment": "{count,plural,one{# avaliação atrasada} other{# avaliações atrasadas}}",
       "oldestSince": "mais antigo desde {date}",
       "belowThreshold": "abaixo {percent}% limite",
-      "contractRenewal": "Renovação de contrato",
       "daysOverdue": "{days}atrasado",
-      "inDays": "em {days}d"
+      "inDays": "em {days}d",
+      "triage": {
+        "summary": "{count, plural, one {# item aberto} other {# itens abertos}} em {areas, plural, one {# área} other {# áreas}} · cada linha abre sua ficha de detalhes",
+        "unreviewedTitle": "Envios não revisados",
+        "unreviewedDescription": "Avaliações enviadas aguardando revisão",
+        "clarificationsTitle": "Esclarecimentos aguardando fornecedor",
+        "clarificationsDescription": "Respostas do fornecedor pendentes",
+        "failedEmailsTitle": "E-mails com falha (24 h)",
+        "failedEmailsDescription": "Somente administradores · tentar novamente em Rastreamento de e-mail",
+        "overdueDescription": "Vencidas e não concluídas",
+        "belowThresholdDescription": "Fornecedores abaixo do limite Âmbar ({percent}%)",
+        "reassessmentsDescription": "Revisões recorrentes nos próximos 60 dias ou vencidas",
+        "overdueSheetDescription": "Abra um fornecedor ou sua avaliação mais vencida.",
+        "belowThresholdSheetDescription": "Fornecedores cuja pontuação está abaixo do limite de {percent}%.",
+        "reassessmentsSheetDescription": "Avaliações recorrentes vencidas ou com vencimento nos próximos 60 dias.",
+        "viewOverdue": "Ver todas as avaliações vencidas",
+        "viewBelowThreshold": "Ver fornecedores por pontuação",
+        "viewReassessments": "Ver avaliações",
+        "columns": {
+          "area": "Área",
+          "what": "O quê",
+          "count": "Contagem",
+          "open": "Abrir"
+        },
+        "viewUnreviewed": "Ver avaliações enviadas",
+        "viewClarifications": "Ver avaliações"
+      }
     },
     "charts": {
       "portfolioHealth": "Saúde do portfólio",
-      "openFindingsBySeverity": "Abrir descobertas por gravidade",
+      "openFindingsBySeverity": "Achados abertos por gravidade",
       "assessmentStatus": "Status da avaliação",
       "riskByTier": "Risco por nível",
       "vendors": "fornecedores",
@@ -131,9 +154,9 @@
         "unscored": "Sem pontuação"
       },
       "rag": {
-        "green": "Verde (≥85%)",
-        "amber": "Âmbar (60–84%)",
-        "red": "Vermelho (<60%)",
+        "green": "Verde",
+        "amber": "Âmbar",
+        "red": "Vermelho",
         "unscored": "Sem pontuação"
       },
       "severity": {
@@ -144,7 +167,7 @@
       },
       "status": {
         "DRAFT": "Rascunho",
-        "SENT": "Enviado",
+        "SENT": "Aguardando fornecedor",
         "IN_PROGRESS": "Em andamento",
         "SUBMITTED": "Enviado",
         "UNDER_REVIEW": "Em revisão",
@@ -159,15 +182,93 @@
         "Unspecified": "Não especificado"
       },
       "activity": {
-        "title": "Atividade de avaliação",
-        "noActivity": "Nenhuma atividade neste período",
+        "title": "Avaliações criadas",
+        "noActivity": "Nenhuma avaliação criada neste período.",
         "timeRange": "Selecione um intervalo de tempo",
         "ranges": {
           "90d": "Últimos 3 meses",
           "30d": "Últimos 30 dias",
           "7d": "Últimos 7 dias"
         },
-        "assessments": "Avaliações"
+        "assessments": "Avaliações",
+        "description": "Avaliações não rascunho criadas por dia · UTC"
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "Nenhuma avaliação ainda.",
+      "ragThresholds": "Limites: verde ≥ {green}%, âmbar ≥ {amber}%",
+      "vendorShare": "{count, plural, one {# fornecedor} other {# fornecedores}} · {percent}%"
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "Fornecedores monitorados",
+        "vendorsAdded": "{count, plural, one {# adicionado neste trimestre} other {# adicionados neste trimestre}}",
+        "openFindings": "Achados abertos",
+        "findingsClosed": "{count, plural, one {# fechado neste mês} other {# fechados neste mês}}",
+        "assessmentsInFlight": "Avaliações em andamento",
+        "awaitingVendor": "{count, plural, one {# aguardando fornecedor} other {# aguardando fornecedor}}",
+        "averageScore": "Pontuação média",
+        "scoreDelta": "{delta} pts vs. trimestre anterior",
+        "noChange": "Sem alteração vs. trimestre anterior",
+        "noPriorQuarter": "Sem trimestre anterior",
+        "averageScoreDefinition": "Média da avaliação pontuada mais recente de cada fornecedor"
+      },
+      "riskPosture": {
+        "title": "Postura de risco",
+        "descriptionScore": "Média da avaliação pontuada mais recente de cada fornecedor · últimos 12 meses",
+        "descriptionFindings": "Novos achados versus achados resolvidos a cada mês",
+        "score": "Pontuação",
+        "findings": "Achados",
+        "modeLabel": "Visualização da postura de risco",
+        "scoreSeries": "Pontuação média",
+        "newFindings": "Novos achados",
+        "resolvedFindings": "Achados resolvidos",
+        "target": "Meta {percent}%",
+        "noScores": "Nenhuma pontuação de avaliação concluída nos últimos 12 meses.",
+        "emptyValue": "Sem dados",
+        "scoreChartLabel": "Pontuação média da postura de risco nos últimos 12 meses: {summary}. Meta {percent}%.",
+        "findingsChartLabel": "Achados da postura de risco nos últimos 12 meses: {summary}."
+      },
+      "recentAssessments": {
+        "title": "Avaliações recentes",
+        "viewAll": "Ver todas",
+        "viewAllAria": "Ver todas as avaliações",
+        "vendor": "Fornecedor",
+        "template": "Modelo",
+        "status": "Status",
+        "progress": "Progresso",
+        "score": "Pontuação",
+        "empty": "Nenhuma avaliação ainda.",
+        "progressLabel": "Progresso da avaliação de {vendor}",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "Achados abertos",
+        "openLink": "Abrir",
+        "openLinkAria": "Ver achados abertos no registro de riscos",
+        "empty": "Nenhum achado aberto.",
+        "severityLabel": "{severity}: {count, plural, one {# aberto} other {# abertos}}"
+      },
+      "upcomingReviews": {
+        "title": "Próximas revisões",
+        "description": "Próximos 30 dias",
+        "recurrence": "Revisão recorrente",
+        "due": "Vencimento",
+        "today": "Hoje",
+        "days": "{count, plural, one {# dia} other {# dias}}",
+        "empty": "Nada agendado para os próximos 30 dias."
+      },
+      "coverage": {
+        "title": "Cobertura",
+        "assessed": "Avaliados nos últimos 12 meses",
+        "neverAssessed": "Nunca avaliados",
+        "mapped": "Mapeados para um framework",
+        "ofTotal": "{covered} de {total}",
+        "vendorCount": "{count, plural, one {# fornecedor} other {# fornecedores}}",
+        "description": "Atualidade e mapeamento de frameworks são medidas diferentes.",
+        "stale": "Desatualizado (mais de 12 meses)",
+        "mappedHint": "Os grupos de atualidade somam o total de fornecedores. O mapeamento de frameworks se sobrepõe: mede se a última avaliação pontuada tem ao menos uma pergunta vinculada a um framework.",
+        "empty": "Nenhum fornecedor está sendo acompanhado ainda.",
+        "rowLabel": "{label}: {covered} de {total, plural, one {# fornecedor} other {# fornecedores}}"
       }
     }
   },
@@ -270,7 +371,9 @@
       "removeAria": "Remover anexo",
       "dropHint": "Solte um arquivo ou clique para navegar",
       "uploading": "Fazendo upload…",
-      "upload": "Carregar"
+      "upload": "Carregar",
+      "deleteTitle": "Remover anexo?",
+      "deleteDescription": "\"{name}\" será removido permanentemente."
     },
     "export": {
       "button": "Exportar CSV",
@@ -308,10 +411,10 @@
         "overview": "Visão geral",
         "compliance": "Conformidade",
         "findings": "Descobertas",
-        "assessments": "Avaliações"
+        "assessments": "Avaliações",
+        "responsibilities": "Responsabilidades"
       },
       "overview": {
-        "title": "Visão geral",
         "serviceProvided": "Serviço prestado",
         "riskOwner": "Proprietário do risco",
         "unassigned": "Não atribuído",
@@ -322,8 +425,24 @@
         "contractRenewal": "Renovação de contrato",
         "overdue": " · atrasado",
         "attachments": "Anexos",
-        "emptyTitle": "Sem detalhes de visão geral",
-        "emptyDescription": "Edite este fornecedor para adicionar detalhes do serviço, um proprietário do risco e outras informações de perfil."
+        "vendorProfileTitle": "Perfil do fornecedor",
+        "vendorProfileSubtitle": "Detalhes de propriedade e contrato.",
+        "scoreBreakdownSubtitle": "Última avaliação, por domínio de controle.",
+        "viewCompliance": "Ver conformidade →",
+        "assessmentHistoryTitle": "Histórico de avaliações",
+        "assessmentHistorySubtitle": "Todos os questionários deste fornecedor.",
+        "assessmentColumn": "Avaliação",
+        "statusColumn": "Status",
+        "scoreColumn": "Pontuação",
+        "completedColumn": "Concluído / vencimento",
+        "due": "Devido: {date}",
+        "openFindingsSubtitle": "Achados abertos nas avaliações.",
+        "viewAll": "Ver tudo →",
+        "frameworkCoverageTitle": "Cobertura de frameworks",
+        "frameworkCoverageSubtitle": "Última pontuação por framework mapeado.",
+        "activitySubtitle": "Eventos recentes do fornecedor.",
+        "viewTimeline": "Ver linha do tempo →",
+        "opened": "Aberto em {date}"
       },
       "riskProfile": {
         "title": "Perfil de risco",
@@ -334,7 +453,10 @@
         "stable": "Estável →",
         "noScore": "Nenhuma pontuação ainda – envie uma avaliação",
         "trend": "Tendência",
-        "compareLastTwo": "Compare os dois últimos →"
+        "compareLastTwo": "Compare os dois últimos →",
+        "trendAria": "Histórico da pontuação residual entre avaliações pontuadas ({count})",
+        "subtitle": "Risco inerente antes da avaliação comparado à conformidade avaliada e à tendência da pontuação.",
+        "trendNote": "Tendência entre as avaliações pontuadas"
       },
       "certifications": "Certificações e atestados",
       "compliance": {
@@ -343,10 +465,26 @@
         "domainCompliance": "Conformidade de domínio",
         "noDataTitle": "Não há dados de conformidade",
         "noDataDescription": "Conclua uma avaliação para ver as pontuações de conformidade do domínio.",
-        "frameworkHeatmaps": "Mapas de calor da estrutura",
         "noAssessmentData": "Sem dados de avaliação",
         "noFrameworksTitle": "Nenhuma estrutura disponível",
-        "noFrameworksDescription": "Importe ou inicialize bibliotecas de frameworks para mapear controles às perguntas de avaliação."
+        "noFrameworksDescription": "Importe ou inicialize bibliotecas de frameworks para mapear controles às perguntas de avaliação.",
+        "manageResponsibilities": "Gerenciar responsabilidades →",
+        "latestAssessment": "Última avaliação",
+        "yourComplianceNote": "{completed} de {total} concluídos ou N/A",
+        "noResponsibilities": "Ainda não há responsabilidades do cliente.",
+        "howNumbersDifferTitle": "Por que estes números diferem",
+        "howNumbersDifferBody": "A conformidade do fornecedor é a pontuação geral da última avaliação pontuada. Sua conformidade acompanha ações do cliente de controles de responsabilidade compartilhada. Resultados de domínio e framework usam a última avaliação pontuada que cobre cada framework.",
+        "domainComplianceSubtitle": "Última avaliação pontuada · perguntas respondidas ponderadas por risco, N/A excluídas",
+        "ragGreen": "Verde ≥ {percent}%",
+        "ragAmber": "Âmbar ≥ {percent}%",
+        "ragRed": "Vermelho < {percent}%",
+        "frameworkCompliance": "Conformidade do framework",
+        "frameworkComplianceSubtitle": "Última avaliação pontuada por framework mapeado",
+        "frameworkCardMeta": "{assessed}/{total} controles avaliados · {gaps} lacunas",
+        "frameworkNoData": "Mapeamento disponível — conclua uma avaliação que cubra este framework para preencher os resultados.",
+        "yourResponsibilitiesTitle": "Suas responsabilidades",
+        "yourResponsibilitiesSubtitle": "Controles de responsabilidade compartilhada de certificações",
+        "controlsCount": "{count, plural, one {# controle} other {# controles}}"
       },
       "findings": {
         "title": "Descobertas",
@@ -364,7 +502,13 @@
         "due": " · devido {date}",
         "viewAll": "{count,plural,one{Veja a avaliação →} other{Ver tudo # avaliações →}}",
         "activity": "Atividade"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} em andamento",
+        "nextReview": "Próxima revisão {date}",
+        "overallScore": "Pontuação geral"
+      },
+      "moreActions": "Mais ações"
     },
     "timeline": {
       "empty": "Nenhuma atividade registrada ainda.",
@@ -457,8 +601,28 @@
         "missingFields": "Campos obrigatórios ausentes.",
         "invalidStatus": "Estado inválido.",
         "noChanges": "Nenhuma alteração fornecida.",
-        "saved": "Salvo."
-      }
+        "saved": "Salvo.",
+        "invalidAssignee": "O usuário selecionado não está disponível."
+      },
+      "overviewTitle": "Visão geral das responsabilidades",
+      "overviewSubtitle": "Progresso dos controles de responsabilidade do cliente.",
+      "howItWorksTitle": "Como funciona",
+      "howItWorksBody": "Os controles de responsabilidade compartilhada são gerados a partir das certificações do fornecedor e dos frameworks correspondentes. Atualize o status, atribua um responsável, adicione notas e anexe evidências para cada controle do cliente. As alterações alimentam a pontuação Sua conformidade na aba Conformidade.",
+      "emptyTitle": "Sem responsabilidades do cliente",
+      "emptyDescription": "As responsabilidades do cliente são criadas quando uma certificação do fornecedor é mapeada para um framework com controles de responsabilidade compartilhada."
+    },
+    "loadError": "Ocorreu um erro inesperado. Tente novamente ou entre em contato com o suporte.",
+    "stats": {
+      "totalVendors": "Total de fornecedores",
+      "assessed": "Avaliado",
+      "averageScore": "Pontuação média",
+      "openFindings": "Achados abertos",
+      "addedThisQuarter": "{count, plural, one {# adicionado neste trimestre} other {# adicionados neste trimestre}}",
+      "neverAssessedCount": "{count, plural, one {# nunca avaliado} other {# nunca avaliados}}",
+      "scoreDelta": "{delta} pts vs. trimestre anterior",
+      "noChange": "Sem alteração vs. trimestre anterior",
+      "noPriorQuarter": "Sem trimestre anterior",
+      "openFindingsNote": "{critical} críticos, {high} altos"
     }
   },
   "Assessments": {
@@ -476,7 +640,6 @@
         "to": "Para",
         "sort": "Organizar",
         "sortAriaLabel": "Classificar avaliações",
-        "overdueOnly": "Apenas atrasado",
         "apply": "Filtro",
         "clear": "Claro"
       },
@@ -488,6 +651,7 @@
         "score-asc": "Pontuação (baixa → alta)",
         "score-desc": "Pontuação (alta → baixa)",
         "vendor": "Fornecedor (A–Z)",
+        "vendor-desc": "Fornecedor (Z–A)",
         "status": "Status (A–Z)",
         "status-desc": "Status (Z–A)"
       },
@@ -496,13 +660,39 @@
       "emptyDescription": "Crie uma avaliação e envie ao fornecedor seu link para concluí-la.",
       "items": "avaliações",
       "columns": {
-        "assessmentVendor": "Avaliação · Fornecedor",
         "score": "Pontuação",
         "status": "Status",
-        "due": "Devido"
+        "due": "Devido",
+        "assessment": "Avaliação",
+        "vendor": "Fornecedor",
+        "progress": "Progresso"
       },
       "overdue": "Atrasado",
-      "due": " · devido {date}"
+      "due": " · devido {date}",
+      "actions": {
+        "export": "Exportar",
+        "exporting": "Exportando...",
+        "exportFailed": "Não foi possível exportar as avaliações."
+      },
+      "cards": {
+        "inProgress": "Em andamento",
+        "inProgressNote": "{count, plural, =0 {Nenhum fornecedor em andamento} one {Em # fornecedor} other {Em # fornecedores}}",
+        "awaitingVendor": "Aguardando fornecedor",
+        "awaitingVendorNote": "{count, plural, =0 {Mais antiga hoje} one {Mais antiga há # dia} other {Mais antiga há # dias}}",
+        "underReview": "Em revisão",
+        "underReviewNote": "{count, plural, =0 {Nenhum acompanhamento sinalizado} one {# sinalizada para acompanhamento} other {# sinalizadas para acompanhamento}}",
+        "completed": "Concluídas",
+        "completedNote": "Últimos 12 meses"
+      },
+      "scope": {
+        "all": "Todas",
+        "mine": "Minhas",
+        "overdue": "Vencidas",
+        "label": "Filtrar avaliações por escopo"
+      },
+      "questionCount": "{count, plural, one {# pergunta} other {# perguntas}}",
+      "noTemplate": "Sem modelo",
+      "loadError": "Ocorreu um erro inesperado. Tente novamente ou entre em contato com o suporte."
     },
     "new": {
       "title": "Nova avaliação para {vendorName}",
@@ -520,8 +710,12 @@
         "publishFirst": "Publique um modelo primeiro para criar uma avaliação.",
         "creating": "Criando...",
         "create": "Criar avaliação",
-        "cancel": "Cancelar"
-      }
+        "cancel": "Cancelar",
+        "vendor": "Fornecedor",
+        "vendorPlaceholder": "Selecione um fornecedor",
+        "noVendors": "Nenhum fornecedor encontrado. Crie um fornecedor primeiro."
+      },
+      "titleGeneric": "Nova avaliação"
     },
     "detail": {
       "notFound": "Avaliação não encontrada",
@@ -542,7 +736,18 @@
       },
       "meta": {
         "due": " · devido {date}",
-        "reviewer": " · revisor {name}"
+        "reviewer": " · revisor {name}",
+        "notSet": "Não definido",
+        "dueDate": "Prazo",
+        "sent": "Enviada",
+        "submitted": "Enviada pelo fornecedor",
+        "recurrence": "Recorrência",
+        "nextReview": "próxima {date}",
+        "recurrences": {
+          "NONE": "Nenhuma",
+          "QUARTERLY": "Trimestral",
+          "ANNUAL": "Anual"
+        }
       },
       "draft": {
         "createLinkTitle": "Criar link de fornecedor",
@@ -564,20 +769,32 @@
         "revokeTitle": "Revogar link do fornecedor?",
         "revokeDescription": "O fornecedor não poderá mais acessar o questionário. Você pode regenerar o link mais tarde, se necessário.",
         "revokedTitle": "Link do fornecedor",
-        "revokedDescription": "O link foi revogado."
+        "revokedDescription": "O link foi revogado.",
+        "active": "Link ativo",
+        "inactive": "Nenhum link ativo",
+        "regenerateTitle": "Regenerar o link do fornecedor?",
+        "regenerateDescription": "O link anterior deixará de funcionar imediatamente e um novo link sem login será gerado. Compartilhe o novo link com o fornecedor.",
+        "decryptFailedDescription": "Não é possível ler o link existente do fornecedor. Regenere o link para emitir uma nova URL."
       },
       "score": {
         "title": "Pontuação",
         "low": "Baixo risco",
         "moderate": "Risco moderado",
-        "high": "Alto risco"
+        "high": "Alto risco",
+        "subtitle": "Respostas ponderadas · limites em Admin → Scoring",
+        "legend": "{band} · Verde ≥ {green}% · Âmbar ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, one {# pergunta} other {# perguntas}}",
+        "notScored": "Sem pontuação",
+        "howTitle": "Como é calculado?",
+        "howBody": "Respostas conformes recebem o peso de risco da pergunta; não conformes recebem 0. N/A e tipos não pontuáveis são excluídos. Os limites são configurados em Admin → Scoring."
       },
       "findings": {
         "summary": "Constatações ({count} · {open, plural, one {# aberta} other {# abertas}})",
         "deletedUser": "Usuário excluído",
         "noneTitle": "Descobertas",
         "allCompliant": "Todas as respostas são compatíveis – nenhuma descoberta.",
-        "automatedDescription": "A resposta do fornecedor não atendeu à resposta esperada."
+        "automatedDescription": "A resposta do fornecedor não atendeu à resposta esperada.",
+        "viewInRegister": "Ver no registro →"
       },
       "responses": {
         "title": "Respostas",
@@ -587,12 +804,40 @@
           "all": "Todos",
           "pending": "Pendente ({count})",
           "approved": "Aprovado ({count})",
-          "clarification": "Esclarecimento ({count})"
+          "clarification": "Esclarecimento ({count})",
+          "allWithCount": "Todas ({count})",
+          "unanswered": "Sem resposta ({count})",
+          "label": "Filtros de revisão"
         },
         "notApplicable": "N / D",
         "evidenceAlt": "Arquivo de evidência: {fileName}",
         "viewPdf": "Ver PDF: {fileName} ↗",
-        "attachToVendor": "Anexar ao fornecedor"
+        "attachToVendor": "Anexar ao fornecedor",
+        "summaryTotal": "{approved} de {total} respostas respondíveis aprovadas · {pending} pendentes · {clarification} esclarecimento · {unanswered} sem resposta · {notApplicable} N/A",
+        "searchPlaceholder": "Pesquisar respostas…",
+        "searchLabel": "Pesquisar respostas",
+        "nextPending": "Próxima pendente",
+        "sectionSummary": "{reviewed} de {total} revisadas",
+        "expandSection": "Expandir seção",
+        "collapseSection": "Recolher seção",
+        "statusPending": "Pendente",
+        "statusUnanswered": "Sem resposta",
+        "expected": "Esperado {answer}",
+        "noMatches": "Nenhuma resposta corresponde a este filtro.",
+        "progressTitle": "Progresso da revisão",
+        "progressDescription": "Inclui perguntas sem resposta",
+        "progressAria": "Distribuição das decisões de revisão",
+        "progress": {
+          "approved": "Aprovadas",
+          "clarification": "Esclarecimento",
+          "pending": "Pendentes",
+          "unanswered": "Sem resposta"
+        },
+        "progressHint": "{count} perguntas sem resposta. Pendente cobre respostas salvas sem decisão; perguntas sem resposta entram nos totais, mas não exigem decisão de revisão.",
+        "weightMeta": "Peso: {weight}",
+        "sectionScore": "Pontuação da seção {percent}%",
+        "compliant": "Conforme",
+        "nonCompliant": "Não conforme"
       },
       "sender": {
         "password": "Senha do portal (opcional)",
@@ -623,7 +868,7 @@
         "approve": "Aprovar",
         "requestClarification": "Solicitar esclarecimentos",
         "notePlaceholder": "Nota opcional (visível para o fornecedor se for solicitado esclarecimento)",
-        "save": "Salvar",
+        "save": "Salvar decisão",
         "vendor": "fornecedor",
         "internal": "interno",
         "replyPlaceholder": "Responder",
@@ -633,11 +878,28 @@
         "commentPlaceholder": "Adicione um comentário",
         "comment": "Comentário",
         "commentCount": "{count,plural,one{# comentário} other{# comentários}}",
-        "previousReview": "Revisão anterior ({decision}): {note}"
+        "previousReview": "Revisão anterior ({decision}): {note}",
+        "reviewDecision": "Decisão de revisão",
+        "answerLabel": "Resposta",
+        "noteLabel": "Nota para o fornecedor",
+        "noteHint": "Notas de esclarecimento são visíveis para o fornecedor; notas em respostas aprovadas permanecem internas. Alterar uma decisão arquiva a nota visível para o fornecedor anterior como comentário.",
+        "reviewedBy": "Revisado por {name} · {date}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "Nota de resolução (opcional)",
-        "save": "Salvar"
+        "resolutionNotePlaceholder": "Adicione notas de resolução ou a justificativa de aceitação…",
+        "updateTrigger": "Atualizar status",
+        "sheetTitle": "Atualizar achado",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "Status",
+        "sheetHint": "Adicione contexto para a evidência de remediação. Para Risco aceito, este rótulo passa a ser “Justificativa de aceitação de risco”.",
+        "whatChangesTitle": "O que muda",
+        "whatChangesBody": "O achado mantém o vínculo com a avaliação e os códigos de controle. Data e responsável pela resolução são registrados; notas aparecem no relatório PDF e no detalhe da avaliação.",
+        "saving": "Salvando...",
+        "saveStatus": "Salvar status",
+        "saved": "Achado atualizado.",
+        "invalid": "Não foi possível atualizar o achado.",
+        "remediationNoteLabel": "Nota de remediação",
+        "riskAcceptanceLabel": "Justificativa de aceitação de risco"
       },
       "attachEvidence": {
         "trigger": "Anexar",
@@ -666,6 +928,28 @@
         "title": "Falha ao carregar avaliação",
         "description": "Ocorreu um erro ao carregar esta avaliação. Por favor, tente novamente.",
         "retry": "Tente novamente"
+      },
+      "lifecycle": {
+        "label": "Ciclo de vida da avaliação"
+      },
+      "guidance": {
+        "draftTitle": "Avaliação em rascunho",
+        "draftBody": "Revise perguntas, prazo e configurações do portal antes de enviar. Enviar gera um link seguro e envia e-mail ao contato do fornecedor; gerar apenas o link permite compartilhá-lo manualmente.",
+        "pendingTitle": "{count, plural, one {# resposta ainda precisa de uma decisão antes de finalizar} other {# respostas ainda precisam de uma decisão antes de finalizar}}",
+        "pendingBody": "Finalizar exige que todas as respostas salvas não N/A estejam aprovadas. Aprovar ou solicitar esclarecimento move a avaliação de Enviada para Em revisão. Perguntas sem resposta entram nos totais para visibilidade, mas não bloqueiam a finalização. Use Devolver ao fornecedor quando precisar editar respostas; o link é renovado por 30 dias.",
+        "readyTitle": "Pronta para finalizar",
+        "readyBody": "Todas as respostas salvas estão aprovadas. Finalize a avaliação para marcá-la como concluída.",
+        "completedTitle": "Avaliação concluída",
+        "completedBody": "Esta avaliação foi finalizada. Reabra a revisão se um revisor precisar alterar uma decisão.",
+        "awaitingTitle": "Aguardando resposta do fornecedor",
+        "awaitingBody": "O fornecedor pode editar suas respostas usando o link ativo do portal. As respostas são pontuadas assim que enviadas."
+      },
+      "vendorAccess": {
+        "title": "Acesso do fornecedor",
+        "description": "Estado do link, destinatário e orientação de exportação",
+        "draftDescription": "Controla o link do portal e o destinatário",
+        "openPortal": "Abrir portal",
+        "exportHint": "Baixar PDF é o relatório formatado da avaliação. O pacote de evidências de auditoria agrupa respostas, decisões de revisão, achados, índice de evidências e comentários para exportação de auditoria."
       }
     },
     "errors": {
@@ -677,7 +961,8 @@
       "saved": "Salvo.",
       "started": "Avaliação iniciada.",
       "portalLinkFailed": "Avaliação criada, mas não foi possível gerar o link do portal.",
-      "missingReviews": "{count,plural,one{# a resposta ainda precisa ser revista.} other{# as respostas ainda precisam ser revisadas.}}"
+      "missingReviews": "{count,plural,one{# a resposta ainda precisa ser revista.} other{# as respostas ainda precisam ser revisadas.}}",
+      "vendorRequired": "Selecione um fornecedor."
     }
   },
   "Templates": {
@@ -755,7 +1040,9 @@
         "title": "Adicionar seção",
         "placeholder": "Título da seção",
         "button": "Adicionar seção"
-      }
+      },
+      "readOnlyDraft": "Este rascunho é somente leitura porque sua função não inclui permissão para editar modelos.",
+      "readOnlyNoCreate": "Esta versão é somente leitura."
     },
     "question": {
       "text": "Texto da pergunta",
@@ -805,7 +1092,8 @@
         "yes": "Sim",
         "no": "Não",
         "checked": "Verificado",
-        "unchecked": "Desmarcado"
+        "unchecked": "Desmarcado",
+        "operator": "Operador"
       },
       "operators": {
         "equals": "é igual",
@@ -888,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: o campo \"expectedAnswer\" deve ser uma string."
         },
         "controlAmbiguous": "Códigos de controle {codes} são ambíguos — o mesmo código existe em vários frameworks. Remova a duplicata ou renomeie um dos controles.",
-        "controlNotFound": "Código de controle não encontrado: {code}"
+        "controlNotFound": "Código de controle não encontrado: {code}",
+        "invalidStructure": "Estrutura de modelo inválida.",
+        "descriptionType": "Modelo: a descrição deve ser texto quando fornecida.",
+        "conditionalLogicType": "{where}: conditionalLogic deve ser um objeto válido com regras.",
+        "conditionalLogicReference": "{where}: conditionalLogic referencia uma pergunta desconhecida \"{id}\"."
       }
     },
     "preview": {
@@ -910,7 +1202,8 @@
       "editTitle": "Editar pergunta",
       "editBreadcrumb": "Editar pergunta",
       "addTitle": "Adicionar pergunta",
-      "addBreadcrumb": "Adicionar pergunta"
+      "addBreadcrumb": "Adicionar pergunta",
+      "cardTitle": "Detalhes da pergunta"
     },
     "error": {
       "title": "Falha ao carregar o modelo",
@@ -933,7 +1226,7 @@
       "gaps": "Lacunas de cobertura",
       "deleteBlocked": "{count,plural,one{Não é possível excluir: # o controle ainda está mapeado para perguntas do questionário. Desmapeie-o primeiro.} other{Não é possível excluir: # os controles ainda são mapeados para perguntas do questionário. Desmapeie-os primeiro.}}",
       "emptyTitle": "Sem estruturas",
-      "emptyDescription": "Os dados da estrutura não puderam ser carregados.",
+      "emptyDescription": "Importe um CSV de framework para começar a mapear controles para as perguntas do questionário.",
       "controls": "{count,plural,one{# controlar} other{# controles}}",
       "deleteTitle": "Excluir estrutura \"{name} v{version}\"?",
       "deleteDescription": "Isso excluirá permanentemente esta estrutura e seus {count,plural,one{# controlar} other{# controles}}. As perguntas modelo mapeadas para esses controles perderão suas atribuições. As avaliações e conclusões existentes não são afetadas.",
@@ -945,7 +1238,13 @@
       "deleteFramework": "Excluir estrutura",
       "searchPlaceholder": "Controles de pesquisa…",
       "noControlsTitle": "Nenhum controle correspondente",
-      "noControlsDescription": "Experimente um termo de pesquisa diferente."
+      "noControlsDescription": "Experimente um termo de pesquisa diferente.",
+      "sharedDefinitionTitle": "Controles de responsabilidade compartilhada",
+      "sharedDefinition": "Marque controles que exigem ação do cliente quando um fornecedor possui certificação correspondente. As responsabilidades do cliente são criadas no fornecedor ao adicionar essa certificação.",
+      "searchLabel": "Pesquisar controles",
+      "clearSearch": "Limpar pesquisa",
+      "emptyTitle": "Sem controles",
+      "emptyDescription": "Este framework ainda não tem controles."
     },
     "control": {
       "notFound": "Controle não encontrado",
@@ -953,7 +1252,8 @@
       "guidance": "Orientação",
       "mappedQuestions": "Perguntas mapeadas ({count})",
       "noMappedTitle": "Nenhuma pergunta mapeada",
-      "noMappedDescription": "Nenhuma pergunta do questionário é mapeada para esse controle ainda."
+      "noMappedDescription": "Nenhuma pergunta do questionário é mapeada para esse controle ainda.",
+      "backToFrameworkResults": "Voltar aos resultados do framework"
     },
     "gaps": {
       "title": "Controlar lacunas de cobertura",
@@ -1039,11 +1339,41 @@
       "metadataNotFound": "Fornecedor não encontrado",
       "metadataTitle": "Mapa de calor - {name}",
       "breadcrumbs": "Fornecedores",
-      "subtitle": "Radar de conformidade de domínio e mapa térmico de nível de controle de avaliações recentes.",
       "downloadReport": "Baixe o relatório em PDF",
       "preparingReport": "Preparando relatório…",
       "emptyTitle": "Não há dados disponíveis",
-      "emptyDescription": "Ainda não estão disponíveis dados de avaliação para este quadro."
+      "emptyDescription": "Ainda não estão disponíveis dados de avaliação para este quadro.",
+      "comparisonTitle": "Comparação por domínio",
+      "comparisonDescription": "Avaliação pontuada atual vs anterior por domínio. As barras usam os limites RAG configurados.",
+      "viewComparison": "Comparação por domínio",
+      "viewRadar": "Radar",
+      "viewGroupLabel": "Visualização do framework",
+      "frameworkCompliance": "Conformidade do framework",
+      "gaps": "Lacunas",
+      "assessedControls": "Controles avaliados",
+      "latestAssessment": "Última avaliação",
+      "methodNote": "Conformidade por domínio ponderada por risco a partir de perguntas respondidas mapeadas para controles; N/A e não respondidas são excluídas. Não avaliado significa que nenhuma pergunta respondida mapeia para esse controle.",
+      "statusCompliant": "Conforme",
+      "statusPartial": "Parcial",
+      "statusGap": "Lacuna",
+      "statusUnassessed": "Não avaliado",
+      "howToReadTitle": "Como ler estes resultados",
+      "backToCompliance": "Voltar para conformidade",
+      "scopeSubtitle": "Resultados por controle de {vendor} da avaliação pontuada mais recente que cobre este framework.",
+      "gapsNote": "Controles abaixo do limite de lacuna configurado",
+      "noAssessmentScope": "Nenhuma avaliação pontuada cobre este framework ainda.",
+      "statusTitle": "Status em resumo",
+      "statusDescription": "Resultados de controles resumidos por status RAG",
+      "statusAria": "Distribuição do status dos controles",
+      "thresholdNote": "As cores usam os limites RAG configurados: Verde ≥ {green}%, Âmbar ≥ {amber}%.",
+      "controlsTitle": "Resultados de controles",
+      "controlsDescription": "Selecione um controle para abrir detalhes e orientação · agrupado por domínio",
+      "domainMeta": "{count} controles · {percent}",
+      "sharedResponsibilityControls": "Controles de responsabilidade compartilhada",
+      "sharedResponsibilityDescription": "Marcados na biblioteca do framework",
+      "largestGapDomain": "Domínio com maior lacuna",
+      "largestGapEmpty": "Ainda não há domínios avaliados",
+      "unmappedNote": "Controles não mapeados para nenhuma pergunta são sinalizados em Frameworks → Lacunas. Aqui, controles sem pergunta mapeada ou sem resposta aparecem como {status}."
     }
   },
   "RiskRegister": {
@@ -1054,32 +1384,35 @@
       "open": "Descobertas abertas",
       "criticalOpen": "Abertura crítica",
       "remediated": "Corrigido",
-      "riskAccepted": "Risco aceito"
+      "riskAccepted": "Risco aceito",
+      "openNote": "{critical} críticos · {high} altos · {mediumLow} médios/baixos",
+      "criticalOpenNote": "Filtrar achados críticos abertos",
+      "remediatedNote": "Fechados após revisão",
+      "riskAcceptedNote": "Aceitos com justificativa",
+      "pendingNote": "Não iniciado",
+      "inProgressNote": "Trabalho em andamento",
+      "completedNote": "Evidências disponíveis",
+      "notApplicableNote": "Excluído do progresso"
     },
     "filters": {
       "status": "Status",
-      "allFindings": "Todas as descobertas",
       "statusAriaLabel": "Filtrar descobertas por status",
       "severity": "Gravidade",
-      "anySeverity": "Qualquer gravidade",
       "severityAriaLabel": "Filtrar descobertas por gravidade",
       "vendor": "Fornecedor",
       "allVendors": "Todos os fornecedores",
       "vendorAriaLabel": "Filtrar descobertas por fornecedor",
       "sort": "Organizar",
       "sortAriaLabel": "Classificar descobertas",
-      "show": "Mostrar",
-      "findingsOnly": "Apenas descobertas",
-      "responsibilityAriaLabel": "Filtrar por responsabilidade",
-      "customerResponsibility": "Responsabilidade do cliente",
-      "apply": "Filtro",
       "clear": "Claro",
       "sorts": {
-        "priority": "Prioridade",
-        "newest": "Mais recente",
-        "severity": "Gravidade"
+        "priority": "Prioridade: abertos primeiro, depois gravidade",
+        "newest": "Mais recentes primeiro",
+        "severity": "Gravidade primeiro"
       },
-      "allResponsibility": "Todos os estados de responsabilidade"
+      "allResponsibility": "Todos os estados de responsabilidade",
+      "allStatuses": "Todos os status",
+      "allSeverities": "Todas as gravidades"
     },
     "emptyFiltered": "Nenhuma descoberta corresponde aos filtros selecionados.",
     "emptyTitle": "Nenhuma descoberta ainda",
@@ -1089,7 +1422,12 @@
       "title": "Responsabilidade do Cliente",
       "noMatch": "Nenhum item de responsabilidade do cliente corresponde aos filtros selecionados.",
       "vendorFallback": "Fornecedor",
-      "assignedTo": "Atribuído a {name}"
+      "assignedTo": "Atribuído a {name}",
+      "badge": "Suas obrigações",
+      "subtitle": "Ações de responsabilidade compartilhada geradas a partir de certificações de fornecedores",
+      "howBody": "Estes controles são suas próprias obrigações de uma certificação de responsabilidade compartilhada de um fornecedor. Não são achados do fornecedor. Abra um fornecedor para acompanhar status, responsável, notas e evidências.",
+      "evidenceFiles": "{count, plural, one {# arquivo de evidência} other {# arquivos de evidência}}",
+      "updated": "Atualizado {date}"
     },
     "bulk": {
       "selected": "{count} selecionado",
@@ -1109,12 +1447,45 @@
         "noFindings": "Nenhuma descoberta selecionada.",
         "updated": "{count,plural,one{# encontrando atualizado} other{# descobertas atualizadas}}",
         "alreadyRemoved": "({count} já removido)."
-      }
+      },
+      "selectAll": "Selecionar tudo nesta página",
+      "selectAllHint": "Atualizações em massa aplicam apenas status; abra um achado para adicionar justificativa.",
+      "setStatus": "Definir status",
+      "applySelected": "{count, plural, one {Atualizar # achado} other {Atualizar # achados}}",
+      "selectedOnPage": "{count} selecionados nesta página"
     },
     "error": {
       "title": "Algo deu errado",
       "description": "Ocorreu um erro inesperado. Tente novamente ou entre em contato com o suporte.",
       "retry": "Tente novamente"
+    },
+    "views": {
+      "findings": "Achados",
+      "responsibilities": "Responsabilidades do cliente",
+      "groupLabel": "Visualização do registro"
+    },
+    "howFindingsTitle": "Como os achados funcionam",
+    "howFindingsBody": "Achados são gerados por respostas não conformes; a gravidade vem do peso de risco da pergunta. Marque um achado como remediado com nota ou risco aceito com justificativa. Responsabilidades do cliente são suas obrigações de certificações de fornecedores — gerencie na visualização Responsabilidades do cliente.",
+    "emptyFilteredTitle": "Nenhum achado corresponde",
+    "card": {
+      "opened": "Aberto em {date}",
+      "resolutionNote": "Nota de remediação:",
+      "riskAcceptanceNote": "Justificativa de aceitação de risco:",
+      "resolvedBy": "Resolvido em {date} por {name}",
+      "openDays": "{days, plural, one {Aberto há # dia} other {Aberto há # dias}}",
+      "suggestedNextStep": "Próximo passo sugerido: solicite evidências de remediação e registre o resultado em uma nota de remediação.",
+      "assessmentAnswer": "Resposta da avaliação: peso {weight}",
+      "assessmentAnswerExpected": "Resposta da avaliação: peso {weight} · Esperado {answer}"
+    },
+    "subtitleSorted": "Todos os achados dos seus fornecedores em um só lugar · ordenados por prioridade",
+    "help": {
+      "title": "Ajuda de filtros e ordenação",
+      "description": "Definições apresentadas em um breve painel",
+      "priorityLabel": "Prioridade",
+      "priorityBody": "Abertos primeiro, depois Crítico → Alto → Médio → Baixo, depois os mais recentes.",
+      "severityBody": "Crítico primeiro; equivale ao peso de risco da pergunta que gerou o achado.",
+      "openBody": "aguardando remediação.",
+      "riskAcceptedBody": "aceito com justificativa registrada."
     }
   },
   "SelfAssessment": {
@@ -1140,7 +1511,11 @@
         "publishFirst": "Publique primeiro um modelo para iniciar uma autoavaliação.",
         "starting": "Começando...",
         "start": "Iniciar avaliação"
-      }
+      },
+      "emptyTitle": "Nenhum modelo publicado",
+      "emptyDescription": "Publique ou importe um modelo de questionário antes de iniciar uma autoavaliação.",
+      "goToTemplates": "Ir para modelos",
+      "importTemplate": "Importar um modelo"
     }
   },
   "Admin": {
@@ -1184,16 +1559,6 @@
       "secondaryColour": "Cor secundária",
       "secondaryColourHint": "Usado para tags, comprimidos, emblemas e elementos secundários.",
       "reset": "Reiniciar",
-      "ragTitle": "Cores do indicador RAG",
-      "ragHint": "Usado para indicadores de pontuação, barras de progresso e mapa de calor de risco do fornecedor.",
-      "ragGreen": "Verde (compatível)",
-      "ragGreenHint": "Pontuação ≥ 85%",
-      "ragAmber": "Âmbar (precisa de atenção)",
-      "ragAmberHint": "Pontuação 60–84%",
-      "ragRed": "Vermelho (deficiente)",
-      "ragRedHint": "Pontuação <60%",
-      "ragUnscored": "Sem pontuação (neutro)",
-      "ragUnscoredHint": "Ainda não avaliado",
       "layoutTitle": "Disposição",
       "layoutHint": "Ajuste a aparência geral da plataforma.",
       "borderRadius": "Raio da borda (px)",
@@ -1208,17 +1573,14 @@
       "errors": {
         "primaryHex": "A cor primária deve ser uma cor hexadecimal válida (por exemplo, #3b82f6).",
         "secondaryHex": "A cor secundária deve ser uma cor hexadecimal válida (por exemplo, #f59e0b).",
-        "ragGreen": "O verde RAG deve ser uma cor hexadecimal válida.",
-        "ragAmber": "O âmbar RAG deve ser uma cor hexadecimal válida.",
-        "ragRed": "RAG vermelho deve ser uma cor hexadecimal válida.",
-        "ragUnscored": "RAG sem pontuação deve ter uma cor hexadecimal válida.",
         "logoTooLarge": "O logotipo deve ter menos de 2 MB.",
         "logoImage": "O logotipo deve ser um arquivo de imagem.",
         "logoFormat": "O logotipo deve ser uma imagem PNG, JPG, GIF ou WEBP.",
         "logoContent": "O conteúdo do arquivo de logotipo não corresponde à sua extensão.",
         "invalidInput": "Entrada inválida."
       },
-      "wide": "Largo"
+      "wide": "Largo",
+      "colorPicker": "Seletor de cor"
     },
     "error": {
       "title": "Algo deu errado",
@@ -1354,7 +1716,8 @@
         "CLARIFICATION": "Esclarecimento",
         "RESET": "Redefinição de senha",
         "EXPIRY": "Termo",
-        "TEST": "Teste"
+        "TEST": "Teste",
+        "BOARD_PACK": "Pacote de portfólio"
       },
       "table": {
         "date": "Data",
@@ -1383,7 +1746,8 @@
         "resetSingleUse": "Os links de redefinição são de uso único e não podem ser reenviados. Peça ao usuário para solicitar uma nova redefinição.",
         "resendFailed": "Falha ao reenviar e-mail. Verifique a guia de rastreamento para obter detalhes.",
         "retentionInvalid": "A retenção do log de e-mail deve ser 0 ou um número positivo.",
-        "retentionSaved": "Retenção de log de e-mail salva."
+        "retentionSaved": "Retenção de log de e-mail salva.",
+        "boardPackAutoRetry": "As entregas do pacote de portfólio são tentadas novamente automaticamente pelo agendador e não podem ser reenviadas daqui."
       }
     },
     "scoring": {
@@ -1401,27 +1765,36 @@
       "save": "Salvar pontuação",
       "success": "Configurações de pontuação salvas.",
       "errors": {
-        "invalidInput": "Entrada inválida."
-      }
+        "invalidInput": "Entrada inválida.",
+        "thresholdOrder": "O limite âmbar deve ser menor que o limite verde."
+      },
+      "riskWeightsHint": "Pesos maiores dão mais influência às respostas conformes nas pontuações; a severidade dos achados segue o nível de risco da pergunta.",
+      "amberHint": "Deve ser menor que o limite verde.",
+      "greenHint": "Padrão 0,85 (85%).",
+      "previewTitle": "Pré-visualização ao vivo",
+      "previewAria": "Faixas RAG: vermelho abaixo de {amber}%, âmbar de {amber}% a {green}%, verde a partir de {green}%",
+      "redBand": "Vermelho < {value}%",
+      "amberBand": "Âmbar {amber}–{green}%",
+      "greenBand": "Verde ≥ {value}%",
+      "appliesImmediately": "Aplica-se imediatamente às pontuações existentes; nenhum trabalho de recálculo é necessário."
     },
     "scheduling": {
       "metaTitle": "Administrador – Agendamento",
       "title": "Agendamento",
       "subtitle": "Lembretes, escalonamentos e agendador integrado.",
       "cardTitle": "Agendamento",
-      "cardDescription": "Lembretes automatizados antes da data de vencimento e escalonamentos de revisores para avaliações atrasadas.",
-      "reminderLabel": "Dias de compensação de lembrete",
+      "cardDescription": "Dividido em cadência de avaliações e pacote de portfólio agendado",
+      "reminderLabel": "Deslocamentos de lembrete (dias antes do vencimento)",
       "reminderHint": "Lista separada por vírgulas de dias antes da data de vencimento para envio de lembretes. Exemplo: 7, 1 envia lembretes 7 dias e 1 dia antes da data de vencimento.",
       "reminderPlaceholder": "7, 1",
       "escalationLabel": "Escalação após (dias)",
       "escalationHint": "Dias após a data de vencimento antes que o revisor receba um e-mail de escalonamento.",
       "defaultDueLabel": "Avaliação padrão vencida (dias)",
       "defaultDueHint": "As novas avaliações têm como padrão esse número de dias até a data de vencimento.",
-      "schedulerLabel": "Execute jobs agendados dentro do aplicativo",
+      "schedulerLabel": "Agendador integrado",
       "schedulerHint": "Quando ativado, o aplicativo verifica a cada cinco minutos lembretes de vencimento, escalonamentos, avisos de expiração, avaliações recorrentes, remoção de log e limpeza de arquivos órfãos – nenhum cron job ou agendador externo é necessário. Desative isso apenas se você acionar {endpoint} você mesmo (por exemplo, de um crontab do sistema ou do Azure Function).",
       "saving": "Salvando...",
-      "save": "Salvar agendamento",
-      "lastRun": "Última execução agendada: {when}",
+      "save": "Salvar alterações",
       "never": "Nunca",
       "justNow": "agora mesmo",
       "lessThanMinute": "há menos de um minuto",
@@ -1434,8 +1807,39 @@
       "success": "Configuração salva.",
       "errors": {
         "escalationInvalid": "Os dias de escalonamento devem ser pelo menos 1.",
-        "defaultDueInvalid": "Os dias de vencimento padrão devem ser pelo menos 1."
-      }
+        "defaultDueInvalid": "Os dias de vencimento padrão devem ser pelo menos 1.",
+        "boardPackRecipientsRequired": "Informe pelo menos um destinatário quando o pacote de portfólio estiver ativado.",
+        "boardPackRecipientsInvalid": "Endereço de e-mail de destinatário inválido: {emails}",
+        "boardPackDayInvalid": "Escolha um dia da semana válido e um dia do mês de 1 a 28.",
+        "boardPackPermission": "Você precisa de permissão para visualizar avaliações e fornecedores para configurar o pacote de portfólio.",
+        "remindersInvalid": "Insira os deslocamentos de lembrete como dias inteiros não negativos separados por vírgulas."
+      },
+      "boardPack": {
+        "enabledLabel": "Enviar pacote de portfólio agendado por e-mail",
+        "enabledHint": "Envia o relatório PDF completo do portfólio como anexo no agendamento selecionado. Requer SMTP e pelo menos um destinatário.",
+        "recipientsLabel": "Destinatários",
+        "recipientsHint": "Endereços de e-mail separados por vírgulas ou ponto e vírgula.",
+        "frequencyLabel": "Frequência",
+        "frequencyWeekly": "Semanal",
+        "frequencyMonthly": "Mensal",
+        "dayOfWeekLabel": "Dia da semana",
+        "dayOfMonthLabel": "Dia do mês (1–28)",
+        "lastSent": "Último envio: {date}",
+        "neverSent": "Ainda não enviado.",
+        "statusLabel": "Status",
+        "statusPending": "Pendente",
+        "statusSent": "Enviado"
+      },
+      "cadenceHeading": "Cadência das avaliações",
+      "boardPackHeading": "Pacote de portfólio",
+      "boardPackDescription": "Envia o PDF completo de riscos do portfólio aos destinatários configurados semanal ou mensalmente em UTC. Requer SMTP e permissões Avaliações: visualizar + Fornecedores: visualizar para configurar.",
+      "footerHint": "Entradas de lembrete inválidas são validadas no formulário antes de salvar.",
+      "schedulerHealthy": "Agendador saudável",
+      "schedulerNeedsAttention": "Agendador requer atenção",
+      "schedulerDisabledBadge": "Agendador desativado",
+      "lastRunShort": "Última execução: {when}",
+      "schedulerEnabledState": "Ativado",
+      "schedulerDisabledState": "Desativado"
     },
     "retention": {
       "saving": "Salvando...",
@@ -1587,9 +1991,9 @@
       "title": "API",
       "subtitle": "Acesso programático à API REST.",
       "cardTitle": "Acesso à API",
-      "cardDescription": "Gere chaves de API para acesso programático à API REST. As chaves usam autenticação de portador e podem ser restritas por endereço IP. As chaves são mostradas apenas uma vez quando criadas.",
+      "cardDescription": "Gere chaves de API para acesso programático à API REST. As chaves usam autenticação Bearer, ficam limitadas às permissões que você possui e podem ser restringidas por endereço IP e limite de taxa. As chaves são exibidas apenas uma vez na criação.",
       "enabled": "Habilitar autenticação de chave API",
-      "enabledHint": "As chaves de API permitem que ferramentas externas chamem a API REST sem fazer login no navegador. As chaves têm acesso total a todos os endpoints e permanecem válidas independentemente da conta que as criou. As chaves são mostradas apenas uma vez e não podem ser recuperadas posteriormente. As chaves criadas antes da atualização do prefixo de pesquisa foram desativadas por questões de segurança e devem ser regeneradas.",
+      "enabledHint": "Chaves de API permitem que ferramentas externas chamem a API REST sem login no navegador. Cada chave carrega as permissões selecionadas na criação, que nunca excedem as do criador, e permanece válida até ser revogada, excluída ou expirada. As chaves são exibidas apenas uma vez e não podem ser recuperadas.",
       "saving": "Salvando...",
       "save": "Salvar",
       "docs": "Documentação da API →",
@@ -1638,7 +2042,8 @@
         "nameRequired": "O nome da chave é obrigatório.",
         "permissionsRequired": "Selecione pelo menos uma permissão ou habilite o acesso total.",
         "invalidInput": "Entrada inválida."
-      }
+      },
+      "noPermissions": "Sem permissões"
     },
     "webhooks": {
       "metaTitle": "Administrador – Webhooks",
@@ -1819,7 +2224,17 @@
         "roleNotFound": "A função selecionada não existe.",
         "emailExists": "Já existe um usuário com este e-mail.",
         "createFailed": "Não foi possível criar o usuário. Por favor, tente novamente."
-      }
+      },
+      "user": "Usuário",
+      "status": "Status",
+      "lastActive": "Última atividade",
+      "active": "Ativo",
+      "invited": "Convidado",
+      "neverSignedIn": "Nunca fez login",
+      "now": "Agora",
+      "yesterday": "Ontem",
+      "edit": "Editar",
+      "moreActions": "Mais ações"
     },
     "roles": {
       "metaTitle": "Administrador – Funções",
@@ -1831,6 +2246,13 @@
       "newRole": "Nova função",
       "noMatch": "Nenhuma função corresponde à sua pesquisa.",
       "system": "Sistema",
+      "columnRole": "Função",
+      "columnUsers": "Usuários",
+      "columnPermissions": "Permissões",
+      "columnType": "Tipo",
+      "custom": "Personalizada",
+      "locked": "Bloqueada",
+      "moreActions": "Mais ações",
       "userCount": "{count,plural,one{# usuário} other{# Usuários}}",
       "edit": "Editar",
       "duplicate": "Duplicado",
@@ -1897,7 +2319,6 @@
       "pageSummary": "Página {page} de {totalPages} ({totalCount, plural, one {# entrada} other {# entradas}})",
       "previous": "Anterior",
       "next": "Próximo",
-      "csvHeader": "Data, Usuário, Ação, Entidade, ID",
       "success": "Retenção de auditoria salva.",
       "clarificationRequested": "esclarecimento solicitado",
       "errors": {
@@ -2005,23 +2426,18 @@
         "mediumWeight": "Peso médio",
         "lowWeight": "Peso baixo",
         "attachment": "Anexo"
-      }
+      },
+      "details": "Detalhes",
+      "client": "Cliente",
+      "viaApi": "Via API (chave {keyId})"
     },
     "health": {
       "metaTitle": "Administrador - Saúde",
       "title": "Saúde",
-      "subtitle": "Diagnóstico do sistema e status do trabalho agendado.",
+      "subtitle": "Diagnóstico do sistema, armazenamento e status do trabalho agendado.",
       "application": "Aplicativo",
-      "status": "Status",
       "running": "Correndo",
-      "version": "Versão",
-      "commit": "Comprometer-se",
-      "buildTime": "Tempo de construção",
-      "uptime": "Tempo de atividade",
-      "memory": "Memória (pilha)",
-      "lessThanMinute": "menos de 1m",
       "database": "Banco de dados",
-      "connection": "Conexão",
       "connected": "Conectado",
       "error": "Erro",
       "updatesTitle": "Atualizações",
@@ -2033,15 +2449,43 @@
       "updatesUpdateAvailable": "Atualização disponível",
       "updatesUnableToCheck": "Não foi possível verificar",
       "updatesLastChecked": "Última verificação",
-      "updatesNever": "Nunca",
       "updatesCheckNow": "Verificar agora",
       "updatesEnableAutomatic": "Ativar verificações automáticas",
       "updatesDisableAutomatic": "Desativar verificações automáticas",
-      "updatesAutomaticOn": "As verificações automáticas estão ativadas.",
-      "updatesAutomaticOff": "As verificações automáticas estão desativadas.",
       "updatesReleaseNotes": "Ver notas de versão",
       "updatesCheckFailedHint": "A última verificação não conseguiu contactar o GitHub. Tente novamente mais tarde.",
-      "updatesNotChecked": "Ainda não verificado"
+      "updatesNotChecked": "Ainda não verificado",
+      "schedulerTitle": "Agendador",
+      "schedulerEnabled": "Ativado",
+      "schedulerDisabled": "Desativado",
+      "schedulerLastRun": "Última execução agendada",
+      "schedulerNever": "Nunca",
+      "openScheduling": "Abrir agendamento",
+      "applicationKpiNote": "Versão {version} · commit {commit}",
+      "databaseHealthy": "Latência da consulta saudável",
+      "databaseUnhealthy": "Falha na verificação de conexão",
+      "schedulerKpiEnabled": "Ativado · executa a cada 5 min",
+      "schedulerKpiDisabled": "Desativado · gatilho externo",
+      "updatesKpiNotChecked": "Não verificado",
+      "updatesKpiAutomaticOn": "Verificações automáticas ativadas",
+      "updatesKpiAutomaticOff": "Verificações automáticas desativadas",
+      "scheduledJobsTitle": "Trabalhos agendados",
+      "scheduledJobsDescription": "Status compartilhado com Admin → Agendamento",
+      "configure": "Configurar",
+      "builtInScheduler": "Agendador integrado",
+      "builtInSchedulerDescription": "Lembretes, escalonamentos, avisos de expiração, pacote de portfólio, recorrências, limpeza, varredura de órfãos",
+      "boardPackTitle": "Pacote de portfólio agendado",
+      "boardPackDisabled": "Não ativado",
+      "boardPackDayOfMonth": "dia {day}",
+      "boardPackRecipientsCount": "{count, plural, one {# destinatário} other {# destinatários}}",
+      "boardPackNotSent": "Ainda não enviado",
+      "boardPackSent": "Enviado em {date}",
+      "updatesAutomaticChecks": "Verificações automáticas",
+      "updatesOn": "Ativadas",
+      "updatesOff": "Desativadas",
+      "updatesCheckHint": "“Verificar agora” contata o GitHub imediatamente. O resultado fica em cache; nunca baixa nem instala uma atualização.",
+      "healthy": "Saudável",
+      "needsAttention": "Requer atenção"
     }
   },
   "NotFound": {
@@ -2098,15 +2542,16 @@
     },
     "csvFile": "Arquivo CSV",
     "template": "Modelo",
-    "columnsHelp": "O CSV deve ter colunas: id (opcional), nome, contactemail, mais opcional: externalid, contactname, tier, website, notes, servicedescription, datasensitive, contractrenewaldate, contractvalue, Geographicrisk, tags. Apenas nome e e-mail de contato são obrigatórios. Máximo de 1 MB. Inclua um ID de fornecedor ou externalid para atualizar um fornecedor existente em vez de criar um novo.",
+    "columnsHelp": "O CSV deve ter colunas: id (opcional), nome, contactemail, mais opcional: externalid, contactname, owneremail, tier, website, notes, servicedescription, datasensitive, contractrenewaldate, contractvalue, Geographicrisk, tags. Apenas nome e e-mail de contato são obrigatórios. Máximo de 1 MB. Inclua um ID de fornecedor ou externalid para atualizar um fornecedor existente em vez de criar um novo. A coluna opcional owneremail atribui o responsável de risco interno.",
     "found": "{count,plural,one{# fornecedor encontrado} other{# fornecedores encontrados}}",
     "showingFirst": "Mostrando os primeiros 10 de {count} linhas",
     "next": "Próximo →",
     "back": "← Voltar",
     "aboutToImport": "Você está prestes a importar {count,plural,one{# fornecedor} other{# fornecedores}}.",
-    "skippedNote": "Algumas linhas podem ser ignoradas se falharem na validação (e-mails duplicados, campos obrigatórios ausentes).",
+    "skippedNote": "As linhas que falham na validação ou referenciam um e-mail de responsável desconhecido são ignoradas e informadas após a importação.",
     "importing": "Importando…",
     "importVendors": "Importar fornecedores",
+    "importAnother": "Importar outro arquivo",
     "errors": {
       "noFile": "Nenhum arquivo selecionado.",
       "fileTooLarge": "O arquivo é muito grande (máximo de 1 MB).",
@@ -2122,7 +2567,9 @@
       "importComplete": "Importação concluída: {summary}.",
       "created": "{count} criado",
       "updated": "{count} atualizado",
-      "skipped": "{count,plural,one{# linha ignorada} other{# linhas ignoradas}}"
+      "skipped": "{count,plural,one{# linha ignorada} other{# linhas ignoradas}}",
+      "rowInvalidField": "Linha {row}: {field} é inválido.",
+      "rowOwnerNotFound": "Linha {row}: o e-mail do responsável \"{email}\" não foi encontrado."
     }
   },
   "CompareVendors": {
@@ -2137,12 +2584,14 @@
     "selectVendor": "Selecione um fornecedor",
     "compare": "Comparar",
     "notEnoughAssessmentsTitle": "Avaliações insuficientes",
-    "notEnoughAssessmentsDescription": "Ambos os fornecedores devem ter pelo menos uma avaliação concluída ou em revisão para comparação.",
+    "notEnoughAssessmentsDescription": "Ambos os fornecedores devem ter pelo menos uma avaliação pontuada (enviada, em revisão ou concluída) para comparar.",
     "comparisonSubtitle": "{vendorA} contra {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "Pergunta",
     "changed": "mudado",
-    "notApplicable": "N / D"
+    "notApplicable": "N / D",
+    "improved": "Conformidade melhorada",
+    "degraded": "Conformidade degradada"
   },
   "ApiDocs": {
     "metaTitle": "Documentação da API",
@@ -2155,11 +2604,21 @@
     "notFound": "Fornecedor não encontrado",
     "title": "Comparar avaliações",
     "breadcrumb": "Comparar avaliações",
-    "instructions": "Selecione duas avaliações na página do fornecedor para compará-las lado a lado. Depois de abrir dois, adicione esta página aos favoritos com ?left=[id]&right=[id].",
+    "instructions": "Escolha duas avaliações para comparar lado a lado. Você pode salvar a URL resultante com ?left=[id]&right=[id].",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) versus {rightTitle} ({rightStatus})",
     "question": "Pergunta",
     "changed": "mudado",
-    "notApplicable": "N / D"
+    "notApplicable": "N / D",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "Avaliação esquerda",
+    "rightLabel": "Avaliação direita",
+    "selectAssessment": "Selecione uma avaliação",
+    "compare": "Comparar",
+    "notEnoughAssessmentsForVendorTitle": "Avaliações insuficientes",
+    "notEnoughAssessmentsForVendor": "Este fornecedor precisa de pelo menos duas avaliações para compará-las lado a lado.",
+    "backToVendor": "Voltar ao fornecedor",
+    "improved": "Conformidade melhorada",
+    "degraded": "Conformidade degradada"
   },
   "Profile": {
     "metaTitle": "Perfil",
@@ -2197,9 +2656,9 @@
   "TrustCenterManager": {
     "metaTitle": "Central de Confiança",
     "title": "Central de Confiança",
-    "subtitle": "Publique selos de conformidade, documentos de segurança, subprocessadores e seções narrativas na página pública da sua central de confiança.",
+    "subtitle": "Gerencie a página pública em /trust e suas configurações.",
     "viewPublic": "Ver página pública",
-    "disabledBanner": "A central de confiança está atualmente desativada. Habilite-o em Configurações → Central de Confiabilidade — até então a página pública mostra uma mensagem de não encontrado.",
+    "disabledBanner": "O Trust Center está desativado no momento. Ative-o na aba Configurações — até então, a página pública mostra uma mensagem de não encontrado.",
     "errorDescription": "O gerenciador do centro confiável não pôde ser carregado. Por favor, tente novamente.",
     "common": {
       "edit": "Editar",
@@ -2230,7 +2689,12 @@
       "image": "Imagem do selo",
       "imageHint": "PNG, JPG, GIF ou WebP. Máximo de 2 MB. SVG não é permitido.",
       "imageHintKeep": " Deixe em branco para manter a imagem atual.",
-      "save": "Salvar selo"
+      "save": "Salvar selo",
+      "issuedDate": "Data de emissão",
+      "expiresDate": "Data de validade",
+      "issuedOn": "Emitido em {date}",
+      "expiresOn": "Expira em {date}",
+      "orderSummary": "Exibido nesta ordem em /trust · {published} de {total} publicados"
     },
     "documents": {
       "cardTitle": "Documentos de segurança",
@@ -2317,8 +2781,14 @@
       "fileInvalid": "O conteúdo do arquivo não corresponde à sua extensão.",
       "fileType": "Este tipo de arquivo não é aceito.",
       "imageFetchFailed": "Não foi possível buscar o URL da imagem.",
-      "imageContent": "O URL da imagem deve retornar conteúdo PNG, JPG, GIF ou WebP."
-    }
+      "imageContent": "O URL da imagem deve retornar conteúdo PNG, JPG, GIF ou WebP.",
+      "invalidDate": "Informe uma data válida."
+    },
+    "disabled": "Desativado",
+    "tabContent": "Conteúdo",
+    "tabSettings": "Configurações",
+    "publishingTitle": "Modelo de publicação",
+    "publishingBody": "Os itens começam não publicados e ficam ocultos em /trust. Reordene cada bloco com os controles de cada linha; as alterações entram no ar imediatamente porque a página pública é renderizada dinamicamente."
   },
   "Shell": {
     "noAccess": {
@@ -2339,7 +2809,8 @@
         "risk": "Risco",
         "frameworks": "Estruturas",
         "manage": "Gerenciar"
-      }
+      },
+      "portfolioOverview": "Visão geral do portfólio"
     },
     "admin": {
       "backToWorkspace": "De volta ao espaço de trabalho",
@@ -2366,7 +2837,6 @@
         "rateLimits": "Limites de taxa",
         "api": "API",
         "webhooks": "Webhooks",
-        "trustCenter": "Central de Confiança",
         "auditLog": "Registro de auditoria",
         "health": "Saúde"
       }
@@ -2425,6 +2895,10 @@
         "apiDocs": {
           "label": "Documentos da API",
           "subtitle": "OpenAPI/Swagger"
+        },
+        "portfolioOverview": {
+          "label": "Visão geral do portfólio",
+          "subtitle": "Análises do portfólio e atenção"
         }
       }
     },
@@ -2459,7 +2933,11 @@
       "COMPLIANCE": "Conformidade",
       "PRIVACY": "Privacidade",
       "OTHER": "Outro"
-    }
+    },
+    "badgeAlt": "Selo {title}",
+    "logoAlt": "Logotipo de {name}",
+    "issuedOn": "Emitido em {date}",
+    "expiresOn": "Expira em {date}"
   },
   "Portal": {
     "metaTitle": "Questionário do fornecedor",
@@ -2554,7 +3032,9 @@
       "missingRequired": "{count,plural,one{Por favor responda # pergunta obrigatória antes de enviar.} other{Por favor responda # perguntas obrigatórias antes de enviar.}}",
       "linkInvalid": "Este link não é mais válido.",
       "vendorAuthor": "Fornecedor"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "Evidência enviada: {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2576,7 +3056,8 @@
       "CRITICAL": "Crítico",
       "HIGH": "Alto",
       "MEDIUM": "Médio",
-      "LOW": "Baixo"
+      "LOW": "Baixo",
+      "Unspecified": "Não especificado"
     },
     "questionTypes": {
       "YES_NO": "Sim / Não",
@@ -2594,7 +3075,7 @@
     },
     "statuses": {
       "DRAFT": "Rascunho",
-      "SENT": "Enviado",
+      "SENT": "Aguardando fornecedor",
       "IN_PROGRESS": "Em andamento",
       "SUBMITTED": "Enviado",
       "UNDER_REVIEW": "Em revisão",
@@ -2602,7 +3083,7 @@
     },
     "assessment": {
       "score": "Pontuação",
-      "customerResponsibility": "Responsabilidade do Cliente: {percent}% ({completed}/{total} concluído)",
+      "customerResponsibility": "Responsabilidade do cliente (todo o fornecedor): {percent}% ({completed}/{total} concluídas ou N/A)",
       "responses": "Respostas ({count})",
       "question": "Pergunta",
       "answer": "Responder",
@@ -2634,28 +3115,256 @@
       "ragNone": "Não avaliado"
     },
     "portfolio": {
-      "title": "Título",
+      "title": "Relatório de risco do portfólio",
       "vendors": "Fornecedores",
       "averageScore": "Pontuação média",
-      "openFindings": "Descobertas abertas",
-      "needsAttention": "Precisa de atenção",
+      "openFindings": "Achados abertos",
+      "needsAttention": "Atenção necessária",
+      "criticalOpen": "{count, plural, one {# crítico} other {# críticos}}",
+      "overdueCount": "{count, plural, one {# vencido} other {# vencidos}}",
       "scoreDistribution": "Distribuição de pontuação",
-      "green": "Verde (≥85%)",
-      "amber": "Âmbar (60–84%)",
-      "red": "Vermelho (<60%)",
+      "ragThresholds": "Limites: verde ≥ {green}%, âmbar ≥ {amber}%",
+      "green": "Verde (≥{green}%)",
+      "amber": "Âmbar (≥{amber}%)",
+      "red": "Vermelho (<{amber}%)",
       "unscored": "Sem pontuação",
+      "noVendors": "Nenhum fornecedor está sendo monitorado ainda.",
+      "countPercent": "{count} ({percent}%)",
+      "openFindingsBySeverity": "Achados abertos por gravidade",
+      "findingsSummary": "Total registrado: {open} abertos · {remediated} remediados · {accepted} risco aceito",
+      "coverage": "Cobertura",
+      "assessedInLast12Months": "Avaliados nos últimos 12 meses",
+      "notAssessedInLast12Months": "Não avaliados nos últimos 12 meses",
+      "neverAssessed": "Nunca avaliados",
+      "mappedToFramework": "Mapeados para um framework",
+      "ofTotalPercent": "{covered} de {total} ({percent}%)",
       "vendorsByTier": "Fornecedores por nível",
+      "tier": "Nível",
+      "total": "Total",
       "assessmentsByStatus": "Avaliações por status",
+      "totalAssessments": "Total de avaliações: {count}",
+      "overdue": "Atrasado",
       "vendorsCount": "Fornecedores ({count})",
       "vendor": "Fornecedor",
-      "tier": "Nível",
       "score": "Pontuação",
       "lastAssessed": "Última avaliação",
       "assessments": "Avaliações",
       "notAssessed": "Não avaliado",
+      "overdueAssessmentsTitle": "Avaliações vencidas ({count})",
+      "noOverdueAssessments": "Nenhuma avaliação vencida.",
+      "oldestDue": "Prazo mais antigo",
+      "belowThresholdTitle": "Fornecedores abaixo do limite ({count})",
+      "noBelowThresholdVendors": "Nenhum fornecedor abaixo do limite âmbar de pontuação.",
+      "reassessmentsTitle": "Reavaliações vencidas ou a vencer ({count})",
+      "noReassessments": "Nenhuma reavaliação prevista nos próximos 60 dias.",
+      "assessment": "Avaliação",
+      "dueDate": "Prazo",
       "topDeficientControls": "Principais controles deficientes ({count})",
-      "control": "Controlar",
-      "vendorsAffected": "Fornecedores afetados"
+      "control": "Controle",
+      "frameworkDomain": "Framework / domínio",
+      "vendorsAffected": "Fornecedores afetados",
+      "noDeficientControls": "Nenhum controle não conforme mapeado nas avaliações atuais.",
+      "certificatesContracts": "Certificados e contratos",
+      "certificatesContractsWindow": "Vencidos ou a vencer nos próximos 60 dias",
+      "noObligations": "Nenhum certificado ou renovação de contrato vencido ou a vencer nos próximos 60 dias.",
+      "item": "Item",
+      "date": "Data",
+      "contract": "Renovação de contrato",
+      "today": "Hoje",
+      "inDays": "{count, plural, one {em # dia} other {em # dias}}",
+      "daysOverdue": "{count, plural, one {# dia de atraso} other {# dias de atraso}}",
+      "notesTitle": "Metodologia e notas",
+      "noteScoring": "Pontuações: A pontuação do fornecedor usa sua avaliação pontuada mais recente e a média do portfólio é a média das últimas pontuações dos fornecedores pontuados. As bandas RAG usam os limites configurados (verde ≥ {green}%, âmbar ≥ {amber}%, vermelho < {amber}%).",
+      "noteScope": "Escopo: Todos os fornecedores e avaliações estão incluídos. O status da avaliação abrange todas as avaliações; vencida é um subconjunto das avaliações enviadas e em andamento com prazo ultrapassado. Os achados são agrupados pelo status atual no registro de riscos.",
+      "noteAttention": "Atenção necessária: Conta envios não revisados, avaliações vencidas, fornecedores abaixo do limite âmbar, reavaliações com data armazenada de próxima revisão a vencer em 60 dias ou vencidas, esclarecimentos aguardando fornecedores e (somente para usuários com permissão de configurações) e-mails com falha nas últimas 24 horas. As tabelas detalhadas listam avaliações vencidas, reavaliações vencidas ou a vencer e fornecedores abaixo do limite.",
+      "noteCoverage": "Cobertura: Avaliado nos últimos 12 meses usa a data de envio pontuada mais recente de cada fornecedor. Mapeado para um framework significa que a avaliação pontuada mais recente do fornecedor inclui pelo menos uma pergunta vinculada a um controle do framework.",
+      "noteControls": "Principais controles deficientes: Classificados pelo número de fornecedores cuja avaliação mais recente marcou o controle mapeado como não conforme, exibido como proporção de todos os fornecedores.",
+      "noteObligations": "Certificados e contratos: Certificações de fornecedores e renovações de contrato vencidas ou a vencer nos próximos 60 dias.",
+      "noteSnapshot": "Instantâneo: Os números refletem os dados registrados no {orgName} em {date} e podem mudar conforme avaliações, achados e registros de fornecedores são atualizados.",
+      "submittedAwaitingReview": "Enviadas aguardando revisão ({count})",
+      "submittedAwaitingReviewDescription": "Avaliações enviadas aguardando revisão interna.",
+      "noteRestricted": "Acesso: As seções de avaliações, achados, cobertura e pontuação foram omitidas porque sua função não tem permissão para visualizar avaliações.",
+      "needsAttentionBreakdown": "Detalhamento de atenção necessária",
+      "unreviewedSubmissions": "Envios não revisados",
+      "overdueAssessmentsLabel": "Avaliações vencidas",
+      "belowThresholdLabel": "Abaixo do limite de pontuação",
+      "reassessmentsLabel": "Reavaliações vencidas ou próximas",
+      "clarificationsLabel": "Esclarecimentos aguardando fornecedor",
+      "failedEmailsLabel": "E-mails com falha (24 h)"
+    },
+    "commonValues": {
+      "RESTRICTED": "Restrito",
+      "CONFIDENTIAL": "Confidencial",
+      "INTERNAL": "Interno",
+      "PUBLIC": "Público",
+      "NONE": "Nenhum",
+      "LOW": "Baixo",
+      "MEDIUM": "Médio",
+      "HIGH": "Alto"
+    },
+    "vendorReport": {
+      "title": "Perfil de risco do fornecedor",
+      "overallScore": "Pontuação geral",
+      "profileDetails": "Detalhes do fornecedor",
+      "contactName": "Nome do contato",
+      "contactEmail": "E-mail de contato",
+      "owner": "Proprietário do risco",
+      "website": "Site",
+      "dataSensitivity": "Sensibilidade de dados",
+      "contractRenewalDate": "Data de renovação do contrato",
+      "contractValue": "Valor do contrato",
+      "geographicRisk": "Risco geográfico",
+      "externalId": "ID externo",
+      "tags": "Etiquetas",
+      "serviceDescription": "Descrição do serviço",
+      "notes": "Notas",
+      "certifications": "Certificações",
+      "certification": "Certificação",
+      "issuer": "Emissor",
+      "issued": "Emitido",
+      "expires": "Expira",
+      "noCertifications": "Nenhuma certificação registrada.",
+      "statusValid": "Válido",
+      "statusExpiring": "Expira em breve",
+      "statusExpired": "Expirado",
+      "riskSummary": "Resumo de risco",
+      "trend": "Tendência",
+      "trendUp": "Melhorando",
+      "trendDown": "Piorando",
+      "trendStable": "Estável",
+      "assessmentHistory": "Histórico de avaliações",
+      "submittedDate": "Enviado",
+      "frameworkCompliance": "Conformidade com frameworks",
+      "noCompliance": "Nenhum dado de conformidade de framework disponível.",
+      "domain": "Domínio",
+      "controls": "Controles",
+      "findingsTitle": "Achados",
+      "finding": "Achado",
+      "severity": "Gravidade",
+      "resolution": "Resolução",
+      "created": "Criado",
+      "noFindings": "Nenhum achado registrado.",
+      "restrictedNote": "O histórico de avaliações, os achados e a conformidade com frameworks foram omitidos porque sua função não tem permissão para visualizar avaliações.",
+      "inherentRisk": "Risco inerente",
+      "nextReview": "Próxima revisão",
+      "customerResponsibility": "Responsabilidade do cliente",
+      "control": "Controle",
+      "assignedTo": "Atribuído a",
+      "noResponsibilities": "Nenhuma ação de responsabilidade do cliente registrada."
+    },
+    "findingsReport": {
+      "title": "Relatório do registro de riscos",
+      "totalFindings": "Total de achados",
+      "open": "Abrir",
+      "remediated": "Corrigido",
+      "riskAccepted": "Risco aceito",
+      "statusOpen": "Abrir",
+      "statusRemediated": "Corrigido",
+      "statusRiskAccepted": "Risco aceito",
+      "filtersApplied": "Filtros aplicados",
+      "noFilters": "Nenhum filtro aplicado",
+      "summaryTitle": "Achados",
+      "ageDays": "{count, plural, one {# dia aberto} other {# dias aberto}}",
+      "noFindings": "Nenhum achado corresponde aos filtros atuais.",
+      "noteScope": "Os achados refletem seu status atual e notas de resolução no momento em que o relatório foi gerado.",
+      "unknownVendor": "Fornecedor desconhecido"
+    },
+    "evidencePack": {
+      "title": "Pacote de evidências de auditoria",
+      "openFindings": "Descobertas abertas",
+      "evidenceFiles": "Arquivos de evidência",
+      "assessmentDetails": "Detalhes da avaliação",
+      "template": "Modelo",
+      "reviewer": "Revisor",
+      "submittedDate": "Enviado",
+      "completedDate": "Concluído",
+      "responseSummary": "Resumo de respostas",
+      "noResponses": "Nenhuma resposta registrada.",
+      "responseDetails": "Detalhes das respostas",
+      "question": "Pergunta",
+      "review": "Análise",
+      "evidence": "Evidência",
+      "findings": "Achados",
+      "resolution": "Resolução",
+      "controls": "Controles",
+      "resolved": "Resolvido",
+      "file": "Arquivo",
+      "size": "Tamanho",
+      "uploaded": "Enviado",
+      "note": "Nota",
+      "noEvidence": "Nenhum arquivo de evidência anexado.",
+      "commentsTitle": "Comentários",
+      "author": "Autor",
+      "visibility": "Visibilidade",
+      "comment": "Comentário",
+      "noComments": "Nenhum comentário registrado.",
+      "evidenceNote": "Os arquivos de evidência são armazenados no {orgName} e não são incorporados a este PDF. Baixe-os pela visualização autenticada da avaliação.",
+      "approved": "Aprovado",
+      "clarificationRequested": "Esclarecimento solicitado",
+      "pending": "Aguardando revisão",
+      "notApplicable": "Não aplicável",
+      "noReview": "Sem decisão de revisão",
+      "internalActor": "Interno",
+      "vendorActor": "Fornecedor",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
+    },
+    "frameworkPortfolio": {
+      "title": "Conformidade e lacunas de frameworks",
+      "frameworksCount": "Estruturas",
+      "vendorsAssessed": "Fornecedores avaliados",
+      "vendorCountNote": "{count} de {total} fornecedores",
+      "mappedControls": "Controles mapeados",
+      "controlCountNote": "{count} de {total} controles",
+      "gapControls": "Controles não mapeados",
+      "assessedControlCountNote": "{count, plural, one {# controle avaliado} other {# controles avaliados}}",
+      "overviewTitle": "Resumo de cobertura de frameworks",
+      "framework": "Framework",
+      "version": "Versão",
+      "totalControls": "Controles",
+      "assessedControls": "Controles avaliados",
+      "controls": "Controles",
+      "assessed": "Avaliado",
+      "domainCompliance": "Conformidade de domínio",
+      "controlCompliance": "Conformidade por controle",
+      "gapControlsTitle": "Lacunas de cobertura",
+      "noGaps": "Todos os controles estão mapeados para pelo menos uma pergunta do questionário.",
+      "noControls": "Nenhum controle neste framework.",
+      "noFrameworks": "Nenhum framework configurado.",
+      "noteMethod": "A conformidade usa a avaliação mais recente de cada fornecedor. Um controle é conforme quando nenhuma resposta aplicável desse fornecedor o marcou como não conforme.",
+      "noteGaps": "Controles não mapeados não são referenciados por nenhuma pergunta do questionário, portanto ainda não podem ser pontuados a partir das avaliações."
+    },
+    "obligationsReport": {
+      "title": "Certificados, contratos e reavaliações",
+      "certifications": "Certificações",
+      "contracts": "Renovações de contrato",
+      "reassessments": "Reavaliações",
+      "reassessmentsRestricted": "As reavaliações foram omitidas porque sua função não tem permissão para visualizar avaliações.",
+      "noteReassessments": "As reavaliações usam datas armazenadas de próxima revisão recorrente (agendamentos legados não configuráveis na interface ou API) e incluem as vencidas ou com prazo nos próximos 60 dias.",
+      "noReassessments": "Nenhuma reavaliação está vencida ou a vencer nos próximos 60 dias."
+    },
+    "operationsReport": {
+      "title": "Relatório operacional de avaliações",
+      "totalAssessments": "Total de avaliações",
+      "underReview": "Em revisão",
+      "completedLast12Months": "Concluídas (12 meses)",
+      "statusBreakdown": "Status da avaliação",
+      "noAssessments": "Nenhuma avaliação registrada.",
+      "awaitingVendorTitle": "Aguardando ação do fornecedor ({count})",
+      "awaitingReviewTitle": "Enviadas ou em revisão ({count})",
+      "completedTitle": "Concluídas nos últimos 12 meses ({count})",
+      "noRows": "Nenhuma avaliação.",
+      "daysOverdue": "Dias de atraso",
+      "progress": "Progresso",
+      "dueDate": "Data de vencimento",
+      "noteOperations": "Vencidas inclui avaliações enviadas e em andamento com prazo ultrapassado. Concluídas lista avaliações concluídas nos últimos 12 meses."
+    },
+    "responsibilityStatuses": {
+      "PENDING": "Pendente",
+      "IN_PROGRESS": "Em andamento",
+      "COMPLETED": "Concluído",
+      "NOT_APPLICABLE": "Não aplicável"
     }
   },
   "Email": {
@@ -2667,7 +3376,9 @@
     "smtpNotConfigured": "SMTP não está configurado.",
     "transporterFailed": "Falha ao criar transportador.",
     "sendFailed": "Falha ao enviar: {reason}",
-    "retryMessage": "Revise e reenvie seu questionário."
+    "retryMessage": "Revise e reenvie seu questionário.",
+    "boardPackSubject": "{appName} — Pacote de portfólio {date}",
+    "boardPackBody": "Segue em anexo o relatório de risco do portfólio de {appName} gerado em {date}.\n\nConsulte a visão geral do portfólio: {portfolioUrl}"
   },
   "Auth": {
     "tagline": "Gerenciamento de risco do fornecedor",
@@ -2728,5 +3439,57 @@
     "sso": {
       "orSignInWith": "ou faça login com"
     }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "Visão geral do portfólio",
+    "title": "Visão geral do portfólio",
+    "description": "Análises do portfólio, itens de atenção e obrigações próximas.",
+    "downloadPdf": "Baixar PDF",
+    "downloadPdfAria": "Baixar relatório do portfólio em PDF",
+    "certificatesContracts": {
+      "title": "Certificados e contratos",
+      "description": "Vencimentos ou renovações nos próximos 60 dias",
+      "empty": "Nenhum certificado ou renovação de contrato nos próximos 60 dias.",
+      "contract": "Renovação de contrato",
+      "today": "Hoje",
+      "inDays": "{count, plural, one {em # dia} other {em # dias}}",
+      "daysOverdue": "{count, plural, one {# dia de atraso} other {# dias de atraso}}",
+      "viewAll": "Ver todos ({count})"
+    },
+    "summary": {
+      "vendors": "Fornecedores",
+      "averageScore": "Pontuação média",
+      "openFindings": "Achados abertos",
+      "needsAttention": "Itens de atenção em aberto",
+      "criticalOpen": "{count, plural, one {# crítico} other {# críticos}}",
+      "overdue": "{count, plural, one {# vencido} other {# vencidos}}",
+      "averageDefinition": "Média da avaliação pontuada mais recente de cada fornecedor",
+      "attentionAreas": "{count, plural, one {Em # área} other {Em # áreas}}"
+    },
+    "coverage": {
+      "title": "Cobertura",
+      "description": "Os grupos de atualidade são mutuamente exclusivos; o mapeamento de frameworks se sobrepõe.",
+      "assessed": "Avaliados nos últimos 12 meses",
+      "stale": "Não avaliados nos últimos 12 meses",
+      "neverAssessed": "Nunca avaliados",
+      "mapped": "Mapeados para um framework",
+      "ofTotal": "{covered} de {total}",
+      "rowLabel": "{label}: {covered} de {total, plural, one {# fornecedor} other {# fornecedores}}",
+      "viewVendors": "Ver fornecedores",
+      "empty": "Nenhum fornecedor está sendo monitorado ainda.",
+      "mappedHint": "A última avaliação pontuada tem pelo menos uma pergunta mapeada para um controle de framework. Sobreponde-se à atualidade acima."
+    },
+    "topControlsEmpty": "Nenhum controle não conforme mapeado nas avaliações atuais.",
+    "descriptionRestricted": "Certificados e contratos",
+    "restrictedTitle": "As análises de avaliação estão ocultas",
+    "restrictedBody": "Pontuações, achados, cobertura e análises de atenção necessária do portfólio exigem Avaliações: ver. Você ainda pode ver certificados, contratos e a saída PDF permitida para seu papel."
+  },
+  "Reports": {
+    "downloadVendorProfile": "Baixar PDF",
+    "downloadEvidencePack": "Pacote de evidências de auditoria",
+    "downloadFrameworkPortfolio": "PDF de conformidade",
+    "downloadRiskRegister": "Baixar PDF",
+    "downloadObligations": "PDF de obrigações",
+    "downloadAssessmentOperations": "PDF operacional"
   }
 }

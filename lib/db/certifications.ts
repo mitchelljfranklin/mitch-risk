@@ -43,9 +43,24 @@ export function deleteCertification(id: string) {
   return prisma.vendorCertification.delete({ where: { id } });
 }
 
+export function getAttachment(id: string) {
+  return prisma.attachment.findUnique({ where: { id } });
+}
+
 export function listAttachments(entityType: string, entityId: string) {
   return prisma.attachment.findMany({
     where: { entityType, entityId },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+export async function listAttachmentsForEntities(
+  entityType: string,
+  entityIds: string[],
+) {
+  if (entityIds.length === 0) return [];
+  return prisma.attachment.findMany({
+    where: { entityType, entityId: { in: entityIds } },
     orderBy: { createdAt: "asc" },
   });
 }

@@ -42,4 +42,12 @@ describe("runApiHandler", () => {
       error: "Too many requests",
     });
   });
+
+  it("uses the remaining window for Retry-After when provided", async () => {
+    const response = await runApiHandler(async () => {
+      throw new RateLimitedError(12);
+    });
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("12");
+  });
 });

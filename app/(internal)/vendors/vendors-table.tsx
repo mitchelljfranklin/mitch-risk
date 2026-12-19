@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   type ColumnDef,
@@ -13,7 +11,6 @@ import {
   useTable,
 } from "@tanstack/react-table";
 
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -22,18 +19,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DataTableColumnHeader } from "@/components/data-table-column-header";
+import {
+  ariaSortForColumn,
+  DataTableColumnHeader,
+} from "@/components/data-table-column-header";
+import { DataTableShell } from "@/components/data-table-shell";
 import { Pagination } from "@/components/pagination";
 import { ScoreBadge } from "@/components/score-badge";
-import { type VendorSort } from "@/lib/db/vendors";
+import { VendorTierBadge } from "@/components/vendor-tier-badge";
+import { type VendorSort } from "@/lib/schemas/vendor";
+import { type ScoreThresholds } from "@/lib/utils";
 
-type VendorRow = {
-  id: string;
-  name: string;
-  contactEmail: string;
-  tier: string | null;
-  overallScore: number | null;
-};
+import { type VendorRow } from "./vendor-rows";
 
 const SORT_KEY_MAP: Record<string, { asc: VendorSort; desc: VendorSort }> = {
   name: { asc: "name", desc: "name-desc" },
@@ -41,15 +38,14 @@ const SORT_KEY_MAP: Record<string, { asc: VendorSort; desc: VendorSort }> = {
   tier: { asc: "tier", desc: "tier-desc" },
 };
 
-function sortParamToState(sort: VendorSort | undefined): SortingState {
-  if (!sort) return [{ id: "name", desc: false }];
+function sortParamToState(sort: VendorSort): SortingState {
   for (const [columnId, { asc: ascending, desc: descending }] of Object.entries(
     SORT_KEY_MAP,
   )) {
     if (sort === ascending) return [{ id: columnId, desc: false }];
     if (sort === descending) return [{ id: columnId, desc: true }];
   }
-  return [{ id: "name", desc: false }];
+  return [];
 }
 
 function stateToSortParam(state: SortingState): VendorSort {
@@ -61,41 +57,32 @@ function stateToSortParam(state: SortingState): VendorSort {
 }
 
 type VendorsTableProps = {
-  vendors: VendorRow[];
+  rows: VendorRow[];
   backParam: string;
-  initialSort: VendorSort | undefined;
+  sort: VendorSort;
+  onSortChange: (sort: VendorSort) => void;
   page: number;
   pageSize: number;
   totalCount: number;
+  thresholds: ScoreThresholds;
+  onPageChange: (page: number) => void;
 };
 
 export function VendorsTable({
-  vendors,
+  rows,
   backParam,
-  initialSort,
+  sort,
+  onSortChange,
   page,
   pageSize,
   totalCount,
+  thresholds,
+  onPageChange,
 }: VendorsTableProps) {
   const translations = useTranslations("Vendors.list");
   const commonTranslations = useTranslations("Common");
-  const router = useRouter();
 
-  const [sorting, setSorting] = useState<SortingState>(() =>
-    sortParamToState(initialSort),
-  );
-  const mountedRef = useRef(false);
-
-  useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      return;
-    }
-    const params = new URLSearchParams(window.location.search);
-    params.set("sort", stateToSortParam(sorting));
-    params.delete("page");
-    router.replace(`?${params.toString()}`, { scroll: false });
-  }, [sorting, router]);
+  const sorting = sortParamToState(sort);
 
   const columns: ColumnDef<StockFeatures, VendorRow>[] = [
     {
@@ -109,7 +96,9 @@ export function VendorsTable({
         const vendor = row.original;
         return (
           <Link href={`/vendors/${vendor.id}${backParam}`} className="block">
-            <span className="truncate text-sm font-medium">{vendor.name}</span>
+            <span dir="auto" className="truncate text-sm font-medium">
+              {vendor.name}
+            </span>
             <span className="text-muted-foreground block truncate text-xs">
               {vendor.contactEmail}
             </span>
@@ -127,11 +116,14 @@ export function VendorsTable({
       cell: ({ row }) => {
         const tier = row.original.tier;
         return tier ? (
-          <Badge variant="outline">
-            {commonTranslations.has(`tiers.${tier}`)
-              ? commonTranslations(`tiers.${tier}`)
-              : tier}
-          </Badge>
+          <VendorTierBadge
+            tier={tier}
+            label={
+              commonTranslations.has(`tiers.${tier}`)
+                ? commonTranslations(`tiers.${tier}`)
+                : tier
+            }
+          />
         ) : null;
       },
     },
@@ -143,18 +135,26 @@ export function VendorsTable({
         <DataTableColumnHeader column={column} title={translations("score")} />
       ),
       cell: ({ row }) => (
-        <ScoreBadge score={row.original.overallScore} size="sm" />
+        <ScoreBadge
+          score={row.original.overallScore}
+          thresholds={thresholds}
+          size="sm"
+        />
       ),
     },
   ];
 
   const table = useTable({
-    data: vendors,
+    data: rows,
     columns,
     features: stockFeatures,
     manualSorting: true,
     manualPagination: true,
-    onSortingChange: setSorting,
+    onSortingChange: (updater) => {
+      const nextSorting =
+        typeof updater === "function" ? updater(sorting) : updater;
+      onSortChange(stateToSortParam(nextSorting));
+    },
     state: {
       sorting,
       pagination: { pageIndex: page - 1, pageSize },
@@ -163,57 +163,63 @@ export function VendorsTable({
   });
 
   return (
-    <div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
-                {row.getVisibleCells().map((cell) => {
-                  const isFirstColumn = cell.column.id === "name";
-                  return (
-                    <TableCell
-                      key={cell.id}
-                      className={
-                        isFirstColumn ? "p-3" : "hidden p-3 md:table-cell"
-                      }
-                    >
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-      <div className="mt-4">
+    <DataTableShell
+      footer={
         <Pagination
           page={page}
           pageSize={pageSize}
           totalCount={totalCount}
           itemLabel={translations("items")}
+          showRange
+          onPageChange={onPageChange}
         />
-      </div>
-    </div>
+      }
+    >
+      <Table>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead
+                  key={header.id}
+                  className={
+                    header.column.id === "name"
+                      ? undefined
+                      : "hidden md:table-cell"
+                  }
+                  aria-sort={ariaSortForColumn(header.column)}
+                >
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.map((row) => (
+            <TableRow key={row.id}>
+              {row.getVisibleCells().map((cell) => {
+                const isFirstColumn = cell.column.id === "name";
+                return (
+                  <TableCell
+                    key={cell.id}
+                    className={
+                      isFirstColumn ? undefined : "hidden md:table-cell"
+                    }
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </DataTableShell>
   );
 }

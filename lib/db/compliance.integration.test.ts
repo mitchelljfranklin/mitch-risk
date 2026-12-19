@@ -8,7 +8,9 @@ import {
   submitAssessment,
 } from "@/lib/db/assessments";
 import {
+  getDashboardData,
   getVendorDomainRadar,
+  getVendorFrameworkSummaries,
   getVendorHeatmap,
   getVendorProfile,
 } from "@/lib/db/compliance";
@@ -20,7 +22,26 @@ import {
 } from "@/lib/db/templates";
 import { createVendor } from "@/lib/db/vendors";
 import { prisma } from "@/lib/prisma";
+import { buildPortfolioPdfData } from "@/lib/portfolio-report";
 import { type QuestionInput } from "@/lib/schemas/template";
+
+function sumAttentionBreakdown(breakdown: {
+  unreviewed: number;
+  overdueAssessments: number;
+  belowThreshold: number;
+  reassessments: number;
+  clarifications: number;
+  failedEmails: number;
+}): number {
+  return (
+    breakdown.unreviewed +
+    breakdown.overdueAssessments +
+    breakdown.belowThreshold +
+    breakdown.reassessments +
+    breakdown.clarifications +
+    breakdown.failedEmails
+  );
+}
 
 const VENDOR_NAME = "P18 Compliance Vendor";
 const TEMPLATE_NAME = "P18 Compliance Template";
@@ -144,6 +165,18 @@ describe("compliance domain and heatmap (integration)", () => {
     expect(domainEntry.frameworkName).toBe("ISO 27001");
     expect(domainEntry.controlCount).toBe(2);
     expect(domainEntry.complianceRatio).toBeCloseTo(0.5, 4);
+
+    const dashboard = await getDashboardData();
+    const dashboardVendor = dashboard.vendors.find(
+      (entry) => entry.id === vendor.id,
+    );
+    expect(dashboardVendor?.lastAssessedAt).toBeInstanceOf(Date);
+    const deficientControl = dashboard.topDeficientControls.find(
+      (entry) => entry.code === controls[1]!.code,
+    );
+    expect(deficientControl?.frameworkName).toBe("ISO 27001");
+    expect(deficientControl?.frameworkVersion).toBeTruthy();
+    expect(deficientControl?.domain).toBe(controls[1]!.domain);
   });
 
   it("heatmap returns rag=none for controls with no mapped questions", async () => {
@@ -215,6 +248,70 @@ describe("compliance domain and heatmap (integration)", () => {
     await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 2" } });
     await prisma.template.deleteMany({
       where: { name: TEMPLATE_NAME + " 2" },
+    });
+  });
+
+  it("returns shared-responsibility flags from the framework library", async () => {
+    const sharedControl = await prisma.control.findFirst({
+      where: { isSharedResponsibility: true },
+      select: { id: true, frameworkId: true },
+    });
+    if (!sharedControl) throw new Error("no shared control seeded");
+    const template = await createTemplate({
+      name: TEMPLATE_NAME + " Shared",
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Shared control question?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+        controlIds: [sharedControl.id],
+      }),
+    );
+    await publishTemplate(template.id);
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Shared",
+      contactName: "",
+      contactEmail: "shared@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await createAssessment(vendor.id, {
+      title: "Shared responsibility heatmap test",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal not found");
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: portal.questions[0].id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ]);
+    await submitAssessment(token);
+    const heatmap = await getVendorHeatmap(
+      vendor.id,
+      sharedControl.frameworkId,
+    );
+    const entry = heatmap.find((control) => control.id === sharedControl.id);
+    expect(entry).toBeDefined();
+    expect(entry?.isSharedResponsibility).toBe(true);
+    expect(heatmap.some((control) => !control.isSharedResponsibility)).toBe(
+      true,
+    );
+    await prisma.vendor.deleteMany({
+      where: { name: VENDOR_NAME + " Shared" },
+    });
+    await prisma.template.deleteMany({
+      where: { name: TEMPLATE_NAME + " Shared" },
     });
   });
 
@@ -296,9 +393,10 @@ describe("domain compliance radar (integration)", () => {
     vendorId: string,
     templateId: string,
     answer: string,
+    title = "Radar test",
   ) {
     const assessment = await createAssessment(vendorId, {
-      title: "Radar test",
+      title,
       templateId,
       dueDate: "",
       reviewerId: "",
@@ -356,18 +454,155 @@ describe("domain compliance radar (integration)", () => {
 
     const radar = await getVendorDomainRadar(vendor.id, control.frameworkId);
 
+    const domainControlCount = await prisma.control.count({
+      where: { frameworkId: control.frameworkId, domain: control.domain },
+    });
+
     expect(radar.hasPrevious).toBe(false);
     expect(radar.domains.length).toBeGreaterThan(0);
     for (const domain of radar.domains) {
       expect(domain.previous).toBeNull();
       expect(domain.current).toBe(100);
+      expect(domain.currentRatio).toBe(1);
+      expect(domain.controlCount).toBe(domainControlCount);
     }
+
+    const summaries = await getVendorFrameworkSummaries(vendor.id, [
+      {
+        id: control.frameworkId,
+        name: "ISO 27001",
+        version: "2022",
+      },
+    ]);
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]?.ratio).toBeCloseTo(1, 4);
+    expect(summaries[0]?.assessedControlCount).toBeGreaterThanOrEqual(1);
+    expect(summaries[0]?.totalControlCount).toBeGreaterThanOrEqual(
+      summaries[0]?.assessedControlCount ?? 0,
+    );
+    expect(summaries[0]?.domains[0]?.controlCount).toBe(domainControlCount);
+    expect(summaries[0]?.gapCount).toBe(0);
+    expect(summaries[0]?.assessment?.title).toBe("Radar test");
 
     await prisma.vendor.deleteMany({
       where: { name: VENDOR_NAME + " Radar 1" },
     });
     await prisma.template.deleteMany({
       where: { name: TEMPLATE_NAME + " Radar 1" },
+    });
+  });
+
+  it("uses the latest scored assessment per framework for summaries", async () => {
+    const isoControl = await prisma.control.findFirst({
+      where: { framework: { name: "ISO 27001" } },
+    });
+    const socControl = await prisma.control.findFirst({
+      where: { framework: { name: "SOC 2" } },
+    });
+    if (!isoControl || !socControl) {
+      throw new Error("seeded framework controls missing");
+    }
+
+    const isoFramework = await prisma.framework.findUniqueOrThrow({
+      where: { id: isoControl.frameworkId },
+    });
+    const socFramework = await prisma.framework.findUniqueOrThrow({
+      where: { id: socControl.frameworkId },
+    });
+
+    const isoTemplate = await createTemplate({
+      name: TEMPLATE_NAME + " Per Framework ISO",
+      description: "",
+    });
+    const isoSection = await addSection(isoTemplate.id, "Section");
+    await addQuestion(
+      isoSection.id,
+      buildQuestion({
+        text: "ISO control compliant?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+        controlIds: [isoControl.id],
+      }),
+    );
+    await publishTemplate(isoTemplate.id);
+
+    const socTemplate = await createTemplate({
+      name: TEMPLATE_NAME + " Per Framework SOC",
+      description: "",
+    });
+    const socSection = await addSection(socTemplate.id, "Section");
+    await addQuestion(
+      socSection.id,
+      buildQuestion({
+        text: "SOC control compliant?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+        controlIds: [socControl.id],
+      }),
+    );
+    await publishTemplate(socTemplate.id);
+
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Per Framework",
+      contactName: "",
+      contactEmail: "per-framework@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+
+    await submitMappedAssessment(
+      vendor.id,
+      isoTemplate.id,
+      "YES",
+      "Older ISO assessment",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await submitMappedAssessment(
+      vendor.id,
+      socTemplate.id,
+      "NO",
+      "Newer SOC assessment",
+    );
+
+    const summaries = await getVendorFrameworkSummaries(vendor.id, [
+      {
+        id: isoFramework.id,
+        name: isoFramework.name,
+        version: isoFramework.version,
+      },
+      {
+        id: socFramework.id,
+        name: socFramework.name,
+        version: socFramework.version,
+      },
+    ]);
+
+    const isoSummary = summaries.find(
+      (summary) => summary.frameworkId === isoFramework.id,
+    );
+    const socSummary = summaries.find(
+      (summary) => summary.frameworkId === socFramework.id,
+    );
+    expect(isoSummary?.ratio).toBeCloseTo(1, 4);
+    expect(isoSummary?.assessment?.title).toBe("Older ISO assessment");
+    expect(isoSummary?.domains.length).toBeGreaterThan(0);
+    expect(socSummary?.ratio).toBeCloseTo(0, 4);
+    expect(socSummary?.gapCount).toBeGreaterThanOrEqual(1);
+    expect(socSummary?.assessment?.title).toBe("Newer SOC assessment");
+
+    await prisma.vendor.deleteMany({
+      where: { name: VENDOR_NAME + " Per Framework" },
+    });
+    await prisma.template.deleteMany({
+      where: {
+        name: {
+          in: [
+            TEMPLATE_NAME + " Per Framework ISO",
+            TEMPLATE_NAME + " Per Framework SOC",
+          ],
+        },
+      },
     });
   });
 
@@ -411,6 +646,7 @@ describe("domain compliance radar (integration)", () => {
     expect(radar.domains.length).toBeGreaterThan(0);
     for (const domain of radar.domains) {
       expect(domain.current).toBe(100);
+      expect(domain.currentRatio).toBe(1);
       expect(domain.previous).toBe(0);
     }
 
@@ -471,5 +707,239 @@ describe("domain compliance radar (integration)", () => {
     await prisma.template.deleteMany({
       where: { name: TEMPLATE_NAME + " Radar 3" },
     });
+  });
+});
+
+describe("dashboard attention summary (integration)", () => {
+  it("gates failed email attention by settings permission", async () => {
+    const log = await prisma.notificationLog.create({
+      data: {
+        type: "TEST",
+        sentTo: "attention-test@example.test",
+        subject: "Attention test",
+        status: "FAILED",
+        sentAt: new Date(),
+      },
+      select: { id: true },
+    });
+    try {
+      const withFailed = await getDashboardData({ includeFailedEmails: true });
+      const withoutFailed = await getDashboardData({
+        includeFailedEmails: false,
+      });
+      expect(withFailed.attentionBreakdown.failedEmails).toBeGreaterThanOrEqual(
+        1,
+      );
+      expect(withoutFailed.attentionBreakdown.failedEmails).toBe(0);
+      expect(withFailed.needsAttention).toBeGreaterThan(
+        withoutFailed.needsAttention,
+      );
+      expect(sumAttentionBreakdown(withFailed.attentionBreakdown)).toBe(
+        withFailed.needsAttention,
+      );
+      expect(withFailed.attentionBreakdown.unreviewed).toBe(
+        withFailed.attentionGroups.unreviewed.length,
+      );
+      expect(withFailed.attentionBreakdown.clarifications).toBe(
+        withFailed.attentionGroups.clarifications.length,
+      );
+      expect(withFailed.attentionBreakdown.failedEmails).toBe(
+        withFailed.attentionGroups.failedEmails.length,
+      );
+      expect(
+        withFailed.attentionGroups.failedEmails.some(
+          (email) => email.sentTo === "attention-test@example.test",
+        ),
+      ).toBe(true);
+      expect(withoutFailed.attentionGroups.failedEmails).toEqual([]);
+
+      const pdfData = buildPortfolioPdfData(
+        withFailed,
+        "Attention Org",
+        "2026-01-01",
+        { green: 0.85, amber: 0.6 },
+        {
+          findings: {
+            open: withFailed.openFindings,
+            remediated: 0,
+            riskAccepted: 0,
+            openBySeverity: { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 },
+          },
+          coverage: {
+            totalVendors: withFailed.vendorCount,
+            assessedInLast12Months: 0,
+            notAssessedInLast12Months: 0,
+            neverAssessed: withFailed.vendorCount,
+            mappedToFramework: 0,
+          },
+          openFindingsByVendor: {},
+          obligations: [],
+          reassessments: [],
+        },
+      );
+      expect(pdfData.needsAttention).toBe(withFailed.needsAttention);
+      expect(pdfData.needsAttentionBreakdown).toEqual(
+        withFailed.attentionBreakdown,
+      );
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("returns permission-scoped triage lists with matching membership and order", async () => {
+    const vendorName = `${VENDOR_NAME} Attention Lists ${Date.now()}`;
+    const vendor = await createVendor({
+      name: vendorName,
+      contactName: "",
+      contactEmail: "attention-lists@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const olderSubmitted = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Attention Unreviewed Older",
+          status: "SUBMITTED",
+          submittedAt: new Date("2026-01-01T00:00:00Z"),
+          createdAt: new Date("2026-01-01T00:00:00Z"),
+        },
+        select: { id: true },
+      });
+      const newerSubmitted = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Attention Unreviewed Newer",
+          status: "SUBMITTED",
+          submittedAt: new Date("2026-02-01T00:00:00Z"),
+          createdAt: new Date("2026-02-01T00:00:00Z"),
+        },
+        select: { id: true },
+      });
+      const clarification = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Attention Clarification",
+          status: "IN_PROGRESS",
+        },
+        select: { id: true },
+      });
+      const question = await prisma.assessmentQuestion.create({
+        data: {
+          assessmentId: clarification.id,
+          sectionTitle: "General",
+          text: "Clarify this answer",
+          type: "YES_NO",
+          riskWeight: "MEDIUM",
+          required: true,
+          controlIds: [],
+          order: 1,
+        },
+        select: { id: true },
+      });
+      await prisma.response.create({
+        data: {
+          assessmentId: clarification.id,
+          assessmentQuestionId: question.id,
+          value: "YES",
+          isCompliant: true,
+          review: {
+            create: {
+              decision: "CLARIFICATION_REQUESTED",
+              note: "Please clarify.",
+            },
+          },
+        },
+      });
+
+      const dashboard = await getDashboardData({ includeFailedEmails: false });
+      const unreviewed = dashboard.attentionGroups.unreviewed.filter(
+        (entry) => entry.vendorId === vendor.id,
+      );
+      expect(unreviewed.map((entry) => entry.id)).toEqual([
+        olderSubmitted.id,
+        newerSubmitted.id,
+      ]);
+      expect(unreviewed.map((entry) => entry.title)).toEqual([
+        "Attention Unreviewed Older",
+        "Attention Unreviewed Newer",
+      ]);
+      expect(unreviewed.every((entry) => entry.vendorName === vendorName)).toBe(
+        true,
+      );
+      expect(
+        dashboard.attentionGroups.clarifications.filter(
+          (entry) => entry.vendorId === vendor.id,
+        ),
+      ).toEqual([
+        {
+          id: clarification.id,
+          title: "Attention Clarification",
+          vendorId: vendor.id,
+          vendorName,
+        },
+      ]);
+
+      const hiddenLists = await getDashboardData({
+        includeAssessmentAttentionLists: false,
+        includeFailedEmails: false,
+      });
+      expect(hiddenLists.attentionGroups.unreviewed).toEqual([]);
+      expect(hiddenLists.attentionGroups.clarifications).toEqual([]);
+      expect(hiddenLists.attentionBreakdown.unreviewed).toBeGreaterThanOrEqual(
+        2,
+      );
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
+  });
+});
+
+describe("dashboard latest assessment selection (integration)", () => {
+  it("uses submission time rather than creation time for the latest assessment", async () => {
+    const vendor = await createVendor({
+      name: `${VENDOR_NAME} Latest`,
+      contactName: "",
+      contactEmail: "latest@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Created later, submitted earlier",
+          status: "COMPLETED",
+          score: 0.4,
+          createdAt: new Date("2026-02-01T00:00:00Z"),
+          submittedAt: new Date("2026-02-05T00:00:00Z"),
+          completedAt: new Date("2026-02-05T00:00:00Z"),
+        },
+      });
+      await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Created earlier, submitted later",
+          status: "COMPLETED",
+          score: 0.9,
+          createdAt: new Date("2026-01-01T00:00:00Z"),
+          submittedAt: new Date("2026-03-01T00:00:00Z"),
+          completedAt: new Date("2026-03-01T00:00:00Z"),
+        },
+      });
+
+      const dashboard = await getDashboardData();
+      const row = dashboard.vendors.find((entry) => entry.id === vendor.id);
+      expect(row?.latestAssessmentTitle).toBe(
+        "Created earlier, submitted later",
+      );
+      expect(row?.latestAssessmentDate).toEqual(
+        new Date("2026-03-01T00:00:00Z"),
+      );
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
   });
 });

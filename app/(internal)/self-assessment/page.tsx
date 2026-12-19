@@ -1,14 +1,17 @@
 import Link from "next/link";
+import { ClipboardPenLine, Plus } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
-import { Badge } from "@/components/ui/badge";
+import { AssessmentStatusBadge } from "@/components/assessment-status-badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { ScoreBadge } from "@/components/score-badge";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { findOrCreateInternalVendor } from "@/lib/db/vendors";
 import { prisma } from "@/lib/prisma";
+import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -20,37 +23,37 @@ export async function generateMetadata() {
 export default async function SelfAssessmentPage() {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
   const translations = await getTranslations("SelfAssessment");
-  const commonTranslations = await getTranslations("Common");
   const dateFormatter = await getFormatter();
 
   const vendor = await findOrCreateInternalVendor(user.id, "My Organization");
 
-  const assessments = await prisma.assessment.findMany({
-    where: { vendorId: vendor.id },
-    orderBy: { createdAt: "desc" },
-    include: {
-      template: { select: { name: true, version: true } },
-    },
-    take: 50,
-  });
+  const [assessments, scoringSettings] = await Promise.all([
+    prisma.assessment.findMany({
+      where: { vendorId: vendor.id },
+      orderBy: { createdAt: "desc" },
+      include: {
+        template: { select: { name: true, version: true } },
+      },
+      take: 50,
+    }),
+    getScoringSettings(),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        icon={ClipboardPenLine}
+        title={translations("title")}
+        description={translations("subtitle")}
+        actions={
           <Button asChild size="sm">
-            <Link href="/self-assessment/new">{translations("start")}</Link>
+            <Link href="/self-assessment/new">
+              <Plus aria-hidden="true" className="size-4" />
+              {translations("start")}
+            </Link>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {assessments.length === 0 ? (
         <EmptyState
@@ -68,7 +71,7 @@ export default async function SelfAssessmentPage() {
             >
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-sm font-medium">
-                  {assessment.title}
+                  <span dir="auto">{assessment.title}</span>
                 </span>
                 <span className="text-muted-foreground truncate text-xs">
                   {assessment.template
@@ -83,17 +86,13 @@ export default async function SelfAssessmentPage() {
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <Badge variant="outline" className="text-xs">
-                  {commonTranslations.has(
-                    `assessmentStatuses.${assessment.status}`,
-                  )
-                    ? commonTranslations(
-                        `assessmentStatuses.${assessment.status}`,
-                      )
-                    : assessment.status}
-                </Badge>
+                <AssessmentStatusBadge status={assessment.status} />
                 {assessment.score !== null ? (
-                  <ScoreBadge score={assessment.score} size="sm" />
+                  <ScoreBadge
+                    score={assessment.score}
+                    thresholds={scoringSettings.ragThresholds}
+                    size="sm"
+                  />
                 ) : null}
               </div>
             </Link>

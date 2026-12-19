@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { Download, SlidersHorizontal } from "lucide-react";
+import { type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import { TableFrame } from "@/components/data-table-shell";
+import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
+import { FilterField } from "@/components/filter-field";
+import { Pagination } from "@/components/pagination";
 import {
   Table,
   TableBody,
@@ -23,13 +29,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AUDIT_ACTION_LABELS, type AuditLogResult } from "@/lib/db/audit-types";
+import { type AuditLogEntry, type AuditLogResult } from "@/lib/db/audit-types";
 import {
-  auditFieldLabel,
-  auditFieldTranslationKeys,
-} from "@/lib/audit-changes";
-import { csvEscape } from "@/lib/utils";
-import type { Prisma } from "../../../prisma/generated/prisma/client";
+  auditActionLabel,
+  buildAuditCsv,
+  buildAuditMetaSections,
+  type AuditMetaRow,
+} from "@/lib/audit-meta";
+import { downloadCsv } from "@/lib/csv-download";
+import { replaceFilterQuery } from "@/lib/nav";
+import {
+  LIST_PAGE_SIZES,
+  resolveListPageSize,
+  serialiseListPageSize,
+} from "@/lib/pagination";
+import { useErrorToast } from "@/hooks/use-error-toast";
+import { useServerTable } from "@/hooks/use-server-table";
+import { fetchAuditLogsAction } from "./actions";
 
 function entityLink(entityType: string, entityId: string): string | null {
   switch (entityType) {
@@ -62,238 +78,44 @@ function entityLink(entityType: string, entityId: string): string | null {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function AuditMeta({ meta }: { meta: Prisma.JsonValue }) {
-  const translations = useTranslations();
-
-  if (Array.isArray(meta)) {
-    return <>{meta.map(String).join(", ")}</>;
-  }
-  if (!isRecord(meta)) {
-    return <>{String(meta ?? "")}</>;
-  }
-
-  const changes = Array.isArray(meta.changes) ? meta.changes.map(String) : [];
-  const values = isRecord(meta.values) ? meta.values : {};
-  const rows: ReactNode[] = [];
-
-  const fieldLabel = (field: string): string => {
-    for (const key of auditFieldTranslationKeys(field)) {
-      if (translations.has(key)) {
-        return translations(key);
-      }
-    }
-    return auditFieldLabel(field);
-  };
-
-  const valueLabel = (value: unknown): string => {
-    if (value === null || value === undefined) {
-      return translations("Admin.audit.emptyValue");
-    }
-    if (typeof value === "boolean") {
-      return translations(value ? "Admin.audit.yes" : "Admin.audit.no");
-    }
-    return String(value);
-  };
-
-  if (changes.length > 0) {
-    rows.push(
-      <div key="changes" className="flex flex-col gap-0.5">
-        {changes.map((field) => {
-          const attachmentName =
-            field === "attachment" && typeof meta.fileName === "string"
-              ? meta.fileName
-              : null;
-          if (attachmentName) {
-            return (
-              <span key={`change-${field}`} className="break-words">
-                {translations("Admin.audit.attachmentLabel", {
-                  name: attachmentName,
-                })}
-              </span>
-            );
-          }
-          const change = Object.hasOwn(values, field)
-            ? values[field]
-            : undefined;
-          const hasChange = isRecord(change);
-          return (
-            <span key={`change-${field}`} className="break-words">
-              <span className="font-medium">{fieldLabel(field)}</span>
-              {hasChange ? (
-                <>
-                  {": "}
-                  <span>{valueLabel(change.from)}</span>
-                  {" → "}
-                  <span>{valueLabel(change.to)}</span>
-                </>
-              ) : null}
-            </span>
-          );
-        })}
-      </div>,
-    );
-  }
-
-  if (typeof meta.decision === "string") {
-    const key = `Admin.audit.decisions.${meta.decision}`;
-    rows.push(
-      <span key="decision">
-        {translations.has(key)
-          ? translations(key)
-          : meta.decision.toLowerCase()}
-      </span>,
-    );
-  }
-  if (typeof meta.note === "string" && meta.note) {
-    rows.push(
-      <span key="note" className="break-words">
-        {translations("Admin.audit.note", { note: meta.note })}
-      </span>,
-    );
-  }
-  if (typeof meta.resolutionNote === "string" && meta.resolutionNote) {
-    rows.push(
-      <span key="resolution" className="break-words">
-        {translations("Admin.audit.resolutionNote", {
-          note: meta.resolutionNote,
-        })}
-      </span>,
-    );
-  }
-  if (
-    typeof meta.fileName === "string" &&
-    meta.fileName &&
-    !changes.includes("attachment")
-  ) {
-    rows.push(
-      <span key="file">
-        {translations("Admin.audit.attachmentLabel", { name: meta.fileName })}
-      </span>,
-    );
-  }
-  if (typeof meta.visibility === "string" && typeof meta.excerpt === "string") {
-    const visibilityKey = `Admin.audit.visibilities.${meta.visibility}`;
-    const visibility = translations.has(visibilityKey)
-      ? translations(visibilityKey)
-      : meta.visibility.toLowerCase();
-    rows.push(
-      <span key="comment" className="break-words">
-        {translations("Admin.audit.commentLabel", {
-          visibility,
-          excerpt: meta.excerpt,
-        })}
-      </span>,
-    );
-  }
-  if (typeof meta.status === "string" && !changes.includes("status")) {
-    rows.push(
-      <span key="status">
-        {translations("Admin.audit.statusLabel", { status: meta.status })}
-      </span>,
-    );
-  }
-  if (
-    Array.isArray(meta.addedPermissions) &&
-    meta.addedPermissions.length > 0
-  ) {
-    rows.push(
-      <span
-        key="addedPermissions"
-        title={meta.addedPermissions.map(String).join(", ")}
-      >
-        {translations("Admin.audit.permissionsAdded", {
-          count: meta.addedPermissions.length,
-        })}
-      </span>,
-    );
-  }
-  if (
-    Array.isArray(meta.removedPermissions) &&
-    meta.removedPermissions.length > 0
-  ) {
-    rows.push(
-      <span
-        key="removedPermissions"
-        title={meta.removedPermissions.map(String).join(", ")}
-      >
-        {translations("Admin.audit.permissionsRemoved", {
-          count: meta.removedPermissions.length,
-        })}
-      </span>,
-    );
-  }
-  if (typeof meta.change === "string") {
-    const key = `Admin.audit.changes.${meta.change}`;
-    rows.push(
-      <span key="change">
-        {translations.has(key)
-          ? translations(key)
-          : meta.change.replace(/_/g, " ")}
-      </span>,
-    );
-  }
-  if (typeof meta.newRole === "string") {
-    rows.push(
-      <span key="newRole">
-        {translations("Admin.audit.newRole", { role: meta.newRole })}
-      </span>,
-    );
-  }
-  if (typeof meta.version === "string" && meta.version) {
-    rows.push(
-      <span key="version">
-        {translations("Admin.audit.versionLabel", { version: meta.version })}
-      </span>,
-    );
-  }
-  if (typeof meta.message === "string" && meta.message) {
-    rows.push(
-      <span key="message" className="break-words">
-        {meta.message}
-      </span>,
-    );
-  }
-  if (typeof meta.provider === "string" && meta.provider) {
-    rows.push(
-      <span key="provider">
-        {translations("Admin.audit.loginProvider", {
-          provider: meta.provider,
-        })}
-      </span>,
-    );
-  }
-  if (typeof meta.ip === "string" && meta.ip) {
-    rows.push(
-      <span key="ip">
-        {translations("Admin.audit.loginIp", { ip: meta.ip })}
-      </span>,
-    );
-  }
-  if (typeof meta.userAgent === "string" && meta.userAgent) {
-    rows.push(
-      <span key="userAgent" className="break-all">
-        {translations("Admin.audit.loginUserAgent", {
-          userAgent: meta.userAgent.slice(0, 120),
-        })}
-      </span>,
-    );
-  }
-
+function AuditMetaCell({
+  rows,
+  emptyLabel,
+}: {
+  rows: AuditMetaRow[];
+  emptyLabel: string;
+}) {
   if (rows.length === 0) {
-    return null;
+    return <span className="text-muted-foreground">{emptyLabel}</span>;
   }
-  return <div className="flex flex-col gap-0.5">{rows}</div>;
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      {rows.map((row) => (
+        <span
+          key={row.key}
+          title={row.title}
+          className={row.breakAll ? "break-all" : "break-words"}
+        >
+          {row.segments.map((segment, index) =>
+            segment.emphasis ? (
+              <span key={`${row.key}-${index}`} className="font-medium">
+                {segment.text}
+              </span>
+            ) : (
+              <span key={`${row.key}-${index}`}>{segment.text}</span>
+            ),
+          )}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 type AuditFormProps = {
   result: AuditLogResult;
   actions: string[];
   users: { id: string; name: string }[];
-  filterQuery: string;
 };
 
 const ACTION_VARIANT: Record<
@@ -324,41 +146,106 @@ const ACTION_VARIANT: Record<
   UPDATE_SETTINGS: "outline",
 };
 
-export function AuditForm({
-  result,
-  actions,
-  users,
-  filterQuery,
-}: AuditFormProps) {
+export function AuditForm({ result, actions, users }: AuditFormProps) {
   const translations = useTranslations("Admin.audit");
+  const adminTranslations = useTranslations("Admin");
+  const metaTranslations = useTranslations();
   const dateFormatter = useFormatter();
-  const { entries, totalCount, page, pageSize } = result;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const searchParams = useSearchParams();
+  const initialFilters = {
+    action: searchParams.get("action") ?? "",
+    userId: searchParams.get("userId") ?? "",
+    fromDate: searchParams.get("fromDate") ?? "",
+    toDate: searchParams.get("toDate") ?? "",
+    pageSize: resolveListPageSize(
+      searchParams.get("auditPageSize") ?? result.pageSize,
+    ),
+  };
+  const {
+    result: current,
+    filters,
+    error: loadError,
+    isPending: isLoading,
+    refresh,
+    getLatestFilters,
+    formResetKey,
+  } = useServerTable({
+    initialResult: result,
+    initialFilters,
+    load: (nextFilters, nextPage) =>
+      fetchAuditLogsAction({
+        action: nextFilters.action || undefined,
+        userId: nextFilters.userId || undefined,
+        fromDate: nextFilters.fromDate || undefined,
+        toDate: nextFilters.toDate || undefined,
+        page: nextPage,
+        pageSize: nextFilters.pageSize,
+      }),
+    syncUrl: (nextFilters, nextPage) => replaceUrl(nextFilters, nextPage),
+  });
+  const { entries, totalCount, page, pageSize } = current;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const actionLabel = (action: string) =>
-    translations.has(`actions.${action}`)
-      ? translations(`actions.${action}`)
-      : (AUDIT_ACTION_LABELS[action] ?? action);
+    auditActionLabel(action, metaTranslations);
   const hasFilters =
-    Boolean(searchParams.get("action")) ||
-    Boolean(searchParams.get("userId")) ||
-    Boolean(searchParams.get("fromDate")) ||
-    Boolean(searchParams.get("toDate"));
-  const pageHref = (targetPage: number) =>
-    `/admin/audit?${filterQuery ? `${filterQuery}&` : ""}auditPage=${targetPage}&auditPageSize=${pageSize}`;
+    Boolean(filters.action) ||
+    Boolean(filters.userId) ||
+    Boolean(filters.fromDate) ||
+    Boolean(filters.toDate);
+  const loadErrorMessage = adminTranslations("error.description");
+  useErrorToast(loadError, loadErrorMessage);
+
+  function describeEntry(log: AuditLogEntry) {
+    const { details, client } = buildAuditMetaSections(
+      log.meta,
+      metaTranslations,
+    );
+    const entity =
+      log.entityId && log.entityType
+        ? (log.entityName ?? translations("deleted"))
+        : (log.entityType ?? translations("emptyValue"));
+
+    return { entity, details, client };
+  }
+
+  function replaceUrl(nextFilters: typeof filters, nextPage: number) {
+    replaceFilterQuery(
+      {
+        action: nextFilters.action,
+        userId: nextFilters.userId,
+        fromDate: nextFilters.fromDate,
+        toDate: nextFilters.toDate,
+        auditPageSize: serialiseListPageSize(nextFilters.pageSize),
+      },
+      { page: nextPage, pageParam: "auditPage" },
+    );
+  }
+
+  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const pageSizeValue = Number(data.get("auditPageSize"));
+    refresh(
+      {
+        action: String(data.get("action") ?? ""),
+        userId: String(data.get("userId") ?? ""),
+        fromDate: String(data.get("fromDate") ?? ""),
+        toDate: String(data.get("toDate") ?? ""),
+        pageSize: resolveListPageSize(pageSizeValue),
+      },
+      1,
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
-      <form className="flex flex-wrap items-end gap-2">
+      <FilterBar key={formResetKey} embedded onSubmit={handleFilterSubmit}>
         <input type="hidden" name="tab" value="audit" />
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="action">
-            {translations("action")}
-          </label>
+        <FilterField label={translations("action")} htmlFor="action">
           <AutoSubmitSelect
             name="action"
-            defaultValue={searchParams.get("action") ?? ""}
-            key={`action-${searchParams.get("action") ?? ""}`}
+            defaultValue={filters.action}
+            key={`action-${filters.action}`}
             emptyOptionLabel={translations("allActions")}
             id="action"
             className="w-44"
@@ -368,15 +255,12 @@ export function AuditForm({
               label: actionLabel(action),
             }))}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="userId">
-            {translations("user")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("user")} htmlFor="userId">
           <AutoSubmitSelect
             name="userId"
-            defaultValue={searchParams.get("userId") ?? ""}
-            key={`userId-${searchParams.get("userId") ?? ""}`}
+            defaultValue={filters.userId}
+            key={`userId-${filters.userId}`}
             emptyOptionLabel={translations("allUsers")}
             id="userId"
             className="w-44"
@@ -386,41 +270,43 @@ export function AuditForm({
               label: user.name,
             }))}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="fromDate">
-            {translations("from")}
-          </label>
-          <Input id="fromDate" name="fromDate" type="date" className="w-36" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="toDate">
-            {translations("to")}
-          </label>
-          <Input id="toDate" name="toDate" type="date" className="w-36" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label
-            className="text-muted-foreground text-xs"
-            htmlFor="auditPageSize"
-          >
-            {translations("rows")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("from")} htmlFor="fromDate">
+          <Input
+            key={`fromDate-${filters.fromDate}`}
+            id="fromDate"
+            name="fromDate"
+            type="date"
+            className="w-36"
+            defaultValue={filters.fromDate}
+          />
+        </FilterField>
+        <FilterField label={translations("to")} htmlFor="toDate">
+          <Input
+            key={`toDate-${filters.toDate}`}
+            id="toDate"
+            name="toDate"
+            type="date"
+            className="w-36"
+            defaultValue={filters.toDate}
+          />
+        </FilterField>
+        <FilterField label={translations("rows")} htmlFor="auditPageSize">
           <AutoSubmitSelect
             name="auditPageSize"
-            defaultValue={String(pageSize)}
+            defaultValue={String(filters.pageSize)}
+            key={`auditPageSize-${filters.pageSize}`}
             id="auditPageSize"
             className="w-24"
             ariaLabel={translations("pageSizeLabel")}
-            options={[
-              { value: "10", label: "10" },
-              { value: "25", label: "25" },
-              { value: "50", label: "50" },
-              { value: "100", label: "100" },
-            ]}
+            options={LIST_PAGE_SIZES.map((size) => ({
+              value: String(size),
+              label: String(size),
+            }))}
           />
-        </div>
-        <Button type="submit" size="sm">
+        </FilterField>
+        <Button type="submit" variant="outline" size="sm">
+          <SlidersHorizontal aria-hidden="true" className="size-4" />
           {translations("filter")}
         </Button>
         {hasFilters ? (
@@ -430,7 +316,8 @@ export function AuditForm({
         ) : null}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
+            <Button type="button" variant="outline" size="sm">
+              <Download aria-hidden="true" className="size-4" />
               {translations("export")}
             </Button>
           </DropdownMenuTrigger>
@@ -454,49 +341,41 @@ export function AuditForm({
               {translations("allResults")}
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => {
-                const header = `${translations("csvHeader")}\n`;
-                const rows = entries
-                  .map((log) =>
-                    [
-                      new Date(log.createdAt).toISOString(),
-                      log.user.name,
-                      actionLabel(log.action),
-                      log.entityType ?? "",
-                      log.entityId ?? "",
-                    ]
-                      .map((value) => csvEscape(value))
-                      .join(","),
-                  )
-                  .join("\n");
-                const blob = new Blob([header + rows], {
-                  type: "text/csv",
-                });
-                const anchor = document.createElement("a");
-                anchor.href = URL.createObjectURL(blob);
-                anchor.download = "audit-page.csv";
-                anchor.click();
-                URL.revokeObjectURL(anchor.href);
-              }}
+              onClick={() =>
+                downloadCsv(
+                  buildAuditCsv(entries, metaTranslations),
+                  "audit-page.csv",
+                )
+              }
             >
               {translations("currentPage")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </form>
+      </FilterBar>
 
-      {entries.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{translations("empty")}</p>
+      {entries.length === 0 && totalCount === 0 ? (
+        <EmptyState compact icon="audit" title={translations("empty")} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          <TableFrame busy={isLoading} embedded>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{translations("date")}</TableHead>
-                  <TableHead>{translations("user")}</TableHead>
+                  <TableHead className="hidden lg:table-cell">
+                    {translations("user")}
+                  </TableHead>
                   <TableHead>{translations("action")}</TableHead>
-                  <TableHead>{translations("entity")}</TableHead>
+                  <TableHead className="hidden md:table-cell">
+                    {translations("entity")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("details")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("client")}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -505,7 +384,7 @@ export function AuditForm({
                     log.entityExists && log.entityId && log.entityType
                       ? entityLink(log.entityType, log.entityId)
                       : null;
-                  const entityLabel = log.entityName ?? translations("deleted");
+                  const described = describeEntry(log);
 
                   return (
                     <TableRow key={log.id}>
@@ -518,7 +397,7 @@ export function AuditForm({
                           minute: "2-digit",
                         })}
                       </TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="hidden font-medium lg:table-cell">
                         {log.user.name}
                       </TableCell>
                       <TableCell>
@@ -529,71 +408,49 @@ export function AuditForm({
                           {actionLabel(log.action)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-xs">
-                        <div className="flex flex-col gap-0.5">
-                          {log.entityId && log.entityType ? (
-                            entityHref ? (
-                              <Link
-                                href={entityHref}
-                                className="text-primary hover:underline"
-                              >
-                                {entityLabel}
-                              </Link>
-                            ) : (
-                              <span>{entityLabel}</span>
-                            )
-                          ) : (
-                            <span>{log.entityType ?? "—"}</span>
-                          )}
-                          {log.meta ? (
-                            <div className="text-muted-foreground/60">
-                              <AuditMeta meta={log.meta} />
-                            </div>
-                          ) : null}
-                        </div>
+                      <TableCell className="text-muted-foreground hidden text-xs md:table-cell">
+                        {entityHref ? (
+                          <Link
+                            href={entityHref}
+                            className="text-primary-text hover:underline"
+                          >
+                            {described.entity}
+                          </Link>
+                        ) : (
+                          <span>{described.entity}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground hidden text-xs xl:table-cell">
+                        <AuditMetaCell
+                          rows={described.details}
+                          emptyLabel={translations("emptyValue")}
+                        />
+                      </TableCell>
+                      <TableCell className="text-muted-foreground hidden text-xs xl:table-cell">
+                        <AuditMetaCell
+                          rows={described.client}
+                          emptyLabel={translations("emptyValue")}
+                        />
                       </TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
             </Table>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-muted-foreground text-xs">
-              {translations("pageSummary", {
-                page,
-                totalPages,
-                totalCount,
-              })}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button asChild variant="outline" size="sm" disabled={page <= 1}>
-                <a
-                  href={pageHref(page - 1)}
-                  onClick={(event) => {
-                    if (page <= 1) event.preventDefault();
-                  }}
-                >
-                  {translations("previous")}
-                </a>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-              >
-                <a
-                  href={pageHref(page + 1)}
-                  onClick={(event) => {
-                    if (page >= totalPages) event.preventDefault();
-                  }}
-                >
-                  {translations("next")}
-                </a>
-              </Button>
-            </div>
-          </div>
+          </TableFrame>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            pageParam="auditPage"
+            itemLabel={translations("rows")}
+            summary={translations("pageSummary", {
+              page,
+              totalPages,
+              totalCount,
+            })}
+            onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+          />
         </>
       )}
     </div>

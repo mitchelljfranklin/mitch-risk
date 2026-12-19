@@ -1,19 +1,19 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function FrameworkDetailLoading() {
   return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-4 w-48" />
-      </div>
-      <Skeleton className="h-10 w-full rounded-lg" />
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-24 w-full rounded-lg" />
-        <Skeleton className="h-24 w-full rounded-lg" />
-      </div>
-    </div>
+    <PageSkeleton>
+      <PageSkeleton.Breadcrumbs width="w-56" />
+      <PageSkeleton.Header
+        titleWidth="w-64"
+        descriptionWidth="w-80"
+        actionsWidth="w-36"
+      />
+      <PageSkeleton.Content height="h-20" />
+      <PageSkeleton.Content height="h-16" />
+      <PageSkeleton.Content height="h-32" />
+      <PageSkeleton.Content height="h-32" />
+      <PageSkeleton.Content height="h-32" />
+    </PageSkeleton>
   );
 }

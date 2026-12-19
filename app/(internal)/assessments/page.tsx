@@ -1,22 +1,37 @@
 import Link from "next/link";
+import {
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Download,
+  Hourglass,
+  MessageSquare,
+  Plus,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { AutoSubmitSelect } from "@/components/auto-submit-select";
-import { AssessmentsTable } from "./assessments-table";
-import { EmptyState } from "@/components/empty-state";
+import { AssessmentExportButton } from "@/components/assessment-export-button";
+import { PageHeader } from "@/components/page-header";
+import { StatCard } from "@/components/stat-card";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { resolveListPageSize } from "@/lib/pagination";
 import {
+  getAssessmentProgressByIds,
+  getAssessmentSummary,
   listAssessments,
-  ASSESSMENT_SORTS,
-  type AssessmentSort,
 } from "@/lib/db/assessments";
-import { ASSESSMENT_STATUS_LABELS } from "@/lib/schemas/assessment";
+import {
+  buildAssessmentFilters,
+  resolveAssessmentScope,
+  resolveAssessmentSort,
+} from "@/lib/assessment-filters";
 import { getVendor } from "@/lib/db/vendors";
-import { buildBackParam } from "@/lib/nav";
+import { getScoringSettings } from "@/lib/settings";
+
+import { AssessmentsList } from "./assessments-list";
+import { toAssessmentRows } from "./assessment-rows";
 
 export const dynamic = "force-dynamic";
 
@@ -32,189 +47,147 @@ type AssessmentsPageProps = {
 export default async function AssessmentsPage({
   searchParams,
 }: AssessmentsPageProps) {
-  await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
+  const user = await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const translations = await getTranslations("Assessments.list");
-  const commonTranslations = await getTranslations("Common");
+  const reportTranslations = await getTranslations("Reports");
+  const newAssessmentTranslations = await getTranslations("Assessments.new");
   const searchParameters = await searchParams;
-  const overdue =
-    searchParameters.overdue === "1" || searchParameters.overdue === "on";
-  const sort = (searchParameters.sort as AssessmentSort) || "created";
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
+  const scope = resolveAssessmentScope(
+    searchParameters.scope,
+    searchParameters.overdue,
+  );
+  const sort = resolveAssessmentSort(searchParameters.sort);
   const pageNumber = searchParameters.page
     ? parseInt(searchParameters.page, 10) || 1
     : 1;
+  const listPageSize = resolveListPageSize(searchParameters.pageSize);
+  const filters = buildAssessmentFilters(
+    { ...searchParameters, scope, sort },
+    user.id,
+    { canViewVendors },
+  );
 
-  const { assessments, totalCount, pageSize } = await listAssessments({
-    query: searchParameters.query,
-    status: searchParameters.status,
-    vendorId: searchParameters.vendorId,
-    fromDate: searchParameters.from,
-    toDate: searchParameters.to,
-    overdue,
-    sort,
-    page: pageNumber,
-  });
-
-  const hasFilters =
-    Boolean(searchParameters.query) ||
-    Boolean(searchParameters.status) ||
-    Boolean(searchParameters.vendorId) ||
-    Boolean(searchParameters.from) ||
-    Boolean(searchParameters.to) ||
-    overdue;
-
-  const filteredVendorName = searchParameters.vendorId
-    ? ((await getVendor(searchParameters.vendorId))?.name ?? null)
-    : null;
-
-  const backParam = buildBackParam("/assessments", searchParameters, [
-    "query",
-    "status",
-    "vendorId",
-    "from",
-    "to",
-    "overdue",
-    "sort",
-    "page",
+  const [
+    { assessments, totalCount, page, pageSize },
+    summary,
+    scoringSettings,
+  ] = await Promise.all([
+    listAssessments({ ...filters, page: pageNumber, pageSize: listPageSize }),
+    getAssessmentSummary(),
+    getScoringSettings(),
   ]);
+  const progressByAssessment = await getAssessmentProgressByIds(
+    assessments.map((assessment) => assessment.id),
+  );
 
-  const statusOptions = Object.keys(ASSESSMENT_STATUS_LABELS).map((status) => ({
-    value: status,
-    label: commonTranslations.has(`assessmentStatuses.${status}`)
-      ? commonTranslations(`assessmentStatuses.${status}`)
-      : status,
-  }));
+  const canCreateAssessment =
+    hasPermission(user.permissions, PERMISSIONS.ASSESSMENTS_CREATE) &&
+    canViewVendors;
 
-  const sortOptions = ASSESSMENT_SORTS.map((value) => ({
-    value,
-    label: translations(`sorts.${value}`),
-  }));
+  const filteredVendorName = filters.vendorId
+    ? ((await getVendor(filters.vendorId))?.name ?? null)
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {filteredVendorName
+      <PageHeader
+        icon={ClipboardCheck}
+        title={translations("title")}
+        description={
+          filteredVendorName
             ? translations("subtitleForVendor", {
                 vendorName: filteredVendorName,
               })
-            : translations("subtitle")}
-        </p>
+            : translations("subtitle")
+        }
+        actions={
+          <>
+            <AssessmentExportButton />
+            <Button asChild variant="outline" size="sm">
+              <a href="/api/reports/assessment-operations" download>
+                <Download aria-hidden="true" className="size-4" />
+                {reportTranslations("downloadAssessmentOperations")}
+              </a>
+            </Button>
+            {canCreateAssessment ? (
+              <Button asChild>
+                <Link href="/assessments/new">
+                  <Plus aria-hidden="true" className="size-4" />
+                  {newAssessmentTranslations("breadcrumb")}
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label={translations("cards.inProgress")}
+          value={summary.inProgress.count}
+          note={translations("cards.inProgressNote", {
+            count: summary.inProgress.vendorCount,
+          })}
+          icon={<Clock aria-hidden="true" className="size-4" />}
+          tone="accent"
+        />
+        <StatCard
+          label={translations("cards.awaitingVendor")}
+          value={summary.awaitingVendor.count}
+          note={
+            summary.awaitingVendor.oldestSentDays === null
+              ? undefined
+              : translations("cards.awaitingVendorNote", {
+                  count: summary.awaitingVendor.oldestSentDays,
+                })
+          }
+          icon={<Hourglass aria-hidden="true" className="size-4" />}
+          tone="warning"
+        />
+        <StatCard
+          label={translations("cards.underReview")}
+          value={summary.underReview.count}
+          note={translations("cards.underReviewNote", {
+            count: summary.underReview.flaggedCount,
+          })}
+          icon={<MessageSquare aria-hidden="true" className="size-4" />}
+          tone="info"
+        />
+        <StatCard
+          label={translations("cards.completed")}
+          value={summary.completed.count}
+          note={translations("cards.completedNote")}
+          icon={<CheckCircle2 aria-hidden="true" className="size-4" />}
+          tone="success"
+        />
       </div>
 
-      <form className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="query">
-            {translations("filters.search")}
-          </label>
-          <Input
-            id="query"
-            name="query"
-            placeholder={translations("filters.searchPlaceholder")}
-            defaultValue={searchParameters.query ?? ""}
-            className="w-48"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="status">
-            {translations("filters.status")}
-          </label>
-          <AutoSubmitSelect
-            name="status"
-            defaultValue={searchParameters.status ?? ""}
-            key={`status-${searchParameters.status ?? ""}`}
-            emptyOptionLabel={translations("filters.allStatuses")}
-            id="status"
-            className="w-40"
-            ariaLabel={translations("filters.statusAriaLabel")}
-            options={statusOptions}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="from">
-            {translations("filters.from")}
-          </label>
-          <Input
-            id="from"
-            name="from"
-            type="date"
-            defaultValue={searchParameters.from ?? ""}
-            className="w-36"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="to">
-            {translations("filters.to")}
-          </label>
-          <Input
-            id="to"
-            name="to"
-            type="date"
-            defaultValue={searchParameters.to ?? ""}
-            className="w-36"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="sort">
-            {translations("filters.sort")}
-          </label>
-          <AutoSubmitSelect
-            name="sort"
-            defaultValue={sort}
-            key={`sort-${sort ?? ""}`}
-            id="sort"
-            className="w-44"
-            ariaLabel={translations("filters.sortAriaLabel")}
-            options={sortOptions}
-          />
-        </div>
-        <label className="mb-1.5 flex items-center gap-2 text-sm">
-          <Checkbox name="overdue" value="1" defaultChecked={overdue} />
-          {translations("filters.overdueOnly")}
-        </label>
-        <Button type="submit" variant="secondary" size="sm" className="mb-px">
-          {translations("filters.apply")}
-        </Button>
-        {hasFilters ? (
-          <Button asChild variant="ghost" size="sm" className="mb-px">
-            <Link href="/assessments">{translations("filters.clear")}</Link>
-          </Button>
-        ) : null}
-      </form>
-
-      {assessments.length === 0 ? (
-        hasFilters ? (
-          <p className="text-muted-foreground text-sm">
-            {translations("emptyFiltered")}
-          </p>
-        ) : (
-          <EmptyState
-            icon="assessments"
-            title={translations("emptyTitle")}
-            description={translations("emptyDescription")}
-          />
-        )
-      ) : (
-        <AssessmentsTable
-          assessments={assessments.map((assessment) => ({
-            id: assessment.id,
-            title: assessment.title,
-            status: assessment.status,
-            score: assessment.score,
-            dueDate: assessment.dueDate?.toISOString() ?? null,
-            vendorName: assessment.vendor.name,
-            templateName: assessment.template?.name ?? null,
-            templateVersion: assessment.template?.version ?? null,
-          }))}
-          backParam={backParam}
-          initialSort={sort}
-          page={pageNumber}
-          pageSize={pageSize}
-          totalCount={totalCount}
-        />
-      )}
+      <AssessmentsList
+        initialResult={{
+          rows: toAssessmentRows(assessments, progressByAssessment, {
+            includeVendorTier: canViewVendors,
+          }),
+          totalCount,
+          page,
+          pageSize,
+        }}
+        initialFilters={{
+          query: filters.query,
+          status: filters.status,
+          vendorId: filters.vendorId,
+          from: filters.fromDate,
+          to: filters.toDate,
+          scope,
+          sort,
+          pageSize: listPageSize,
+        }}
+        canViewVendors={canViewVendors}
+        thresholds={scoringSettings.ragThresholds}
+      />
     </div>
   );
 }

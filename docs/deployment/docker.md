@@ -62,7 +62,7 @@ docker compose up -d
 | `AUTH_SECRET` | `.env` | JWT signing key for sessions |
 | `APP_ENCRYPTION_KEY` | `.env` | AES-256-GCM key for encrypting secrets at rest |
 | `CRON_SECRET` | `.env` | Secret for triggering cron jobs |
-| `POSTGRES_PASSWORD` | `.env` / `docker-compose.yml` | Database password |
+| `POSTGRES_PASSWORD` | `.env` | Database password (compose interpolates it into `DATABASE_URL`) |
 
 ### Container Security
 
@@ -88,7 +88,7 @@ openssl rand -hex 32    # For AUTH_SECRET, APP_ENCRYPTION_KEY, CRON_SECRET
 
 1. After `docker compose up -d`, open `http://localhost:3000/setup`.
 2. Create your first admin account.
-3. The `/setup` page is only available when zero users exist.
+3. The `/setup` page is only available when zero users exist; once an account exists it redirects to `/login`.
 
 > The production container requires `CRON_SECRET` to boot. Set it in `.env` before starting.
 
@@ -103,10 +103,12 @@ openssl rand -hex 32    # For AUTH_SECRET, APP_ENCRYPTION_KEY, CRON_SECRET
 
 ## Environment Variables in Compose
 
-The expected `.env` file for Docker Compose:
+The expected `.env` file for Docker Compose (the app's `DATABASE_URL` is constructed from these database variables):
 
 ```env
-DATABASE_URL=postgresql://mitch:mitch@db:5432/mitch_risk?schema=public
+POSTGRES_USER=mitch
+POSTGRES_PASSWORD=<a strong password>
+POSTGRES_DB=mitch_risk
 AUTH_SECRET=<your-secret>
 APP_ENCRYPTION_KEY=<your-key-min-32-chars>
 CRON_SECRET=<your-secret>
@@ -148,7 +150,7 @@ app container to it via `DATABASE_URL`:
 docker compose -f docker-compose.db-only.yml up -d
 
 # Then start the app with the external-db compose file
-export DATABASE_URL="postgresql://mitch:mitch@localhost:5432/mitch_risk?schema=public"
+export DATABASE_URL="postgresql://mitch:<your-strong-password>@localhost:5432/mitch_risk?schema=public"
 docker compose -f docker-compose.external-db.yml up -d
 ```
 
@@ -217,7 +219,7 @@ The in-memory rate limiter is per-process — correct for single-container deplo
 
 ## Scheduled Tasks
 
-Scheduled jobs run **inside the app by default** — every five minutes the application checks for due work itself; no host crontab or external scheduler is required. Verify under Admin → Scheduling ("Last scheduled run"), where you can also disable the built-in scheduler.
+Scheduled jobs run **inside the app by default** — every five minutes the application checks for due work itself; no host crontab or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run), where you can also disable the built-in scheduler.
 
 If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling and point a system cron at the secured endpoint:
 
@@ -226,11 +228,11 @@ If you prefer external scheduling, disable the built-in scheduler in Admin → S
 */5 * * * * curl -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/run
 ```
 
-This triggers: vendor reminders, overdue escalations, recurring assessment creation, certification/contract expiry notices, audit log pruning, email log pruning, and orphaned file sweep.
+This triggers: vendor reminders, overdue escalations, certification/contract expiry notices, scheduled board pack delivery, audit log pruning, email log pruning, orphaned file sweep, and the daily update check (when automatic checks are enabled).
 
 ## Rotating Encryption Keys
 
-`APP_ENCRYPTION_KEY` is used to encrypt secrets stored in the database (SMTP password, SSO client secrets, cloud storage credentials). **Changing this key is destructive** — all encrypted secrets become permanently unreadable. There is no key versioning or re-encryption mechanism.
+`APP_ENCRYPTION_KEY` is used to encrypt secrets stored in the database (SMTP password, SSO client secrets, cloud storage credentials, and the portal token re-display copy). **Changing this key is destructive** - all encrypted secrets become permanently unreadable. There is no key versioning or re-encryption mechanism. Vendor portal links keep working through the SHA-256 token hash; regenerate the link to refresh the encrypted copy.
 
 **To rotate safely:**
 

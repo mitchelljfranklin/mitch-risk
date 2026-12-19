@@ -4,12 +4,27 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
-import { resolveApiKeyPermissions } from "@/lib/api-key-policy";
+import {
+  PERMISSIONS,
+  arePermissionsSubset,
+  hasPermission,
+} from "@/lib/permissions";
+import {
+  normalizeApiKeyAllowedIps,
+  parseApiKeyRateLimit,
+  resolveApiKeyPermissions,
+} from "@/lib/api-key-policy";
 import { getRole } from "@/lib/db/roles";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAudit, AUDIT_ACTIONS, listAuditLogs } from "@/lib/db/audit";
+import { listEmailLogs } from "@/lib/db/notifications";
 import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
+import {
+  parseAuditLogFilters,
+  parseEmailLogFilters,
+} from "@/lib/schemas/list-filters";
 import { getField } from "@/lib/utils";
+import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
+import { type BoardPackSettings } from "@/lib/settings/schema";
 import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 import type {
   WebhookEvent,
@@ -27,7 +42,6 @@ import {
   getScoringSettings,
   getSsoSettings,
   getStorageSettings,
-  getTrustCenterSettings,
   getUpdateSettings,
   updateEmailSettings,
   updateEmailTemplateFields,
@@ -50,7 +64,6 @@ import {
   scoringSettingsSchema,
   ssoSettingsSchema,
   storageSettingsSchema,
-  trustCenterSettingsSchema,
 } from "@/lib/settings/schema";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -75,7 +88,8 @@ import {
   toggleWebhookEndpoint,
 } from "@/lib/db/webhooks";
 
-export type SettingsActionState = { ok: boolean; message: string } | undefined;
+export type SettingsActionState =
+  { ok: boolean; message: string; field?: string } | undefined;
 
 const testRecipientSchema = z.email("Enter a valid recipient email address.");
 
@@ -129,7 +143,11 @@ export async function saveOrganizationSettings(
     } else if (field === "supportEmail") {
       message = translations("errors.invalidEmail");
     }
-    return { ok: false, message };
+    return {
+      ok: false,
+      message,
+      field: typeof field === "string" ? field : undefined,
+    };
   }
 
   const before = await getOrganizationSettings();
@@ -171,6 +189,7 @@ export async function saveEmailSettings(
     return {
       ok: false,
       message,
+      field: typeof field === "string" ? field : undefined,
     };
   }
 
@@ -218,6 +237,7 @@ export async function sendSmtpTestAction(
     return {
       ok: false,
       message: translations("errors.invalidRecipient"),
+      field: "recipient",
     };
   }
 
@@ -279,7 +299,11 @@ export async function saveEmailTemplateAction(
       field === "body"
         ? translations("errors.bodyRequired")
         : translations("errors.subjectRequired");
-    return { ok: false, message };
+    return {
+      ok: false,
+      message,
+      field: field === "body" ? "body" : "subject",
+    };
   }
 
   const before = await getEmailTemplateSettings();
@@ -347,17 +371,51 @@ export async function saveScoringSettings(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.scoring");
 
+  const weightEntries = [
+    ["criticalWeight", "CRITICAL", 10],
+    ["highWeight", "HIGH", 6],
+    ["mediumWeight", "MEDIUM", 3],
+    ["lowWeight", "LOW", 1],
+  ] as const;
+  const riskWeights: Record<string, number> = {};
+  for (const [fieldName, key, fallback] of weightEntries) {
+    const value = Number(formData.get(fieldName) ?? fallback);
+    if (!Number.isFinite(value) || value < 0) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: fieldName,
+      };
+    }
+    riskWeights[key] = value;
+  }
+  const amber = Number(formData.get("ragAmber") ?? 0.6);
+  const green = Number(formData.get("ragGreen") ?? 0.85);
+  if (!Number.isFinite(amber) || amber < 0 || amber > 1) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "ragAmber",
+    };
+  }
+  if (!Number.isFinite(green) || green < 0 || green > 1) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "ragGreen",
+    };
+  }
+  if (amber >= green) {
+    return {
+      ok: false,
+      message: translations("errors.thresholdOrder"),
+      field: "ragAmber",
+    };
+  }
+
   const parsed = scoringSettingsSchema.safeParse({
-    riskWeights: {
-      CRITICAL: Number(formData.get("criticalWeight") ?? 10),
-      HIGH: Number(formData.get("highWeight") ?? 6),
-      MEDIUM: Number(formData.get("mediumWeight") ?? 3),
-      LOW: Number(formData.get("lowWeight") ?? 1),
-    },
-    ragThresholds: {
-      amber: Number(formData.get("ragAmber") ?? 0.6),
-      green: Number(formData.get("ragGreen") ?? 0.85),
-    },
+    riskWeights,
+    ragThresholds: { amber, green },
   });
   if (!parsed.success) {
     return {
@@ -367,6 +425,13 @@ export async function saveScoringSettings(
   }
 
   const before = await getScoringSettings();
+  const weightsChanged = (["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const).some(
+    (weight) => before.riskWeights[weight] !== parsed.data.riskWeights[weight],
+  );
+  if (weightsChanged) {
+    const { rescoreScoredAssessments } = await import("@/lib/db/scoring");
+    await rescoreScoredAssessments(parsed.data.riskWeights);
+  }
   await updateScoringSettings(parsed.data);
   const user = await getCurrentUser();
   if (user) {
@@ -404,15 +469,37 @@ export async function saveSsoSettings(
   const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.signIn");
 
+  const before = await getSsoSettings();
+  const entraIdEnabled = formData.get("entraIdEnabled") === "on";
+  const googleEnabled = formData.get("googleEnabled") === "on";
+  const oidcEnabled = formData.get("oidcEnabled") === "on";
+  const readProviderValue = (
+    name: string,
+    enabled: boolean,
+    fallback: string,
+  ) =>
+    enabled && formData.has(name) ? String(formData.get(name) ?? "") : fallback;
   const parsed = ssoSettingsSchema.safeParse({
-    entraIdEnabled: formData.get("entraIdEnabled") === "on",
-    entraIdClientId: formData.get("entraIdClientId") ?? "",
-    googleEnabled: formData.get("googleEnabled") === "on",
-    googleClientId: formData.get("googleClientId") ?? "",
-    oidcEnabled: formData.get("oidcEnabled") === "on",
-    oidcName: formData.get("oidcName") ?? "",
-    oidcIssuer: formData.get("oidcIssuer") ?? "",
-    oidcClientId: formData.get("oidcClientId") ?? "",
+    entraIdEnabled,
+    entraIdClientId: readProviderValue(
+      "entraIdClientId",
+      entraIdEnabled,
+      before.entraIdClientId,
+    ),
+    googleEnabled,
+    googleClientId: readProviderValue(
+      "googleClientId",
+      googleEnabled,
+      before.googleClientId,
+    ),
+    oidcEnabled,
+    oidcName: readProviderValue("oidcName", oidcEnabled, before.oidcName),
+    oidcIssuer: readProviderValue("oidcIssuer", oidcEnabled, before.oidcIssuer),
+    oidcClientId: readProviderValue(
+      "oidcClientId",
+      oidcEnabled,
+      before.oidcClientId,
+    ),
     autoProvisionRoleId: formData.get("autoProvisionRoleId") ?? "",
     allowedDomain: formData.get("allowedDomain") ?? "",
     disableLocalAuth: formData.get("disableLocalAuth") === "on",
@@ -433,16 +520,20 @@ export async function saveSsoSettings(
       return {
         ok: false,
         message: translations("errors.invalidInput"),
+        field: "autoProvisionRoleId",
       };
     }
   }
 
-  const entraIdClientSecret =
-    (formData.get("entraIdClientSecret") as string) || "";
-  const googleClientSecret =
-    (formData.get("googleClientSecret") as string) || "";
-  const oidcClientSecret = (formData.get("oidcClientSecret") as string) || "";
-  const before = await getSsoSettings();
+  const entraIdClientSecret = entraIdEnabled
+    ? (formData.get("entraIdClientSecret") as string) || ""
+    : "";
+  const googleClientSecret = googleEnabled
+    ? (formData.get("googleClientSecret") as string) || ""
+    : "";
+  const oidcClientSecret = oidcEnabled
+    ? (formData.get("oidcClientSecret") as string) || ""
+    : "";
 
   await updateSsoSettings(parsed.data);
 
@@ -530,10 +621,6 @@ export async function saveAppearanceSettings(
 
   const primaryHex = (formData.get("primaryHex") as string) || "";
   const secondaryHex = (formData.get("secondaryHex") as string) || "";
-  const ragGreenHex = (formData.get("ragGreenHex") as string) || "";
-  const ragAmberHex = (formData.get("ragAmberHex") as string) || "";
-  const ragRedHex = (formData.get("ragRedHex") as string) || "";
-  const ragUnscoredHex = (formData.get("ragUnscoredHex") as string) || "";
   const borderRadius = parseInt(
     (formData.get("borderRadius") as string) || "10",
     10,
@@ -544,25 +631,15 @@ export async function saveAppearanceSettings(
     return {
       ok: false,
       message: translations("errors.primaryHex"),
+      field: "primaryHex",
     };
   }
   if (secondaryHex && !/^#[0-9a-fA-F]{6}$/.test(secondaryHex)) {
     return {
       ok: false,
       message: translations("errors.secondaryHex"),
+      field: "secondaryHex",
     };
-  }
-  if (ragGreenHex && !/^#[0-9a-fA-F]{6}$/.test(ragGreenHex)) {
-    return { ok: false, message: translations("errors.ragGreen") };
-  }
-  if (ragAmberHex && !/^#[0-9a-fA-F]{6}$/.test(ragAmberHex)) {
-    return { ok: false, message: translations("errors.ragAmber") };
-  }
-  if (ragRedHex && !/^#[0-9a-fA-F]{6}$/.test(ragRedHex)) {
-    return { ok: false, message: translations("errors.ragRed") };
-  }
-  if (ragUnscoredHex && !/^#[0-9a-fA-F]{6}$/.test(ragUnscoredHex)) {
-    return { ok: false, message: translations("errors.ragUnscored") };
   }
 
   const before = await getAppearanceSettings();
@@ -575,13 +652,21 @@ export async function saveAppearanceSettings(
     logoKey = "";
   } else if (logoFile && logoFile.size > 0) {
     if (logoFile.size > 2 * 1024 * 1024) {
-      return { ok: false, message: translations("errors.logoTooLarge") };
+      return {
+        ok: false,
+        message: translations("errors.logoTooLarge"),
+        field: "logoFile",
+      };
     }
     if (
       !logoFile.type.startsWith("image/") ||
       isDangerousUploadMime(logoFile.type)
     ) {
-      return { ok: false, message: translations("errors.logoImage") };
+      return {
+        ok: false,
+        message: translations("errors.logoImage"),
+        field: "logoFile",
+      };
     }
 
     // The declared MIME type is client-controlled, so the extension
@@ -592,6 +677,7 @@ export async function saveAppearanceSettings(
       return {
         ok: false,
         message: translations("errors.logoFormat"),
+        field: "logoFile",
       };
     }
     const buffer = Buffer.from(await logoFile.arrayBuffer());
@@ -599,6 +685,7 @@ export async function saveAppearanceSettings(
       return {
         ok: false,
         message: translations("errors.logoContent"),
+        field: "logoFile",
       };
     }
 
@@ -615,10 +702,6 @@ export async function saveAppearanceSettings(
     primaryHex: primaryHex || "",
     secondaryHex: secondaryHex || "",
     logoKey,
-    ragGreenHex: ragGreenHex || "",
-    ragAmberHex: ragAmberHex || "",
-    ragRedHex: ragRedHex || "",
-    ragUnscoredHex: ragUnscoredHex || "",
     borderRadius:
       isNaN(borderRadius) || borderRadius < 0 || borderRadius > 16
         ? 10
@@ -641,10 +724,6 @@ export async function saveAppearanceSettings(
       "primaryHex",
       "secondaryHex",
       "logo",
-      "ragGreenHex",
-      "ragAmberHex",
-      "ragRedHex",
-      "ragUnscoredHex",
       "borderRadius",
       "pageWidth",
     ];
@@ -652,10 +731,6 @@ export async function saveAppearanceSettings(
       primaryHex: before.primaryHex,
       secondaryHex: before.secondaryHex,
       logo: before.logoKey,
-      ragGreenHex: before.ragGreenHex,
-      ragAmberHex: before.ragAmberHex,
-      ragRedHex: before.ragRedHex,
-      ragUnscoredHex: before.ragUnscoredHex,
       borderRadius: before.borderRadius,
       pageWidth: before.pageWidth,
     };
@@ -663,10 +738,6 @@ export async function saveAppearanceSettings(
       primaryHex: updated.primaryHex,
       secondaryHex: updated.secondaryHex,
       logo: updated.logoKey,
-      ragGreenHex: updated.ragGreenHex,
-      ragAmberHex: updated.ragAmberHex,
-      ragRedHex: updated.ragRedHex,
-      ragUnscoredHex: updated.ragUnscoredHex,
       borderRadius: updated.borderRadius,
       pageWidth: updated.pageWidth,
     };
@@ -684,18 +755,45 @@ export async function saveAppearanceSettings(
 export async function createApiKeyAction(
   previousState: SettingsActionState,
   formData: FormData,
-): Promise<{ ok: boolean; message: string; key?: string }> {
+): Promise<{ ok: boolean; message: string; key?: string; field?: string }> {
   const user = await requirePermission(PERMISSIONS.API_MANAGE);
   const translations = await getTranslations("Admin.api");
 
   const name = (formData.get("name") as string)?.trim();
   if (!name) {
-    return { ok: false, message: translations("errors.nameRequired") };
+    return {
+      ok: false,
+      message: translations("errors.nameRequired"),
+      field: "name",
+    };
   }
 
   const expiresIn = (formData.get("expiresIn") as string) || "";
-  const allowedIps = (formData.get("allowedIps") as string) || "";
-  const rateLimitStr = (formData.get("rateLimit") as string) || "";
+  const rawAllowedIps = formData.get("allowedIps");
+  const allowedIpsResult = normalizeApiKeyAllowedIps(
+    typeof rawAllowedIps === "string" ? rawAllowedIps : "",
+  );
+  if (!allowedIpsResult.ok) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "allowedIps",
+    };
+  }
+  const allowedIps = allowedIpsResult.allowedIps;
+
+  const rawRateLimit = formData.get("rateLimit");
+  const rateLimitResult = parseApiKeyRateLimit(
+    typeof rawRateLimit === "string" ? rawRateLimit : "",
+  );
+  if (!rateLimitResult.ok) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "rateLimit",
+    };
+  }
+  const rateLimitPerMin = rateLimitResult.rateLimitPerMin;
 
   const rawPermissions = formData.getAll("permissions") as string[];
   const hasFullAccess = formData.get("fullAccess") !== null;
@@ -710,6 +808,7 @@ export async function createApiKeyAction(
       message: hasFullAccess
         ? translations("errors.permissionsRequired")
         : translations("errors.invalidInput"),
+      field: "permissions",
     };
   }
   const permissions = resolvedPermissions.permissions;
@@ -738,7 +837,7 @@ export async function createApiKeyAction(
       createdBy: user.id,
       expiresAt,
       allowedIps,
-      rateLimitPerMin: rateLimitStr ? parseInt(rateLimitStr, 10) || null : null,
+      rateLimitPerMin,
       permissions,
     },
   });
@@ -840,52 +939,11 @@ export async function saveApiSettingsAction(
   return { ok: true, message: translations("success") };
 }
 
-export async function saveTrustCenterSettings(
-  previousState: SettingsActionState,
-  formData: FormData,
-): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.TRUSTCENTER_MANAGE);
-  const translations = await getTranslations("Admin.trustCenter");
-
-  const parsed = trustCenterSettingsSchema.safeParse({
-    enabled: formData.get("enabled") !== null,
-    intro: (formData.get("intro") as string) ?? "",
-    contactEmail: (formData.get("contactEmail") as string) ?? "",
-    includeInInvites: formData.get("includeInInvites") !== null,
-    pageLoadsPerMin: (formData.get("pageLoadsPerMin") as string) || "30",
-    downloadsPerMin: (formData.get("downloadsPerMin") as string) || "30",
-  });
-  if (!parsed.success) {
-    const firstIssue = parsed.error.issues[0];
-    if (firstIssue?.path.includes("contactEmail")) {
-      return { ok: false, message: translations("errors.invalidEmail") };
-    }
-    return { ok: false, message: translations("errors.invalidInput") };
-  }
-
-  const { updateTrustCenterSettings } = await import("@/lib/settings");
-  const before = await getTrustCenterSettings();
-  await updateTrustCenterSettings(parsed.data);
-
-  const user = await getCurrentUser();
-  if (user) {
-    await logSettingsChanges(
-      user.id,
-      "trustcenter",
-      before,
-      parsed.data,
-      Object.keys(parsed.data),
-    );
-  }
-
-  return { ok: true, message: translations("success") };
-}
-
 export async function saveSchedulingSettings(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const actor = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.scheduling");
 
   const escalationDays = parseInt(
@@ -899,26 +957,116 @@ export async function saveSchedulingSettings(
   const reminderStr = (formData.get("reminderDays") as string) || "";
 
   if (isNaN(escalationDays) || escalationDays < 1) {
-    return { ok: false, message: translations("errors.escalationInvalid") };
+    return {
+      ok: false,
+      message: translations("errors.escalationInvalid"),
+      field: "escalationDays",
+    };
   }
   if (isNaN(defaultDueDays) || defaultDueDays < 1) {
-    return { ok: false, message: translations("errors.defaultDueInvalid") };
+    return {
+      ok: false,
+      message: translations("errors.defaultDueInvalid"),
+      field: "defaultDueDays",
+    };
   }
 
-  const reminders = reminderStr
+  const reminderEntries = reminderStr
     .split(",")
-    .map((day) => parseInt(day.trim(), 10))
-    .filter((day) => !isNaN(day) && day >= 0);
+    .map((day) => day.trim())
+    .filter(Boolean);
+  const hasInvalidReminder = reminderEntries.some(
+    (entry) =>
+      !/^(0|[1-9]\d*)$/.test(entry) || !Number.isSafeInteger(Number(entry)),
+  );
+  if (hasInvalidReminder) {
+    return {
+      ok: false,
+      message: translations("errors.remindersInvalid"),
+      field: "reminderDays",
+    };
+  }
+  const reminders = reminderEntries.map((entry) => Number(entry));
 
-  const { updateAssessmentSettings, updateCronSettings } =
-    await import("@/lib/settings");
+  let boardPackUpdate: BoardPackSettings | null = null;
+  if (formData.has("boardPackConfigured")) {
+    if (
+      !hasPermission(actor.permissions, PERMISSIONS.ASSESSMENTS_VIEW) ||
+      !hasPermission(actor.permissions, PERMISSIONS.VENDORS_VIEW)
+    ) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackPermission"),
+      };
+    }
+    const boardPackEnabled = formData.get("boardPackEnabled") === "on";
+    const recipients = parseEmailList(
+      String(formData.get("boardPackRecipients") ?? ""),
+    );
+    const invalidRecipients = invalidEmailList(recipients);
+    if (boardPackEnabled && recipients.length === 0) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackRecipientsRequired"),
+        field: "boardPackRecipients",
+      };
+    }
+    if (invalidRecipients.length > 0) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackRecipientsInvalid", {
+          emails: invalidRecipients.join(", "),
+        }),
+        field: "boardPackRecipients",
+      };
+    }
+    const frequency =
+      formData.get("boardPackFrequency") === "weekly" ? "weekly" : "monthly";
+    const dayOfWeek = parseInt(
+      String(formData.get("boardPackDayOfWeek") ?? "1"),
+      10,
+    );
+    const dayOfMonth = parseInt(
+      String(formData.get("boardPackDayOfMonth") ?? "1"),
+      10,
+    );
+    if (Number.isNaN(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackDayInvalid"),
+        field: "boardPackDayOfWeek",
+      };
+    }
+    if (Number.isNaN(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28) {
+      return {
+        ok: false,
+        message: translations("errors.boardPackDayInvalid"),
+        field: "boardPackDayOfMonth",
+      };
+    }
+    boardPackUpdate = {
+      enabled: boardPackEnabled,
+      recipients: recipients.join(", "),
+      frequency,
+      dayOfWeek,
+      dayOfMonth,
+    };
+  }
+
+  const {
+    getBoardPackSettings,
+    updateAssessmentSettings,
+    updateBoardPackSettings,
+    updateCronSettings,
+  } = await import("@/lib/settings");
 
   // Persist only what this tab's form submits. Absent form fields must never
   // fall back to defaults here — each settings tab owns its own save action,
   // so defaults for other tabs' fields would silently reset their values.
-  const [currentCron, currentAssessment] = await Promise.all([
+  const [currentCron, currentAssessment, currentBoardPack] = await Promise.all([
     getCronSettings(),
     getAssessmentSettings(),
+    boardPackUpdate ? getBoardPackSettings() : Promise.resolve(null),
   ]);
   const internalSchedulerEnabled =
     formData.get("internalSchedulerEnabled") === "on";
@@ -930,6 +1078,7 @@ export async function saveSchedulingSettings(
       escalationAfterDays: escalationDays,
       defaultDueInDays: defaultDueDays,
     }),
+    ...(boardPackUpdate ? [updateBoardPackSettings(boardPackUpdate)] : []),
   ]);
 
   const user = await getCurrentUser();
@@ -939,12 +1088,26 @@ export async function saveSchedulingSettings(
       reminderOffsetDays: currentAssessment.reminderOffsetDays,
       escalationAfterDays: currentAssessment.escalationAfterDays,
       defaultDueInDays: currentAssessment.defaultDueInDays,
+      boardPackEnabled: currentBoardPack?.enabled,
+      boardPackRecipients: currentBoardPack?.recipients,
+      boardPackFrequency: currentBoardPack?.frequency,
+      boardPackDayOfWeek: currentBoardPack?.dayOfWeek,
+      boardPackDayOfMonth: currentBoardPack?.dayOfMonth,
     };
     const after = {
       internalSchedulerEnabled,
       reminderOffsetDays: normalizedReminders,
       escalationAfterDays: escalationDays,
       defaultDueInDays: defaultDueDays,
+      ...(boardPackUpdate
+        ? {
+            boardPackEnabled: boardPackUpdate.enabled,
+            boardPackRecipients: boardPackUpdate.recipients,
+            boardPackFrequency: boardPackUpdate.frequency,
+            boardPackDayOfWeek: boardPackUpdate.dayOfWeek,
+            boardPackDayOfMonth: boardPackUpdate.dayOfMonth,
+          }
+        : {}),
     };
     await logSettingsChanges(
       user.id,
@@ -978,6 +1141,7 @@ export async function saveSignInSecuritySettings(
     return {
       ok: false,
       message: translations("errors.loginRateInvalid"),
+      field: "loginRateLimit",
     };
   }
   if (
@@ -988,6 +1152,7 @@ export async function saveSignInSecuritySettings(
     return {
       ok: false,
       message: translations("errors.autoLogoutInvalid"),
+      field: "sessionTimeoutMinutes",
     };
   }
 
@@ -1047,6 +1212,7 @@ export async function saveRateLimitSettings(
         message: translations("errors.minimum", {
           field: translations(`fields.${field}.label`),
         }),
+        field,
       };
     }
     rateLimits[field] = value;
@@ -1090,7 +1256,11 @@ export async function saveUploadSettings(
     10,
   );
   if (isNaN(maxUploadMb) || maxUploadMb < 1 || maxUploadMb > MAX_UPLOAD_MB) {
-    return { ok: false, message: translations("errors.maxUploadInvalid") };
+    return {
+      ok: false,
+      message: translations("errors.maxUploadInvalid"),
+      field: "maxUploadMb",
+    };
   }
 
   const allowedExtensions = formData.getAll("allowedExtensions").map(String);
@@ -1134,7 +1304,11 @@ export async function saveAuditRetentionSettings(
     10,
   );
   if (isNaN(auditRetention) || auditRetention < 0) {
-    return { ok: false, message: translations("errors.retentionInvalid") };
+    return {
+      ok: false,
+      message: translations("errors.retentionInvalid"),
+      field: "auditRetention",
+    };
   }
 
   const { updateAuditRetention } = await import("@/lib/settings");
@@ -1170,6 +1344,7 @@ export async function saveEmailLogRetentionSettings(
     return {
       ok: false,
       message: translations("errors.retentionInvalid"),
+      field: "emailLogRetention",
     };
   }
 
@@ -1213,6 +1388,12 @@ export async function retryEmailSendAction(
     return {
       ok: false,
       message: translations("errors.resetSingleUse"),
+    };
+  }
+  if (log.type === "BOARD_PACK") {
+    return {
+      ok: false,
+      message: translations("errors.boardPackAutoRetry"),
     };
   }
 
@@ -1318,25 +1499,33 @@ export async function retryEmailSendAction(
 }
 
 export async function saveStorageSettings(
-  _previousState: { ok: boolean; message: string } | undefined,
+  _previousState: SettingsActionState,
   formData: FormData,
-): Promise<{ ok: boolean; message: string }> {
+): Promise<SettingsActionState> {
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.storage");
 
   const existing = await getStorageSettings();
-  const providedS3Secret = String(formData.get("s3SecretAccessKey") ?? "");
-  const providedAzureConnectionString = String(
-    formData.get("azureConnectionString") ?? "",
-  );
+  const provider = String(formData.get("provider") ?? existing.provider);
+  const providedS3Secret =
+    provider === "s3" ? String(formData.get("s3SecretAccessKey") ?? "") : "";
+  const providedAzureConnectionString =
+    provider === "azure"
+      ? String(formData.get("azureConnectionString") ?? "")
+      : "";
+  const readStorageValue = (name: string, fallback: string) =>
+    formData.has(name) ? String(formData.get(name) ?? "") : fallback;
   const raw: Record<string, string> = {
-    provider: String(formData.get("provider") ?? "local"),
-    s3Bucket: String(formData.get("s3Bucket") ?? ""),
-    s3Region: String(formData.get("s3Region") ?? ""),
-    s3AccessKeyId: String(formData.get("s3AccessKeyId") ?? ""),
+    provider,
+    s3Bucket: readStorageValue("s3Bucket", existing.s3Bucket),
+    s3Region: readStorageValue("s3Region", existing.s3Region),
+    s3AccessKeyId: readStorageValue("s3AccessKeyId", existing.s3AccessKeyId),
     s3SecretAccessKey: providedS3Secret,
     azureConnectionString: providedAzureConnectionString,
-    azureContainerName: String(formData.get("azureContainerName") ?? ""),
+    azureContainerName: readStorageValue(
+      "azureContainerName",
+      existing.azureContainerName,
+    ),
   };
 
   if (raw.s3SecretAccessKey === "") {
@@ -1351,6 +1540,7 @@ export async function saveStorageSettings(
     return {
       ok: false,
       message: translations("errors.invalidInput"),
+      field: "provider",
     };
   }
 
@@ -1390,7 +1580,8 @@ export async function saveStorageSettings(
   return { ok: true, message: translations("success") };
 }
 
-export type WebhookActionState = { ok?: boolean; message?: string } | undefined;
+export type WebhookActionState =
+  { ok?: boolean; message?: string; field?: string } | undefined;
 
 function isWebhookEvent(value: string): value is WebhookEvent {
   return (WEBHOOK_EVENT_VALUES as readonly string[]).includes(value);
@@ -1417,14 +1608,26 @@ export async function createWebhookAction(
   const events = formData.getAll("events").map(String);
 
   if (!url) {
-    return { ok: false, message: translations("errors.urlRequired") };
+    return {
+      ok: false,
+      message: translations("errors.urlRequired"),
+      field: "url",
+    };
   }
 
   if (url.length > 500) {
-    return { ok: false, message: translations("errors.urlTooLong") };
+    return {
+      ok: false,
+      message: translations("errors.urlTooLong"),
+      field: "url",
+    };
   }
   if (name.length > 100) {
-    return { ok: false, message: translations("errors.nameTooLong") };
+    return {
+      ok: false,
+      message: translations("errors.nameTooLong"),
+      field: "name",
+    };
   }
 
   const targetValidation = await validateWebhookTargetWithDns(url);
@@ -1432,15 +1635,24 @@ export async function createWebhookAction(
     return {
       ok: false,
       message: translations(`errors.${targetValidation.code}`),
+      field: "url",
     };
   }
 
   if (!isWebhookPlatform(platform)) {
-    return { ok: false, message: translations("errors.unknownPlatform") };
+    return {
+      ok: false,
+      message: translations("errors.unknownPlatform"),
+      field: "platform",
+    };
   }
   const validEvents = [...new Set(events.filter(isWebhookEvent))];
   if (validEvents.length === 0) {
-    return { ok: false, message: translations("errors.eventRequired") };
+    return {
+      ok: false,
+      message: translations("errors.eventRequired"),
+      field: "events",
+    };
   }
 
   const secret = randomBytes(32).toString("hex");
@@ -1514,4 +1726,46 @@ export async function toggleWebhookAction(formData: FormData) {
   }
 
   revalidatePath("/admin/webhooks");
+}
+
+export async function fetchAuditLogsAction(filters: {
+  action?: string;
+  userId?: string;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  await requirePermission(PERMISSIONS.AUDIT_VIEW);
+  const safeFilters = parseAuditLogFilters(filters);
+  return listAuditLogs({
+    action: safeFilters.action || undefined,
+    userId: safeFilters.userId || undefined,
+    fromDate: safeFilters.fromDate || undefined,
+    toDate: safeFilters.toDate || undefined,
+    page: safeFilters.page,
+    pageSize: safeFilters.pageSize,
+  });
+}
+
+export async function fetchEmailLogsAction(filters: {
+  status?: string;
+  type?: string;
+  recipient?: string;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const safeFilters = parseEmailLogFilters(filters);
+  return listEmailLogs({
+    status: safeFilters.status || undefined,
+    type: safeFilters.type || undefined,
+    recipient: safeFilters.recipient || undefined,
+    fromDate: safeFilters.fromDate || undefined,
+    toDate: safeFilters.toDate || undefined,
+    page: safeFilters.page,
+    pageSize: safeFilters.pageSize,
+  });
 }

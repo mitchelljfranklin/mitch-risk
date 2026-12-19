@@ -13,11 +13,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
 ENV AUTH_SECRET="build-time-placeholder-auth-secret-000000"
 ENV APP_ENCRYPTION_KEY="build-time-placeholder-encryption-key-000"
+ARG GIT_COMMIT=""
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate
 RUN npm run build
-RUN node -e "const { execSync } = require('child_process'); const fs = require('fs'); const commit = (() => { try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8', timeout: 3000 }).trim().slice(0, 7); } catch { return 'unknown'; } })(); fs.writeFileSync('.next/build-info.json', JSON.stringify({ version: '1.8.0', commit, buildTime: new Date().toISOString() }));"
+RUN node -e "const { execSync } = require('child_process'); const fs = require('fs'); const commit = (process.env.GIT_COMMIT || '').trim().slice(0, 7) || (() => { try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8', timeout: 3000 }).trim().slice(0, 7); } catch { return 'unknown'; } })(); fs.writeFileSync('.next/build-info.json', JSON.stringify({ version: '1.9.0', commit, buildTime: new Date().toISOString() }));"
 
 FROM base AS runner
 ENV NODE_ENV=production

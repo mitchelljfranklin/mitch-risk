@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ASSESSMENT_STATUS_STYLES,
+  ASSESSMENT_STATUS_TONES,
+  FINDING_STATUS_STYLES,
+  REVIEW_STATUS_STYLES,
+  SEVERITY_ICON_STYLES,
   assessmentSchema,
   assessmentValidationErrorKey,
   isAssessmentOverdue,
@@ -14,7 +19,11 @@ function validationKeyFor(input: {
   templateId: string;
   dueDate: string;
 }): string {
-  const result = assessmentSchema.safeParse({ ...input, reviewerId: "" });
+  const result = assessmentSchema.safeParse({
+    vendorId: "vendor-1",
+    ...input,
+    reviewerId: "",
+  });
   if (result.success) {
     throw new Error("Expected assessment input to fail validation.");
   }
@@ -43,6 +52,97 @@ describe("assessmentValidationErrorKey", () => {
         dueDate: "not-a-date",
       }),
     ).toBe("invalidDueDate");
+  });
+
+  it("requires a vendor", () => {
+    const result = assessmentSchema.safeParse({
+      vendorId: "",
+      title: "Review",
+      templateId: "template-1",
+      dueDate: "",
+      reviewerId: "",
+    });
+    if (result.success) {
+      throw new Error("Expected missing vendor to fail validation.");
+    }
+    expect(assessmentValidationErrorKey(result.error)).toBe("vendorRequired");
+  });
+});
+
+describe("status colour styles", () => {
+  it("keeps workflow statuses on semantic tokens", () => {
+    expect(ASSESSMENT_STATUS_STYLES.DRAFT).toBe(
+      "bg-muted text-muted-foreground",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.SENT).toBe(
+      "bg-warning/10 text-warning-text",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.IN_PROGRESS).toBe(
+      "bg-primary/10 text-primary-text",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.SUBMITTED).toBe(
+      "bg-info/10 text-info-text",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.UNDER_REVIEW).toBe(
+      "bg-info/10 text-info-text",
+    );
+    expect(ASSESSMENT_STATUS_STYLES.COMPLETED).toBe(
+      "bg-success/10 text-success-text",
+    );
+  });
+
+  it("never uses RAG tokens for workflow or finding statuses", () => {
+    for (const style of [
+      ...Object.values(ASSESSMENT_STATUS_STYLES),
+      ...Object.values(REVIEW_STATUS_STYLES),
+      ...Object.values(FINDING_STATUS_STYLES),
+    ]) {
+      expect(style).not.toContain("rag-");
+    }
+  });
+
+  it("uses a single assessment status tone map", () => {
+    expect(ASSESSMENT_STATUS_TONES).toEqual({
+      DRAFT: "muted",
+      SENT: "warning",
+      IN_PROGRESS: "accent",
+      SUBMITTED: "info",
+      UNDER_REVIEW: "info",
+      COMPLETED: "success",
+    });
+  });
+
+  it("uses RAG tints for every severity icon", () => {
+    expect(SEVERITY_ICON_STYLES.CRITICAL).toBe(
+      "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]",
+    );
+    expect(SEVERITY_ICON_STYLES.HIGH).toBe(
+      "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
+    );
+    expect(SEVERITY_ICON_STYLES.MEDIUM).toBe(
+      "bg-[var(--rag-blue)]/10 text-[var(--rag-blue-text)]",
+    );
+    expect(SEVERITY_ICON_STYLES.LOW).toBe(
+      "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]",
+    );
+  });
+
+  it("maps review answer statuses consistently", () => {
+    expect(REVIEW_STATUS_STYLES.APPROVED).toBe(
+      "bg-success/10 text-success-text",
+    );
+    expect(REVIEW_STATUS_STYLES.CLARIFICATION_REQUESTED).toBe(
+      "bg-info/10 text-info-text",
+    );
+    expect(REVIEW_STATUS_STYLES.PENDING).toBe(
+      "bg-warning/10 text-warning-text",
+    );
+    expect(REVIEW_STATUS_STYLES.UNANSWERED).toBe(
+      "bg-muted text-muted-foreground",
+    );
+    expect(REVIEW_STATUS_STYLES.NOT_APPLICABLE).toBe(
+      "bg-muted text-muted-foreground",
+    );
   });
 });
 

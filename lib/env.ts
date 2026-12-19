@@ -60,6 +60,18 @@ export function deriveAuthUrl(
   return trimmed && trimmed.length > 0 ? trimmed : appUrl;
 }
 
+export function resolveAuthUrl(values: {
+  nodeEnv: Environment["NODE_ENV"];
+  existingAuthUrl: string | undefined;
+  appUrl: string;
+}): string | undefined {
+  if (values.nodeEnv === "production") {
+    return deriveAuthUrl(values.existingAuthUrl, values.appUrl);
+  }
+  const trimmed = values.existingAuthUrl?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : undefined;
+}
+
 function loadEnvironment(): Environment {
   const parsed = environmentSchema.safeParse(process.env);
 
@@ -73,19 +85,28 @@ function loadEnvironment(): Environment {
   }
 
   // Auth.js (NextAuth) builds OAuth callback URLs from AUTH_URL, not APP_URL.
-  // Default it to APP_URL so a single public-URL setting drives both app links
-  // and SSO redirect URIs; an explicit AUTH_URL still takes precedence.
-  process.env.AUTH_URL = deriveAuthUrl(
-    process.env.AUTH_URL,
-    parsed.data.APP_URL,
-  );
+  // In production default it to APP_URL so a single public-URL setting drives
+  // both app links and SSO redirect URIs; an explicit AUTH_URL still takes
+  // precedence. In development leave it unset unless explicitly configured so
+  // Auth.js derives the origin from the request host (localhost, LAN IP, or a
+  // local proxy) instead of redirecting the developer to a deployed APP_URL.
+  const resolvedAuthUrl = resolveAuthUrl({
+    nodeEnv: parsed.data.NODE_ENV,
+    existingAuthUrl: process.env.AUTH_URL,
+    appUrl: parsed.data.APP_URL,
+  });
+  if (resolvedAuthUrl) {
+    process.env.AUTH_URL = resolvedAuthUrl;
+  } else {
+    delete process.env.AUTH_URL;
+  }
 
   if (
     parsed.data.NODE_ENV === "production" &&
     !isTrustedProxyConfigured(parsed.data)
   ) {
     console.warn(
-      "[security] TRUSTED_PROXY_COUNT is 0 and CLIENT_IP_HEADER is unset: all clients share one client identity for rate limiting. Set the trusted proxy hop count or a dedicated client-IP header, or expose the app only through a proxy that overwrites the client IP header.",
+      "[security] TRUSTED_PROXY_COUNT is 0 and CLIENT_IP_HEADER is unset: all clients share one client identity for rate limiting and API key IP allowlisting. Set the trusted proxy hop count or a dedicated client-IP header, or expose the app only through a proxy that overwrites the client IP header.",
     );
   }
 

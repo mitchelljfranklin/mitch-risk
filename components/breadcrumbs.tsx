@@ -30,12 +30,13 @@ export async function Breadcrumbs({
           {segment.href ? (
             <Link
               href={segment.href}
+              dir="auto"
               className="text-muted-foreground hover:text-foreground max-w-48 truncate transition-colors"
             >
               {segment.label}
             </Link>
           ) : (
-            <span className="text-foreground max-w-48 truncate">
+            <span dir="auto" className="text-foreground max-w-48 truncate">
               {segment.label}
             </span>
           )}

@@ -1,4 +1,6 @@
+import { Send } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
 
 import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
@@ -18,6 +20,7 @@ export async function generateMetadata() {
 
 export default async function BulkSendPage() {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("BulkSend");
   const shellTranslations = await getTranslations("Shell.workspace");
 
@@ -41,14 +44,11 @@ export default async function BulkSendPage() {
           { label: translations("breadcrumb") },
         ]}
       />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Send}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
       <BulkSendForm
         vendors={vendors.map((vendor) => ({

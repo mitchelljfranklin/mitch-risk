@@ -4,22 +4,39 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ActionGroup } from "@/components/action-group";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ControlCodePills } from "@/components/control-code-pills";
 import { EmptyState } from "@/components/empty-state";
 import { DuplicateTemplateMenuItem } from "@/components/duplicate-template-menu-item";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { InfoCallout } from "@/components/info-callout";
+import { SectionCard } from "@/components/section-card";
+import { TemplateStatusBadge } from "@/components/template-status-badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { ChevronDown, ChevronUp, MoreHorizontal } from "lucide-react";
+import {
+  BadgeCheck,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  ClipboardList,
+  CopyPlus,
+  EyeOff,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  MoreHorizontal,
+} from "lucide-react";
 import {
   addSectionAction,
   createNewVersionAction,
@@ -42,6 +59,7 @@ import {
 } from "@/lib/db/templates";
 import { summarizeConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
+import { SEVERITY_STYLES } from "@/lib/schemas/assessment";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +87,6 @@ export default async function TemplateBuilderPage({
 }: BuilderPageProps) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const translations = await getTranslations("Templates.builder");
-  const statusTranslations = await getTranslations("Templates.statuses");
   const commonTranslations = await getTranslations("Common");
   const conditionTranslations = await getTranslations("Templates.conditions");
   const dateFormatter = await getFormatter();
@@ -110,28 +127,32 @@ export default async function TemplateBuilderPage({
           { label: template.name },
         ]}
       />
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+      <PageHeader
+        icon={ClipboardList}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
             {template.name}
             <Badge variant="outline">v{template.version}</Badge>
-            <Badge variant={isDraft ? "secondary" : "default"}>
-              {statusTranslations.has(template.status)
-                ? statusTranslations(template.status)
-                : template.status.toLowerCase()}
-            </Badge>
-          </h1>
+            <TemplateStatusBadge status={template.status} />
+          </span>
+        }
+        description={template.description || undefined}
+        actions={
           <ActionGroup>
             {canEditTemplate && isDraft ? (
               <form action={publishTemplateAction}>
                 <input type="hidden" name="templateId" value={template.id} />
-                <Button type="submit">{translations("actions.publish")}</Button>
+                <Button type="submit">
+                  <BadgeCheck aria-hidden="true" className="size-4" />
+                  {translations("actions.publish")}
+                </Button>
               </form>
             ) : null}
             {canCreateTemplate && !isDraft ? (
               <form action={createNewVersionAction}>
                 <input type="hidden" name="templateId" value={template.id} />
                 <Button type="submit" variant="outline">
+                  <CopyPlus aria-hidden="true" className="size-4" />
                   {translations("actions.newVersion")}
                 </Button>
               </form>
@@ -140,6 +161,7 @@ export default async function TemplateBuilderPage({
               <form action={unpublishTemplateAction}>
                 <input type="hidden" name="templateId" value={template.id} />
                 <Button type="submit" variant="ghost">
+                  <EyeOff aria-hidden="true" className="size-4" />
                   {translations("actions.unpublish")}
                 </Button>
               </form>
@@ -157,7 +179,8 @@ export default async function TemplateBuilderPage({
                   })}
                   formId={`delete-template-${template.id}`}
                 >
-                  <Button type="button" variant="outline">
+                  <Button type="button" variant="destructive">
+                    <Trash2 aria-hidden="true" className="size-4" />
                     {translations("actions.delete")}
                   </Button>
                 </ConfirmDialog>
@@ -170,7 +193,7 @@ export default async function TemplateBuilderPage({
                   size="sm"
                   aria-label={translations("actions.menuAriaLabel")}
                 >
-                  <MoreHorizontal className="size-4" />
+                  <MoreHorizontal aria-hidden="true" className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -197,97 +220,91 @@ export default async function TemplateBuilderPage({
               </form>
             ) : null}
           </ActionGroup>
-        </div>
-      </div>
+        }
+      />
 
       {versionChain.length > 1 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("versionHistory")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-center gap-2">
-              {versionChain.map((version, versionIndex) => (
-                <span key={version.id} className="flex items-center gap-2">
-                  {versionIndex > 0 ? (
-                    <span className="text-muted-foreground text-xs">→</span>
-                  ) : null}
-                  <Link
-                    href={`/templates/${version.id}`}
-                    className={`hover:bg-accent flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors ${
-                      version.id === templateId
-                        ? "border-primary bg-accent"
-                        : ""
-                    }`}
-                  >
-                    <span className="font-medium">v{version.version}</span>
-                    <Badge
-                      variant={
-                        version.status === "DRAFT"
-                          ? "secondary"
-                          : version.status === "PUBLISHED"
-                            ? "default"
-                            : "outline"
-                      }
-                      className="text-xs"
-                    >
-                      {statusTranslations.has(version.status)
-                        ? statusTranslations(version.status)
-                        : version.status.toLowerCase()}
-                    </Badge>
-                    <span className="text-muted-foreground text-xs">
-                      {dateFormatter.dateTime(version.updatedAt, {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </span>
-                  </Link>
-                </span>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <SectionCard title={translations("versionHistory")}>
+          <div className="flex flex-wrap items-center gap-2">
+            {versionChain.map((version, versionIndex) => (
+              <span key={version.id} className="flex items-center gap-2">
+                {versionIndex > 0 ? (
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="text-muted-foreground size-3.5 rtl:rotate-180"
+                  />
+                ) : null}
+                <Link
+                  href={`/templates/${version.id}`}
+                  aria-current={version.id === templateId ? "page" : undefined}
+                  className={`hover:bg-accent focus-visible:ring-ring focus-visible:ring-offset-background flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none ${
+                    version.id === templateId ? "border-primary bg-accent" : ""
+                  }`}
+                >
+                  <span className="font-medium">v{version.version}</span>
+                  <TemplateStatusBadge status={version.status} />
+                  <span className="text-muted-foreground text-xs">
+                    {dateFormatter.dateTime(version.updatedAt, {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </span>
+                </Link>
+              </span>
+            ))}
+          </div>
+        </SectionCard>
       ) : null}
 
       {canEditDraft ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("details")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form action={updateTemplateAction} className="grid gap-4">
-              <input type="hidden" name="templateId" value={template.id} />
-              <div className="grid gap-2">
-                <Label htmlFor="name">{translations("name")}</Label>
-                <Input
-                  id="name"
-                  name="name"
-                  defaultValue={template.name}
-                  required
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="description">
-                  {translations("description")}
-                </Label>
-                <Input
-                  id="description"
-                  name="description"
-                  defaultValue={template.description ?? ""}
-                />
-              </div>
-              <Button type="submit" variant="secondary" className="w-fit">
-                {translations("saveDetails")}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+        <SectionCard title={translations("details")}>
+          <form
+            action={updateTemplateAction}
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            <input type="hidden" name="templateId" value={template.id} />
+            <FormField label={translations("name")} htmlFor="name">
+              <Input
+                id="name"
+                name="name"
+                defaultValue={template.name}
+                dir="auto"
+                required
+              />
+            </FormField>
+            <FormField
+              label={translations("description")}
+              htmlFor="description"
+            >
+              <Input
+                id="description"
+                name="description"
+                defaultValue={template.description ?? ""}
+                dir="auto"
+              />
+            </FormField>
+            <Button
+              type="submit"
+              variant="secondary"
+              className="w-fit sm:col-span-2"
+            >
+              <Save aria-hidden="true" className="size-4" />
+              {translations("saveDetails")}
+            </Button>
+          </form>
+        </SectionCard>
       ) : !isDraft ? (
-        <p className="text-muted-foreground text-sm">
-          {translations("readOnly")}
-        </p>
-      ) : null}
+        <InfoCallout tone="neutral">
+          {canCreateTemplate
+            ? translations("readOnly")
+            : translations("readOnlyNoCreate")}
+        </InfoCallout>
+      ) : (
+        <InfoCallout tone="neutral">
+          {translations("readOnlyDraft")}
+        </InfoCallout>
+      )}
 
       {template.sections.length > 0 ? (
         <nav
@@ -298,10 +315,10 @@ export default async function TemplateBuilderPage({
             <a
               key={section.id}
               href={`#section-${section.id}`}
-              className="bg-muted hover:bg-accent rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+              className="bg-muted hover:bg-accent focus-visible:ring-ring focus-visible:ring-offset-background rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               {section.title}
-              <span className="text-muted-foreground ml-1.5">
+              <span className="text-muted-foreground ms-1.5">
                 ({section.questions.length})
               </span>
             </a>
@@ -310,31 +327,35 @@ export default async function TemplateBuilderPage({
       ) : null}
 
       {template.sections.map((section, sectionIndex) => (
-        <Card key={section.id} id={`section-${section.id}`}>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-3">
+        <SectionCard
+          key={section.id}
+          id={`section-${section.id}`}
+          className="scroll-mt-20"
+          header={
+            <div className="flex flex-wrap items-center justify-between gap-2">
               {canEditDraft ? (
                 <form
                   action={updateSectionAction}
-                  className="flex flex-1 items-center gap-2"
+                  className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
                 >
                   <input type="hidden" name="templateId" value={template.id} />
                   <input type="hidden" name="sectionId" value={section.id} />
                   <Input
                     name="title"
+                    aria-label={translations("section.rename")}
                     defaultValue={section.title}
                     required
-                    className="max-w-sm"
+                    className="min-w-0 flex-1 sm:max-w-sm"
                   />
                   <Button type="submit" variant="secondary" size="sm">
                     {translations("section.rename")}
                   </Button>
                 </form>
               ) : (
-                <CardTitle>{section.title}</CardTitle>
+                <h2 className="text-base font-semibold">{section.title}</h2>
               )}
               {canEditDraft ? (
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 flex-wrap items-center gap-1">
                   <form action={moveSectionAction}>
                     <input
                       type="hidden"
@@ -350,7 +371,7 @@ export default async function TemplateBuilderPage({
                       disabled={sectionIndex === 0}
                       aria-label={translations("section.moveUp")}
                     >
-                      <ChevronUp size={14} />
+                      <ChevronUp aria-hidden="true" className="size-3.5" />
                     </Button>
                   </form>
                   <form action={moveSectionAction}>
@@ -368,52 +389,65 @@ export default async function TemplateBuilderPage({
                       disabled={sectionIndex === template.sections.length - 1}
                       aria-label={translations("section.moveDown")}
                     >
-                      <ChevronDown size={14} />
+                      <ChevronDown aria-hidden="true" className="size-3.5" />
                     </Button>
+                  </form>
+                  <form
+                    id={`delete-section-${section.id}`}
+                    action={deleteSectionAction}
+                  >
+                    <input
+                      type="hidden"
+                      name="templateId"
+                      value={template.id}
+                    />
+                    <input type="hidden" name="sectionId" value={section.id} />
+                    <ConfirmDialog
+                      title={translations("section.deleteTitle")}
+                      description={translations("section.deleteDescription", {
+                        title: section.title,
+                      })}
+                      formId={`delete-section-${section.id}`}
+                    >
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive-text hover:text-destructive-text"
+                      >
+                        <Trash2 aria-hidden="true" className="size-3.5" />
+                        {translations("section.delete")}
+                      </Button>
+                    </ConfirmDialog>
                   </form>
                 </div>
               ) : null}
-              {canEditDraft ? (
-                <form
-                  id={`delete-section-${section.id}`}
-                  action={deleteSectionAction}
-                >
-                  <input type="hidden" name="templateId" value={template.id} />
-                  <input type="hidden" name="sectionId" value={section.id} />
-                  <ConfirmDialog
-                    title={translations("section.deleteTitle")}
-                    description={translations("section.deleteDescription", {
-                      title: section.title,
-                    })}
-                    formId={`delete-section-${section.id}`}
-                  >
-                    <Button type="button" variant="ghost" size="sm">
-                      {translations("section.delete")}
-                    </Button>
-                  </ConfirmDialog>
-                </form>
-              ) : null}
             </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+          }
+        >
+          <div className="flex flex-col gap-3">
             {section.questions.length === 0 ? (
               <EmptyState
                 compact
                 icon="templates"
                 title={translations("section.noQuestionsTitle")}
-                description={translations("section.noQuestionsDescription")}
+                description={
+                  canEditDraft
+                    ? translations("section.noQuestionsDescription")
+                    : undefined
+                }
               />
             ) : (
               <details open className="group/questions">
                 <summary className="text-muted-foreground cursor-pointer list-none text-xs font-medium select-none">
                   <span className="inline-flex items-center gap-1 group-open/questions:hidden">
-                    <ChevronDown size={12} />{" "}
+                    <ChevronDown aria-hidden="true" className="size-3" />{" "}
                     {translations("section.showQuestions", {
                       count: section.questions.length,
                     })}
                   </span>
                   <span className="hidden items-center gap-1 group-open/questions:inline-flex">
-                    <ChevronUp size={12} />{" "}
+                    <ChevronUp aria-hidden="true" className="size-3" />{" "}
                     {translations("section.hideQuestions", {
                       count: section.questions.length,
                     })}
@@ -429,10 +463,10 @@ export default async function TemplateBuilderPage({
                     return (
                       <div
                         key={question.id}
-                        className="flex items-start justify-between gap-3 rounded-md border p-3"
+                        className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-start sm:justify-between"
                       >
-                        <div className="flex flex-col gap-1">
-                          <span className="text-sm font-medium">
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <span className="text-sm font-medium break-words">
                             {question.text}
                           </span>
                           <div className="flex flex-wrap items-center gap-2">
@@ -445,7 +479,13 @@ export default async function TemplateBuilderPage({
                                   )
                                 : question.type}
                             </Badge>
-                            <Badge variant="outline">
+                            <Badge
+                              variant="secondary"
+                              className={
+                                SEVERITY_STYLES[question.riskWeight] ??
+                                "bg-muted text-muted-foreground"
+                              }
+                            >
                               {commonTranslations.has(
                                 `tiers.${question.riskWeight}`,
                               )
@@ -459,14 +499,16 @@ export default async function TemplateBuilderPage({
                                 {translations("section.required")}
                               </Badge>
                             ) : null}
-                            {question.controls.length > 0 ? (
-                              <span className="text-muted-foreground font-mono text-xs">
-                                {question.controls
-                                  .map((link) => link.control.code)
-                                  .join(", ")}
-                              </span>
-                            ) : null}
                           </div>
+                          {question.controls.length > 0 ? (
+                            <div className="mt-0.5">
+                              <ControlCodePills
+                                codes={question.controls.map(
+                                  (link) => link.control.code,
+                                )}
+                              />
+                            </div>
+                          ) : null}
                           {conditionSummary ? (
                             <p className="text-muted-foreground text-xs italic">
                               {conditionSummary}
@@ -474,7 +516,7 @@ export default async function TemplateBuilderPage({
                           ) : null}
                         </div>
                         {canEditDraft ? (
-                          <div className="flex shrink-0 flex-wrap items-center gap-1">
+                          <div className="flex shrink-0 flex-wrap items-center gap-1 sm:justify-end">
                             <form action={moveQuestionAction}>
                               <input
                                 type="hidden"
@@ -500,7 +542,10 @@ export default async function TemplateBuilderPage({
                                   "section.moveQuestionUp",
                                 )}
                               >
-                                <ChevronUp size={14} />
+                                <ChevronUp
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
                               </Button>
                             </form>
                             <form action={moveQuestionAction}>
@@ -530,13 +575,20 @@ export default async function TemplateBuilderPage({
                                   "section.moveQuestionDown",
                                 )}
                               >
-                                <ChevronDown size={14} />
+                                <ChevronDown
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
                               </Button>
                             </form>
                             <Button asChild variant="ghost" size="sm">
                               <Link
                                 href={`/templates/${template.id}/questions/${question.id}/edit`}
                               >
+                                <Pencil
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
                                 {translations("section.editQuestion")}
                               </Link>
                             </Button>
@@ -564,7 +616,16 @@ export default async function TemplateBuilderPage({
                                 )}
                                 formId={`delete-question-${question.id}`}
                               >
-                                <Button type="button" variant="ghost" size="sm">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-destructive-text hover:text-destructive-text"
+                                >
+                                  <Trash2
+                                    aria-hidden="true"
+                                    className="size-3.5"
+                                  />
                                   {translations("section.deleteQuestion")}
                                 </Button>
                               </ConfirmDialog>
@@ -582,34 +643,35 @@ export default async function TemplateBuilderPage({
                 <Link
                   href={`/templates/${template.id}/sections/${section.id}/questions/new`}
                 >
+                  <Plus aria-hidden="true" className="size-4" />
                   {translations("section.addQuestion")}
                 </Link>
               </Button>
             ) : null}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ))}
 
       {canEditDraft ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("addSection.title")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form action={addSectionAction} className="flex items-center gap-2">
-              <input type="hidden" name="templateId" value={template.id} />
-              <Input
-                name="title"
-                placeholder={translations("addSection.placeholder")}
-                required
-                className="max-w-sm"
-              />
-              <Button type="submit" variant="secondary">
-                {translations("addSection.button")}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+        <SectionCard title={translations("addSection.title")}>
+          <form
+            action={addSectionAction}
+            className="flex flex-col gap-2 sm:flex-row sm:items-center"
+          >
+            <input type="hidden" name="templateId" value={template.id} />
+            <Input
+              name="title"
+              aria-label={translations("addSection.placeholder")}
+              placeholder={translations("addSection.placeholder")}
+              required
+              className="min-w-0 sm:max-w-sm"
+            />
+            <Button type="submit" variant="secondary" className="w-fit">
+              <Plus aria-hidden="true" className="size-4" />
+              {translations("addSection.button")}
+            </Button>
+          </form>
+        </SectionCard>
       ) : null}
     </div>
   );

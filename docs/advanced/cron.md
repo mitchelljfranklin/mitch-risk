@@ -1,10 +1,10 @@
 ﻿# Cron & Automation
 
-Mitch‑Risk handles scheduled maintenance automatically. By default the application runs its own scheduler — every five minutes it checks for due reminders, escalations, expiry notices, recurring assessments, log pruning, and orphaned file cleanup. No external cron job, Azure Function, or other scheduler is needed.
+Mitch-Risk handles scheduled maintenance automatically. By default the application runs its own scheduler - every five minutes it checks for due reminders, escalations, expiry notices, scheduled board pack delivery, stored legacy recurring schedules, log pruning, and orphaned file cleanup. No external cron job, Azure Function, or other scheduler is needed.
 
 ## Built-in scheduler (default)
 
-The scheduler starts with the application. You can verify it is working under **Admin → Scheduling**, which shows when jobs last ran ("Last scheduled run"). To turn it off, untick **Run scheduled jobs inside the app** on that tab and save — the change takes effect within five minutes, no restart required.
+The scheduler starts with the application. You can verify its status under **Admin → Health** (the Scheduler card and the Scheduled jobs card) or **Admin → Scheduling**, which shows the scheduler health badge and when jobs last ran beside the card title. To turn it off, untick **Built-in scheduler** on the Scheduling page and save - the change takes effect within five minutes, no restart required.
 
 ## External scheduling (optional)
 
@@ -15,7 +15,7 @@ If you prefer to drive scheduling yourself (for example from a system crontab or
 */5 * * * * curl -H "X-Cron-Secret: $CRON_SECRET" https://risk.example.com/api/cron/run
 ```
 
-**CRON_SECRET** is required in production — the app refuses to start without it. The endpoint returns 401 if the secret doesn't match (constant-time comparison), or 409 if another run is still in progress.
+**CRON_SECRET** is required in production — the app refuses to start without it. The endpoint is `GET` and returns 401 if the secret doesn't match (constant-time comparison), 429 if the client IP exceeds the fixed 10/min secret-attempt guard, or 409 if another run is still in progress.
 
 ## Multi-instance deployments
 
@@ -28,15 +28,16 @@ Run scheduled jobs from exactly one instance. If you scale horizontally, leave t
 | 1 | **Reminders** | Emails vendors when assessment is due in N days. Default offsets: 7 and 1 day before due. Configurable under Admin → Scheduling |
 | 2 | **Escalations** | Emails reviewer when assessment is overdue beyond threshold. Default: 3 days past due. Configurable under Admin → Scheduling |
 | 3 | **Expiry notices** | Emails risk owner when certification or contract is expiring. 30-day and 7-day windows |
-| 4 | **Recurring assessments** | Clones assessments set to quarterly/annual, sends new invitation, schedules next run |
-| 5 | **Audit log pruning** | Deletes audit entries older than retention period (configurable) |
-| 6 | **Email log pruning** | Deletes notification logs older than retention period (default: 14 days) |
-| 7 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence or attachment record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
-| 8 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
+| 4 | **Scheduled board pack** | Emails the full portfolio PDF report to configured recipients on the weekly/monthly UTC schedule configured under Admin → Scheduling. One send per scheduled day; requires SMTP |
+| 5 | **Recurring assessments (legacy)** | Existing stored recurrence schedules (`nextRunAt` due, non-draft with a template) are cloned, a new invitation is sent, and the next review date advances. Recurrence is not configurable from the UI/API in this release |
+| 6 | **Audit log pruning** | Deletes audit entries older than retention period (configurable) |
+| 7 | **Email log pruning** | Deletes notification logs older than retention period (default: 14 days) |
+| 8 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence or attachment record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
+| 9 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
 
 ## Idempotency
 
-All notification jobs (reminders, escalations, expiry notices) check for existing sent logs before re-sending. A job can run multiple times without duplicate emails.
+All notification jobs (reminders, escalations, expiry notices, scheduled board pack) check for existing sent logs before re-sending. The board pack retries only recipients not yet delivered on the scheduled UTC day. A job can run multiple times without duplicate emails.
 
 ## Log retention
 
@@ -47,18 +48,24 @@ All notification jobs (reminders, escalations, expiry notices) check for existin
 
 ## Rate limit configuration
 
-All abuse-protection limits are configurable under **Admin → Rate limits**:
+Abuse-protection limits are configured across three Admin pages:
 
-| Limit | Default | Purpose |
+- **Admin → Rate limits**: portal page loads, uploads, submissions, comments and password attempts, password resets, and break-glass attempts
+- **Admin → Sign-in**: login rate limit and auto-logout (session timeout)
+- **Admin → API**: each key's creation-time rate limit; the built-in default is 30/min
+
+| Limit | Default | Location / bucket |
 |---|---|---|
-| Login attempts | 10/min | Per-IP rate on credentials callback |
-| Portal page loads | 30/min | Per-visitor, prevents token scraping |
-| Portal uploads | 10/min | Per-visitor file upload limit |
-| Portal submissions | 5/min | Per-link, prevents rapid resubmission |
-| Portal password | 5/min | Per-link password attempt limit |
-| Password reset | 1/min | Per email, prevents spam |
-| Break-glass | 10/min | Per IP |
-| API key default | 30/min | Per IP, then per key prefix |
-| Session timeout | 30 min | Idle time before auto-logout (client-side countdown plus server-side `lastActiveAt` enforcement) |
+| Login attempts | 10/min | Admin → Sign-in; per IP on the credentials callback |
+| Portal page loads | 30/min | Admin → Rate limits; per visitor, prevents token scraping |
+| Portal uploads | 10/min | Admin → Rate limits; per visitor file upload limit |
+| Portal submissions | 5/min | Admin → Rate limits; per link (assessment ID), prevents rapid resubmission |
+| Portal comments | 10/min | Admin → Rate limits; per link (assessment ID), limits vendor comments |
+| Portal password attempts | 5/min | Admin → Rate limits; per link password attempt limit |
+| Password resets | 1/min | Admin → Rate limits; per email + IP (plus a fixed 10/min per IP guard) |
+| Break-glass attempts | 10/min | Admin → Rate limits; per IP |
+| API key rate limit | 30/min default | Admin → API; per key ID (key-specific limit set at creation), with failed authentication attempts limited separately per IP |
+| API session rate limit | 30/min default | Per authenticated browser user for API routes (binary media downloads exempt); PDF report endpoints also enforce 10/min per user or key |
+| Auto-logout (session timeout) | 30 min | Admin → Sign-in; client-side countdown plus server-side `lastActiveAt` enforcement |
 
 The rate limiter is **in-memory per process** — sufficient for single-container deployment. For horizontal scaling, a Redis-backed limiter would be needed (not currently implemented).

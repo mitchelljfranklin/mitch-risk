@@ -1,14 +1,11 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function EditQuestionLoading() {
   return (
-    <div className="flex w-full flex-col gap-6">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-10 w-full rounded-md" />
-      <Skeleton className="h-10 w-full rounded-md" />
-      <Skeleton className="h-24 w-full rounded-md" />
-      <Skeleton className="h-10 w-full rounded-md" />
-      <Skeleton className="h-10 w-32 rounded-md" />
-    </div>
+    <PageSkeleton>
+      <PageSkeleton.Breadcrumbs width="w-64" />
+      <PageSkeleton.Header titleWidth="w-56" />
+      <PageSkeleton.FormCard inputRows={5} />
+    </PageSkeleton>
   );
 }

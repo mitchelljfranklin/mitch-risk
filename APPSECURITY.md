@@ -16,7 +16,7 @@ Mitch‑Risk is a white-label, lightweight third party vendor risk management so
 | Database | PostgreSQL 17 via Prisma ORM v7 | Relational data with typed queries, migrations, and idempotent seeding |
 | Auth | Auth.js (NextAuth v5 beta) | JWT-based stateless sessions with credentials, SSO (Entra ID, Google, generic OIDC), and first-run admin setup |
 | File storage | Local disk (interface-abstracted) | Evidence file storage behind `FileStorage` interface (save/read/delete/list); swappable to AWS S3, Azure Blob |
-| Email | Nodemailer v9 over SMTP | Provider-agnostic email via React Email templates; supports any SMTP relay (SendGrid, Mailgun, etc.) |
+| Email | Nodemailer v10 over SMTP | Provider-agnostic email via React Email templates; supports any SMTP relay (SendGrid, Mailgun, etc.) |
 | Encryption | AES-256-GCM (Node `crypto`) | Encrypts SMTP password, SSO client secrets at rest in DB; key derived from `APP_ENCRYPTION_KEY` env var |
 
 ---
@@ -30,7 +30,7 @@ Internal users authenticate via email/password credentials or Single Sign-On (SS
 - **Password hashing:** bcryptjs with **12 salt rounds** (`PASSWORD_SALT_ROUNDS`). All password operations (create, verify, reset) use bcrypt constant-time comparison.
 - **Password policy:** Minimum 12 characters enforced at creation and reset. The login schema only validates non-empty (min 1 char) — the 12-char floor is a creation-time guarantee; short passwords are rejected by bcrypt hash mismatch at login regardless.
 - **Session strategy:** Stateless JWT (`strategy: "jwt"`). No database session table. JWTs are signed with `AUTH_SECRET` (required env var, validated at boot). Idle expiry is enforced server-side on every request by comparing `users.lastActiveAt` with `sessionTimeoutMinutes` (default 30 min, 0 = unlimited); activity refreshes `lastActiveAt` at most once per minute.
-- **First-run setup:** When `countUsers() === 0`, the login page redirects to `/setup`. The first admin is created with a 12+ character password inside a serializable transaction (`createFirstAdmin`), so concurrent submissions cannot create a second admin. After setup, `/setup` returns 404. This ensures no default admin credentials exist.
+- **First-run setup:** When `countUsers() === 0`, the login page redirects to `/setup`. The first admin is created with a 12+ character password inside a serializable transaction (`createFirstAdmin`), so concurrent submissions cannot create a second admin. After setup, `/setup` redirects to `/login`. This ensures no default admin credentials exist.
 
 **SSO (Single Sign-On):**
 
@@ -50,7 +50,7 @@ Key SSO security features:
 | Session cookie name | `authjs.session-token` | Auth.js default |
 | Cookie flags | `httpOnly`, `secure` (in production), `sameSite: "lax"` | Set by Auth.js |
 | Trust host | `trustHost: true` | Required for correct cookie/redirect derivation behind a reverse proxy |
-| Callback URL | Derived from `APP_URL` or `AUTH_URL` env var | Override for proxied deployments |
+| Callback URL | Derived from `APP_URL` or `AUTH_URL` env var in production; in development Auth.js follows the request host unless `AUTH_URL` is set | Override for proxied deployments |
 | Session timeout | Server-enforced via `users.lastActiveAt` | The session callback rejects a request once the account has been idle for `sessionTimeoutMinutes` (0 = unlimited). Activity refreshes `lastActiveAt` at most once per minute. The JWT cookie itself uses Auth.js's 30-day envelope, but the database check makes it unusable after the idle window. Client-side idle timer provides a 60s countdown warning before sign-out |
 | Session revocation | `users.sessionVersion` checked on every request | Deleting the user, disabling the account, or changing the password invalidates every JWT issued before the change. A missing or stale generation clears the session and `getCurrentUser()` returns `null` |
 | Sign-out | Session cookie cleared; JWT stays valid until `exp` | Stateless JWTs have no server-side session record, so a copied token remains usable until the configured timeout (default 30 minutes). Force immediate revocation with a password change, account disable, or deletion; keep the session timeout finite |
@@ -63,7 +63,7 @@ Key SSO security features:
 - Issuing a new token retires every earlier outstanding token, and completing a password change (self-service, admin reset, or reset link) retires every outstanding token and session
 - `sendResetEmailAction` returns the same generic message for known and unknown emails (no account enumeration)
 - SSO-only accounts (empty `passwordHash`) are skipped for reset issuance
-- Rate-limited to 1 request per minute per IP
+- Rate-limited to `passwordResetPerMin` per email + IP (default 1/min) plus a fixed 10/min per-IP guard
 
 ### 2.4 Strengths & Considerations
 
@@ -91,11 +91,11 @@ Authorization is **permission-based**, not role-based. Three system roles are se
 
 | Role | Description | Permissions |
 |------|-------------|-------------|
-| **Admin** | Full access (locked, cannot be deleted or edited) | All 23 permissions |
-| **Reviewer** | Write + review access | All vendor, assessment, and template CRUD, plus frameworks view/edit and profile view. Cannot manage users, roles, settings, API, or view audit |
+| **Admin** | Full access (locked, cannot be deleted or edited) | All 24 permissions |
+| **Reviewer** | Write + review access | All vendor, assessment, template, and framework CRUD plus `profile:view`. Cannot manage users, roles, settings, API, webhooks, or trust center content, or view audit |
 | **Viewer** | Read-only | `vendors:view`, `assessments:view`, `templates:view`, `frameworks:view`, `profile:view` |
 
-Admins can create custom roles with any subset of the 23 fine-grained `resource:action` permissions.
+Admins can create custom roles with any subset of the 24 fine-grained `resource:action` permissions.
 
 ### 3.2 Permission Catalog
 
@@ -107,6 +107,8 @@ Admins can create custom roles with any subset of the 23 fine-grained `resource:
 | `frameworks` | `view`, `edit`, `delete` |
 | `audit` | `view` |
 | `administration` | `users:manage`, `roles:manage`, `settings:manage`, `api:manage`, `webhooks:manage` |
+| `trustcenter` | `manage` |
+| `profile` | `view` |
 
 Permission definitions, default role mappings, and helpers live in `lib/permissions.ts`. Guards (`requirePermission`, `hasPermission`) live in `lib/auth.ts`.
 
@@ -120,7 +122,7 @@ Permission definitions, default role mappings, and helpers live in `lib/permissi
 ### 3.4 Strengths & Considerations
 
 **Strengths:**
-- Granular 23-key catalog — no blanket "is authenticated" gating
+- Granular 24-key catalog — no blanket "is authenticated" gating
 - UI controls hidden, not greyed-out — clean least-privilege experience
 - API key independence from creator account
 - Last-admin protection prevents admin lockout (cannot delete, demote, or disable the last remaining admin)
@@ -158,16 +160,17 @@ Key lifecycle events (create, revoke, enable, delete) are audited.
 
 `authenticateRequest()` (`lib/api-auth.ts`) handles all API authentication:
 
-1. **Session first:** Tries Auth.js session cookie. If valid, returns user identity + role permissions
-2. **API key fallback:** If `api.enabled` is true, per-IP rate limit → extracts Bearer token → per-prefix rate limit → prefix lookup → bcrypt verify → checks expiry → checks IP allowlist → updates `lastUsedAt`
+1. **Session first:** Tries Auth.js session cookie. If valid, applies the per-user session API rate limit and returns user identity + role permissions. A present session cookie takes precedence over a Bearer token.
+2. **API key fallback:** If `api.enabled` is true, extracts the Bearer token → prefix lookup → bcrypt verify → checks expiry → checks IP allowlist → applies the per-key rate limit (`rateLimitPerMin` or the default) → updates `lastUsedAt` and increments `requestCount`. Failed authentication attempts are recorded in a separate per-IP failure bucket so they cannot consume a valid key's quota or block keys behind the same NAT.
 3. **Authorization:** API keys use their scoped `permissions[]` array - a subset of the creator’s permissions at creation time. “Full access” expands to exactly the creator’s permission set, and an empty stored array grants no permissions. Keys are independent of the creator afterwards - deleting or disabling the creating user does not revoke the key
 
 ### 4.4 IP Allowlisting
 
-API keys support optional IP allowlisting via `allowedIps` (newline-separated entries). Supported formats:
+API keys support optional IP allowlisting via `allowedIps` (comma- or newline-separated entries, normalized and validated on creation). Supported formats:
 - Exact IP: `192.168.1.100` or `2001:db8::1`
 - CIDR notation: `10.0.0.0/8` (IPv4) or `2001:db8::/32` (IPv6)
-- Multiple entries: one per line
+- Multiple entries: separated by commas and/or whitespace/newlines
+- IPv6 addresses are canonicalized before comparison, including compressed forms and embedded IPv4 notation
 
 IP resolution uses a trusted-proxy-aware parser (`lib/client-ip.ts`):
 1. Checks `CLIENT_IP_HEADER` env var (dedicated header, e.g., Cloudflare's `CF-Connecting-IP`)
@@ -316,7 +319,7 @@ If `APP_ENCRYPTION_KEY` changes (making stored secrets undecryptable), the platf
 A **nonce-based, strict-dynamic CSP** is applied via `proxy.ts` only to **document GET requests**. This deliberate scoping ensures Server Action POSTs and RSC payloads are not disrupted by CSP header rewrites.
 
 ```
-script-src: 'self' 'nonce-<random>' 'strict-dynamic' <cdn> ('unsafe-eval' in dev only)
+script-src: 'self' 'nonce-<random>' 'strict-dynamic' <cdn> 'unsafe-eval'
 style-src:  'self' 'unsafe-inline' <cdn>
 img-src:    'self' data: blob:
 font-src:   'self' data:
@@ -330,7 +333,7 @@ frame-ancestors: 'none'
 - Nonce generated via `crypto.randomUUID()` per document request
 - `cdn.jsdelivr.net` is allowed in script-src, style-src, img-src, font-src for the Swagger UI CDN at `/docs`
 - `'unsafe-inline'` on style-src is required for Tailwind CSS / shadcn/ui runtime styles
-- `'unsafe-eval'` is allowed only in development mode (Next.js dev server requirement)
+- `'unsafe-eval'` is included in `script-src` because Next.js RSC and charting libraries require it
 - No `upgrade-insecure-requests` — deliberately omitted per design to support HTTP-accessed self-hosted deployments
 
 ### 7.2 Security Headers
@@ -400,28 +403,28 @@ The check only links to the public release notes. It never downloads or installs
 
 An **in-memory fixed-window rate limiter** (`lib/rate-limit.ts`) with:
 - Fixed 60-second windows
-- Maximum 100,000 tracked entries (hard limit, rejects when full)
-- Per-namespace cap of 5,000 entries
+- Maximum 100,000 tracked entries (evicts the oldest entry at the cap)
+- Per-namespace cap of 5,000 entries (evicts the oldest entry in that namespace at the cap)
 - Periodic sweep of expired entries (every 60s)
 
 This is intentionally per-process/in-memory — correct for the single-container Docker Compose deployment. A shared store (Redis) is required only if horizontally scaled.
 
 ### 8.2 Rate Limit Points
 
-All configurable via DB-backed `AssessmentSettings` (Admin → Rate limits / Sign-in pages):
+Configurable via DB-backed settings across Admin → Rate limits, Admin → Sign-in, and per-key settings in Admin → API:
 
 | Limit Key | Default | Applied To |
 |-----------|---------|-------------|
-| `loginRateLimitPerMin` | 10/min | Login action **and** credentials-callback (independent of the form) |
-| `portalPageLoadsPerMin` | 30/min | Portal page loads per IP |
-| `portalUploadsPerMin` | 10/min | Portal file uploads per IP |
-| `portalSubmitPerMin` | 5/min | Portal submissions per IP |
-| `portalPasswordAttemptsPerMin` | 5/min | Portal password attempts per token |
-| `passwordResetPerMin` | 1/min | Password reset requests per IP |
-| `breakGlassPerMin` | 10/min | Break-glass login attempts per IP |
-| `apiDefaultRateLimitPerMin` | 30/min | API key requests (IP-based, then prefix-based) |
+| `loginRateLimitPerMin` | 10/min | Login action **and** credentials-callback (independent of the form); Admin → Sign-in |
+| `portalPageLoadsPerMin` | 30/min | Portal page loads per IP; Admin → Rate limits |
+| `portalUploadsPerMin` | 10/min | Portal file uploads per IP; Admin → Rate limits |
+| `portalSubmitPerMin` | 5/min | Portal submissions per assessment/link; Admin → Rate limits |
+| `portalPasswordAttemptsPerMin` | 5/min | Portal password attempts per token; Admin → Rate limits |
+| `passwordResetPerMin` | 1/min | Password reset requests per email + IP (plus a fixed 10/min per-IP guard); Admin → Rate limits |
+| `breakGlassPerMin` | 10/min | Break-glass login attempts per IP; Admin → Rate limits |
+| `api.defaultRateLimitPerMin` | 30/min | Authenticated API key requests per key ID and browser-session API requests per user (binary evidence/attachment media downloads are exempt from the session limiter); per-key override `rateLimitPerMin` is set at creation in Admin → API. Failed API-key authentication attempts use a separate per-IP bucket at the same default limit. |
 
-API rate-limit responses return `429` with a `Retry-After` header (60 seconds), not `401`.
+API rate-limit responses return `429` with a `Retry-After` header containing the remaining seconds in the current fixed window, not `401`.
 
 ### 8.3 Strengths & Considerations
 
@@ -457,20 +460,20 @@ This is a cross-platform guard (works on both forward-slash and backslash filesy
 
 ### 9.3 File Serving
 
-Evidence and attachment files are served **only** through an authenticated route (`GET /api/attachments/[attachmentId]`):
-- Requires valid Auth.js session
-- Requires `ASSESSMENTS_VIEW` permission
-- Looks up evidence record by ID (not user-supplied path)
-- Reads file via storage interface using `evidence.storageKey` (server-controlled, not user-supplied)
-- Sets `X-Content-Type-Options: nosniff`
+Evidence and attachment files are served **only** through authenticated (or token-scoped portal) routes:
+- Assessment evidence uses `GET /api/files/[evidenceId]` (session or API key, requires `assessments:view`); vendors use `GET /api/portal/[token]/files/[evidenceId]` (portal token plus the password gate when set)
+- Attachments use `GET /api/attachments/[attachmentId]` (session or API key; requires `vendors:view` for vendor/certification/responsibility assets or `trustcenter:manage` for Trust Center documents)
+- Looks up the evidence/attachment record by ID (not a user-supplied path) and reads it via storage using the server-controlled storage key
+- Sets `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store` with `Vary: Cookie` on authenticated responses
 - Inline display is restricted to a **MIME type allowlist**: PDF, PNG, JPEG, GIF, WebP. All other types are forced to `application/octet-stream` download
+- The brand logo (`GET /api/brand/logo`) is public by design; published Trust Center documents/badges/subprocessor logos use dedicated public raster-only, rate-limited routes
 - File access is **not** individually audited (logged only at the permission-check level)
 
 ### 9.4 File Upload
 
 Portal file uploads are restricted by:
-- **Extension allowlist:** Configurable via `FileSettings` (default: `pdf, png, jpg, jpeg, docx, xlsx`)
-- **Size limit:** Configurable `maxUploadMb` (default: 20 MB, hard maximum: 100 MB). Next buffers proxy and Server Action request bodies up to 105 MB; configure the reverse proxy's body limit to the same ceiling (or lower, matching your setting) and rate-limit large requests.
+- **Extension allowlist:** Portal evidence uploads are configurable via `FileSettings` (default: `pdf, png, jpg, jpeg, docx, xlsx`). Vendor, certification, and Trust Center attachments use a fixed allowlist (`pdf, png, jpg, jpeg, docx, xlsx`); badge/subprocessor images additionally allow raster GIF/WebP and are capped at 2 MB
+- **Size limit:** Portal evidence uploads use configurable `maxUploadMb` (default: 20 MB, hard maximum: 100 MB); vendor/certification/Trust Center document attachments are capped at 20 MB fixed. Next buffers proxy and Server Action request bodies up to 105 MB; configure the reverse proxy's body limit to the same ceiling (or lower, matching your setting) and rate-limit large requests.
 - **Magic-byte validation:** File signatures are validated against expected magic bytes for the declared extension — a file renamed from `.exe` to `.pdf` is rejected
 - **MIME type validation:** Uploads are checked against a server-side MIME deny-list — script-renderable types (`text/html`, `image/svg+xml`, JavaScript MIME types) are rejected. The extension check is the primary filter; MIME validation is defense-in-depth
 - **Drag-and-drop upload:** Vendor attachments and certifications support drag-and-drop upload with inline validation feedback, backed by the same server-side pipeline (extension, size, magic-byte, MIME). The form-based file input fallback remains available
@@ -521,6 +524,8 @@ External cloud storage is supported through the same `FileStorage` interface. A 
 A polymorphic `Attachment` model (`entityType` + `entityId`) supports file uploads on any entity. Currently used for:
 - **VendorCertification** — certificates, audit reports
 - **Vendor** — contracts, letters of engagement, scope documents
+- **TrustCenterDocument** — published Trust Center policy/report downloads
+- **CustomerResponsibilityAction** — evidence attached to customer-responsibility actions
 
 Attachments are served through `GET /api/attachments/[attachmentId]` with the same security profile as evidence files (authenticated, `nosniff`, MIME allowlist for inline display). Files are stored through the same `FileStorage` interface and deleted on record removal.
 
@@ -619,7 +624,7 @@ External input is validated comprehensively via **zod** schemas at every boundar
 ### 11.3 Output Encoding
 
 - React/JSX provides automatic XSS protection via HTML escaping
-- Email templates rendered via React Email (`@react-email/components`) — components handle HTML encoding
+- Email templates rendered via React Email (`react-email`) - components handle HTML encoding
 - Template tokens (`{{vendorName}}`, `{{portalUrl}}`, etc.) are replaced in email bodies via simple string replacement. Token values are sourced from the database (vendor names, email addresses), not direct user input
 
 ### 11.4 Strengths & Considerations
@@ -652,7 +657,7 @@ External input is validated comprehensively via **zod** schemas at every boundar
 
 - `CRON_SECRET` is **required in production** — the app refuses to boot without it (enforced at env validation). Build phase is exempted so `next build` runs without runtime secrets
 - `TRUSTED_PROXY_COUNT` defaults to `0` (no proxy) — must be set to the actual hop count behind a reverse proxy
-- DB credentials in `docker-compose.yml` are development defaults — production deployments must override via the deployment environment. The container does not distinguish between env-file and env-var sources
+- `docker-compose.yml` has no default secrets or database credentials: `POSTGRES_PASSWORD`, `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, and `CRON_SECRET` must be supplied in the deployment environment, and the app's `DATABASE_URL` is constructed from `POSTGRES_PASSWORD`
 - Port 3000 is published directly in the provided compose file — production deployments should place a reverse proxy (Caddy, nginx) in front and not publish port 3000 externally
 
 ### 12.3 Database
@@ -686,27 +691,27 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 
 | Dependency | Version | Security Role |
 |-----------|---------|---------------|
-| `next` | 16.2.10 | Framework |
-| `next-auth` | ^5.0.0-beta.31 | Authentication (beta) |
+| `next` | 16.4.6 | Framework |
+| `next-auth` | ^5.0.0-beta.32 | Authentication (beta) |
 | `bcryptjs` | ^3.0.3 | Password/API key hashing |
-| `@prisma/client` | ^7.8.0 | Database ORM |
-| `nodemailer` | ^9.0.3 | Email transport |
+| `@prisma/client` | ^7.10.1 | Database ORM |
+| `nodemailer` | ^10.6.2 | Email transport |
 | `zod` | ^4.4.3 | Input validation |
-| `@react-pdf/renderer` | ^4.5.1 | PDF generation |
-| `@react-email/components` | ^1.0.12 | Email template rendering |
-| `recharts` | ^3.9.1 | Dashboard charts |
+| `@react-pdf/renderer` | ^4.9.2 | PDF generation |
+| `react-email` | ^6.11.17 | Email template rendering |
+| `recharts` | ^3.11.3 | Dashboard charts |
 | `sonner` | ^2.0.7 | Toast notifications (shadcn/ui) |
-| `@tanstack/react-table` | ^8.21.3 | Sortable data tables |
-| `@uiw/react-md-editor` | ^4.1.1 | WYSIWYG Markdown editor |
+| `@tanstack/react-table` | ^9.3.1 | Sortable data tables |
+| `@uiw/react-md-editor` | ^4.2.6 | WYSIWYG Markdown editor |
 | `react-markdown` | ^10.1.0 | Markdown rendering (portal help text) |
-| `marked` | ^18.0.5 | Markdown-to-HTML conversion (email) |
+| `marked` | ^18.3.0 | Markdown-to-HTML conversion (email) |
 
 ### 13.2 Supply Chain Notes
 
 - `bcryptjs` (pure JavaScript) is used over `bcrypt` (native C++ bindings) — deliberate choice to avoid native compilation issues in CI/CD and container builds. bcryptjs provides equivalent security
 - `next-auth` v5 is in beta. Monitor for stable releases and security advisories. The beta API may contain undiscovered vulnerabilities
 - `zod` v4 is a major version — verify that breaking changes from v3 are understood and accommodated
-- No `npm audit` or Dependabot configuration is visible in the repository. Consider adding automated vulnerability scanning to CI
+- Dependabot (`.github/dependabot.yml`) and a security-audit workflow cover npm, GitHub Actions, and Docker updates weekly; `npm audit` is run in CI
 
 ---
 
@@ -792,6 +797,8 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | H-26 | 2026-12 | 2026-12 | Strix source + live | SSO-only mode was UI-only and SSO linking trusted unverified email claims | Local password bypass and account takeover through a permissive IdP | Fixed | Credentials callback rejects password login in SSO-only mode; Google/OIDC require `email_verified`; Entra requires a domain and never auto-links existing local accounts |
 | H-27 | 2026-12 | 2026-12 | Strix source + live | The vendor bearer link was rendered to every `assessments:view` holder, including Viewer | A read-only user could act as the vendor without authentication | Fixed | Portal link is rendered only to `assessments:edit` |
 | H-28 | 2026-12 | 2026-12 | Strix source | API-key creation accepted permissions outside the creator's set | A low-privileged `api:manage` holder could mint privileged keys | Fixed | `resolveApiKeyPermissions()` contains the requested set; full access means the creator's set |
+| H-29 | 2026-12 | 2026-12 | Internal review | Risk-register vendor filter exposed vendor options and filtering to roles without `vendors:view` | Assessment-view-only users could enumerate vendor names and filter findings by vendor | Fixed | Vendor options/filter hidden without `vendors:view`; page and server action strip `vendorId` and responsibility mode; RBAC e2e covers a crafted URL |
+| H-30 | 2026-12 | 2026-12 | Internal review | Assessment list/creation/export/bulk-send surfaces exposed vendor catalogues and vendor tiers to roles with assessment permissions but no `vendors:view` | Assessment-only users could enumerate vendors, filter by vendor ID, or read tier data | Fixed | Vendor-scoped creation/bulk-send pages and actions require `vendors:view`; list, export and list actions strip `vendorId` and mask `vendorTier`; vendor links hidden without permission; RBAC e2e covers crafted URLs and restricted roles |
 
 ### Medium Severity
 
@@ -837,6 +844,8 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-38 | 2026-12 | - | Strix source | Vendor `Not Applicable` answers remove questions from review and scoring | A vendor can bypass an unresolved clarification and inflate compliance | Accepted | Documented product decision; revisit if N/A must not close required questions |
 | M-39 | 2026-12 | - | Strix source | `settings:manage` can configure SSO/SMTP and take over accounts | The permission is effectively administrative | Accepted | Treat `settings:manage` as an admin-tier grant; a finer permission split is a future design change |
 | M-40 | 2026-12 | - | Internal review | Next buffers proxy request bodies up to 105 MB to support large uploads | Unauthenticated clients could force large memory allocations before route-level rate limits | Accepted | Cap request bodies and rate-limit at the reverse proxy; uploads remain token-gated; lower `maxUploadMb` where 100 MB is not needed |
+| M-41 | 2026-12 | 2026-12 | Internal review | Admin log and risk-register list filters/actions accepted unvalidated dates, status/severity/sort, responsibility status, inherited object keys (e.g. `toString`), and unbounded page/page-size values | Malformed input could trigger Prisma validation errors (500) or bypass page-size allowlists | Fixed | Zod filter schemas and DB-loader guards validate dates, text and enums, reject inherited keys, restrict admin page sizes to the allowlist, and bound and clamp pages |
+| M-42 | 2026-12 | 2026-12 | Internal review | Assessment/vendor list and export server actions and assessment API routes accepted unvalidated filter inputs; email-log recipient truncation differed between client and server | Malformed status/date/page fields could reach Prisma or leave client state and URL out of sync with server filtering | Fixed | Shared Zod parsers validate and sanitise internal list/export and API filters (status/date/page/pageSize/query/vendorId/overdue); clients store and sync sanitised values; OpenAPI documents the vendor-assessment status enum |
 
 ### Low Severity
 
@@ -880,6 +889,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | 2026-07 | Internal deep code audit | Initial Critical/High/Medium/Low register; most items fixed in the same period |
 | 2026-08 | External full-solution review | Ten findings (AR-1 to AR-10) covering portal auth, Server Actions, upload validation, file lifecycle, headers, rate limits, API docs, and health disclosure |
 | 2026-12 | Strix source and authenticated live reruns | Source and live scans across four hardening batches; all Critical/High findings remediated, remaining items accepted or deferred above |
+| 2026-12 | Combined three-reviewer peer review of `ui-refresh` | UI/API consistency, accessibility, RTL, CSV metadata, pagination and validation findings fixed; security-relevant items recorded as H-29 and M-41 |
 | 2026-12 | ZAP 2.17.0 | No exploitable application-layer findings; all alerts were framework false positives |
 
 ### Penetration Test False Positives (ZAP 2.17.0 - 8 July 2026)
@@ -926,4 +936,4 @@ The platform provides mechanics (controls mapping, scoring, findings, audit trai
 This document is maintained as part of the Mitch‑Risk project. Security findings should be reported via the project's issue tracker.
 
 **Last reviewed:** December 2026
-**App version:** 1.8.0
+**App version:** 1.9.0

@@ -8,6 +8,12 @@ import { type z } from "zod";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
+import {
+  getTrustCenterSettings,
+  updateTrustCenterSettings,
+} from "@/lib/settings";
+import { trustCenterSettingsSchema } from "@/lib/settings/schema";
 import { prisma } from "@/lib/prisma";
 import {
   createTrustBadge,
@@ -52,14 +58,73 @@ import { validateWebhookTargetWithDns } from "@/lib/webhooks";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import { getField } from "@/lib/utils";
+import { trustCenterDateToInput } from "@/lib/trust-center-form";
 
 export type TrustCenterActionState =
-  { ok: boolean; message: string } | undefined;
+  { ok: boolean; message: string; field?: string } | undefined;
+
+export async function saveTrustCenterSettings(
+  _previousState: TrustCenterActionState,
+  formData: FormData,
+): Promise<TrustCenterActionState> {
+  await requirePermission(PERMISSIONS.TRUSTCENTER_MANAGE);
+  const translations = await getTranslations("Admin.trustCenter");
+
+  const parsed = trustCenterSettingsSchema.safeParse({
+    enabled: formData.get("enabled") !== null,
+    intro: (formData.get("intro") as string) ?? "",
+    contactEmail: (formData.get("contactEmail") as string) ?? "",
+    includeInInvites: formData.get("includeInInvites") !== null,
+    pageLoadsPerMin: (formData.get("pageLoadsPerMin") as string) || "30",
+    downloadsPerMin: (formData.get("downloadsPerMin") as string) || "30",
+  });
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    const field = firstIssue?.path[0];
+    if (firstIssue?.path.includes("contactEmail")) {
+      return {
+        ok: false,
+        message: translations("errors.invalidEmail"),
+        field: "contactEmail",
+      };
+    }
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: typeof field === "string" ? field : undefined,
+    };
+  }
+
+  const before = await getTrustCenterSettings();
+  await updateTrustCenterSettings(parsed.data);
+  const user = await getCurrentUser();
+  if (user) {
+    const changes = changedAuditFields(
+      before as Record<string, unknown>,
+      parsed.data as Record<string, unknown>,
+      Object.keys(parsed.data),
+    );
+    if (changes.length > 0) {
+      await logAudit(
+        user.id,
+        AUDIT_ACTIONS.UPDATE_SETTINGS,
+        "Setting",
+        "trustcenter",
+        auditChangesMeta(changes),
+      );
+    }
+  }
+
+  return { ok: true, message: translations("success") };
+}
 
 class TrustCenterValidationError extends Error {
-  constructor(message: string) {
+  field?: string;
+
+  constructor(message: string, field?: string) {
     super(message);
     this.name = "TrustCenterValidationError";
+    this.field = field;
   }
 }
 
@@ -80,6 +145,7 @@ type TrustCenterErrorKey =
   | "errors.titleRequired"
   | "errors.nameRequired"
   | "errors.invalidUrl"
+  | "errors.invalidDate"
   | "errors.sectionTooLong";
 
 function parseForm<T>(
@@ -87,7 +153,7 @@ function parseForm<T>(
   formData: FormData,
   boolFields: string[],
   translate: (key: TrustCenterErrorKey) => string,
-): { ok: true; data: T } | { ok: false; message: string } {
+): { ok: true; data: T } | { ok: false; message: string; field?: string } {
   const raw: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
     if (value instanceof File) continue;
@@ -104,8 +170,14 @@ function parseForm<T>(
     else if (path === "name") messageKey = "errors.nameRequired";
     else if (path === "externalUrl" || path === "websiteUrl") {
       messageKey = "errors.invalidUrl";
+    } else if (path === "issuedDate" || path === "expiresDate") {
+      messageKey = "errors.invalidDate";
     } else if (path === "body") messageKey = "errors.sectionTooLong";
-    return { ok: false, message: translate(messageKey) };
+    return {
+      ok: false,
+      message: translate(messageKey),
+      field: path || undefined,
+    };
   }
   return { ok: true, data: parsed.data };
 }
@@ -274,7 +346,9 @@ export async function saveTrustBadgeAction(
     ["published"],
     translations,
   );
-  if (!parsed.ok) return { ok: false, message: parsed.message };
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.message, field: parsed.field };
+  }
 
   const id = getField(formData, "id");
   const imageFile = formData.get("imageFile");
@@ -283,7 +357,9 @@ export async function saveTrustBadgeAction(
       ? await saveBadgeImage(imageFile, "trust-badge", imageMessages)
       : { ok: true as const, imageKey: "" };
 
-  if (!image.ok) return { ok: false, message: image.message };
+  if (!image.ok) {
+    return { ok: false, message: image.message, field: "imageFile" };
+  }
 
   try {
     let entityId = id;
@@ -296,7 +372,15 @@ export async function saveTrustBadgeAction(
         };
       }
 
-      await updateTrustBadge(id, parsed.data);
+      await updateTrustBadge(id, {
+        ...parsed.data,
+        issuedDate: formData.has("issuedDate")
+          ? parsed.data.issuedDate
+          : trustCenterDateToInput(existing.issuedDate),
+        expiresDate: formData.has("expiresDate")
+          ? parsed.data.expiresDate
+          : trustCenterDateToInput(existing.expiresDate),
+      });
       if (image.imageKey) {
         if (existing.imageKey) {
           // Replaced image: remove the old file after the record is updated.
@@ -376,7 +460,9 @@ export async function saveTrustDocumentAction(
     ["published"],
     translations,
   );
-  if (!parsed.ok) return { ok: false, message: parsed.message };
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.message, field: parsed.field };
+  }
 
   const id = getField(formData, "id");
   const file = formData.get("file");
@@ -394,6 +480,7 @@ export async function saveTrustDocumentAction(
         return {
           ok: false,
           message: translations("errors.documentFileRequired"),
+          field: "file",
         };
       }
       // Validate the upload BEFORE creating the record so a rejected file
@@ -423,6 +510,8 @@ export async function saveTrustDocumentAction(
         error instanceof TrustCenterValidationError
           ? error.message
           : translations("errors.saveFailed"),
+      field:
+        error instanceof TrustCenterValidationError ? error.field : undefined,
     };
   }
 
@@ -452,18 +541,18 @@ async function prepareTrustDocumentFile(
 }> {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) {
-    throw new TrustCenterValidationError(messages.fileType);
+    throw new TrustCenterValidationError(messages.fileType, "file");
   }
   if (file.size > MAX_ATTACHMENT_BYTES) {
-    throw new TrustCenterValidationError(messages.fileTooLarge);
+    throw new TrustCenterValidationError(messages.fileTooLarge, "file");
   }
   if (isDangerousUploadMime(file.type)) {
-    throw new TrustCenterValidationError(messages.fileType);
+    throw new TrustCenterValidationError(messages.fileType, "file");
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
   if (!validateMagicBytes(ext, buffer)) {
-    throw new TrustCenterValidationError(messages.fileInvalid);
+    throw new TrustCenterValidationError(messages.fileInvalid, "file");
   }
 
   return {
@@ -550,7 +639,9 @@ export async function saveTrustSubprocessorAction(
     ["published"],
     translations,
   );
-  if (!parsed.ok) return { ok: false, message: parsed.message };
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.message, field: parsed.field };
+  }
 
   const id = getField(formData, "id");
   const logoFile = formData.get("logoFile");
@@ -566,7 +657,9 @@ export async function saveTrustSubprocessorAction(
       "trust-subprocessor",
       imageMessages,
     );
-    if (!image.ok) return { ok: false, message: image.message };
+    if (!image.ok) {
+      return { ok: false, message: image.message, field: "logoFile" };
+    }
     if (image.imageKey) newLogoKey = image.imageKey;
   } else if (logoUrl) {
     const fetched = await fetchAndStoreRemoteImage(
@@ -574,7 +667,9 @@ export async function saveTrustSubprocessorAction(
       "trust-subprocessor",
       imageMessages,
     );
-    if (!fetched.ok) return { ok: false, message: fetched.message };
+    if (!fetched.ok) {
+      return { ok: false, message: fetched.message, field: "logoUrl" };
+    }
     newLogoKey = fetched.imageKey;
   }
 
@@ -654,7 +749,9 @@ export async function saveTrustSectionAction(
     ["published"],
     translations,
   );
-  if (!parsed.ok) return { ok: false, message: parsed.message };
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.message, field: parsed.field };
+  }
 
   const id = getField(formData, "id");
   let entityId = id;

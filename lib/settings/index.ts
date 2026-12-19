@@ -16,9 +16,11 @@ import {
   type AppearanceSettings,
   type StorageSettings,
   type CronSettings,
+  type BoardPackSettings,
   type TrustCenterSettings,
   type UpdateSettings,
   assessmentSettingsSchema,
+  boardPackSettingsSchema,
   emailSettingsSchema,
   emailTemplateSchema,
   fileSettingsSchema,
@@ -456,6 +458,32 @@ export async function getCronSettings(): Promise<CronSettings> {
 
 export async function updateCronSettings(input: CronSettings): Promise<void> {
   await persistCategory("cron", input, NO_SECRETS);
+}
+
+export async function getBoardPackSettings(): Promise<BoardPackSettings> {
+  const record = await readCategoryRecord("boardPack");
+  return boardPackSettingsSchema.parse(record);
+}
+
+export async function updateBoardPackSettings(
+  input: BoardPackSettings,
+): Promise<void> {
+  await persistCategory("boardPack", input, NO_SECRETS);
+}
+
+export async function getBoardPackLastSentOn(): Promise<string> {
+  const row = await prisma.appSetting.findUnique({
+    where: { key: "boardPack.lastSentOn" },
+  });
+  return row && typeof row.value === "string" ? row.value : "";
+}
+
+export async function setBoardPackLastSentOn(date: string): Promise<void> {
+  await prisma.appSetting.upsert({
+    where: { key: "boardPack.lastSentOn" },
+    update: { value: date },
+    create: { key: "boardPack.lastSentOn", category: "boardPack", value: date },
+  });
 }
 
 export const getTrustCenterSettings = cache(

@@ -40,7 +40,12 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             TAG="${GITHUB_REF#refs/tags/}"
-            echo "tags=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG},${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest" >> "$GITHUB_OUTPUT"
+            if [[ "$TAG" == *-* ]]; then
+              TAGS="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG}"
+            else
+              TAGS="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG},${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+            fi
+            echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
           else
             echo "tags=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
           fi
@@ -52,6 +57,8 @@ jobs:
           pull: true
           push: true
           tags: ${{ steps.tags.outputs.tags }}
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
           provenance: mode=max
           sbom: true
           cache-from: type=gha
@@ -70,3 +77,4 @@ jobs:
           NODE_VERSION="$(docker run --rm "$IMAGE" node -v)"
           echo "Published runtime: $NODE_VERSION (expected $EXPECTED_NODE)"
           test "$NODE_VERSION" = "$EXPECTED_NODE"
+          docker run --rm --entrypoint cat "$IMAGE" .next/build-info.json

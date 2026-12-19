@@ -73,17 +73,18 @@ docker compose up -d
 - Full out-of-the-box questionnaires for ISO 27001, SOC 2, NIST CSF, and Essential Eight — one auto-scored question per control
 
 ### Vendor Portal
-- No-login secure links with 256-bit opaque tokens (SHA-256 hashed)
+- No-login secure links with 256-bit opaque tokens (SHA-256 lookup hash plus AES-256-GCM-encrypted re-display copy)
 - Rich Markdown help text rendered for each question
 - Optional password gate (bcrypt at 12 rounds)
 - Auto-save with progress persistence and resume capability
 - Expiry and revocation — revoke a link and it stops working immediately
 
 ### Vendors
-- CSV bulk import/export with upsert support (include `id` or `externalid` to update existing vendors)
+- CSV bulk import/export with upsert support (include `id` or `externalid` to update existing vendors), plus a multi-section single-vendor CSV export (risk summary, assessments, certifications, responsibilities, framework coverage, findings)
 - Optional **external ID** field to cross-reference vendors in other systems
+- Portfolio summary cards on the Vendors list (total, assessed/never-assessed, average score with quarter delta, permission-gated open findings)
 - Drag-and-drop file upload for attachments and certifications
-- Vendor detail pages with certifications, attachments, assessments, and framework compliance views
+- Vendor detail pages with KPI strip, risk profile band (inherent risk level, residual score and RAG band, trend, residual score history chart), two-column overview, certifications, and tabs: Overview, Compliance, Responsibilities, Findings, Assessments
 - Side-by-side vendor comparison
 - Bulk send assessments to multiple vendors via 3-step wizard
 
@@ -93,18 +94,18 @@ docker compose up -d
 - Auto-generates findings from non-compliant answers
 - Domain-level compliance heatmaps per vendor per framework
 - Compliance radar chart per framework — risk-weighted domain compliance, current vs previous
-- Framework compliance PDF reports for auditors (radar values + per-control heatmap)
+- Framework compliance PDF reports for auditors (per-vendor radar/heatmap and portfolio-wide compliance and gaps)
 
 ### Review & Collaboration
-- Approve, reject, or request clarification on each vendor answer
-- Threaded comments with vendor visibility controls
+- Approve or request clarification on each vendor answer
+- Threaded internal comments with vendor visibility controls (vendor portal comments are per question)
 - Collapsible review panel on assessment detail
 - Send back to vendor workflow for corrections and resubmission
 
 ### Risk Register
 - Cross-vendor view of all findings with severity-accented cards
 - Inline finding status updates (Open, Remediated, Risk Accepted)
-- Filter by severity, status, vendor, or framework
+- Filter by severity, status, vendor, and responsibility status
 
 ### Self-Assessment
 - Assess your own organization using built-in questionnaires
@@ -113,11 +114,14 @@ docker compose up -d
 - Results appear alongside vendor scores on the dashboard
 
 ### Dashboard & Reporting
-- Portfolio metrics with animated count-up stat cards
-- Donut chart of vendor risk distribution, bar chart of findings by severity
-- Assessment activity timeline with time-range selector
+- Operational dashboard with vendors monitored, open findings, assessments in flight, and average score cards
+- Risk posture chart with a Score / Findings toggle and configurable green-threshold target line
+- Recent assessments table, open findings by severity, upcoming reviews, coverage, and an assessment activity timeline
+- Portfolio overview with summary stats, compact Needs attention Area / What / Count table with slide-over detail sheets, drilldown portfolio charts, coverage gaps, highest-risk vendors, top deficient controls, and certificates & contracts
 - Sortable, filterable data tables across vendors, assessments, findings, and audit log
-- PDF assessment reports, framework compliance PDF reports, and CSV exports
+- PDF reports: assessment, audit evidence pack, vendor risk profile, portfolio, framework compliance and gaps, risk register, obligations, and assessment operations — all localized and permission-scoped
+- Scheduled portfolio board pack delivery with the full portfolio PDF attached (Admin → Scheduling; weekly or monthly)
+- CSV exports
 
 ### API
 - REST v1 under `/api/v1/` — vendors, assessments, findings, frameworks, dashboard, audit
@@ -128,20 +132,21 @@ docker compose up -d
 
 ### Webhooks
 - Outbound event notifications for assessments submitted, findings changed, certifications expiring
-- HMAC-SHA256 signed payloads with per-endpoint secrets
+- HMAC-SHA256 signed Generic payloads with per-endpoint server-side secrets (Slack, Teams, and Discord use platform URL auth)
 - Configured in Admin → Webhooks (Admin only)
 - 5 event types: ASSESSMENT_SUBMITTED, ASSESSMENT_OVERDUE, FINDING_CREATED, FINDING_RESOLVED, CERTIFICATION_EXPIRING
 
 ### Inherent Risk
-- Pre-assessment risk score based on vendor tier, data sensitivity, contract value, and geographic risk
-- Displayed alongside residual (post-assessment) score on vendor detail pages
-- Contract value and geographic risk fields on vendor create/edit forms
+- Pre-assessment risk level derived from vendor tier and data sensitivity
+- Displayed in the vendor risk profile band alongside residual (post-assessment) score, RAG band, trend, and score history
+- Contract value and geographic risk fields on vendor create/edit forms for reporting context
 
 ### Customer Responsibility Tracking
 - Auto-generated checklists of your obligations when vendors hold SOC 2 or ISO 27001 certifications
 - Track status (Pending / In Progress / Completed / Not Applicable) per control
 - Assign items to team members, add notes, attach evidence files
-- Split compliance view — Vendor compliance + Your compliance side by side
+- Dedicated Responsibilities tab with summary sidebar and progress bar
+- Split compliance view — Vendor compliance + Your compliance side by side on the Compliance tab, with a link to Responsibilities
 - Risk register integration — filter to see all responsibility actions across vendors
 - Admin-controlled shared responsibility markers on framework controls
 - CSV framework import supports `is_shared_responsibility` column
@@ -206,9 +211,9 @@ See the full [internationalization guide](docs/advanced/internationalization.md)
 | Framework | Version | Controls |
 |-----------|---------|----------|
 | ISO 27001 | 2022 | 93 Annex A controls |
-| SOC 2 | 2020 | 51 Trust Services Criteria |
+| SOC 2 | 2017 TSC (rev. 2022) | 51 Trust Services Criteria |
 | NIST CSF | 2.0 | 129 subcategories across 6 functions |
-| Essential Eight | — | 55 controls across 8 strategies |
+| Essential Eight | 2024 | 55 controls across 8 strategies (Maturity Levels 1–3) |
 
 > These libraries are starting points. Custom frameworks can be imported via CSV, and custom templates can be built, duplicated, or imported as JSON.
 
@@ -245,7 +250,7 @@ Authenticated REST API under `/api/v1/`. Authenticate via session cookie (web lo
 | **Dashboard** | `GET /api/v1/dashboard` — portfolio metrics, RAG distribution, top deficient controls |
 | **Audit** | `GET /api/v1/audit` — paginated, filterable audit log (JSON or CSV) |
 
-Files served through authenticated `GET /api/attachments/{id}`. Full interactive docs: **http://localhost:3000/docs**.
+Evidence and attachment files are served through authenticated routes (`GET /api/files/[evidenceId]`, `GET /api/attachments/[attachmentId]`) or token-scoped portal evidence routes; the public brand logo and published Trust Center assets use dedicated public routes. Full interactive docs: **http://localhost:3000/docs**.
 
 ---
 
@@ -263,7 +268,7 @@ The app is designed to run behind a TLS-terminating reverse proxy (Caddy, nginx,
 - Set `APP_URL` to your public HTTPS URL (e.g. `https://risk.example.com`)
 - Set `TRUSTED_PROXY_COUNT` to the number of trusted proxies (defaults to `0`; set to `1` behind a single proxy like Caddy/nginx)
 - Do not expose port 3000 publicly — route only through the proxy
-- `AUTH_URL` defaults to `APP_URL`; set explicitly only if auth must use a different origin
+- In production `AUTH_URL` defaults to `APP_URL`; in development it stays unset so Auth.js follows the request host/port. Set `AUTH_URL` explicitly only if auth must use a different origin
 
 **Caddy** (`Caddyfile`, `TRUSTED_PROXY_COUNT=1`):
 ```caddy
@@ -301,7 +306,7 @@ Jobs run inside the app by default — every five minutes, no external scheduler
 curl -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/run
 ```
 
-Triggers: vendor reminders, overdue escalations, recurring assessments, certification/contract expiry notices, audit log pruning, email log pruning, and orphaned file sweep.
+Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, stored legacy recurring assessment schedules, audit log pruning, email log pruning, orphaned file sweep, and the daily GitHub release update check when enabled.
 
 ### Testing
 
@@ -316,6 +321,27 @@ DATABASE_URL="postgresql://mitch:<db-password>@localhost:5432/mitch_risk_test?sc
 TEST_DATABASE_URL="postgresql://mitch:<db-password>@localhost:5432/mitch_risk_test?schema=public" npm run test
 npm run test:e2e    # Playwright
 ```
+
+### Release smoke test
+
+Check a running deployment (including one behind a trusted reverse proxy) without touching the database directly:
+
+```bash
+# Public checks only
+SMOKE_BASE_URL=https://risk.example.com npm run smoke
+
+# Authenticated checks (admin session, dashboard, APIs, exports, PDFs, media exemption)
+SMOKE_BASE_URL=https://risk.example.com \
+SMOKE_ADMIN_EMAIL=admin@example.com \
+SMOKE_ADMIN_PASSWORD='<admin-password>' \
+SMOKE_EXPECT_VERSION=1.9.0 \
+npm run smoke
+
+# After running the demo seed, also require demo data to be present
+SMOKE_EXPECT_DEMO=1 npm run smoke
+```
+
+Optional API-key checks: set `SMOKE_API_KEY` (valid key), `SMOKE_BLOCKED_API_KEY` (key whose allowed IPs do not match), and `SMOKE_RATE_LIMITED_API_KEY` (key with a low custom rate limit) to verify API-key auth, IP allowlisting, and `429 Retry-After`. Set `SMOKE_CRON_SECRET` and `SMOKE_RUN_CRON=1` to exercise the authorized cron trigger.
 
 ### Backup
 
@@ -341,7 +367,7 @@ docker run --rm -v mitch-risk_evidence_data:/data -v "$PWD":/backup alpine \
 | [Architecture](ARCHITECTURE.md) | Full platform architecture with diagrams |
 | [Security](APPSECURITY.md) | Security architecture, hardening, and risk register |
 | [Cloud Storage](STORAGE.md) | AWS S3 and Azure Blob configuration |
-| [SSO](ssoConfig.md) | Entra ID, Google, and generic OIDC setup |
+| [SSO](SSOConfig.md) | Entra ID, Google, and generic OIDC setup |
 | [Internationalization](docs/advanced/internationalization.md) | Language selection, catalogs, and adding a new language |
 | [Security Policy](SECURITY.md) | Vulnerability reporting, supported versions, security model |
 | [Privacy Policy](PRIVACY.md) | Data processing, retention, vendor portal privacy, cookies |

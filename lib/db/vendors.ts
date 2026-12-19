@@ -7,22 +7,20 @@ import {
 } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { normalisePage, normalisePageSize } from "@/lib/pagination";
+import { assessmentTimestamp } from "@/lib/latest-assessment";
+import {
+  addUtcMonths,
+  startOfUtcQuarter,
+  type CompletedScoreSample,
+} from "@/lib/dashboard-overview";
+import {
+  clampPageToTotal,
+  normalisePage,
+  normalisePageSize,
+} from "@/lib/pagination";
 import { storage } from "@/lib/storage";
-import { type VendorInput } from "@/lib/schemas/vendor";
-
-export const VENDOR_SORTS = {
-  name: "Name (A–Z)",
-  "name-desc": "Name (Z–A)",
-  "score-asc": "Score (low → high)",
-  "score-desc": "Score (high → low)",
-  tier: "Tier (A–Z)",
-  "tier-desc": "Tier (Z–A)",
-  "last-assessed": "Last assessed",
-  assessments: "Most assessments",
-} as const;
-
-export type VendorSort = keyof typeof VENDOR_SORTS;
+import { type VendorInput, type VendorSort } from "@/lib/schemas/vendor";
+import { buildVendorListStats, type VendorListStats } from "@/lib/vendor-stats";
 
 const DEFAULT_PAGE_SIZE = 25;
 
@@ -84,25 +82,90 @@ export async function listVendors(filters?: VendorListFilters) {
     where.externalId = filters.externalId;
   }
 
-  const page = normalisePage(filters?.page);
+  let page = normalisePage(filters?.page);
   const pageSize = normalisePageSize(
     filters?.pageSize,
     DEFAULT_PAGE_SIZE,
     1000,
   );
-
-  const [vendors, totalCount] = await Promise.all([
+  const findPage = (pageNumber: number) =>
     prisma.vendor.findMany({
       where,
       orderBy: vendorOrderBy(filters?.sort),
       take: pageSize,
-      skip: (page - 1) * pageSize,
-      include: { _count: { select: { assessments: true } } },
-    }),
+      skip: (pageNumber - 1) * pageSize,
+      include: {
+        _count: { select: { assessments: true } },
+        owner: { select: { email: true } },
+      },
+    });
+
+  const [initialVendors, totalCount] = await Promise.all([
+    findPage(page),
     prisma.vendor.count({ where }),
   ]);
+  let vendors = initialVendors;
+
+  if (vendors.length === 0 && totalCount > 0) {
+    page = clampPageToTotal(page, pageSize, totalCount);
+    vendors = await findPage(page);
+  }
 
   return { vendors, totalCount, page, pageSize };
+}
+
+export async function getVendorListStats(
+  now: Date = new Date(),
+): Promise<VendorListStats> {
+  const currentQuarterStart = startOfUtcQuarter(now);
+  const nextQuarterStart = addUtcMonths(currentQuarterStart, 3);
+  const [
+    totalVendors,
+    assessedVendors,
+    vendorsAddedThisQuarter,
+    completedAssessments,
+  ] = await Promise.all([
+    prisma.vendor.count(),
+    prisma.vendor.count({ where: { lastAssessedAt: { not: null } } }),
+    prisma.vendor.count({
+      where: {
+        createdAt: { gte: currentQuarterStart, lt: nextQuarterStart },
+      },
+    }),
+    prisma.assessment.findMany({
+      where: {
+        status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
+        score: { not: null },
+      },
+      select: {
+        id: true,
+        vendorId: true,
+        score: true,
+        submittedAt: true,
+        completedAt: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  const completedSamples: CompletedScoreSample[] = [];
+  for (const assessment of completedAssessments) {
+    if (assessment.score === null) continue;
+    completedSamples.push({
+      assessmentId: assessment.id,
+      vendorId: assessment.vendorId,
+      score: assessment.score,
+      completedAt: new Date(assessmentTimestamp(assessment)),
+    });
+  }
+
+  return buildVendorListStats({
+    totalVendors,
+    assessedVendors,
+    vendorsAddedThisQuarter,
+    completedSamples,
+    now,
+  });
 }
 
 export function listVendorOptions() {
@@ -116,6 +179,13 @@ export function listAllVendorsBasic() {
   return prisma.vendor.findMany({
     orderBy: { name: "asc" },
     select: { id: true, name: true, contactEmail: true, tier: true },
+  });
+}
+
+export function listVendorDirectory() {
+  return prisma.vendor.findMany({
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, tier: true },
   });
 }
 
@@ -137,6 +207,7 @@ export function exportAllVendors() {
       contractValue: true,
       geographicRisk: true,
       tags: true,
+      owner: { select: { email: true } },
     },
   });
 }
@@ -150,6 +221,50 @@ export function getVendor(id: string) {
         orderBy: { createdAt: "desc" },
         include: { template: { select: { name: true, version: true } } },
       },
+    },
+  });
+}
+
+export function getVendorReportBase(id: string) {
+  return prisma.vendor.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      externalId: true,
+      contactName: true,
+      contactEmail: true,
+      tier: true,
+      overallScore: true,
+      lastAssessedAt: true,
+      website: true,
+      notes: true,
+      serviceDescription: true,
+      dataSensitivity: true,
+      contractRenewalDate: true,
+      contractValue: true,
+      geographicRisk: true,
+      tags: true,
+      owner: { select: { id: true, name: true } },
+      _count: { select: { assessments: true } },
+    },
+  });
+}
+
+export function getVendorReportAssessments(id: string) {
+  return prisma.assessment.findMany({
+    where: { vendorId: id },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      score: true,
+      submittedAt: true,
+      dueDate: true,
+      recurrence: true,
+      nextRunAt: true,
+      template: { select: { name: true, version: true } },
     },
   });
 }
@@ -344,6 +459,7 @@ export function getVendorForExport(id: string) {
           issuer: true,
           issuedDate: true,
           expiresDate: true,
+          notes: true,
         },
       },
       assessments: {
@@ -355,6 +471,8 @@ export function getVendorForExport(id: string) {
           score: true,
           submittedAt: true,
           dueDate: true,
+          recurrence: true,
+          nextRunAt: true,
           template: { select: { name: true, version: true } },
         },
       },

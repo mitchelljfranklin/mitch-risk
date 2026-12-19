@@ -70,6 +70,13 @@ describe("API audit attribution (integration)", () => {
     expect(audit?.meta).toEqual({
       via: "api",
       apiKeyId: "test-api-key",
+      changes: ["name"],
+      values: {
+        name: {
+          from: VENDOR_NAME,
+          to: `${VENDOR_NAME} Updated`,
+        },
+      },
     });
   });
 });

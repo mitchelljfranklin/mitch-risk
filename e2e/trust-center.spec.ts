@@ -118,8 +118,18 @@ async function enableTrustCenter(): Promise<void> {
   await updateTrustCenterSettings({ ...current, enabled: true });
 }
 
+async function waitForToastToClear(
+  page: import("@playwright/test").Page,
+  text: string,
+): Promise<void> {
+  await expect(page.getByText(text)).toBeVisible({ timeout: 15000 });
+  await page.mouse.move(0, 0);
+  await expect(page.getByText(text)).toHaveCount(0, { timeout: 8000 });
+}
+
 test.describe.serial("trust center journeys", () => {
   test("admin curates content through the manager", async ({ page }) => {
+    test.slow();
     await signInAsAdmin(page);
     await page.goto("/trust-center");
 
@@ -130,15 +140,36 @@ test.describe.serial("trust center journeys", () => {
     // journey stays JSON-only to avoid the environment bug.
     await page.getByRole("button", { name: "Add badge" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(page.locator("#badge-published")).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await expect(page.getByLabel("Issued date")).toBeVisible();
+    await expect(page.getByLabel("Expiry date")).toBeVisible();
     await page.locator("#badge-title").fill(BADGE_TITLE);
     await page.locator("#badge-issuer").fill("E2E Issuer");
+    await page.locator("#badge-issuedDate").fill("2026-01-15");
+    await page.locator("#badge-expiresDate").fill("2027-01-15");
+    await page.locator("#badge-published").click();
     await page.getByRole("button", { name: "Save badge" }).click();
-    await expect(page.getByText("Badge saved.")).toBeVisible({
-      timeout: 15000,
-    });
+    await waitForToastToClear(page, "Badge saved.");
     // The sheet auto-closes on success (editor effect closes on state.ok).
 
     await expect(page.getByText(BADGE_TITLE).first()).toBeVisible();
+    await expect(page.getByText(/^Issued .+ · Expires /).first()).toBeVisible();
+
+    // The document editor also defaults to draft; close it without uploading
+    // because file-bearing Server Actions abort on Node >= 23.
+    await page.getByRole("button", { name: "Add document" }).click();
+    await expect(page.locator("#document-published")).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Cancel" })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // Document with PDF upload: created via fixture instead of the UI —
     // file-bearing Server Actions abort their response streaming on
@@ -147,25 +178,31 @@ test.describe.serial("trust center journeys", () => {
 
     // Subprocessor.
     await page.getByRole("button", { name: "Add subprocessor" }).click();
+    await expect(page.locator("#subprocessor-published")).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
     await page.locator("#subprocessor-name").fill(SUBPROCESSOR_NAME);
     await page.locator("#subprocessor-purpose").fill("Cloud hosting");
+    await page.locator("#subprocessor-published").click();
     await page.getByRole("button", { name: "Save subprocessor" }).click();
-    await expect(page.getByText("Subprocessor saved.")).toBeVisible({
-      timeout: 15000,
-    });
+    await waitForToastToClear(page, "Subprocessor saved.");
 
     await expect(page.getByText(SUBPROCESSOR_NAME).first()).toBeVisible();
 
     // Section.
     await page.getByRole("button", { name: "Add section" }).click();
+    await expect(page.locator("#section-published")).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
     await page.locator("#section-title").fill(SECTION_TITLE);
     await page
       .locator("#section-body")
       .fill("Our **security** commitment statement.");
+    await page.locator("#section-published").click();
     await page.getByRole("button", { name: "Save section" }).click();
-    await expect(page.getByText("Section saved.")).toBeVisible({
-      timeout: 15000,
-    });
+    await waitForToastToClear(page, "Section saved.");
 
     await expect(page.getByText(SECTION_TITLE).first()).toBeVisible();
   });
@@ -188,6 +225,7 @@ test.describe.serial("trust center journeys", () => {
     expect(badgeCount).toBe(1);
 
     await expect(page.getByText(BADGE_TITLE).first()).toBeVisible();
+    await expect(page.getByText(/^Issued .+ · Expires /).first()).toBeVisible();
     await expect(page.getByText(SECTION_TITLE).first()).toBeVisible();
     await expect(page.getByText(SUBPROCESSOR_NAME).first()).toBeVisible();
 
@@ -246,6 +284,58 @@ test.describe.serial("trust center journeys", () => {
     await updateTrustCenterSettings({ ...current, enabled: true });
     const restored = await page.goto("/trust");
     expect(restored?.status()).toBe(200);
+  });
+
+  test("settings live in the unified workspace and legacy admin route redirects", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin/trust-center");
+    await expect(page).toHaveURL(/\/trust-center\?tab=settings$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Trust Center/ }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Enable the trust center")).toBeVisible();
+    await expect(
+      page.getByLabel("Public page loads / min (per IP)"),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Document downloads / min (per IP)"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Save trust center" }),
+    ).toBeVisible();
+
+    const before = await getTrustCenterSettings();
+    const updatedEmail = `e2e-trust-settings-${Date.now()}@example.test`;
+    try {
+      await page.getByLabel("Contact email").fill(updatedEmail);
+      await page.getByLabel("Public page loads / min (per IP)").fill("41");
+      await page.getByLabel("Document downloads / min (per IP)").fill("42");
+      await page.getByRole("button", { name: "Save trust center" }).click();
+      await expect(page.getByText("Trust center settings saved.")).toBeVisible({
+        timeout: 15000,
+      });
+      await expect
+        .poll(async () => (await getTrustCenterSettings()).contactEmail)
+        .toBe(updatedEmail);
+      const saved = await getTrustCenterSettings();
+      expect(saved.pageLoadsPerMin).toBe(41);
+      expect(saved.downloadsPerMin).toBe(42);
+      await page.reload();
+      await expect(page.getByLabel("Contact email")).toHaveValue(updatedEmail);
+      await expect(
+        page.getByLabel("Public page loads / min (per IP)"),
+      ).toHaveValue("41");
+    } finally {
+      await updateTrustCenterSettings(before);
+    }
+
+    await page.getByRole("tab", { name: "Content" }).click();
+    await expect(page).toHaveURL(/tab=content/);
+    await expect(
+      page.getByRole("heading", { name: "Compliance badges" }),
+    ).toBeVisible();
   });
 
   test("viewer role cannot reach the manager", async ({ page }) => {

@@ -65,7 +65,7 @@ docker compose up -d
 
 1. Open `http://localhost:3000/setup` in your browser.
 2. Create your first admin account (email + password, minimum 12 characters).
-3. The `/setup` page is only available when no users exist — after setup, it returns 404.
+3. The `/setup` page is only available when no users exist - once an account exists it redirects to `/login`.
 
 ## Next Steps
 
@@ -75,7 +75,7 @@ After logging in, configure the platform:
 2. **Create a template** — go to Templates, build a questionnaire with sections and questions (four complete questionnaires for ISO 27001, SOC 2, NIST CSF, and Essential Eight are already seeded and ready to use).
 3. **Add a vendor** — go to Vendors, create a vendor profile with contact info.
 4. **Send an assessment** — create an assessment for the vendor from your template and send it.
-5. **Review responses** — when the vendor submits, review their answers and generate findings.
+5. **Review responses** - when the vendor submits, the answers are auto-scored and findings are generated; review the answers and decisions.
 
 ## Local Development
 
@@ -112,10 +112,10 @@ Open `http://localhost:3000`.
 | `AUTH_SECRET` | Yes | — | Auth.js JWT signing secret (min 32 chars, used for session tokens) |
 | `APP_ENCRYPTION_KEY` | Yes | — | Key for AES-256-GCM encryption of secrets at rest (min 32 chars) |
 | `CRON_SECRET` | Yes (prod) | — | Secret passed in `X-Cron-Secret` header to trigger cron jobs |
-| `APP_URL` | No | `http://localhost:3000` | Public URL used for portal links and auth callbacks |
+| `APP_URL` | No | `http://localhost:3000` | Public URL used for portal links and, in production, auth callbacks |
 | `EVIDENCE_STORAGE_PATH` | No | `./.storage/evidence/` | Directory for local file storage |
 | `TRUSTED_PROXY_COUNT` | No | `0` | Number of trusted reverse proxy hops for client IP resolution |
 | `CLIENT_IP_HEADER` | No | — | Optional dedicated header for client IP (e.g. `cf-connecting-ip`) |
-| `AUTH_URL` | No | Falls back to `APP_URL` | Override for auth callbacks if different from `APP_URL` |
+| `AUTH_URL` | No | `APP_URL` in production; unset in development | Override for auth callbacks if different from `APP_URL` |
 
 > **Important:** `CRON_SECRET` must be set in production. The app refuses to boot without it (except during `next build`). `TRUSTED_PROXY_COUNT` must match your actual proxy hop count — see [Reverse Proxy](./deployment/reverse-proxy) for details.

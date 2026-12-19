@@ -67,6 +67,10 @@ test.describe("settings hardening regression", () => {
     await signInAsAdmin(page);
     await page.goto("/admin/storage");
 
+    const provider = page.getByRole("combobox", { name: "Provider" });
+    await provider.click();
+    await page.getByRole("option", { name: "Amazon S3" }).click();
+
     const secret = "S3CR3T-e2e-0123456789-abcdef";
     await page.getByLabel("Bucket").fill("e2e-bucket");
     await page.getByLabel("Access key ID").fill("AKIA-E2E");
@@ -137,7 +141,9 @@ test.describe("settings hardening regression", () => {
     };
 
     const endpointCountHeading = () =>
-      page.getByRole("heading", { name: /Webhook endpoints \(\d+\)/ });
+      page.getByRole("heading", {
+        name: /Webhook endpoints \(\d+\)/,
+      });
 
     const cases: { url: string; expected: RegExp }[] = [
       { url: "http://hooks.example.test/hook", expected: /HTTPS/i },
@@ -357,10 +363,17 @@ test.describe("settings hardening regression", () => {
     await signInAsAdmin(page);
     await page.goto("/admin/roles");
 
-    // Each role renders its own delete form keyed by role id.
-    const deleteForm = page.locator(`form#delete-role-${role.id}`);
-    await deleteForm.getByRole("button", { name: "Delete" }).click();
-    await page.getByRole("button", { name: "Delete" }).last().click();
+    const roleRow = page
+      .locator("tbody tr")
+      .filter({ hasText: role.name })
+      .first();
+    await expect(roleRow).toBeVisible();
+    await roleRow.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
 
     await expect(
       page.getByText(/Could not delete the role/i).first(),
@@ -408,7 +421,10 @@ test.describe("settings hardening regression", () => {
     // flips the same shared setting in a parallel worker.
     await page.goto("/admin/scheduling");
     await expect(
-      page.getByRole("heading", { name: "Scheduling" }),
+      page.getByRole("heading", { level: 1, name: "Scheduling" }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Reminder offsets (days before due)"),
     ).toBeVisible();
   });
 
@@ -442,8 +458,10 @@ test.describe("settings hardening regression", () => {
     await signInAsAdmin(page);
     await page.goto("/admin/health");
 
-    await expect(page.getByRole("heading", { name: "Health" })).toBeVisible();
-    await expect(page.getByText("Updates", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Health" }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Updates" })).toBeVisible();
     await expect(page.getByText("Current version")).toBeVisible();
     await expect(page.getByRole("button", { name: "Check now" })).toBeVisible();
     await expect(

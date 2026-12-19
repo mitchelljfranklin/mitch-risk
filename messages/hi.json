@@ -18,7 +18,10 @@
     "pagination": {
       "pageOf": "पृष्ठ {page} / {totalPages} · {totalCount} {itemLabel}",
       "previous": "पहले का",
-      "next": "अगला"
+      "next": "अगला",
+      "showingRange": "{totalCount} {itemLabel} में से {start}–{end} दिखाए जा रहे हैं",
+      "rows": "पंक्तियाँ",
+      "label": "पृष्ठ नेविगेशन"
     },
     "viewToggle": {
       "rows": "पंक्ति दृश्य",
@@ -26,7 +29,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "मसौदा",
-      "SENT": "भेजा",
+      "SENT": "आपूर्तिकर्ता की प्रतीक्षा में",
       "IN_PROGRESS": "प्रगति पर है",
       "SUBMITTED": "प्रस्तुत किया गया",
       "UNDER_REVIEW": "समीक्षा के अंतर्गत",
@@ -67,7 +70,8 @@
     },
     "search": {
       "placeholder": "खोजना…"
-    }
+    },
+    "progressSteps": "प्रगति चरण"
   },
   "Metadata": {
     "description": "व्हाइट-लेबल तृतीय पक्ष विक्रेता जोखिम प्रबंधन समाधान"
@@ -98,27 +102,46 @@
     "attention": {
       "title": "ध्यान देने की जरूरत है",
       "allClear": "सब कुछ स्पष्ट - अभी किसी भी चीज़ पर ध्यान देने की आवश्यकता नहीं है।",
-      "titleWithCount": "ध्यान देने की जरूरत है ({count})",
-      "unreviewed": "समीक्षा न किए गए",
-      "clarification": "स्पष्टीकरण",
-      "clarifications": "स्पष्टीकरण",
-      "failedEmail": "विफल ईमेल (24 घंटे)",
-      "failedEmails": "विफल ईमेल (24 घंटे)",
       "groups": {
         "overdue": "अतिदेय मूल्यांकन",
         "belowThreshold": "स्कोर सीमा से नीचे",
-        "keyDates": "प्रमुख तिथियाँ (60 दिन)"
+        "keyDates": "देय या अतिदेय पुनर्मूल्यांकन"
       },
       "overdueAssessment": "{count,plural,one{# अतिदेय मूल्यांकन} other{# अतिदेय मूल्यांकन}}",
       "oldestSince": "तब से सबसे पुराना {date}",
       "belowThreshold": "नीचे {percent}% सीमा",
-      "contractRenewal": "संविदा नवीनीकरण",
       "daysOverdue": "{days}घ अतिदेय",
-      "inDays": "में {days}डी"
+      "inDays": "में {days}डी",
+      "triage": {
+        "summary": "{count, plural, one {# खुला आइटम} other {# खुले आइटम}} {areas, plural, one {# क्षेत्र} other {# क्षेत्रों}} में · प्रत्येक पंक्ति अपनी विवरण शीट खोलती है",
+        "unreviewedTitle": "बिना समीक्षा की गई प्रस्तुतियाँ",
+        "unreviewedDescription": "समीक्षा की प्रतीक्षा में प्रस्तुत मूल्यांकन",
+        "clarificationsTitle": "विक्रेता की प्रतीक्षा में स्पष्टीकरण",
+        "clarificationsDescription": "विक्रेता के उत्तर लंबित",
+        "failedEmailsTitle": "विफल ईमेल (24 घंटे)",
+        "failedEmailsDescription": "केवल व्यवस्थापक · ईमेल ट्रैकिंग से पुनः प्रयास करें",
+        "overdueDescription": "अतिदेय और पूर्ण नहीं",
+        "belowThresholdDescription": "अंबर सीमा ({percent}%) से कम स्कोर वाले विक्रेता",
+        "reassessmentsDescription": "अगले 60 दिनों में या अतिदेय आवर्ती समीक्षाएँ",
+        "overdueSheetDescription": "किसी विक्रेता या उसके सबसे अधिक अतिदेय मूल्यांकन को खोलें।",
+        "belowThresholdSheetDescription": "वे विक्रेता जिनका स्कोर {percent}% सीमा से कम है।",
+        "reassessmentsSheetDescription": "अतिदेय या अगले 60 दिनों में देय आवर्ती मूल्यांकन।",
+        "viewOverdue": "सभी अतिदेय मूल्यांकन देखें",
+        "viewBelowThreshold": "स्कोर के अनुसार विक्रेता देखें",
+        "viewReassessments": "मूल्यांकन देखें",
+        "columns": {
+          "area": "क्षेत्र",
+          "what": "विवरण",
+          "count": "संख्या",
+          "open": "खोलें"
+        },
+        "viewUnreviewed": "प्रस्तुत मूल्यांकन देखें",
+        "viewClarifications": "मूल्यांकन देखें"
+      }
     },
     "charts": {
       "portfolioHealth": "पोर्टफोलियो स्वास्थ्य",
-      "openFindingsBySeverity": "गंभीरता से निष्कर्ष खोलें",
+      "openFindingsBySeverity": "गंभीरता के अनुसार खुली खामियाँ",
       "assessmentStatus": "मूल्यांकन की स्थिति",
       "riskByTier": "स्तर के अनुसार जोखिम",
       "vendors": "विक्रेताओं",
@@ -131,9 +154,9 @@
         "unscored": "स्कोर नहीं किया गया"
       },
       "rag": {
-        "green": "हरा (≥85%)",
-        "amber": "एम्बर (60-84%)",
-        "red": "लाल (<60%)",
+        "green": "हरा",
+        "amber": "अंबर",
+        "red": "लाल",
         "unscored": "स्कोर नहीं किया गया"
       },
       "severity": {
@@ -144,7 +167,7 @@
       },
       "status": {
         "DRAFT": "मसौदा",
-        "SENT": "भेजा",
+        "SENT": "आपूर्तिकर्ता की प्रतीक्षा में",
         "IN_PROGRESS": "प्रगति पर है",
         "SUBMITTED": "प्रस्तुत किया गया",
         "UNDER_REVIEW": "समीक्षा के अंतर्गत",
@@ -159,15 +182,93 @@
         "Unspecified": "अनिर्दिष्ट"
       },
       "activity": {
-        "title": "मूल्यांकन गतिविधि",
-        "noActivity": "इस अवधि में कोई गतिविधि नहीं",
+        "title": "बनाए गए मूल्यांकन",
+        "noActivity": "इस अवधि में कोई मूल्यांकन नहीं बनाया गया।",
         "timeRange": "एक समय सीमा चुनें",
         "ranges": {
           "90d": "पिछले 3 महीने",
           "30d": "पिछले 30 दिन",
           "7d": "पिछले 7 दिन"
         },
-        "assessments": "आकलन"
+        "assessments": "आकलन",
+        "description": "प्रति दिन बनाए गए गैर-ड्राफ़्ट मूल्यांकन · UTC"
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "अभी कोई मूल्यांकन नहीं है।",
+      "ragThresholds": "सीमाएँ: हरा ≥ {green}%, अंबर ≥ {amber}%",
+      "vendorShare": "{count, plural, one {# विक्रेता} other {# विक्रेता}} · {percent}%"
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "निगरानी किए गए विक्रेता",
+        "vendorsAdded": "{count, plural, one {इस तिमाही में # जोड़ा गया} other {इस तिमाही में # जोड़े गए}}",
+        "openFindings": "खुली खामियाँ",
+        "findingsClosed": "{count, plural, one {इस महीने # बंद हुई} other {इस महीने # बंद हुईं}}",
+        "assessmentsInFlight": "प्रगति में मूल्यांकन",
+        "awaitingVendor": "{count, plural, one {# विक्रेता की प्रतीक्षा में} other {# विक्रेता की प्रतीक्षा में}}",
+        "averageScore": "औसत स्कोर",
+        "scoreDelta": "पिछली तिमाही की तुलना में {delta} अंक",
+        "noChange": "पिछली तिमाही की तुलना में कोई बदलाव नहीं",
+        "noPriorQuarter": "पिछली तिमाही का डेटा नहीं",
+        "averageScoreDefinition": "प्रत्येक विक्रेता के नवीनतम स्कोर किए गए मूल्यांकन का औसत"
+      },
+      "riskPosture": {
+        "title": "जोखिम स्थिति",
+        "descriptionScore": "प्रत्येक विक्रेता के नवीनतम स्कोर किए गए मूल्यांकन का औसत · अंतिम 12 महीने",
+        "descriptionFindings": "हर महीने नई बनाम हल की गई खामियाँ",
+        "score": "स्कोर",
+        "findings": "खामियाँ",
+        "modeLabel": "जोखिम स्थिति दृश्य",
+        "scoreSeries": "औसत स्कोर",
+        "newFindings": "नई खामियाँ",
+        "resolvedFindings": "हल की गई खामियाँ",
+        "target": "लक्ष्य {percent}%",
+        "noScores": "पिछले 12 महीनों में पूर्ण किए गए मूल्यांकन का कोई स्कोर नहीं है।",
+        "emptyValue": "कोई डेटा नहीं",
+        "scoreChartLabel": "पिछले 12 महीनों में जोखिम स्थिति का औसत स्कोर: {summary}. लक्ष्य {percent}%.",
+        "findingsChartLabel": "पिछले 12 महीनों में जोखिम स्थिति की खामियाँ: {summary}."
+      },
+      "recentAssessments": {
+        "title": "हाल के मूल्यांकन",
+        "viewAll": "सभी देखें",
+        "viewAllAria": "सभी मूल्यांकन देखें",
+        "vendor": "विक्रेता",
+        "template": "टेम्पलेट",
+        "status": "स्थिति",
+        "progress": "प्रगति",
+        "score": "स्कोर",
+        "empty": "अभी कोई मूल्यांकन नहीं है।",
+        "progressLabel": "{vendor} के मूल्यांकन की प्रगति",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "खुली खामियाँ",
+        "openLink": "खोलें",
+        "openLinkAria": "जोखिम रजिस्टर में खुली खामियाँ देखें",
+        "empty": "कोई खुली खामी नहीं है।",
+        "severityLabel": "{severity}: {count, plural, one {# खुली} other {# खुली}}"
+      },
+      "upcomingReviews": {
+        "title": "आगामी समीक्षाएँ",
+        "description": "अगले 30 दिन",
+        "recurrence": "आवर्ती समीक्षा",
+        "due": "देय",
+        "today": "आज",
+        "days": "{count, plural, one {# दिन} other {# दिन}}",
+        "empty": "अगले 30 दिनों में कुछ भी निर्धारित नहीं है।"
+      },
+      "coverage": {
+        "title": "कवरेज",
+        "assessed": "पिछले 12 महीनों में मूल्यांकित",
+        "neverAssessed": "कभी मूल्यांकित नहीं",
+        "mapped": "किसी फ्रेमवर्क से जुड़ा",
+        "ofTotal": "{total} में से {covered}",
+        "vendorCount": "{count, plural, one {# विक्रेता} other {# विक्रेता}}",
+        "description": "ताज़गी और फ़्रेमवर्क मैपिंग अलग-अलग माप हैं।",
+        "stale": "पुराना (12 महीने से अधिक)",
+        "mappedHint": "ताज़गी समूह सभी विक्रेताओं का योग करते हैं। फ़्रेमवर्क मैपिंग ओवरलैप करती है: यह मापती है कि नवीनतम स्कोर किए गए मूल्यांकन में कम से कम एक फ़्रेमवर्क से जुड़ा प्रश्न है या नहीं।",
+        "empty": "अभी तक कोई विक्रेता ट्रैक नहीं किया जा रहा है।",
+        "rowLabel": "{label}: {total, plural, other {# विक्रेताओं}} में {covered}"
       }
     }
   },
@@ -270,7 +371,9 @@
       "removeAria": "अनुलग्नक हटाएँ",
       "dropHint": "कोई फ़ाइल छोड़ें या ब्राउज़ करने के लिए क्लिक करें",
       "uploading": "अपलोड हो रहा है...",
-      "upload": "अपलोड करें"
+      "upload": "अपलोड करें",
+      "deleteTitle": "अटैचमेंट हटाएं?",
+      "deleteDescription": "\"{name}\" स्थायी रूप से हटा दिया जाएगा।"
     },
     "export": {
       "button": "सीएसवी निर्यात करें",
@@ -308,10 +411,10 @@
         "overview": "सिंहावलोकन",
         "compliance": "अनुपालन",
         "findings": "निष्कर्ष",
-        "assessments": "आकलन"
+        "assessments": "आकलन",
+        "responsibilities": "जिम्मेदारियाँ"
       },
       "overview": {
-        "title": "सिंहावलोकन",
         "serviceProvided": "सेवा प्रदान की गई",
         "riskOwner": "जोखिम स्वामी",
         "unassigned": "सौंपे नहीं गए",
@@ -322,8 +425,24 @@
         "contractRenewal": "संविदा नवीनीकरण",
         "overdue": " · अतिदेय",
         "attachments": "संलग्नक",
-        "emptyTitle": "कोई सिंहावलोकन विवरण नहीं",
-        "emptyDescription": "सेवा विवरण, जोखिम स्वामी और अन्य प्रोफ़ाइल जानकारी जोड़ने के लिए इस विक्रेता को संपादित करें।"
+        "vendorProfileTitle": "विक्रेता प्रोफ़ाइल",
+        "vendorProfileSubtitle": "स्वामित्व और अनुबंध विवरण।",
+        "scoreBreakdownSubtitle": "नवीनतम मूल्यांकन, नियंत्रण डोमेन के अनुसार।",
+        "viewCompliance": "अनुपालन देखें →",
+        "assessmentHistoryTitle": "मूल्यांकन इतिहास",
+        "assessmentHistorySubtitle": "इस विक्रेता के सभी प्रश्नावली।",
+        "assessmentColumn": "मूल्यांकन",
+        "statusColumn": "स्थिति",
+        "scoreColumn": "स्कोर",
+        "completedColumn": "पूर्ण / देय",
+        "due": "देय: {date}",
+        "openFindingsSubtitle": "मूल्यांकनों में खुली खामियाँ।",
+        "viewAll": "सभी देखें →",
+        "frameworkCoverageTitle": "फ़्रेमवर्क कवरेज",
+        "frameworkCoverageSubtitle": "प्रत्येक मैप किए गए फ़्रेमवर्क के लिए नवीनतम स्कोर।",
+        "activitySubtitle": "हाल की विक्रेता गतिविधियाँ।",
+        "viewTimeline": "टाइमलाइन देखें →",
+        "opened": "खोला गया {date}"
       },
       "riskProfile": {
         "title": "जोखिम प्रोफ़ाइल",
@@ -334,7 +453,10 @@
         "stable": "स्थिर →",
         "noScore": "अभी तक कोई अंक नहीं - एक मूल्यांकन सबमिट करें",
         "trend": "रुझान",
-        "compareLastTwo": "पिछले दो की तुलना करें →"
+        "compareLastTwo": "पिछले दो की तुलना करें →",
+        "trendAria": "स्कोर किए गए मूल्यांकनों में शेष स्कोर का इतिहास ({count})",
+        "subtitle": "मूल्यांकन से पहले का अंतर्निहित जोखिम, मूल्यांकित अनुपालन और स्कोर प्रवृत्ति की तुलना में।",
+        "trendNote": "स्कोर किए गए मूल्यांकनों में प्रवृत्ति"
       },
       "certifications": "प्रमाणपत्र एवं सत्यापन",
       "compliance": {
@@ -343,10 +465,26 @@
         "domainCompliance": "डोमेन अनुपालन",
         "noDataTitle": "कोई अनुपालन डेटा नहीं",
         "noDataDescription": "डोमेन अनुपालन स्कोर देखने के लिए एक मूल्यांकन पूरा करें।",
-        "frameworkHeatmaps": "फ़्रेमवर्क हीटमैप",
         "noAssessmentData": "कोई मूल्यांकन डेटा नहीं",
         "noFrameworksTitle": "कोई रूपरेखा उपलब्ध नहीं है",
-        "noFrameworksDescription": "मूल्यांकन प्रश्नों पर नियंत्रण मैप करने के लिए फ़्रेमवर्क लाइब्रेरी आयात या सीड करें।"
+        "noFrameworksDescription": "मूल्यांकन प्रश्नों पर नियंत्रण मैप करने के लिए फ़्रेमवर्क लाइब्रेरी आयात या सीड करें।",
+        "manageResponsibilities": "जिम्मेदारियाँ प्रबंधित करें →",
+        "latestAssessment": "नवीनतम मूल्यांकन",
+        "yourComplianceNote": "{total} में से {completed} पूर्ण या N/A",
+        "noResponsibilities": "अभी कोई ग्राहक जिम्मेदारी नहीं।",
+        "howNumbersDifferTitle": "ये आँकड़े कैसे भिन्न हैं",
+        "howNumbersDifferBody": "विक्रेता अनुपालन नवीनतम स्कोर किए गए मूल्यांकन का समग्र स्कोर है। आपका अनुपालन साझा-जिम्मेदारी नियंत्रणों से ग्राहक-स्वामित्व वाली कार्रवाइयों को ट्रैक करता है। डोमेन और फ़्रेमवर्क परिणाम प्रत्येक फ़्रेमवर्क को कवर करने वाले नवीनतम स्कोर किए गए मूल्यांकन का उपयोग करते हैं।",
+        "domainComplianceSubtitle": "नवीनतम स्कोर किया गया मूल्यांकन · जोखिम-भारित उत्तरित प्रश्न, N/A शामिल नहीं",
+        "ragGreen": "हरा ≥ {percent}%",
+        "ragAmber": "अंबर ≥ {percent}%",
+        "ragRed": "लाल < {percent}%",
+        "frameworkCompliance": "फ़्रेमवर्क अनुपालन",
+        "frameworkComplianceSubtitle": "प्रत्येक मैप किए गए फ़्रेमवर्क के लिए नवीनतम स्कोर किया गया मूल्यांकन",
+        "frameworkCardMeta": "{assessed}/{total} नियंत्रण मूल्यांकित · {gaps} अंतराल",
+        "frameworkNoData": "मैपिंग उपलब्ध है — परिणाम भरने के लिए इस फ़्रेमवर्क को कवर करने वाला मूल्यांकन पूरा करें।",
+        "yourResponsibilitiesTitle": "आपकी जिम्मेदारियाँ",
+        "yourResponsibilitiesSubtitle": "प्रमाणन से साझा-जिम्मेदारी नियंत्रण",
+        "controlsCount": "{count} नियंत्रण"
       },
       "findings": {
         "title": "निष्कर्ष",
@@ -364,7 +502,13 @@
         "due": " · देय {date}",
         "viewAll": "{count,plural,one{मूल्यांकन देखें →} other{सभी को देखें # आकलन →}}",
         "activity": "गतिविधि"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} प्रगति में",
+        "nextReview": "अगली समीक्षा {date}",
+        "overallScore": "कुल स्कोर"
+      },
+      "moreActions": "अधिक क्रियाएँ"
     },
     "timeline": {
       "empty": "अभी तक कोई गतिविधि दर्ज नहीं की गई.",
@@ -457,8 +601,28 @@
         "missingFields": "आवश्यक फ़ील्ड गुम हैं.",
         "invalidStatus": "अमान्य स्थिति.",
         "noChanges": "कोई परिवर्तन प्रदान नहीं किया गया.",
-        "saved": "सहेजा गया."
-      }
+        "saved": "सहेजा गया.",
+        "invalidAssignee": "चयनित उपयोगकर्ता उपलब्ध नहीं है।"
+      },
+      "overviewTitle": "जिम्मेदारियों का अवलोकन",
+      "overviewSubtitle": "ग्राहक-स्वामित्व वाले नियंत्रणों में प्रगति।",
+      "howItWorksTitle": "यह कैसे काम करता है",
+      "howItWorksBody": "साझा जिम्मेदारी वाले नियंत्रण विक्रेता के प्रमाणपत्रों और मेल खाने वाले फ़्रेमवर्क से बनाए जाते हैं। प्रत्येक ग्राहक-स्वामित्व वाले नियंत्रण के लिए स्थिति अपडेट करें, स्वामी नियुक्त करें, नोट्स जोड़ें और साक्ष्य संलग्न करें। परिवर्तन अनुपालन टैब में आपका अनुपालन स्कोर को प्रभावित करते हैं।",
+      "emptyTitle": "कोई ग्राहक जिम्मेदारियाँ नहीं",
+      "emptyDescription": "ग्राहक जिम्मेदारियाँ तब बनती हैं जब कोई विक्रेता प्रमाणपत्र साझा-जिम्मेदारी नियंत्रण वाले फ़्रेमवर्क से मैप होता है।"
+    },
+    "loadError": "एक अप्रत्याशित त्रुटि हुई। कृपया पुनः प्रयास करें या सहायता से संपर्क करें।",
+    "stats": {
+      "totalVendors": "कुल विक्रेता",
+      "assessed": "मूल्यांकित",
+      "averageScore": "औसत स्कोर",
+      "openFindings": "खुली खामियाँ",
+      "addedThisQuarter": "{count, plural, one {इस तिमाही में # जोड़ा गया} other {इस तिमाही में # जोड़े गए}}",
+      "neverAssessedCount": "{count, plural, one {# मूल्यांकित नहीं} other {# मूल्यांकित नहीं}}",
+      "scoreDelta": "पिछली तिमाही की तुलना में {delta} अंक",
+      "noChange": "पिछली तिमाही की तुलना में कोई बदलाव नहीं",
+      "noPriorQuarter": "पिछली तिमाही का डेटा नहीं",
+      "openFindingsNote": "{critical} गंभीर, {high} उच्च"
     }
   },
   "Assessments": {
@@ -476,7 +640,6 @@
         "to": "को",
         "sort": "क्रम से लगाना",
         "sortAriaLabel": "आकलन क्रमबद्ध करें",
-        "overdueOnly": "केवल अतिदेय",
         "apply": "फ़िल्टर",
         "clear": "स्पष्ट"
       },
@@ -488,6 +651,7 @@
         "score-asc": "स्कोर (कम → उच्च)",
         "score-desc": "स्कोर (उच्च → निम्न)",
         "vendor": "विक्रेता (ए-जेड)",
+        "vendor-desc": "आपूर्तिकर्ता (Z–A)",
         "status": "स्थिति (ए-जेड)",
         "status-desc": "स्थिति (जेड-ए)"
       },
@@ -496,13 +660,39 @@
       "emptyDescription": "एक मूल्यांकन बनाएं और इसे पूरा करने के लिए विक्रेता को इसका लिंक भेजें।",
       "items": "आकलन",
       "columns": {
-        "assessmentVendor": "मूल्यांकन · विक्रेता",
         "score": "अंक",
         "status": "स्थिति",
-        "due": "देय"
+        "due": "देय",
+        "assessment": "मूल्यांकन",
+        "vendor": "आपूर्तिकर्ता",
+        "progress": "प्रगति"
       },
       "overdue": "अतिदेय",
-      "due": " · देय {date}"
+      "due": " · देय {date}",
+      "actions": {
+        "export": "निर्यात करें",
+        "exporting": "निर्यात हो रहा है...",
+        "exportFailed": "मूल्यांकन निर्यात नहीं किए जा सके।"
+      },
+      "cards": {
+        "inProgress": "प्रगति पर",
+        "inProgressNote": "{count, plural, =0 {कोई आपूर्तिकर्ता प्रगति पर नहीं} other {# आपूर्तिकर्ताओं में}}",
+        "awaitingVendor": "आपूर्तिकर्ता की प्रतीक्षा में",
+        "awaitingVendorNote": "{count, plural, =0 {सबसे पुराना आज} other {सबसे पुराना # दिन पहले}}",
+        "underReview": "समीक्षा में",
+        "underReviewNote": "{count, plural, =0 {कोई फ़ॉलो-अप चिह्नित नहीं} other {# फ़ॉलो-अप के लिए चिह्नित}}",
+        "completed": "पूर्ण",
+        "completedNote": "पिछले 12 महीने"
+      },
+      "scope": {
+        "all": "सभी",
+        "mine": "मेरे",
+        "overdue": "अतिदेय",
+        "label": "दायरे के अनुसार मूल्यांकन फ़िल्टर करें"
+      },
+      "questionCount": "{count, plural, other {# प्रश्न}}",
+      "noTemplate": "कोई टेम्पलेट नहीं",
+      "loadError": "एक अप्रत्याशित त्रुटि हुई। कृपया पुनः प्रयास करें या सहायता से संपर्क करें।"
     },
     "new": {
       "title": "के लिए नया मूल्यांकन {vendorName}",
@@ -520,8 +710,12 @@
         "publishFirst": "मूल्यांकन बनाने के लिए पहले एक टेम्पलेट प्रकाशित करें।",
         "creating": "बनाया जा रहा है...",
         "create": "मूल्यांकन बनाएं",
-        "cancel": "रद्द करना"
-      }
+        "cancel": "रद्द करना",
+        "vendor": "आपूर्तिकर्ता",
+        "vendorPlaceholder": "आपूर्तिकर्ता चुनें",
+        "noVendors": "कोई आपूर्तिकर्ता नहीं मिला। पहले आपूर्तिकर्ता बनाएँ।"
+      },
+      "titleGeneric": "नया मूल्यांकन"
     },
     "detail": {
       "notFound": "मूल्यांकन नहीं मिला",
@@ -542,7 +736,18 @@
       },
       "meta": {
         "due": " · देय {date}",
-        "reviewer": " · समीक्षक {name}"
+        "reviewer": " · समीक्षक {name}",
+        "notSet": "सेट नहीं",
+        "dueDate": "नियत तारीख",
+        "sent": "भेजा गया",
+        "submitted": "विक्रेता द्वारा सबमिट",
+        "recurrence": "पुनरावृत्ति",
+        "nextReview": "अगला {date}",
+        "recurrences": {
+          "NONE": "कोई नहीं",
+          "QUARTERLY": "त्रैमासिक",
+          "ANNUAL": "वार्षिक"
+        }
       },
       "draft": {
         "createLinkTitle": "विक्रेता लिंक बनाएं",
@@ -564,20 +769,32 @@
         "revokeTitle": "विक्रेता लिंक निरस्त करें?",
         "revokeDescription": "विक्रेता अब प्रश्नावली तक नहीं पहुंच पाएगा। जरूरत पड़ने पर आप बाद में लिंक को दोबारा जनरेट कर सकते हैं।",
         "revokedTitle": "विक्रेता लिंक",
-        "revokedDescription": "लिंक निरस्त कर दिया गया है."
+        "revokedDescription": "लिंक निरस्त कर दिया गया है.",
+        "active": "सक्रिय लिंक",
+        "inactive": "कोई सक्रिय लिंक नहीं",
+        "regenerateTitle": "विक्रेता लिंक पुनः जनरेट करें?",
+        "regenerateDescription": "पुराना लिंक तुरंत काम करना बंद कर देगा और बिना लॉगिन वाला नया लिंक बनेगा। नया लिंक विक्रेता के साथ साझा करें।",
+        "decryptFailedDescription": "मौजूदा विक्रेता लिंक पढ़ा नहीं जा सकता। नया URL जारी करने के लिए लिंक पुनः जनरेट करें।"
       },
       "score": {
         "title": "अंक",
         "low": "कम जोखिम",
         "moderate": "मध्यम जोखिम",
-        "high": "भारी जोखिम"
+        "high": "भारी जोखिम",
+        "subtitle": "भारित उत्तर · सीमाएँ Admin → Scoring में",
+        "legend": "{band} · हरा ≥ {green}% · एम्बर ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, other {# प्रश्न}}",
+        "notScored": "स्कोर नहीं",
+        "howTitle": "इसकी गणना कैसे होती है?",
+        "howBody": "अनुपालन करने वाले उत्तरों को प्रश्न का जोखिम भार मिलता है; अनुपालन न करने वाले उत्तरों को 0। N/A और गैर-स्कोर योग्य प्रकार शामिल नहीं हैं। सीमाएँ Admin → Scoring में कॉन्फ़िगर होती हैं।"
       },
       "findings": {
         "summary": "निष्कर्ष ({count} · {open, plural, one {# खुला} other {# खुले}})",
         "deletedUser": "उपयोगकर्ता हटा दिया गया",
         "noneTitle": "निष्कर्ष",
         "allCompliant": "सभी उत्तर अनुकूल - कोई निष्कर्ष नहीं।",
-        "automatedDescription": "विक्रेता का उत्तर अपेक्षित प्रतिक्रिया के अनुरूप नहीं था।"
+        "automatedDescription": "विक्रेता का उत्तर अपेक्षित प्रतिक्रिया के अनुरूप नहीं था।",
+        "viewInRegister": "रजिस्टर में देखें →"
       },
       "responses": {
         "title": "जवाब",
@@ -587,12 +804,40 @@
           "all": "सभी",
           "pending": "लंबित ({count})",
           "approved": "अनुमत ({count})",
-          "clarification": "स्पष्टीकरण ({count})"
+          "clarification": "स्पष्टीकरण ({count})",
+          "allWithCount": "सभी ({count})",
+          "unanswered": "अनुत्तरित ({count})",
+          "label": "समीक्षा फ़िल्टर"
         },
         "notApplicable": "एन/ए",
         "evidenceAlt": "साक्ष्य फ़ाइल: {fileName}",
         "viewPdf": "पीडीएफ देखें: {fileName} ↗",
-        "attachToVendor": "विक्रेता से संलग्न करें"
+        "attachToVendor": "विक्रेता से संलग्न करें",
+        "summaryTotal": "{total} उत्तर-योग्य उत्तरों में से {approved} स्वीकृत · {pending} लंबित · {clarification} स्पष्टीकरण · {unanswered} अनुत्तरित · {notApplicable} N/A",
+        "searchPlaceholder": "उत्तर खोजें…",
+        "searchLabel": "उत्तर खोजें",
+        "nextPending": "अगला लंबित",
+        "sectionSummary": "{total} में से {reviewed} की समीक्षा हुई",
+        "expandSection": "अनुभाग विस्तृत करें",
+        "collapseSection": "अनुभाग संकुचित करें",
+        "statusPending": "लंबित",
+        "statusUnanswered": "अनुत्तरित",
+        "expected": "अपेक्षित {answer}",
+        "noMatches": "इस फ़िल्टर से कोई उत्तर मेल नहीं खाता।",
+        "progressTitle": "समीक्षा प्रगति",
+        "progressDescription": "अनुत्तरित प्रश्न शामिल हैं",
+        "progressAria": "समीक्षा निर्णयों का वितरण",
+        "progress": {
+          "approved": "स्वीकृत",
+          "clarification": "स्पष्टीकरण",
+          "pending": "लंबित",
+          "unanswered": "अनुत्तरित"
+        },
+        "progressHint": "{count} अनुत्तरित प्रश्न। लंबित में निर्णय रहित सहेजे गए उत्तर शामिल हैं; अनुत्तरित प्रश्न योग में गिने जाते हैं पर समीक्षा निर्णय की आवश्यकता नहीं रखते।",
+        "weightMeta": "भार: {weight}",
+        "sectionScore": "अनुभाग स्कोर {percent}%",
+        "compliant": "अनुरूप",
+        "nonCompliant": "अनुरूप नहीं"
       },
       "sender": {
         "password": "पोर्टल पासवर्ड (वैकल्पिक)",
@@ -623,7 +868,7 @@
         "approve": "मंज़ूरी देना",
         "requestClarification": "स्पष्टीकरण का अनुरोध करें",
         "notePlaceholder": "वैकल्पिक नोट (यदि स्पष्टीकरण का अनुरोध किया गया है तो विक्रेता को दिखाई देगा)",
-        "save": "बचाना",
+        "save": "निर्णय सहेजें",
         "vendor": "विक्रेता",
         "internal": "आंतरिक",
         "replyPlaceholder": "जवाब",
@@ -633,11 +878,28 @@
         "commentPlaceholder": "एक टिप्पणी जोड़ने",
         "comment": "टिप्पणी",
         "commentCount": "{count,plural,one{# टिप्पणी} other{# टिप्पणियाँ}}",
-        "previousReview": "पिछली समीक्षा ({decision}): {note}"
+        "previousReview": "पिछली समीक्षा ({decision}): {note}",
+        "reviewDecision": "समीक्षा निर्णय",
+        "answerLabel": "उत्तर",
+        "noteLabel": "विक्रेता के लिए नोट",
+        "noteHint": "स्पष्टीकरण नोट्स विक्रेता को दिखाई देते हैं; स्वीकृत उत्तरों के नोट्स आंतरिक रहते हैं। निर्णय बदलने पर पिछला विक्रेता-दृश्य नोट टिप्पणी के रूप में संग्रहीत हो जाता है।",
+        "reviewedBy": "{name} द्वारा समीक्षित · {date}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "संकल्प नोट (वैकल्पिक)",
-        "save": "बचाना"
+        "resolutionNotePlaceholder": "समाधान नोट या जोखिम स्वीकृति तर्क जोड़ें…",
+        "updateTrigger": "स्थिति अपडेट करें",
+        "sheetTitle": "खामी अपडेट करें",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "स्थिति",
+        "sheetHint": "सुधार प्रमाण के लिए संदर्भ जोड़ें। जोखिम स्वीकृत के लिए यह लेबल 'जोखिम स्वीकृति का तर्क' बन जाता है।",
+        "whatChangesTitle": "क्या बदलता है",
+        "whatChangesBody": "खामी अपना मूल्यांकन लिंक और नियंत्रण कोड रखती है। समाधान तिथि और समाधानकर्ता दर्ज होते हैं; नोट PDF रिपोर्ट और मूल्यांकन विवरण में दिखते हैं।",
+        "saving": "सहेज रहे हैं...",
+        "saveStatus": "स्थिति सहेजें",
+        "saved": "खामी अपडेट हुई।",
+        "invalid": "खामी अपडेट नहीं हो सकी।",
+        "remediationNoteLabel": "सुधार नोट",
+        "riskAcceptanceLabel": "जोखिम स्वीकृति का तर्क"
       },
       "attachEvidence": {
         "trigger": "संलग्न करना",
@@ -666,6 +928,28 @@
         "title": "मूल्यांकन लोड करने में विफल",
         "description": "इस मूल्यांकन को लोड करते समय एक त्रुटि उत्पन्न हुई. कृपया पुन: प्रयास करें।",
         "retry": "पुनः प्रयास करें"
+      },
+      "lifecycle": {
+        "label": "मूल्यांकन जीवनचक्र"
+      },
+      "guidance": {
+        "draftTitle": "ड्राफ़्ट मूल्यांकन",
+        "draftBody": "भेजने से पहले प्रश्न, नियत तारीख और पोर्टल सेटिंग्स की समीक्षा करें। भेजने से सुरक्षित लिंक बनता है और विक्रेता संपर्क को ईमेल जाता है; केवल लिंक बनाने से आप उसे मैन्युअल रूप से साझा कर सकते हैं।",
+        "pendingTitle": "{count, plural, one {# उत्तर को अंतिम रूप देने से पहले अभी निर्णय चाहिए} other {# उत्तरों को अंतिम रूप देने से पहले अभी निर्णय चाहिए}}",
+        "pendingBody": "अंतिम रूप देने के लिए हर सहेजे गए गैर-N/A उत्तर स्वीकृत होना चाहिए। उत्तर स्वीकृत करने या स्पष्टीकरण माँगने से मूल्यांकन सबमिट से समीक्षाधीन में चला जाता है। अनुत्तरित प्रश्न दृश्यता के लिए योग में शामिल हैं पर अंतिम रूप देने को रोकते नहीं। जब विक्रेता को उत्तर बदलने हों तो विक्रेता को वापस भेजें; लिंक 30 दिनों के लिए नवीनीकृत होता है।",
+        "readyTitle": "अंतिम रूप देने के लिए तैयार",
+        "readyBody": "सभी सहेजे गए उत्तर स्वीकृत हैं। मूल्यांकन को पूर्ण चिह्नित करने के लिए अंतिम रूप दें।",
+        "completedTitle": "मूल्यांकन पूर्ण",
+        "completedBody": "यह मूल्यांकन अंतिम रूप दिया गया है। यदि समीक्षक को निर्णय बदलना हो तो समीक्षा फिर से खोलें।",
+        "awaitingTitle": "विक्रेता के उत्तर की प्रतीक्षा",
+        "awaitingBody": "विक्रेता सक्रिय पोर्टल लिंक से अपने उत्तर संपादित कर सकता है। उत्तर सबमिट होते ही स्कोर होते हैं।"
+      },
+      "vendorAccess": {
+        "title": "विक्रेता पहुँच",
+        "description": "लिंक स्थिति, प्राप्तकर्ता और निर्यात मार्गदर्शन",
+        "draftDescription": "पोर्टल लिंक और प्राप्तकर्ता नियंत्रित करें",
+        "openPortal": "पोर्टल खोलें",
+        "exportHint": "PDF डाउनलोड प्रारूपित मूल्यांकन रिपोर्ट है। ऑडिट साक्ष्य बंडल उत्तर, समीक्षा निर्णय, निष्कर्ष, साक्ष्य सूचकांक और टिप्पणियाँ ऑडिट निर्यात के लिए एक साथ रखता है।"
       }
     },
     "errors": {
@@ -677,7 +961,8 @@
       "saved": "सहेजा गया.",
       "started": "मूल्यांकन शुरू हुआ.",
       "portalLinkFailed": "मूल्यांकन बनाया गया लेकिन पोर्टल लिंक उत्पन्न नहीं किया जा सका।",
-      "missingReviews": "{count,plural,one{# प्रतिक्रिया की अभी भी समीक्षा करने की आवश्यकता है।} other{# प्रतिक्रियाओं की अभी भी समीक्षा करने की आवश्यकता है।}}"
+      "missingReviews": "{count,plural,one{# प्रतिक्रिया की अभी भी समीक्षा करने की आवश्यकता है।} other{# प्रतिक्रियाओं की अभी भी समीक्षा करने की आवश्यकता है।}}",
+      "vendorRequired": "आपूर्तिकर्ता चुनें।"
     }
   },
   "Templates": {
@@ -755,7 +1040,9 @@
         "title": "अनुभाग जोड़ें",
         "placeholder": "अनुभाग शीर्षक",
         "button": "अनुभाग जोड़ें"
-      }
+      },
+      "readOnlyDraft": "यह ड्राफ़्ट केवल-पढ़ने के लिए है क्योंकि आपकी भूमिका में टेम्पलेट संपादित करने की अनुमति नहीं है।",
+      "readOnlyNoCreate": "यह संस्करण केवल-पढ़ने के लिए है।"
     },
     "question": {
       "text": "प्रश्न पाठ",
@@ -805,7 +1092,8 @@
         "yes": "हाँ",
         "no": "नहीं",
         "checked": "चेक किए गए",
-        "unchecked": "अनियंत्रित"
+        "unchecked": "अनियंत्रित",
+        "operator": "ऑपरेटर"
       },
       "operators": {
         "equals": "के बराबर होती है",
@@ -888,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: \"expectedAnswer\" एक स्ट्रिंग होना चाहिए।"
         },
         "controlAmbiguous": "नियंत्रण कोड {codes} अस्पष्ट हैं - एक ही कोड कई ढाँचों में मौजूद है। डुप्लिकेट हटाएं या नियंत्रणों में से किसी एक का नाम बदलें।",
-        "controlNotFound": "नियंत्रण कोड नहीं मिला: {code}"
+        "controlNotFound": "नियंत्रण कोड नहीं मिला: {code}",
+        "invalidStructure": "टेम्पलेट संरचना अमान्य है।",
+        "descriptionType": "टेम्पलेट: description प्रदान किए जाने पर स्ट्रिंग होना चाहिए।",
+        "conditionalLogicType": "{where}: conditionalLogic नियमों वाला एक मान्य ऑब्जेक्ट होना चाहिए।",
+        "conditionalLogicReference": "{where}: conditionalLogic अज्ञात प्रश्न आईडी \"{id}\" का संदर्भ देता है।"
       }
     },
     "preview": {
@@ -910,7 +1202,8 @@
       "editTitle": "प्रश्न संपादित करें",
       "editBreadcrumb": "प्रश्न संपादित करें",
       "addTitle": "प्रश्न जोड़ें",
-      "addBreadcrumb": "प्रश्न जोड़ें"
+      "addBreadcrumb": "प्रश्न जोड़ें",
+      "cardTitle": "प्रश्न विवरण"
     },
     "error": {
       "title": "टेम्प्लेट लोड करने में विफल",
@@ -933,7 +1226,7 @@
       "gaps": "कवरेज अंतराल",
       "deleteBlocked": "{count,plural,one{हटा नहीं सकते: # नियंत्रण अभी भी प्रश्नावली प्रश्नों पर मैप किया गया है। पहले इसे अनमैप करें.} other{हटा नहीं सकते: # नियंत्रण अभी भी प्रश्नावली प्रश्नों पर मैप किए गए हैं। पहले उन्हें अनमैप करें.}}",
       "emptyTitle": "कोई ढाँचा नहीं",
-      "emptyDescription": "फ़्रेमवर्क डेटा लोड नहीं किया जा सका.",
+      "emptyDescription": "प्रश्नावली प्रश्नों से नियंत्रण मैप करना शुरू करने के लिए फ़्रेमवर्क CSV आयात करें।",
       "controls": "{count,plural,one{# नियंत्रण} other{# को नियंत्रित करता है}}",
       "deleteTitle": "ढाँचा हटाएँ\"{name} वी{version}\"?",
       "deleteDescription": "इससे यह ढाँचा और इसकी संरचना स्थायी रूप से हट जाएगी {count,plural,one{# नियंत्रण} other{# को नियंत्रित करता है}}. इन नियंत्रणों पर मैप किए गए टेम्पलेट प्रश्न अपना असाइनमेंट खो देंगे। मौजूदा आकलन और निष्कर्ष प्रभावित नहीं होते हैं।",
@@ -945,7 +1238,13 @@
       "deleteFramework": "ढाँचा हटाएँ",
       "searchPlaceholder": "खोज नियंत्रण...",
       "noControlsTitle": "कोई मिलान नियंत्रण नहीं",
-      "noControlsDescription": "कोई भिन्न खोज शब्द आज़माएँ."
+      "noControlsDescription": "कोई भिन्न खोज शब्द आज़माएँ.",
+      "sharedDefinitionTitle": "साझा-जिम्मेदारी नियंत्रण",
+      "sharedDefinition": "जब विक्रेता के पास मिलान प्रमाणन हो तो ग्राहक कार्रवाई आवश्यक नियंत्रण चिह्नित करें। वह प्रमाणन जोड़ने पर विक्रेता रिकॉर्ड पर ग्राहक जिम्मेदारियाँ बनती हैं।",
+      "searchLabel": "नियंत्रण खोजें",
+      "clearSearch": "खोज साफ़ करें",
+      "emptyTitle": "कोई नियंत्रण नहीं",
+      "emptyDescription": "इस फ़्रेमवर्क में अभी कोई नियंत्रण नहीं है।"
     },
     "control": {
       "notFound": "नियंत्रण नहीं मिला",
@@ -953,7 +1252,8 @@
       "guidance": "मार्गदर्शन",
       "mappedQuestions": "मैप किए गए प्रश्न ({count})",
       "noMappedTitle": "कोई मैप किए गए प्रश्न नहीं",
-      "noMappedDescription": "अभी तक कोई प्रश्नावली प्रश्न इस नियंत्रण से संबंधित नहीं है।"
+      "noMappedDescription": "अभी तक कोई प्रश्नावली प्रश्न इस नियंत्रण से संबंधित नहीं है।",
+      "backToFrameworkResults": "फ़्रेमवर्क परिणामों पर वापस जाएँ"
     },
     "gaps": {
       "title": "कवरेज अंतराल को नियंत्रित करें",
@@ -1039,11 +1339,41 @@
       "metadataNotFound": "विक्रेता नहीं मिला",
       "metadataTitle": "हीटमैप - {name}",
       "breadcrumbs": "विक्रेता",
-      "subtitle": "हाल के आकलन से डोमेन अनुपालन रडार और नियंत्रण-स्तर हीटमैप।",
       "downloadReport": "पीडीएफ रिपोर्ट डाउनलोड करें",
       "preparingReport": "रिपोर्ट तैयार की जा रही है...",
       "emptyTitle": "कोई डेटा मौजूद नहीं",
-      "emptyDescription": "इस ढांचे के लिए अभी तक कोई मूल्यांकन डेटा उपलब्ध नहीं है।"
+      "emptyDescription": "इस ढांचे के लिए अभी तक कोई मूल्यांकन डेटा उपलब्ध नहीं है।",
+      "comparisonTitle": "डोमेन तुलना",
+      "comparisonDescription": "डोमेन के अनुसार नवीनतम बनाम पिछले स्कोर किए गए मूल्यांकन। बार कॉन्फ़िगर किए गए RAG थ्रेसहोल्ड का उपयोग करते हैं।",
+      "viewComparison": "डोमेन तुलना",
+      "viewRadar": "रडार",
+      "viewGroupLabel": "फ़्रेमवर्क दृश्य",
+      "frameworkCompliance": "फ़्रेमवर्क अनुपालन",
+      "gaps": "अंतराल",
+      "assessedControls": "मूल्यांकित नियंत्रण",
+      "latestAssessment": "नवीनतम मूल्यांकन",
+      "methodNote": "नियंत्रणों से जुड़े उत्तरित प्रश्नों से जोखिम-भारित डोमेन अनुपालन; N/A और अनुत्तरित को बाहर रखा जाता है। मूल्यांकन नहीं का अर्थ है कि उस नियंत्रण से कोई उत्तरित प्रश्न नहीं जुड़ा है।",
+      "statusCompliant": "अनुपालन",
+      "statusPartial": "आंशिक",
+      "statusGap": "अंतराल",
+      "statusUnassessed": "मूल्यांकन नहीं",
+      "howToReadTitle": "इन परिणामों को कैसे पढ़ें",
+      "backToCompliance": "अनुपालन पर वापस जाएँ",
+      "scopeSubtitle": "इस फ़्रेमवर्क को कवर करने वाले नवीनतम स्कोर किए गए मूल्यांकन से {vendor} के नियंत्रण-स्तर परिणाम।",
+      "gapsNote": "कॉन्फ़िगर किए गए अंतराल थ्रेसहोल्ड से नीचे के नियंत्रण",
+      "noAssessmentScope": "अभी कोई स्कोर किया गया मूल्यांकन इस फ़्रेमवर्क को कवर नहीं करता।",
+      "statusTitle": "एक नज़र में स्थिति",
+      "statusDescription": "RAG स्थिति द्वारा संक्षिप्त नियंत्रण परिणाम",
+      "statusAria": "नियंत्रण स्थिति विभाजन",
+      "thresholdNote": "रंग कॉन्फ़िगर किए गए RAG थ्रेसहोल्ड का उपयोग करते हैं: हरा ≥ {green}%, अंबर ≥ {amber}%.",
+      "controlsTitle": "नियंत्रण परिणाम",
+      "controlsDescription": "विवरण और मार्गदर्शन खोलने के लिए नियंत्रण चुनें · डोमेन द्वारा समूहित",
+      "domainMeta": "{count} नियंत्रण · {percent}",
+      "sharedResponsibilityControls": "साझा-जिम्मेदारी नियंत्रण",
+      "sharedResponsibilityDescription": "फ़्रेमवर्क लाइब्रेरी में चिह्नित",
+      "largestGapDomain": "सबसे बड़ा अंतर वाला डोमेन",
+      "largestGapEmpty": "अभी तक कोई मूल्यांकित डोमेन नहीं",
+      "unmappedNote": "किसी भी प्रश्न से मैप न किए गए नियंत्रण फ़्रेमवर्क → अंतराल में चिह्नित किए जाते हैं। यहाँ, बिना मैप किए गए प्रश्न या बिना उत्तर वाले नियंत्रण {status} के रूप में दिखाई देते हैं।"
     }
   },
   "RiskRegister": {
@@ -1054,32 +1384,35 @@
       "open": "खुले निष्कर्ष",
       "criticalOpen": "गंभीर खुला",
       "remediated": "सुलझाया",
-      "riskAccepted": "जोखिम स्वीकार किया गया"
+      "riskAccepted": "जोखिम स्वीकार किया गया",
+      "openNote": "{critical} गंभीर · {high} उच्च · {mediumLow} मध्यम/निम्न",
+      "criticalOpenNote": "खुली गंभीर खामियों के लिए फ़िल्टर करें",
+      "remediatedNote": "समीक्षा के बाद बंद",
+      "riskAcceptedNote": "तर्क के साथ स्वीकृत",
+      "pendingNote": "शुरू नहीं हुआ",
+      "inProgressNote": "कार्य जारी है",
+      "completedNote": "प्रमाण उपलब्ध है",
+      "notApplicableNote": "प्रगति से बाहर"
     },
     "filters": {
       "status": "स्थिति",
-      "allFindings": "सभी निष्कर्ष",
       "statusAriaLabel": "स्थिति के आधार पर निष्कर्षों को फ़िल्टर करें",
       "severity": "गंभीरता",
-      "anySeverity": "कोई भी गंभीरता",
       "severityAriaLabel": "गंभीरता के आधार पर निष्कर्षों को फ़िल्टर करें",
       "vendor": "विक्रेता",
       "allVendors": "सभी विक्रेता",
       "vendorAriaLabel": "विक्रेता द्वारा निष्कर्षों को फ़िल्टर करें",
       "sort": "क्रम से लगाना",
       "sortAriaLabel": "निष्कर्षों को क्रमबद्ध करें",
-      "show": "दिखाओ",
-      "findingsOnly": "केवल निष्कर्ष",
-      "responsibilityAriaLabel": "जिम्मेदारी के अनुसार फ़िल्टर करें",
-      "customerResponsibility": "ग्राहक जिम्मेदारी",
-      "apply": "फ़िल्टर",
       "clear": "स्पष्ट",
       "sorts": {
-        "priority": "प्राथमिकता",
-        "newest": "नवीनतम",
-        "severity": "गंभीरता"
+        "priority": "प्राथमिकता: खुले पहले, फिर गंभीरता",
+        "newest": "नवीनतम पहले",
+        "severity": "गंभीरता पहले"
       },
-      "allResponsibility": "सभी जिम्मेदारी स्थितियाँ"
+      "allResponsibility": "सभी जिम्मेदारी स्थितियाँ",
+      "allStatuses": "सभी स्थितियाँ",
+      "allSeverities": "सभी गंभीरताएँ"
     },
     "emptyFiltered": "कोई भी निष्कर्ष चयनित फ़िल्टर से मेल नहीं खाता।",
     "emptyTitle": "अभी तक कोई निष्कर्ष नहीं निकला",
@@ -1089,7 +1422,12 @@
       "title": "ग्राहक उत्तरदायित्व",
       "noMatch": "कोई भी ग्राहक उत्तरदायित्व आइटम चयनित फ़िल्टर से मेल नहीं खाता।",
       "vendorFallback": "विक्रेता",
-      "assignedTo": "को सौंपना {name}"
+      "assignedTo": "को सौंपना {name}",
+      "badge": "आपके दायित्व",
+      "subtitle": "विक्रेता प्रमाणन से बनाई गई साझा-जिम्मेदारी कार्रवाइयाँ",
+      "howBody": "ये नियंत्रण विक्रेता के साझा-जिम्मेदारी प्रमाणन से उत्पन्न आपके स्वयं के दायित्व हैं, विक्रेता की खामियाँ नहीं। स्थिति, स्वामी, नोट्स और प्रमाण ट्रैक करने के लिए विक्रेता खोलें।",
+      "evidenceFiles": "{count, plural, one {# प्रमाण फ़ाइल} other {# प्रमाण फ़ाइलें}}",
+      "updated": "{date} को अद्यतित"
     },
     "bulk": {
       "selected": "{count} चयनित",
@@ -1109,12 +1447,45 @@
         "noFindings": "कोई निष्कर्ष चयनित नहीं.",
         "updated": "{count,plural,one{# अद्यतन पाया जा रहा है} other{# निष्कर्ष अद्यतन किये गये}}",
         "alreadyRemoved": "({count} पहले ही हटा दिया गया है)।"
-      }
+      },
+      "selectAll": "इस पृष्ठ पर सभी चुनें",
+      "selectAllHint": "बल्क अपडेट केवल स्थिति लागू करते हैं; तर्क जोड़ने के लिए खामी खोलें।",
+      "setStatus": "स्थिति सेट करें",
+      "applySelected": "{count, plural, one {# खामी अपडेट करें} other {# खामियाँ अपडेट करें}}",
+      "selectedOnPage": "इस पृष्ठ पर {count} चयनित"
     },
     "error": {
       "title": "कुछ गलत हो गया",
       "description": "एक अप्रत्याशित त्रुटि हुई। कृपया पुनः प्रयास करें या सहायता से संपर्क करें।",
       "retry": "पुनः प्रयास करें"
+    },
+    "views": {
+      "findings": "खामियाँ",
+      "responsibilities": "ग्राहक जिम्मेदारियाँ",
+      "groupLabel": "रजिस्टर दृश्य"
+    },
+    "howFindingsTitle": "खामियाँ कैसे काम करती हैं",
+    "howFindingsBody": "गैर-अनुपालक उत्तरों से खामियाँ बनती हैं; गंभीरता प्रश्न के जोखिम भार से आती है। खामी को नोट के साथ सुधारित या तर्क के साथ जोखिम स्वीकृत चिह्नित करें। ग्राहक जिम्मेदारियाँ विक्रेता प्रमाणन से आपके स्वयं के दायित्व हैं — उन्हें ग्राहक जिम्मेदारियाँ दृश्य में प्रबंधित करें।",
+    "emptyFilteredTitle": "कोई खामी मेल नहीं खाती",
+    "card": {
+      "opened": "{date} को खोला गया",
+      "resolutionNote": "सुधार नोट:",
+      "riskAcceptanceNote": "जोखिम स्वीकृति तर्क:",
+      "resolvedBy": "{date} को {name} द्वारा हल किया गया",
+      "openDays": "{days, plural, one {# दिन से खुला} other {# दिनों से खुला}}",
+      "suggestedNextStep": "सुझाया गया अगला कदम: सुधार प्रमाण माँगें और परिणाम सुधार नोट में दर्ज करें।",
+      "assessmentAnswer": "मूल्यांकन उत्तर: भार {weight}",
+      "assessmentAnswerExpected": "मूल्यांकन उत्तर: भार {weight} · अपेक्षित {answer}"
+    },
+    "subtitleSorted": "आपके सभी विक्रेताओं की हर खामी एक ही स्थान पर · प्राथमिकता के अनुसार क्रमबद्ध",
+    "help": {
+      "title": "फ़िल्टर और क्रमण सहायता",
+      "description": "संक्षिप्त विवरण में परिभाषाएँ",
+      "priorityLabel": "प्राथमिकता",
+      "priorityBody": "खुले पहले, फिर गंभीर → उच्च → मध्यम → निम्न, फिर नवीनतम।",
+      "severityBody": "गंभीर पहले; उस प्रश्न के जोखिम भार के बराबर जिसने खामी बनाई।",
+      "openBody": "सुधार की प्रतीक्षा में।",
+      "riskAcceptedBody": "दर्ज तर्क के साथ स्वीकृत।"
     }
   },
   "SelfAssessment": {
@@ -1140,7 +1511,11 @@
         "publishFirst": "स्व-मूल्यांकन शुरू करने के लिए पहले एक टेम्पलेट प्रकाशित करें।",
         "starting": "प्रारंभ...",
         "start": "मूल्यांकन प्रारंभ करें"
-      }
+      },
+      "emptyTitle": "कोई प्रकाशित टेम्पलेट नहीं",
+      "emptyDescription": "स्व-मूल्यांकन शुरू करने से पहले प्रश्नावली टेम्पलेट प्रकाशित या आयात करें।",
+      "goToTemplates": "टेम्पलेट पर जाएँ",
+      "importTemplate": "टेम्पलेट आयात करें"
     }
   },
   "Admin": {
@@ -1184,16 +1559,6 @@
       "secondaryColour": "द्वितीयक रंग",
       "secondaryColourHint": "टैग, पिल्स, बैज और द्वितीयक तत्वों के लिए उपयोग किया जाता है।",
       "reset": "रीसेट करें",
-      "ragTitle": "आरएजी सूचक रंग",
-      "ragHint": "स्कोर संकेतक, प्रगति बार और विक्रेता जोखिम हीटमैप के लिए उपयोग किया जाता है।",
-      "ragGreen": "हरा (अनुपालक)",
-      "ragGreenHint": "स्कोर ≥ 85%",
-      "ragAmber": "एम्बर (ध्यान की जरूरत)",
-      "ragAmberHint": "स्कोर 60-84%",
-      "ragRed": "लाल (कमी)",
-      "ragRedHint": "स्कोर <60%",
-      "ragUnscored": "अचिह्नित (तटस्थ)",
-      "ragUnscoredHint": "अभी तक मूल्यांकन नहीं किया गया है",
       "layoutTitle": "लेआउट",
       "layoutHint": "प्लेटफ़ॉर्म के समग्र स्वरूप और अनुभव को समायोजित करें।",
       "borderRadius": "सीमा त्रिज्या (पीएक्स)",
@@ -1208,17 +1573,14 @@
       "errors": {
         "primaryHex": "प्राथमिक रंग एक वैध हेक्स रंग होना चाहिए (जैसे #3b82f6)।",
         "secondaryHex": "द्वितीयक रंग वैध हेक्स रंग होना चाहिए (उदा. #f59e0b).",
-        "ragGreen": "RAG हरा एक वैध हेक्स रंग होना चाहिए।",
-        "ragAmber": "आरएजी एम्बर एक वैध हेक्स रंग होना चाहिए।",
-        "ragRed": "RAG लाल एक वैध हेक्स रंग होना चाहिए।",
-        "ragUnscored": "बिना अंक वाला आरएजी वैध हेक्स रंग होना चाहिए।",
         "logoTooLarge": "लोगो 2 एमबी से कम का होना चाहिए.",
         "logoImage": "लोगो एक छवि फ़ाइल होनी चाहिए.",
         "logoFormat": "लोगो PNG, JPG, GIF या WEBP छवि होना चाहिए।",
         "logoContent": "लोगो फ़ाइल की सामग्री उसके एक्सटेंशन से मेल नहीं खाती.",
         "invalidInput": "अमान्य निवेश।"
       },
-      "wide": "चौड़ा"
+      "wide": "चौड़ा",
+      "colorPicker": "रंग चयनकर्ता"
     },
     "error": {
       "title": "कुछ गलत हो गया",
@@ -1354,7 +1716,8 @@
         "CLARIFICATION": "स्पष्टीकरण",
         "RESET": "पासवर्ड रीसेट",
         "EXPIRY": "समाप्ति",
-        "TEST": "परीक्षा"
+        "TEST": "परीक्षा",
+        "BOARD_PACK": "पोर्टफोलियो बोर्ड पैक"
       },
       "table": {
         "date": "तारीख",
@@ -1383,7 +1746,8 @@
         "resetSingleUse": "रीसेट लिंक एकल-उपयोग हैं और दोबारा नहीं भेजे जा सकते। उपयोगकर्ता से नए रीसेट का अनुरोध करने के लिए कहें।",
         "resendFailed": "ईमेल पुनः भेजने में विफल. विवरण के लिए ट्रैकिंग टैब जांचें।",
         "retentionInvalid": "ईमेल लॉग प्रतिधारण 0 या धनात्मक संख्या होनी चाहिए.",
-        "retentionSaved": "ईमेल लॉग प्रतिधारण सहेजा गया."
+        "retentionSaved": "ईमेल लॉग प्रतिधारण सहेजा गया.",
+        "boardPackAutoRetry": "पोर्टफोलियो बोर्ड पैक डिलीवरी शेड्यूलर द्वारा स्वतः पुनः प्रयास की जाती है और यहाँ से दोबारा भेजी नहीं जा सकती।"
       }
     },
     "scoring": {
@@ -1401,27 +1765,36 @@
       "save": "स्कोरिंग सहेजें",
       "success": "स्कोरिंग सेटिंग सहेजी गईं.",
       "errors": {
-        "invalidInput": "अमान्य निवेश।"
-      }
+        "invalidInput": "अमान्य निवेश।",
+        "thresholdOrder": "एम्बर सीमा हरे सीमा से कम होनी चाहिए।"
+      },
+      "riskWeightsHint": "अधिक भार अनुपालन करने वाले उत्तरों को स्कोर पर अधिक प्रभाव देते हैं; निष्कर्षों की गंभीरता प्रश्न के जोखिम स्तर का अनुसरण करती है।",
+      "amberHint": "हरा सीमा मान से कम होना चाहिए।",
+      "greenHint": "डिफ़ॉल्ट 0.85 (85%)।",
+      "previewTitle": "लाइव पूर्वावलोकन",
+      "previewAria": "RAG बैंड: लाल {amber}% से नीचे, एम्बर {amber}% से {green}%, हरा {green}% या अधिक",
+      "redBand": "लाल < {value}%",
+      "amberBand": "एम्बर {amber}–{green}%",
+      "greenBand": "हरा ≥ {value}%",
+      "appliesImmediately": "मौजूदा स्कोर पर तुरंत लागू होता है; किसी पुनर्गणना कार्य की आवश्यकता नहीं।"
     },
     "scheduling": {
       "metaTitle": "व्यवस्थापक - शेड्यूलिंग",
       "title": "निर्धारण",
       "subtitle": "अनुस्मारक, एस्केलेशन और अंतर्निहित शेड्यूलर।",
       "cardTitle": "निर्धारण",
-      "cardDescription": "नियत तारीख से पहले स्वचालित अनुस्मारक और अतिदेय मूल्यांकन के लिए समीक्षक एस्केलेशन।",
-      "reminderLabel": "अनुस्मारक ऑफसेट दिन",
+      "cardDescription": "आकलन कैडेंस और पोर्टफोलियो बोर्ड पैक में विभाजित",
+      "reminderLabel": "अनुस्मारक ऑफ़सेट (देय तिथि से पहले दिन)",
       "reminderHint": "अनुस्मारक भेजने की नियत तारीख से पहले के दिनों की अल्पविराम से अलग की गई सूची। उदाहरण: 7, 1 नियत तारीख से 7 दिन और 1 दिन पहले अनुस्मारक भेजता है।",
       "reminderPlaceholder": "7, 1",
       "escalationLabel": "(दिनों) के बाद वृद्धि",
       "escalationHint": "नियत तिथि के कुछ दिन पहले समीक्षक को एक एस्केलेशन ईमेल प्राप्त होता है।",
       "defaultDueLabel": "डिफ़ॉल्ट मूल्यांकन देय (दिन)",
       "defaultDueHint": "नए मूल्यांकन में नियत तारीख तक इतने दिनों का समय लगता है।",
-      "schedulerLabel": "ऐप के अंदर निर्धारित कार्य चलाएँ",
+      "schedulerLabel": "अंतर्निहित शेड्यूलर",
       "schedulerHint": "सक्षम होने पर, एप्लिकेशन उचित अनुस्मारक, एस्केलेशन, समाप्ति नोटिस, आवर्ती मूल्यांकन, लॉग प्रूनिंग और अनाथ फ़ाइल क्लीनअप के लिए हर पांच मिनट में जांच करता है - किसी बाहरी क्रॉन जॉब या शेड्यूलर की आवश्यकता नहीं है। यदि आप ट्रिगर करते हैं तो ही इसे अक्षम करें {endpoint} स्वयं (उदाहरण के लिए सिस्टम क्रोंटैब या एज़्योर फ़ंक्शन से)।",
       "saving": "सहेजा जा रहा है...",
-      "save": "शेड्यूलिंग सहेजें",
-      "lastRun": "अंतिम निर्धारित रन: {when}",
+      "save": "परिवर्तन सहेजें",
       "never": "कभी नहीं",
       "justNow": "बस अब",
       "lessThanMinute": "कम से कम एक मिनट पहले",
@@ -1434,8 +1807,39 @@
       "success": "कॉन्फ़िगरेशन सहेजा गया.",
       "errors": {
         "escalationInvalid": "वृद्धि दिवस कम से कम 1 होना चाहिए।",
-        "defaultDueInvalid": "डिफ़ॉल्ट देय दिन कम से कम 1 होना चाहिए।"
-      }
+        "defaultDueInvalid": "डिफ़ॉल्ट देय दिन कम से कम 1 होना चाहिए।",
+        "boardPackRecipientsRequired": "बोर्ड पैक सक्षम होने पर कम से कम एक प्राप्तकर्ता ईमेल पता दर्ज करें।",
+        "boardPackRecipientsInvalid": "अमान्य प्राप्तकर्ता ईमेल पता: {emails}",
+        "boardPackDayInvalid": "सप्ताह का मान्य दिन और 1 से 28 तक का दिन चुनें।",
+        "boardPackPermission": "पोर्टफोलियो बोर्ड पैक कॉन्फ़िगर करने के लिए आपको आकलन और विक्रेता देखने की अनुमति चाहिए।",
+        "remindersInvalid": "अनुस्मारक ऑफ़सेट को अल्पविराम से अलग किए गए गैर-ऋणात्मक पूर्ण दिनों के रूप में दर्ज करें।"
+      },
+      "boardPack": {
+        "enabledLabel": "अनुसूचित पोर्टफोलियो बोर्ड पैक ईमेल करें",
+        "enabledHint": "चयनित अनुसूची पर पूर्ण पोर्टफोलियो PDF रिपोर्ट ईमेल संलग्नक के रूप में भेजता है। SMTP और कम से कम एक प्राप्तकर्ता आवश्यक है।",
+        "recipientsLabel": "प्राप्तकर्ता",
+        "recipientsHint": "ईमेल पते अल्पविराम या अर्धविराम से अलग करें।",
+        "frequencyLabel": "आवृत्ति",
+        "frequencyWeekly": "साप्ताहिक",
+        "frequencyMonthly": "मासिक",
+        "dayOfWeekLabel": "सप्ताह का दिन",
+        "dayOfMonthLabel": "महीने का दिन (1–28)",
+        "lastSent": "अंतिम भेजा गया: {date}",
+        "neverSent": "अभी तक भेजा नहीं गया।",
+        "statusLabel": "स्थिति",
+        "statusPending": "लंबित",
+        "statusSent": "भेजा गया"
+      },
+      "cadenceHeading": "आकलन कैडेंस",
+      "boardPackHeading": "पोर्टफोलियो बोर्ड पैक",
+      "boardPackDescription": "पूर्ण पोर्टफोलियो जोखिम PDF को कॉन्फ़िगर किए गए प्राप्तकर्ताओं को साप्ताहिक या मासिक रूप से UTC में ईमेल करता है। कॉन्फ़िगर करने के लिए SMTP और आकलन: देखें + आपूर्तिकर्ता: देखें अनुमतियाँ आवश्यक हैं।",
+      "footerHint": "अमान्य अनुस्मारक प्रविष्टियाँ सहेजने से पहले फ़ॉर्म में मान्य की जाती हैं।",
+      "schedulerHealthy": "शेड्यूलर स्वस्थ",
+      "schedulerNeedsAttention": "शेड्यूलर को ध्यान चाहिए",
+      "schedulerDisabledBadge": "शेड्यूलर अक्षम",
+      "lastRunShort": "अंतिम रन: {when}",
+      "schedulerEnabledState": "सक्षम",
+      "schedulerDisabledState": "अक्षम"
     },
     "retention": {
       "saving": "सहेजा जा रहा है...",
@@ -1587,9 +1991,9 @@
       "title": "एपीआई",
       "subtitle": "REST API तक प्रोग्रामेटिक पहुंच।",
       "cardTitle": "एपीआई पहुंच",
-      "cardDescription": "REST API तक प्रोग्रामेटिक एक्सेस के लिए API कुंजी जेनरेट करें। कुंजियाँ बियरर प्रमाणीकरण का उपयोग करती हैं और आईपी पते द्वारा प्रतिबंधित की जा सकती हैं। कुंजियाँ बनाते समय केवल एक बार दिखाई जाती हैं।",
+      "cardDescription": "REST API तक प्रोग्रामेटिक पहुँच के लिए API कुंजियाँ बनाएँ। कुंजियाँ Bearer प्रमाणीकरण का उपयोग करती हैं, आपके पास मौजूद अनुमतियों तक सीमित होती हैं, और IP पता व दर सीमा से प्रतिबंधित की जा सकती हैं। कुंजियाँ बनाते समय केवल एक बार दिखाई जाती हैं।",
       "enabled": "एपीआई कुंजी प्रमाणीकरण सक्षम करें",
-      "enabledHint": "एपीआई कुंजियाँ बाहरी टूल को ब्राउज़र लॉगिन के बिना REST API को कॉल करने की अनुमति देती हैं। कुंजियों के पास प्रत्येक समापन बिंदु तक पूर्ण पहुंच होती है और वे उस खाते से स्वतंत्र रूप से वैध रहते हैं जिसने उन्हें बनाया है। कुंजियाँ केवल एक बार दिखाई जाती हैं और बाद में पुनर्प्राप्त नहीं की जा सकतीं। लुकअप उपसर्ग अद्यतन से पहले बनाई गई कुंजियाँ सुरक्षा के लिए अक्षम कर दी गई थीं और उन्हें पुनर्जीवित किया जाना चाहिए।",
+      "enabledHint": "API कुंजियाँ बाहरी टूल्स को ब्राउज़र लॉगिन के बिना REST API कॉल करने देती हैं। प्रत्येक कुंजी में निर्माण के समय चुनी गई अनुमतियाँ होती हैं, जो निर्माता की अनुमतियों से अधिक नहीं हो सकतीं, और रद्द, हटाए जाने या समाप्त होने तक वैध रहती है। कुंजियाँ केवल एक बार दिखाई जाती हैं और बाद में पुनः प्राप्त नहीं की जा सकतीं।",
       "saving": "सहेजा जा रहा है...",
       "save": "बचाना",
       "docs": "एपीआई दस्तावेज़ →",
@@ -1638,7 +2042,8 @@
         "nameRequired": "कुंजी नाम आवश्यक है.",
         "permissionsRequired": "कम से कम एक अनुमति चुनें या पूर्ण पहुंच सक्षम करें।",
         "invalidInput": "अमान्य निवेश।"
-      }
+      },
+      "noPermissions": "कोई अनुमतियाँ नहीं"
     },
     "webhooks": {
       "metaTitle": "व्यवस्थापक - वेबहुक",
@@ -1819,7 +2224,17 @@
         "roleNotFound": "चयनित भूमिका मौजूद नहीं है.",
         "emailExists": "इस ईमेल वाला एक उपयोगकर्ता पहले से मौजूद है।",
         "createFailed": "उपयोगकर्ता नहीं बनाया जा सका. कृपया पुन: प्रयास करें।"
-      }
+      },
+      "user": "उपयोगकर्ता",
+      "status": "स्थिति",
+      "lastActive": "अंतिम सक्रिय",
+      "active": "सक्रिय",
+      "invited": "आमंत्रित",
+      "neverSignedIn": "कभी साइन इन नहीं किया",
+      "now": "अभी",
+      "yesterday": "कल",
+      "edit": "संपादित करें",
+      "moreActions": "अधिक क्रियाएँ"
     },
     "roles": {
       "metaTitle": "व्यवस्थापक - भूमिकाएँ",
@@ -1831,6 +2246,13 @@
       "newRole": "नयी भूमिका",
       "noMatch": "कोई भी भूमिका आपकी खोज से मेल नहीं खाती.",
       "system": "प्रणाली",
+      "columnRole": "भूमिका",
+      "columnUsers": "उपयोगकर्ता",
+      "columnPermissions": "अनुमतियाँ",
+      "columnType": "प्रकार",
+      "custom": "कस्टम",
+      "locked": "लॉक किया गया",
+      "moreActions": "और क्रियाएँ",
       "userCount": "{count,plural,one{# उपयोगकर्ता} other{# उपयोगकर्ताओं}}",
       "edit": "संपादन करना",
       "duplicate": "डुप्लिकेट",
@@ -1897,7 +2319,6 @@
       "pageSummary": "पृष्ठ {page} / {totalPages} ({totalCount, plural, one {# प्रविष्टि} other {# प्रविष्टियाँ}})",
       "previous": "पहले का",
       "next": "अगला",
-      "csvHeader": "दिनांक, उपयोगकर्ता, क्रिया, इकाई, आईडी",
       "success": "ऑडिट प्रतिधारण सहेजा गया.",
       "clarificationRequested": "स्पष्टीकरण का अनुरोध किया गया",
       "errors": {
@@ -2005,23 +2426,18 @@
         "mediumWeight": "मध्यम भार",
         "lowWeight": "निम्न भार",
         "attachment": "अनुलग्नक"
-      }
+      },
+      "details": "विवरण",
+      "client": "क्लाइंट",
+      "viaApi": "API के माध्यम से (कुंजी {keyId})"
     },
     "health": {
       "metaTitle": "व्यवस्थापक - स्वास्थ्य",
       "title": "स्वास्थ्य",
-      "subtitle": "सिस्टम डायग्नोस्टिक्स और शेड्यूल-नौकरी की स्थिति।",
+      "subtitle": "सिस्टम डायग्नोस्टिक्स, स्टोरेज और शेड्यूल-नौकरी की स्थिति।",
       "application": "आवेदन",
-      "status": "स्थिति",
       "running": "दौड़ना",
-      "version": "संस्करण",
-      "commit": "प्रतिबद्ध",
-      "buildTime": "निर्माण का समय",
-      "uptime": "अपटाइम",
-      "memory": "मेमोरी (ढेर)",
-      "lessThanMinute": "1 मी से कम",
       "database": "डेटाबेस",
-      "connection": "संबंध",
       "connected": "जुड़े हुए",
       "error": "गलती",
       "updatesTitle": "अपडेट",
@@ -2033,15 +2449,43 @@
       "updatesUpdateAvailable": "अपडेट उपलब्ध है",
       "updatesUnableToCheck": "जाँच नहीं हो सकी",
       "updatesLastChecked": "अंतिम जाँच",
-      "updatesNever": "कभी नहीं",
       "updatesCheckNow": "अभी जाँचें",
       "updatesEnableAutomatic": "स्वचालित जाँच सक्षम करें",
       "updatesDisableAutomatic": "स्वचालित जाँच अक्षम करें",
-      "updatesAutomaticOn": "स्वचालित जाँच सक्षम हैं।",
-      "updatesAutomaticOff": "स्वचालित जाँच अक्षम हैं।",
       "updatesReleaseNotes": "रिलीज़ नोट्स देखें",
       "updatesCheckFailedHint": "अंतिम जाँच GitHub तक नहीं पहुँच सकी। बाद में पुनः प्रयास करें।",
-      "updatesNotChecked": "अभी जाँच नहीं हुई"
+      "updatesNotChecked": "अभी जाँच नहीं हुई",
+      "schedulerTitle": "शेड्यूलर",
+      "schedulerEnabled": "सक्षम",
+      "schedulerDisabled": "अक्षम",
+      "schedulerLastRun": "अंतिम निर्धारित रन",
+      "schedulerNever": "कभी नहीं",
+      "openScheduling": "शेड्यूलिंग खोलें",
+      "applicationKpiNote": "संस्करण {version} · कमिट {commit}",
+      "databaseHealthy": "क्वेरी विलंबता स्वस्थ",
+      "databaseUnhealthy": "कनेक्शन जाँच विफल",
+      "schedulerKpiEnabled": "सक्षम · हर 5 मिनट में चलता है",
+      "schedulerKpiDisabled": "अक्षम · बाहरी ट्रिगर",
+      "updatesKpiNotChecked": "जाँचा नहीं गया",
+      "updatesKpiAutomaticOn": "स्वचालित जाँच चालू",
+      "updatesKpiAutomaticOff": "स्वचालित जाँच बंद",
+      "scheduledJobsTitle": "शेड्यूल की गई नौकरियाँ",
+      "scheduledJobsDescription": "Admin → शेड्यूलिंग के साथ साझा स्थिति",
+      "configure": "कॉन्फ़िगर करें",
+      "builtInScheduler": "अंतर्निहित शेड्यूलर",
+      "builtInSchedulerDescription": "अनुस्मारक, एस्केलेशन, समाप्ति सूचनाएँ, बोर्ड पैक, पुनरावृत्तियाँ, प्रूनिंग, अनाथ फ़ाइल स्वीप",
+      "boardPackTitle": "अनुसूचित पोर्टफोलियो बोर्ड पैक",
+      "boardPackDisabled": "सक्षम नहीं",
+      "boardPackDayOfMonth": "दिन {day}",
+      "boardPackRecipientsCount": "{count, plural, one {# प्राप्तकर्ता} other {# प्राप्तकर्ता}}",
+      "boardPackNotSent": "अभी तक भेजा नहीं गया",
+      "boardPackSent": "{date} को भेजा गया",
+      "updatesAutomaticChecks": "स्वचालित जाँच",
+      "updatesOn": "चालू",
+      "updatesOff": "बंद",
+      "updatesCheckHint": "“अभी जाँचें” तुरंत GitHub से संपर्क करता है। परिणाम कैश किया जाता है; यह कभी अपडेट डाउनलोड या इंस्टॉल नहीं करता।",
+      "healthy": "स्वस्थ",
+      "needsAttention": "ध्यान आवश्यक"
     }
   },
   "NotFound": {
@@ -2098,15 +2542,16 @@
     },
     "csvFile": "सीएसवी फ़ाइल",
     "template": "खाका",
-    "columnsHelp": "सीएसवी में कॉलम होने चाहिए: आईडी (वैकल्पिक), नाम, संपर्क ईमेल, प्लस वैकल्पिक: बाहरी आईडी, संपर्क नाम, स्तर, वेबसाइट, नोट्स, सेवा विवरण, डेटा संवेदनशीलता, अनुबंध नवीनीकरण तिथि, अनुबंध मूल्य, भौगोलिक जोखिम, टैग। केवल नाम और संपर्क ईमेल आवश्यक है। अधिकतम 1 एमबी. नया विक्रेता बनाने के बजाय मौजूदा विक्रेता को अपडेट करने के लिए विक्रेता आईडी या बाहरी आईडी शामिल करें।",
+    "columnsHelp": "सीएसवी में कॉलम होने चाहिए: आईडी (वैकल्पिक), नाम, संपर्क ईमेल, प्लस वैकल्पिक: बाहरी आईडी, संपर्क नाम, owneremail, स्तर, वेबसाइट, नोट्स, सेवा विवरण, डेटा संवेदनशीलता, अनुबंध नवीनीकरण तिथि, अनुबंध मूल्य, भौगोलिक जोखिम, टैग। केवल नाम और संपर्क ईमेल आवश्यक है। अधिकतम 1 एमबी. नया विक्रेता बनाने के बजाय मौजूदा विक्रेता को अपडेट करने के लिए विक्रेता आईडी या बाहरी आईडी शामिल करें। वैकल्पिक owneremail कॉलम आंतरिक जोखिम स्वामी नियुक्त करता है।",
     "found": "{count,plural,one{# विक्रेता मिल गया} other{# विक्रेता मिल गए}}",
     "showingFirst": "के पहले 10 दिखा रहा हूँ {count} पंक्तियों",
     "next": "अगला →",
     "back": "← वापस",
     "aboutToImport": "आप {count, plural, one {# विक्रेता} other {# विक्रेताओं}} आयात करने वाले हैं।",
-    "skippedNote": "यदि कुछ पंक्तियाँ सत्यापन में विफल रहती हैं (डुप्लिकेट ईमेल, आवश्यक फ़ील्ड गायब हैं) तो उन्हें छोड़ दिया जा सकता है।",
+    "skippedNote": "जो पंक्तियाँ सत्यापन में विफल होती हैं या अज्ञात स्वामी ईमेल का संदर्भ देती हैं, उन्हें छोड़ दिया जाता है और आयात के बाद रिपोर्ट किया जाता है।",
     "importing": "आयात किया जा रहा है...",
     "importVendors": "विक्रेताओं को आयात करें",
+    "importAnother": "एक और फ़ाइल आयात करें",
     "errors": {
       "noFile": "कोई फ़ाइल चयनित नहीं।",
       "fileTooLarge": "फ़ाइल बहुत बड़ी है (अधिकतम 1 एमबी)।",
@@ -2122,7 +2567,9 @@
       "importComplete": "आयात पूर्ण: {summary}.",
       "created": "{count} बनाया था",
       "updated": "{count} अद्यतन",
-      "skipped": "{count,plural,one{# पंक्ति छोड़ दी गई} other{# पंक्तियाँ छोड़ दी गईं}}"
+      "skipped": "{count,plural,one{# पंक्ति छोड़ दी गई} other{# पंक्तियाँ छोड़ दी गईं}}",
+      "rowInvalidField": "पंक्ति {row}: {field} अमान्य है।",
+      "rowOwnerNotFound": "पंक्ति {row}: जोखिम स्वामी ईमेल \"{email}\" नहीं मिला।"
     }
   },
   "CompareVendors": {
@@ -2137,12 +2584,14 @@
     "selectVendor": "एक विक्रेता का चयन करें",
     "compare": "तुलना करना",
     "notEnoughAssessmentsTitle": "पर्याप्त आकलन नहीं",
-    "notEnoughAssessmentsDescription": "तुलना करने के लिए दोनों विक्रेताओं के पास कम से कम एक पूर्ण या समीक्षाधीन मूल्यांकन होना चाहिए।",
+    "notEnoughAssessmentsDescription": "तुलना के लिए दोनों विक्रेताओं के पास कम से कम एक स्कोर किया गया मूल्यांकन (सबमिट, समीक्षाधीन या पूर्ण) होना चाहिए।",
     "comparisonSubtitle": "{vendorA} बनाम {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "सवाल",
     "changed": "बदल गया",
-    "notApplicable": "एन/ए"
+    "notApplicable": "एन/ए",
+    "improved": "अनुपालन में सुधार",
+    "degraded": "अनुपालन में गिरावट"
   },
   "ApiDocs": {
     "metaTitle": "एपीआई दस्तावेज़ीकरण",
@@ -2155,11 +2604,21 @@
     "notFound": "विक्रेता नहीं मिला",
     "title": "आकलन की तुलना करें",
     "breadcrumb": "आकलन की तुलना करें",
-    "instructions": "उनकी साथ-साथ तुलना करने के लिए विक्रेता पृष्ठ से दो आकलन चुनें। दो खोलने के बाद, इस पेज को ?left=[id]&right=[id] से बुकमार्क करें।",
+    "instructions": "साथ-साथ तुलना के लिए दो मूल्यांकन चुनें। आप परिणामी URL को ?left=[id]&right=[id] के साथ सहेज सकते हैं।",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) बनाम {rightTitle} ({rightStatus})",
     "question": "सवाल",
     "changed": "बदल गया",
-    "notApplicable": "एन/ए"
+    "notApplicable": "एन/ए",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "बायाँ मूल्यांकन",
+    "rightLabel": "दायाँ मूल्यांकन",
+    "selectAssessment": "मूल्यांकन चुनें",
+    "compare": "तुलना करें",
+    "notEnoughAssessmentsForVendorTitle": "पर्याप्त मूल्यांकन नहीं",
+    "notEnoughAssessmentsForVendor": "साथ-साथ तुलना के लिए इस विक्रेता के पास कम से कम दो मूल्यांकन चाहिए।",
+    "backToVendor": "विक्रेता पर वापस जाएँ",
+    "improved": "अनुपालन में सुधार",
+    "degraded": "अनुपालन में गिरावट"
   },
   "Profile": {
     "metaTitle": "प्रोफ़ाइल",
@@ -2197,9 +2656,9 @@
   "TrustCenterManager": {
     "metaTitle": "ट्रस्ट केंद्र",
     "title": "ट्रस्ट केंद्र",
-    "subtitle": "अपने सार्वजनिक ट्रस्ट केंद्र पृष्ठ पर अनुपालन बैज, सुरक्षा दस्तावेज़, उपप्रोसेसर और कथा अनुभाग प्रकाशित करें।",
+    "subtitle": "/trust पर सार्वजनिक पृष्ठ और उसकी सेटिंग्स प्रबंधित करें।",
     "viewPublic": "सार्वजनिक पृष्ठ देखें",
-    "disabledBanner": "ट्रस्ट केंद्र वर्तमान में अक्षम है. इसे सेटिंग्स → ट्रस्ट सेंटर में सक्षम करें - तब तक सार्वजनिक पृष्ठ एक नहीं मिला संदेश दिखाता है।",
+    "disabledBanner": "Trust Center वर्तमान में अक्षम है। इसे सेटिंग्स टैब में सक्षम करें — तब तक सार्वजनिक पृष्ठ नहीं मिला संदेश दिखाता है।",
     "errorDescription": "ट्रस्ट केंद्र प्रबंधक लोड नहीं किया जा सका. कृपया पुन: प्रयास करें।",
     "common": {
       "edit": "संपादन करना",
@@ -2230,7 +2689,12 @@
       "image": "बैज छवि",
       "imageHint": "पीएनजी, जेपीजी, जीआईएफ या वेबपी। अधिकतम 2 एमबी. एसवीजी की अनुमति नहीं है.",
       "imageHintKeep": " वर्तमान छवि को बनाए रखने के लिए खाली छोड़ दें.",
-      "save": "बैज सहेजें"
+      "save": "बैज सहेजें",
+      "issuedDate": "जारी करने की तिथि",
+      "expiresDate": "समाप्ति तिथि",
+      "issuedOn": "{date} को जारी",
+      "expiresOn": "{date} को समाप्त",
+      "orderSummary": "/trust पर इस क्रम में दिखाया गया · {total} में से {published} प्रकाशित"
     },
     "documents": {
       "cardTitle": "सुरक्षा दस्तावेज़",
@@ -2317,8 +2781,14 @@
       "fileInvalid": "फ़ाइल सामग्री उसके एक्सटेंशन से मेल नहीं खाती.",
       "fileType": "यह फ़ाइल प्रकार स्वीकृत नहीं है.",
       "imageFetchFailed": "छवि URL प्राप्त नहीं किया जा सका.",
-      "imageContent": "छवि URL को PNG, JPG, GIF या WebP सामग्री लौटानी होगी।"
-    }
+      "imageContent": "छवि URL को PNG, JPG, GIF या WebP सामग्री लौटानी होगी।",
+      "invalidDate": "मान्य तिथि दर्ज करें।"
+    },
+    "disabled": "अक्षम",
+    "tabContent": "सामग्री",
+    "tabSettings": "सेटिंग्स",
+    "publishingTitle": "प्रकाशन मॉडल",
+    "publishingBody": "आइटम अप्रकाशित शुरू होते हैं और /trust से छिपे रहते हैं। प्रत्येक पंक्ति के नियंत्रणों से हर ब्लॉक को पुनः क्रमित करें; परिवर्तन तुरंत लाइव होते हैं क्योंकि सार्वजनिक पृष्ठ गतिशील रूप से रेंडर होता है।"
   },
   "Shell": {
     "noAccess": {
@@ -2339,7 +2809,8 @@
         "risk": "जोखिम",
         "frameworks": "फ़्रेमवर्क",
         "manage": "प्रबंधित करना"
-      }
+      },
+      "portfolioOverview": "पोर्टफोलियो अवलोकन"
     },
     "admin": {
       "backToWorkspace": "कार्यक्षेत्र पर वापस जाएँ",
@@ -2366,7 +2837,6 @@
         "rateLimits": "दर सीमा",
         "api": "एपीआई",
         "webhooks": "वेबहुक",
-        "trustCenter": "ट्रस्ट केंद्र",
         "auditLog": "ऑडिट लॉग",
         "health": "स्वास्थ्य"
       }
@@ -2425,6 +2895,10 @@
         "apiDocs": {
           "label": "एपीआई दस्तावेज़",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "पोर्टफोलियो अवलोकन",
+          "subtitle": "पोर्टफोलियो विश्लेषण और ध्यान"
         }
       }
     },
@@ -2459,7 +2933,11 @@
       "COMPLIANCE": "अनुपालन",
       "PRIVACY": "गोपनीयता",
       "OTHER": "अन्य"
-    }
+    },
+    "badgeAlt": "{title} बैज",
+    "logoAlt": "{name} का लोगो",
+    "issuedOn": "{date} को जारी",
+    "expiresOn": "{date} को समाप्त"
   },
   "Portal": {
     "metaTitle": "विक्रेता प्रश्नावली",
@@ -2554,7 +3032,9 @@
       "missingRequired": "{count,plural,one{कृपया जवाब दे # सबमिट करने से पहले आवश्यक प्रश्न.} other{कृपया जवाब दे # सबमिट करने से पहले आवश्यक प्रश्न.}}",
       "linkInvalid": "यह लिंक अब मान्य नहीं है.",
       "vendorAuthor": "विक्रेता"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "सबमिट किया गया साक्ष्य: {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2576,7 +3056,8 @@
       "CRITICAL": "गंभीर",
       "HIGH": "उच्च",
       "MEDIUM": "मध्यम",
-      "LOW": "कम"
+      "LOW": "कम",
+      "Unspecified": "अनिर्दिष्ट"
     },
     "questionTypes": {
       "YES_NO": "हां नहीं",
@@ -2594,7 +3075,7 @@
     },
     "statuses": {
       "DRAFT": "मसौदा",
-      "SENT": "भेजा",
+      "SENT": "आपूर्तिकर्ता की प्रतीक्षा में",
       "IN_PROGRESS": "प्रगति पर है",
       "SUBMITTED": "प्रस्तुत किया गया",
       "UNDER_REVIEW": "समीक्षा के अंतर्गत",
@@ -2602,7 +3083,7 @@
     },
     "assessment": {
       "score": "अंक",
-      "customerResponsibility": "ग्राहक उत्तरदायित्व: {percent}% ({completed}/{total} पुरा होना)",
+      "customerResponsibility": "ग्राहक जिम्मेदारी (पूरे विक्रेता के लिए): {percent}% ({completed}/{total} पूर्ण या N/A)",
       "responses": "प्रतिक्रियाएँ ({count})",
       "question": "सवाल",
       "answer": "उत्तर",
@@ -2634,28 +3115,256 @@
       "ragNone": "मूल्यांकन नहीं किया गया"
     },
     "portfolio": {
-      "title": "शीर्षक",
+      "title": "पोर्टफोलियो जोखिम रिपोर्ट",
       "vendors": "विक्रेता",
       "averageScore": "औसत स्कोर",
-      "openFindings": "खुले निष्कर्ष",
-      "needsAttention": "ध्यान देने की जरूरत है",
+      "openFindings": "खुली खामियाँ",
+      "needsAttention": "ध्यान चाहिए",
+      "criticalOpen": "{count, plural, one {# गंभीर} other {# गंभीर}}",
+      "overdueCount": "{count, plural, one {# अतिदेय} other {# अतिदेय}}",
       "scoreDistribution": "स्कोर वितरण",
-      "green": "हरा (≥85%)",
-      "amber": "एम्बर (60-84%)",
-      "red": "लाल (<60%)",
+      "ragThresholds": "सीमाएँ: हरा ≥ {green}%, अंबर ≥ {amber}%",
+      "green": "हरा (≥{green}%)",
+      "amber": "एम्बर (≥{amber}%)",
+      "red": "लाल (<{amber}%)",
       "unscored": "स्कोर नहीं किया गया",
+      "noVendors": "अभी कोई विक्रेता निगरानी में नहीं है।",
+      "countPercent": "{count} ({percent}%)",
+      "openFindingsBySeverity": "गंभीरता के अनुसार खुली खामियाँ",
+      "findingsSummary": "कुल दर्ज: {open} खुली · {remediated} निवारित · {accepted} जोखिम स्वीकृत",
+      "coverage": "कवरेज",
+      "assessedInLast12Months": "पिछले 12 महीनों में मूल्यांकित",
+      "notAssessedInLast12Months": "पिछले 12 महीनों में मूल्यांकित नहीं",
+      "neverAssessed": "कभी मूल्यांकित नहीं",
+      "mappedToFramework": "किसी फ्रेमवर्क से जुड़ा",
+      "ofTotalPercent": "{total} में से {covered} ({percent}%)",
       "vendorsByTier": "स्तर के अनुसार विक्रेता",
+      "tier": "टीयर",
+      "total": "कुल",
       "assessmentsByStatus": "स्थिति के अनुसार आकलन",
+      "totalAssessments": "कुल आकलन: {count}",
+      "overdue": "अतिदेय",
       "vendorsCount": "विक्रेता ({count})",
       "vendor": "विक्रेता",
-      "tier": "टीयर",
-      "score": "अंक",
+      "score": "स्कोर",
       "lastAssessed": "अंतिम बार मूल्यांकन किया गया",
       "assessments": "आकलन",
       "notAssessed": "मूल्यांकन नहीं किया गया",
+      "overdueAssessmentsTitle": "अतिदेय आकलन ({count})",
+      "noOverdueAssessments": "कोई अतिदेय आकलन नहीं।",
+      "oldestDue": "सबसे पुरानी देय तिथि",
+      "belowThresholdTitle": "सीमा से नीचे विक्रेता ({count})",
+      "noBelowThresholdVendors": "एम्बर स्कोर सीमा से नीचे कोई विक्रेता नहीं है।",
+      "reassessmentsTitle": "देय या अतिदेय पुनर्मूल्यांकन ({count})",
+      "noReassessments": "अगले 60 दिनों में कोई पुनर्मूल्यांकन देय नहीं है।",
+      "assessment": "आकलन",
+      "dueDate": "देय तिथि",
       "topDeficientControls": "शीर्ष अपूर्ण नियंत्रण ({count})",
       "control": "नियंत्रण",
-      "vendorsAffected": "विक्रेता प्रभावित"
+      "frameworkDomain": "फ्रेमवर्क / डोमेन",
+      "vendorsAffected": "विक्रेता प्रभावित",
+      "noDeficientControls": "वर्तमान मूल्यांकनों में कोई मैप किया गया गैर-अनुरूप नियंत्रण नहीं है।",
+      "certificatesContracts": "प्रमाणपत्र और अनुबंध",
+      "certificatesContractsWindow": "अतिदेय या अगले 60 दिनों में देय",
+      "noObligations": "अगले 60 दिनों में कोई अतिदेय या देय प्रमाणपत्र या अनुबंध नवीनीकरण नहीं है।",
+      "item": "आइटम",
+      "date": "तिथि",
+      "contract": "अनुबंध नवीनीकरण",
+      "today": "आज",
+      "inDays": "{count, plural, one {# दिन में} other {# दिनों में}}",
+      "daysOverdue": "{count, plural, one {# दिन अतिदेय} other {# दिन अतिदेय}}",
+      "notesTitle": "कार्यप्रणाली और टिप्पणियाँ",
+      "noteScoring": "स्कोर: विक्रेता स्कोर उसके नवीनतम स्कोर किए गए आकलन का उपयोग करता है, और पोर्टफोलियो औसत स्कोर किए गए विक्रेताओं के नवीनतम स्कोर का औसत है। RAG बैंड कॉन्फ़िगर की गई सीमाएँ उपयोग करते हैं (हरा ≥ {green}%, अंबर ≥ {amber}%, लाल < {amber}%).",
+      "noteScope": "दायरा: सभी विक्रेता और आकलन शामिल हैं। आकलन स्थिति हर आकलन को कवर करती है; अतिदेय देय तिथि पार कर चुके भेजे गए और प्रगति में आकलनों का उपसमुच्चय है। निष्कर्ष जोखिम रजिस्टर में वर्तमान स्थिति के अनुसार समूहबद्ध हैं।",
+      "noteAttention": "ध्यान चाहिए: समीक्षा न किए गए सबमिशन, अतिदेय आकलन, एम्बर स्कोर सीमा से नीचे विक्रेता, संग्रहीत अगली समीक्षा तिथि वाले 60 दिनों में देय या अतिदेय पुनर्मूल्यांकन, विक्रेता से स्पष्टीकरण की प्रतीक्षा, और (केवल सेटिंग्स अनुमति वाले उपयोगकर्ताओं के लिए) पिछले 24 घंटों में विफल ईमेल की गणना करता है। विस्तृत तालिकाएँ अतिदेय आकलन, अतिदेय या देय पुनर्मूल्यांकन और सीमा से नीचे विक्रेता दिखाती हैं।",
+      "noteCoverage": "कवरेज: पिछले 12 महीनों में मूल्यांकित प्रत्येक विक्रेता की नवीनतम स्कोर की गई प्रस्तुति तिथि का उपयोग करता है। किसी फ्रेमवर्क से जुड़ा का अर्थ है कि विक्रेता के नवीनतम स्कोर किए गए आकलन में फ्रेमवर्क नियंत्रण से जुड़ा कम से कम एक प्रश्न शामिल है।",
+      "noteControls": "शीर्ष अपूर्ण नियंत्रण: उन विक्रेताओं की संख्या के अनुसार क्रमबद्ध जिनके नवीनतम आकलन ने मैप किए गए नियंत्रण को गैर-अनुरूप चिह्नित किया, सभी विक्रेताओं के अनुपात में दिखाया गया।",
+      "noteObligations": "प्रमाणपत्र और अनुबंध: विक्रेता प्रमाणन और अनुबंध नवीनीकरण जो अतिदेय हैं या अगले 60 दिनों में देय हैं।",
+      "noteSnapshot": "स्नैपशॉट: आंकड़े {date} तक {orgName} में दर्ज डेटा को दर्शाते हैं और आकलन, निष्कर्ष और विक्रेता रिकॉर्ड अपडेट होने पर बदल सकते हैं।",
+      "submittedAwaitingReview": "समीक्षा की प्रतीक्षा में प्रस्तुत ({count})",
+      "submittedAwaitingReviewDescription": "आंतरिक समीक्षा की प्रतीक्षा कर रहे प्रस्तुत आकलन।",
+      "noteRestricted": "पहुँच: आपकी भूमिका को आकलन देखने की अनुमति नहीं है, इसलिए आकलन, निष्कर्ष, कवरेज और स्कोर अनुभाग शामिल नहीं हैं।",
+      "needsAttentionBreakdown": "ध्यान देने योग्य विवरण",
+      "unreviewedSubmissions": "असमीक्षित प्रस्तुतियाँ",
+      "overdueAssessmentsLabel": "अतिदेय मूल्यांकन",
+      "belowThresholdLabel": "स्कोर सीमा से नीचे",
+      "reassessmentsLabel": "देय या अतिदेय पुनर्मूल्यांकन",
+      "clarificationsLabel": "विक्रेता की प्रतीक्षा में स्पष्टीकरण",
+      "failedEmailsLabel": "विफल ईमेल (24 घंटे)"
+    },
+    "commonValues": {
+      "RESTRICTED": "वर्जित",
+      "CONFIDENTIAL": "गोपनीय",
+      "INTERNAL": "आंतरिक",
+      "PUBLIC": "जनता",
+      "NONE": "कोई नहीं",
+      "LOW": "कम",
+      "MEDIUM": "मध्यम",
+      "HIGH": "उच्च"
+    },
+    "vendorReport": {
+      "title": "विक्रेता जोखिम प्रोफ़ाइल",
+      "overallScore": "कुल स्कोर",
+      "profileDetails": "विक्रेता विवरण",
+      "contactName": "संपर्क नाम",
+      "contactEmail": "ई - मेल से संपर्क करे",
+      "owner": "जोखिम स्वामी",
+      "website": "वेबसाइट",
+      "dataSensitivity": "डेटा संवेदनशीलता",
+      "contractRenewalDate": "अनुबंध नवीनीकरण की तारीख",
+      "contractValue": "अनुबंध मूल्य",
+      "geographicRisk": "भौगोलिक जोखिम",
+      "externalId": "बाहरी आईडी",
+      "tags": "टैग",
+      "serviceDescription": "सेवा विवरण",
+      "notes": "टिप्पणियाँ",
+      "certifications": "प्रमाणन",
+      "certification": "प्रमाणन",
+      "issuer": "जारीकर्ता",
+      "issued": "जारी",
+      "expires": "समय-सीमा समाप्त",
+      "noCertifications": "कोई प्रमाणन दर्ज नहीं है।",
+      "statusValid": "वैध",
+      "statusExpiring": "जल्द ही समाप्त हो रहा है",
+      "statusExpired": "खत्म हो चुका",
+      "riskSummary": "जोखिम सारांश",
+      "trend": "रुझान",
+      "trendUp": "सुधर रहा है",
+      "trendDown": "घट रहा है",
+      "trendStable": "स्थिर",
+      "assessmentHistory": "आकलन इतिहास",
+      "submittedDate": "प्रस्तुत किया गया",
+      "frameworkCompliance": "फ्रेमवर्क अनुपालन",
+      "noCompliance": "कोई फ्रेमवर्क अनुपालन डेटा उपलब्ध नहीं है।",
+      "domain": "कार्यक्षेत्र",
+      "controls": "नियंत्रण",
+      "findingsTitle": "खामियाँ",
+      "finding": "निष्कर्ष",
+      "severity": "गंभीरता",
+      "resolution": "समाधान",
+      "created": "बनाया गया",
+      "noFindings": "कोई निष्कर्ष दर्ज नहीं है।",
+      "restrictedNote": "आपकी भूमिका को आकलन देखने की अनुमति नहीं है, इसलिए आकलन इतिहास, निष्कर्ष और फ्रेमवर्क अनुपालन शामिल नहीं हैं।",
+      "inherentRisk": "अंतर्निहित जोखिम",
+      "nextReview": "अगली समीक्षा",
+      "customerResponsibility": "ग्राहक जिम्मेदारी",
+      "control": "नियंत्रण",
+      "assignedTo": "सौंपा गया",
+      "noResponsibilities": "कोई ग्राहक जिम्मेदारी कार्रवाई दर्ज नहीं है।"
+    },
+    "findingsReport": {
+      "title": "जोखिम रजिस्टर रिपोर्ट",
+      "totalFindings": "कुल निष्कर्ष",
+      "open": "खुला",
+      "remediated": "सुलझाया",
+      "riskAccepted": "जोखिम स्वीकार किया गया",
+      "statusOpen": "खुला",
+      "statusRemediated": "सुलझाया",
+      "statusRiskAccepted": "जोखिम स्वीकार किया गया",
+      "filtersApplied": "लागू फ़िल्टर",
+      "noFilters": "कोई फ़िल्टर लागू नहीं",
+      "summaryTitle": "खामियाँ",
+      "ageDays": "{count} दिन पुराना",
+      "noFindings": "वर्तमान फ़िल्टर से कोई निष्कर्ष मेल नहीं खाता।",
+      "noteScope": "निष्कर्ष इस रिपोर्ट के निर्माण समय की वर्तमान स्थिति और समाधान टिप्पणियाँ दर्शाते हैं।",
+      "unknownVendor": "अज्ञात विक्रेता"
+    },
+    "evidencePack": {
+      "title": "ऑडिट साक्ष्य पैक",
+      "openFindings": "खुले निष्कर्ष",
+      "evidenceFiles": "साक्ष्य फ़ाइलें",
+      "assessmentDetails": "मूल्यांकन विवरण",
+      "template": "टेम्पलेट",
+      "reviewer": "आलोचक",
+      "submittedDate": "प्रस्तुत किया गया",
+      "completedDate": "पुरा होना।",
+      "responseSummary": "प्रतिक्रिया सारांश",
+      "noResponses": "कोई प्रतिक्रिया दर्ज नहीं है।",
+      "responseDetails": "प्रतिक्रिया विवरण",
+      "question": "सवाल",
+      "review": "समीक्षा",
+      "evidence": "साक्ष्य",
+      "findings": "खामियाँ",
+      "resolution": "समाधान",
+      "controls": "नियंत्रण",
+      "resolved": "समाधानित",
+      "file": "फ़ाइल",
+      "size": "आकार",
+      "uploaded": "अपलोड किया गया",
+      "note": "नोट",
+      "noEvidence": "कोई साक्ष्य फ़ाइल संलग्न नहीं है।",
+      "commentsTitle": "टिप्पणियाँ",
+      "author": "लेखक",
+      "visibility": "दृश्यता",
+      "comment": "टिप्पणी",
+      "noComments": "कोई टिप्पणी दर्ज नहीं है।",
+      "evidenceNote": "साक्ष्य फ़ाइलें {orgName} में संग्रहीत हैं और इस PDF में शामिल नहीं हैं। उन्हें प्रमाणित आकलन दृश्य से डाउनलोड करें।",
+      "approved": "अनुमत",
+      "clarificationRequested": "स्पष्टीकरण का अनुरोध किया गया",
+      "pending": "समीक्षा लंबित",
+      "notApplicable": "लागू नहीं",
+      "noReview": "कोई समीक्षा निर्णय नहीं",
+      "internalActor": "आंतरिक",
+      "vendorActor": "विक्रेता",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
+    },
+    "frameworkPortfolio": {
+      "title": "फ्रेमवर्क अनुपालन और अंतराल",
+      "frameworksCount": "फ़्रेमवर्क",
+      "vendorsAssessed": "मूल्यांकित विक्रेता",
+      "vendorCountNote": "{total} में से {count} विक्रेता",
+      "mappedControls": "मैप किए गए नियंत्रण",
+      "controlCountNote": "{total} में से {count} नियंत्रण",
+      "gapControls": "अमैप किए गए नियंत्रण",
+      "assessedControlCountNote": "{count, plural, one {# नियंत्रण मूल्यांकित} other {# नियंत्रण मूल्यांकित}}",
+      "overviewTitle": "फ्रेमवर्क कवरेज सारांश",
+      "framework": "फ़्रेमवर्क",
+      "version": "संस्करण",
+      "totalControls": "नियंत्रण",
+      "assessedControls": "मूल्यांकित नियंत्रण",
+      "controls": "नियंत्रण",
+      "assessed": "मूल्यांकित",
+      "domainCompliance": "डोमेन अनुपालन",
+      "controlCompliance": "नियंत्रण अनुपालन",
+      "gapControlsTitle": "कवरेज अंतराल",
+      "noGaps": "सभी नियंत्रण कम से कम एक प्रश्नावली प्रश्न से मैप किए गए हैं।",
+      "noControls": "इस फ्रेमवर्क में कोई नियंत्रण नहीं है।",
+      "noFrameworks": "कोई फ्रेमवर्क कॉन्फ़िगर नहीं हैं।",
+      "noteMethod": "अनुपालन प्रत्येक विक्रेता के नवीनतम आकलन का उपयोग करता है। एक नियंत्रण अनुरूप है जब उस विक्रेता की कोई भी लागू प्रतिक्रिया उसे गैर-अनुरूप चिह्नित न करे।",
+      "noteGaps": "अमैप किए गए नियंत्रणों को किसी प्रश्नावली प्रश्न में संदर्भित नहीं किया गया है, इसलिए उन्हें अभी आकलन से स्कोर नहीं किया जा सकता।"
+    },
+    "obligationsReport": {
+      "title": "प्रमाणपत्र, अनुबंध और पुनर्मूल्यांकन",
+      "certifications": "प्रमाणन",
+      "contracts": "अनुबंध नवीनीकरण",
+      "reassessments": "पुनर्मूल्यांकन",
+      "reassessmentsRestricted": "आपकी भूमिका को आकलन देखने की अनुमति नहीं है, इसलिए पुनर्मूल्यांकन शामिल नहीं हैं।",
+      "noteReassessments": "पुनर्मूल्यांकन संग्रहीत आवर्ती अगली समीक्षा तिथियों (लेगेसी शेड्यूल जो UI या API से कॉन्फ़िगर नहीं हो सकते) का उपयोग करते हैं और अतिदेय या अगले 60 दिनों में देय वाले शामिल हैं।",
+      "noReassessments": "अगले 60 दिनों में कोई पुनर्मूल्यांकन अतिदेय या देय नहीं है।"
+    },
+    "operationsReport": {
+      "title": "आकलन संचालन रिपोर्ट",
+      "totalAssessments": "कुल आकलन",
+      "underReview": "समीक्षा के अंतर्गत",
+      "completedLast12Months": "पूर्ण (12 महीने)",
+      "statusBreakdown": "मूल्यांकन की स्थिति",
+      "noAssessments": "कोई आकलन दर्ज नहीं है।",
+      "awaitingVendorTitle": "विक्रेता कार्रवाई की प्रतीक्षा ({count})",
+      "awaitingReviewTitle": "प्रस्तुत या समीक्षा में ({count})",
+      "completedTitle": "पिछले 12 महीनों में पूर्ण ({count})",
+      "noRows": "कोई आकलन नहीं।",
+      "daysOverdue": "अतिदेय दिन",
+      "progress": "प्रगति",
+      "dueDate": "नियत तारीख",
+      "noteOperations": "अतिदेय में देय तिथि पार कर चुके भेजे गए और प्रगति में आकलन शामिल हैं। पूर्ण में पिछले 12 महीनों में पूरे किए गए आकलन सूचीबद्ध हैं।"
+    },
+    "responsibilityStatuses": {
+      "PENDING": "लंबित",
+      "IN_PROGRESS": "प्रगति पर",
+      "COMPLETED": "पूर्ण",
+      "NOT_APPLICABLE": "लागू नहीं"
     }
   },
   "Email": {
@@ -2667,7 +3376,9 @@
     "smtpNotConfigured": "एसएमटीपी कॉन्फ़िगर नहीं है.",
     "transporterFailed": "ट्रांसपोर्टर बनाने में विफल.",
     "sendFailed": "भेजने में विफल: {reason}",
-    "retryMessage": "कृपया अपनी प्रश्नावली की समीक्षा करें और पुनः सबमिट करें।"
+    "retryMessage": "कृपया अपनी प्रश्नावली की समीक्षा करें और पुनः सबमिट करें।",
+    "boardPackSubject": "{appName} — पोर्टफोलियो बोर्ड पैक {date}",
+    "boardPackBody": "संलग्न {appName} के लिए {date} को तैयार पोर्टफोलियो जोखिम रिपोर्ट है।\n\nपूर्ण पोर्टफोलियो अवलोकन देखें: {portfolioUrl}"
   },
   "Auth": {
     "tagline": "विक्रेता जोखिम प्रबंधन",
@@ -2728,5 +3439,57 @@
     "sso": {
       "orSignInWith": "या इसके साथ साइन इन करें"
     }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "पोर्टफोलियो अवलोकन",
+    "title": "पोर्टफोलियो अवलोकन",
+    "description": "पोर्टफोलियो विश्लेषण, ध्यान देने योग्य आइटम और आगामी दायित्व।",
+    "downloadPdf": "PDF डाउनलोड करें",
+    "downloadPdfAria": "पोर्टफोलियो रिपोर्ट PDF के रूप में डाउनलोड करें",
+    "certificatesContracts": {
+      "title": "प्रमाणपत्र और अनुबंध",
+      "description": "अगले 60 दिनों में समाप्त या नवीनीकरण",
+      "empty": "अगले 60 दिनों में कोई प्रमाणपत्र या अनुबंध नवीनीकरण नहीं है।",
+      "contract": "अनुबंध नवीनीकरण",
+      "today": "आज",
+      "inDays": "{count, plural, one {# दिन में} other {# दिनों में}}",
+      "daysOverdue": "{count, plural, one {# दिन अतिदेय} other {# दिन अतिदेय}}",
+      "viewAll": "सभी देखें ({count})"
+    },
+    "summary": {
+      "vendors": "विक्रेता",
+      "averageScore": "औसत स्कोर",
+      "openFindings": "खुली खामियाँ",
+      "needsAttention": "खुले ध्यान आइटम",
+      "criticalOpen": "{count, plural, one {# गंभीर} other {# गंभीर}}",
+      "overdue": "{count, plural, one {# अतिदेय} other {# अतिदेय}}",
+      "averageDefinition": "प्रत्येक विक्रेता के नवीनतम स्कोर किए गए मूल्यांकन का औसत",
+      "attentionAreas": "{count, plural, one {# क्षेत्र में} other {# क्षेत्रों में}}"
+    },
+    "coverage": {
+      "title": "कवरेज",
+      "description": "ताज़गी समूह परस्पर अनन्य हैं; फ़्रेमवर्क मैपिंग ओवरलैप करती है।",
+      "assessed": "पिछले 12 महीनों में मूल्यांकित",
+      "stale": "पिछले 12 महीनों में मूल्यांकित नहीं",
+      "neverAssessed": "कभी मूल्यांकित नहीं",
+      "mapped": "किसी फ्रेमवर्क से जुड़ा",
+      "ofTotal": "{total} में से {covered}",
+      "rowLabel": "{label}: {total, plural, one {# विक्रेता} other {# विक्रेताओं}} में से {covered}",
+      "viewVendors": "विक्रेता देखें",
+      "empty": "अभी कोई विक्रेता निगरानी में नहीं है।",
+      "mappedHint": "नवीनतम स्कोर किए गए मूल्यांकन में कम से कम एक प्रश्न फ़्रेमवर्क नियंत्रण से मैप है। ऊपर की ताज़गी से ओवरलैप करता है।"
+    },
+    "topControlsEmpty": "वर्तमान मूल्यांकनों में कोई मैप किया गया गैर-अनुरूप नियंत्रण नहीं है।",
+    "descriptionRestricted": "प्रमाणपत्र और अनुबंध",
+    "restrictedTitle": "मूल्यांकन विश्लेषण छिपे हैं",
+    "restrictedBody": "पोर्टफ़ोलियो स्कोर, निष्कर्ष, कवरेज और ध्यान देने योग्य विश्लेषण के लिए मूल्यांकन: देखें अनुमति चाहिए। आप अपनी भूमिका के लिए अनुमत प्रमाणपत्र, अनुबंध और PDF आउटपुट अभी भी देख सकते हैं।"
+  },
+  "Reports": {
+    "downloadVendorProfile": "पीडीएफ डाउनलोड करें",
+    "downloadEvidencePack": "ऑडिट साक्ष्य पैक",
+    "downloadFrameworkPortfolio": "अनुपालन PDF",
+    "downloadRiskRegister": "पीडीएफ डाउनलोड करें",
+    "downloadObligations": "दायित्व PDF",
+    "downloadAssessmentOperations": "संचालन PDF"
   }
 }

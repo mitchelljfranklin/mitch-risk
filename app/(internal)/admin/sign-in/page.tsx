@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { KeyRound, ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import {
@@ -42,56 +38,47 @@ export default async function AdminSignInPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={KeyRound}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("ssoTitle")}</CardTitle>
-          <CardDescription>{translations("ssoDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SsoForm
-            entraIdEnabled={sso.entraIdEnabled}
-            entraIdClientId={sso.entraIdClientId}
-            entraIdSecretConfigured={ssoSecrets.entraId}
-            googleEnabled={sso.googleEnabled}
-            googleClientId={sso.googleClientId}
-            googleSecretConfigured={ssoSecrets.google}
-            oidcEnabled={sso.oidcEnabled}
-            oidcName={sso.oidcName}
-            oidcIssuer={sso.oidcIssuer}
-            oidcClientId={sso.oidcClientId}
-            oidcSecretConfigured={ssoSecrets.oidc}
-            autoProvisionRoleId={sso.autoProvisionRoleId}
-            roles={roleOptions}
-            allowedDomain={sso.allowedDomain}
-            disableLocalAuth={sso.disableLocalAuth}
-            breakGlassConfigured={breakGlassConfigured}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={KeyRound}
+        title={translations("ssoTitle")}
+        description={translations("ssoDescription")}
+      >
+        <SsoForm
+          entraIdEnabled={sso.entraIdEnabled}
+          entraIdClientId={sso.entraIdClientId}
+          entraIdSecretConfigured={ssoSecrets.entraId}
+          googleEnabled={sso.googleEnabled}
+          googleClientId={sso.googleClientId}
+          googleSecretConfigured={ssoSecrets.google}
+          oidcEnabled={sso.oidcEnabled}
+          oidcName={sso.oidcName}
+          oidcIssuer={sso.oidcIssuer}
+          oidcClientId={sso.oidcClientId}
+          oidcSecretConfigured={ssoSecrets.oidc}
+          autoProvisionRoleId={sso.autoProvisionRoleId}
+          roles={roleOptions}
+          allowedDomain={sso.allowedDomain}
+          disableLocalAuth={sso.disableLocalAuth}
+          breakGlassConfigured={breakGlassConfigured}
+        />
+      </SettingsSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("sessionsTitle")}</CardTitle>
-          <CardDescription>
-            {translations("sessionsDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SignInSecurityForm
-            loginRateLimitPerMin={assessment.loginRateLimitPerMin}
-            sessionTimeoutMinutes={assessment.sessionTimeoutMinutes}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={ShieldCheck}
+        title={translations("sessionsTitle")}
+        description={translations("sessionsDescription")}
+      >
+        <SignInSecurityForm
+          loginRateLimitPerMin={assessment.loginRateLimitPerMin}
+          sessionTimeoutMinutes={assessment.sessionTimeoutMinutes}
+        />
+      </SettingsSection>
     </div>
   );
 }

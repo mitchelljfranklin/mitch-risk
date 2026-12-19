@@ -8,10 +8,18 @@ export function logApiAudit(
   entityType: string,
   entityId: string,
   meta?: Prisma.InputJsonObject,
+  entityName?: string,
 ): Promise<unknown> {
-  return logAudit(auth.userId, action, entityType, entityId, {
-    via: "api",
-    apiKeyId: auth.apiKeyId ?? null,
-    ...meta,
-  });
+  return logAudit(
+    auth.userId,
+    action,
+    entityType,
+    entityId,
+    {
+      via: "api",
+      apiKeyId: auth.apiKeyId ?? null,
+      ...meta,
+    },
+    entityName,
+  );
 }

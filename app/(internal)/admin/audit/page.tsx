@@ -1,17 +1,13 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ScrollText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAuditRetention } from "@/lib/settings";
 import { listAuditLogs, listAuditActions } from "@/lib/db/audit";
-import { buildFilterQueryString } from "@/lib/nav";
 import { listStaffAccounts } from "@/lib/db/users";
+import { parseAuditLogFilters } from "@/lib/schemas/list-filters";
 import { AuditForm } from "../audit-form";
 import { RetentionForm } from "../retention-form";
 import { saveAuditRetentionSettings } from "../actions";
@@ -31,16 +27,24 @@ export default async function AdminAuditPage({
   const user = await requirePermission(PERMISSIONS.AUDIT_VIEW);
   const translations = await getTranslations("Admin.audit");
   const sp = await searchParams;
+  const safeFilters = parseAuditLogFilters({
+    action: sp.action,
+    userId: sp.userId,
+    fromDate: sp.fromDate,
+    toDate: sp.toDate,
+    page: sp.auditPage,
+    pageSize: sp.auditPageSize,
+  });
 
   const [auditLogs, actions, staffAccounts, auditRetention] = await Promise.all(
     [
       listAuditLogs({
-        action: sp.action,
-        userId: sp.userId,
-        fromDate: sp.fromDate,
-        toDate: sp.toDate,
-        page: sp.auditPage ? parseInt(sp.auditPage) : 1,
-        pageSize: sp.auditPageSize ? parseInt(sp.auditPageSize) : undefined,
+        action: safeFilters.action || undefined,
+        userId: safeFilters.userId || undefined,
+        fromDate: safeFilters.fromDate || undefined,
+        toDate: safeFilters.toDate || undefined,
+        page: safeFilters.page,
+        pageSize: safeFilters.pageSize,
       }),
       listAuditActions(),
       listStaffAccounts(),
@@ -53,13 +57,6 @@ export default async function AdminAuditPage({
     name: account.name,
   }));
 
-  const auditFilterQuery = buildFilterQueryString({
-    action: sp.action,
-    userId: sp.userId,
-    fromDate: sp.fromDate,
-    toDate: sp.toDate,
-  });
-
   const canManageRetention = hasPermission(
     user.permissions,
     PERMISSIONS.SETTINGS_MANAGE,
@@ -67,49 +64,35 @@ export default async function AdminAuditPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={ScrollText}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
+
+      <SettingsSection
+        icon={ScrollText}
+        title={translations("cardTitle")}
+        description={translations("cardDescription")}
+      >
+        <AuditForm result={auditLogs} actions={actions} users={users} />
+      </SettingsSection>
 
       {canManageRetention ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("retentionTitle")}</CardTitle>
-            <CardDescription>
-              {translations("retentionDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <RetentionForm
-              action={saveAuditRetentionSettings}
-              fieldName="auditRetention"
-              label={translations("retentionLabel")}
-              help={translations("retentionHelp")}
-              value={auditRetention}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AuditForm
-            result={auditLogs}
-            actions={actions}
-            users={users}
-            filterQuery={auditFilterQuery}
+        <SettingsSection
+          icon={ScrollText}
+          title={translations("retentionTitle")}
+          description={translations("retentionDescription")}
+        >
+          <RetentionForm
+            action={saveAuditRetentionSettings}
+            fieldName="auditRetention"
+            label={translations("retentionLabel")}
+            help={translations("retentionHelp")}
+            value={auditRetention}
           />
-        </CardContent>
-      </Card>
+        </SettingsSection>
+      ) : null}
     </div>
   );
 }

@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Building2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getOrganizationSettings } from "@/lib/settings";
@@ -25,28 +21,23 @@ export default async function AdminGeneralPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Building2}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <OrganizationForm
-            name={organization.name}
-            supportEmail={organization.supportEmail}
-            defaultLocale={organization.defaultLocale}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Building2}
+        title={translations("cardTitle")}
+        description={translations("cardDescription")}
+      >
+        <OrganizationForm
+          name={organization.name}
+          supportEmail={organization.supportEmail}
+          defaultLocale={organization.defaultLocale}
+        />
+      </SettingsSection>
     </div>
   );
 }

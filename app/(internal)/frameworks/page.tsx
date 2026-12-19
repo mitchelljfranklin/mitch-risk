@@ -1,18 +1,14 @@
 import Link from "next/link";
+import { FileDown, Library, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FlashToast } from "@/components/flash-toast";
+import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listFrameworks } from "@/lib/db/frameworks";
@@ -34,8 +30,13 @@ export default async function FrameworksPage({
 }: FrameworksPageProps) {
   const user = await requirePermission(PERMISSIONS.FRAMEWORKS_VIEW);
   const translations = await getTranslations("Frameworks.list");
+  const reportTranslations = await getTranslations("Reports");
   const [frameworks, sp] = await Promise.all([listFrameworks(), searchParams]);
   const canEdit = hasPermission(user.permissions, PERMISSIONS.FRAMEWORKS_EDIT);
+  const canViewReport = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
   const canDelete = hasPermission(
     user.permissions,
     PERMISSIONS.FRAMEWORKS_DELETE,
@@ -52,45 +53,79 @@ export default async function FrameworksPage({
           })}
         />
       ) : null}
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("subtitle")}
-          </p>
-        </div>
-        {canEdit ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href="/frameworks/import">{translations("import")}</Link>
-          </Button>
-        ) : null}
-        <Button asChild variant="outline" size="sm">
-          <Link href="/frameworks/gaps">{translations("gaps")}</Link>
-        </Button>
-      </div>
+      <PageHeader
+        icon={Library}
+        title={translations("title")}
+        description={translations("subtitle")}
+        actions={
+          <>
+            {canEdit ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/frameworks/import">
+                  <Upload aria-hidden="true" className="size-4" />
+                  {translations("import")}
+                </Link>
+              </Button>
+            ) : null}
+            <Button asChild variant="outline" size="sm">
+              <Link href="/frameworks/gaps">
+                <TriangleAlert aria-hidden="true" className="size-4" />
+                {translations("gaps")}
+              </Link>
+            </Button>
+            {canViewReport ? (
+              <Button asChild variant="outline" size="sm">
+                <a href="/api/reports/frameworks" download>
+                  <FileDown aria-hidden="true" className="size-4" />
+                  {reportTranslations("downloadFrameworkPortfolio")}
+                </a>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
       {frameworks.length === 0 ? (
         <EmptyState
           icon="frameworks"
           title={translations("emptyTitle")}
           description={translations("emptyDescription")}
+          action={
+            canEdit ? (
+              <Button asChild>
+                <Link href="/frameworks/import">
+                  <Upload aria-hidden="true" className="size-4" />
+                  {translations("import")}
+                </Link>
+              </Button>
+            ) : null
+          }
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {frameworks.map((framework) => (
-            <Card key={framework.id} className="flex flex-col">
-              <CardHeader>
-                <Link href={`/frameworks/${framework.id}`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle>{framework.name}</CardTitle>
-                    <Badge variant="secondary">{framework.version}</Badge>
-                  </div>
-                  <CardDescription>{framework.description}</CardDescription>
+            <SectionCard
+              key={framework.id}
+              className="hover:border-primary/30 relative flex h-full flex-col transition-colors [&>div:last-child]:mt-auto"
+              title={
+                <Link
+                  href={`/frameworks/${framework.id}`}
+                  dir="auto"
+                  className="hover:text-primary-text focus-visible:ring-ring focus-visible:ring-offset-background block truncate rounded-md after:absolute after:inset-0 after:content-[''] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                >
+                  {framework.name}
                 </Link>
-              </CardHeader>
-              <CardContent className="flex items-center justify-between">
+              }
+              description={
+                framework.description ? (
+                  <span dir="auto" className="line-clamp-2">
+                    {framework.description}
+                  </span>
+                ) : undefined
+              }
+              actions={<Badge variant="outline">v{framework.version}</Badge>}
+            >
+              <div className="flex items-center justify-between gap-3">
                 <p className="text-muted-foreground text-sm">
                   {translations("controls", {
                     count: framework._count.controls,
@@ -100,6 +135,7 @@ export default async function FrameworksPage({
                   <form
                     id={`delete-framework-${framework.id}`}
                     action={deleteFrameworkAction}
+                    className="relative z-10"
                   >
                     <input
                       type="hidden"
@@ -117,14 +153,20 @@ export default async function FrameworksPage({
                       confirmLabel={translations("delete")}
                       formId={`delete-framework-${framework.id}`}
                     >
-                      <Button type="button" variant="ghost" size="sm">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
+                      >
+                        <Trash2 aria-hidden="true" className="size-4" />
                         {translations("delete")}
                       </Button>
                     </ConfirmDialog>
                   </form>
                 ) : null}
-              </CardContent>
-            </Card>
+              </div>
+            </SectionCard>
           ))}
         </div>
       )}

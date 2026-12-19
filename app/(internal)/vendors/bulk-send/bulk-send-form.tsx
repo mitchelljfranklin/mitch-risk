@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/stepper";
 import { useFormToast } from "@/hooks/use-form-toast";
 import { sendBulkAssessmentsAction } from "@/lib/actions/assessments";
+import { VendorTierBadge } from "@/components/vendor-tier-badge";
 
 type VendorOption = {
   id: string;
@@ -59,6 +60,7 @@ export function BulkSendForm({
   reviewers,
 }: BulkSendFormProps) {
   const translations = useTranslations("BulkSend");
+  const commonTranslations = useTranslations("Common");
   const tierTranslations = useTranslations("Common.tiers");
   const [state, formAction, isPending] = useActionState(
     sendBulkAssessmentsAction,
@@ -111,8 +113,11 @@ export function BulkSendForm({
 
   return (
     <Stepper defaultValue="configure" className="flex flex-col gap-6">
-      <StepperList className="mx-auto flex w-fit items-center gap-2">
-        <StepperItem value="configure">
+      <StepperList
+        aria-label={commonTranslations("progressSteps")}
+        className="mx-auto flex w-fit items-center gap-2"
+      >
+        <StepperItem value="configure" defaultTrigger={false}>
           <StepperTrigger className="flex flex-col items-center gap-1">
             <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
             <StepperLabel className="text-xs font-medium">
@@ -121,7 +126,7 @@ export function BulkSendForm({
           </StepperTrigger>
           <StepperSeparator className="bg-muted-foreground/20 mx-2 h-0.5 w-12" />
         </StepperItem>
-        <StepperItem value="select">
+        <StepperItem value="select" defaultTrigger={false}>
           <StepperTrigger className="flex flex-col items-center gap-1">
             <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
             <StepperLabel className="text-xs font-medium">
@@ -130,7 +135,7 @@ export function BulkSendForm({
           </StepperTrigger>
           <StepperSeparator className="bg-muted-foreground/20 mx-2 h-0.5 w-12" />
         </StepperItem>
-        <StepperItem value="review">
+        <StepperItem value="review" defaultTrigger={false}>
           <StepperTrigger className="flex flex-col items-center gap-1">
             <StepperIndicator className="flex size-8 items-center justify-center rounded-full border-2 text-sm font-medium" />
             <StepperLabel className="text-xs font-medium">
@@ -142,59 +147,60 @@ export function BulkSendForm({
 
       <StepperContent value="configure" className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="grid gap-2">
-            <Label htmlFor="templateId">{translations("template")}</Label>
-            <Select value={templateId} onValueChange={setTemplateId} required>
-              <SelectTrigger id="templateId">
-                <SelectValue placeholder={translations("selectTemplate")} />
-              </SelectTrigger>
-              <SelectContent>
-                {templates.map((template) => (
-                  <SelectItem key={template.id} value={template.id}>
-                    {template.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="dueDate">{translations("dueDate")}</Label>
+          <FormField label={translations("template")} htmlFor="templateId">
+            {(controlProps) => (
+              <Select value={templateId} onValueChange={setTemplateId} required>
+                <SelectTrigger id={controlProps.id}>
+                  <SelectValue placeholder={translations("selectTemplate")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {templates.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <FormField label={translations("dueDate")} htmlFor="dueDate">
             <Input
               id="dueDate"
               type="date"
               value={dueDate}
               onChange={(event) => setDueDate(event.target.value)}
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="reviewerId">{translations("reviewer")}</Label>
-            <Select value={reviewerId} onValueChange={setReviewerId}>
-              <SelectTrigger id="reviewerId">
-                <SelectValue placeholder={translations("unassigned")} />
-              </SelectTrigger>
-              <SelectContent>
-                {reviewers.map((reviewer) => (
-                  <SelectItem key={reviewer.id} value={reviewer.id}>
-                    {reviewer.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          </FormField>
+          <FormField label={translations("reviewer")} htmlFor="reviewerId">
+            {(controlProps) => (
+              <Select value={reviewerId} onValueChange={setReviewerId}>
+                <SelectTrigger id={controlProps.id}>
+                  <SelectValue placeholder={translations("unassigned")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {reviewers.map((reviewer) => (
+                    <SelectItem key={reviewer.id} value={reviewer.id}>
+                      {reviewer.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
         </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="portalPassword">
-            {translations("portalPassword")}
-          </Label>
+        <FormField
+          label={translations("portalPassword")}
+          htmlFor="portalPassword"
+        >
           <Input
             id="portalPassword"
             value={portalPassword}
             onChange={(event) => setPortalPassword(event.target.value)}
             placeholder={translations("portalPasswordPlaceholder")}
-            className="w-72"
+            className="w-72 max-w-full"
           />
-        </div>
+        </FormField>
 
         <StepperNext asChild>
           <Button size="sm" className="w-fit" disabled={!templateId}>
@@ -207,6 +213,7 @@ export function BulkSendForm({
         <div className="flex flex-wrap items-center gap-2">
           <Input
             placeholder={translations("filterPlaceholder")}
+            aria-label={translations("filterPlaceholder")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="w-64"
@@ -253,11 +260,14 @@ export function BulkSendForm({
                     </span>
                   </div>
                   {vendor.tier ? (
-                    <Badge variant="outline" className="text-xs">
-                      {tierTranslations.has(vendor.tier)
-                        ? tierTranslations(vendor.tier)
-                        : vendor.tier}
-                    </Badge>
+                    <VendorTierBadge
+                      tier={vendor.tier}
+                      label={
+                        tierTranslations.has(vendor.tier)
+                          ? tierTranslations(vendor.tier)
+                          : vendor.tier
+                      }
+                    />
                   ) : null}
                 </div>
               </label>
@@ -333,7 +343,7 @@ export function BulkSendForm({
 
         {state?.message ? (
           <p
-            className={`text-sm ${state.ok ? "text-success" : "text-destructive"}`}
+            className={`text-sm ${state.ok ? "text-success-text" : "text-destructive"}`}
             role="alert"
           >
             {state.message}

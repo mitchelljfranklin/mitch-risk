@@ -24,21 +24,27 @@ type Option = { id: string; label: string };
 type ComboboxProps = {
   name: string;
   options: Option[];
-  placeholder?: string;
-  emptyText?: string;
+  placeholder: string;
+  emptyText: string;
   value?: string;
   required?: boolean;
   className?: string;
+  id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 };
 
 export function Combobox({
   name,
   options,
-  placeholder = "Search...",
-  emptyText = "No results found.",
+  placeholder,
+  emptyText,
   value: defaultValue,
   required,
   className,
+  id,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
 }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(defaultValue ?? "");
@@ -47,13 +53,17 @@ export function Combobox({
 
   return (
     <>
-      <input type="hidden" name={name} value={selectedId} required={required} />
+      <input type="hidden" name={name} value={selectedId} />
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            id={id}
             variant="outline"
             role="combobox"
             aria-expanded={open}
+            aria-required={required || undefined}
+            aria-describedby={ariaDescribedBy}
+            aria-invalid={ariaInvalid}
             className={cn(
               "w-full justify-between font-normal",
               !selectedId && "text-muted-foreground",
@@ -61,7 +71,10 @@ export function Combobox({
             )}
           >
             {selectedLabel || placeholder}
-            <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+            <ChevronsUpDown
+              aria-hidden="true"
+              className="ms-2 size-4 shrink-0 opacity-50"
+            />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
@@ -80,8 +93,9 @@ export function Combobox({
                     }}
                   >
                     <Check
+                      aria-hidden="true"
                       className={cn(
-                        "mr-2 size-4",
+                        "me-2 size-4",
                         selectedId === option.id ? "opacity-100" : "opacity-0",
                       )}
                     />

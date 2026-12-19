@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -47,6 +48,9 @@ export function EvidencePreview({
             <SheetTitle className="truncate text-sm font-medium">
               {fileName}
             </SheetTitle>
+            <SheetDescription className="sr-only">
+              {translations("preview", { fileName })}
+            </SheetDescription>
           </SheetHeader>
           <div className="h-[calc(100vh-10rem)] w-full px-6 pb-6">
             {isImage ? (
@@ -69,11 +73,11 @@ export function EvidencePreview({
         type="button"
         variant="ghost"
         size="sm"
-        className="ml-1 h-auto px-1.5 py-0.5"
+        className="ms-1 h-auto px-1.5 py-0.5"
         aria-label={translations("preview", { fileName })}
         onClick={() => setOpen(true)}
       >
-        <ExternalLink className="size-3" />
+        <ExternalLink aria-hidden="true" className="size-3" />
       </Button>
     </>
   );

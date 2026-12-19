@@ -2,20 +2,14 @@
 
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { SectionCard } from "@/components/section-card";
 import {
   Select,
   SelectContent,
@@ -37,8 +31,8 @@ export function AssessmentTimeline({ days }: { days: Day[] }) {
   const dateFormatter = useFormatter();
   const [timeRange, setTimeRange] = useState("90d");
 
-  const chartConfig = {
-    assessments: {
+  const countConfig = {
+    count: {
       label: translations("assessments"),
       color: "var(--primary)",
     },
@@ -61,41 +55,45 @@ export function AssessmentTimeline({ days }: { days: Day[] }) {
     });
   }
 
-  const referenceDate = new Date(days[days.length - 1]?.date ?? "2026-01-01");
-  const keepSince = new Date(referenceDate);
+  const referenceDate = new Date(
+    `${days[days.length - 1]?.date ?? "2026-01-01"}T00:00:00.000Z`,
+  );
   const selectedRange =
     TIME_RANGES.find((range) => range.value === timeRange) ?? TIME_RANGES[0];
-  keepSince.setDate(keepSince.getDate() - selectedRange.days);
+  const keepSince = new Date(referenceDate);
+  keepSince.setUTCDate(
+    keepSince.getUTCDate() - Math.max(0, selectedRange.days - 1),
+  );
   const sinceDate = keepSince.toISOString().slice(0, 10);
 
   const filteredData = days.filter((day) => day.date >= sinceDate);
+  const hasData = filteredData.some((day) => day.count > 0);
   const firstDay = filteredData[0];
   const lastDay = filteredData[filteredData.length - 1];
+  const rangeLabel =
+    firstDay && lastDay
+      ? `${formatChartDate(firstDay.date)} – ${formatChartDate(lastDay.date)}`
+      : translations("noActivity");
 
   return (
-    <Card>
-      <CardHeader className="flex items-center gap-2 space-y-0 border-b py-5 sm:flex-row">
-        <div className="grid flex-1 gap-1">
-          <CardTitle>{translations("title")}</CardTitle>
-          <CardDescription>
-            {firstDay && lastDay ? (
-              <>
-                {formatChartDate(firstDay.date)} —{" "}
-                {formatChartDate(lastDay.date)}
-              </>
-            ) : (
-              translations("noActivity")
-            )}
-          </CardDescription>
-        </div>
+    <SectionCard
+      title={translations("title")}
+      description={
+        <span className="flex flex-wrap items-center gap-x-1.5">
+          <span>{translations("description")}</span>
+          <span aria-hidden="true">·</span>
+          <span>{rangeLabel}</span>
+        </span>
+      }
+      actions={
         <Select value={timeRange} onValueChange={setTimeRange}>
           <SelectTrigger
-            className="w-[160px] rounded-lg sm:ml-auto sm:flex"
+            className="w-[160px]"
             aria-label={translations("timeRange")}
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="rounded-xl">
+          <SelectContent>
             {TIME_RANGES.map((range) => (
               <SelectItem key={range.value} value={range.value}>
                 {translations(`ranges.${range.value}`)}
@@ -103,23 +101,38 @@ export function AssessmentTimeline({ days }: { days: Day[] }) {
             ))}
           </SelectContent>
         </Select>
-      </CardHeader>
-      <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
+      }
+    >
+      {!hasData ? (
+        <p
+          className="text-muted-foreground py-10 text-center text-sm"
+          role="status"
+        >
+          {translations("noActivity")}
+        </p>
+      ) : (
         <ChartContainer
-          config={chartConfig}
+          config={countConfig}
+          role="img"
+          aria-label={`${translations("title")}: ${filteredData
+            .map((day) => `${formatChartDate(day.date)} ${day.count}`)
+            .join(", ")}`}
           className="aspect-auto h-[200px] w-full"
         >
-          <AreaChart data={filteredData}>
+          <AreaChart
+            data={filteredData}
+            margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+          >
             <defs>
               <linearGradient id="fillAssessments" x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="5%"
-                  stopColor="var(--color-assessments)"
+                  stopColor="var(--color-count)"
                   stopOpacity={0.8}
                 />
                 <stop
                   offset="95%"
-                  stopColor="var(--color-assessments)"
+                  stopColor="var(--color-count)"
                   stopOpacity={0.1}
                 />
               </linearGradient>
@@ -133,12 +146,18 @@ export function AssessmentTimeline({ days }: { days: Day[] }) {
               minTickGap={32}
               tickFormatter={(value: string) => formatChartTick(value)}
             />
+            <YAxis
+              allowDecimals={false}
+              width={28}
+              tickLine={false}
+              axisLine={false}
+            />
             <ChartTooltip
               cursor={false}
               content={
                 <ChartTooltipContent
                   labelFormatter={(labelValue: unknown) =>
-                    formatChartTick(labelValue as string)
+                    formatChartDate(labelValue as string)
                   }
                   indicator="dot"
                 />
@@ -148,11 +167,11 @@ export function AssessmentTimeline({ days }: { days: Day[] }) {
               dataKey="count"
               type="natural"
               fill="url(#fillAssessments)"
-              stroke="var(--color-assessments)"
+              stroke="var(--color-count)"
             />
           </AreaChart>
         </ChartContainer>
-      </CardContent>
-    </Card>
+      )}
+    </SectionCard>
   );
 }

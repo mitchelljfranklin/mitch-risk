@@ -456,7 +456,8 @@ export async function importTemplateAction(
 
   let data: TemplateImportJson;
   try {
-    data = JSON.parse(await file.text());
+    const text = (await file.text()).replace(/^\uFEFF/, "");
+    data = JSON.parse(text) as TemplateImportJson;
   } catch (error: unknown) {
     console.error(
       "Failed to parse import JSON:",

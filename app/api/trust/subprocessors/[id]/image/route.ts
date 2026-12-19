@@ -1,3 +1,4 @@
+import { apiError, runApiHandler } from "@/lib/api-response";
 import { storage } from "@/lib/storage";
 import { getPublishedTrustCenterSubprocessorLogo } from "@/lib/db/trust-center";
 import { getTrustCenterSettings } from "@/lib/settings";
@@ -17,40 +18,42 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await params;
+  return runApiHandler(async () => {
+    const { id } = await params;
 
-  const settings = await getTrustCenterSettings();
-  if (!settings.enabled) {
-    return new Response("Not found", { status: 404 });
-  }
+    const settings = await getTrustCenterSettings();
+    if (!settings.enabled) {
+      return apiError("Not found", 404);
+    }
 
-  const subprocessor = await getPublishedTrustCenterSubprocessorLogo(id);
-  if (!subprocessor) {
-    return new Response("Not found", { status: 404 });
-  }
+    const subprocessor = await getPublishedTrustCenterSubprocessorLogo(id);
+    if (!subprocessor) {
+      return apiError("Not found", 404);
+    }
 
-  const ext = subprocessor.logoKey.split(".").pop()?.toLowerCase() ?? "";
-  const mimeType = IMAGE_MIME_BY_EXT[ext];
-  if (!mimeType) {
-    return new Response("Not found", { status: 404 });
-  }
+    const ext = subprocessor.logoKey.split(".").pop()?.toLowerCase() ?? "";
+    const mimeType = IMAGE_MIME_BY_EXT[ext];
+    if (!mimeType) {
+      return apiError("Not found", 404);
+    }
 
-  let file: Buffer;
-  try {
-    file = await storage.read(subprocessor.logoKey);
-  } catch {
-    return new Response("Not found", { status: 404 });
-  }
-  if (!file) {
-    return new Response("Not found", { status: 404 });
-  }
+    let file: Buffer;
+    try {
+      file = await storage.read(subprocessor.logoKey);
+    } catch {
+      return apiError("Not found", 404);
+    }
+    if (!file) {
+      return apiError("Not found", 404);
+    }
 
-  return new Response(new Uint8Array(file), {
-    headers: {
-      "Content-Type": mimeType,
-      "Content-Length": String(file.length),
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "public, max-age=3600",
-    },
+    return new Response(new Uint8Array(file), {
+      headers: {
+        "Content-Type": mimeType,
+        "Content-Length": String(file.length),
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
   });
 }

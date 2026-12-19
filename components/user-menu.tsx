@@ -34,15 +34,21 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="gap-2">
-          <span className="max-w-40 truncate text-sm font-medium">{name}</span>
-          <ChevronsUpDown className="size-4" />
+          <span dir="auto" className="max-w-40 truncate text-sm font-medium">
+            {name}
+          </span>
+          <ChevronsUpDown aria-hidden="true" className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>
           <div className="flex flex-col">
-            <span className="text-sm font-medium">{name}</span>
-            <span className="text-muted-foreground text-xs">{email}</span>
+            <span dir="auto" className="text-sm font-medium">
+              {name}
+            </span>
+            <span dir="auto" className="text-muted-foreground text-xs">
+              {email}
+            </span>
             <span className="text-muted-foreground text-xs capitalize">
               {role.toLowerCase()}
             </span>
@@ -54,13 +60,13 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
             href="/profile"
             className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none"
           >
-            <User className="size-4" />
+            <User aria-hidden="true" className="size-4" />
             {translations("profile")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
-            <Languages className="size-4" />
+            <Languages aria-hidden="true" className="size-4" />
             {translations("language")}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
@@ -71,7 +77,7 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
               >
                 {LOCALE_LABELS[availableLocale]}
                 {availableLocale === locale ? (
-                  <Check className="ml-auto size-4" />
+                  <Check aria-hidden="true" className="ms-auto size-4" />
                 ) : null}
               </DropdownMenuItem>
             ))}
@@ -87,7 +93,7 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
               type="submit"
               className="hover:bg-accent hover:text-accent-foreground flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none"
             >
-              <LogOut className="size-4" />
+              <LogOut aria-hidden="true" className="size-4" />
               {translations("signOut")}
             </button>
           </DropdownMenuItem>

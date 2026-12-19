@@ -1,42 +1,50 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import dynamicImport from "next/dynamic";
-import { getFormatter, getTranslations } from "next-intl/server";
+import {
+  AlertTriangle,
+  Building2,
+  ClipboardCheck,
+  Gauge,
+  LayoutDashboard,
+  Plus,
+} from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { StatCard, ScoreStatCard } from "@/components/stat-card";
-import { AttentionGroups } from "@/components/attention-groups";
-import { ScoreBadge } from "@/components/score-badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScoreStatCard, StatCard } from "@/components/stat-card";
+import { CoverageFreshnessCard } from "@/components/coverage-freshness-card";
+import { OpenFindingsBySeverityCard } from "@/components/open-findings-by-severity-card";
+import { RecentAssessmentsCard } from "@/components/dashboard-recent-assessments";
+import { UpcomingReviewsCard } from "@/components/dashboard-upcoming-reviews";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { getDashboardData } from "@/lib/db/compliance";
-import { getFindingSummary } from "@/lib/db/findings";
-import { listUpcomingKeyDates } from "@/lib/db/dashboard";
-import { getNotificationCounts } from "@/lib/db/notifications";
-import { prisma } from "@/lib/prisma";
+import {
+  getDashboardOverviewData,
+  getDashboardVendorSummary,
+  listRecentAssessmentActivityDates,
+} from "@/lib/db/dashboard-overview";
+import { buildScoreDeltaNote } from "@/lib/dashboard-overview";
+import { getScoringSettings } from "@/lib/settings";
 
-const DashboardCharts = dynamicImport(
+const RiskPostureCard = dynamicImport(
   () =>
-    import("@/components/dashboard-charts").then((mod) => ({
-      default: mod.DashboardCharts,
+    import("@/components/dashboard-risk-posture-card").then((module) => ({
+      default: module.RiskPostureCard,
     })),
   {
-    loading: () => (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-[300px] w-full rounded-lg" />
-        <Skeleton className="h-[300px] w-full rounded-lg" />
-      </div>
-    ),
+    loading: () => <Skeleton className="h-[372px] w-full rounded-lg" />,
   },
 );
 
 const AssessmentTimeline = dynamicImport(
   () =>
-    import("@/components/assessment-timeline").then((mod) => ({
-      default: mod.AssessmentTimeline,
+    import("@/components/assessment-timeline").then((module) => ({
+      default: module.AssessmentTimeline,
     })),
   {
     loading: () => <Skeleton className="h-[200px] w-full rounded-lg" />,
@@ -59,8 +67,13 @@ function generateContributionDays(dates: Date[]) {
   const days: { date: string; count: number }[] = [];
   const today = new Date();
   for (let index = 365; index >= 0; index--) {
-    const date = new Date(today);
-    date.setDate(date.getDate() - index);
+    const date = new Date(
+      Date.UTC(
+        today.getUTCFullYear(),
+        today.getUTCMonth(),
+        today.getUTCDate() - index,
+      ),
+    );
     const dateKey = date.toISOString().slice(0, 10);
     days.push({ date: dateKey, count: assessmentsByDay.get(dateKey) ?? 0 });
   }
@@ -70,8 +83,12 @@ function generateContributionDays(dates: Date[]) {
 export default async function DashboardPage() {
   const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("Dashboard");
-  const commonTranslations = await getTranslations("Common");
-  const dateFormatter = await getFormatter();
+  const overviewTranslations = await getTranslations(
+    "Dashboard.overview.stats",
+  );
+  const coverageTranslations = await getTranslations(
+    "Dashboard.overview.coverage",
+  );
   const canCreateVendor = hasPermission(
     user.permissions,
     PERMISSIONS.VENDORS_CREATE,
@@ -81,247 +98,182 @@ export default async function DashboardPage() {
     PERMISSIONS.ASSESSMENTS_VIEW,
   );
 
-  const [dashboardData, findingSummary, upcoming, notificationCounts] =
-    await Promise.all([
-      getDashboardData(),
-      getFindingSummary(),
-      listUpcomingKeyDates(60),
-      getNotificationCounts(),
-    ]);
-
   const oneYearAgo = new Date();
   oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-  const recentAssessments = await prisma.assessment.findMany({
-    where: { createdAt: { gte: oneYearAgo }, status: { not: "DRAFT" } },
-    select: { createdAt: true },
-  });
 
-  const contributionDays = generateContributionDays(
-    recentAssessments.map((assessment) => assessment.createdAt),
-  );
+  const [overview, recentAssessmentDates, scoringSettings] = await Promise.all([
+    canViewAssessments ? getDashboardOverviewData() : Promise.resolve(null),
+    canViewAssessments
+      ? listRecentAssessmentActivityDates(oneYearAgo)
+      : Promise.resolve([]),
+    getScoringSettings(),
+  ]);
+  const vendorSummary = overview ?? (await getDashboardVendorSummary());
 
-  const {
-    scoreDistribution,
-    topDeficientControls,
-    vendors: portfolio,
-    vendorTrend,
-    findingTrend,
-    scoreTrend,
-    portfolioScoreTrend,
-    attentionGroups,
-  } = dashboardData;
-
-  const RAIL_LIST_LIMIT = 5;
-  const VENDOR_LIST_LIMIT = 6;
-
-  // Highest-risk snapshot: lowest scores first, unassessed vendors last.
-  const topRiskVendors = [...portfolio]
-    .sort(
-      (firstVendor, secondVendor) =>
-        (firstVendor.overallScore ?? Infinity) -
-        (secondVendor.overallScore ?? Infinity),
-    )
-    .slice(0, VENDOR_LIST_LIMIT);
+  const contributionDays = generateContributionDays(recentAssessmentDates);
+  let averageScoreNote = "";
+  if (overview) {
+    averageScoreNote = buildScoreDeltaNote(
+      overview.averageScoreQuarterDeltaPoints,
+      {
+        noPriorQuarter: overviewTranslations("noPriorQuarter"),
+        noChange: overviewTranslations("noChange"),
+        scoreDelta: (delta) => overviewTranslations("scoreDelta", { delta }),
+      },
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {translations("title")}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {translations("tracked", { count: portfolio.length })}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canCreateVendor ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href="/vendors/new">{translations("newVendor")}</Link>
-            </Button>
-          ) : null}
-          {canViewAssessments ? (
-            <Button asChild size="sm">
-              <Link href="/assessments">{translations("assessments")}</Link>
-            </Button>
-          ) : null}
-          <Button asChild variant="outline" size="sm">
-            <a href="/api/dashboard/report" download>
-              {translations("portfolioReport")}
-            </a>
-          </Button>
-        </div>
-      </div>
-
-      {portfolio.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{translations("emptyTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground text-sm">
-              {canCreateVendor
-                ? translations("emptyCanCreate")
-                : translations("emptyReadOnly")}
-            </p>
+      <PageHeader
+        icon={LayoutDashboard}
+        title={translations("title")}
+        description={translations("tracked", {
+          count: vendorSummary.vendorCount,
+        })}
+        actions={
+          <>
             {canCreateVendor ? (
-              <Link
-                href="/vendors/new"
-                className="text-primary mt-2 inline-block text-sm hover:underline"
-              >
-                {translations("addVendor")}
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/vendors/new">
+                  <Plus aria-hidden="true" className="size-4" />
+                  {translations("newVendor")}
+                </Link>
+              </Button>
             ) : null}
-          </CardContent>
-        </Card>
+            {canViewAssessments ? (
+              <Button asChild size="sm">
+                <Link href="/assessments">
+                  <ClipboardCheck aria-hidden="true" className="size-4" />
+                  {translations("assessments")}
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+
+      {vendorSummary.vendorCount === 0 ? (
+        <SectionCard flush>
+          <div className="py-2">
+            <EmptyState
+              icon="vendors"
+              title={translations("emptyTitle")}
+              description={
+                canCreateVendor
+                  ? translations("emptyCanCreate")
+                  : translations("emptyReadOnly")
+              }
+              action={
+                canCreateVendor ? (
+                  <Button asChild size="sm">
+                    <Link href="/vendors/new">
+                      <Plus aria-hidden="true" className="size-4" />
+                      {translations("addVendor")}
+                    </Link>
+                  </Button>
+                ) : null
+              }
+            />
+          </div>
+        </SectionCard>
       ) : (
         <>
-          {/* Summary stats */}
-          <div className="grid gap-4 sm:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
-              label={translations("stats.vendors")}
-              value={dashboardData.vendorCount}
-              trend={vendorTrend}
+              label={overviewTranslations("vendorsMonitored")}
+              value={vendorSummary.vendorCount}
+              note={overviewTranslations("vendorsAdded", {
+                count: vendorSummary.vendorsAddedThisQuarter,
+              })}
+              icon={<Building2 aria-hidden="true" className="size-4" />}
             />
-            <ScoreStatCard
-              label={translations("stats.averageScore")}
-              score={dashboardData.averageScore}
-              trend={scoreTrend}
-              sparklineData={portfolioScoreTrend}
-            />
-            <StatCard
-              label={translations("stats.openFindings")}
-              value={dashboardData.openFindings}
-              trend={findingTrend}
-            />
-            <StatCard
-              label={translations("stats.needsAttention")}
-              value={dashboardData.needsAttention}
-            />
-          </div>
-
-          {/* Charts */}
-          <DashboardCharts
-            scoreDistribution={scoreDistribution}
-            findingsBySeverity={findingSummary.openBySeverity}
-            riskByTier={dashboardData.riskByTier}
-            assessmentStatusCounts={dashboardData.assessmentStatusCounts}
-          />
-
-          {/* Insight rail: actionable lists side-by-side */}
-          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-            <AttentionGroups
-              overdueGroups={attentionGroups.overdue}
-              belowThresholdGroups={attentionGroups.belowThreshold}
-              keyDates={upcoming}
-              amberThreshold={attentionGroups.amberThreshold}
-              unreviewedCount={notificationCounts.unreviewedSubmissions}
-              clarificationCount={
-                notificationCounts.clarificationsAwaitingVendor
-              }
-              failedEmailCount={notificationCounts.failedEmails}
-            />
-
-            {topDeficientControls.length > 0 ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{translations("topControls")}</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-2">
-                  {topDeficientControls
-                    .slice(0, RAIL_LIST_LIMIT)
-                    .map((item, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center gap-2 rounded-md border p-2"
-                      >
-                        <Badge
-                          variant="outline"
-                          className="shrink-0 font-mono text-xs"
-                        >
-                          {item.code}
-                        </Badge>
-                        <span className="min-w-0 flex-1 truncate text-xs">
-                          {item.title}
-                        </span>
-                        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                          {item.vendorCount}/{portfolio.length}
-                        </span>
-                      </div>
-                    ))}
-                  <Link
-                    href="/risk-register"
-                    className="text-muted-foreground hover:text-primary mt-1 inline-block text-xs"
-                  >
-                    {translations("viewRiskRegister")}
-                  </Link>
-                </CardContent>
-              </Card>
+            {overview ? (
+              <>
+                <StatCard
+                  label={overviewTranslations("openFindings")}
+                  value={overview.openFindings}
+                  note={overviewTranslations("findingsClosed", {
+                    count: overview.findingsClosedThisMonth,
+                  })}
+                  icon={<AlertTriangle aria-hidden="true" className="size-4" />}
+                  tone="warning"
+                />
+                <StatCard
+                  label={overviewTranslations("assessmentsInFlight")}
+                  value={overview.assessmentsInFlight}
+                  note={overviewTranslations("awaitingVendor", {
+                    count: overview.awaitingVendor,
+                  })}
+                  icon={
+                    <ClipboardCheck aria-hidden="true" className="size-4" />
+                  }
+                  tone="info"
+                />
+                <ScoreStatCard
+                  label={overviewTranslations("averageScore")}
+                  score={
+                    overview.averageScorePercent === null
+                      ? null
+                      : overview.averageScorePercent / 100
+                  }
+                  note={averageScoreNote}
+                  icon={<Gauge aria-hidden="true" className="size-4" />}
+                  tone="accent"
+                  thresholds={scoringSettings.ragThresholds}
+                />
+              </>
             ) : null}
-
-            {/* Highest-risk vendors (compact) */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle>{translations("highestRisk")}</CardTitle>
-                <Link
-                  href="/vendors"
-                  className="text-muted-foreground hover:text-primary text-xs font-normal"
-                >
-                  {translations("viewAllVendors")}
-                </Link>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-col divide-y rounded-lg border">
-                  {topRiskVendors.map((vendor) => (
-                    <Link
-                      key={vendor.id}
-                      href={`/vendors/${vendor.id}`}
-                      className="hover:bg-accent/40 flex items-center justify-between gap-4 p-3 transition-colors"
-                    >
-                      <div className="flex min-w-0 flex-col">
-                        <span className="truncate text-sm font-medium">
-                          {vendor.name}
-                        </span>
-                        <span className="text-muted-foreground truncate text-xs">
-                          {vendor.latestAssessmentTitle ??
-                            translations("noAssessments")}
-                          {vendor.latestAssessmentDate
-                            ? ` · ${dateFormatter.dateTime(
-                                vendor.latestAssessmentDate,
-                                {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                },
-                              )}`
-                            : ""}
-                        </span>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        {vendor.overdueCount > 0 ? (
-                          <Badge variant="destructive">
-                            {translations("overdue", {
-                              count: vendor.overdueCount,
-                            })}
-                          </Badge>
-                        ) : vendor.tier ? (
-                          <Badge variant="outline">
-                            {commonTranslations.has(`tiers.${vendor.tier}`)
-                              ? commonTranslations(`tiers.${vendor.tier}`)
-                              : vendor.tier}
-                          </Badge>
-                        ) : null}
-                        <ScoreBadge score={vendor.overallScore} size="sm" />
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
           </div>
 
-          {/* Assessment activity */}
-          <AssessmentTimeline days={contributionDays} />
+          {overview ? (
+            <>
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]">
+                <div className="flex min-w-0 flex-col gap-4">
+                  <RiskPostureCard
+                    scoreTrend={overview.scoreTrend}
+                    findingsTrend={overview.findingsTrend}
+                    targetScorePercent={overview.targetScorePercent}
+                    thresholds={scoringSettings.ragThresholds}
+                  />
+                  <RecentAssessmentsCard
+                    assessments={overview.recentAssessments}
+                    thresholds={scoringSettings.ragThresholds}
+                    className="xl:flex-1"
+                  />
+                </div>
+                <div className="flex min-w-0 flex-col gap-4">
+                  <OpenFindingsBySeverityCard
+                    findingsBySeverity={overview.openFindingsBySeverity}
+                  />
+                  <UpcomingReviewsCard reviews={overview.upcomingReviews} />
+                  <CoverageFreshnessCard
+                    coverage={overview.coverage}
+                    labels={{
+                      title: coverageTranslations("title"),
+                      description: coverageTranslations("description"),
+                      assessed: coverageTranslations("assessed"),
+                      stale: coverageTranslations("stale"),
+                      neverAssessed: coverageTranslations("neverAssessed"),
+                      mapped: coverageTranslations("mapped"),
+                      mappedHint: coverageTranslations("mappedHint"),
+                      empty: coverageTranslations("empty"),
+                      ofTotal: (covered, total) =>
+                        coverageTranslations("ofTotal", { covered, total }),
+                      rowLabel: (label, covered, total) =>
+                        coverageTranslations("rowLabel", {
+                          label,
+                          covered,
+                          total,
+                        }),
+                    }}
+                  />
+                </div>
+              </div>
+
+              <AssessmentTimeline days={contributionDays} />
+            </>
+          ) : null}
         </>
       )}
     </div>

@@ -2,8 +2,10 @@ import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getVendor } from "@/lib/db/vendors";
-import { listVendorCertifications } from "@/lib/db/certifications";
-import { listAttachments } from "@/lib/db/certifications";
+import {
+  listAttachmentsForEntities,
+  listVendorCertifications,
+} from "@/lib/db/certifications";
 
 export async function GET(
   request: Request,
@@ -20,31 +22,36 @@ export async function GET(
     if (!vendor) return apiError("Not found", 404);
 
     const certifications = await listVendorCertifications(vendorId);
-
-    const entries = await Promise.all(
-      certifications.map(async (cert) => {
-        const attachments = await listAttachments(
-          "VendorCertification",
-          cert.id,
-        );
-        return {
-          id: cert.id,
-          name: cert.name,
-          issuer: cert.issuer,
-          issuedDate: cert.issuedDate,
-          expiresDate: cert.expiresDate,
-          notes: cert.notes,
-          attachmentCount: attachments.length,
-          attachments: attachments.map((attachment) => ({
-            id: attachment.id,
-            fileName: attachment.fileName,
-            displayName: attachment.displayName,
-            mimeType: attachment.mimeType,
-            sizeBytes: attachment.sizeBytes,
-          })),
-        };
-      }),
+    const attachments = await listAttachmentsForEntities(
+      "VendorCertification",
+      certifications.map((certification) => certification.id),
     );
+    const attachmentsByCertification = new Map<string, typeof attachments>();
+    for (const attachment of attachments) {
+      const current = attachmentsByCertification.get(attachment.entityId) ?? [];
+      current.push(attachment);
+      attachmentsByCertification.set(attachment.entityId, current);
+    }
+
+    const entries = certifications.map((cert) => {
+      const certAttachments = attachmentsByCertification.get(cert.id) ?? [];
+      return {
+        id: cert.id,
+        name: cert.name,
+        issuer: cert.issuer,
+        issuedDate: cert.issuedDate,
+        expiresDate: cert.expiresDate,
+        notes: cert.notes,
+        attachmentCount: certAttachments.length,
+        attachments: certAttachments.map((attachment) => ({
+          id: attachment.id,
+          fileName: attachment.fileName,
+          displayName: attachment.displayName,
+          mimeType: attachment.mimeType,
+          sizeBytes: attachment.sizeBytes,
+        })),
+      };
+    });
 
     return Response.json({ vendorId, vendorName: vendor.name, entries });
   });

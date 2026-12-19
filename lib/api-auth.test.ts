@@ -1,54 +1,181 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PERMISSIONS } from "@/lib/permissions";
+const mocks = vi.hoisted(() => ({
+  auth: vi.fn(),
+  getClientIp: vi.fn(),
+  appSettingFindUnique: vi.fn(),
+  apiKeyFindMany: vi.fn(),
+  apiKeyUpdate: vi.fn(),
+}));
 
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
-
-vi.mock("@/lib/api-auth", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api-auth")>();
-  return { ...actual, authenticateRequest: vi.fn() };
+vi.mock("@/lib/auth", () => ({ auth: mocks.auth }));
+vi.mock("@/lib/client-ip", () => ({ getClientIp: mocks.getClientIp }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    appSetting: { findUnique: mocks.appSettingFindUnique },
+    apiKey: { findMany: mocks.apiKeyFindMany, update: mocks.apiKeyUpdate },
+  },
+}));
+vi.mock("@/lib/api-keys", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api-keys")>();
+  return {
+    ...actual,
+    verifyApiKey: vi.fn(async (key: string, hash: string) => key === hash),
+  };
 });
 
-import {
-  type AuthResult,
-  authResultHasPermission,
-  authenticateRequest,
-} from "@/lib/api-auth";
-import { GET } from "@/app/api/v1/vendors/route";
+import { authenticateRequest } from "@/lib/api-auth";
+import { RateLimitedError } from "@/lib/api-errors";
+import { resetRateLimitStore } from "@/lib/rate-limit";
 
-const mockedAuthenticate = vi.mocked(authenticateRequest);
+const FULL_KEY = `mrk_abcd1234.${"a".repeat(48)}`;
 
-function buildAuth(permissions: string[]): AuthResult {
+function apiKey(overrides: Record<string, unknown> = {}) {
   return {
-    userId: "user-1",
-    roleId: "role-1",
-    permissions,
-    method: "session",
+    id: "key-1",
+    name: "Test key",
+    keyHash: FULL_KEY,
+    keyPrefix: "mrk_abcd1234",
+    prefix: "mrk_abcd1234…",
+    createdBy: "user-1",
+    disabled: false,
+    expiresAt: null,
+    lastUsedAt: null,
+    requestCount: 0,
+    allowedIps: "",
+    rateLimitPerMin: null,
+    permissions: ["vendors:view"],
+    createdAt: new Date("2026-01-01T00:00:00Z"),
+    ...overrides,
   };
 }
 
-describe("authResultHasPermission", () => {
-  it("returns true when the permission is present", () => {
-    const auth = buildAuth([PERMISSIONS.VENDORS_VIEW]);
-    expect(authResultHasPermission(auth, PERMISSIONS.VENDORS_VIEW)).toBe(true);
+function bearerRequest(key = FULL_KEY): Request {
+  return new Request("http://localhost/api/v1/vendors", {
+    headers: { authorization: `Bearer ${key}` },
+  });
+}
+
+describe("authenticateRequest", () => {
+  beforeEach(() => {
+    resetRateLimitStore();
+    mocks.auth.mockReset();
+    mocks.getClientIp.mockReset();
+    mocks.appSettingFindUnique.mockReset();
+    mocks.apiKeyFindMany.mockReset();
+    mocks.apiKeyUpdate.mockReset();
+    mocks.auth.mockResolvedValue(null);
+    mocks.getClientIp.mockReturnValue("203.0.113.10");
+    mocks.appSettingFindUnique.mockImplementation(async ({ where }) => {
+      if (where.key === "api.enabled") return { value: true };
+      if (where.key === "api.defaultRateLimitPerMin") return { value: 30 };
+      return null;
+    });
+    mocks.apiKeyUpdate.mockResolvedValue({});
   });
 
-  it("returns false when the permission is missing", () => {
-    const auth = buildAuth([PERMISSIONS.ASSESSMENTS_VIEW]);
-    expect(authResultHasPermission(auth, PERMISSIONS.VENDORS_VIEW)).toBe(false);
-  });
-});
-
-describe("v1/vendors GET permission enforcement", () => {
-  it("returns 401 when the request is unauthenticated", async () => {
-    mockedAuthenticate.mockResolvedValueOnce(null);
-    const response = await GET(new Request("http://localhost/api/v1/vendors"));
-    expect(response.status).toBe(401);
+  afterEach(() => {
+    resetRateLimitStore();
   });
 
-  it("returns 403 when the role lacks vendors:view", async () => {
-    mockedAuthenticate.mockResolvedValueOnce(buildAuth([]));
-    const response = await GET(new Request("http://localhost/api/v1/vendors"));
-    expect(response.status).toBe(403);
+  it("rate-limits browser-session API calls per user", async () => {
+    mocks.auth.mockResolvedValue({
+      user: {
+        id: "u1",
+        roleId: "r1",
+        permissions: ["vendors:view"],
+      },
+    });
+    mocks.appSettingFindUnique.mockImplementation(async ({ where }) => {
+      if (where.key === "api.defaultRateLimitPerMin") return { value: 1 };
+      return null;
+    });
+
+    await expect(
+      authenticateRequest(new Request("http://localhost/api/v1/vendors")),
+    ).resolves.toMatchObject({ method: "session", userId: "u1" });
+    await expect(
+      authenticateRequest(new Request("http://localhost/api/v1/vendors")),
+    ).rejects.toBeInstanceOf(RateLimitedError);
+  });
+
+  it("lets session-authenticated media requests skip the API session limiter", async () => {
+    mocks.auth.mockResolvedValue({
+      user: {
+        id: "u1",
+        roleId: "r1",
+        permissions: ["vendors:view"],
+      },
+    });
+    mocks.appSettingFindUnique.mockImplementation(async ({ where }) => {
+      if (where.key === "api.defaultRateLimitPerMin") return { value: 1 };
+      return null;
+    });
+
+    for (let request = 0; request < 3; request++) {
+      await expect(
+        authenticateRequest(new Request("http://localhost/api/files/e1"), {
+          applySessionRateLimit: false,
+        }),
+      ).resolves.toMatchObject({ method: "session", userId: "u1" });
+    }
+  });
+
+  it("applies a custom per-key rate limit rather than the global default", async () => {
+    mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 2 })]);
+
+    await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
+      method: "apikey",
+      apiKeyId: "key-1",
+    });
+    await expect(authenticateRequest(bearerRequest())).resolves.not.toBeNull();
+    await expect(authenticateRequest(bearerRequest())).rejects.toBeInstanceOf(
+      RateLimitedError,
+    );
+  });
+
+  it("skips disabled and expired keys and rejects disallowed IPs", async () => {
+    mocks.apiKeyFindMany.mockImplementation(async ({ where }) => {
+      return [
+        apiKey({ id: "disabled", disabled: true }),
+        apiKey({
+          id: "expired",
+          keyHash: FULL_KEY,
+          expiresAt: new Date("2020-01-01T00:00:00Z"),
+        }),
+        apiKey({
+          id: "ip-blocked",
+          allowedIps: "198.51.100.1",
+        }),
+      ].filter((key) => !key.disabled && key.keyPrefix === where.keyPrefix);
+    });
+
+    await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
+    expect(mocks.apiKeyUpdate).not.toHaveBeenCalled();
+  });
+
+  it("tracks failed authentication attempts in a separate per-IP bucket", async () => {
+    mocks.apiKeyFindMany.mockResolvedValue([]);
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
+    }
+    await expect(authenticateRequest(bearerRequest())).rejects.toBeInstanceOf(
+      RateLimitedError,
+    );
+
+    mocks.apiKeyFindMany.mockResolvedValue([apiKey()]);
+    await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
+      method: "apikey",
+      apiKeyId: "key-1",
+    });
+  });
+
+  it("omits a global IP cap so one valid key's custom limit is not reduced", async () => {
+    mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 100 })]);
+    for (let request = 0; request < 40; request++) {
+      await expect(
+        authenticateRequest(bearerRequest()),
+      ).resolves.not.toBeNull();
+    }
   });
 });

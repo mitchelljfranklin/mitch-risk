@@ -27,7 +27,6 @@ describe("admin nav definition", () => {
       "/admin/rate-limits",
       "/admin/api",
       "/admin/webhooks",
-      "/admin/trust-center",
       "/admin/audit",
       "/admin/health",
     ]);

@@ -1,8 +1,12 @@
+import { createTranslator } from "next-intl";
+
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTION_LABELS, listAuditLogs } from "@/lib/db/audit";
-import { csvEscape } from "@/lib/utils";
+import { buildAuditCsv, type AuditMetaTranslator } from "@/lib/audit-meta";
+import { loadMessages } from "@/lib/i18n/messages";
+import { CSV_BOM } from "@/lib/utils";
 
 export async function GET(request: Request) {
   return runApiHandler(async () => {
@@ -37,34 +41,18 @@ export async function GET(request: Request) {
     const { entries, totalCount } = result;
 
     if (format === "csv") {
-      const header = [
-        csvEscape("ID"),
-        csvEscape("Action"),
-        csvEscape("User"),
-        csvEscape("Entity Type"),
-        csvEscape("Entity ID"),
-        csvEscape("Entity Name"),
-        csvEscape("Meta"),
-        csvEscape("Timestamp"),
-      ].join(",");
-      const rows = entries.map((log) =>
-        [
-          csvEscape(log.id),
-          csvEscape(AUDIT_ACTION_LABELS[log.action] ?? log.action),
-          csvEscape(log.user.name),
-          csvEscape(log.entityType ?? ""),
-          csvEscape(log.entityId ?? ""),
-          csvEscape(log.entityName ?? ""),
-          csvEscape(
-            log.meta && typeof log.meta === "object"
-              ? JSON.stringify(log.meta)
-              : "",
-          ),
-          csvEscape(log.createdAt.toISOString()),
-        ].join(","),
+      const english = createTranslator({
+        locale: "en",
+        messages: await loadMessages("en"),
+      });
+      const translations: AuditMetaTranslator = Object.assign(
+        (key: string, values?: Record<string, string | number>) =>
+          english(key as never, values as never),
+        { has: (key: string) => english.has(key as never) },
       );
-      const csv = [header, ...rows].join("\n");
-      return new Response(csv, {
+      const csv = buildAuditCsv(entries, translations);
+      // The BOM keeps Excel from decoding the UTF-8 body as ANSI.
+      return new Response(`${CSV_BOM}${csv}`, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": `attachment; filename="audit-export.csv"`,

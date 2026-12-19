@@ -43,6 +43,7 @@ export async function POST(request: Request) {
       contractValue: record.contractValue ?? "",
       geographicRisk: record.geographicRisk ?? "",
       tags: record.tags ?? [],
+      ownerId: record.ownerId ?? "",
     });
 
     if (!parsed.success) {
@@ -67,6 +68,12 @@ export async function POST(request: Request) {
         error.code === "P2002"
       ) {
         return apiError("A vendor with this external ID already exists.", 409);
+      }
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2003"
+      ) {
+        return apiError("Owner not found.", 400);
       }
       throw error;
     }

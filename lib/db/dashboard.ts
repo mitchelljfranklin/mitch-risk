@@ -1,10 +1,10 @@
+import { resolveDaysUntil } from "@/lib/dashboard-overview";
 import { prisma } from "@/lib/prisma";
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type UpcomingKeyDateType = "Certification" | "Contract" | "Reassessment";
 
 export type UpcomingKeyDate = {
+  id: string;
   type: UpcomingKeyDateType;
   label: string;
   vendorId: string;
@@ -15,45 +15,57 @@ export type UpcomingKeyDate = {
 
 export async function listUpcomingKeyDates(
   withinDays = 60,
-  limit = 10,
+  limit: number | null = 10,
+  types?: readonly UpcomingKeyDateType[],
+  now: Date = new Date(),
 ): Promise<UpcomingKeyDate[]> {
-  const now = new Date();
-  const horizon = new Date(now);
-  horizon.setDate(horizon.getDate() + withinDays);
+  const horizon = new Date(now.getTime() + withinDays * 24 * 60 * 60 * 1000);
+  const wantsCertifications = !types || types.includes("Certification");
+  const wantsContracts = !types || types.includes("Contract");
+  const wantsReassessments = !types || types.includes("Reassessment");
 
   const [certifications, contracts, reassessments] = await Promise.all([
-    prisma.vendorCertification.findMany({
-      where: { expiresDate: { lte: horizon } },
-      select: {
-        name: true,
-        expiresDate: true,
-        vendorId: true,
-        vendor: { select: { name: true } },
-      },
-    }),
-    prisma.vendor.findMany({
-      where: { contractRenewalDate: { lte: horizon } },
-      select: { id: true, name: true, contractRenewalDate: true },
-    }),
-    prisma.assessment.findMany({
-      where: {
-        recurrence: { not: "NONE" },
-        nextRunAt: { not: null, lte: horizon },
-      },
-      select: {
-        title: true,
-        nextRunAt: true,
-        vendorId: true,
-        vendor: { select: { name: true } },
-      },
-    }),
+    wantsCertifications
+      ? prisma.vendorCertification.findMany({
+          where: { expiresDate: { lte: horizon } },
+          select: {
+            id: true,
+            name: true,
+            expiresDate: true,
+            vendorId: true,
+            vendor: { select: { name: true } },
+          },
+        })
+      : Promise.resolve([]),
+    wantsContracts
+      ? prisma.vendor.findMany({
+          where: { contractRenewalDate: { lte: horizon } },
+          select: { id: true, name: true, contractRenewalDate: true },
+        })
+      : Promise.resolve([]),
+    wantsReassessments
+      ? prisma.assessment.findMany({
+          where: {
+            status: { not: "DRAFT" },
+            recurrence: { not: "NONE" },
+            nextRunAt: { not: null, lte: horizon },
+          },
+          select: {
+            id: true,
+            title: true,
+            nextRunAt: true,
+            vendorId: true,
+            vendor: { select: { name: true } },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
-  const daysUntil = (date: Date) =>
-    Math.ceil((date.getTime() - now.getTime()) / MILLISECONDS_PER_DAY);
+  const daysUntil = (date: Date) => resolveDaysUntil(date, now);
 
   const items: UpcomingKeyDate[] = [
     ...certifications.map((certification) => ({
+      id: certification.id,
       type: "Certification" as const,
       label: certification.name,
       vendorId: certification.vendorId,
@@ -62,6 +74,7 @@ export async function listUpcomingKeyDates(
       daysUntil: daysUntil(certification.expiresDate),
     })),
     ...contracts.map((vendor) => ({
+      id: vendor.id,
       type: "Contract" as const,
       label: "Contract renewal",
       vendorId: vendor.id,
@@ -70,6 +83,7 @@ export async function listUpcomingKeyDates(
       daysUntil: daysUntil(vendor.contractRenewalDate as Date),
     })),
     ...reassessments.map((assessment) => ({
+      id: assessment.id,
       type: "Reassessment" as const,
       label: assessment.title,
       vendorId: assessment.vendorId,
@@ -79,9 +93,12 @@ export async function listUpcomingKeyDates(
     })),
   ];
 
-  items.sort(
+  const filteredItems = types
+    ? items.filter((item) => types.includes(item.type))
+    : items;
+  filteredItems.sort(
     (firstItem, secondItem) =>
       firstItem.date.getTime() - secondItem.date.getTime(),
   );
-  return items.slice(0, limit);
+  return limit === null ? filteredItems : filteredItems.slice(0, limit);
 }

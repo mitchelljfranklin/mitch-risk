@@ -5,6 +5,10 @@ export type ResponseDiff = {
   complianceDegraded: boolean;
 };
 
+export function compareRowToneClassName(isChanged: boolean): string {
+  return isChanged ? "bg-accent/20" : "even:bg-muted/30";
+}
+
 export function compareResponses(
   left: { value: unknown; isCompliant: boolean | null },
   right: { value: unknown; isCompliant: boolean | null },

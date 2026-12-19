@@ -9,7 +9,10 @@ import {
 } from "vitest";
 
 vi.mock("@/lib/auth", () => ({
-  requirePermission: vi.fn().mockResolvedValue(undefined),
+  requirePermission: vi.fn().mockResolvedValue({
+    id: "test-admin",
+    permissions: ["settings:manage", "assessments:view", "vendors:view"],
+  }),
   getCurrentUser: vi.fn().mockResolvedValue(null),
 }));
 
@@ -20,26 +23,51 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
 
-import { getCurrentUser } from "@/lib/auth";
+vi.mock("@/lib/db/scoring", async () => {
+  const actual =
+    await vi.importActual<typeof import("@/lib/db/scoring")>(
+      "@/lib/db/scoring",
+    );
+  return {
+    ...actual,
+    rescoreScoredAssessments: vi.fn().mockResolvedValue(0),
+  };
+});
+
+import { getCurrentUser, requirePermission } from "@/lib/auth";
+import { rescoreScoredAssessments } from "@/lib/db/scoring";
 import { prisma } from "@/lib/prisma";
 import {
   getAssessmentSettings,
   getAuditRetention,
+  getBoardPackSettings,
   getCronSettings,
   getEmailLogRetention,
   getFileSettings,
+  getScoringSettings,
+  getSsoSecretConfigured,
+  getSsoSettings,
+  getStorageSettings,
   updateAssessmentSettings,
   updateAuditRetention,
+  updateBoardPackSettings,
   updateCronSettings,
   updateFileSettings,
+  updateScoringSettings,
+  updateSsoSettings,
+  updateStorageSettings,
 } from "@/lib/settings";
 import {
   saveAuditRetentionSettings,
   saveEmailLogRetentionSettings,
   saveRateLimitSettings,
+  saveScoringSettings,
   saveSchedulingSettings,
   saveSignInSecuritySettings,
+  saveSsoSettings,
+  saveStorageSettings,
   saveUploadSettings,
+  retryEmailSendAction,
 } from "./actions";
 import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 
@@ -55,7 +83,10 @@ type AppSettingSnapshot = {
   isSecret: boolean;
 };
 
+const SETTINGS_TEST_USER_EMAIL = "settings-integration@example.test";
+
 let settingsSnapshot: AppSettingSnapshot[] = [];
+let settingsTestUserId = "";
 
 async function restoreSettingsFromSnapshot(): Promise<void> {
   await prisma.$transaction([
@@ -83,14 +114,33 @@ beforeAll(async () => {
       isSecret: true,
     },
   });
+
+  await prisma.user.deleteMany({
+    where: { email: SETTINGS_TEST_USER_EMAIL },
+  });
+  const role = await prisma.role.findFirstOrThrow({ select: { id: true } });
+  const testUser = await prisma.user.create({
+    data: {
+      name: "Settings Integration User",
+      email: SETTINGS_TEST_USER_EMAIL,
+      passwordHash: "x",
+      roleId: role.id,
+    },
+    select: { id: true },
+  });
+  settingsTestUserId = testUser.id;
 });
 
 beforeEach(async () => {
   await restoreSettingsFromSnapshot();
+  vi.mocked(rescoreScoredAssessments).mockReset().mockResolvedValue(0);
 });
 
 afterAll(async () => {
   await restoreSettingsFromSnapshot();
+  await prisma.user.deleteMany({
+    where: { email: SETTINGS_TEST_USER_EMAIL },
+  });
   await prisma.$disconnect();
 });
 
@@ -166,6 +216,27 @@ async function seedDistinctiveBaselines(): Promise<void> {
     defaultDueInDays: 40,
   });
   await updateCronSettings({ internalSchedulerEnabled: false });
+  await updateBoardPackSettings({
+    enabled: false,
+    recipients: "baseline@example.test",
+    frequency: "monthly",
+    dayOfWeek: 5,
+    dayOfMonth: 9,
+  });
+}
+
+function boardPackSchedulingFormData(): FormData {
+  const formData = schedulingFormData();
+  formData.set("boardPackConfigured", "1");
+  formData.set("boardPackEnabled", "on");
+  formData.set(
+    "boardPackRecipients",
+    "alpha@example.test; beta@example.test, alpha@example.test",
+  );
+  formData.set("boardPackFrequency", "weekly");
+  formData.set("boardPackDayOfWeek", "3");
+  formData.set("boardPackDayOfMonth", "15");
+  return formData;
 }
 
 describe("settings save isolation (integration)", () => {
@@ -181,6 +252,15 @@ describe("settings save isolation (integration)", () => {
 
     const cron = await getCronSettings();
     expect(cron.internalSchedulerEnabled).toBe(true);
+
+    const invalidReminders = schedulingFormData();
+    invalidReminders.set("reminderDays", "7, nope");
+    const invalidReminderResult = await saveSchedulingSettings(
+      undefined,
+      invalidReminders,
+    );
+    expect(invalidReminderResult?.ok).toBe(false);
+    expect(invalidReminderResult?.field).toBe("reminderDays");
 
     const assessment = await getAssessmentSettings();
     expect(assessment.reminderOffsetDays).toEqual([2]);
@@ -198,6 +278,97 @@ describe("settings save isolation (integration)", () => {
     const files = await getFileSettings();
     expect(files.maxUploadMb).toBe(33);
     expect(files.allowedExtensions).toEqual(["png", "docx"]);
+
+    // The legacy scheduling payload does not include board-pack fields, so the
+    // board-pack configuration must be preserved untouched.
+    const boardPack = await getBoardPackSettings();
+    expect(boardPack.enabled).toBe(false);
+    expect(boardPack.recipients).toBe("baseline@example.test");
+    expect(boardPack.frequency).toBe("monthly");
+  });
+
+  it("saves and validates scheduled board pack settings", async () => {
+    await seedDistinctiveBaselines();
+
+    const result = await saveSchedulingSettings(
+      undefined,
+      boardPackSchedulingFormData(),
+    );
+    expect(result?.ok).toBe(true);
+
+    const boardPack = await getBoardPackSettings();
+    expect(boardPack).toEqual({
+      enabled: true,
+      recipients: "alpha@example.test, beta@example.test",
+      frequency: "weekly",
+      dayOfWeek: 3,
+      dayOfMonth: 15,
+    });
+
+    const invalidRecipients = boardPackSchedulingFormData();
+    invalidRecipients.set("boardPackRecipients", "not-an-email");
+    const invalidResult = await saveSchedulingSettings(
+      undefined,
+      invalidRecipients,
+    );
+    expect(invalidResult?.ok).toBe(false);
+    expect((await getBoardPackSettings()).recipients).toBe(
+      "alpha@example.test, beta@example.test",
+    );
+
+    const missingRecipients = boardPackSchedulingFormData();
+    missingRecipients.set("boardPackRecipients", " ");
+    const missingResult = await saveSchedulingSettings(
+      undefined,
+      missingRecipients,
+    );
+    expect(missingResult?.ok).toBe(false);
+
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: "settings-only-admin",
+      permissions: ["settings:manage"],
+    } as never);
+    const deniedResult = await saveSchedulingSettings(
+      undefined,
+      boardPackSchedulingFormData(),
+    );
+    expect(deniedResult?.ok).toBe(false);
+    expect((await getBoardPackSettings()).recipients).toBe(
+      "alpha@example.test, beta@example.test",
+    );
+
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: "assessments-admin-without-vendors",
+      permissions: ["settings:manage", "assessments:view"],
+    } as never);
+    const missingVendorsResult = await saveSchedulingSettings(
+      undefined,
+      boardPackSchedulingFormData(),
+    );
+    expect(missingVendorsResult?.ok).toBe(false);
+    expect((await getBoardPackSettings()).recipients).toBe(
+      "alpha@example.test, beta@example.test",
+    );
+  });
+
+  it("refuses to retry a failed board pack from email tracking", async () => {
+    const log = await prisma.notificationLog.create({
+      data: {
+        type: "BOARD_PACK",
+        sentTo: "board@example.test",
+        subject: "Board pack",
+        status: "FAILED",
+      },
+      select: { id: true },
+    });
+    try {
+      const formData = new FormData();
+      formData.set("logId", log.id);
+      const result = await retryEmailSendAction(undefined, formData);
+      expect(result?.ok).toBe(false);
+    } finally {
+      await prisma.notificationLog.deleteMany({ where: { id: log.id } });
+    }
   });
 
   it("saving sign-in security touches only its two fields", async () => {
@@ -319,12 +490,168 @@ describe("settings save isolation (integration)", () => {
     expect(await getAuditRetention()).toBe(45);
   });
 
+  it("rescores existing assessments only when risk weights change", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    const changedWeights = {
+      CRITICAL: 10,
+      HIGH: 2,
+      MEDIUM: 3,
+      LOW: 10,
+    };
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "2");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "10");
+    formData.set("ragAmber", "0.6");
+    formData.set("ragGreen", "0.85");
+
+    const result = await saveScoringSettings(undefined, formData);
+    expect(result?.ok).toBe(true);
+    expect(rescoreScoredAssessments).toHaveBeenCalledTimes(1);
+    expect(rescoreScoredAssessments).toHaveBeenCalledWith(changedWeights);
+
+    vi.mocked(rescoreScoredAssessments).mockClear();
+    const thresholdOnly = new FormData();
+    thresholdOnly.set("criticalWeight", "10");
+    thresholdOnly.set("highWeight", "2");
+    thresholdOnly.set("mediumWeight", "3");
+    thresholdOnly.set("lowWeight", "10");
+    thresholdOnly.set("ragAmber", "0.6");
+    thresholdOnly.set("ragGreen", "0.9");
+    const thresholdResult = await saveScoringSettings(undefined, thresholdOnly);
+    expect(thresholdResult?.ok).toBe(true);
+    expect(rescoreScoredAssessments).not.toHaveBeenCalled();
+  });
+
+  it("keeps previous risk weights when rescoring fails", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    vi.mocked(rescoreScoredAssessments).mockRejectedValueOnce(
+      new Error("rescore failed"),
+    );
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "2");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "10");
+    formData.set("ragAmber", "0.6");
+    formData.set("ragGreen", "0.85");
+
+    await expect(saveScoringSettings(undefined, formData)).rejects.toThrow(
+      "rescore failed",
+    );
+    expect((await getScoringSettings()).riskWeights).toEqual({
+      CRITICAL: 10,
+      HIGH: 6,
+      MEDIUM: 3,
+      LOW: 1,
+    });
+  });
+
+  it("rejects RAG thresholds where amber is not below green", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "6");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "1");
+    formData.set("ragAmber", "0.9");
+    formData.set("ragGreen", "0.85");
+
+    const result = await saveScoringSettings(undefined, formData);
+    expect(result?.ok).toBe(false);
+    expect(result?.field).toBe("ragAmber");
+    expect((await getScoringSettings()).ragThresholds).toEqual({
+      amber: 0.6,
+      green: 0.85,
+    });
+  });
+
+  it("preserves hidden storage provider settings when saving another provider", async () => {
+    await updateStorageSettings({
+      provider: "s3",
+      s3Bucket: "existing-bucket",
+      s3Region: "eu-west-1",
+      s3AccessKeyId: "existing-key",
+      s3SecretAccessKey: "existing-secret",
+      azureConnectionString: "existing-connection",
+      azureContainerName: "existing-container",
+    });
+    const formData = new FormData();
+    formData.set("provider", "local");
+    formData.set("s3SecretAccessKey", "draft-s3-secret");
+    formData.set("azureConnectionString", "draft-azure-connection");
+
+    const result = await saveStorageSettings(undefined, formData);
+    expect(result?.ok).toBe(true);
+    const storage = await getStorageSettings();
+    expect(storage.provider).toBe("local");
+    expect(storage.s3Bucket).toBe("existing-bucket");
+    expect(storage.s3SecretAccessKey).toBe("existing-secret");
+    expect(storage.azureConnectionString).toBe("existing-connection");
+    expect(storage.azureContainerName).toBe("existing-container");
+  });
+
+  it("preserves disabled SSO provider settings when saving", async () => {
+    await updateSsoSettings({
+      entraIdEnabled: true,
+      entraIdClientId: "existing-entra-client",
+      googleEnabled: true,
+      googleClientId: "existing-google-client",
+      oidcEnabled: true,
+      oidcName: "Existing OIDC",
+      oidcIssuer: "https://issuer.example.test",
+      oidcClientId: "existing-oidc-client",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("autoProvisionRoleId", "");
+    formData.set("allowedDomain", "");
+    formData.set("entraIdClientSecret", "draft-entra-secret");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    try {
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result?.ok).toBe(true);
+      const sso = await getSsoSettings();
+      expect(sso.entraIdEnabled).toBe(false);
+      expect(sso.entraIdClientId).toBe("existing-entra-client");
+      expect(sso.googleClientId).toBe("existing-google-client");
+      expect(sso.oidcIssuer).toBe("https://issuer.example.test");
+      expect(sso.oidcClientId).toBe("existing-oidc-client");
+      const configuredSecrets = await getSsoSecretConfigured();
+      expect(configuredSecrets.entraId).toBe(false);
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: {
+          userId: settingsTestUserId,
+          action: "UPDATE_SETTINGS",
+          entityId: "sso",
+        },
+      });
+    }
+  });
+
   it("records only the changed settings keys in the audit log", async () => {
     await seedDistinctiveBaselines();
     await updateAssessmentSettings({ defaultDueInDays: 30 });
-    const user = await prisma.user.findFirst({ select: { id: true } });
-    if (!user) throw new Error("no user available for the audit log");
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: user.id } as never);
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      id: settingsTestUserId,
+    } as never);
 
     try {
       const result = await saveSchedulingSettings(
@@ -335,7 +662,7 @@ describe("settings save isolation (integration)", () => {
 
       const entry = await prisma.auditLog.findFirst({
         where: {
-          userId: user.id,
+          userId: settingsTestUserId,
           action: "UPDATE_SETTINGS",
           entityType: "Setting",
           entityId: "scheduling",

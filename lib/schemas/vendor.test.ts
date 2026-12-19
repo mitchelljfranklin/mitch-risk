@@ -18,16 +18,22 @@ describe("vendorCsvRowSchema new columns", () => {
     expect(data.dataSensitivity).toBe("CONFIDENTIAL");
   });
 
-  it("drops an invalid data sensitivity", () => {
-    const data = parseRow({
+  it("rejects an invalid data sensitivity", () => {
+    const result = vendorCsvRowSchema.safeParse({
       name: "Acme",
       contactEmail: "a@example.test",
       dataSensitivity: "top-secret",
     });
-    expect(data.dataSensitivity).toBe("");
+    expect(result.success).toBe(false);
   });
 
-  it("keeps a valid contract renewal date and drops an invalid one", () => {
+  it("validates contact email and contract renewal dates", () => {
+    expect(
+      vendorCsvRowSchema.safeParse({
+        name: "Acme",
+        contactEmail: "not-an-email",
+      }).success,
+    ).toBe(false);
     expect(
       parseRow({
         name: "Acme",
@@ -35,13 +41,20 @@ describe("vendorCsvRowSchema new columns", () => {
         contractRenewalDate: "2027-01-15",
       }).contractRenewalDate,
     ).toBe("2027-01-15");
-    expect(
-      parseRow({
-        name: "Acme",
-        contactEmail: "a@example.test",
-        contractRenewalDate: "not-a-date",
-      }).contractRenewalDate,
-    ).toBe("");
+    for (const invalidDate of [
+      "not-a-date",
+      "2026-02-31",
+      "12/31/2026",
+      "2026-01-01T10:00:00Z",
+    ]) {
+      expect(
+        vendorCsvRowSchema.safeParse({
+          name: "Acme",
+          contactEmail: "a@example.test",
+          contractRenewalDate: invalidDate,
+        }).success,
+      ).toBe(false);
+    }
   });
 
   it("passes the service description through", () => {

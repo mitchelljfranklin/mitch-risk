@@ -1,5 +1,9 @@
 import { computeTotalScore, scoreResponses } from "@/lib/scoring";
 import { prisma } from "@/lib/prisma";
+import {
+  assessmentTimestamp,
+  compareAssessmentsByLatest,
+} from "@/lib/latest-assessment";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
 import { getScoringSettings } from "@/lib/settings";
 import { dispatchWebhook } from "@/lib/webhooks";
@@ -12,25 +16,38 @@ export async function refreshVendorScore(
   client: Prisma.TransactionClient,
   vendorId: string,
 ): Promise<void> {
-  const aggregate = await client.assessment.aggregate({
+  const scoredAssessments = await client.assessment.findMany({
     where: {
       vendorId,
-      status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
+      status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
       score: { not: null },
     },
-    _avg: { score: true },
-    _max: { submittedAt: true },
+    select: {
+      id: true,
+      score: true,
+      submittedAt: true,
+      completedAt: true,
+      createdAt: true,
+    },
   });
+  const latest = [...scoredAssessments].sort(compareAssessmentsByLatest)[0];
   await client.vendor.update({
     where: { id: vendorId },
     data: {
-      overallScore: aggregate._avg.score ?? null,
-      lastAssessedAt: aggregate._max.submittedAt ?? null,
+      overallScore: latest?.score ?? null,
+      lastAssessedAt: latest ? new Date(assessmentTimestamp(latest)) : null,
     },
   });
 }
 
-export async function scoreAssessment(assessmentId: string): Promise<void> {
+export async function scoreAssessment(
+  assessmentId: string,
+  options: {
+    riskWeights?: Record<RiskWeight, number>;
+    notifyWebhooks?: boolean;
+    preserveUpdatedAt?: boolean;
+  } = {},
+): Promise<void> {
   const assessment = await prisma.assessment.findUnique({
     where: { id: assessmentId },
     include: {
@@ -58,12 +75,13 @@ export async function scoreAssessment(assessmentId: string): Promise<void> {
     throw new Error("Assessment not found");
   }
 
-  const scoringSettings = await getScoringSettings();
+  const riskWeights =
+    options.riskWeights ?? (await getScoringSettings()).riskWeights;
 
   const scored = scoreResponses(
     assessment.questions,
     assessment.responses,
-    scoringSettings.riskWeights,
+    riskWeights,
   );
   const totalScore = computeTotalScore(scored);
 
@@ -121,7 +139,12 @@ export async function scoreAssessment(assessmentId: string): Promise<void> {
 
     await tx.assessment.update({
       where: { id: assessmentId },
-      data: { score: totalScore },
+      data: {
+        score: totalScore,
+        ...(options.preserveUpdatedAt
+          ? { updatedAt: assessment.updatedAt }
+          : {}),
+      },
     });
 
     // Upsert findings keyed by responseId so reviewer-set status/notes survive
@@ -221,7 +244,7 @@ export async function scoreAssessment(assessmentId: string): Promise<void> {
     }
   });
 
-  if (newFindingIds.length > 0) {
+  if (options.notifyWebhooks !== false && newFindingIds.length > 0) {
     const assessmentWithVendor = await prisma.assessment.findUnique({
       where: { id: assessmentId },
       select: {
@@ -248,4 +271,27 @@ export async function scoreAssessment(assessmentId: string): Promise<void> {
       }
     }
   }
+}
+
+export async function rescoreScoredAssessments(
+  riskWeights: Record<RiskWeight, number>,
+  options: { assessmentIds?: readonly string[] } = {},
+): Promise<number> {
+  const assessments = await prisma.assessment.findMany({
+    where: {
+      status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
+      ...(options.assessmentIds
+        ? { id: { in: [...options.assessmentIds] } }
+        : {}),
+    },
+    select: { id: true },
+  });
+  for (const assessment of assessments) {
+    await scoreAssessment(assessment.id, {
+      riskWeights,
+      notifyWebhooks: false,
+      preserveUpdatedAt: true,
+    });
+  }
+  return assessments.length;
 }

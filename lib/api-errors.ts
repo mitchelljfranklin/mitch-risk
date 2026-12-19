@@ -1,9 +1,13 @@
 export class RateLimitedError extends Error {
-  readonly retryAfterSeconds = 60;
+  readonly retryAfterSeconds: number;
 
-  constructor() {
+  constructor(retryAfterSeconds = 60) {
     super("Too many requests");
     this.name = "RateLimitedError";
+    this.retryAfterSeconds =
+      Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+        ? Math.max(1, Math.ceil(retryAfterSeconds))
+        : 60;
   }
 }
 

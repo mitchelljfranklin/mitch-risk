@@ -18,6 +18,8 @@ import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { createUser } from "@/lib/db/users";
 import {
   getFindingSummary,
+  getVendorOpenFindingsPreview,
+  listAllFindingsForReport,
   listFindings,
   listVendorFindings,
   updateFindingStatus,
@@ -141,6 +143,23 @@ describe("finding status workflow (integration)", () => {
     expect(after.status).toBe("REMEDIATED");
     expect(after.resolutionNote).toBe("Vendor provided MFA evidence.");
     expect(after.resolvedById).toBe(reviewer.id);
+
+    const reportFindings = await listAllFindingsForReport({
+      vendorId: vendor.id,
+    });
+    const reportFinding = reportFindings.find(
+      (entry) => entry.id === finding.id,
+    );
+    expect(reportFinding?.resolvedByName).toBe("P53 Reviewer");
+    expect(reportFinding?.assessmentTitle).toBe("P53 assessment");
+    expect(reportFinding?.expectedAnswer).toBe("YES");
+    expect(reportFinding?.openDays).toBeGreaterThanOrEqual(0);
+    const listedFindings = await listFindings({ vendorId: vendor.id });
+    const listedFinding = listedFindings.findings.find(
+      (entry) => entry.id === finding.id,
+    );
+    expect(listedFinding?.expectedAnswer).toBe("YES");
+    expect(listedFinding?.openDays).toBeGreaterThanOrEqual(0);
   });
 
   it("clears resolver fields when a finding is reopened", async () => {
@@ -241,11 +260,47 @@ describe("risk register queries (integration)", () => {
     expect(criticalOnly.findings[0].title).toBe("Critical open");
   });
 
+  it("returns a bounded open-findings preview with severity counts", async () => {
+    const preview = await getVendorOpenFindingsPreview(vendorId, 1);
+    expect(preview.openCount).toBe(2);
+    expect(preview.openBySeverity.CRITICAL).toBe(1);
+    expect(preview.openBySeverity.HIGH).toBe(1);
+    expect(preview.findings).toHaveLength(1);
+    expect(preview.findings[0]?.title).toBe("Critical open");
+    expect(preview.findings[0]?.assessmentTitle).toBe("P66 assessment");
+    expect(preview.findings[0]?.controlCodes).toEqual(["A.5.1"]);
+    expect(preview.findings[0]?.createdAt).toBeInstanceOf(Date);
+  });
+
   it("summarises open findings by severity", async () => {
     const summary = await getFindingSummary();
     expect(summary.open).toBeGreaterThanOrEqual(2);
     expect(summary.openBySeverity.CRITICAL).toBeGreaterThanOrEqual(1);
     expect(summary.remediated).toBeGreaterThanOrEqual(1);
+  });
+
+  it("lists all findings for reports with priority ordering and filters", async () => {
+    const all = await listAllFindingsForReport({ vendorId });
+    expect(all.map((finding) => finding.title)).toEqual([
+      "Critical open",
+      "High open",
+      "Medium remediated",
+    ]);
+    expect(all[0]?.resolvedByName).toBeNull();
+
+    const openCritical = await listAllFindingsForReport({
+      vendorId,
+      status: "OPEN",
+      severity: "CRITICAL",
+    });
+    expect(openCritical.map((finding) => finding.title)).toEqual([
+      "Critical open",
+    ]);
+
+    const otherVendor = await listAllFindingsForReport({
+      vendorId: "missing-vendor",
+    });
+    expect(otherVendor).toEqual([]);
   });
 
   it("lists per-vendor findings open-first", async () => {

@@ -7,6 +7,10 @@ import {
   formatResponseValue,
   getField,
   isValidIsoDateString,
+  ragIndicatorClass,
+  ragProgressClass,
+  ragTextClass,
+  ragTintClass,
 } from "@/lib/utils";
 
 describe("formatPercent", () => {
@@ -119,6 +123,57 @@ describe("formatDateUtc", () => {
   it("locks date-only instants to the UTC calendar", () => {
     expect(formatDateUtc(new Date("2026-09-08T00:00:00Z"))).toBe(
       "08 Sept 2026",
+    );
+  });
+});
+
+describe("RAG score classes", () => {
+  it("maps score bands to text and indicator tokens", () => {
+    expect(ragTextClass(0.9)).toBe("text-[var(--rag-green-text)]");
+    expect(ragIndicatorClass(0.9)).toBe("text-[var(--rag-green)]");
+    expect(ragTextClass(0.85)).toBe("text-[var(--rag-green-text)]");
+    expect(ragIndicatorClass(0.85)).toBe("text-[var(--rag-green)]");
+    expect(ragTextClass(0.74)).toBe("text-[var(--rag-amber-text)]");
+    expect(ragIndicatorClass(0.74)).toBe("text-[var(--rag-amber)]");
+    expect(ragTextClass(0.6)).toBe("text-[var(--rag-amber-text)]");
+    expect(ragIndicatorClass(0.6)).toBe("text-[var(--rag-amber)]");
+    expect(ragTextClass(0.22)).toBe("text-[var(--rag-red-text)]");
+    expect(ragIndicatorClass(0.22)).toBe("text-[var(--rag-red)]");
+  });
+
+  it("maps score bands to tinted badge tokens", () => {
+    expect(ragTintClass(0.9)).toBe(
+      "bg-[var(--rag-green)]/10 text-[var(--rag-green-text)]",
+    );
+    expect(ragTintClass(0.74)).toBe(
+      "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
+    );
+    expect(ragTintClass(0.22)).toBe(
+      "bg-[var(--rag-red)]/10 text-[var(--rag-red-text)]",
+    );
+  });
+
+  it("uses muted tokens for unscored and non-finite values", () => {
+    expect(ragTextClass(null)).toBe("text-muted-foreground");
+    expect(ragIndicatorClass(undefined)).toBe("text-muted-foreground");
+    expect(ragProgressClass(null)).toBe("bg-muted");
+    expect(ragTintClass(null)).toBe("bg-muted text-muted-foreground");
+    expect(ragTintClass(Number.NaN)).toBe("bg-muted text-muted-foreground");
+    expect(ragTextClass(Number.NaN)).toBe("text-muted-foreground");
+    expect(ragIndicatorClass(Number.POSITIVE_INFINITY)).toBe(
+      "text-muted-foreground",
+    );
+  });
+
+  it("honours configured thresholds", () => {
+    const thresholds = { green: 0.9, amber: 0.75 };
+    expect(ragTextClass(0.8, thresholds)).toBe("text-[var(--rag-amber-text)]");
+    expect(ragIndicatorClass(0.8, thresholds)).toBe("text-[var(--rag-amber)]");
+    expect(ragProgressClass(0.8, thresholds)).toBe("bg-[var(--rag-amber)]");
+    expect(ragProgressClass(0.95, thresholds)).toBe("bg-[var(--rag-green)]");
+    expect(ragProgressClass(0.5, thresholds)).toBe("bg-[var(--rag-red)]");
+    expect(ragTintClass(0.8, thresholds)).toBe(
+      "bg-[var(--rag-amber)]/10 text-[var(--rag-amber-text)]",
     );
   });
 });

@@ -1,56 +1,63 @@
-import {
-  Document,
-  Page,
-  Text,
-  View,
-  StyleSheet,
-  renderToBuffer,
-} from "@react-pdf/renderer";
-import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { Text, View, renderToBuffer } from "@react-pdf/renderer";
 
-import { formatPercent } from "@/lib/utils";
+import { formatPercent, formatResponseValue } from "@/lib/utils";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
-import { localeDirection } from "@/lib/i18n/config";
+import { type PdfFontFamily } from "@/lib/pdf/fonts";
+import { type PdfTranslate, translateOrRaw } from "@/lib/pdf-i18n";
 import {
-  pdfFontFamily,
-  registerPdfFonts,
-  type PdfFontFamily,
-} from "@/lib/pdf/fonts";
-import {
-  type PdfFormatter,
-  type PdfTranslate,
-  translateOrRaw,
-} from "@/lib/pdf-i18n";
+  ReportDetails,
+  ReportDocument,
+  ReportFooter,
+  ReportHeader,
+  ReportNotes,
+  ReportPage,
+  ReportSection,
+  ReportTable,
+  complianceTextColor,
+  scoreColor,
+  severityTextColor,
+  translateTier,
+} from "@/lib/pdf/report-kit";
+import { PDF_COLORS } from "@/lib/pdf/theme";
+import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 
 type AssessmentPdfData = {
   title: string;
   organizationName: string;
+  generatedLabel: string;
+  generatedDate: Date;
   vendorName: string;
   vendorContact: string;
   vendorTier: string | null;
   score: number | null;
+  thresholds: { green: number; amber: number };
   dueDate: Date | null;
   completedAt: Date | null;
   reviewerName: string | null;
   templateName: string | null;
   templateVersion: number | null;
   questions: {
+    id: string;
     sectionTitle: string;
     text: string;
     type: string;
     riskWeight: string;
-    required: boolean;
     answer: string;
     isNa: boolean;
     isCompliant: boolean | null;
     scorePercent: number | null;
   }[];
   findings: {
+    id: string;
     title: string;
     severity: string;
+    status: string;
     controls: string[];
     description: string;
+    resolutionNote: string | null;
+    resolvedAt: Date | null;
+    resolvedByName: string | null;
   }[];
   responsibilityCompliance: {
     percent: number;
@@ -59,92 +66,8 @@ type AssessmentPdfData = {
   } | null;
 };
 
-const styles = StyleSheet.create({
-  page: {
-    padding: 40,
-    fontSize: 10,
-    fontFamily: "Helvetica",
-  },
-  header: {
-    marginBottom: 16,
-    borderBottom: "1 solid #e5e7eb",
-    paddingBottom: 8,
-  },
-  orgName: { fontSize: 12, color: "#6b7280" },
-  title: { fontSize: 18, fontWeight: "bold", marginTop: 4 },
-  vendorInfo: { fontSize: 10, color: "#374151", marginTop: 8 },
-  section: { marginTop: 16 },
-  sectionTitle: { fontSize: 13, fontWeight: "bold", marginBottom: 8 },
-  scoreValue: { fontSize: 22, fontWeight: "bold", marginTop: 4 },
-  table: { width: "100%" },
-  tableRow: {
-    flexDirection: "row",
-    borderBottom: "1 solid #e5e7eb",
-    paddingVertical: 4,
-  },
-  tableHeader: {
-    flexDirection: "row",
-    borderBottom: "2 solid #d1d5db",
-    paddingVertical: 4,
-    backgroundColor: "#f9fafb",
-  },
-  col1: { width: "24%", fontSize: 9 },
-  col2: { width: "24%", fontSize: 9 },
-  col3: { width: "10%", fontSize: 9 },
-  col4: { width: "14%", fontSize: 9 },
-  col5: { width: "14%", fontSize: 9 },
-  col6: { width: "14%", fontSize: 9 },
-  label: { fontWeight: "bold", fontSize: 9 },
-  findingRow: {
-    marginBottom: 8,
-    borderLeft: "3 solid #ef4444",
-    paddingLeft: 8,
-  },
-  findingTitle: { fontSize: 10, fontWeight: "bold" },
-  findingMeta: { fontSize: 9, color: "#6b7280", marginTop: 2 },
-  badgeGreen: { color: "#16a34a", fontSize: 9 },
-  badgeRed: { color: "#dc2626", fontSize: 9 },
-  badgeAmber: { color: "#d97706", fontSize: 9 },
-  badgeNeutral: { color: "#6b7280", fontSize: 9 },
-  controlChip: {
-    fontSize: 7,
-    backgroundColor: "#f3f4f6",
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    marginRight: 2,
-    marginTop: 2,
-    borderRadius: 2,
-  },
-  footer: {
-    position: "absolute",
-    bottom: 30,
-    left: 40,
-    right: 40,
-    textAlign: "center",
-    fontSize: 8,
-    color: "#9ca3af",
-  },
-});
-
-function scoreColor(score: number | null): string {
-  if (score === null) return "#6b7280";
-  if (score >= 0.85) return "#16a34a";
-  if (score >= 0.6) return "#d97706";
-  return "#dc2626";
-}
-
-function ragColor(isCompliant: boolean | null): string {
-  if (isCompliant === true) return "#16a34a";
-  if (isCompliant === false) return "#dc2626";
-  return "#6b7280";
-}
-
-function ragLabel(scorePercent: number | null): string {
-  if (scorePercent === null) return "--%";
-  return formatPercent(scorePercent);
-}
-
 type AssessmentPdfQuestion = AssessmentPdfData["questions"][number];
+type AssessmentPdfFinding = AssessmentPdfData["findings"][number];
 
 function complianceLabel(
   translations: PdfTranslate,
@@ -156,83 +79,64 @@ function complianceLabel(
   return translations("common.none");
 }
 
+function findingStatusKey(status: string): string {
+  if (status === "OPEN") return "findingsReport.statusOpen";
+  if (status === "REMEDIATED") return "findingsReport.statusRemediated";
+  return "findingsReport.statusRiskAccepted";
+}
+
+function findingStatusColor(status: string): string {
+  if (status === "REMEDIATED") return PDF_COLORS.successText;
+  return PDF_COLORS.muted;
+}
+
+function findingAccentColor(severity: string): string {
+  if (severity === "CRITICAL") return PDF_COLORS.ragRed;
+  if (severity === "HIGH") return PDF_COLORS.ragAmber;
+  if (severity === "MEDIUM") return PDF_COLORS.ragBlue;
+  return PDF_COLORS.ragGreen;
+}
+
 function AssessmentPdfDocument({
   data,
   translations,
-  dateFormatter,
   fontFamily,
   direction,
+  formatDate,
 }: {
   data: AssessmentPdfData;
   translations: PdfTranslate;
-  dateFormatter: PdfFormatter;
   fontFamily: PdfFontFamily;
   direction: "ltr" | "rtl";
+  formatDate: (value: Date) => string;
 }) {
-  return (
-    <Document>
-      <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.orgName}>{data.organizationName}</Text>
-          <Text style={styles.title}>{data.title}</Text>
-          <Text style={styles.vendorInfo}>
-            {data.vendorContact}
-            {data.vendorTier
-              ? ` | ${translations("common.tier", {
-                  tier: translateOrRaw(
-                    translations,
-                    `tiers.${data.vendorTier}`,
-                    data.vendorTier,
-                  ),
-                })}`
-              : ""}
-            {data.templateName
-              ? ` | ${translations("common.template", {
-                  name: data.templateName,
-                  version: data.templateVersion ?? 1,
-                })}`
-              : ""}
-            {data.reviewerName
-              ? ` | ${translations("common.reviewer", { name: data.reviewerName })}`
-              : ""}
-          </Text>
-        </View>
+  const none = translations("common.none");
 
-        {/* Score */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {translations("assessment.score")}
-          </Text>
-          <Text style={[styles.scoreValue, { color: scoreColor(data.score) }]}>
+  return (
+    <ReportDocument title={data.title} organizationName={data.organizationName}>
+      <ReportPage fontFamily={fontFamily} direction={direction}>
+        <ReportHeader
+          organizationName={data.organizationName}
+          title={data.title}
+          generatedLabel={data.generatedLabel}
+        />
+        <ReportSection title={translations("assessment.score")}>
+          <Text
+            style={{
+              fontSize: 22,
+              fontWeight: "bold",
+              color: scoreColor(data.score, data.thresholds),
+            }}
+          >
             {data.score !== null
               ? formatPercent(data.score)
               : translations("common.notScored")}
           </Text>
-          {data.dueDate ? (
-            <Text style={{ fontSize: 9, color: "#6b7280", marginTop: 2 }}>
-              {translations("common.due", {
-                date: dateFormatter.dateTime(data.dueDate, {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                  timeZone: "UTC",
-                }),
-              })}
-              {data.completedAt
-                ? ` | ${translations("common.completed", {
-                    date: dateFormatter.dateTime(data.completedAt, {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    }),
-                  })}`
-                : ""}
-            </Text>
-          ) : null}
           {data.responsibilityCompliance &&
           data.responsibilityCompliance.total > 0 ? (
-            <Text style={{ fontSize: 9, color: "#6b7280", marginTop: 2 }}>
+            <Text
+              style={{ fontSize: 9, color: PDF_COLORS.muted, marginTop: 4 }}
+            >
               {translations("assessment.customerResponsibility", {
                 percent: data.responsibilityCompliance.percent,
                 completed: data.responsibilityCompliance.completed,
@@ -240,211 +144,340 @@ function AssessmentPdfDocument({
               })}
             </Text>
           ) : null}
-        </View>
+        </ReportSection>
 
-        {/* Responses */}
+        <ReportSection title={translations("vendorReport.profileDetails")}>
+          <ReportDetails
+            items={[
+              {
+                key: "vendor",
+                label: translations("portfolio.vendor"),
+                value: data.vendorName || none,
+              },
+              {
+                key: "contact",
+                label: translations("vendorReport.contactEmail"),
+                value: data.vendorContact || none,
+              },
+              {
+                key: "tier",
+                label: translations("portfolio.tier"),
+                value: data.vendorTier
+                  ? translateTier(translations, data.vendorTier)
+                  : none,
+              },
+              {
+                key: "template",
+                label: translations("evidencePack.template"),
+                value: data.templateName
+                  ? `${data.templateName} v${data.templateVersion ?? 1}`
+                  : none,
+              },
+              {
+                key: "reviewer",
+                label: translations("evidencePack.reviewer"),
+                value: data.reviewerName ?? none,
+              },
+              {
+                key: "due",
+                label: translations("portfolio.dueDate"),
+                value: data.dueDate ? formatDate(data.dueDate) : none,
+              },
+              {
+                key: "completed",
+                label: translations("evidencePack.completedDate"),
+                value: data.completedAt ? formatDate(data.completedAt) : none,
+              },
+            ]}
+          />
+        </ReportSection>
+
         {data.questions.length > 0 ? (
-          <View style={styles.section} wrap={false}>
-            <Text style={styles.sectionTitle}>
-              {translations("assessment.responses", {
-                count: data.questions.length,
-              })}
-            </Text>
-            <View style={styles.tableHeader}>
-              <Text style={styles.col1}>
-                <Text style={styles.label}>
-                  {translations("assessment.question")}
-                </Text>
-              </Text>
-              <Text style={styles.col2}>
-                <Text style={styles.label}>
-                  {translations("assessment.answer")}
-                </Text>
-              </Text>
-              <Text style={styles.col3}>
-                <Text style={styles.label}>
-                  {translations("assessment.type")}
-                </Text>
-              </Text>
-              <Text style={styles.col4}>
-                <Text style={styles.label}>
-                  {translations("assessment.weight")}
-                </Text>
-              </Text>
-              <Text style={styles.col5}>
-                <Text style={styles.label}>
-                  {translations("assessment.compliant")}
-                </Text>
-              </Text>
-              <Text style={styles.col6}>
-                <Text style={styles.label}>
-                  {translations("assessment.scoreColumn")}
-                </Text>
-              </Text>
-            </View>
-            {data.questions.map((question, i) => (
-              <View key={i} style={styles.tableRow}>
-                <Text style={styles.col1}>{question.text}</Text>
-                <Text style={styles.col2}>
-                  {question.isNa
-                    ? translations("common.na")
-                    : question.answer || translations("common.none")}
-                </Text>
-                <Text style={styles.col3}>
-                  {translateOrRaw(
-                    translations,
-                    `questionTypes.${question.type}`,
-                    question.type,
-                  )}
-                </Text>
-                <Text style={styles.col4}>
-                  {translateOrRaw(
-                    translations,
-                    `tiers.${question.riskWeight}`,
-                    question.riskWeight,
-                  )}
-                </Text>
-                <Text
-                  style={[
-                    styles.col5,
-                    { color: ragColor(question.isCompliant) },
-                  ]}
-                >
-                  {complianceLabel(translations, question)}
-                </Text>
-                <Text
-                  style={[
-                    styles.col6,
-                    { color: ragColor(question.isCompliant) },
-                  ]}
-                >
-                  {ragLabel(question.scorePercent)}
-                </Text>
-              </View>
-            ))}
-          </View>
+          <ReportSection
+            title={translations("assessment.responses", {
+              count: data.questions.length,
+            })}
+          >
+            <ReportTable
+              columns={[
+                {
+                  key: "question",
+                  header: translations("assessment.question"),
+                  width: "30%",
+                  render: (question: AssessmentPdfQuestion) => (
+                    <View>
+                      <Text style={{ fontSize: 7.5, color: PDF_COLORS.muted }}>
+                        {question.sectionTitle}
+                      </Text>
+                      <Text style={{ fontSize: 8.5 }}>{question.text}</Text>
+                    </View>
+                  ),
+                },
+                {
+                  key: "answer",
+                  header: translations("assessment.answer"),
+                  width: "24%",
+                  render: (question: AssessmentPdfQuestion) => (
+                    <Text style={{ fontSize: 8.5 }}>
+                      {question.isNa
+                        ? translations("common.na")
+                        : question.answer}
+                    </Text>
+                  ),
+                },
+                {
+                  key: "type",
+                  header: translations("assessment.type"),
+                  width: "12%",
+                  render: (question: AssessmentPdfQuestion) => (
+                    <Text style={{ fontSize: 8.5 }}>
+                      {translateOrRaw(
+                        translations,
+                        `questionTypes.${question.type}`,
+                        question.type,
+                      )}
+                    </Text>
+                  ),
+                },
+                {
+                  key: "weight",
+                  header: translations("assessment.weight"),
+                  width: "11%",
+                  render: (question: AssessmentPdfQuestion) => (
+                    <Text style={{ fontSize: 8.5 }}>
+                      {translateOrRaw(
+                        translations,
+                        `tiers.${question.riskWeight}`,
+                        question.riskWeight,
+                      )}
+                    </Text>
+                  ),
+                },
+                {
+                  key: "compliant",
+                  header: translations("assessment.compliant"),
+                  width: "11%",
+                  render: (question: AssessmentPdfQuestion) => (
+                    <Text
+                      style={{
+                        fontSize: 8.5,
+                        color: complianceTextColor(question.isCompliant),
+                      }}
+                    >
+                      {complianceLabel(translations, question)}
+                    </Text>
+                  ),
+                },
+                {
+                  key: "score",
+                  header: translations("assessment.scoreColumn"),
+                  width: "12%",
+                  render: (question: AssessmentPdfQuestion) => (
+                    <Text
+                      style={{
+                        fontSize: 8.5,
+                        color: complianceTextColor(question.isCompliant),
+                      }}
+                    >
+                      {question.scorePercent !== null
+                        ? formatPercent(question.scorePercent)
+                        : none}
+                    </Text>
+                  ),
+                },
+              ]}
+              rows={data.questions}
+              getRowKey={(question) => question.id}
+              emptyText={none}
+            />
+          </ReportSection>
         ) : null}
 
-        {/* Findings */}
         {data.findings.length > 0 ? (
-          <View style={styles.section} wrap={false}>
-            <Text style={styles.sectionTitle}>
-              {translations("assessment.findings", {
-                count: data.findings.length,
-              })}
-            </Text>
-            {data.findings.map((finding, i) => (
-              <View key={i} style={styles.findingRow}>
-                <Text style={styles.findingTitle}>
-                  {translateOrRaw(
-                    translations,
-                    `tiers.${finding.severity}`,
-                    finding.severity,
-                  )}
-                  : {finding.title}
-                </Text>
-                <Text style={styles.findingMeta}>
-                  {finding.description === AUTOMATED_FINDING_DESCRIPTION
-                    ? translations("common.automatedFindingDescription")
-                    : finding.description}
-                </Text>
-                {finding.controls.length > 0 ? (
-                  <View
+          <ReportSection
+            title={translations("assessment.findings", {
+              count: data.findings.length,
+            })}
+          >
+            {data.findings.map((finding: AssessmentPdfFinding) => {
+              const accent = findingAccentColor(finding.severity);
+              return (
+                <View
+                  key={finding.id}
+                  style={{
+                    marginBottom: 10,
+                    borderLeft:
+                      direction === "rtl" ? undefined : `3 solid ${accent}`,
+                    borderRight:
+                      direction === "rtl" ? `3 solid ${accent}` : undefined,
+                    paddingHorizontal: 8,
+                  }}
+                  wrap={false}
+                >
+                  <Text style={{ fontSize: 10, fontWeight: "bold" }}>
+                    <Text
+                      style={{ color: severityTextColor(finding.severity) }}
+                    >
+                      {translateOrRaw(
+                        translations,
+                        `tiers.${finding.severity}`,
+                        finding.severity,
+                      )}
+                    </Text>
+                    {`: ${finding.title}`}
+                  </Text>
+                  <Text
                     style={{
-                      flexDirection: "row",
-                      flexWrap: "wrap",
+                      fontSize: 8.5,
+                      color: findingStatusColor(finding.status),
                       marginTop: 2,
                     }}
                   >
-                    {finding.controls.map((code) => (
-                      <Text key={code} style={styles.controlChip}>
-                        {code}
-                      </Text>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            ))}
-          </View>
+                    {translations(findingStatusKey(finding.status))}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 9,
+                      color: PDF_COLORS.muted,
+                      marginTop: 2,
+                    }}
+                  >
+                    {finding.description === AUTOMATED_FINDING_DESCRIPTION
+                      ? translations("common.automatedFindingDescription")
+                      : finding.description}
+                  </Text>
+                  {finding.resolutionNote ? (
+                    <Text
+                      style={{
+                        fontSize: 8.5,
+                        color: PDF_COLORS.subtle,
+                        marginTop: 2,
+                      }}
+                    >
+                      {`${translations("vendorReport.resolution")}: ${finding.resolutionNote}`}
+                    </Text>
+                  ) : null}
+                  {finding.resolvedAt || finding.resolvedByName ? (
+                    <Text
+                      style={{
+                        fontSize: 8,
+                        color: PDF_COLORS.muted,
+                        marginTop: 1,
+                      }}
+                    >
+                      {`${translations("evidencePack.resolved")}: ${[
+                        finding.resolvedAt
+                          ? formatDate(finding.resolvedAt)
+                          : null,
+                        finding.resolvedByName,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}`}
+                    </Text>
+                  ) : null}
+                  {finding.controls.length > 0 ? (
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        flexWrap: "wrap",
+                        marginTop: 3,
+                      }}
+                    >
+                      {finding.controls.map((code) => (
+                        <Text
+                          key={code}
+                          style={{
+                            fontSize: 7.5,
+                            backgroundColor: PDF_COLORS.surface,
+                            border: `1 solid ${PDF_COLORS.border}`,
+                            borderRadius: 3,
+                            paddingHorizontal: 4,
+                            paddingVertical: 1,
+                            marginHorizontal: 1.5,
+                            marginTop: 2,
+                          }}
+                        >
+                          {code}
+                        </Text>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </ReportSection>
         ) : null}
 
-        <Text
-          style={styles.footer}
-          render={({ pageNumber, totalPages }) =>
-            translations("common.pageOf", {
-              page: pageNumber,
-              total: totalPages,
-            })
-          }
-          fixed
+        <ReportNotes
+          translations={translations}
+          notes={[
+            {
+              key: "snapshot",
+              text: translations("portfolio.noteSnapshot", {
+                orgName: data.organizationName,
+                date: formatDate(data.generatedDate),
+              }),
+            },
+          ]}
         />
-      </Page>
-    </Document>
+        <ReportFooter
+          organizationName={data.organizationName}
+          translations={translations}
+        />
+      </ReportPage>
+    </ReportDocument>
   );
 }
 
+const REPORTABLE_STATUSES = new Set(["SUBMITTED", "UNDER_REVIEW", "COMPLETED"]);
+
 export async function generateAssessmentPdf(
   assessmentId: string,
-): Promise<Buffer> {
-  const translations = await getTranslations("Pdf");
-  const locale = await getLocale();
-  const fontFamily = pdfFontFamily(locale);
-  const direction = localeDirection(locale);
-  registerPdfFonts();
-  const formatter = await getFormatter();
-  const translate: PdfTranslate = Object.assign(
-    (key: string, values?: Record<string, string | number>) =>
-      translations(key, values),
-    { has: (key: string) => translations.has(key) },
-  );
-  const dateFormatter: PdfFormatter = {
-    dateTime: (value, options) => formatter.dateTime(value, options),
-  };
+): Promise<Buffer | null> {
+  const runtime = await createPdfRuntime();
   const { getAssessment } = await import("@/lib/db/assessments");
-  const { getOrganizationSettings } = await import("@/lib/settings");
+  const { getOrganizationSettings, getScoringSettings } =
+    await import("@/lib/settings");
 
-  const [assessment, organization] = await Promise.all([
+  const [assessment, organization, scoringSettings] = await Promise.all([
     getAssessment(assessmentId),
     getOrganizationSettings(),
+    getScoringSettings(),
   ]);
 
-  if (!assessment) {
-    throw new Error("Assessment not found");
+  if (!assessment || !REPORTABLE_STATUSES.has(assessment.status)) {
+    return null;
   }
 
+  const translations = runtime.translations;
   const questions = assessment.questions.map((question) => {
     const response = assessment.responses.find(
-      (response) => response.assessmentQuestionId === question.id,
+      (item) => item.assessmentQuestionId === question.id,
     );
-    const answer = response?.isNotApplicable
-      ? translations("common.na")
-      : response?.value !== null && response?.value !== undefined
-        ? String(response.value)
-        : translations("common.none");
-
-    const weight = question.riskWeight;
-    const maxScoreMap: Record<string, number> = {
-      CRITICAL: 10,
-      HIGH: 6,
-      MEDIUM: 3,
-      LOW: 1,
-    };
-    const maxScore = maxScoreMap[weight] ?? 0;
-    const weightedScore = response?.weightedScore ?? 0;
+    const rawAnswer = response?.value;
+    const formattedAnswer =
+      rawAnswer === null ||
+      rawAnswer === undefined ||
+      rawAnswer === "" ||
+      (Array.isArray(rawAnswer) && rawAnswer.length === 0)
+        ? translations("common.none")
+        : formatResponseValue(rawAnswer);
+    const maxScore = response?.maxScore ?? 0;
     const scorePercent =
-      response?.isNotApplicable || response?.isCompliant === null
+      response?.isNotApplicable ||
+      response?.isCompliant === null ||
+      response?.isCompliant === undefined ||
+      maxScore <= 0
         ? null
-        : maxScore > 0
-          ? weightedScore / maxScore
-          : null;
+        : (response?.weightedScore ?? 0) / maxScore;
 
     return {
+      id: question.id,
       sectionTitle: question.sectionTitle,
       text: question.text,
       type: question.type,
-      riskWeight: weight,
-      required: question.required,
-      answer,
+      riskWeight: question.riskWeight,
+      answer: formattedAnswer,
       isNa: response?.isNotApplicable ?? false,
       isCompliant: response?.isCompliant ?? null,
       scorePercent,
@@ -452,43 +485,57 @@ export async function generateAssessmentPdf(
   });
 
   const findings = assessment.findings.map((finding) => ({
+    id: finding.id,
     title: finding.title,
     severity: finding.severity,
+    status: finding.status,
     controls: finding.controlCodes,
     description:
       finding.description === AUTOMATED_FINDING_DESCRIPTION
         ? translations("common.automatedFindingDescription")
         : finding.description,
+    resolutionNote: finding.resolutionNote,
+    resolvedAt: finding.resolvedAt,
+    resolvedByName: finding.resolvedBy?.name ?? null,
   }));
 
+  const responsibility = await getCustomerResponsibilityCompliance(
+    assessment.vendorId,
+  );
+  const generatedDate = new Date();
   const data: AssessmentPdfData = {
     title: assessment.title,
     organizationName: organization.name,
+    generatedLabel: summarizeGeneratedDate(runtime, generatedDate),
+    generatedDate,
     vendorName: assessment.vendor.name,
     vendorContact: assessment.vendor.contactEmail,
     vendorTier: assessment.vendor.tier,
     score: assessment.score,
+    thresholds: scoringSettings.ragThresholds,
     dueDate: assessment.dueDate,
-    completedAt: assessment.submittedAt,
+    completedAt: assessment.completedAt,
     reviewerName: assessment.reviewer?.name ?? null,
     templateName: assessment.template?.name ?? null,
     templateVersion: assessment.template?.version ?? null,
     questions,
     findings,
-    responsibilityCompliance: await getCustomerResponsibilityCompliance(
-      assessment.vendorId,
-    ),
+    responsibilityCompliance: responsibility
+      ? {
+          percent: responsibility.percent,
+          total: responsibility.total,
+          completed: responsibility.effectiveCompleted,
+        }
+      : null,
   };
 
-  const pdfBuffer = await renderToBuffer(
+  return renderToBuffer(
     <AssessmentPdfDocument
       data={data}
-      translations={translate}
-      dateFormatter={dateFormatter}
-      fontFamily={fontFamily}
-      direction={direction}
+      translations={translations}
+      fontFamily={runtime.fontFamily}
+      direction={runtime.direction}
+      formatDate={(value) => runtime.formatDate(value)}
     />,
   );
-
-  return pdfBuffer;
 }

@@ -16,6 +16,7 @@ import {
   auditChangeValues,
   changedAuditFields,
 } from "@/lib/audit-changes";
+import { getAssignableUser } from "@/lib/db/users";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
@@ -36,7 +37,9 @@ export async function updateResponsibilityAction(
   const actionId = getField(formData, "actionId");
   const vendorId = getField(formData, "vendorId");
   const status = getField(formData, "status");
-  const assignedToId = getField(formData, "assignedToId");
+  const rawAssignedToId = getField(formData, "assignedToId");
+  const assignedToId =
+    rawAssignedToId === "__unassigned__" ? "" : rawAssignedToId;
   const notes = getField(formData, "notes");
 
   if (!actionId || !vendorId) {
@@ -58,6 +61,12 @@ export async function updateResponsibilityAction(
   }
 
   if (formData.has("assignedToId")) {
+    if (assignedToId) {
+      const assignee = await getAssignableUser(assignedToId);
+      if (!assignee) {
+        return { ok: false, message: translations("errors.invalidAssignee") };
+      }
+    }
     data.assignedToId = assignedToId || null;
   }
 
@@ -99,6 +108,11 @@ export async function updateResponsibilityAction(
     if (attachmentIndex !== -1) {
       changes.splice(attachmentIndex, 1);
     }
+  } else {
+    await prisma.customerResponsibilityAction.updateMany({
+      where: { id: actionId },
+      data: { updatedAt: new Date() },
+    });
   }
 
   const user = await getCurrentUser();
@@ -191,6 +205,10 @@ export async function removeResponsibilityAttachment(formData: FormData) {
   }
 
   await prisma.attachment.delete({ where: { id: attachmentId } });
+  await prisma.customerResponsibilityAction.updateMany({
+    where: { id: attachment.entityId },
+    data: { updatedAt: new Date() },
+  });
   const user = await getCurrentUser();
   if (user) {
     await logAudit(

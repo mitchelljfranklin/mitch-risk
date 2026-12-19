@@ -4,16 +4,16 @@ The Trust Center is a public page at `/trust` where your organisation publishes 
 
 ## Enabling the Trust Center
 
-1. Go to **Admin → Trust Center**
-2. Tick **Enable the trust center** and save
+1. Open **Manage → Trust Center** in the sidebar and select the **Settings** tab.
+2. Tick **Enable the trust center** and save.
 
-While disabled, `/trust` returns a not-found message and nothing is served publicly.
+While disabled, `/trust` returns a not-found message and nothing is served publicly. The legacy `/admin/trust-center` URL redirects to `/trust-center?tab=settings`, and the duplicate Admin sidebar entry has been removed so content and settings live in one workspace.
 
 ## Curating content
 
-Open **Manage → Trust center** in the sidebar. Four blocks are available; each item has a publish toggle, so you can prepare drafts and publish when ready. Unpublished items never appear on the public page.
+Open **Manage → Trust Center** in the sidebar. Four blocks are available; new items start as drafts (unpublished) until you tick **Published**, so you can prepare content and publish when ready. Unpublished items never appear on the public page.
 
-Every manager row also has **chevron up/down buttons** to reorder items — the order is saved immediately and reflected on the public page.
+Every manager item also has **chevron up/down buttons** to reorder items — the order is saved immediately and reflected on the public page.
 
 ### Compliance badges
 
@@ -23,11 +23,11 @@ Certification tiles such as SOC 2, ISO 27001 or GDPR. Each badge has:
 - **Description** — optional supporting text
 - **Badge image** — PNG, JPG, GIF or WebP (max 2 MB, SVG not allowed)
 - **Verification URL** — optional link to an auditor listing or certificate
-- **Expiry awareness** — expired or soon-to-expire badges are labelled on the public page
+- **Issued and expiry dates** — optional dates shown on the badge tile; expired or soon-to-expire badges are also labelled on the public page
 
 ### Security documents
 
-Upload PDFs, images or Office documents (max 20 MB) for public download — policies, security reports, DPAs, penetration test summaries. Re-uploading replaces the file; deleting a document removes the file from storage.
+Upload PDF, PNG, JPG, DOCX or XLSX files (max 20 MB) for public download — policies, security reports, DPAs, penetration test summaries. Re-uploading replaces the file; deleting a document removes the file from storage.
 
 ### Subprocessors
 
@@ -39,7 +39,7 @@ Free markdown blocks for anything the structured types don't cover — an overvi
 
 ## Public page
 
-Visit `/trust` (or click **View public page** in the manager). The page is branded with your logo and theme colours, has a light/dark theme selector, is rate-limited against abuse, and shows **only published** content. Use the "View public page" button to check your work as you edit.
+Visit `/trust` (or click **View public page** in the manager). The page is branded with your logo and theme colours, has a light/dark theme selector, is rate-limited against abuse, and shows **only published** content. The **View public page** button is hidden while the Trust Center is disabled.
 
 ## Invite emails
 
@@ -47,7 +47,7 @@ Tick **Link to the trust center in vendor invite emails** and every assessment i
 
 ## Rate limits
 
-The public page loads and document downloads are rate-limited per IP (defaults: 30/min each). Adjust both under **Admin → Trust Center** if you expect heavy legitimate traffic.
+The public page loads and document downloads are rate-limited per IP (defaults: 30/min each). Adjust both in the Trust Center **Settings** tab. All Trust Center settings are saved together with audit logging of changed key names.
 
 ## Multi-instance note
 

@@ -60,14 +60,14 @@ test("the built-in scheduler toggle persists its state after saving", async ({
   await page.goto("/admin/scheduling");
 
   const toggle = page.getByRole("checkbox", {
-    name: "Run scheduled jobs inside the app",
+    name: "Built-in scheduler",
   });
   await expect(toggle).toBeVisible();
 
   const startedChecked = await toggle.isChecked();
 
   await toggle.click();
-  await page.getByRole("button", { name: "Save scheduling" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Configuration saved.")).toBeVisible({
     timeout: 15000,
   });
@@ -80,7 +80,7 @@ test("the built-in scheduler toggle persists its state after saving", async ({
 
   // Restore so internal scheduling behaviour stays enabled after the run.
   await toggle.click();
-  await page.getByRole("button", { name: "Save scheduling" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Configuration saved.")).toBeVisible({
     timeout: 15000,
   });

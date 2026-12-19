@@ -2,7 +2,12 @@ import { cache } from "react";
 
 import { Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { normalisePage, normalisePageSize } from "@/lib/pagination";
+import { parseFilterDate } from "@/lib/filter-values";
+import {
+  clampPageToTotal,
+  normalisePage,
+  normalisePageSize,
+} from "@/lib/pagination";
 
 import {
   type EmailLogFilters,
@@ -91,32 +96,33 @@ export async function listEmailLogs(
     where.sentTo = { contains: filters.recipient, mode: "insensitive" };
   }
 
-  if (filters?.fromDate || filters?.toDate) {
+  const fromDate = parseFilterDate(filters?.fromDate);
+  const toDate = parseFilterDate(filters?.toDate);
+  if (fromDate || toDate) {
     const sentAt: Record<string, Date> = {};
-    if (filters?.fromDate) {
-      sentAt.gte = new Date(filters.fromDate);
+    if (fromDate) {
+      sentAt.gte = fromDate;
     }
-    if (filters?.toDate) {
-      const toDate = new Date(filters.toDate);
-      toDate.setHours(23, 59, 59, 999);
-      sentAt.lte = toDate;
+    if (toDate) {
+      const endOfDay = new Date(toDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      sentAt.lte = endOfDay;
     }
     where.sentAt = sentAt;
   }
 
-  const page = normalisePage(filters?.page);
+  let page = normalisePage(filters?.page);
   const pageSize = normalisePageSize(
     filters?.pageSize,
     DEFAULT_EMAIL_LOG_PAGE_SIZE,
     1000,
   );
-
-  const [entries, totalCount] = await Promise.all([
+  const findPage = (pageNumber: number) =>
     prisma.notificationLog
       .findMany({
         where,
         take: pageSize,
-        skip: (page - 1) * pageSize,
+        skip: (pageNumber - 1) * pageSize,
         orderBy: { sentAt: "desc" },
         select: {
           id: true,
@@ -136,9 +142,18 @@ export async function listEmailLogs(
           ...log,
           assessmentTitle: assessment?.title ?? null,
         })),
-      ),
+      );
+
+  const [initialEntries, totalCount] = await Promise.all([
+    findPage(page),
     prisma.notificationLog.count({ where }),
   ]);
+  let entries = initialEntries;
+
+  if (entries.length === 0 && totalCount > 0) {
+    page = clampPageToTotal(page, pageSize, totalCount);
+    entries = await findPage(page);
+  }
 
   return { entries, totalCount, page, pageSize };
 }

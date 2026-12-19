@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Braces } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -46,28 +42,23 @@ export default async function AdminApiPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Braces}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ApiForm
-            enabled={apiEnabled}
-            keys={apiKeys}
-            allowedPermissions={user.permissions}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Braces}
+        title={translations("cardTitle")}
+        description={translations("cardDescription")}
+      >
+        <ApiForm
+          enabled={apiEnabled}
+          keys={apiKeys}
+          allowedPermissions={user.permissions}
+        />
+      </SettingsSection>
     </div>
   );
 }

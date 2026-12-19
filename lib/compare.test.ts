@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { compareResponses, type ResponseDiff } from "@/lib/compare";
+import {
+  compareResponses,
+  compareRowToneClassName,
+  type ResponseDiff,
+} from "@/lib/compare";
 
 // The transition matrix below locks the asymmetry that makes the vendor
 // comparison view correct: null -> true is an improvement (an unscored
@@ -111,5 +115,17 @@ describe("compareResponses", () => {
       { value: "a,b", isCompliant: true },
     );
     expect(result.answerChanged).toBe(false);
+  });
+});
+
+describe("compareRowToneClassName", () => {
+  it("gives changed rows the change tint without zebra striping", () => {
+    const className = compareRowToneClassName(true);
+    expect(className).toBe("bg-accent/20");
+    expect(className).not.toContain("even:");
+  });
+
+  it("gives unchanged rows zebra striping", () => {
+    expect(compareRowToneClassName(false)).toBe("even:bg-muted/30");
   });
 });

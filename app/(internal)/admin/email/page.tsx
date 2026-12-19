@@ -1,11 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Inbox, Mail } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getEmailSettings, getEmailTemplateSettings } from "@/lib/settings";
@@ -29,46 +25,37 @@ export default async function AdminEmailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Mail}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("smtpTitle")}</CardTitle>
-          <CardDescription>{translations("smtpDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <EmailForm
-            smtpHost={email.smtpHost}
-            smtpPort={email.smtpPort}
-            smtpUser={email.smtpUser}
-            fromAddress={email.fromAddress}
-            fromName={email.fromName}
-            smtpPasswordConfigured={email.smtpPasswordConfigured}
-          />
-          <div className="mt-6 border-t pt-6">
-            <SmtpTestForm currentUserEmail={user.email ?? ""} />
-          </div>
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Mail}
+        title={translations("smtpTitle")}
+        description={translations("smtpDescription")}
+      >
+        <EmailForm
+          smtpHost={email.smtpHost}
+          smtpPort={email.smtpPort}
+          smtpUser={email.smtpUser}
+          fromAddress={email.fromAddress}
+          fromName={email.fromName}
+          smtpPasswordConfigured={email.smtpPasswordConfigured}
+        />
+        <div className="border-t pt-6">
+          <SmtpTestForm currentUserEmail={user.email ?? ""} />
+        </div>
+      </SettingsSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("templatesTitle")}</CardTitle>
-          <CardDescription>
-            {translations("templatesDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TemplatesManager templates={templates} />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Inbox}
+        title={translations("templatesTitle")}
+        description={translations("templatesDescription")}
+      >
+        <TemplatesManager templates={templates} />
+      </SettingsSection>
     </div>
   );
 }

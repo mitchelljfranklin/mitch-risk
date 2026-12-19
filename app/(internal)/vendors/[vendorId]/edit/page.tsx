@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Building2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { VendorForm } from "@/components/vendor-form";
 import { updateVendorAction } from "@/lib/actions/vendors";
 import { requirePermission } from "@/lib/auth";
@@ -62,43 +58,37 @@ export default async function EditVendorPage({ params }: EditVendorPageProps) {
           { label: translations("edit.breadcrumb") },
         ]}
       />
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {translations("edit.title")}
-      </h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("edit.cardTitle")}</CardTitle>
-          <CardDescription>
-            {translations("edit.cardDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <VendorForm
-            action={updateVendorAction}
-            vendorId={vendor.id}
-            owners={owners}
-            attachments={attachments}
-            defaults={{
-              name: vendor.name,
-              externalId: vendor.externalId ?? "",
-              contactName: vendor.contactName ?? "",
-              contactEmail: vendor.contactEmail,
-              tier: vendor.tier ?? "",
-              website: vendor.website ?? "",
-              notes: vendor.notes ?? "",
-              serviceDescription: vendor.serviceDescription ?? "",
-              dataSensitivity: vendor.dataSensitivity ?? "",
-              contractRenewalDate: vendor.contractRenewalDate
-                ? vendor.contractRenewalDate.toISOString().slice(0, 10)
-                : "",
-              contractValue: vendor.contractValue ?? "",
-              geographicRisk: vendor.geographicRisk ?? "",
-              tags: vendor.tags?.join(", ") ?? "",
-              ownerId: vendor.ownerId ?? "",
-            }}
-          />
-        </CardContent>
-      </Card>
+      <PageHeader icon={Building2} title={translations("edit.title")} />
+      <SettingsSection
+        icon={Building2}
+        title={translations("edit.cardTitle")}
+        description={translations("edit.cardDescription")}
+      >
+        <VendorForm
+          action={updateVendorAction}
+          vendorId={vendor.id}
+          owners={owners}
+          attachments={attachments}
+          defaults={{
+            name: vendor.name,
+            externalId: vendor.externalId ?? "",
+            contactName: vendor.contactName ?? "",
+            contactEmail: vendor.contactEmail,
+            tier: vendor.tier ?? "",
+            website: vendor.website ?? "",
+            notes: vendor.notes ?? "",
+            serviceDescription: vendor.serviceDescription ?? "",
+            dataSensitivity: vendor.dataSensitivity ?? "",
+            contractRenewalDate: vendor.contractRenewalDate
+              ? vendor.contractRenewalDate.toISOString().slice(0, 10)
+              : "",
+            contractValue: vendor.contractValue ?? "",
+            geographicRisk: vendor.geographicRisk ?? "",
+            tags: vendor.tags?.join(", ") ?? "",
+            ownerId: vendor.ownerId ?? "",
+          }}
+        />
+      </SettingsSection>
     </div>
   );
 }

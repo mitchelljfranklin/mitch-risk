@@ -1,8 +1,9 @@
-import { ragTextClass } from "@/lib/utils";
+import { cn, ragTintClass, type ScoreThresholds } from "@/lib/utils";
 
 type ScoreBadgeProps = {
   score: number | null | undefined;
   size?: "sm" | "default" | "lg";
+  thresholds?: ScoreThresholds;
 };
 
 const SIZE_CLASSES = {
@@ -11,13 +12,23 @@ const SIZE_CLASSES = {
   lg: "text-lg font-semibold px-2.5 py-1",
 };
 
-export function ScoreBadge({ score, size = "default" }: ScoreBadgeProps) {
+export function ScoreBadge({
+  score,
+  size = "default",
+  thresholds,
+}: ScoreBadgeProps) {
   const display =
-    score !== null && score !== undefined ? `${Math.round(score * 100)}%` : "—";
+    typeof score === "number" && Number.isFinite(score)
+      ? `${Math.round(score * 100)}%`
+      : "—";
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border font-medium ${ragTextClass(score)} ${SIZE_CLASSES[size]}`}
+      className={cn(
+        "inline-flex items-center rounded-full border font-semibold tabular-nums",
+        ragTintClass(score, thresholds),
+        SIZE_CLASSES[size],
+      )}
     >
       {display}
     </span>

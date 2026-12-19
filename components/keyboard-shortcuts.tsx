@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   ADMIN_SECTION_GROUPS,
@@ -37,6 +42,11 @@ const WORKSPACE_ITEMS: PaletteItem[] = [
   {
     id: "dashboard",
     href: "/dashboard",
+    permission: PERMISSIONS.VENDORS_VIEW,
+  },
+  {
+    id: "portfolioOverview",
+    href: "/reports/portfolio",
     permission: PERMISSIONS.VENDORS_VIEW,
   },
   {
@@ -264,11 +274,15 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
         className="top-[15vh] max-w-lg translate-y-0 gap-0 p-0"
       >
         <DialogTitle className="sr-only">{translations("label")}</DialogTitle>
+        <DialogDescription className="sr-only">
+          {translations("searchPlaceholder")}
+        </DialogDescription>
         <div className="border-b px-3 py-3">
           <Input
             ref={inputRef}
             type="text"
             placeholder={translations("searchPlaceholder")}
+            aria-label={translations("searchPlaceholder")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="border-none shadow-none focus-visible:ring-0"
@@ -299,7 +313,7 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
                 role="option"
                 aria-selected={index === safeIndex}
                 onClick={() => navigate(item.href)}
-                className={`flex w-full items-center justify-between rounded-sm px-3 py-2 text-left text-sm ${index === safeIndex ? "bg-accent text-accent-foreground" : ""}`}
+                className={`flex w-full items-center justify-between rounded-sm px-3 py-2 text-start text-sm ${index === safeIndex ? "bg-accent text-accent-foreground" : ""}`}
               >
                 <div className="flex flex-col">
                   <span>{item.label}</span>

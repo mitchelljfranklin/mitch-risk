@@ -1,16 +1,16 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Inbox, Mail } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/page-header";
+import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getEmailLogRetention } from "@/lib/settings";
 import { listEmailLogs } from "@/lib/db/notifications";
-import { buildFilterQueryString } from "@/lib/nav";
+import {
+  EMAIL_LOG_STATUSES,
+  EMAIL_LOG_TYPES,
+  parseEmailLogFilters,
+} from "@/lib/schemas/list-filters";
 import { EmailTrackingForm } from "../email-tracking";
 import { RetentionForm } from "../retention-form";
 import { saveEmailLogRetentionSettings } from "../actions";
@@ -30,86 +30,65 @@ export default async function AdminEmailTrackingPage({
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.emailTracking");
   const searchParameters = await searchParams;
-
-  const [emailLogs, emailLogRetention] = await Promise.all([
-    listEmailLogs({
-      status: searchParameters.status,
-      type: searchParameters.type,
-      recipient: searchParameters.recipient,
-      fromDate: searchParameters.fromDate,
-      toDate: searchParameters.toDate,
-      page: searchParameters.emailLogPage
-        ? parseInt(searchParameters.emailLogPage)
-        : 1,
-      pageSize: searchParameters.emailLogPageSize
-        ? parseInt(searchParameters.emailLogPageSize)
-        : undefined,
-    }),
-    getEmailLogRetention(),
-  ]);
-
-  const emailFilterQuery = buildFilterQueryString({
+  const safeFilters = parseEmailLogFilters({
     status: searchParameters.status,
     type: searchParameters.type,
     recipient: searchParameters.recipient,
     fromDate: searchParameters.fromDate,
     toDate: searchParameters.toDate,
+    page: searchParameters.emailLogPage,
+    pageSize: searchParameters.emailLogPageSize,
   });
 
-  const emailLogStatuses = ["SENT", "FAILED"];
-  const emailLogTypes = [
-    "INVITE",
-    "REMINDER",
-    "ESCALATION",
-    "SUBMISSION",
-    "CLARIFICATION",
-    "RESET",
-    "TEST",
-  ];
+  const [emailLogs, emailLogRetention] = await Promise.all([
+    listEmailLogs({
+      status: safeFilters.status || undefined,
+      type: safeFilters.type || undefined,
+      recipient: safeFilters.recipient || undefined,
+      fromDate: safeFilters.fromDate || undefined,
+      toDate: safeFilters.toDate || undefined,
+      page: safeFilters.page,
+      pageSize: safeFilters.pageSize,
+    }),
+    getEmailLogRetention(),
+  ]);
+
+  const emailLogStatuses = [...EMAIL_LOG_STATUSES];
+  const emailLogTypes = [...EMAIL_LOG_TYPES];
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {translations("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {translations("subtitle")}
-        </p>
-      </div>
+      <PageHeader
+        icon={Inbox}
+        title={translations("title")}
+        description={translations("subtitle")}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("retentionTitle")}</CardTitle>
-          <CardDescription>
-            {translations("retentionDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RetentionForm
-            action={saveEmailLogRetentionSettings}
-            fieldName="emailLogRetention"
-            label={translations("retentionLabel")}
-            help={translations("retentionHelp")}
-            value={emailLogRetention}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Mail}
+        title={translations("cardTitle")}
+        description={translations("cardDescription")}
+      >
+        <EmailTrackingForm
+          result={emailLogs}
+          statuses={emailLogStatuses}
+          types={emailLogTypes}
+        />
+      </SettingsSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{translations("cardTitle")}</CardTitle>
-          <CardDescription>{translations("cardDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <EmailTrackingForm
-            result={emailLogs}
-            statuses={emailLogStatuses}
-            types={emailLogTypes}
-            filterQuery={emailFilterQuery}
-          />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        icon={Inbox}
+        title={translations("retentionTitle")}
+        description={translations("retentionDescription")}
+      >
+        <RetentionForm
+          action={saveEmailLogRetentionSettings}
+          fieldName="emailLogRetention"
+          label={translations("retentionLabel")}
+          help={translations("retentionHelp")}
+          value={emailLogRetention}
+        />
+      </SettingsSection>
     </div>
   );
 }

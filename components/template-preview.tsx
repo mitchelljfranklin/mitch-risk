@@ -1,9 +1,18 @@
 import { getTranslations } from "next-intl/server";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/section-card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/empty-state";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { summarizeConditionalLogic } from "@/lib/portal";
 import { type TemplateForBuilder } from "@/lib/db/templates";
@@ -23,29 +32,41 @@ async function QuestionPreview({ question }: { question: PreviewQuestion }) {
   switch (question.type) {
     case "YES_NO":
       return (
-        <div className="flex gap-4">
-          {[translations("yes"), translations("no")].map((label) => (
-            <label
-              key={label}
-              className="text-muted-foreground flex items-center gap-2 text-sm"
-            >
-              <input type="radio" disabled /> {label}
-            </label>
-          ))}
-        </div>
+        <RadioGroup disabled className="flex gap-4">
+          {[translations("yes"), translations("no")].map((label, index) => {
+            const radioId = `preview-${question.id}-yesno-${index}`;
+            return (
+              <div key={label} className="flex items-center gap-2">
+                <RadioGroupItem value={label} id={radioId} disabled />
+                <Label
+                  htmlFor={radioId}
+                  className="text-muted-foreground text-sm font-normal"
+                >
+                  {label}
+                </Label>
+              </div>
+            );
+          })}
+        </RadioGroup>
       );
     case "MULTIPLE_CHOICE":
       return (
-        <div className="flex flex-col gap-1.5">
-          {options.map((option) => (
-            <label
-              key={option}
-              className="text-muted-foreground flex items-center gap-2 text-sm"
-            >
-              <input type="radio" disabled /> {option}
-            </label>
-          ))}
-        </div>
+        <RadioGroup disabled className="flex flex-col gap-1.5">
+          {options.map((option, index) => {
+            const radioId = `preview-${question.id}-choice-${index}`;
+            return (
+              <div key={option} className="flex items-center gap-2">
+                <RadioGroupItem value={option} id={radioId} disabled />
+                <Label
+                  htmlFor={radioId}
+                  className="text-muted-foreground text-sm font-normal"
+                >
+                  {option}
+                </Label>
+              </div>
+            );
+          })}
+        </RadioGroup>
       );
     case "MULTI_SELECT":
       return (
@@ -62,15 +83,18 @@ async function QuestionPreview({ question }: { question: PreviewQuestion }) {
       );
     case "COMBOBOX":
       return (
-        <select
-          disabled
-          className="border-input bg-muted/40 h-9 w-full max-w-sm rounded-md border px-2 text-sm"
-        >
-          <option>{translations("select")}</option>
-          {options.map((option) => (
-            <option key={option}>{option}</option>
-          ))}
-        </select>
+        <Select disabled>
+          <SelectTrigger className="max-w-sm">
+            <SelectValue placeholder={translations("select")} />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((option) => (
+              <SelectItem key={option} value={option}>
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       );
     case "FREE_TEXT":
       return (
@@ -159,11 +183,8 @@ export async function TemplatePreview({
   return (
     <div className="flex flex-col gap-6">
       {template.sections.map((section) => (
-        <Card key={section.id}>
-          <CardHeader>
-            <CardTitle>{section.title}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5">
+        <SectionCard key={section.id} title={section.title}>
+          <div className="flex flex-col gap-5">
             {section.questions.length === 0 ? (
               <EmptyState
                 compact
@@ -203,8 +224,8 @@ export async function TemplatePreview({
                 );
               })
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       ))}
     </div>
   );

@@ -2,10 +2,11 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { saveSignInSecuritySettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 
@@ -25,13 +26,19 @@ export function SignInSecurityForm({
   );
   useActionFeedback(state);
 
+  function fieldError(field: string): string | undefined {
+    if (!state || state.ok || state.field !== field) return undefined;
+    return state.message;
+  }
+
   return (
     <form action={action} className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="loginRateLimit">{translations("loginRateLimit")}</Label>
-        <p className="text-muted-foreground text-xs">
-          {translations("loginRateLimitHint")}
-        </p>
+      <FormField
+        label={translations("loginRateLimit")}
+        htmlFor="loginRateLimit"
+        helpText={translations("loginRateLimitHint")}
+        error={fieldError("loginRateLimit")}
+      >
         <Input
           id="loginRateLimit"
           name="loginRateLimit"
@@ -40,15 +47,14 @@ export function SignInSecurityForm({
           defaultValue={loginRateLimitPerMin}
           className="w-32"
         />
-      </div>
+      </FormField>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="sessionTimeoutMinutes">
-          {translations("autoLogout")}
-        </Label>
-        <p className="text-muted-foreground text-xs">
-          {translations("autoLogoutHint")}
-        </p>
+      <FormField
+        label={translations("autoLogout")}
+        htmlFor="sessionTimeoutMinutes"
+        helpText={translations("autoLogoutHint")}
+        error={fieldError("sessionTimeoutMinutes")}
+      >
         <Input
           id="sessionTimeoutMinutes"
           name="sessionTimeoutMinutes"
@@ -57,10 +63,11 @@ export function SignInSecurityForm({
           defaultValue={sessionTimeoutMinutes}
           className="w-32"
         />
-      </div>
+      </FormField>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending} size="sm">
+          <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}
         </Button>
       </div>

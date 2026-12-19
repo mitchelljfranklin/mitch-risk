@@ -18,7 +18,10 @@
     "pagination": {
       "pageOf": "الصفحة {page} من {totalPages} · {totalCount} {itemLabel}",
       "previous": "سابق",
-      "next": "التالي"
+      "next": "التالي",
+      "showingRange": "عرض {start}–{end} من {totalCount} {itemLabel}",
+      "rows": "صفوف",
+      "label": "التنقل بين الصفحات"
     },
     "viewToggle": {
       "rows": "عرض الصف",
@@ -26,7 +29,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "مسودة",
-      "SENT": "مرسل",
+      "SENT": "في انتظار المورد",
       "IN_PROGRESS": "في تَقَدم",
       "SUBMITTED": "مُقَدَّم",
       "UNDER_REVIEW": "قيد المراجعة",
@@ -67,7 +70,8 @@
     },
     "search": {
       "placeholder": "يبحث…"
-    }
+    },
+    "progressSteps": "خطوات التقدم"
   },
   "Metadata": {
     "description": "حل إدارة مخاطر موردي الطرف الثالث ذو العلامة البيضاء"
@@ -98,27 +102,46 @@
     "attention": {
       "title": "يحتاج إلى اهتمام",
       "allClear": "كل شيء واضح، لا شيء يحتاج إلى الاهتمام الآن.",
-      "titleWithCount": "يحتاج إلى الاهتمام ({count})",
-      "unreviewed": "لم تتم مراجعته",
-      "clarification": "إيضاح",
-      "clarifications": "توضيحات",
-      "failedEmail": "البريد الإلكتروني الفاشل (24 ساعة)",
-      "failedEmails": "رسائل البريد الإلكتروني الفاشلة (24 ساعة)",
       "groups": {
         "overdue": "التقييمات المتأخرة",
         "belowThreshold": "تحت عتبة النتيجة",
-        "keyDates": "التواريخ الرئيسية (60 يومًا)"
+        "keyDates": "إعادة التقييمات المستحقة أو المتأخرة"
       },
       "overdueAssessment": "{count,plural,one{# التقييم المتأخر} other{# التقييمات المتأخرة}}",
       "oldestSince": "الأقدم منذ ذلك الحين {date}",
       "belowThreshold": "أقل {percent}٪ عتبة",
-      "contractRenewal": "تجديد العقد",
       "daysOverdue": "{days}د متأخرة",
-      "inDays": "في {days}د"
+      "inDays": "في {days}د",
+      "triage": {
+        "summary": "{count, plural, one {# عنصر مفتوح} other {# عناصر مفتوحة}} عبر {areas, plural, one {# مجال} other {# مجالات}} · يفتح كل صف لوحة التفاصيل الخاصة به",
+        "unreviewedTitle": "الطلبات غير المراجعة",
+        "unreviewedDescription": "التقييمات المرسلة بانتظار المراجعة",
+        "clarificationsTitle": "توضيحات بانتظار المورد",
+        "clarificationsDescription": "ردود المورّد معلّقة",
+        "failedEmailsTitle": "رسائل بريد فاشلة (24 ساعة)",
+        "failedEmailsDescription": "للمسؤولين فقط · أعد المحاولة من تتبع البريد الإلكتروني",
+        "overdueDescription": "متأخرة وغير مكتملة",
+        "belowThresholdDescription": "الموردون تحت حد العنبر ({percent}%)",
+        "reassessmentsDescription": "مراجعات دورية خلال الأيام الـ60 القادمة أو متأخرة",
+        "overdueSheetDescription": "افتح موردًا أو التقييم الأكثر تأخرًا له.",
+        "belowThresholdSheetDescription": "الموردون الذين تقل درجتهم عن حد {percent}%.",
+        "reassessmentsSheetDescription": "إعادة التقييمات الدورية المتأخرة أو المستحقة خلال الأيام الـ60 القادمة.",
+        "viewOverdue": "عرض جميع التقييمات المتأخرة",
+        "viewBelowThreshold": "عرض الموردين حسب الدرجة",
+        "viewReassessments": "عرض التقييمات",
+        "columns": {
+          "area": "المجال",
+          "what": "التفاصيل",
+          "count": "العدد",
+          "open": "فتح"
+        },
+        "viewUnreviewed": "عرض التقييمات المرسلة",
+        "viewClarifications": "عرض التقييمات"
+      }
     },
     "charts": {
       "portfolioHealth": "صحة المحفظة",
-      "openFindingsBySeverity": "فتح النتائج حسب الخطورة",
+      "openFindingsBySeverity": "النتائج المفتوحة حسب الخطورة",
       "assessmentStatus": "حالة التقييم",
       "riskByTier": "المخاطر حسب الطبقة",
       "vendors": "الموردين",
@@ -131,9 +154,9 @@
         "unscored": "غير مسجل"
       },
       "rag": {
-        "green": "أخضر (≥85%)",
-        "amber": "العنبر (60-84%)",
-        "red": "أحمر (<60%)",
+        "green": "أخضر",
+        "amber": "العنبر",
+        "red": "أحمر",
         "unscored": "غير مسجل"
       },
       "severity": {
@@ -144,7 +167,7 @@
       },
       "status": {
         "DRAFT": "مسودة",
-        "SENT": "مرسل",
+        "SENT": "في انتظار المورد",
         "IN_PROGRESS": "في تَقَدم",
         "SUBMITTED": "مُقَدَّم",
         "UNDER_REVIEW": "قيد المراجعة",
@@ -159,15 +182,93 @@
         "Unspecified": "غير محدد"
       },
       "activity": {
-        "title": "نشاط التقييم",
-        "noActivity": "لا يوجد نشاط في هذه الفترة",
+        "title": "التقييمات المُنشأة",
+        "noActivity": "لم تُنشأ تقييمات في هذه الفترة.",
         "timeRange": "حدد نطاقًا زمنيًا",
         "ranges": {
           "90d": "آخر 3 أشهر",
           "30d": "آخر 30 يومًا",
           "7d": "آخر 7 أيام"
         },
-        "assessments": "التقييمات"
+        "assessments": "التقييمات",
+        "description": "التقييمات غير المسودة المُنشأة يوميًا · UTC"
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "لا توجد تقييمات بعد.",
+      "ragThresholds": "الحدود: أخضر ≥ {green}%، العنبر ≥ {amber}%",
+      "vendorShare": "{count, plural, one {مورد واحد} other {# مورد}} · {percent}%"
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "الموردون المراقبون",
+        "vendorsAdded": "{count, plural, zero {لم تتم إضافة مورد هذا الربع} one {تمت إضافة مورد واحد هذا الربع} two {تمت إضافة موردين هذا الربع} few {تمت إضافة # موردًا هذا الربع} many {تمت إضافة # موردًا هذا الربع} other {تمت إضافة # مورد هذا الربع}}",
+        "openFindings": "النتائج المفتوحة",
+        "findingsClosed": "{count, plural, zero {لم يتم إغلاق أي نتيجة هذا الشهر} one {تم إغلاق نتيجة واحدة هذا الشهر} two {تم إغلاق نتيجتين هذا الشهر} few {تم إغلاق # نتائج هذا الشهر} many {تم إغلاق # نتيجة هذا الشهر} other {تم إغلاق # نتيجة هذا الشهر}}",
+        "assessmentsInFlight": "التقييمات قيد التنفيذ",
+        "awaitingVendor": "{count, plural, zero {لا يوجد تقييم بانتظار المورد} one {تقييم واحد بانتظار المورد} two {تقييمان بانتظار المورد} few {# تقييمات بانتظار المورد} many {# تقييمًا بانتظار المورد} other {# تقييم بانتظار المورد}}",
+        "averageScore": "متوسط الدرجة",
+        "scoreDelta": "{delta} نقطة مقارنة بالربع السابق",
+        "noChange": "لا تغيير مقارنة بالربع السابق",
+        "noPriorQuarter": "لا يوجد ربع سابق",
+        "averageScoreDefinition": "متوسط أحدث تقييم مُقيَّم لكل مورّد"
+      },
+      "riskPosture": {
+        "title": "وضع المخاطر",
+        "descriptionScore": "متوسط أحدث تقييم مُقيَّم لكل مورّد · آخر 12 شهرًا",
+        "descriptionFindings": "النتائج الجديدة مقابل النتائج المحلولة شهريًا",
+        "score": "الدرجة",
+        "findings": "النتائج",
+        "modeLabel": "عرض وضع المخاطر",
+        "scoreSeries": "متوسط الدرجة",
+        "newFindings": "نتائج جديدة",
+        "resolvedFindings": "نتائج محلولة",
+        "target": "الهدف {percent}%",
+        "noScores": "لا توجد درجات تقييمات مكتملة خلال الأشهر الـ12 الماضية.",
+        "emptyValue": "لا بيانات",
+        "scoreChartLabel": "متوسط درجة وضع المخاطر خلال الأشهر الـ12 الماضية: {summary}. الهدف {percent}%.",
+        "findingsChartLabel": "نتائج وضع المخاطر خلال الأشهر الـ12 الماضية: {summary}."
+      },
+      "recentAssessments": {
+        "title": "التقييمات الأخيرة",
+        "viewAll": "عرض الكل",
+        "viewAllAria": "عرض جميع التقييمات",
+        "vendor": "المورد",
+        "template": "القالب",
+        "status": "الحالة",
+        "progress": "التقدم",
+        "score": "الدرجة",
+        "empty": "لا توجد تقييمات بعد.",
+        "progressLabel": "تقدم تقييم {vendor}",
+        "version": "الإصدار {version}"
+      },
+      "openFindings": {
+        "title": "النتائج المفتوحة",
+        "openLink": "فتح",
+        "openLinkAria": "عرض النتائج المفتوحة في سجل المخاطر",
+        "empty": "لا توجد نتائج مفتوحة.",
+        "severityLabel": "{severity}: {count, plural, zero {# مفتوحة} one {نتيجة واحدة مفتوحة} two {نتيجتان مفتوحتان} few {# نتائج مفتوحة} many {# نتيجة مفتوحة} other {# نتيجة مفتوحة}}"
+      },
+      "upcomingReviews": {
+        "title": "المراجعات القادمة",
+        "description": "الأيام الـ30 القادمة",
+        "recurrence": "مراجعة متكررة",
+        "due": "تاريخ الاستحقاق",
+        "today": "اليوم",
+        "days": "{count, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+        "empty": "لا يوجد شيء مجدول خلال الأيام الـ30 القادمة."
+      },
+      "coverage": {
+        "title": "التغطية",
+        "assessed": "تم تقييمهم خلال الأشهر الـ12 الماضية",
+        "neverAssessed": "لم يتم تقييمهم مطلقًا",
+        "mapped": "مرتبطون بإطار عمل",
+        "ofTotal": "{covered} من {total}",
+        "vendorCount": "{count, plural, zero {لا يوجد موردون} one {مورد واحد} two {موردان} few {# موردين} many {# موردًا} other {# مورد}}",
+        "description": "الحداثة وربط الأطر مقيسان مختلفان.",
+        "stale": "قديم (أكثر من 12 شهرًا)",
+        "mappedHint": "تجمع مجموعات الحداثة جميع المورّدين. أما ربط الأطر فيتداخل: يقيس ما إذا كان أحدث تقييم مُقيَّم يتضمن سؤالًا واحدًا على الأقل مرتبطًا بإطار.",
+        "empty": "لا يوجد مورّدون تحت المتابعة بعد.",
+        "rowLabel": "{label}: {covered} من {total, plural, other {# مورّد}}"
       }
     }
   },
@@ -270,7 +371,9 @@
       "removeAria": "إزالة المرفق",
       "dropHint": "قم بإسقاط ملف أو انقر للتصفح",
       "uploading": "جارٍ التحميل…",
-      "upload": "رفع"
+      "upload": "رفع",
+      "deleteTitle": "إزالة المرفق؟",
+      "deleteDescription": "ستتم إزالة \"{name}\" نهائيًا."
     },
     "export": {
       "button": "تصدير CSV",
@@ -308,10 +411,10 @@
         "overview": "ملخص",
         "compliance": "امتثال",
         "findings": "النتائج",
-        "assessments": "التقييمات"
+        "assessments": "التقييمات",
+        "responsibilities": "المسؤوليات"
       },
       "overview": {
-        "title": "ملخص",
         "serviceProvided": "الخدمة المقدمة",
         "riskOwner": "صاحب المخاطرة",
         "unassigned": "غير معين",
@@ -322,8 +425,24 @@
         "contractRenewal": "تجديد العقد",
         "overdue": " · تأخرت",
         "attachments": "المرفقات",
-        "emptyTitle": "لا توجد تفاصيل نظرة عامة",
-        "emptyDescription": "قم بتحرير هذا المورد لإضافة تفاصيل الخدمة ومالك المخاطر ومعلومات الملف الشخصي الأخرى."
+        "vendorProfileTitle": "ملف المورد",
+        "vendorProfileSubtitle": "تفاصيل الملكية والعقد.",
+        "scoreBreakdownSubtitle": "أحدث تقييم، حسب مجال التحكم.",
+        "viewCompliance": "عرض الامتثال →",
+        "assessmentHistoryTitle": "سجل التقييمات",
+        "assessmentHistorySubtitle": "جميع الاستبيانات الخاصة بهذا المورد.",
+        "assessmentColumn": "التقييم",
+        "statusColumn": "حالة",
+        "scoreColumn": "الدرجة",
+        "completedColumn": "مكتمل / مستحق",
+        "due": "حق: {date}",
+        "openFindingsSubtitle": "النتائج المفتوحة عبر التقييمات.",
+        "viewAll": "عرض الكل →",
+        "frameworkCoverageTitle": "تغطية الأطر",
+        "frameworkCoverageSubtitle": "آخر درجة لكل إطار معيّن.",
+        "activitySubtitle": "أحداث المورد الأخيرة.",
+        "viewTimeline": "عرض المخطط الزمني →",
+        "opened": "فُتح في {date}"
       },
       "riskProfile": {
         "title": "ملف تعريف المخاطر",
@@ -334,7 +453,10 @@
         "stable": "مستقر →",
         "noScore": "لا يوجد نتيجة حتى الآن — إرسال تقييم",
         "trend": "اتجاه",
-        "compareLastTwo": "قارن الأخيرين →"
+        "compareLastTwo": "قارن الأخيرين →",
+        "trendAria": "سجل النتيجة المتبقية عبر التقييمات المُقيَّمة ({count})",
+        "subtitle": "المخاطر الكامنة قبل التقييم مقارنة بالامتثال المقيّم واتجاه الدرجة.",
+        "trendNote": "الاتجاه عبر التقييمات المُقيَّمة"
       },
       "certifications": "الشهادات والشهادات",
       "compliance": {
@@ -343,10 +465,26 @@
         "domainCompliance": "الامتثال للمجال",
         "noDataTitle": "لا توجد بيانات الامتثال",
         "noDataDescription": "أكمل التقييم لرؤية درجات الامتثال للنطاق.",
-        "frameworkHeatmaps": "خرائط الحرارة الإطارية",
         "noAssessmentData": "لا توجد بيانات التقييم",
         "noFrameworksTitle": "لا توجد أطر متاحة",
-        "noFrameworksDescription": "قم باستيراد أو إنشاء مكتبات إطار العمل لتعيين عناصر التحكم لأسئلة التقييم."
+        "noFrameworksDescription": "قم باستيراد أو إنشاء مكتبات إطار العمل لتعيين عناصر التحكم لأسئلة التقييم.",
+        "manageResponsibilities": "إدارة المسؤوليات →",
+        "latestAssessment": "أحدث تقييم",
+        "yourComplianceNote": "{completed} من {total} مكتمل أو N/A",
+        "noResponsibilities": "لا توجد مسؤوليات عميل بعد.",
+        "howNumbersDifferTitle": "لماذا تختلف هذه الأرقام",
+        "howNumbersDifferBody": "امتثال المورد هو درجته الإجمالية من أحدث تقييم مُقيَّم. يتتبع امتثالك إجراءات العميل من ضوابط المسؤولية المشتركة. تستخدم نتائج المجال والإطار أحدث تقييم مُقيَّم يغطي كل إطار.",
+        "domainComplianceSubtitle": "أحدث تقييم مُقيَّم · أسئلة مُجابة مرجّحة بالمخاطر، باستثناء N/A",
+        "ragGreen": "أخضر ≥ {percent}%",
+        "ragAmber": "أصفر ≥ {percent}%",
+        "ragRed": "أحمر < {percent}%",
+        "frameworkCompliance": "امتثال الإطار",
+        "frameworkComplianceSubtitle": "أحدث تقييم مُقيَّم لكل إطار مرتبط",
+        "frameworkCardMeta": "{assessed}/{total} ضوابط مُقيَّمة · {gaps} فجوات",
+        "frameworkNoData": "الربط متاح — أكمل تقييماً يغطي هذا الإطار لملء النتائج.",
+        "yourResponsibilitiesTitle": "مسؤولياتك",
+        "yourResponsibilitiesSubtitle": "ضوابط المسؤولية المشتركة من الشهادات",
+        "controlsCount": "{count, plural, one {# ضابط} other {# ضوابط}}"
       },
       "findings": {
         "title": "النتائج",
@@ -364,7 +502,13 @@
         "due": " · حق {date}",
         "viewAll": "{count,plural,one{عرض التقييم →} other{عرض الكل # التقييمات →}}",
         "activity": "نشاط"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} قيد التنفيذ",
+        "nextReview": "المراجعة التالية {date}",
+        "overallScore": "النتيجة الإجمالية"
+      },
+      "moreActions": "المزيد من الإجراءات"
     },
     "timeline": {
       "empty": "لم يتم تسجيل أي نشاط حتى الآن.",
@@ -457,8 +601,28 @@
         "missingFields": "الحقول المطلوبة مفقودة.",
         "invalidStatus": "الحالة غير صالحة.",
         "noChanges": "لم يتم تقديم أي تغييرات.",
-        "saved": "أنقذ."
-      }
+        "saved": "أنقذ.",
+        "invalidAssignee": "المستخدم المحدد غير متاح."
+      },
+      "overviewTitle": "نظرة عامة على المسؤوليات",
+      "overviewSubtitle": "التقدم في عناصر التحكم التي يملكها العميل.",
+      "howItWorksTitle": "كيف يعمل هذا",
+      "howItWorksBody": "يتم إنشاء عناصر التحكم ذات المسؤولية المشتركة من شهادات المورد والأطر المطابقة. حدّث الحالة وعيّن مسؤولاً وأضف ملاحظات وأرفق الأدلة لكل عنصر تحكم يملكه العميل. تُحدّث التغييرات درجة امتثالك في علامة تبويب الامتثال.",
+      "emptyTitle": "لا توجد مسؤوليات للعميل",
+      "emptyDescription": "يتم إنشاء مسؤوليات العميل عندما ترتبط شهادة مورد بإطار يحتوي على عناصر تحكم ذات مسؤولية مشتركة."
+    },
+    "loadError": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى أو الاتصال بالدعم.",
+    "stats": {
+      "totalVendors": "إجمالي الموردين",
+      "assessed": "تم تقييمه",
+      "averageScore": "متوسط الدرجة",
+      "openFindings": "النتائج المفتوحة",
+      "addedThisQuarter": "{count, plural, zero {لم تتم إضافة مورد هذا الربع} one {تمت إضافة مورد واحد هذا الربع} two {تمت إضافة موردين هذا الربع} few {تمت إضافة # موردًا هذا الربع} many {تمت إضافة # موردًا هذا الربع} other {تمت إضافة # مورد هذا الربع}}",
+      "neverAssessedCount": "{count, plural, zero {لا يوجد مورد غير مقيّم} one {مورد واحد غير مقيّم} two {موردان غير مقيّمين} few {# موردًا غير مقيّم} many {# موردًا غير مقيّم} other {# مورد غير مقيّم}}",
+      "scoreDelta": "{delta} نقطة مقارنة بالربع السابق",
+      "noChange": "لا تغيير مقارنة بالربع السابق",
+      "noPriorQuarter": "لا يوجد ربع سابق",
+      "openFindingsNote": "{critical} حرج، {high} عالٍ"
     }
   },
   "Assessments": {
@@ -476,7 +640,6 @@
         "to": "ل",
         "sort": "نوع",
         "sortAriaLabel": "فرز التقييمات",
-        "overdueOnly": "المتأخرة فقط",
         "apply": "فلتر",
         "clear": "واضح"
       },
@@ -488,6 +651,7 @@
         "score-asc": "النتيجة (منخفضة → عالية)",
         "score-desc": "النتيجة (عالية → منخفضة)",
         "vendor": "المورد (أ–ي)",
+        "vendor-desc": "المورد (Z–A)",
         "status": "الحالة (أ–ي)",
         "status-desc": "الحالة (ي – أ)"
       },
@@ -496,13 +660,39 @@
       "emptyDescription": "قم بإنشاء تقييم وأرسل للمورد الرابط الخاص به لإكماله.",
       "items": "التقييمات",
       "columns": {
-        "assessmentVendor": "التقييم · المورد",
         "score": "نتيجة",
         "status": "حالة",
-        "due": "حق"
+        "due": "حق",
+        "assessment": "التقييم",
+        "vendor": "المورد",
+        "progress": "التقدم"
       },
       "overdue": "تأخرت",
-      "due": " · حق {date}"
+      "due": " · حق {date}",
+      "actions": {
+        "export": "تصدير",
+        "exporting": "جارٍ التصدير...",
+        "exportFailed": "تعذر تصدير التقييمات."
+      },
+      "cards": {
+        "inProgress": "قيد التنفيذ",
+        "inProgressNote": "{count, plural, =0 {لا يوجد موردون قيد التنفيذ} other {لدى # موردين}}",
+        "awaitingVendor": "في انتظار المورد",
+        "awaitingVendorNote": "{count, plural, =0 {الأقدم اليوم} other {الأقدم منذ # أيام}}",
+        "underReview": "قيد المراجعة",
+        "underReviewNote": "{count, plural, =0 {لا توجد متابعات مميزة} other {تم تمييز # للمتابعة}}",
+        "completed": "مكتملة",
+        "completedNote": "آخر 12 شهرًا"
+      },
+      "scope": {
+        "all": "الكل",
+        "mine": "الخاصة بي",
+        "overdue": "متأخرة",
+        "label": "تصفية التقييمات حسب النطاق"
+      },
+      "questionCount": "{count, plural, =0 {لا أسئلة} other {# سؤال}}",
+      "noTemplate": "لا قالب",
+      "loadError": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى أو الاتصال بالدعم."
     },
     "new": {
       "title": "تقييم جديد ل {vendorName}",
@@ -520,8 +710,12 @@
         "publishFirst": "قم بنشر القالب أولاً لإنشاء تقييم.",
         "creating": "جارٍ الإنشاء...",
         "create": "إنشاء التقييم",
-        "cancel": "يلغي"
-      }
+        "cancel": "يلغي",
+        "vendor": "المورد",
+        "vendorPlaceholder": "اختر موردًا",
+        "noVendors": "لم يتم العثور على موردين. أنشئ موردًا أولاً."
+      },
+      "titleGeneric": "تقييم جديد"
     },
     "detail": {
       "notFound": "لم يتم العثور على التقييم",
@@ -542,7 +736,18 @@
       },
       "meta": {
         "due": " · حق {date}",
-        "reviewer": " · المراجع {name}"
+        "reviewer": " · المراجع {name}",
+        "notSet": "غير محدد",
+        "dueDate": "تاريخ الاستحقاق",
+        "sent": "مُرسل",
+        "submitted": "أرسله المورّد",
+        "recurrence": "التكرار",
+        "nextReview": "التالي {date}",
+        "recurrences": {
+          "NONE": "بلا",
+          "QUARTERLY": "ربع سنوي",
+          "ANNUAL": "سنوي"
+        }
       },
       "draft": {
         "createLinkTitle": "إنشاء رابط المورد",
@@ -564,20 +769,32 @@
         "revokeTitle": "هل تريد إلغاء رابط المورد؟",
         "revokeDescription": "لن يتمكن المورد بعد الآن من الوصول إلى الاستبيان. يمكنك إعادة إنشاء الرابط لاحقًا إذا لزم الأمر.",
         "revokedTitle": "رابط المورد",
-        "revokedDescription": "لقد تم إبطال الرابط."
+        "revokedDescription": "لقد تم إبطال الرابط.",
+        "active": "رابط نشط",
+        "inactive": "لا رابط نشط",
+        "regenerateTitle": "إعادة إنشاء رابط المورّد؟",
+        "regenerateDescription": "سيتوقف الرابط السابق فورًا وستُنشأ وصلة جديدة بدون تسجيل دخول. شارك الرابط الجديد مع المورّد.",
+        "decryptFailedDescription": "تعذّرت قراءة رابط المورّد الحالي. أعد إنشاء الرابط لإصدار عنوان URL جديد."
       },
       "score": {
         "title": "نتيجة",
         "low": "مخاطر منخفضة",
         "moderate": "خطر معتدل",
-        "high": "مخاطر عالية"
+        "high": "مخاطر عالية",
+        "subtitle": "إجابات مرجّحة · العتبات في Admin → Scoring",
+        "legend": "{band} · أخضر ≥ {green}% · كهرماني ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, other {# سؤال}}",
+        "notScored": "غير مُقيَّم",
+        "howTitle": "كيف يُحسب؟",
+        "howBody": "تحصل الإجابات المطابقة على وزن المخاطر للسؤال؛ وغير المطابقة على 0. تُستثنى N/A والأنواع غير القابلة للتقييم. تُضبط العتبات في Admin → Scoring."
       },
       "findings": {
         "summary": "النتائج ({count} · {open, plural, one {# مفتوح} other {# مفتوحة}})",
         "deletedUser": "المستخدم المحذوف",
         "noneTitle": "النتائج",
         "allCompliant": "جميع الإجابات متوافقة - لا توجد نتائج.",
-        "automatedDescription": "لم تلبي إجابة المورد الاستجابة المتوقعة."
+        "automatedDescription": "لم تلبي إجابة المورد الاستجابة المتوقعة.",
+        "viewInRegister": "عرض في السجل →"
       },
       "responses": {
         "title": "الردود",
@@ -587,12 +804,40 @@
           "all": "الجميع",
           "pending": "قيد الانتظار ({count})",
           "approved": "موافقة ({count})",
-          "clarification": "إيضاح ({count})"
+          "clarification": "إيضاح ({count})",
+          "allWithCount": "الكل ({count})",
+          "unanswered": "بدون إجابة ({count})",
+          "label": "عوامل تصفية المراجعة"
         },
         "notApplicable": "لا يوجد",
         "evidenceAlt": "ملف الأدلة: {fileName}",
         "viewPdf": "عرض ملف PDF: {fileName} ↗",
-        "attachToVendor": "نعلق على المورد"
+        "attachToVendor": "نعلق على المورد",
+        "summaryTotal": "{approved} من {total} إجابة قابلة للإجابة معتمدة · {pending} معلّقة · {clarification} توضيح · {unanswered} بدون إجابة · {notApplicable} N/A",
+        "searchPlaceholder": "ابحث في الإجابات…",
+        "searchLabel": "ابحث في الإجابات",
+        "nextPending": "التالي المعلّق",
+        "sectionSummary": "{reviewed} من {total} تمت مراجعتها",
+        "expandSection": "توسيع القسم",
+        "collapseSection": "طي القسم",
+        "statusPending": "معلّق",
+        "statusUnanswered": "بدون إجابة",
+        "expected": "المتوقع {answer}",
+        "noMatches": "لا توجد إجابات تطابق هذا العامل.",
+        "progressTitle": "تقدم المراجعة",
+        "progressDescription": "يتضمن الأسئلة بدون إجابة",
+        "progressAria": "توزيع قرارات المراجعة",
+        "progress": {
+          "approved": "معتمدة",
+          "clarification": "توضيح",
+          "pending": "معلّقة",
+          "unanswered": "بدون إجابة"
+        },
+        "progressHint": "{count} سؤالًا بدون إجابة. تغطي المعلّقة الإجابات المحفوظة بدون قرار؛ وتُحتسب الأسئلة بدون إجابة في المجاميع لكنها لا تتطلب قرار مراجعة.",
+        "weightMeta": "الوزن: {weight}",
+        "sectionScore": "درجة القسم {percent}%",
+        "compliant": "متوافق",
+        "nonCompliant": "غير متوافق"
       },
       "sender": {
         "password": "كلمة مرور البوابة (اختياري)",
@@ -623,7 +868,7 @@
         "approve": "يعتمد",
         "requestClarification": "طلب التوضيح",
         "notePlaceholder": "ملاحظة اختيارية (مرئية للمورد في حالة طلب التوضيح)",
-        "save": "يحفظ",
+        "save": "حفظ القرار",
         "vendor": "مورد",
         "internal": "داخلي",
         "replyPlaceholder": "رد",
@@ -633,11 +878,28 @@
         "commentPlaceholder": "أضف تعليقا",
         "comment": "تعليق",
         "commentCount": "{count,plural,one{# تعليق} other{# تعليقات}}",
-        "previousReview": "المراجعة السابقة ({decision}): {note}"
+        "previousReview": "المراجعة السابقة ({decision}): {note}",
+        "reviewDecision": "قرار المراجعة",
+        "answerLabel": "الإجابة",
+        "noteLabel": "ملاحظة للمورّد",
+        "noteHint": "ملاحظات طلب التوضيح مرئية للمورّد؛ أما ملاحظات الإجابات المعتمدة فتبقى داخلية. يؤدي تغيير القرار إلى أرشفة الملاحظة السابقة المرئية للمورّد كتعليق.",
+        "reviewedBy": "راجعه {name} · {date}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "مذكرة القرار (اختياري)",
-        "save": "يحفظ"
+        "resolutionNotePlaceholder": "أضف ملاحظات الحل أو مبرر قبول المخاطر…",
+        "updateTrigger": "تحديث الحالة",
+        "sheetTitle": "تحديث النتيجة",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "الحالة",
+        "sheetHint": "أضف سياقاً لدليل المعالجة. عند اختيار مخاطر مقبولة يصبح هذا التسمية «مبرر قبول المخاطر».",
+        "whatChangesTitle": "ما الذي يتغير",
+        "whatChangesBody": "تحتفظ النتيجة برابط التقييم ورموز الضوابط. يُسجَّل تاريخ الحل والمحلّل؛ وتظهر الملاحظات في تقرير PDF وتفاصيل التقييم.",
+        "saving": "جارٍ الحفظ...",
+        "saveStatus": "حفظ الحالة",
+        "saved": "تم تحديث النتيجة.",
+        "invalid": "تعذر تحديث النتيجة.",
+        "remediationNoteLabel": "ملاحظة المعالجة",
+        "riskAcceptanceLabel": "مبرر قبول المخاطر"
       },
       "attachEvidence": {
         "trigger": "نعلق",
@@ -666,6 +928,28 @@
         "title": "فشل تحميل التقييم",
         "description": "حدث خطأ أثناء تحميل هذا التقييم. يرجى المحاولة مرة أخرى.",
         "retry": "حاول ثانية"
+      },
+      "lifecycle": {
+        "label": "دورة حياة التقييم"
+      },
+      "guidance": {
+        "draftTitle": "تقييم مسودة",
+        "draftBody": "راجع الأسئلة وتاريخ الاستحقاق وإعدادات البوابة قبل الإرسال. الإرسال يُنشئ رابطًا آمنًا ويرسل بريدًا لجهة اتصال المورّد؛ إنشاء الرابط فقط يتيح مشاركته يدويًا.",
+        "pendingTitle": "{count, plural, other {# إجابة لا تزال تحتاج قرارًا قبل الإنهاء}}",
+        "pendingBody": "يتطلب الإنهاء اعتماد كل إجابة محفوظة غير N/A. اعتماد الإجابة أو طلب توضيح ينقل التقييم من مُرسل إلى قيد المراجعة. تُحتسب الأسئلة بدون إجابة في المجاميع للاطلاع لكنها لا تعيق الإنهاء. استخدم الإعادة إلى المورّد عندما يحتاج إلى تعديل الإجابات؛ يُجدَّد الرابط لمدة 30 يومًا.",
+        "readyTitle": "جاهز للإنهاء",
+        "readyBody": "جميع الإجابات المحفوظة معتمدة. أنهِ التقييم لوسمه كمكتمل.",
+        "completedTitle": "اكتمل التقييم",
+        "completedBody": "هذا التقييم مُنهى. أعد فتح المراجعة إذا احتاج المراجع إلى تغيير قرار.",
+        "awaitingTitle": "بانتظار رد المورّد",
+        "awaitingBody": "يمكن للمورّد تعديل إجاباته عبر رابط البوابة النشط. تُقيَّم الإجابات فور إرسالها."
+      },
+      "vendorAccess": {
+        "title": "وصول المورّد",
+        "description": "حالة الرابط والمستلم وإرشادات التصدير",
+        "draftDescription": "يتحكم في رابط البوابة والمستلم",
+        "openPortal": "فتح البوابة",
+        "exportHint": "تنزيل PDF هو تقرير التقييم المنسّق. تجمّع حزمة أدلة التدقيق الإجابات وقرارات المراجعة والملاحظات وفهرس الأدلة والتعليقات لتصدير التدقيق."
       }
     },
     "errors": {
@@ -677,7 +961,8 @@
       "saved": "أنقذ.",
       "started": "بدأ التقييم.",
       "portalLinkFailed": "تم إنشاء التقييم ولكن تعذر إنشاء رابط البوابة الإلكترونية.",
-      "missingReviews": "{count,plural,one{# الاستجابة لا تزال بحاجة إلى مراجعة.} other{# لا تزال الردود بحاجة إلى مراجعة.}}"
+      "missingReviews": "{count,plural,one{# الاستجابة لا تزال بحاجة إلى مراجعة.} other{# لا تزال الردود بحاجة إلى مراجعة.}}",
+      "vendorRequired": "اختر موردًا."
     }
   },
   "Templates": {
@@ -755,7 +1040,9 @@
         "title": "إضافة قسم",
         "placeholder": "عنوان القسم",
         "button": "إضافة قسم"
-      }
+      },
+      "readOnlyDraft": "هذه المسودة للقراءة فقط لأن دورك لا يتضمن إذن تحرير القوالب.",
+      "readOnlyNoCreate": "هذه النسخة للقراءة فقط."
     },
     "question": {
       "text": "نص السؤال",
@@ -805,7 +1092,8 @@
         "yes": "نعم",
         "no": "لا",
         "checked": "تم الفحص",
-        "unchecked": "غير محدد"
+        "unchecked": "غير محدد",
+        "operator": "عامل التشغيل"
       },
       "operators": {
         "equals": "يساوي",
@@ -888,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: يجب أن يكون الحقل \"expectedAnswer\" سلسلة."
         },
         "controlAmbiguous": "رموز التحكم {codes} غامضة - نفس الكود موجود في أطر عمل متعددة. قم بإزالة التكرار أو إعادة تسمية أحد عناصر التحكم.",
-        "controlNotFound": "لم يتم العثور على رمز التحكم: {code}"
+        "controlNotFound": "لم يتم العثور على رمز التحكم: {code}",
+        "invalidStructure": "بنية القالب غير صالحة.",
+        "descriptionType": "القالب: يجب أن يكون الوصف نصًا عند تقديمه.",
+        "conditionalLogicType": "{where}: يجب أن تكون conditionalLogic كائنًا صالحًا يتضمن قواعد.",
+        "conditionalLogicReference": "{where}: تشير conditionalLogic إلى معرف سؤال غير معروف \"{id}\"."
       }
     },
     "preview": {
@@ -910,7 +1202,8 @@
       "editTitle": "تحرير السؤال",
       "editBreadcrumb": "تحرير السؤال",
       "addTitle": "أضف سؤالا",
-      "addBreadcrumb": "أضف سؤالا"
+      "addBreadcrumb": "أضف سؤالا",
+      "cardTitle": "تفاصيل السؤال"
     },
     "error": {
       "title": "فشل تحميل القالب",
@@ -933,7 +1226,7 @@
       "gaps": "فجوات التغطية",
       "deleteBlocked": "{count,plural,one{لا يمكن حذف: # لا يزال يتم تعيين السيطرة على أسئلة الاستبيان. قم بإلغاء تحديده أولاً.} other{لا يمكن حذف: # لا تزال الضوابط يتم تعيينها لأسئلة الاستبيان. قم بإلغاء تحديدها أولاً.}}",
       "emptyTitle": "لا أطر",
-      "emptyDescription": "لا يمكن تحميل بيانات الإطار.",
+      "emptyDescription": "استورد ملف CSV للإطار لبدء ربط الضوابط بأسئلة الاستبيان.",
       "controls": "{count,plural,one{# يتحكم} other{# الضوابط}}",
       "deleteTitle": "حذف الإطار \"{name} ضد{version}\"?",
       "deleteDescription": "سيؤدي هذا إلى حذف هذا الإطار نهائيًا و {count,plural,one{# يتحكم} other{# الضوابط}}. ستفقد أسئلة القالب المعينة لعناصر التحكم هذه مهامها. ولا تتأثر التقييمات والنتائج الحالية.",
@@ -945,7 +1238,13 @@
       "deleteFramework": "حذف الإطار",
       "searchPlaceholder": "ضوابط البحث...",
       "noControlsTitle": "لا توجد ضوابط مطابقة",
-      "noControlsDescription": "حاول استخدام مصطلح بحث مختلف."
+      "noControlsDescription": "حاول استخدام مصطلح بحث مختلف.",
+      "sharedDefinitionTitle": "ضوابط المسؤولية المشتركة",
+      "sharedDefinition": "حدد الضوابط التي تتطلب إجراء العميل عندما يمتلك المورد شهادة مطابقة. يتم إنشاء مسؤوليات العميل على سجل المورد عند إضافة تلك الشهادة.",
+      "searchLabel": "البحث في الضوابط",
+      "clearSearch": "مسح البحث",
+      "emptyTitle": "لا توجد ضوابط",
+      "emptyDescription": "لا يحتوي هذا الإطار على ضوابط بعد."
     },
     "control": {
       "notFound": "لم يتم العثور على عنصر التحكم",
@@ -953,7 +1252,8 @@
       "guidance": "إرشاد",
       "mappedQuestions": "الأسئلة المعينة ({count})",
       "noMappedTitle": "لا توجد أسئلة محددة",
-      "noMappedDescription": "لا توجد أسئلة استبيان تم تعيينها لعنصر التحكم هذا حتى الآن."
+      "noMappedDescription": "لا توجد أسئلة استبيان تم تعيينها لعنصر التحكم هذا حتى الآن.",
+      "backToFrameworkResults": "العودة إلى نتائج الإطار"
     },
     "gaps": {
       "title": "السيطرة على فجوات التغطية",
@@ -1039,11 +1339,41 @@
       "metadataNotFound": "لم يتم العثور على المورد",
       "metadataTitle": "الخريطة الحرارية — {name}",
       "breadcrumbs": "الموردون",
-      "subtitle": "رادار امتثال المجال وخريطة الحرارة على مستوى التحكم من التقييمات الأخيرة.",
       "downloadReport": "تحميل التقرير بصيغة PDF",
       "preparingReport": "جارٍ إعداد التقرير…",
       "emptyTitle": "لا توجد بيانات متاحة",
-      "emptyDescription": "لا توجد بيانات تقييم متاحة لهذا الإطار حتى الآن."
+      "emptyDescription": "لا توجد بيانات تقييم متاحة لهذا الإطار حتى الآن.",
+      "comparisonTitle": "مقارنة المجالات",
+      "comparisonDescription": "مقارنة التقييم المُقيَّم الحالي بالسابق حسب المجال. تستخدم الأشرطة حدود RAG المُعدّة.",
+      "viewComparison": "مقارنة المجالات",
+      "viewRadar": "رادار",
+      "viewGroupLabel": "عرض الإطار",
+      "frameworkCompliance": "امتثال الإطار",
+      "gaps": "الفجوات",
+      "assessedControls": "الضوابط المُقيَّمة",
+      "latestAssessment": "أحدث تقييم",
+      "methodNote": "امتثال المجال المرجّح بالمخاطر من الأسئلة المُجابة المرتبطة بالضوابط؛ تُستبعد N/A والأسئلة غير المُجابة. غير مُقيَّم يعني عدم وجود سؤال مُجاب مرتبط بهذا الضابط.",
+      "statusCompliant": "ممتثل",
+      "statusPartial": "جزئي",
+      "statusGap": "فجوة",
+      "statusUnassessed": "غير مُقيَّم",
+      "howToReadTitle": "كيفية قراءة هذه النتائج",
+      "backToCompliance": "العودة إلى الامتثال",
+      "scopeSubtitle": "نتائج الضوابط لـ {vendor} من أحدث تقييم مُقيَّم يغطي هذا الإطار.",
+      "gapsNote": "الضوابط أقل من حد الفجوة المُعد",
+      "noAssessmentScope": "لا يوجد تقييم مُقيَّم يغطي هذا الإطار بعد.",
+      "statusTitle": "الحالة باختصار",
+      "statusDescription": "نتائج الضوابط ملخصة حسب حالة RAG",
+      "statusAria": "توزيع حالة الضوابط",
+      "thresholdNote": "تستخدم الألوان حدود RAG المُعدّة: أخضر ≥ {green}%، أصفر ≥ {amber}%.",
+      "controlsTitle": "نتائج الضوابط",
+      "controlsDescription": "اختر ضابطاً لفتح تفاصيله وإرشاداته · مجمعة حسب المجال",
+      "domainMeta": "{count} ضوابط · {percent}",
+      "sharedResponsibilityControls": "ضوابط المسؤولية المشتركة",
+      "sharedResponsibilityDescription": "مُعلَّمة في مكتبة الإطار",
+      "largestGapDomain": "المجال ذو الفجوة الأكبر",
+      "largestGapEmpty": "لا توجد مجالات مُقيَّمة بعد",
+      "unmappedNote": "تُعلَّم الضوابط غير المرتبطة بأي سؤال في الأطر → الفجوات. هنا، تظهر الضوابط التي ليس لها سؤال مرتبط أو ليس لها إجابة على أنها {status}."
     }
   },
   "RiskRegister": {
@@ -1054,32 +1384,35 @@
       "open": "النتائج المفتوحة",
       "criticalOpen": "حرجة مفتوحة",
       "remediated": "تم علاجه",
-      "riskAccepted": "تم قبول المخاطر"
+      "riskAccepted": "تم قبول المخاطر",
+      "openNote": "{critical} حرجة · {high} عالية · {mediumLow} متوسطة/منخفضة",
+      "criticalOpenNote": "تصفية النتائج الحرجة المفتوحة",
+      "remediatedNote": "أُغلقت بعد المراجعة",
+      "riskAcceptedNote": "مقبولة مع مبرر",
+      "pendingNote": "لم تبدأ",
+      "inProgressNote": "العمل جارٍ",
+      "completedNote": "الدليل متاح",
+      "notApplicableNote": "مستبعد من التقدم"
     },
     "filters": {
       "status": "حالة",
-      "allFindings": "جميع النتائج",
       "statusAriaLabel": "تصفية النتائج حسب الحالة",
       "severity": "خطورة",
-      "anySeverity": "أي شدة",
       "severityAriaLabel": "تصفية النتائج حسب الخطورة",
       "vendor": "مورد",
       "allVendors": "جميع الموردين",
       "vendorAriaLabel": "تصفية النتائج حسب المورد",
       "sort": "نوع",
       "sortAriaLabel": "فرز النتائج",
-      "show": "يعرض",
-      "findingsOnly": "النتائج فقط",
-      "responsibilityAriaLabel": "تصفية حسب المسؤولية",
-      "customerResponsibility": "مسؤولية العملاء",
-      "apply": "فلتر",
       "clear": "واضح",
       "sorts": {
-        "priority": "أولوية",
-        "newest": "الأحدث",
-        "severity": "خطورة"
+        "priority": "الأولوية: المفتوحة أولًا ثم الخطورة",
+        "newest": "الأحدث أولًا",
+        "severity": "الخطورة أولًا"
       },
-      "allResponsibility": "كل حالات المسؤولية"
+      "allResponsibility": "كل حالات المسؤولية",
+      "allStatuses": "جميع الحالات",
+      "allSeverities": "جميع مستويات الخطورة"
     },
     "emptyFiltered": "لا توجد نتائج تتطابق مع عوامل التصفية المحددة.",
     "emptyTitle": "لا توجد نتائج حتى الآن",
@@ -1089,7 +1422,12 @@
       "title": "مسؤولية العملاء",
       "noMatch": "لا توجد عناصر مسؤولية العميل تتطابق مع عوامل التصفية المحددة.",
       "vendorFallback": "مورد",
-      "assignedTo": "المخصصة ل {name}"
+      "assignedTo": "المخصصة ل {name}",
+      "badge": "التزاماتك",
+      "subtitle": "إجراءات المسؤولية المشتركة المُنشأة من شهادات الموردين",
+      "howBody": "هذه الضوابط هي التزاماتك الخاصة الناشئة عن شهادة مسؤولية مشتركة لمورّد، وليست نتائج خاصة بالمورّد. افتح المورّد لتتبّع الحالة والمسؤول والملاحظات والأدلة.",
+      "evidenceFiles": "{count, plural, one {# ملف دليل} other {# ملفات دليل}}",
+      "updated": "حُدّث {date}"
     },
     "bulk": {
       "selected": "{count} مختارة",
@@ -1109,12 +1447,45 @@
         "noFindings": "لم يتم تحديد أي نتائج.",
         "updated": "{count,plural,one{# العثور على تحديث} other{# تم تحديث النتائج}}",
         "alreadyRemoved": "({count} تمت إزالتها بالفعل)."
-      }
+      },
+      "selectAll": "تحديد الكل في هذه الصفحة",
+      "selectAllHint": "التحديثات الجماعية تطبق الحالة فقط؛ افتح النتيجة لإضافة مبرر.",
+      "setStatus": "تعيين الحالة",
+      "applySelected": "{count, plural, one {تحديث # نتيجة} other {تحديث # نتائج}}",
+      "selectedOnPage": "{count} محددة في هذه الصفحة"
     },
     "error": {
       "title": "حدث خطأ ما",
       "description": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى أو الاتصال بالدعم.",
       "retry": "حاول ثانية"
+    },
+    "views": {
+      "findings": "النتائج",
+      "responsibilities": "مسؤوليات العميل",
+      "groupLabel": "عرض السجل"
+    },
+    "howFindingsTitle": "كيف تعمل النتائج",
+    "howFindingsBody": "تُنشأ النتائج من إجابات غير ممتثلة؛ وتأتي الخطورة من وزن مخاطر السؤال. علّم النتيجة كمُعالجة مع ملاحظة أو كمخاطر مقبولة مع مبرر. مسؤوليات العميل هي التزاماتك من شهادات الموردين — أدرها في عرض مسؤوليات العميل.",
+    "emptyFilteredTitle": "لا توجد نتائج مطابقة",
+    "card": {
+      "opened": "فُتح في {date}",
+      "resolutionNote": "ملاحظة المعالجة:",
+      "riskAcceptanceNote": "مبرر قبول المخاطر:",
+      "resolvedBy": "حُلّ في {date} بواسطة {name}",
+      "openDays": "{days, plural, one {مفتوح منذ # يوم} other {مفتوح منذ # أيام}}",
+      "suggestedNextStep": "الخطوة التالية المقترحة: اطلب أدلة المعالجة وسجّل النتيجة في ملاحظة معالجة.",
+      "assessmentAnswer": "إجابة التقييم: وزن {weight}",
+      "assessmentAnswerExpected": "إجابة التقييم: وزن {weight} · المتوقع {answer}"
+    },
+    "subtitleSorted": "كل النتائج عبر مورديك في مكان واحد · مرتبة حسب الأولوية",
+    "help": {
+      "title": "مساعدة الفلاتر والفرز",
+      "description": "تعريفات مختصرة",
+      "priorityLabel": "الأولوية",
+      "priorityBody": "المفتوحة أولًا، ثم حرجة → عالية → متوسطة → منخفضة، ثم الأحدث.",
+      "severityBody": "الحرجة أولًا؛ تساوي وزن مخاطر السؤال الذي أنشأ النتيجة.",
+      "openBody": "بانتظار المعالجة.",
+      "riskAcceptedBody": "مقبولة بمبرر مسجّل."
     }
   },
   "SelfAssessment": {
@@ -1140,7 +1511,11 @@
         "publishFirst": "انشر النموذج أولاً لبدء التقييم الذاتي.",
         "starting": "جارٍ البدء...",
         "start": "ابدأ التقييم"
-      }
+      },
+      "emptyTitle": "لا قوالب منشورة",
+      "emptyDescription": "انشر أو استورد قالب استبيان قبل بدء تقييم ذاتي.",
+      "goToTemplates": "إلى القوالب",
+      "importTemplate": "استيراد قالب"
     }
   },
   "Admin": {
@@ -1184,16 +1559,6 @@
       "secondaryColour": "اللون الثانوي",
       "secondaryColourHint": "تستخدم للعلامات والحبوب والشارات والعناصر الثانوية.",
       "reset": "إعادة ضبط",
-      "ragTitle": "ألوان مؤشر RAG",
-      "ragHint": "يُستخدم لمؤشرات النتيجة وأشرطة التقدم والخريطة الحرارية لمخاطر المورد.",
-      "ragGreen": "أخضر (متوافق)",
-      "ragGreenHint": "النتيجة ≥ 85%",
-      "ragAmber": "العنبر (يحتاج إلى الاهتمام)",
-      "ragAmberHint": "النتيجة 60-84%",
-      "ragRed": "الأحمر (ناقص)",
-      "ragRedHint": "النتيجة < 60%",
-      "ragUnscored": "غير مسجل (محايد)",
-      "ragUnscoredHint": "لم يتم تقييمها بعد",
       "layoutTitle": "تَخطِيط",
       "layoutHint": "اضبط الشكل والمظهر العام للمنصة.",
       "borderRadius": "نصف قطر الحدود (بكسل)",
@@ -1208,17 +1573,14 @@
       "errors": {
         "primaryHex": "يجب أن يكون اللون الأساسي لونًا سداسيًا عشريًا صالحًا (على سبيل المثال #3b82f6).",
         "secondaryHex": "يجب أن يكون اللون الثانوي لونًا سداسيًا عشريًا صالحًا (على سبيل المثال #f59e0b).",
-        "ragGreen": "يجب أن يكون اللون الأخضر RAG لونًا سداسيًا صالحًا.",
-        "ragAmber": "يجب أن يكون RAG amber بلون سداسي عشري صالح.",
-        "ragRed": "يجب أن يكون RAG red لونًا سداسيًا صالحًا.",
-        "ragUnscored": "يجب أن يكون لون RAG غير المسجل لونًا سداسيًا صالحًا.",
         "logoTooLarge": "يجب أن يكون حجم الشعار أقل من 2 ميجابايت.",
         "logoImage": "يجب أن يكون الشعار ملف صورة.",
         "logoFormat": "يجب أن يكون الشعار صورة PNG أو JPG أو GIF أو WEBP.",
         "logoContent": "محتوى ملف الشعار لا يتطابق مع امتداده.",
         "invalidInput": "إدخال غير صالح."
       },
-      "wide": "عريض"
+      "wide": "عريض",
+      "colorPicker": "منتقي الألوان"
     },
     "error": {
       "title": "حدث خطأ ما",
@@ -1354,7 +1716,8 @@
         "CLARIFICATION": "إيضاح",
         "RESET": "إعادة تعيين كلمة المرور",
         "EXPIRY": "انتهاء الصلاحية",
-        "TEST": "امتحان"
+        "TEST": "امتحان",
+        "BOARD_PACK": "حزمة المحفظة"
       },
       "table": {
         "date": "تاريخ",
@@ -1383,7 +1746,8 @@
         "resetSingleUse": "روابط إعادة التعيين تستخدم لمرة واحدة ولا يمكن إعادة إرسالها. اطلب من المستخدم أن يطلب إعادة تعيين جديدة.",
         "resendFailed": "فشل في إعادة إرسال البريد الإلكتروني. تحقق من علامة تبويب التتبع للحصول على التفاصيل.",
         "retentionInvalid": "يجب أن يكون الاحتفاظ بسجل البريد الإلكتروني 0 أو رقمًا موجبًا.",
-        "retentionSaved": "تم حفظ الاحتفاظ بسجل البريد الإلكتروني."
+        "retentionSaved": "تم حفظ الاحتفاظ بسجل البريد الإلكتروني.",
+        "boardPackAutoRetry": "يعيد المجدول محاولة تسليم حزمة المحفظة تلقائيًا ولا يمكن إعادة إرسالها من هنا."
       }
     },
     "scoring": {
@@ -1401,27 +1765,36 @@
       "save": "حفظ التهديف",
       "success": "تم حفظ إعدادات التسجيل.",
       "errors": {
-        "invalidInput": "إدخال غير صالح."
-      }
+        "invalidInput": "إدخال غير صالح.",
+        "thresholdOrder": "يجب أن تكون العتبة الكهرمانية أقل من العتبة الخضراء."
+      },
+      "riskWeightsHint": "الأوزان الأعلى تمنح الإجابات المطابقة تأثيرًا أكبر في الدرجات؛ وتتبع شدة الملاحظات مستوى مخاطر السؤال.",
+      "amberHint": "يجب أن يكون أقل من العتبة الخضراء.",
+      "greenHint": "الافتراضي 0.85 (85%).",
+      "previewTitle": "معاينة مباشرة",
+      "previewAria": "نطاقات RAG: الأحمر أقل من {amber}%، الكهرماني من {amber}% إلى {green}%، الأخضر {green}% فأكثر",
+      "redBand": "الأحمر < {value}%",
+      "amberBand": "الكهرماني {amber}–{green}%",
+      "greenBand": "الأخضر ≥ {value}%",
+      "appliesImmediately": "يُطبَّق فورًا على الدرجات الحالية؛ لا حاجة لمهمة إعادة حساب."
     },
     "scheduling": {
       "metaTitle": "المشرف - الجدولة",
       "title": "الجدولة",
       "subtitle": "التذكيرات والتصعيد والمجدول المدمج.",
       "cardTitle": "الجدولة",
-      "cardDescription": "تذكيرات تلقائية قبل تاريخ الاستحقاق وتصعيد المراجع للتقييمات المتأخرة.",
-      "reminderLabel": "تذكير تعويض الأيام",
+      "cardDescription": "مقسّم إلى وتيرة التقييمات وحزمة لوحة المحفظة",
+      "reminderLabel": "إزاحة التذكير (أيام قبل الاستحقاق)",
       "reminderHint": "قائمة مفصولة بفواصل بالأيام السابقة للموعد المحدد لإرسال التذكيرات. مثال: 7، 1 يرسل رسائل تذكير قبل 7 أيام ويوم واحد من الموعد المحدد.",
       "reminderPlaceholder": "7, 1",
       "escalationLabel": "التصعيد بعد (أيام)",
       "escalationHint": "بعد أيام من تاريخ الاستحقاق قبل أن يتلقى المراجع رسالة بريد إلكتروني للتصعيد.",
       "defaultDueLabel": "التقييم الافتراضي المستحق (أيام)",
       "defaultDueHint": "تتخلف التقييمات الجديدة عن هذه الأيام العديدة حتى تاريخ الاستحقاق.",
-      "schedulerLabel": "تشغيل المهام المجدولة داخل التطبيق",
+      "schedulerLabel": "المجدول المدمج",
       "schedulerHint": "عند التمكين، يتحقق التطبيق كل خمس دقائق من التذكيرات المستحقة وعمليات التصعيد وإشعارات انتهاء الصلاحية والتقييمات المتكررة وتنقيح السجل وتنظيف الملفات المعزولة - لا حاجة إلى وظيفة كرون خارجية أو جدولة. قم بتعطيل هذا فقط إذا قمت بتشغيله {endpoint} بنفسك (على سبيل المثال من crontab للنظام أو وظيفة Azure).",
       "saving": "توفير...",
-      "save": "حفظ الجدولة",
-      "lastRun": "آخر تشغيل مجدول: {when}",
+      "save": "حفظ التغييرات",
       "never": "أبداً",
       "justNow": "الآن",
       "lessThanMinute": "منذ أقل من دقيقة",
@@ -1434,8 +1807,39 @@
       "success": "تم حفظ التكوين.",
       "errors": {
         "escalationInvalid": "يجب أن تكون أيام التصعيد 1 على الأقل.",
-        "defaultDueInvalid": "يجب أن تكون أيام الاستحقاق الافتراضية 1 على الأقل."
-      }
+        "defaultDueInvalid": "يجب أن تكون أيام الاستحقاق الافتراضية 1 على الأقل.",
+        "boardPackRecipientsRequired": "أدخل عنوان بريد إلكتروني واحدًا على الأقل للمستلم عند تمكين حزمة المحفظة.",
+        "boardPackRecipientsInvalid": "عنوان بريد إلكتروني للمستلم غير صالح: {emails}",
+        "boardPackDayInvalid": "اختر يومًا صالحًا من الأسبوع ويومًا من الشهر من 1 إلى 28.",
+        "boardPackPermission": "تحتاج إلى إذن عرض التقييمات والموردين لتكوين حزمة المحفظة.",
+        "remindersInvalid": "أدخل إزاحات التذكير كأيام صحيحة غير سالبة مفصولة بفواصل."
+      },
+      "boardPack": {
+        "enabledLabel": "إرسال حزمة المحفظة المجدولة بالبريد الإلكتروني",
+        "enabledHint": "يرسل تقرير المحفظة الكامل بصيغة PDF كمرفق بريد إلكتروني وفق الجدول المحدد. يتطلب SMTP ومستلمًا واحدًا على الأقل.",
+        "recipientsLabel": "المستلمون",
+        "recipientsHint": "عناوين بريد إلكتروني مفصولة بفواصل أو فواصل منقوطة.",
+        "frequencyLabel": "التكرار",
+        "frequencyWeekly": "أسبوعي",
+        "frequencyMonthly": "شهري",
+        "dayOfWeekLabel": "يوم الأسبوع",
+        "dayOfMonthLabel": "يوم الشهر (1–28)",
+        "lastSent": "آخر إرسال: {date}",
+        "neverSent": "لم يتم الإرسال بعد.",
+        "statusLabel": "الحالة",
+        "statusPending": "قيد الانتظار",
+        "statusSent": "أُرسل"
+      },
+      "cadenceHeading": "وتيرة التقييمات",
+      "boardPackHeading": "حزمة لوحة المحفظة",
+      "boardPackDescription": "يرسل ملف PDF الكامل لمخاطر المحفظة إلى المستلمين المهيئين أسبوعياً أو شهرياً بتوقيت UTC. يتطلب SMTP وأذونات التقييمات: عرض + الموردين: عرض للإعداد.",
+      "footerHint": "يتم التحقق من إدخالات التذكير غير الصالحة في النموذج قبل الحفظ.",
+      "schedulerHealthy": "المجدول سليم",
+      "schedulerNeedsAttention": "المجدول يحتاج إلى انتباه",
+      "schedulerDisabledBadge": "المجدول معطّل",
+      "lastRunShort": "آخر تشغيل: {when}",
+      "schedulerEnabledState": "ممكّن",
+      "schedulerDisabledState": "معطّل"
     },
     "retention": {
       "saving": "توفير...",
@@ -1587,9 +1991,9 @@
       "title": "واجهة برمجة التطبيقات",
       "subtitle": "الوصول البرمجي إلى REST API.",
       "cardTitle": "الوصول إلى واجهة برمجة التطبيقات",
-      "cardDescription": "قم بإنشاء مفاتيح API للوصول البرمجي إلى REST API. تستخدم المفاتيح مصادقة Bearer ويمكن تقييدها بواسطة عنوان IP. تظهر المفاتيح مرة واحدة فقط عند إنشائها.",
+      "cardDescription": "أنشئ مفاتيح API للوصول البرمجي إلى REST API. تستخدم المفاتيح مصادقة Bearer وتقتصر على الصلاحيات التي تملكها ويمكن تقييدها بعنوان IP وحد المعدل. تُعرض المفاتيح مرة واحدة فقط عند الإنشاء.",
       "enabled": "تمكين مصادقة مفتاح API",
-      "enabledHint": "تسمح مفاتيح API للأدوات الخارجية باستدعاء REST API دون تسجيل الدخول إلى المتصفح. تتمتع المفاتيح بإمكانية الوصول الكامل إلى كل نقطة نهاية وتظل صالحة بشكل مستقل عن الحساب الذي أنشأها. يتم عرض المفاتيح مرة واحدة فقط ولا يمكن استرجاعها لاحقًا. تم تعطيل المفاتيح التي تم إنشاؤها قبل تحديث بادئة البحث لأسباب أمنية ويجب إعادة إنشائها.",
+      "enabledHint": "تتيح مفاتيح API للأدوات الخارجية استدعاء REST API دون تسجيل دخول من المتصفح. يحمل كل مفتاح الصلاحيات المحددة عند الإنشاء، والتي لا تتجاوز صلاحيات المنشئ أبدًا، ويظل صالحًا حتى الإلغاء أو الحذف أو انتهاء الصلاحية. تُعرض المفاتيح مرة واحدة فقط ولا يمكن استرجاعها لاحقًا.",
       "saving": "توفير...",
       "save": "يحفظ",
       "docs": "وثائق واجهة برمجة التطبيقات →",
@@ -1638,7 +2042,8 @@
         "nameRequired": "اسم المفتاح مطلوب.",
         "permissionsRequired": "حدد إذنًا واحدًا على الأقل أو قم بتمكين الوصول الكامل.",
         "invalidInput": "إدخال غير صالح."
-      }
+      },
+      "noPermissions": "لا توجد صلاحيات"
     },
     "webhooks": {
       "metaTitle": "المشرف - خطافات الويب",
@@ -1819,7 +2224,17 @@
         "roleNotFound": "الدور المحدد غير موجود.",
         "emailExists": "يوجد مستخدم لديه هذا البريد الإلكتروني بالفعل.",
         "createFailed": "لا يمكن إنشاء المستخدم. يرجى المحاولة مرة أخرى."
-      }
+      },
+      "user": "مستخدم",
+      "status": "الحالة",
+      "lastActive": "آخر نشاط",
+      "active": "نشط",
+      "invited": "مدعو",
+      "neverSignedIn": "لم يسجل الدخول مطلقًا",
+      "now": "الآن",
+      "yesterday": "أمس",
+      "edit": "تعديل",
+      "moreActions": "المزيد من الإجراءات"
     },
     "roles": {
       "metaTitle": "المشرف – الأدوار",
@@ -1831,6 +2246,13 @@
       "newRole": "دور جديد",
       "noMatch": "لا توجد أدوار تطابق بحثك.",
       "system": "نظام",
+      "columnRole": "الدور",
+      "columnUsers": "المستخدمون",
+      "columnPermissions": "الأذونات",
+      "columnType": "النوع",
+      "custom": "مخصص",
+      "locked": "مقفل",
+      "moreActions": "المزيد من الإجراءات",
       "userCount": "{count,plural,one{# مستخدم} other{# المستخدمين}}",
       "edit": "يحرر",
       "duplicate": "ينسخ",
@@ -1897,7 +2319,6 @@
       "pageSummary": "الصفحة {page} من {totalPages} ({totalCount, plural, one {# إدخال} other {# إدخالات}})",
       "previous": "سابق",
       "next": "التالي",
-      "csvHeader": "التاريخ، المستخدم، الإجراء، الكيان، المعرف",
       "success": "تم حفظ الاحتفاظ بالتدقيق.",
       "clarificationRequested": "طلب التوضيح",
       "errors": {
@@ -2005,23 +2426,18 @@
         "mediumWeight": "الوزن المتوسط",
         "lowWeight": "الوزن المنخفض",
         "attachment": "مرفق"
-      }
+      },
+      "details": "التفاصيل",
+      "client": "العميل",
+      "viaApi": "عبر API (المفتاح {keyId})"
     },
     "health": {
       "metaTitle": "الإدارة – الصحة",
       "title": "صحة",
-      "subtitle": "تشخيصات النظام وحالة المهمة المجدولة.",
+      "subtitle": "تشخيصات النظام والتخزين وحالة المهمة المجدولة.",
       "application": "طلب",
-      "status": "حالة",
       "running": "جري",
-      "version": "إصدار",
-      "commit": "يقترف",
-      "buildTime": "بناء الوقت",
-      "uptime": "الجهوزية",
-      "memory": "الذاكرة (الكومة)",
-      "lessThanMinute": "أقل من 1M",
       "database": "قاعدة البيانات",
-      "connection": "اتصال",
       "connected": "متصل",
       "error": "خطأ",
       "updatesTitle": "التحديثات",
@@ -2033,15 +2449,43 @@
       "updatesUpdateAvailable": "يتوفر تحديث",
       "updatesUnableToCheck": "تعذّر التحقق",
       "updatesLastChecked": "آخر تحقق",
-      "updatesNever": "أبدًا",
       "updatesCheckNow": "تحقق الآن",
       "updatesEnableAutomatic": "تمكين التحقق التلقائي",
       "updatesDisableAutomatic": "تعطيل التحقق التلقائي",
-      "updatesAutomaticOn": "التحقق التلقائي ممكّن.",
-      "updatesAutomaticOff": "التحقق التلقائي معطّل.",
       "updatesReleaseNotes": "عرض ملاحظات الإصدار",
       "updatesCheckFailedHint": "تعذّر على آخر تحقق الوصول إلى GitHub. حاول لاحقًا.",
-      "updatesNotChecked": "لم يتم التحقق بعد"
+      "updatesNotChecked": "لم يتم التحقق بعد",
+      "schedulerTitle": "المجدول",
+      "schedulerEnabled": "مفعّل",
+      "schedulerDisabled": "معطّل",
+      "schedulerLastRun": "آخر تشغيل مجدول",
+      "schedulerNever": "أبدًا",
+      "openScheduling": "فتح الجدولة",
+      "applicationKpiNote": "الإصدار {version} · الالتزام {commit}",
+      "databaseHealthy": "زمن استجابة الاستعلام صحي",
+      "databaseUnhealthy": "فشل فحص الاتصال",
+      "schedulerKpiEnabled": "ممكّن · يعمل كل 5 دقائق",
+      "schedulerKpiDisabled": "معطّل · مُشغّل خارجي",
+      "updatesKpiNotChecked": "لم يتم الفحص",
+      "updatesKpiAutomaticOn": "الفحوصات التلقائية مفعّلة",
+      "updatesKpiAutomaticOff": "الفحوصات التلقائية معطّلة",
+      "scheduledJobsTitle": "المهام المجدولة",
+      "scheduledJobsDescription": "حالة مشتركة مع Admin → الجدولة",
+      "configure": "إعداد",
+      "builtInScheduler": "المجدول المدمج",
+      "builtInSchedulerDescription": "التذكيرات، التصعيد، إشعارات الانتهاء، حزمة اللوحة، التكرار، التقليم، مسح الملفات اليتيمة",
+      "boardPackTitle": "حزمة لوحة المحفظة المجدولة",
+      "boardPackDisabled": "غير مفعّلة",
+      "boardPackDayOfMonth": "اليوم {day}",
+      "boardPackRecipientsCount": "{count, plural, one {مستلم واحد} other {# مستلمين}}",
+      "boardPackNotSent": "لم يتم الإرسال بعد",
+      "boardPackSent": "أُرسل في {date}",
+      "updatesAutomaticChecks": "الفحوصات التلقائية",
+      "updatesOn": "مفعّلة",
+      "updatesOff": "معطّلة",
+      "updatesCheckHint": "يتصل «تحقق الآن» بـ GitHub فوراً. تُحفظ النتيجة مؤقتاً؛ ولا ينزّل التحديث أو يثبّته أبداً.",
+      "healthy": "سليم",
+      "needsAttention": "يحتاج إلى انتباه"
     }
   },
   "NotFound": {
@@ -2098,15 +2542,16 @@
     },
     "csvFile": "ملف CSV",
     "template": "نموذج",
-    "columnsHelp": "يجب أن يحتوي ملف CSV على أعمدة: المعرف (اختياري)، الاسم، البريد الإلكتروني لجهة الاتصال، بالإضافة إلى اختياري: المعرف الخارجي، اسم جهة الاتصال، الطبقة، موقع الويب، الملاحظات، وصف الخدمة، حساسية البيانات، تجديد العقد، قيمة العقد، المخاطر الجغرافية، العلامات. مطلوب فقط الاسم والبريد الإلكتروني للاتصال. الحد الأقصى 1 ميجابايت. قم بتضمين معرف المورد أو المعرف الخارجي لتحديث مورد موجود بدلاً من إنشاء مورد جديد.",
+    "columnsHelp": "يجب أن يحتوي ملف CSV على أعمدة: المعرف (اختياري)، الاسم، البريد الإلكتروني لجهة الاتصال، بالإضافة إلى اختياري: المعرف الخارجي، owneremail، الطبقة، موقع الويب، الملاحظات، وصف الخدمة، حساسية البيانات، تجديد العقد، قيمة العقد، المخاطر الجغرافية، العلامات. مطلوب فقط الاسم والبريد الإلكتروني للاتصال. الحد الأقصى 1 ميجابايت. قم بتضمين معرف المورد أو المعرف الخارجي لتحديث مورد موجود بدلاً من إنشاء مورد جديد. العمود الاختياري owneremail يعيّن مسؤول المخاطر الداخلي.",
     "found": "{count,plural,one{# تم العثور على المورد} other{# تم العثور على الموردين}}",
     "showingFirst": "عرض أول 10 من {count} صفوف",
     "next": "التالي →",
     "back": "← العودة",
     "aboutToImport": "أنت على وشك الاستيراد {count,plural,one{# مورد} other{# الموردين}}.",
-    "skippedNote": "قد يتم تخطي بعض الصفوف إذا فشلت في التحقق من الصحة (رسائل البريد الإلكتروني المكررة، والحقول المطلوبة المفقودة).",
+    "skippedNote": "يتم تخطي الصفوف التي تفشل في التحقق أو تشير إلى بريد مسؤول غير معروف والإبلاغ عنها بعد الاستيراد.",
     "importing": "جارٍ الاستيراد...",
     "importVendors": "استيراد الموردين",
+    "importAnother": "استيراد ملف آخر",
     "errors": {
       "noFile": "لم يتم تحديد أي ملف.",
       "fileTooLarge": "الملف كبير جدًا (بحد أقصى 1 ميجابايت).",
@@ -2122,7 +2567,9 @@
       "importComplete": "اكتمل الاستيراد: {summary}.",
       "created": "{count} مخلوق",
       "updated": "{count} محدث",
-      "skipped": "{count,plural,one{# تم تخطي الصف} other{# تم تخطي الصفوف}}"
+      "skipped": "{count,plural,one{# تم تخطي الصف} other{# تم تخطي الصفوف}}",
+      "rowInvalidField": "الصف {row}: {field} غير صالح.",
+      "rowOwnerNotFound": "الصف {row}: لم يتم العثور على بريد مسؤول المخاطر \"{email}\"."
     }
   },
   "CompareVendors": {
@@ -2137,12 +2584,14 @@
     "selectVendor": "حدد موردًا",
     "compare": "يقارن",
     "notEnoughAssessmentsTitle": "ليس هناك تقييمات كافية",
-    "notEnoughAssessmentsDescription": "يجب أن يكون لدى كلا الموردين تقييم واحد مكتمل أو قيد المراجعة على الأقل للمقارنة.",
+    "notEnoughAssessmentsDescription": "يجب أن يمتلك كلا المورّدين تقييمًا مُقيَّمًا واحدًا على الأقل (مُرسل أو قيد المراجعة أو مكتمل) للمقارنة.",
     "comparisonSubtitle": "{vendorA} مقابل {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "سؤال",
     "changed": "تغير",
-    "notApplicable": "لا يوجد"
+    "notApplicable": "لا يوجد",
+    "improved": "تحسن الامتثال",
+    "degraded": "تراجع الامتثال"
   },
   "ApiDocs": {
     "metaTitle": "وثائق واجهة برمجة التطبيقات",
@@ -2155,11 +2604,21 @@
     "notFound": "لم يتم العثور على المورد",
     "title": "قارن التقييمات",
     "breadcrumb": "قارن التقييمات",
-    "instructions": "حدد تقييمين من صفحة المورد لمقارنتهما جنبًا إلى جنب. بعد فتح صفحتين، قم بوضع إشارة مرجعية على هذه الصفحة باستخدام ?left=[id]&right=[id].",
+    "instructions": "اختر تقييمين للمقارنة جنبًا إلى جنب. يمكنك حفظ عنوان URL الناتج باستخدام ?left=[id]&right=[id].",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) مقابل {rightTitle} ({rightStatus})",
     "question": "سؤال",
     "changed": "تغير",
-    "notApplicable": "لا يوجد"
+    "notApplicable": "لا يوجد",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "التقييم الأيسر",
+    "rightLabel": "التقييم الأيمن",
+    "selectAssessment": "اختر تقييمًا",
+    "compare": "مقارنة",
+    "notEnoughAssessmentsForVendorTitle": "تقييمات غير كافية",
+    "notEnoughAssessmentsForVendor": "يحتاج هذا المورّد إلى تقييمين على الأقل لمقارنتهما جنبًا إلى جنب.",
+    "backToVendor": "العودة إلى المورّد",
+    "improved": "تحسن الامتثال",
+    "degraded": "تراجع الامتثال"
   },
   "Profile": {
     "metaTitle": "حساب تعريفي",
@@ -2197,9 +2656,9 @@
   "TrustCenterManager": {
     "metaTitle": "مركز الثقة",
     "title": "مركز الثقة",
-    "subtitle": "انشر شارات الامتثال ومستندات الأمان والمعالجات الفرعية والأقسام السردية على صفحة مركز الثقة العام لديك.",
+    "subtitle": "إدارة الصفحة العامة على /trust وإعداداتها.",
     "viewPublic": "عرض الصفحة العامة",
-    "disabledBanner": "مركز الثقة معطل حاليًا. قم بتمكينه في الإعدادات → مركز التوثيق — حتى تظهر الصفحة العامة رسالة لم يتم العثور عليها.",
+    "disabledBanner": "مركز الثقة معطل حالياً. فعّله من علامة تبويب الإعدادات — حتى ذلك الحين تعرض الصفحة العامة رسالة عدم العثور.",
     "errorDescription": "تعذر تحميل مدير مركز الثقة. يرجى المحاولة مرة أخرى.",
     "common": {
       "edit": "يحرر",
@@ -2230,7 +2689,12 @@
       "image": "صورة الشارة",
       "imageHint": "PNG أو JPG أو GIF أو WebP. الحد الأقصى 2 ميجا بايت. SVG غير مسموح به.",
       "imageHintKeep": " اتركه فارغًا للاحتفاظ بالصورة الحالية.",
-      "save": "حفظ الشارة"
+      "save": "حفظ الشارة",
+      "issuedDate": "تاريخ الإصدار",
+      "expiresDate": "تاريخ الانتهاء",
+      "issuedOn": "صدر بتاريخ {date}",
+      "expiresOn": "ينتهي بتاريخ {date}",
+      "orderSummary": "يُعرض بهذا الترتيب على /trust · {published} من {total} منشور"
     },
     "documents": {
       "cardTitle": "وثائق أمنية",
@@ -2317,8 +2781,14 @@
       "fileInvalid": "محتوى الملف لا يتطابق مع امتداده.",
       "fileType": "هذا النوع من الملفات غير مقبول.",
       "imageFetchFailed": "تعذر جلب عنوان URL للصورة.",
-      "imageContent": "يجب أن يعرض عنوان URL للصورة محتوى PNG أو JPG أو GIF أو WebP."
-    }
+      "imageContent": "يجب أن يعرض عنوان URL للصورة محتوى PNG أو JPG أو GIF أو WebP.",
+      "invalidDate": "أدخل تاريخًا صالحًا."
+    },
+    "disabled": "معطل",
+    "tabContent": "المحتوى",
+    "tabSettings": "الإعدادات",
+    "publishingTitle": "نموذج النشر",
+    "publishingBody": "تبدأ العناصر غير منشورة وتكون مخفية من /trust. أعد ترتيب كل كتلة باستخدام عناصر التحكم في كل صف؛ تُنشر التغييرات فوراً لأن الصفحة العامة تُعرض ديناميكياً."
   },
   "Shell": {
     "noAccess": {
@@ -2339,7 +2809,8 @@
         "risk": "مخاطرة",
         "frameworks": "الأطر",
         "manage": "يدير"
-      }
+      },
+      "portfolioOverview": "نظرة عامة على المحفظة"
     },
     "admin": {
       "backToWorkspace": "العودة إلى مساحة العمل",
@@ -2366,7 +2837,6 @@
         "rateLimits": "حدود المعدل",
         "api": "واجهة برمجة التطبيقات",
         "webhooks": "خطافات الويب",
-        "trustCenter": "مركز الثقة",
         "auditLog": "سجل التدقيق",
         "health": "صحة"
       }
@@ -2425,6 +2895,10 @@
         "apiDocs": {
           "label": "مستندات API",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "نظرة عامة على المحفظة",
+          "subtitle": "تحليلات المحفظة وعناصر الانتباه"
         }
       }
     },
@@ -2459,7 +2933,11 @@
       "COMPLIANCE": "امتثال",
       "PRIVACY": "خصوصية",
       "OTHER": "آخر"
-    }
+    },
+    "badgeAlt": "شارة {title}",
+    "logoAlt": "شعار {name}",
+    "issuedOn": "صدر بتاريخ {date}",
+    "expiresOn": "ينتهي بتاريخ {date}"
   },
   "Portal": {
     "metaTitle": "استبيان المورد",
@@ -2554,7 +3032,9 @@
       "missingRequired": "{count,plural,one{الرجاء الإجابة # السؤال المطلوب قبل التقديم.} other{الرجاء الإجابة # الأسئلة المطلوبة قبل التقديم.}}",
       "linkInvalid": "هذا الرابط لم يعد صالحا.",
       "vendorAuthor": "مورد"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "دليل مُرسل: {fileName}"
   },
   "Pdf": {
     "common": {
@@ -2576,7 +3056,8 @@
       "CRITICAL": "شديد الأهمية",
       "HIGH": "عالي",
       "MEDIUM": "واسطة",
-      "LOW": "قليل"
+      "LOW": "قليل",
+      "Unspecified": "غير محدد"
     },
     "questionTypes": {
       "YES_NO": "نعم / لا",
@@ -2594,7 +3075,7 @@
     },
     "statuses": {
       "DRAFT": "مسودة",
-      "SENT": "مرسل",
+      "SENT": "في انتظار المورد",
       "IN_PROGRESS": "في تَقَدم",
       "SUBMITTED": "مُقَدَّم",
       "UNDER_REVIEW": "قيد المراجعة",
@@ -2602,7 +3083,7 @@
     },
     "assessment": {
       "score": "نتيجة",
-      "customerResponsibility": "مسؤولية العملاء: {percent}% ({completed}/{total} مكتمل)",
+      "customerResponsibility": "مسؤولية العميل (على مستوى المورد): {percent}% ({completed}/{total} مكتملة أو غير منطبقة)",
       "responses": "الردود ({count})",
       "question": "سؤال",
       "answer": "إجابة",
@@ -2634,28 +3115,256 @@
       "ragNone": "لم يتم تقييمها"
     },
     "portfolio": {
-      "title": "عنوان",
+      "title": "تقرير مخاطر المحفظة",
       "vendors": "الموردون",
-      "averageScore": "متوسط ​​النتيجة",
+      "averageScore": "متوسط الدرجة",
       "openFindings": "النتائج المفتوحة",
-      "needsAttention": "يحتاج إلى اهتمام",
+      "needsAttention": "يحتاج إلى انتباه",
+      "criticalOpen": "{count, plural, one {# حرجة} other {# حرجة}}",
+      "overdueCount": "{count, plural, one {# متأخرة} other {# متأخرة}}",
       "scoreDistribution": "توزيع النتيجة",
-      "green": "أخضر (≥85%)",
-      "amber": "العنبر (60-84%)",
-      "red": "أحمر (<60%)",
+      "ragThresholds": "الحدود: أخضر ≥ {green}%، العنبر ≥ {amber}%",
+      "green": "أخضر (≥{green}%)",
+      "amber": "العنبر (≥{amber}%)",
+      "red": "أحمر (<{amber}%)",
       "unscored": "غير مسجل",
+      "noVendors": "لا تتم مراقبة أي موردين بعد.",
+      "countPercent": "{count} ({percent}%)",
+      "openFindingsBySeverity": "النتائج المفتوحة حسب الخطورة",
+      "findingsSummary": "الإجمالي المسجل: {open} مفتوحة · {remediated} معالجة · {accepted} مخاطر مقبولة",
+      "coverage": "التغطية",
+      "assessedInLast12Months": "تم تقييمهم خلال الأشهر الـ12 الماضية",
+      "notAssessedInLast12Months": "لم يتم تقييمهم خلال الأشهر الـ12 الماضية",
+      "neverAssessed": "لم يتم تقييمهم مطلقًا",
+      "mappedToFramework": "مرتبطون بإطار عمل",
+      "ofTotalPercent": "{covered} من {total} ({percent}%)",
       "vendorsByTier": "الموردين حسب الطبقة",
+      "tier": "الطبقة",
+      "total": "المجموع",
       "assessmentsByStatus": "التقييمات حسب الحالة",
+      "totalAssessments": "إجمالي التقييمات: {count}",
+      "overdue": "تأخرت",
       "vendorsCount": "الموردين ({count})",
       "vendor": "مورد",
-      "tier": "الطبقة",
-      "score": "نتيجة",
+      "score": "النتيجة",
       "lastAssessed": "آخر تقييم",
       "assessments": "التقييمات",
       "notAssessed": "لم يتم تقييمها",
+      "overdueAssessmentsTitle": "التقييمات المتأخرة ({count})",
+      "noOverdueAssessments": "لا توجد تقييمات متأخرة.",
+      "oldestDue": "أقدم تاريخ استحقاق",
+      "belowThresholdTitle": "الموردون دون الحد ({count})",
+      "noBelowThresholdVendors": "لا يوجد موردون دون حد النتيجة العنبري.",
+      "reassessmentsTitle": "إعادة التقييم المستحقة أو المتأخرة ({count})",
+      "noReassessments": "لا توجد إعادة تقييم مستحقة خلال الأيام الـ60 القادمة.",
+      "assessment": "التقييم",
+      "dueDate": "تاريخ الاستحقاق",
       "topDeficientControls": "أعلى الضوابط الناقصة ({count})",
-      "control": "يتحكم",
-      "vendorsAffected": "الموردين المتضررة"
+      "control": "الضابط",
+      "frameworkDomain": "إطار العمل / المجال",
+      "vendorsAffected": "الموردين المتضررة",
+      "noDeficientControls": "لا توجد ضوابط غير ممتثلة مرتبطة بالتقييمات الحالية.",
+      "certificatesContracts": "الشهادات والعقود",
+      "certificatesContractsWindow": "متأخرة أو مستحقة خلال الأيام الـ60 القادمة",
+      "noObligations": "لا توجد شهادات أو تجديدات عقود متأخرة أو مستحقة خلال الأيام الـ60 القادمة.",
+      "item": "العنصر",
+      "date": "التاريخ",
+      "contract": "تجديد العقد",
+      "today": "اليوم",
+      "inDays": "{count, plural, zero {خلال # يوم} one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
+      "daysOverdue": "{count, plural, zero {متأخر # يوم} one {متأخر يوم واحد} two {متأخر يومين} few {متأخر # أيام} many {متأخر # يومًا} other {متأخر # يوم}}",
+      "notesTitle": "المنهجية والملاحظات",
+      "noteScoring": "الدرجات: تستخدم درجة المورد أحدث تقييم مسجل له، ومتوسط المحفظة هو متوسط أحدث درجات الموردين المسجلين. تستخدم نطاقات RAG الحدود المكونة (أخضر ≥ {green}%، العنبر ≥ {amber}%، أحمر < {amber}%).",
+      "noteScope": "النطاق: يتم تضمين جميع الموردين والتقييمات. تغطي حالة التقييم كل تقييم؛ المتأخرة هي مجموعة فرعية من التقييمات المرسلة وقيد التنفيذ التي تجاوزت تاريخ استحقاقها. يتم تجميع النتائج حسب الحالة الحالية في سجل المخاطر.",
+      "noteAttention": "يحتاج إلى انتباه: يحتسب الإرسالات غير المراجعة، والتقييمات المتأخرة، والموردين دون حد النتيجة العنبري، وإعادة التقييم بتاريخ مراجعة تالية مخزن مستحق خلال 60 يومًا أو متأخر، والتوضيحات التي تنتظر الموردين، و(فقط للمستخدمين الذين لديهم صلاحية الإعدادات) رسائل البريد الفاشلة خلال آخر 24 ساعة. تعرض الجداول التفصيلية التقييمات المتأخرة وإعادة التقييم المتأخرة أو المستحقة والموردين دون الحد.",
+      "noteCoverage": "التغطية: تم تقييمهم خلال الأشهر الـ12 الماضية يستخدم أحدث تاريخ تقديم مسجل لكل مورد. مرتبطون بإطار عمل يعني أن أحدث تقييم مسجل للمورد يتضمن سؤالاً واحداً على الأقل مرتبطاً بضابط في إطار العمل.",
+      "noteControls": "أعلى الضوابط الناقصة: مرتبة حسب عدد الموردين الذين أشار تقييمهم الأحدث إلى أن الضابط المرتبط غير ممتثل، معروضة كنسبة من جميع الموردين.",
+      "noteObligations": "الشهادات والعقود: شهادات الموردين وتجديدات العقود المتأخرة أو المستحقة خلال الأيام الـ60 القادمة.",
+      "noteSnapshot": "لقطة: تعكس الأرقام البيانات المسجلة في {orgName} حتى {date} وقد تتغير مع تحديث التقييمات والنتائج وسجلات الموردين.",
+      "submittedAwaitingReview": "مقدمة بانتظار المراجعة ({count})",
+      "submittedAwaitingReviewDescription": "تقييمات مقدمة تنتظر المراجعة الداخلية.",
+      "noteRestricted": "الوصول: تم حذف أقسام التقييمات والنتائج والتغطية والدرجات لأن دورك لا يملك إذن عرض التقييمات.",
+      "needsAttentionBreakdown": "تفصيل ما يتطلب الانتباه",
+      "unreviewedSubmissions": "إرسالات لم تُراجع",
+      "overdueAssessmentsLabel": "تقييمات متأخرة",
+      "belowThresholdLabel": "أقل من عتبة التقييم",
+      "reassessmentsLabel": "إعادات تقييم مستحقة أو متأخرة",
+      "clarificationsLabel": "توضيحات بانتظار المورّد",
+      "failedEmailsLabel": "رسائل بريد فاشلة (24 ساعة)"
+    },
+    "commonValues": {
+      "RESTRICTED": "مقيد",
+      "CONFIDENTIAL": "مؤتمن",
+      "INTERNAL": "داخلي",
+      "PUBLIC": "عام",
+      "NONE": "لا أحد",
+      "LOW": "قليل",
+      "MEDIUM": "واسطة",
+      "HIGH": "عالي"
+    },
+    "vendorReport": {
+      "title": "ملف مخاطر المورد",
+      "overallScore": "النتيجة الإجمالية",
+      "profileDetails": "تفاصيل المورد",
+      "contactName": "اسم جهة الاتصال",
+      "contactEmail": "البريد الإلكتروني للاتصال",
+      "owner": "صاحب المخاطرة",
+      "website": "موقع إلكتروني",
+      "dataSensitivity": "حساسية البيانات",
+      "contractRenewalDate": "تاريخ تجديد العقد",
+      "contractValue": "قيمة العقد",
+      "geographicRisk": "المخاطر الجغرافية",
+      "externalId": "معرف خارجي",
+      "tags": "العلامات",
+      "serviceDescription": "وصف الخدمة",
+      "notes": "ملحوظات",
+      "certifications": "الشهادات",
+      "certification": "شهادة",
+      "issuer": "المصدر",
+      "issued": "تاريخ الإصدار",
+      "expires": "تنتهي",
+      "noCertifications": "لا توجد شهادات مسجلة.",
+      "statusValid": "صالح",
+      "statusExpiring": "تنتهي قريبا",
+      "statusExpired": "منتهي الصلاحية",
+      "riskSummary": "ملخص المخاطر",
+      "trend": "اتجاه",
+      "trendUp": "تحسّن",
+      "trendDown": "تراجع",
+      "trendStable": "مستقر",
+      "assessmentHistory": "سجل التقييمات",
+      "submittedDate": "مُقَدَّم",
+      "frameworkCompliance": "الامتثال لإطار العمل",
+      "noCompliance": "لا تتوفر بيانات امتثال لإطار العمل.",
+      "domain": "اِختِصاص",
+      "controls": "الضوابط",
+      "findingsTitle": "النتائج",
+      "finding": "النتيجة",
+      "severity": "خطورة",
+      "resolution": "المعالجة",
+      "created": "تاريخ الإنشاء",
+      "noFindings": "لا توجد نتائج مسجلة.",
+      "restrictedNote": "تم حذف سجل التقييمات والنتائج والامتثال لإطار العمل لأن دورك لا يملك إذن عرض التقييمات.",
+      "inherentRisk": "المخاطر الكامنة",
+      "nextReview": "المراجعة التالية",
+      "customerResponsibility": "مسؤولية العميل",
+      "control": "الضابط",
+      "assignedTo": "مسند إلى",
+      "noResponsibilities": "لا توجد إجراءات مسؤولية عميل مسجلة."
+    },
+    "findingsReport": {
+      "title": "تقرير سجل المخاطر",
+      "totalFindings": "إجمالي النتائج",
+      "open": "يفتح",
+      "remediated": "تم علاجه",
+      "riskAccepted": "تم قبول المخاطر",
+      "statusOpen": "يفتح",
+      "statusRemediated": "تم علاجه",
+      "statusRiskAccepted": "تم قبول المخاطر",
+      "filtersApplied": "عوامل التصفية المطبقة",
+      "noFilters": "لم يتم تطبيق أي عوامل تصفية",
+      "summaryTitle": "النتائج",
+      "ageDays": "قديم منذ {count} يوم",
+      "noFindings": "لا توجد نتائج تطابق عوامل التصفية الحالية.",
+      "noteScope": "تعكس النتائج حالتها الحالية وملاحظات معالجتها عند إنشاء هذا التقرير.",
+      "unknownVendor": "مورد غير معروف"
+    },
+    "evidencePack": {
+      "title": "حزمة أدلة المراجعة",
+      "openFindings": "النتائج المفتوحة",
+      "evidenceFiles": "ملفات الأدلة",
+      "assessmentDetails": "تفاصيل التقييم",
+      "template": "القالب",
+      "reviewer": "المراجع",
+      "submittedDate": "مُقَدَّم",
+      "completedDate": "مكتمل",
+      "responseSummary": "ملخص الردود",
+      "noResponses": "لا توجد ردود مسجلة.",
+      "responseDetails": "تفاصيل الردود",
+      "question": "سؤال",
+      "review": "مراجعة",
+      "evidence": "الأدلة",
+      "findings": "النتائج",
+      "resolution": "المعالجة",
+      "controls": "الضوابط",
+      "resolved": "تمت المعالجة",
+      "file": "ملف",
+      "size": "الحجم",
+      "uploaded": "تاريخ الرفع",
+      "note": "ملاحظة",
+      "noEvidence": "لا توجد ملفات أدلة مرفقة.",
+      "commentsTitle": "التعليقات",
+      "author": "المؤلف",
+      "visibility": "الظهور",
+      "comment": "تعليق",
+      "noComments": "لا توجد تعليقات مسجلة.",
+      "evidenceNote": "تُخزن ملفات الأدلة في {orgName} ولا تُضمَّن في هذا الملف. حمّلها من عرض التقييم الموثّق.",
+      "approved": "موافقة",
+      "clarificationRequested": "طلب التوضيح",
+      "pending": "بانتظار المراجعة",
+      "notApplicable": "لا ينطبق",
+      "noReview": "لا يوجد قرار مراجعة",
+      "internalActor": "داخلي",
+      "vendorActor": "المورد",
+      "fileSizeB": "{size} بايت",
+      "fileSizeKb": "{size} كيلوبايت",
+      "fileSizeMb": "{size} ميغابايت"
+    },
+    "frameworkPortfolio": {
+      "title": "امتثال إطار العمل والفجوات",
+      "frameworksCount": "الأطر",
+      "vendorsAssessed": "الموردون الذين تم تقييمهم",
+      "vendorCountNote": "{count} من أصل {total} مورد",
+      "mappedControls": "الضوابط المعينة",
+      "controlCountNote": "{count} من أصل {total} ضابط",
+      "gapControls": "الضوابط غير المرتبطة",
+      "assessedControlCountNote": "تم تقييم {count} ضابط",
+      "overviewTitle": "ملخص تغطية إطار العمل",
+      "framework": "الإطار",
+      "version": "إصدار",
+      "totalControls": "الضوابط",
+      "assessedControls": "الضوابط المقيَّمة",
+      "controls": "الضوابط",
+      "assessed": "تم تقييمه",
+      "domainCompliance": "الامتثال للمجال",
+      "controlCompliance": "امتثال الضابط",
+      "gapControlsTitle": "فجوات التغطية",
+      "noGaps": "جميع الضوابط مرتبطة بسؤال واحد على الأقل في الاستبيان.",
+      "noControls": "لا توجد ضوابط في إطار العمل هذا.",
+      "noFrameworks": "لم يتم تكوين أي أطر عمل.",
+      "noteMethod": "يستخدم الامتثال أحدث تقييم لكل مورد. يكون الضابط ممتثلًا عندما لا تشير أي إجابة قابلة للتطبيق لذلك المورد إلى أنه غير ممتثل.",
+      "noteGaps": "الضوابط غير المرتبطة لا يشير إليها أي سؤال في الاستبيان، لذا لا يمكن تقييمها من التقييمات بعد."
+    },
+    "obligationsReport": {
+      "title": "الشهادات والعقود وإعادة التقييم",
+      "certifications": "الشهادات",
+      "contracts": "تجديد العقود",
+      "reassessments": "إعادة التقييم",
+      "reassessmentsRestricted": "تم حذف إعادة التقييم لأن دورك لا يملك إذن عرض التقييمات.",
+      "noteReassessments": "تستخدم إعادة التقييم تواريخ المراجعة التالية المتكررة المخزنة (جداول قديمة لا يمكن تكوينها من الواجهة أو API) وتشمل ما هو متأخر أو مستحق خلال الأيام الـ60 القادمة.",
+      "noReassessments": "لا توجد إعادة تقييم متأخرة أو مستحقة خلال الأيام الـ60 القادمة."
+    },
+    "operationsReport": {
+      "title": "تقرير عمليات التقييمات",
+      "totalAssessments": "إجمالي التقييمات",
+      "underReview": "قيد المراجعة",
+      "completedLast12Months": "مكتملة (12 شهرًا)",
+      "statusBreakdown": "حالة التقييم",
+      "noAssessments": "لا توجد تقييمات مسجلة.",
+      "awaitingVendorTitle": "بانتظار إجراء من المورد ({count})",
+      "awaitingReviewTitle": "مقدمة أو قيد المراجعة ({count})",
+      "completedTitle": "مكتملة خلال الأشهر الـ12 الماضية ({count})",
+      "noRows": "لا توجد تقييمات.",
+      "daysOverdue": "أيام التأخير",
+      "progress": "التقدم",
+      "dueDate": "تاريخ الاستحقاق",
+      "noteOperations": "يشمل المتأخر التقييمات المرسلة وقيد التنفيذ التي تجاوزت تاريخ استحقاقها. تعرض المكتملة التقييمات المكتملة خلال الأشهر الـ12 الماضية."
+    },
+    "responsibilityStatuses": {
+      "PENDING": "قيد الانتظار",
+      "IN_PROGRESS": "قيد التنفيذ",
+      "COMPLETED": "مكتمل",
+      "NOT_APPLICABLE": "غير منطبق"
     }
   },
   "Email": {
@@ -2667,7 +3376,9 @@
     "smtpNotConfigured": "لم يتم تكوين SMTP.",
     "transporterFailed": "فشل في إنشاء الناقل.",
     "sendFailed": "فشل الإرسال: {reason}",
-    "retryMessage": "يرجى مراجعة وإعادة إرسال الاستبيان الخاص بك."
+    "retryMessage": "يرجى مراجعة وإعادة إرسال الاستبيان الخاص بك.",
+    "boardPackSubject": "{appName} — حزمة المحفظة {date}",
+    "boardPackBody": "مرفق تقرير مخاطر المحفظة لـ {appName} الذي تم إنشاؤه في {date}.\n\nراجع النظرة العامة الكاملة للمحفظة: {portfolioUrl}"
   },
   "Auth": {
     "tagline": "إدارة مخاطر الموردين",
@@ -2728,5 +3439,57 @@
     "sso": {
       "orSignInWith": "أو قم بتسجيل الدخول باستخدام"
     }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "نظرة عامة على المحفظة",
+    "title": "نظرة عامة على المحفظة",
+    "description": "تحليلات المحفظة وعناصر الانتباه والالتزامات القادمة.",
+    "downloadPdf": "تنزيل PDF",
+    "downloadPdfAria": "تنزيل تقرير المحفظة بصيغة PDF",
+    "certificatesContracts": {
+      "title": "الشهادات والعقود",
+      "description": "انتهاء الصلاحية أو التجديد خلال الأيام الـ60 القادمة",
+      "empty": "لا توجد شهادات أو تجديدات عقود خلال الأيام الـ60 القادمة.",
+      "contract": "تجديد العقد",
+      "today": "اليوم",
+      "inDays": "{count, plural, zero {خلال # يوم} one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
+      "daysOverdue": "{count, plural, zero {متأخر # يوم} one {متأخر يوم واحد} two {متأخر يومين} few {متأخر # أيام} many {متأخر # يومًا} other {متأخر # يوم}}",
+      "viewAll": "عرض الكل ({count})"
+    },
+    "summary": {
+      "vendors": "الموردون",
+      "averageScore": "متوسط الدرجة",
+      "openFindings": "النتائج المفتوحة",
+      "needsAttention": "عناصر الانتباه المفتوحة",
+      "criticalOpen": "{count, plural, one {# حرجة} other {# حرجة}}",
+      "overdue": "{count, plural, one {# متأخرة} other {# متأخرة}}",
+      "averageDefinition": "متوسط أحدث تقييم مُقيَّم لكل مورّد",
+      "attentionAreas": "{count, plural, other {# مجالات}}"
+    },
+    "coverage": {
+      "title": "التغطية",
+      "description": "مجموعات الحداثة متبادلة الاستبعاد؛ وربط الأطر يتداخل.",
+      "assessed": "تم تقييمهم خلال الأشهر الـ12 الماضية",
+      "stale": "لم يتم تقييمهم خلال الأشهر الـ12 الماضية",
+      "neverAssessed": "لم يتم تقييمهم مطلقًا",
+      "mapped": "مرتبطون بإطار عمل",
+      "ofTotal": "{covered} من {total}",
+      "rowLabel": "{label}: {covered} من {total, plural, one {# مورد} other {# مورد}}",
+      "viewVendors": "عرض الموردين",
+      "empty": "لا تتم مراقبة أي موردين بعد.",
+      "mappedHint": "يحتوي أحدث تقييم مُقيَّم على سؤال واحد على الأقل مرتبط بضابط إطار. يتداخل مع الحداثة أعلاه."
+    },
+    "topControlsEmpty": "لا توجد ضوابط غير ممتثلة مرتبطة بالتقييمات الحالية.",
+    "descriptionRestricted": "الشهادات والعقود",
+    "restrictedTitle": "تحليلات التقييم مخفية",
+    "restrictedBody": "تتطلب درجات المحفظة والملاحظات والتغطية وتحليلات ما يتطلب الانتباه صلاحية التقييمات: عرض. لا يزال بإمكانك عرض الشهادات والعقود ومخرجات PDF المسموح بها لدورك."
+  },
+  "Reports": {
+    "downloadVendorProfile": "تنزيل PDF",
+    "downloadEvidencePack": "حزمة أدلة المراجعة",
+    "downloadFrameworkPortfolio": "PDF الامتثال",
+    "downloadRiskRegister": "تنزيل PDF",
+    "downloadObligations": "PDF الالتزامات",
+    "downloadAssessmentOperations": "PDF العمليات"
   }
 }

@@ -4,8 +4,8 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 import { authenticate, type LoginState } from "./actions";
 
@@ -27,8 +27,7 @@ export function LoginForm({ breakGlassToken }: LoginFormProps) {
       {breakGlassToken ? (
         <input type="hidden" name="breakGlassToken" value={breakGlassToken} />
       ) : null}
-      <div className="grid gap-2">
-        <Label htmlFor="email">{translations("email")}</Label>
+      <FormField label={translations("email")} htmlFor="email">
         <Input
           id="email"
           name="email"
@@ -36,9 +35,8 @@ export function LoginForm({ breakGlassToken }: LoginFormProps) {
           autoComplete="email"
           required
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="password">{translations("password")}</Label>
+      </FormField>
+      <FormField label={translations("password")} htmlFor="password">
         <Input
           id="password"
           name="password"
@@ -46,7 +44,7 @@ export function LoginForm({ breakGlassToken }: LoginFormProps) {
           autoComplete="current-password"
           required
         />
-      </div>
+      </FormField>
       {state?.error ? (
         <p className="text-destructive text-sm" role="alert">
           {state.error}

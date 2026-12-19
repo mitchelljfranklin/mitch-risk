@@ -8,13 +8,25 @@ import bcrypt from "bcryptjs";
 
 import { getTemplateForBuilder } from "@/lib/db/templates";
 import { copyJson } from "@/lib/json";
-import { findMissingRequiredQuestions, type PortalAnswers } from "@/lib/portal";
+import {
+  findMissingRequiredQuestions,
+  hasAnswer,
+  isQuestionVisible,
+  type PortalAnswers,
+} from "@/lib/portal";
 import { refreshVendorScore, scoreAssessment } from "@/lib/db/scoring";
 import { remapConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
-import { normalisePage, normalisePageSize } from "@/lib/pagination";
+import {
+  clampPageToTotal,
+  normalisePage,
+  normalisePageSize,
+} from "@/lib/pagination";
 import { storage } from "@/lib/storage";
-import { type AssessmentInput } from "@/lib/schemas/assessment";
+import {
+  type AssessmentInput,
+  type AssessmentSort,
+} from "@/lib/schemas/assessment";
 import { type SaveProgressInput } from "@/lib/schemas/portal";
 import { isEncryptedPayload } from "@/lib/crypto";
 import {
@@ -27,23 +39,11 @@ import {
 
 class PortalAssessmentLockedError extends Error {}
 
-export const ASSESSMENT_SORTS = [
-  "created",
-  "created-asc",
-  "due-asc",
-  "due-desc",
-  "score-asc",
-  "score-desc",
-  "vendor",
-  "status",
-  "status-desc",
-] as const;
-
-export type AssessmentSort = (typeof ASSESSMENT_SORTS)[number];
-
 const OVERDUE_STATUSES: AssessmentStatus[] = ["SENT", "IN_PROGRESS"];
 
 const DEFAULT_ASSESSMENT_PAGE_SIZE = 25;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PROGRESS_BATCH_SIZE = 500;
 
 function assessmentOrderBy(
   sort: AssessmentSort | undefined,
@@ -61,6 +61,8 @@ function assessmentOrderBy(
       return { score: { sort: "desc", nulls: "last" } };
     case "vendor":
       return { vendor: { name: "asc" } };
+    case "vendor-desc":
+      return { vendor: { name: "desc" } };
     case "status":
       return { status: "asc" };
     case "status-desc":
@@ -74,6 +76,7 @@ export type AssessmentFilters = {
   query?: string;
   status?: string;
   vendorId?: string;
+  reviewerId?: string;
   fromDate?: string;
   toDate?: string;
   overdue?: boolean;
@@ -99,9 +102,20 @@ function buildAssessmentWhere(
     where.vendorId = filters.vendorId;
   }
 
+  if (filters?.reviewerId) {
+    where.reviewerId = filters.reviewerId;
+  }
+
   if (filters?.overdue) {
-    where.status = { in: OVERDUE_STATUSES };
     where.dueDate = { lt: new Date() };
+    if (filters?.status) {
+      where.status =
+        filters.status === "SENT" || filters.status === "IN_PROGRESS"
+          ? filters.status
+          : { in: [] };
+    } else {
+      where.status = { in: OVERDUE_STATUSES };
+    }
   } else if (filters?.status) {
     where.status = filters.status as AssessmentStatus;
   }
@@ -127,30 +141,39 @@ function buildAssessmentWhere(
 }
 
 const ASSESSMENT_LIST_INCLUDE = {
-  vendor: { select: { name: true } },
+  vendor: { select: { name: true, tier: true } },
   template: { select: { name: true, version: true } },
   reviewer: { select: { name: true } },
+  _count: { select: { questions: true } },
 } satisfies Prisma.AssessmentInclude;
 
 export async function listAssessments(filters?: AssessmentFilters) {
   const where = buildAssessmentWhere(filters);
-  const page = normalisePage(filters?.page);
+  let page = normalisePage(filters?.page);
   const pageSize = normalisePageSize(
     filters?.pageSize,
     DEFAULT_ASSESSMENT_PAGE_SIZE,
     1000,
   );
-
-  const [assessments, totalCount] = await Promise.all([
+  const findPage = (pageNumber: number) =>
     prisma.assessment.findMany({
       where,
       orderBy: assessmentOrderBy(filters?.sort),
       take: pageSize,
-      skip: (page - 1) * pageSize,
+      skip: (pageNumber - 1) * pageSize,
       include: ASSESSMENT_LIST_INCLUDE,
-    }),
+    });
+
+  const [initialAssessments, totalCount] = await Promise.all([
+    findPage(page),
     prisma.assessment.count({ where }),
   ]);
+  let assessments = initialAssessments;
+
+  if (assessments.length === 0 && totalCount > 0) {
+    page = clampPageToTotal(page, pageSize, totalCount);
+    assessments = await findPage(page);
+  }
 
   return { assessments, totalCount, page, pageSize };
 }
@@ -164,6 +187,181 @@ export function listAssessmentsForExport(filters?: AssessmentFilters) {
   });
 }
 
+export type AssessmentSummary = {
+  inProgress: { count: number; vendorCount: number };
+  awaitingVendor: {
+    count: number;
+    oldestSentAt: Date | null;
+    oldestSentDays: number | null;
+  };
+  underReview: { count: number; flaggedCount: number };
+  completed: { count: number };
+};
+
+export async function getAssessmentSummary(options?: {
+  reviewerId?: string;
+}): Promise<AssessmentSummary> {
+  const baseWhere: Prisma.AssessmentWhereInput = options?.reviewerId
+    ? { reviewerId: options.reviewerId }
+    : {};
+  const now = new Date();
+  const twelveMonthsAgo = new Date(now);
+  twelveMonthsAgo.setFullYear(twelveMonthsAgo.getFullYear() - 1);
+
+  const [
+    inProgressCount,
+    inProgressVendorGroups,
+    awaitingVendorCount,
+    oldestAwaiting,
+    underReviewCount,
+    flaggedCount,
+    completedCount,
+  ] = await Promise.all([
+    prisma.assessment.count({
+      where: { ...baseWhere, status: "IN_PROGRESS" },
+    }),
+    prisma.assessment.groupBy({
+      by: ["vendorId"],
+      where: { ...baseWhere, status: "IN_PROGRESS" },
+    }),
+    prisma.assessment.count({
+      where: { ...baseWhere, status: "SENT" },
+    }),
+    prisma.assessment.findFirst({
+      where: { ...baseWhere, status: "SENT" },
+      orderBy: [
+        { sentAt: { sort: "asc", nulls: "last" } },
+        { createdAt: "asc" },
+      ],
+      select: { sentAt: true, createdAt: true },
+    }),
+    prisma.assessment.count({
+      where: {
+        ...baseWhere,
+        status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+      },
+    }),
+    prisma.assessment.count({
+      where: {
+        ...baseWhere,
+        status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+        responses: {
+          some: { review: { decision: "CLARIFICATION_REQUESTED" } },
+        },
+      },
+    }),
+    prisma.assessment.count({
+      where: {
+        ...baseWhere,
+        status: "COMPLETED",
+        completedAt: { gte: twelveMonthsAgo },
+      },
+    }),
+  ]);
+
+  const oldestSentAt =
+    oldestAwaiting?.sentAt ?? oldestAwaiting?.createdAt ?? null;
+  const oldestSentDays =
+    oldestSentAt === null
+      ? null
+      : Math.max(
+          0,
+          Math.floor((now.getTime() - oldestSentAt.getTime()) / DAY_MS),
+        );
+
+  return {
+    inProgress: {
+      count: inProgressCount,
+      vendorCount: inProgressVendorGroups.length,
+    },
+    awaitingVendor: {
+      count: awaitingVendorCount,
+      oldestSentAt,
+      oldestSentDays,
+    },
+    underReview: {
+      count: underReviewCount,
+      flaggedCount,
+    },
+    completed: { count: completedCount },
+  };
+}
+
+export type AssessmentProgress = {
+  answered: number;
+  total: number;
+  percent: number;
+};
+
+export async function getAssessmentProgressByIds(
+  assessmentIds: string[],
+): Promise<Map<string, AssessmentProgress>> {
+  const progressByAssessment = new Map<string, AssessmentProgress>();
+  if (assessmentIds.length === 0) {
+    return progressByAssessment;
+  }
+
+  for (
+    let start = 0;
+    start < assessmentIds.length;
+    start += PROGRESS_BATCH_SIZE
+  ) {
+    const batchIds = assessmentIds.slice(start, start + PROGRESS_BATCH_SIZE);
+    const [questions, responses] = await Promise.all([
+      prisma.assessmentQuestion.findMany({
+        where: { assessmentId: { in: batchIds } },
+        select: { id: true, assessmentId: true, conditionalLogic: true },
+      }),
+      prisma.response.findMany({
+        where: { assessmentId: { in: batchIds } },
+        select: {
+          assessmentId: true,
+          assessmentQuestionId: true,
+          value: true,
+          isNotApplicable: true,
+        },
+      }),
+    ]);
+
+    const questionsByAssessment = new Map<string, typeof questions>();
+    for (const question of questions) {
+      const assessmentQuestions =
+        questionsByAssessment.get(question.assessmentId) ?? [];
+      assessmentQuestions.push(question);
+      questionsByAssessment.set(question.assessmentId, assessmentQuestions);
+    }
+
+    const answersByAssessment = new Map<string, PortalAnswers>();
+    for (const response of responses) {
+      const answers = answersByAssessment.get(response.assessmentId) ?? {};
+      answers[response.assessmentQuestionId] = {
+        value: toAnswerValue(response.value),
+        isNotApplicable: response.isNotApplicable,
+      };
+      answersByAssessment.set(response.assessmentId, answers);
+    }
+
+    for (const assessmentId of batchIds) {
+      const assessmentQuestions = questionsByAssessment.get(assessmentId) ?? [];
+      const answers = answersByAssessment.get(assessmentId) ?? {};
+      const visibleQuestions = assessmentQuestions.filter((question) =>
+        isQuestionVisible(question.conditionalLogic, answers),
+      );
+      const answered = visibleQuestions.filter((question) =>
+        hasAnswer(answers[question.id]),
+      ).length;
+      const total = visibleQuestions.length;
+      progressByAssessment.set(assessmentId, {
+        answered,
+        total,
+        percent: total === 0 ? 0 : Math.round((answered / total) * 100),
+      });
+    }
+  }
+
+  return progressByAssessment;
+}
+
 export function getAssessment(id: string) {
   return prisma.assessment.findUnique({
     where: { id },
@@ -172,7 +370,15 @@ export function getAssessment(id: string) {
       template: { select: { name: true, version: true } },
       reviewer: { select: { id: true, name: true, email: true } },
       questions: { orderBy: { order: "asc" } },
-      responses: { include: { review: true } },
+      responses: {
+        include: {
+          review: {
+            include: {
+              reviewer: { select: { name: true, email: true } },
+            },
+          },
+        },
+      },
       evidence: true,
       findings: {
         orderBy: { severity: "asc" },
@@ -184,6 +390,19 @@ export function getAssessment(id: string) {
           replies: { orderBy: { createdAt: "asc" } },
         },
       },
+    },
+  });
+}
+
+export function getAssessmentForCsvExport(id: string) {
+  return prisma.assessment.findUnique({
+    where: { id },
+    include: {
+      vendor: { select: { name: true } },
+      template: { select: { name: true, version: true } },
+      reviewer: { select: { name: true } },
+      questions: { orderBy: { order: "asc" }, include: { response: true } },
+      findings: { include: { resolvedBy: { select: { name: true } } } },
     },
   });
 }
@@ -471,7 +690,13 @@ export function getAssessmentByToken(token: string) {
       questions: { orderBy: { order: "asc" } },
       responses: { include: { review: true } },
       evidence: {
-        select: { id: true, fileName: true, assessmentQuestionId: true },
+        select: {
+          id: true,
+          fileName: true,
+          assessmentQuestionId: true,
+          mimeType: true,
+          note: true,
+        },
       },
       comments: { orderBy: { createdAt: "asc" } },
     },

@@ -6,9 +6,18 @@ import {
   createTemplate,
   publishTemplate,
 } from "@/lib/db/templates";
-import { createAssessment, sendAssessment } from "@/lib/db/assessments";
+import {
+  createAssessment,
+  getAssessmentByToken,
+  saveResponses,
+  sendAssessment,
+  submitAssessment,
+} from "@/lib/db/assessments";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
+import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
+import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
 
 // Self-contained fixture: builds a minimal one-section template, sends an
 // assessment for it and returns the portal token plus the vendor id for
@@ -60,6 +69,66 @@ function buildQuestion(
     ...overrides,
   };
 }
+
+test("portal question controls expose accessible names", async ({ page }) => {
+  const fixture = await createPortalFixture([
+    buildQuestion({ text: "Do you enforce MFA?", type: "YES_NO" }),
+    buildQuestion({
+      text: "Describe your access policy",
+      type: "FREE_TEXT",
+      helpText: "Summarise the controls in place.",
+    }),
+    buildQuestion({
+      text: "Choose a framework",
+      type: "COMBOBOX",
+      options: ["ISO 27001", "SOC 2"],
+    }),
+    buildQuestion({ text: "Rate your maturity", type: "RATING" }),
+    buildQuestion({ text: "Contact email", type: "EMAIL" }),
+    buildQuestion({ text: "Evidence file", type: "FILE_UPLOAD" }),
+    buildQuestion({
+      text: "Confirm policy published",
+      type: "CHECKBOX",
+    }),
+  ]);
+
+  try {
+    await page.goto(`/portal/${fixture.token}`);
+
+    const mfaGroup = page.getByRole("radiogroup", {
+      name: "Do you enforce MFA?",
+    });
+    await expect(mfaGroup).toBeVisible();
+    await expect(mfaGroup).toHaveAttribute("aria-required", "true");
+
+    const policy = page.getByRole("textbox", {
+      name: "Describe your access policy",
+    });
+    await expect(policy).toBeVisible();
+    await expect(policy).toHaveAttribute("aria-required", "true");
+    await expect(policy).toHaveAccessibleDescription(
+      "Summarise the controls in place.",
+    );
+
+    await expect(
+      page.getByRole("combobox", { name: "Choose a framework" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("radiogroup", { name: "Rate your maturity" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Contact email" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Evidence file")).toBeVisible();
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Confirm policy published I confirm this statement",
+      }),
+    ).toBeVisible();
+  } finally {
+    await deleteVendor(fixture.vendorId);
+  }
+});
 
 test("uploads a multi-megabyte file through the portal", async ({ page }) => {
   const fixture = await createPortalFixture([
@@ -211,6 +280,148 @@ test("a conditionally-revealed question gates visibility and required validation
     ).toBeVisible();
   } finally {
     await deleteVendor(vendor.id);
+  }
+});
+
+test("vendor replies to a vendor-visible comment while the portal is editable", async ({
+  page,
+}) => {
+  const fixture = await createPortalFixture([
+    buildQuestion({ text: "Do you enforce MFA?", type: "YES_NO" }),
+  ]);
+  try {
+    const portal = await getAssessmentByToken(fixture.token);
+    if (!portal) throw new Error("portal not found");
+    const question = portal.questions[0];
+    await prisma.comment.create({
+      data: {
+        assessmentId: fixture.assessmentId,
+        assessmentQuestionId: question.id,
+        authorType: "INTERNAL",
+        authorName: "Reviewer",
+        body: "Please clarify your MFA coverage.",
+        visibility: "VENDOR",
+      },
+    });
+
+    await page.goto(`/portal/${fixture.token}`);
+    await expect(
+      page.getByText("Please clarify your MFA coverage."),
+    ).toBeVisible();
+    const commentBox = page.getByRole("textbox", { name: "Add a comment…" });
+    await commentBox.fill("MFA is enforced for all staff.");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(commentBox).toHaveValue("", { timeout: 15000 });
+    await expect(
+      page.locator("p").filter({ hasText: "MFA is enforced for all staff." }),
+    ).toBeVisible();
+    const vendorComment = await prisma.comment.findFirst({
+      where: {
+        assessmentId: fixture.assessmentId,
+        authorType: "VENDOR",
+        body: "MFA is enforced for all staff.",
+      },
+    });
+    expect(vendorComment).not.toBeNull();
+  } finally {
+    await deleteVendor(fixture.vendorId);
+  }
+});
+
+test("submitted portal shows formatted answers, comments and evidence without login", async ({
+  page,
+}) => {
+  const fixture = await createPortalFixture([
+    buildQuestion({ text: "Do you enforce MFA?", type: "YES_NO" }),
+    buildQuestion({
+      text: "Which frameworks apply?",
+      type: "MULTI_SELECT",
+      options: ["Option A", "Option B"],
+    }),
+  ]);
+  let storageKey: string | null = null;
+  try {
+    const portal = await getAssessmentByToken(fixture.token);
+    if (!portal) throw new Error("portal not found");
+    const mfaQuestion = portal.questions.find(
+      (question) => question.type === "YES_NO",
+    );
+    const frameworksQuestion = portal.questions.find(
+      (question) => question.type === "MULTI_SELECT",
+    );
+    if (!mfaQuestion || !frameworksQuestion) {
+      throw new Error("questions not found");
+    }
+    await saveResponses(fixture.token, [
+      {
+        assessmentQuestionId: mfaQuestion.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: frameworksQuestion.id,
+        value: ["Option A", "Option B"],
+        isNotApplicable: false,
+      },
+    ]);
+    await submitAssessment(fixture.token);
+
+    await prisma.comment.create({
+      data: {
+        assessmentId: fixture.assessmentId,
+        assessmentQuestionId: mfaQuestion.id,
+        authorType: "INTERNAL",
+        authorName: "Reviewer",
+        body: "Clarification note retained.",
+        visibility: "VENDOR",
+      },
+    });
+
+    storageKey = toManagedStorageKey(`e2e/portal-submitted-${Date.now()}.pdf`);
+    const evidenceBytes = Buffer.from("%PDF-1.4\n");
+    await storage.save(storageKey, evidenceBytes);
+    const evidence = await prisma.evidence.create({
+      data: {
+        assessmentId: fixture.assessmentId,
+        assessmentQuestionId: mfaQuestion.id,
+        fileName: "policy.pdf",
+        storageKey,
+        mimeType: "application/pdf",
+        sizeBytes: evidenceBytes.length,
+      },
+      select: { id: true },
+    });
+
+    await page.goto(`/portal/${fixture.token}`);
+    await expect(
+      page.getByText("Your responses have been submitted."),
+    ).toBeVisible();
+    await expect(page.getByText("Do you enforce MFA?")).toBeVisible();
+    await expect(page.getByText("Option A, Option B")).toBeVisible();
+    await expect(page.getByText("Clarification note retained.")).toBeVisible();
+
+    const link = page.getByRole("link", { name: "policy.pdf" });
+    const href = await link.getAttribute("href");
+    expect(href).toBe(
+      `/api/portal/${encodeURIComponent(fixture.token)}/files/${evidence.id}?inline=true`,
+    );
+    if (!href) throw new Error("evidence link missing");
+    const fileResponse = await page.request.get(href);
+    expect(fileResponse.status()).toBe(200);
+    expect(fileResponse.headers()["content-type"]).toContain("application/pdf");
+    expect(fileResponse.headers()["cache-control"]).toContain("no-store");
+
+    const invalidTokenResponse = await page.request.get(
+      `/api/portal/not-a-real-token/files/${evidence.id}?inline=true`,
+    );
+    expect(invalidTokenResponse.status()).toBe(404);
+  } finally {
+    if (storageKey) {
+      await storage.delete(storageKey).catch(() => {
+        // file already gone
+      });
+    }
+    await deleteVendor(fixture.vendorId);
   }
 });
 

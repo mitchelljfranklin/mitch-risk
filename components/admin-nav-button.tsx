@@ -30,13 +30,13 @@ export function AdminNavButton({
       <Link
         href="/admin"
         className={
-          isActive ? "border-primary text-primary relative" : "relative"
+          isActive ? "border-primary text-primary-text relative" : "relative"
         }
       >
-        <Settings className="size-4" />
+        <Settings aria-hidden="true" className="size-4" />
         {updateAvailable ? (
           <span
-            className="bg-destructive absolute -top-1 -right-1 size-2 rounded-full"
+            className="bg-destructive absolute -end-1 -top-1 size-2 rounded-full"
             title={translations("updateAvailable")}
           />
         ) : null}

@@ -194,7 +194,7 @@ export async function sendEmail(
   const emailFrom =
     emailSettings.fromAddress ||
     emailSettings.smtpUser ||
-    "noreply@mitch-risk.local";
+    resolveDefaultEmailFrom();
 
   try {
     const html = await render(
@@ -226,6 +226,101 @@ export async function sendEmail(
       translations("sendFailed", { reason }),
     );
     return { ok: false, subject: resolvedSubject, notificationLogId };
+  }
+}
+
+function resolveDefaultEmailFrom(): string {
+  try {
+    const { hostname } = new URL(env.APP_URL);
+    if (hostname) return `noreply@${hostname}`;
+  } catch {
+    // Fall through to a neutral fallback when APP_URL is malformed.
+  }
+  return "noreply@localhost";
+}
+
+export async function sendBoardPackEmail(
+  to: string,
+  pdfBuffer: Buffer,
+  options: { filename: string; date: string },
+): Promise<SendEmailResult> {
+  const [emailSettings, organization] = await Promise.all([
+    getEmailSettings(),
+    getOrganizationSettings(),
+  ]);
+  const locale = organization.defaultLocale;
+  const messages = await loadMessages(locale);
+  const translations = createTranslator({
+    locale,
+    messages,
+    namespace: "Email",
+  }) as unknown as Translate;
+  const tokens = {
+    appName: organization.name,
+    date: options.date,
+    portfolioUrl: `${env.APP_URL}/reports/portfolio`,
+  };
+  const subject = translations("boardPackSubject", tokens);
+  const body = translations("boardPackBody", tokens);
+  const htmlBody = await marked.parse(body);
+
+  const notificationLogId = await createNotificationLog({
+    type: "BOARD_PACK",
+    sentTo: to,
+    subject,
+    status: "FAILED",
+  });
+  const transport = await getTransporter();
+  if (!transport) {
+    await updateNotificationLogStatus(
+      notificationLogId,
+      "FAILED",
+      translations("smtpNotConfigured"),
+    );
+    return { ok: false, subject, notificationLogId };
+  }
+
+  const emailFrom =
+    emailSettings.fromAddress ||
+    emailSettings.smtpUser ||
+    resolveDefaultEmailFrom();
+
+  try {
+    const html = await render(
+      DynamicEmail({
+        heading: subject,
+        body,
+        htmlBody,
+        footer: translations("footer", { appName: organization.name }),
+        language: locale,
+        direction: localeDirection(locale),
+      }),
+    );
+    await transport.sendMail({
+      from: `${emailSettings.fromName} <${emailFrom}>`,
+      to,
+      subject,
+      html,
+      attachments: [
+        {
+          filename: options.filename,
+          content: pdfBuffer,
+          contentType: "application/pdf",
+        },
+      ],
+    });
+    await updateNotificationLogStatus(notificationLogId, "SENT", null);
+    return { ok: true, subject, notificationLogId };
+  } catch (sendError: unknown) {
+    const reason =
+      sendError instanceof Error ? sendError.message : "unknown error";
+    console.error("Failed to send board pack email:", reason);
+    await updateNotificationLogStatus(
+      notificationLogId,
+      "FAILED",
+      translations("sendFailed", { reason }),
+    );
+    return { ok: false, subject, notificationLogId };
   }
 }
 

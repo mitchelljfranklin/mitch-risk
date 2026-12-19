@@ -2,10 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
+import { RouteError } from "@/components/route-error";
 
 export default function VendorDetailErrorPage({
-  error: _error,
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -15,14 +15,12 @@ export default function VendorDetailErrorPage({
   const shellTranslations = useTranslations("Shell.error");
 
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {translations("errorTitle")}
-      </h1>
-      <p className="text-muted-foreground text-sm">
-        {translations("errorDescription")}
-      </p>
-      <Button onClick={() => reset()}>{shellTranslations("retry")}</Button>
-    </div>
+    <RouteError
+      title={translations("errorTitle")}
+      description={translations("errorDescription")}
+      retryLabel={shellTranslations("retry")}
+      error={error}
+      reset={reset}
+    />
   );
 }

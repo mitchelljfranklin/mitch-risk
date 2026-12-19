@@ -3,10 +3,11 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 import { createTemplateAction, type FormState } from "@/lib/actions/templates";
 
@@ -21,14 +22,12 @@ export function NewTemplateForm() {
 
   return (
     <form action={formAction} className="grid gap-4 sm:grid-cols-2">
-      <div className="grid gap-2">
-        <Label htmlFor="name">{translations("name")}</Label>
+      <FormField label={translations("name")} htmlFor="name">
         <Input id="name" name="name" required />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="description">{translations("description")}</Label>
+      </FormField>
+      <FormField label={translations("description")} htmlFor="description">
         <Input id="description" name="description" />
-      </div>
+      </FormField>
       {state?.error ? (
         <p className="text-destructive text-sm sm:col-span-2" role="alert">
           {state.error}
@@ -36,6 +35,7 @@ export function NewTemplateForm() {
       ) : null}
       <div className="flex items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={isPending}>
+          <Plus aria-hidden="true" className="size-4" />
           {isPending ? translations("creating") : translations("create")}
         </Button>
         <Button asChild variant="outline">

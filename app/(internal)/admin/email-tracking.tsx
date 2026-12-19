@@ -1,14 +1,20 @@
 "use client";
 
-import { useActionState } from "react";
+import { type FormEvent, useActionState, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import { SlidersHorizontal } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import { TableFrame } from "@/components/data-table-shell";
+import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
+import { FilterField } from "@/components/filter-field";
+import { Pagination } from "@/components/pagination";
 import {
   Table,
   TableBody,
@@ -19,14 +25,18 @@ import {
 } from "@/components/ui/table";
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
+import { replaceFilterQuery } from "@/lib/nav";
+import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
+import { parseEmailLogFilters } from "@/lib/schemas/list-filters";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { retryEmailSendAction } from "./actions";
+import { useErrorToast } from "@/hooks/use-error-toast";
+import { useServerTable } from "@/hooks/use-server-table";
+import { retryEmailSendAction, fetchEmailLogsAction } from "./actions";
 
 type EmailTrackingFormProps = {
   result: EmailLogResult;
   statuses: string[];
   types: string[];
-  filterQuery: string;
 };
 
 const TYPE_VARIANT: Record<
@@ -36,6 +46,7 @@ const TYPE_VARIANT: Record<
   INVITE: "default",
   REMINDER: "secondary",
   ESCALATION: "destructive",
+  BOARD_PACK: "secondary",
   TEST: "outline",
 };
 
@@ -43,20 +54,112 @@ export function EmailTrackingForm({
   result,
   statuses,
   types,
-  filterQuery,
 }: EmailTrackingFormProps) {
   const translations = useTranslations("Admin.emailTracking");
-  const { entries, totalCount, page, pageSize } = result;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const adminTranslations = useTranslations("Admin");
   const searchParams = useSearchParams();
+  const [inputResetKey, setInputResetKey] = useState(0);
+  const safeInitialFilters = parseEmailLogFilters({
+    status: searchParams.get("status"),
+    type: searchParams.get("type"),
+    recipient: searchParams.get("recipient"),
+    fromDate: searchParams.get("fromDate"),
+    toDate: searchParams.get("toDate"),
+    pageSize: searchParams.get("emailLogPageSize") ?? result.pageSize,
+  });
+  const initialFilters = {
+    status: safeInitialFilters.status,
+    type: safeInitialFilters.type,
+    recipient: safeInitialFilters.recipient,
+    fromDate: safeInitialFilters.fromDate,
+    toDate: safeInitialFilters.toDate,
+    pageSize: safeInitialFilters.pageSize,
+  };
+  const {
+    result: current,
+    filters,
+    error: loadError,
+    isPending: isLoading,
+    refresh,
+    getLatestFilters,
+    formResetKey,
+  } = useServerTable({
+    initialResult: result,
+    initialFilters,
+    load: (nextFilters, nextPage) =>
+      fetchEmailLogsAction({
+        status: nextFilters.status || undefined,
+        type: nextFilters.type || undefined,
+        recipient: nextFilters.recipient || undefined,
+        fromDate: nextFilters.fromDate || undefined,
+        toDate: nextFilters.toDate || undefined,
+        page: nextPage,
+        pageSize: nextFilters.pageSize,
+      }),
+    syncUrl: (nextFilters, nextPage) => replaceUrl(nextFilters, nextPage),
+  });
+  const { entries, totalCount, page, pageSize } = current;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const hasFilters =
-    Boolean(searchParams.get("status")) ||
-    Boolean(searchParams.get("type")) ||
-    Boolean(searchParams.get("recipient")) ||
-    Boolean(searchParams.get("fromDate")) ||
-    Boolean(searchParams.get("toDate"));
-  const pageHref = (targetPage: number) =>
-    `/admin/email-tracking?${filterQuery ? `${filterQuery}&` : ""}emailLogPage=${targetPage}&emailLogPageSize=${pageSize}`;
+    Boolean(filters.status) ||
+    Boolean(filters.type) ||
+    Boolean(filters.recipient) ||
+    Boolean(filters.fromDate) ||
+    Boolean(filters.toDate);
+  const loadErrorMessage = adminTranslations("error.description");
+  useErrorToast(loadError, loadErrorMessage);
+
+  function replaceUrl(nextFilters: typeof filters, nextPage: number) {
+    replaceFilterQuery(
+      {
+        status: nextFilters.status,
+        type: nextFilters.type,
+        recipient: nextFilters.recipient,
+        fromDate: nextFilters.fromDate,
+        toDate: nextFilters.toDate,
+        emailLogPageSize: serialiseListPageSize(nextFilters.pageSize),
+      },
+      { page: nextPage, pageParam: "emailLogPage" },
+    );
+  }
+
+  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const rawFilters = {
+      status: String(data.get("status") ?? ""),
+      type: String(data.get("type") ?? ""),
+      recipient: String(data.get("recipient") ?? ""),
+      fromDate: String(data.get("fromDate") ?? ""),
+      toDate: String(data.get("toDate") ?? ""),
+      pageSize: Number(data.get("emailLogPageSize")),
+    };
+    const safeFilters = parseEmailLogFilters({
+      ...rawFilters,
+      page: 1,
+    });
+    const filtersChanged =
+      safeFilters.status !== rawFilters.status ||
+      safeFilters.type !== rawFilters.type ||
+      safeFilters.recipient !== rawFilters.recipient ||
+      safeFilters.fromDate !== rawFilters.fromDate ||
+      safeFilters.toDate !== rawFilters.toDate ||
+      safeFilters.pageSize !== rawFilters.pageSize;
+    if (filtersChanged) {
+      setInputResetKey((current) => current + 1);
+    }
+    refresh(
+      {
+        status: safeFilters.status,
+        type: safeFilters.type,
+        recipient: safeFilters.recipient,
+        fromDate: safeFilters.fromDate,
+        toDate: safeFilters.toDate,
+        pageSize: safeFilters.pageSize,
+      },
+      1,
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -66,16 +169,17 @@ export function EmailTrackingForm({
         </p>
       </div>
 
-      <form className="flex flex-wrap items-end gap-2">
+      <FilterBar
+        key={`${formResetKey}:${inputResetKey}`}
+        embedded
+        onSubmit={handleFilterSubmit}
+      >
         <input type="hidden" name="tab" value="email-tracking" />
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="status">
-            {translations("filters.status")}
-          </label>
+        <FilterField label={translations("filters.status")} htmlFor="status">
           <AutoSubmitSelect
             name="status"
-            defaultValue={searchParams.get("status") ?? ""}
-            key={`status-${searchParams.get("status") ?? ""}`}
+            defaultValue={filters.status}
+            key={`status-${filters.status}`}
             emptyOptionLabel={translations("filters.allStatuses")}
             id="status"
             className="w-32"
@@ -87,15 +191,12 @@ export function EmailTrackingForm({
                 : status,
             }))}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="type">
-            {translations("filters.type")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("filters.type")} htmlFor="type">
           <AutoSubmitSelect
             name="type"
-            defaultValue={searchParams.get("type") ?? ""}
-            key={`type-${searchParams.get("type") ?? ""}`}
+            defaultValue={filters.type}
+            key={`type-${filters.type}`}
             emptyOptionLabel={translations("filters.allTypes")}
             id="type"
             className="w-40"
@@ -107,53 +208,60 @@ export function EmailTrackingForm({
                 : type,
             }))}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="recipient">
-            {translations("filters.recipient")}
-          </label>
+        </FilterField>
+        <FilterField
+          label={translations("filters.recipient")}
+          htmlFor="recipient"
+        >
           <Input
+            key={`recipient-${filters.recipient}`}
             id="recipient"
             name="recipient"
             type="text"
             placeholder={translations("filters.recipientPlaceholder")}
             className="w-48"
+            defaultValue={filters.recipient}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="fromDate">
-            {translations("filters.from")}
-          </label>
-          <Input id="fromDate" name="fromDate" type="date" className="w-36" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs" htmlFor="toDate">
-            {translations("filters.to")}
-          </label>
-          <Input id="toDate" name="toDate" type="date" className="w-36" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label
-            className="text-muted-foreground text-xs"
-            htmlFor="emailLogPageSize"
-          >
-            {translations("filters.rows")}
-          </label>
+        </FilterField>
+        <FilterField label={translations("filters.from")} htmlFor="fromDate">
+          <Input
+            key={`fromDate-${filters.fromDate}`}
+            id="fromDate"
+            name="fromDate"
+            type="date"
+            className="w-36"
+            defaultValue={filters.fromDate}
+          />
+        </FilterField>
+        <FilterField label={translations("filters.to")} htmlFor="toDate">
+          <Input
+            key={`toDate-${filters.toDate}`}
+            id="toDate"
+            name="toDate"
+            type="date"
+            className="w-36"
+            defaultValue={filters.toDate}
+          />
+        </FilterField>
+        <FilterField
+          label={translations("filters.rows")}
+          htmlFor="emailLogPageSize"
+        >
           <AutoSubmitSelect
             name="emailLogPageSize"
-            defaultValue={String(pageSize)}
+            defaultValue={String(filters.pageSize)}
+            key={`emailLogPageSize-${filters.pageSize}`}
             id="emailLogPageSize"
             className="w-24"
             ariaLabel={translations("filters.pageSizeAria")}
-            options={[
-              { value: "10", label: "10" },
-              { value: "25", label: "25" },
-              { value: "50", label: "50" },
-              { value: "100", label: "100" },
-            ]}
+            options={LIST_PAGE_SIZES.map((size) => ({
+              value: String(size),
+              label: String(size),
+            }))}
           />
-        </div>
-        <Button type="submit" size="sm">
+        </FilterField>
+        <Button type="submit" variant="outline" size="sm">
+          <SlidersHorizontal aria-hidden="true" className="size-4" />
           {translations("filters.filter")}
         </Button>
         {hasFilters ? (
@@ -163,26 +271,36 @@ export function EmailTrackingForm({
             </Link>
           </Button>
         ) : null}
-      </form>
+      </FilterBar>
 
-      {entries.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {translations("noLogs")}
-        </p>
+      {entries.length === 0 && totalCount === 0 ? (
+        <EmptyState compact icon="email" title={translations("noLogs")} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          <TableFrame busy={isLoading} embedded>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{translations("table.date")}</TableHead>
-                  <TableHead>{translations("table.recipient")}</TableHead>
-                  <TableHead>{translations("table.subject")}</TableHead>
-                  <TableHead>{translations("table.type")}</TableHead>
+                  <TableHead className="hidden md:table-cell">
+                    {translations("table.recipient")}
+                  </TableHead>
+                  <TableHead className="hidden lg:table-cell">
+                    {translations("table.subject")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("table.type")}
+                  </TableHead>
                   <TableHead>{translations("table.status")}</TableHead>
-                  <TableHead>{translations("table.detail")}</TableHead>
-                  <TableHead>{translations("table.assessment")}</TableHead>
-                  <TableHead>{translations("table.sentBy")}</TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("table.detail")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("table.assessment")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {translations("table.sentBy")}
+                  </TableHead>
                   <TableHead />
                 </TableRow>
               </TableHeader>
@@ -192,43 +310,20 @@ export function EmailTrackingForm({
                 ))}
               </TableBody>
             </Table>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-muted-foreground text-xs">
-              {translations("pagination", {
-                page,
-                totalPages,
-                total: totalCount,
-              })}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button asChild variant="outline" size="sm" disabled={page <= 1}>
-                <a
-                  href={pageHref(page - 1)}
-                  onClick={(event) => {
-                    if (page <= 1) event.preventDefault();
-                  }}
-                >
-                  {translations("previous")}
-                </a>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-              >
-                <a
-                  href={pageHref(page + 1)}
-                  onClick={(event) => {
-                    if (page >= totalPages) event.preventDefault();
-                  }}
-                >
-                  {translations("next")}
-                </a>
-              </Button>
-            </div>
-          </div>
+          </TableFrame>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            pageParam="emailLogPage"
+            itemLabel={translations("filters.rows")}
+            summary={translations("pagination", {
+              page,
+              totalPages,
+              total: totalCount,
+            })}
+            onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+          />
         </>
       )}
     </div>
@@ -255,14 +350,16 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
           minute: "2-digit",
         })}
       </TableCell>
-      <TableCell className="font-mono text-xs">{log.sentTo}</TableCell>
+      <TableCell className="hidden font-mono text-xs md:table-cell">
+        {log.sentTo}
+      </TableCell>
       <TableCell
-        className="text-muted-foreground max-w-48 truncate text-xs"
+        className="text-muted-foreground hidden max-w-48 truncate text-xs lg:table-cell"
         title={log.subject}
       >
         {log.subject}
       </TableCell>
-      <TableCell className="p-3">
+      <TableCell className="hidden p-3 xl:table-cell">
         <Badge
           variant={TYPE_VARIANT[log.type] ?? "outline"}
           className="text-xs"
@@ -274,21 +371,21 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
       </TableCell>
       <TableCell className="p-3">
         <Badge
-          variant={
+          variant="secondary"
+          className={
             log.status === "SENT"
-              ? "default"
+              ? "bg-success/10 text-success-text text-xs"
               : log.status === "FAILED"
-                ? "destructive"
-                : "outline"
+                ? "bg-destructive/10 text-destructive-text text-xs"
+                : "text-xs"
           }
-          className="text-xs"
         >
           {translations.has(`statuses.${log.status}`)
             ? translations(`statuses.${log.status}`)
             : log.status}
         </Badge>
       </TableCell>
-      <TableCell className="text-muted-foreground max-w-36 truncate text-xs">
+      <TableCell className="text-muted-foreground hidden max-w-36 truncate text-xs xl:table-cell">
         {log.status === "FAILED" && log.errorMessage ? (
           <span title={log.errorMessage}>{log.errorMessage}</span>
         ) : log.status === "SENT" ? (
@@ -297,11 +394,11 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
           "—"
         )}
       </TableCell>
-      <TableCell className="text-xs">
+      <TableCell className="hidden text-xs xl:table-cell">
         {log.assessmentId && log.assessmentTitle ? (
           <a
             href={`/assessments/${log.assessmentId}`}
-            className="text-primary hover:underline"
+            className="text-primary-text hover:underline"
           >
             {log.assessmentTitle}
           </a>
@@ -309,11 +406,13 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell className="text-muted-foreground text-xs">
+      <TableCell className="text-muted-foreground hidden text-xs xl:table-cell">
         {log.sentBy?.name ?? translations("system")}
       </TableCell>
       <TableCell>
-        {log.status === "FAILED" && log.type !== "RESET" ? (
+        {log.status === "FAILED" &&
+        log.type !== "RESET" &&
+        log.type !== "BOARD_PACK" ? (
           <form action={action} className="inline">
             <input type="hidden" name="logId" value={log.id} />
             <Button

@@ -18,7 +18,10 @@
     "pagination": {
       "pageOf": "第 {page} 页，共 {totalPages} 页 · {totalCount} {itemLabel}",
       "previous": "以前的",
-      "next": "下一个"
+      "next": "下一个",
+      "showingRange": "显示 {start}–{end}，共 {totalCount} {itemLabel}",
+      "rows": "行",
+      "label": "页面导航"
     },
     "viewToggle": {
       "rows": "行视图",
@@ -26,7 +29,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "草稿",
-      "SENT": "发送",
+      "SENT": "等待供应商",
       "IN_PROGRESS": "进行中",
       "SUBMITTED": "已提交",
       "UNDER_REVIEW": "审核中",
@@ -67,7 +70,8 @@
     },
     "search": {
       "placeholder": "搜索…"
-    }
+    },
+    "progressSteps": "进度步骤"
   },
   "Metadata": {
     "description": "白标第三方供应商风险管理解决方案"
@@ -98,42 +102,61 @@
     "attention": {
       "title": "需要注意",
       "allClear": "一切都清楚了——现在没有什么需要注意的。",
-      "titleWithCount": "需要注意（{count})",
-      "unreviewed": "未经审查",
-      "clarification": "澄清",
-      "clarifications": "澄清",
-      "failedEmail": "电子邮件发送失败（24 小时）",
-      "failedEmails": "失败的电子邮件（24 小时）",
       "groups": {
         "overdue": "逾期评估",
         "belowThreshold": "低于分数阈值",
-        "keyDates": "关键日期（60 天）"
+        "keyDates": "到期或逾期的重新评估"
       },
       "overdueAssessment": "{count,plural,one{# 逾期评估} other{# 逾期评估}}",
       "oldestSince": "最早：{date}",
       "belowThreshold": "以下 {percent}％ 临界点",
-      "contractRenewal": "续约",
       "daysOverdue": "{days}d 逾期",
-      "inDays": "在 {days}d"
+      "inDays": "在 {days}d",
+      "triage": {
+        "summary": "{count} 个待处理项，涉及 {areas} 个领域 · 每行打开其详情面板",
+        "unreviewedTitle": "未审核的提交",
+        "unreviewedDescription": "等待审核的已提交评估",
+        "clarificationsTitle": "等待供应商澄清",
+        "clarificationsDescription": "供应商回复待定",
+        "failedEmailsTitle": "失败的邮件（24 小时）",
+        "failedEmailsDescription": "仅限管理员 · 从电子邮件追踪重试",
+        "overdueDescription": "逾期且未完成",
+        "belowThresholdDescription": "低于琥珀色阈值（{percent}%）的供应商",
+        "reassessmentsDescription": "未来 60 天内到期或已逾期的定期审查",
+        "overdueSheetDescription": "打开供应商或其逾期最久的评估。",
+        "belowThresholdSheetDescription": "得分低于 {percent}% 阈值的供应商。",
+        "reassessmentsSheetDescription": "已逾期或在未来 60 天内到期的定期评估。",
+        "viewOverdue": "查看所有逾期评估",
+        "viewBelowThreshold": "按得分查看供应商",
+        "viewReassessments": "查看评估",
+        "columns": {
+          "area": "领域",
+          "what": "内容",
+          "count": "数量",
+          "open": "打开"
+        },
+        "viewUnreviewed": "查看已提交的评估",
+        "viewClarifications": "查看评估"
+      }
     },
     "charts": {
       "portfolioHealth": "投资组合健康",
-      "openFindingsBySeverity": "按严重程度开放调查结果",
+      "openFindingsBySeverity": "按严重程度划分的未关闭发现",
       "assessmentStatus": "评估状态",
       "riskByTier": "风险等级",
       "vendors": "供应商",
       "assessments": "评估",
       "openFindings": "开放调查结果",
       "ragShort": {
-        "green": "绿色的",
+        "green": "绿色",
         "amber": "琥珀色",
-        "red": "红色的",
+        "red": "红色",
         "unscored": "未计分"
       },
       "rag": {
-        "green": "绿色（≥85%）",
-        "amber": "琥珀色 (60–84%)",
-        "red": "红色（<60%）",
+        "green": "绿色",
+        "amber": "琥珀色",
+        "red": "红色",
         "unscored": "未计分"
       },
       "severity": {
@@ -144,7 +167,7 @@
       },
       "status": {
         "DRAFT": "草稿",
-        "SENT": "发送",
+        "SENT": "等待供应商",
         "IN_PROGRESS": "进行中",
         "SUBMITTED": "已提交",
         "UNDER_REVIEW": "审核中",
@@ -159,15 +182,93 @@
         "Unspecified": "未指定"
       },
       "activity": {
-        "title": "评估活动",
-        "noActivity": "此期间无活动",
+        "title": "已创建的评估",
+        "noActivity": "此期间未创建评估。",
         "timeRange": "选择时间范围",
         "ranges": {
           "90d": "过去 3 个月",
           "30d": "过去 30 天",
           "7d": "过去 7 天"
         },
-        "assessments": "评估"
+        "assessments": "评估",
+        "description": "按天创建的非草稿评估 · UTC"
+      },
+      "breakdownLabel": "{label}：{count}",
+      "noAssessments": "尚无评估。",
+      "ragThresholds": "阈值：绿色 ≥ {green}%，琥珀色 ≥ {amber}%",
+      "vendorShare": "{count, plural, one {# 家供应商} other {# 家供应商}} · {percent}%"
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "受监控供应商",
+        "vendorsAdded": "{count, plural, one {本季度新增 # 家} other {本季度新增 # 家}}",
+        "openFindings": "未关闭发现",
+        "findingsClosed": "{count, plural, one {本月关闭 # 项} other {本月关闭 # 项}}",
+        "assessmentsInFlight": "进行中的评估",
+        "awaitingVendor": "{count, plural, one {# 项等待供应商} other {# 项等待供应商}}",
+        "averageScore": "平均得分",
+        "scoreDelta": "{delta} 分，较上季度",
+        "noChange": "较上季度无变化",
+        "noPriorQuarter": "无上季度数据",
+        "averageScoreDefinition": "每个供应商最新已评分评估的平均分"
+      },
+      "riskPosture": {
+        "title": "风险态势",
+        "descriptionScore": "每个供应商最新已评分评估的平均分 · 过去 12 个月",
+        "descriptionFindings": "每月新增与已解决的发现",
+        "score": "得分",
+        "findings": "发现",
+        "modeLabel": "风险态势视图",
+        "scoreSeries": "平均得分",
+        "newFindings": "新增发现",
+        "resolvedFindings": "已解决发现",
+        "target": "目标 {percent}%",
+        "noScores": "过去 12 个月没有已完成的评估得分。",
+        "emptyValue": "无数据",
+        "scoreChartLabel": "过去 12 个月风险态势平均得分：{summary}。目标 {percent}%。",
+        "findingsChartLabel": "过去 12 个月风险态势发现：{summary}。"
+      },
+      "recentAssessments": {
+        "title": "最近的评估",
+        "viewAll": "查看全部",
+        "viewAllAria": "查看所有评估",
+        "vendor": "供应商",
+        "template": "模板",
+        "status": "状态",
+        "progress": "进度",
+        "score": "得分",
+        "empty": "尚无评估。",
+        "progressLabel": "{vendor} 的评估进度",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "未关闭发现",
+        "openLink": "打开",
+        "openLinkAria": "在风险登记册中查看未关闭发现",
+        "empty": "没有未关闭的发现。",
+        "severityLabel": "{severity}：{count, plural, one {# 项未关闭} other {# 项未关闭}}"
+      },
+      "upcomingReviews": {
+        "title": "即将进行的审查",
+        "description": "未来 30 天",
+        "recurrence": "定期审查",
+        "due": "到期",
+        "today": "今天",
+        "days": "{count, plural, one {# 天} other {# 天}}",
+        "empty": "未来 30 天没有安排。"
+      },
+      "coverage": {
+        "title": "覆盖率",
+        "assessed": "过去 12 个月内已评估",
+        "neverAssessed": "从未评估",
+        "mapped": "已映射到框架",
+        "ofTotal": "{total} 家中的 {covered} 家",
+        "vendorCount": "{count, plural, one {# 家供应商} other {# 家供应商}}",
+        "description": "时效性与框架映射是两项不同的指标。",
+        "stale": "已过时（超过 12 个月）",
+        "mappedHint": "时效性分组合计为所有供应商。框架映射会重叠：衡量最新已评分评估是否至少有一道与框架关联的问题。",
+        "empty": "尚未跟踪任何供应商。",
+        "rowLabel": "{label}：{covered}/{total, plural, other {# 个供应商}}"
       }
     }
   },
@@ -270,7 +371,9 @@
       "removeAria": "删除附件",
       "dropHint": "拖放文件或单击浏览",
       "uploading": "正在上传...",
-      "upload": "上传"
+      "upload": "上传",
+      "deleteTitle": "删除附件？",
+      "deleteDescription": "“{name}”将被永久删除。"
     },
     "export": {
       "button": "导出 CSV",
@@ -308,10 +411,10 @@
         "overview": "概述",
         "compliance": "遵守",
         "findings": "发现",
-        "assessments": "评估"
+        "assessments": "评估",
+        "responsibilities": "责任"
       },
       "overview": {
-        "title": "概述",
         "serviceProvided": "提供服务",
         "riskOwner": "风险负责人",
         "unassigned": "未分配",
@@ -322,8 +425,24 @@
         "contractRenewal": "续约",
         "overdue": " · 逾期",
         "attachments": "附件",
-        "emptyTitle": "没有概述详细信息",
-        "emptyDescription": "编辑此供应商以添加服务详细信息、风险所有者和其他配置文件信息。"
+        "vendorProfileTitle": "供应商资料",
+        "vendorProfileSubtitle": "所有权与合同详情。",
+        "scoreBreakdownSubtitle": "最新评估（按控制域）。",
+        "viewCompliance": "查看合规性 →",
+        "assessmentHistoryTitle": "评估历史",
+        "assessmentHistorySubtitle": "该供应商的所有问卷。",
+        "assessmentColumn": "评估",
+        "statusColumn": "地位",
+        "scoreColumn": "分数",
+        "completedColumn": "完成 / 到期",
+        "due": "到期的： {date}",
+        "openFindingsSubtitle": "各评估中的未关闭发现。",
+        "viewAll": "查看全部 →",
+        "frameworkCoverageTitle": "框架覆盖情况",
+        "frameworkCoverageSubtitle": "每个已映射框架的最新得分。",
+        "activitySubtitle": "最近供应商事件。",
+        "viewTimeline": "查看时间线 →",
+        "opened": "创建于 {date}"
       },
       "riskProfile": {
         "title": "风险状况",
@@ -334,7 +453,10 @@
         "stable": "稳定 →",
         "noScore": "尚未评分 — 提交评估",
         "trend": "趋势",
-        "compareLastTwo": "比较最后两个 →"
+        "compareLastTwo": "比较最后两个 →",
+        "trendAria": "已评分评估的剩余分数历史（{count} 次）",
+        "subtitle": "评估前的固有风险与已评估的合规性及得分趋势对比。",
+        "trendNote": "已评分评估的趋势"
       },
       "certifications": "认证和证明",
       "compliance": {
@@ -343,10 +465,26 @@
         "domainCompliance": "域名合规性",
         "noDataTitle": "无合规数据",
         "noDataDescription": "完成评估以查看域合规性分数。",
-        "frameworkHeatmaps": "框架热图",
         "noAssessmentData": "无评估数据",
         "noFrameworksTitle": "没有可用的框架",
-        "noFrameworksDescription": "导入或种子框架库以将控制映射到评估问题。"
+        "noFrameworksDescription": "导入或种子框架库以将控制映射到评估问题。",
+        "manageResponsibilities": "管理责任 →",
+        "latestAssessment": "最新评估",
+        "yourComplianceNote": "{total} 项中 {completed} 项已完成或 N/A",
+        "noResponsibilities": "尚无客户责任。",
+        "howNumbersDifferTitle": "这些数字为何不同",
+        "howNumbersDifferBody": "供应商合规是供应商最新已评分评估的总体分数。您的合规跟踪共同责任控制项中的客户负责行动。域和框架结果使用涵盖各框架的最新已评分评估。",
+        "domainComplianceSubtitle": "最新已评分评估 · 风险加权已回答问题，排除 N/A",
+        "ragGreen": "绿色 ≥ {percent}%",
+        "ragAmber": "黄色 ≥ {percent}%",
+        "ragRed": "红色 < {percent}%",
+        "frameworkCompliance": "框架合规性",
+        "frameworkComplianceSubtitle": "每个已映射框架的最新已评分评估",
+        "frameworkCardMeta": "{assessed}/{total} 个控制项已评估 · {gaps} 个差距",
+        "frameworkNoData": "映射可用——完成涵盖此框架的评估以填充结果。",
+        "yourResponsibilitiesTitle": "您的责任",
+        "yourResponsibilitiesSubtitle": "来自认证的共同责任控制项",
+        "controlsCount": "{count} 个控制项"
       },
       "findings": {
         "title": "发现",
@@ -364,7 +502,13 @@
         "due": " · 到期的 {date}",
         "viewAll": "{count,plural,one{查看评估 →} other{查看全部 # 评估 →}}",
         "activity": "活动"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} 项进行中",
+        "nextReview": "下次复审 {date}",
+        "overallScore": "总体分数"
+      },
+      "moreActions": "更多操作"
     },
     "timeline": {
       "empty": "尚未记录任何活动。",
@@ -457,8 +601,28 @@
         "missingFields": "缺少必填字段。",
         "invalidStatus": "无效状态。",
         "noChanges": "没有提供任何更改。",
-        "saved": "已保存。"
-      }
+        "saved": "已保存。",
+        "invalidAssignee": "所选用户不可用。"
+      },
+      "overviewTitle": "责任概览",
+      "overviewSubtitle": "客户负责控制项的进度。",
+      "howItWorksTitle": "工作原理",
+      "howItWorksBody": "共享责任控制项根据供应商认证和匹配的框架生成。您可以更新每个客户负责控制项的状态、分配负责人、添加备注并附加证据。更改会影响合规性选项卡中的“您的合规性”得分。",
+      "emptyTitle": "无客户责任项",
+      "emptyDescription": "当供应商认证映射到具有共享责任控制项的框架时，将创建客户责任项。"
+    },
+    "loadError": "发生意外错误。请重试或联系支持人员。",
+    "stats": {
+      "totalVendors": "供应商总数",
+      "assessed": "已评估",
+      "averageScore": "平均得分",
+      "openFindings": "未关闭发现",
+      "addedThisQuarter": "{count, plural, one {本季度新增 # 家} other {本季度新增 # 家}}",
+      "neverAssessedCount": "{count, plural, one {# 家未评估} other {# 家未评估}}",
+      "scoreDelta": "{delta} 分，较上季度",
+      "noChange": "较上季度无变化",
+      "noPriorQuarter": "无上季度数据",
+      "openFindingsNote": "严重 {critical}，高 {high}"
     }
   },
   "Assessments": {
@@ -476,7 +640,6 @@
         "to": "到",
         "sort": "种类",
         "sortAriaLabel": "对评估进行排序",
-        "overdueOnly": "仅限逾期",
         "apply": "筛选",
         "clear": "清除"
       },
@@ -488,6 +651,7 @@
         "score-asc": "得分（低→高）",
         "score-desc": "分数（高→低）",
         "vendor": "供应商 (A-Z)",
+        "vendor-desc": "供应商 (Z–A)",
         "status": "状态（A-Z）",
         "status-desc": "状态（Z-A）"
       },
@@ -496,13 +660,39 @@
       "emptyDescription": "创建评估并向供应商发送其链接以完成评估。",
       "items": "评估",
       "columns": {
-        "assessmentVendor": "评估·供应商",
         "score": "分数",
         "status": "地位",
-        "due": "到期的"
+        "due": "到期的",
+        "assessment": "评估",
+        "vendor": "供应商",
+        "progress": "进度"
       },
       "overdue": "逾期",
-      "due": " · 到期的 {date}"
+      "due": " · 到期的 {date}",
+      "actions": {
+        "export": "导出",
+        "exporting": "正在导出...",
+        "exportFailed": "无法导出评估。"
+      },
+      "cards": {
+        "inProgress": "进行中",
+        "inProgressNote": "{count, plural, =0 {没有进行中的供应商} other {涉及 # 家供应商}}",
+        "awaitingVendor": "等待供应商",
+        "awaitingVendorNote": "{count, plural, =0 {最早为今天} other {最早已 # 天}}",
+        "underReview": "审核中",
+        "underReviewNote": "{count, plural, =0 {没有标记的跟进} other {# 个已标记跟进}}",
+        "completed": "已完成",
+        "completedNote": "过去 12 个月"
+      },
+      "scope": {
+        "all": "全部",
+        "mine": "我的",
+        "overdue": "已逾期",
+        "label": "按范围筛选评估"
+      },
+      "questionCount": "{count, plural, other {# 个问题}}",
+      "noTemplate": "无模板",
+      "loadError": "发生意外错误。请重试或联系支持人员。"
     },
     "new": {
       "title": "新评估 {vendorName}",
@@ -520,8 +710,12 @@
         "publishFirst": "首先发布模板以创建评估。",
         "creating": "创造...",
         "create": "创建评估",
-        "cancel": "取消"
-      }
+        "cancel": "取消",
+        "vendor": "供应商",
+        "vendorPlaceholder": "选择供应商",
+        "noVendors": "未找到供应商。请先创建供应商。"
+      },
+      "titleGeneric": "新建评估"
     },
     "detail": {
       "notFound": "未找到评估",
@@ -542,7 +736,18 @@
       },
       "meta": {
         "due": " · 到期的 {date}",
-        "reviewer": " · 审稿人 {name}"
+        "reviewer": " · 审稿人 {name}",
+        "notSet": "未设置",
+        "dueDate": "截止日期",
+        "sent": "已发送",
+        "submitted": "供应商已提交",
+        "recurrence": "重复周期",
+        "nextReview": "下次 {date}",
+        "recurrences": {
+          "NONE": "无",
+          "QUARTERLY": "每季度",
+          "ANNUAL": "每年"
+        }
       },
       "draft": {
         "createLinkTitle": "创建供应商链接",
@@ -564,20 +769,32 @@
         "revokeTitle": "撤销供应商链接？",
         "revokeDescription": "供应商将无法再访问调查问卷。如果需要，您可以稍后重新生成链接。",
         "revokedTitle": "供应商链接",
-        "revokedDescription": "该链接已被撤销。"
+        "revokedDescription": "该链接已被撤销。",
+        "active": "有效链接",
+        "inactive": "无有效链接",
+        "regenerateTitle": "重新生成供应商链接？",
+        "regenerateDescription": "旧链接将立即失效，并生成新的免登录链接。请将新链接分享给供应商。",
+        "decryptFailedDescription": "无法读取现有供应商链接。请重新生成链接以签发新 URL。"
       },
       "score": {
         "title": "分数",
         "low": "低风险",
         "moderate": "中等风险",
-        "high": "高风险"
+        "high": "高风险",
+        "subtitle": "加权回答 · 阈值位于 Admin → Scoring",
+        "legend": "{band} · 绿色 ≥ {green}% · 琥珀色 ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, other {# 个问题}}",
+        "notScored": "未评分",
+        "howTitle": "如何计算？",
+        "howBody": "符合的回答获得问题的风险权重；不符合的回答得 0 分。N/A 和不可评分类型不计入。阈值在 Admin → Scoring 中配置。"
       },
       "findings": {
         "summary": "调查结果（{count} · {open, plural, one {# 未解决} other {# 未解决}}）",
         "deletedUser": "已删除用户",
         "noneTitle": "发现",
         "allCompliant": "所有答案均符合要求——没有发现。",
-        "automatedDescription": "供应商的回答没有达到预期的反应。"
+        "automatedDescription": "供应商的回答没有达到预期的反应。",
+        "viewInRegister": "在登记册中查看 →"
       },
       "responses": {
         "title": "回应",
@@ -587,12 +804,40 @@
           "all": "全部",
           "pending": "待办的 （{count})",
           "approved": "得到正式认可的 （{count})",
-          "clarification": "澄清（{count})"
+          "clarification": "澄清（{count})",
+          "allWithCount": "全部 ({count})",
+          "unanswered": "未回答 ({count})",
+          "label": "审查筛选"
         },
         "notApplicable": "不适用",
         "evidenceAlt": "证据文件： {fileName}",
         "viewPdf": "查看PDF： {fileName} ↗",
-        "attachToVendor": "附加到供应商"
+        "attachToVendor": "附加到供应商",
+        "summaryTotal": "可回答 {total} 项中已批准 {approved} 项 · 待处理 {pending} 项 · 澄清 {clarification} 项 · 未回答 {unanswered} 项 · N/A {notApplicable} 项",
+        "searchPlaceholder": "搜索回答…",
+        "searchLabel": "搜索回答",
+        "nextPending": "下一个待处理",
+        "sectionSummary": "已审查 {reviewed}/{total}",
+        "expandSection": "展开分区",
+        "collapseSection": "折叠分区",
+        "statusPending": "待处理",
+        "statusUnanswered": "未回答",
+        "expected": "期望 {answer}",
+        "noMatches": "没有回答符合此筛选条件。",
+        "progressTitle": "审查进度",
+        "progressDescription": "包含未回答的问题",
+        "progressAria": "审查决定分布",
+        "progress": {
+          "approved": "已批准",
+          "clarification": "澄清",
+          "pending": "待处理",
+          "unanswered": "未回答"
+        },
+        "progressHint": "{count} 个未回答的问题。待处理涵盖已保存但未决定的回答；未回答的问题计入总数但不需要审查决定。",
+        "weightMeta": "权重：{weight}",
+        "sectionScore": "部分得分 {percent}%",
+        "compliant": "合规",
+        "nonCompliant": "不合规"
       },
       "sender": {
         "password": "门户密码（可选）",
@@ -623,7 +868,7 @@
         "approve": "批准",
         "requestClarification": "要求澄清",
         "notePlaceholder": "可选注释（如果需要澄清，供应商可以看到）",
-        "save": "节省",
+        "save": "保存决定",
         "vendor": "供应商",
         "internal": "内部的",
         "replyPlaceholder": "回复",
@@ -633,11 +878,28 @@
         "commentPlaceholder": "添加评论",
         "comment": "评论",
         "commentCount": "{count,plural,one{# 评论} other{# 评论}}",
-        "previousReview": "之前的评论（{decision}): {note}"
+        "previousReview": "之前的评论（{decision}): {note}",
+        "reviewDecision": "审查决定",
+        "answerLabel": "回答",
+        "noteLabel": "给供应商的备注",
+        "noteHint": "澄清备注对供应商可见；已批准回答的备注仅限内部。更改决定会将之前对供应商可见的备注归档为评论。",
+        "reviewedBy": "审核人：{name} · {date}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "决议说明（可选）",
-        "save": "节省"
+        "resolutionNotePlaceholder": "添加解决说明或风险接受理由…",
+        "updateTrigger": "更新状态",
+        "sheetTitle": "更新发现",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "状态",
+        "sheetHint": "添加修复证据的背景说明。选择风险已接受时，此标签变为“风险接受理由”。",
+        "whatChangesTitle": "变更内容",
+        "whatChangesBody": "发现保留其评估链接和控制项代码。记录解决日期和解决人；说明会显示在 PDF 报告和评估详情中。",
+        "saving": "保存中...",
+        "saveStatus": "保存状态",
+        "saved": "发现已更新。",
+        "invalid": "无法更新发现。",
+        "remediationNoteLabel": "修复备注",
+        "riskAcceptanceLabel": "风险接受理由"
       },
       "attachEvidence": {
         "trigger": "附",
@@ -666,6 +928,28 @@
         "title": "加载评估失败",
         "description": "加载此评估时发生错误。请再试一次。",
         "retry": "再试一次"
+      },
+      "lifecycle": {
+        "label": "评估生命周期"
+      },
+      "guidance": {
+        "draftTitle": "草稿评估",
+        "draftBody": "发送前请检查问题、截止日期和门户设置。发送会生成安全链接并向供应商联系人发送邮件；仅生成链接可手动分享。",
+        "pendingTitle": "{count, plural, other {# 项回答在完成前仍需决定}}",
+        "pendingBody": "完成评估需要所有已保存的非 N/A 回答都已批准。批准或要求澄清会将评估从已提交移至审查中。未回答的问题因可见性计入总数但不阻止完成。当供应商需要修改回答时使用退回供应商；链接会续期 30 天。",
+        "readyTitle": "可以完成",
+        "readyBody": "所有已保存的回答均已批准。完成评估以标记为已完成。",
+        "completedTitle": "评估已完成",
+        "completedBody": "此评估已完成。如审查人需要更改决定，请重新打开审查。",
+        "awaitingTitle": "等待供应商回答",
+        "awaitingBody": "供应商可通过有效门户链接编辑回答。回答提交后会立即评分。"
+      },
+      "vendorAccess": {
+        "title": "供应商访问",
+        "description": "链接状态、收件人和导出指引",
+        "draftDescription": "控制门户链接和收件人",
+        "openPortal": "打开门户",
+        "exportHint": "下载 PDF 是格式化的评估报告。审计证据包汇总回答、审查决定、发现事项、证据索引和评论，用于审计导出。"
       }
     },
     "errors": {
@@ -677,7 +961,8 @@
       "saved": "已保存。",
       "started": "评估开始了。",
       "portalLinkFailed": "已创建评估，但无法生成门户链接。",
-      "missingReviews": "{count,plural,one{# 回应仍需审查。} other{# 仍然需要审查答复。}}"
+      "missingReviews": "{count,plural,one{# 回应仍需审查。} other{# 仍然需要审查答复。}}",
+      "vendorRequired": "请选择供应商。"
     }
   },
   "Templates": {
@@ -755,7 +1040,9 @@
         "title": "添加部分",
         "placeholder": "章节标题",
         "button": "添加部分"
-      }
+      },
+      "readOnlyDraft": "此草稿为只读，因为您的角色没有编辑模板的权限。",
+      "readOnlyNoCreate": "此版本为只读。"
     },
     "question": {
       "text": "问题正文",
@@ -805,7 +1092,8 @@
         "yes": "是的",
         "no": "不",
         "checked": "已检查",
-        "unchecked": "未选中"
+        "unchecked": "未选中",
+        "operator": "运算符"
       },
       "operators": {
         "equals": "等于",
@@ -888,7 +1176,11 @@
           "yesNoCheckboxString": "{where}：expectedAnswer 必须是字符串。"
         },
         "controlAmbiguous": "控制代码 {codes} 不明确——相同的代码存在于多个框架中。删除重复项或重命名其中一个控件。",
-        "controlNotFound": "未找到控制代码： {code}"
+        "controlNotFound": "未找到控制代码： {code}",
+        "invalidStructure": "模板结构无效。",
+        "descriptionType": "模板：description 必须是字符串。",
+        "conditionalLogicType": "{where}：conditionalLogic 必须是包含规则的有效对象。",
+        "conditionalLogicReference": "{where}：conditionalLogic 引用了未知的问题 ID“{id}”。"
       }
     },
     "preview": {
@@ -910,7 +1202,8 @@
       "editTitle": "编辑问题",
       "editBreadcrumb": "编辑问题",
       "addTitle": "添加问题",
-      "addBreadcrumb": "添加问题"
+      "addBreadcrumb": "添加问题",
+      "cardTitle": "问题详情"
     },
     "error": {
       "title": "加载模板失败",
@@ -933,7 +1226,7 @@
       "gaps": "覆盖范围差距",
       "deleteBlocked": "{count,plural,one{无法删除： # 控制仍然映射到问卷问题。首先取消映射。} other{无法删除： # 控件仍然映射到问卷问题。首先取消它们的映射。}}",
       "emptyTitle": "没有框架",
-      "emptyDescription": "无法加载框架数据。",
+      "emptyDescription": "导入框架 CSV，开始将控制项映射到问卷问题。",
       "controls": "{count,plural,one{# 控制} other{# 控制}}",
       "deleteTitle": "删除框架”{name} v{version}\"?",
       "deleteDescription": "这将永久删除该框架及其 {count,plural,one{# 控制} other{# 控制}}。映射到这些控件的模板问题将丢失其分配的任务。现有的评估和调查结果不受影响。",
@@ -945,7 +1238,13 @@
       "deleteFramework": "删除框架",
       "searchPlaceholder": "搜索控件...",
       "noControlsTitle": "没有匹配的控件",
-      "noControlsDescription": "尝试不同的搜索词。"
+      "noControlsDescription": "尝试不同的搜索词。",
+      "sharedDefinitionTitle": "共同责任控制项",
+      "sharedDefinition": "当供应商持有匹配认证时，标记需要客户行动的控制项。添加该认证时会在供应商记录上创建客户责任。",
+      "searchLabel": "搜索控制项",
+      "clearSearch": "清除搜索",
+      "emptyTitle": "没有控制项",
+      "emptyDescription": "此框架尚无控制项。"
     },
     "control": {
       "notFound": "未找到控件",
@@ -953,7 +1252,8 @@
       "guidance": "指导",
       "mappedQuestions": "映射问题（{count})",
       "noMappedTitle": "没有映射问题",
-      "noMappedDescription": "尚无问卷问题映射到此控件。"
+      "noMappedDescription": "尚无问卷问题映射到此控件。",
+      "backToFrameworkResults": "返回框架结果"
     },
     "gaps": {
       "title": "控制覆盖范围差距",
@@ -1039,11 +1339,41 @@
       "metadataNotFound": "找不到供应商",
       "metadataTitle": "热图 — {name}",
       "breadcrumbs": "供应商",
-      "subtitle": "最近评估的域合规性雷达和控制级热图。",
       "downloadReport": "下载PDF报告",
       "preparingReport": "正在准备报告...",
       "emptyTitle": "无可用数据",
-      "emptyDescription": "该框架尚无可用的评估数据。"
+      "emptyDescription": "该框架尚无可用的评估数据。",
+      "comparisonTitle": "域对比",
+      "comparisonDescription": "按域比较当前与上次已评分评估。进度条使用配置的 RAG 阈值。",
+      "viewComparison": "域对比",
+      "viewRadar": "雷达图",
+      "viewGroupLabel": "框架视图",
+      "frameworkCompliance": "框架合规性",
+      "gaps": "差距",
+      "assessedControls": "已评估控制",
+      "latestAssessment": "最新评估",
+      "methodNote": "根据映射到控制的已回答问题计算风险加权域合规。N/A 和未回答会被排除。未评估表示没有已回答问题映射到该控制。",
+      "statusCompliant": "合规",
+      "statusPartial": "部分合规",
+      "statusGap": "差距",
+      "statusUnassessed": "未评估",
+      "howToReadTitle": "如何阅读这些结果",
+      "backToCompliance": "返回合规",
+      "scopeSubtitle": "来自涵盖此框架的最新已评分评估的 {vendor} 控制项结果。",
+      "gapsNote": "低于已配置差距阈值的控制项",
+      "noAssessmentScope": "尚无涵盖此框架的已评分评估。",
+      "statusTitle": "状态概览",
+      "statusDescription": "按 RAG 状态汇总的控制项结果",
+      "statusAria": "控制项状态分布",
+      "thresholdNote": "颜色使用配置的 RAG 阈值：绿色 ≥ {green}%，黄色 ≥ {amber}%。",
+      "controlsTitle": "控制项结果",
+      "controlsDescription": "选择控制项以打开详情和指导 · 按域分组",
+      "domainMeta": "{count} 个控制项 · {percent}",
+      "sharedResponsibilityControls": "共同责任控制项",
+      "sharedResponsibilityDescription": "已在框架库中标记",
+      "largestGapDomain": "最大差距领域",
+      "largestGapEmpty": "尚无已评估的领域",
+      "unmappedNote": "未映射到任何问题的控制项会在框架 → 差距中标记。在此处，没有映射问题或没有答案的控制项均显示为 {status}。"
     }
   },
   "RiskRegister": {
@@ -1054,32 +1384,35 @@
       "open": "开放调查结果",
       "criticalOpen": "关键开放",
       "remediated": "已修复",
-      "riskAccepted": "接受风险"
+      "riskAccepted": "接受风险",
+      "openNote": "严重 {critical} · 高 {high} · 中/低 {mediumLow}",
+      "criticalOpenNote": "筛选未解决的严重发现",
+      "remediatedNote": "审查后关闭",
+      "riskAcceptedNote": "附理由接受",
+      "pendingNote": "未开始",
+      "inProgressNote": "进行中",
+      "completedNote": "已有证据",
+      "notApplicableNote": "不计入进度"
     },
     "filters": {
       "status": "地位",
-      "allFindings": "所有发现",
       "statusAriaLabel": "按状态过滤结果",
       "severity": "严重性",
-      "anySeverity": "任何严重程度",
       "severityAriaLabel": "按严重性过滤结果",
       "vendor": "供应商",
       "allVendors": "所有供应商",
       "vendorAriaLabel": "按供应商过滤结果",
       "sort": "种类",
       "sortAriaLabel": "对结果进行排序",
-      "show": "展示",
-      "findingsOnly": "仅调查结果",
-      "responsibilityAriaLabel": "按责任过滤",
-      "customerResponsibility": "客户责任",
-      "apply": "筛选",
       "clear": "清除",
       "sorts": {
-        "priority": "优先事项",
-        "newest": "最新",
-        "severity": "严重性"
+        "priority": "优先级：未解决优先，其次严重程度",
+        "newest": "最新优先",
+        "severity": "严重程度优先"
       },
-      "allResponsibility": "所有责任状态"
+      "allResponsibility": "所有责任状态",
+      "allStatuses": "所有状态",
+      "allSeverities": "所有严重程度"
     },
     "emptyFiltered": "没有发现与所选过滤器匹配的结果。",
     "emptyTitle": "尚未发现任何结果",
@@ -1089,7 +1422,12 @@
       "title": "客户责任",
       "noMatch": "没有客户责任项目与所选过滤器匹配。",
       "vendorFallback": "供应商",
-      "assignedTo": "分配给 {name}"
+      "assignedTo": "分配给 {name}",
+      "badge": "您的义务",
+      "subtitle": "由供应商认证生成的共同责任行动",
+      "howBody": "这些控制项是供应商共同责任认证所产生的您自己的义务，并非供应商发现。打开供应商以跟踪状态、负责人、备注和证据。",
+      "evidenceFiles": "{count} 个证据文件",
+      "updated": "更新于 {date}"
     },
     "bulk": {
       "selected": "{count} 已选择",
@@ -1109,12 +1447,45 @@
         "noFindings": "未选择任何发现。",
         "updated": "{count,plural,one{# 发现已更新} other{# 调查结果已更新}}",
         "alreadyRemoved": "({count} 已经删除）。"
-      }
+      },
+      "selectAll": "选择此页全部",
+      "selectAllHint": "批量更新仅应用状态；打开发现以添加理由。",
+      "setStatus": "设置状态",
+      "applySelected": "{count, plural, other {更新 # 个发现}}",
+      "selectedOnPage": "已在本页选择 {count} 项"
     },
     "error": {
       "title": "出了点问题",
       "description": "发生意外错误。请重试或联系支持人员。",
       "retry": "再试一次"
+    },
+    "views": {
+      "findings": "发现",
+      "responsibilities": "客户责任",
+      "groupLabel": "登记册视图"
+    },
+    "howFindingsTitle": "发现如何运作",
+    "howFindingsBody": "发现由不合规的回答生成；严重程度来自问题的风险权重。将发现标记为已修复并填写说明，或接受风险并填写理由。客户责任是您来自供应商认证的自有义务——在客户责任视图中管理。",
+    "emptyFilteredTitle": "没有匹配的发现",
+    "card": {
+      "opened": "开启于 {date}",
+      "resolutionNote": "修复备注：",
+      "riskAcceptanceNote": "风险接受理由：",
+      "resolvedBy": "由 {name} 于 {date} 解决",
+      "openDays": "已开放 {days} 天",
+      "suggestedNextStep": "建议下一步：索取修复证据，并在修复备注中记录结果。",
+      "assessmentAnswer": "评估回答：{weight} 权重",
+      "assessmentAnswerExpected": "评估回答：{weight} 权重 · 预期 {answer}"
+    },
+    "subtitleSorted": "所有供应商的发现集中在一处 · 按优先级排序",
+    "help": {
+      "title": "筛选与排序帮助",
+      "description": "简要说明中的定义",
+      "priorityLabel": "优先级",
+      "priorityBody": "未解决优先，其次严重 → 高 → 中 → 低，然后最新。",
+      "severityBody": "严重优先；等于生成该发现的问题的风险权重。",
+      "openBody": "等待修复。",
+      "riskAcceptedBody": "已附记录理由接受。"
     }
   },
   "SelfAssessment": {
@@ -1140,7 +1511,11 @@
         "publishFirst": "先发布模板，开始自我评估。",
         "starting": "开始...",
         "start": "开始评估"
-      }
+      },
+      "emptyTitle": "没有已发布的模板",
+      "emptyDescription": "开始自评前请先发布或导入问卷模板。",
+      "goToTemplates": "前往模板",
+      "importTemplate": "导入模板"
     }
   },
   "Admin": {
@@ -1184,16 +1559,6 @@
       "secondaryColour": "次要颜色",
       "secondaryColourHint": "用于标签、药丸、徽章和次要元素。",
       "reset": "重置",
-      "ragTitle": "RAG 指示灯颜色",
-      "ragHint": "用于分数指示器、进度条和供应商风险热图。",
-      "ragGreen": "绿色（合规）",
-      "ragGreenHint": "分数≥85%",
-      "ragAmber": "琥珀色（需要注意）",
-      "ragAmberHint": "得分 60–84%",
-      "ragRed": "红色（缺乏）",
-      "ragRedHint": "分数 < 60%",
-      "ragUnscored": "未评分（中性）",
-      "ragUnscoredHint": "尚未评估",
       "layoutTitle": "布局",
       "layoutHint": "调整平台的整体外观和感觉。",
       "borderRadius": "边框半径（像素）",
@@ -1208,17 +1573,14 @@
       "errors": {
         "primaryHex": "主要颜色必须是有效的十六进制颜色（例如#3b82f6）。",
         "secondaryHex": "辅助颜色必须是有效的十六进制颜色（例如#f59e0b）。",
-        "ragGreen": "RAG 绿色必须是有效的十六进制颜色。",
-        "ragAmber": "RAG 琥珀色必须是有效的十六进制颜色。",
-        "ragRed": "RAG 红色必须是有效的十六进制颜色。",
-        "ragUnscored": "未评分的 RAG 必须是有效的十六进制颜色。",
         "logoTooLarge": "徽标必须小于 2 MB。",
         "logoImage": "徽标必须是图像文件。",
         "logoFormat": "徽标必须是 PNG、JPG、GIF 或 WEBP 图像。",
         "logoContent": "徽标文件内容与其扩展名不匹配。",
         "invalidInput": "输入无效。"
       },
-      "wide": "宽屏"
+      "wide": "宽屏",
+      "colorPicker": "颜色选择器"
     },
     "error": {
       "title": "出了点问题",
@@ -1354,7 +1716,8 @@
         "CLARIFICATION": "澄清",
         "RESET": "密码重置",
         "EXPIRY": "到期日",
-        "TEST": "测试"
+        "TEST": "测试",
+        "BOARD_PACK": "投资组合董事会报告"
       },
       "table": {
         "date": "日期",
@@ -1383,7 +1746,8 @@
         "resetSingleUse": "重置链接是一次性的，不能重新发送。要求用户请求新的重置。",
         "resendFailed": "重新发送电子邮件失败。检查跟踪选项卡了解详细信息。",
         "retentionInvalid": "电子邮件日志保留必须为 0 或正数。",
-        "retentionSaved": "已保存电子邮件日志保留。"
+        "retentionSaved": "已保存电子邮件日志保留。",
+        "boardPackAutoRetry": "投资组合董事会报告的发送由调度程序自动重试，无法在此重新发送。"
       }
     },
     "scoring": {
@@ -1401,27 +1765,36 @@
       "save": "保存得分",
       "success": "已保存评分设置。",
       "errors": {
-        "invalidInput": "输入无效。"
-      }
+        "invalidInput": "输入无效。",
+        "thresholdOrder": "琥珀色阈值必须低于绿色阈值。"
+      },
+      "riskWeightsHint": "权重越高，符合的回答对分数的影响越大；发现事项的严重程度取决于问题的风险等级。",
+      "amberHint": "必须低于绿色阈值。",
+      "greenHint": "默认 0.85（85%）。",
+      "previewTitle": "实时预览",
+      "previewAria": "RAG 区间：红色低于 {amber}%，琥珀色 {amber}% 至 {green}%，绿色 {green}% 及以上",
+      "redBand": "红色 < {value}%",
+      "amberBand": "琥珀色 {amber}–{green}%",
+      "greenBand": "绿色 ≥ {value}%",
+      "appliesImmediately": "立即应用于现有分数；无需重新计算任务。"
     },
     "scheduling": {
       "metaTitle": "管理——日程安排",
       "title": "调度",
       "subtitle": "提醒、升级和内置调度程序。",
       "cardTitle": "调度",
-      "cardDescription": "在到期日之前自动提醒，并针对逾期评估向审阅者升级。",
-      "reminderLabel": "提醒抵消天数",
+      "cardDescription": "拆分为评估节奏和投资组合董事会报告包",
+      "reminderLabel": "提醒偏移（到期前天数）",
       "reminderHint": "发送提醒的截止日期之前以逗号分隔的天数列表。示例：7、1 在到期日前 7 天和 1 天发送提醒。",
       "reminderPlaceholder": "7, 1",
       "escalationLabel": "升级后（天）",
       "escalationHint": "截止日期后几天，审阅者会收到升级电子邮件。",
       "defaultDueLabel": "违约评估到期（天）",
       "defaultDueHint": "新评估默认距离截止日期还有这么多天。",
-      "schedulerLabel": "在应用程序内运行预定作业",
+      "schedulerLabel": "内置调度程序",
       "schedulerHint": "启用后，应用程序每五分钟检查一次到期提醒、升级、到期通知、定期评估、日志修剪和孤立文件清理 - 不需要外部 cron 作业或调度程序。仅当触发时禁用此功能 {endpoint} 您自己（例如从系统 crontab 或 Azure Function）。",
       "saving": "保存...",
-      "save": "保存日程安排",
-      "lastRun": "上次预定运行： {when}",
+      "save": "保存更改",
       "never": "绝不",
       "justNow": "现在",
       "lessThanMinute": "不到一分钟前",
@@ -1434,8 +1807,39 @@
       "success": "配置已保存。",
       "errors": {
         "escalationInvalid": "升级天数必须至少为 1。",
-        "defaultDueInvalid": "默认到期日必须至少为 1。"
-      }
+        "defaultDueInvalid": "默认到期日必须至少为 1。",
+        "boardPackRecipientsRequired": "启用董事会报告时，请至少输入一个收件人电子邮件地址。",
+        "boardPackRecipientsInvalid": "收件人电子邮件地址无效：{emails}",
+        "boardPackDayInvalid": "请选择有效的星期几以及 1 至 28 之间的日期。",
+        "boardPackPermission": "配置投资组合董事会报告需要查看评估和供应商的权限。",
+        "remindersInvalid": "请以逗号分隔的非负整数天数输入提醒偏移。"
+      },
+      "boardPack": {
+        "enabledLabel": "通过电子邮件发送定期投资组合董事会报告",
+        "enabledHint": "按所选时间表将完整投资组合 PDF 报告作为电子邮件附件发送。需要配置 SMTP 和至少一个收件人。",
+        "recipientsLabel": "收件人",
+        "recipientsHint": "以逗号或分号分隔电子邮件地址。",
+        "frequencyLabel": "频率",
+        "frequencyWeekly": "每周",
+        "frequencyMonthly": "每月",
+        "dayOfWeekLabel": "星期几",
+        "dayOfMonthLabel": "每月日期（1–28）",
+        "lastSent": "上次发送：{date}",
+        "neverSent": "尚未发送。",
+        "statusLabel": "状态",
+        "statusPending": "待处理",
+        "statusSent": "已发送"
+      },
+      "cadenceHeading": "评估节奏",
+      "boardPackHeading": "投资组合董事会报告包",
+      "boardPackDescription": "按每周或每月（UTC）将完整投资组合风险 PDF 通过电子邮件发送给已配置的收件人。配置需要 SMTP 以及评估：查看 + 供应商：查看权限。",
+      "footerHint": "无效的提醒条目会在保存前于表单内验证。",
+      "schedulerHealthy": "调度程序正常",
+      "schedulerNeedsAttention": "调度程序需要关注",
+      "schedulerDisabledBadge": "调度程序已禁用",
+      "lastRunShort": "上次运行：{when}",
+      "schedulerEnabledState": "已启用",
+      "schedulerDisabledState": "已禁用"
     },
     "retention": {
       "saving": "保存...",
@@ -1587,9 +1991,9 @@
       "title": "应用程序编程接口",
       "subtitle": "以编程方式访问 REST API。",
       "cardTitle": "API访问",
-      "cardDescription": "生成用于以编程方式访问 REST API 的 API 密钥。密钥使用承载身份验证，并且可以通过 IP 地址进行限制。密钥在创建时仅显示一次。",
+      "cardDescription": "生成用于以编程方式访问 REST API 的 API 密钥。密钥使用 Bearer 身份验证，受您拥有的权限限制，并可按 IP 地址和速率限制进行约束。密钥仅在创建时显示一次。",
       "enabled": "启用 API 密钥身份验证",
-      "enabledHint": "API 密钥允许外部工具无需登录浏览器即可调用 REST API。密钥可以完全访问每个端点，并且独立于创建它们的帐户而保持有效。密钥仅显示一次，以后无法检索。为了安全起见，在查找前缀更新之前创建的密钥已被禁用，并且必须重新生成。",
+      "enabledHint": "API 密钥允许外部工具无需浏览器登录即可调用 REST API。每个密钥携带创建时选择的权限，绝不会超过创建者的权限，并在撤销、删除或过期前保持有效。密钥仅显示一次且无法再次获取。",
       "saving": "保存...",
       "save": "节省",
       "docs": "API 文档 →",
@@ -1638,7 +2042,8 @@
         "nameRequired": "密钥名称是必需的。",
         "permissionsRequired": "至少选择一项权限或启用完全访问权限。",
         "invalidInput": "输入无效。"
-      }
+      },
+      "noPermissions": "无权限"
     },
     "webhooks": {
       "metaTitle": "管理员 — Webhooks",
@@ -1819,7 +2224,17 @@
         "roleNotFound": "所选角色不存在。",
         "emailExists": "使用此电子邮件的用户已存在。",
         "createFailed": "无法创建用户。请再试一次。"
-      }
+      },
+      "user": "用户",
+      "status": "状态",
+      "lastActive": "最近活动",
+      "active": "活跃",
+      "invited": "已邀请",
+      "neverSignedIn": "从未登录",
+      "now": "现在",
+      "yesterday": "昨天",
+      "edit": "编辑",
+      "moreActions": "更多操作"
     },
     "roles": {
       "metaTitle": "管理员 — 角色",
@@ -1831,6 +2246,13 @@
       "newRole": "新角色",
       "noMatch": "没有符合您搜索条件的角色。",
       "system": "系统",
+      "columnRole": "角色",
+      "columnUsers": "用户",
+      "columnPermissions": "权限",
+      "columnType": "类型",
+      "custom": "自定义",
+      "locked": "已锁定",
+      "moreActions": "更多操作",
       "userCount": "{count,plural,one{# 用户} other{# 用户}}",
       "edit": "编辑",
       "duplicate": "复制",
@@ -1897,7 +2319,6 @@
       "pageSummary": "第 {page} 页，共 {totalPages} 页（{totalCount, plural, one {# 条} other {# 条}}）",
       "previous": "以前的",
       "next": "下一个",
-      "csvHeader": "日期、用户、操作、实体、ID",
       "success": "审计保留已保存。",
       "clarificationRequested": "要求澄清",
       "errors": {
@@ -2005,23 +2426,18 @@
         "mediumWeight": "中权重",
         "lowWeight": "低权重",
         "attachment": "附件"
-      }
+      },
+      "details": "详情",
+      "client": "客户端",
+      "viaApi": "通过 API（密钥 {keyId}）"
     },
     "health": {
       "metaTitle": "管理员 — 健康",
       "title": "健康",
-      "subtitle": "系统诊断和预定作业状态。",
+      "subtitle": "系统诊断、存储和预定作业状态。",
       "application": "应用",
-      "status": "地位",
       "running": "跑步",
-      "version": "版本",
-      "commit": "犯罪",
-      "buildTime": "构建时间",
-      "uptime": "正常运行时间",
-      "memory": "内存（堆）",
-      "lessThanMinute": "小于1m",
       "database": "数据库",
-      "connection": "联系",
       "connected": "已连接",
       "error": "错误",
       "updatesTitle": "更新",
@@ -2033,15 +2449,43 @@
       "updatesUpdateAvailable": "有可用更新",
       "updatesUnableToCheck": "无法检查",
       "updatesLastChecked": "上次检查",
-      "updatesNever": "从未",
       "updatesCheckNow": "立即检查",
       "updatesEnableAutomatic": "启用自动检查",
       "updatesDisableAutomatic": "禁用自动检查",
-      "updatesAutomaticOn": "自动检查已启用。",
-      "updatesAutomaticOff": "自动检查已禁用。",
       "updatesReleaseNotes": "查看发行说明",
       "updatesCheckFailedHint": "上次检查无法连接 GitHub。请稍后再试。",
-      "updatesNotChecked": "尚未检查"
+      "updatesNotChecked": "尚未检查",
+      "schedulerTitle": "调度器",
+      "schedulerEnabled": "已启用",
+      "schedulerDisabled": "已禁用",
+      "schedulerLastRun": "上次计划运行",
+      "schedulerNever": "从未",
+      "openScheduling": "打开日程安排",
+      "applicationKpiNote": "版本 {version} · 提交 {commit}",
+      "databaseHealthy": "查询延迟正常",
+      "databaseUnhealthy": "连接检查失败",
+      "schedulerKpiEnabled": "已启用 · 每 5 分钟运行",
+      "schedulerKpiDisabled": "已禁用 · 外部触发",
+      "updatesKpiNotChecked": "未检查",
+      "updatesKpiAutomaticOn": "自动检查已开启",
+      "updatesKpiAutomaticOff": "自动检查已关闭",
+      "scheduledJobsTitle": "预定作业",
+      "scheduledJobsDescription": "与 Admin → 日程安排共享状态",
+      "configure": "配置",
+      "builtInScheduler": "内置调度程序",
+      "builtInSchedulerDescription": "提醒、升级、到期通知、董事会报告包、周期评估、清理、孤立文件扫描",
+      "boardPackTitle": "预定的投资组合董事会报告包",
+      "boardPackDisabled": "未启用",
+      "boardPackDayOfMonth": "{day} 日",
+      "boardPackRecipientsCount": "{count, plural, other {# 位收件人}}",
+      "boardPackNotSent": "尚未发送",
+      "boardPackSent": "已于 {date} 发送",
+      "updatesAutomaticChecks": "自动检查",
+      "updatesOn": "开启",
+      "updatesOff": "关闭",
+      "updatesCheckHint": "“立即检查”会立即联系 GitHub。结果会被缓存；绝不会下载或安装更新。",
+      "healthy": "正常",
+      "needsAttention": "需要关注"
     }
   },
   "NotFound": {
@@ -2098,15 +2542,16 @@
     },
     "csvFile": "CSV 文件",
     "template": "模板",
-    "columnsHelp": "CSV 必须包含列：id（可选）、名称、联系人电子邮件，以及可选的：externalid、联系人名称、层级、网站、注释、服务描述、数据敏感性、合同更新日期、合同值、地理风险、标签。仅需要姓名和联系电子邮件。最大 1 MB。包含供应商 ID 或 externalid 以更新现有供应商，而不是创建新供应商。",
+    "columnsHelp": "CSV 必须包含列：id（可选）、名称、联系人电子邮件，以及可选的：externalid、联系人名称、owneremail、层级、网站、注释、服务描述、数据敏感性、合同更新日期、合同值、地理风险、标签。仅需要姓名和联系电子邮件。最大 1 MB。包含供应商 ID 或 externalid 以更新现有供应商，而不是创建新供应商。可选的 owneremail 列用于指定内部风险负责人。",
     "found": "{count,plural,one{# 找到供应商} other{# 找到供应商}}",
     "showingFirst": "显示前 10 个 {count} 行",
     "next": "下一页 →",
     "back": "← 返回",
     "aboutToImport": "您即将导入 {count,plural,one{# 供应商} other{# 供应商}}.",
-    "skippedNote": "如果某些行验证失败（重复的电子邮件、缺少必填字段），则可能会被跳过。",
+    "skippedNote": "验证失败或引用未知负责人邮箱的行将被跳过，并在导入后报告。",
     "importing": "输入…",
     "importVendors": "导入供应商",
+    "importAnother": "导入另一个文件",
     "errors": {
       "noFile": "未选择文件。",
       "fileTooLarge": "文件太大（最大 1 MB）。",
@@ -2122,7 +2567,9 @@
       "importComplete": "导入完成： {summary}.",
       "created": "{count} 已创建",
       "updated": "{count} 已更新",
-      "skipped": "{count,plural,one{# 跳过行} other{# 跳过的行}}"
+      "skipped": "{count,plural,one{# 跳过行} other{# 跳过的行}}",
+      "rowInvalidField": "第 {row} 行：{field} 无效。",
+      "rowOwnerNotFound": "第 {row} 行：未找到风险负责人邮箱“{email}”。"
     }
   },
   "CompareVendors": {
@@ -2137,12 +2584,14 @@
     "selectVendor": "选择供应商",
     "compare": "比较",
     "notEnoughAssessmentsTitle": "评估不够",
-    "notEnoughAssessmentsDescription": "两家供应商必须至少有一项已完成或正在审核的评估才能进行比较。",
+    "notEnoughAssessmentsDescription": "两个供应商都必须至少有一项已评分评估（已提交、审查中或已完成）才能比较。",
     "comparisonSubtitle": "{vendorA} 与 {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "问题",
     "changed": "改变了",
-    "notApplicable": "不适用"
+    "notApplicable": "不适用",
+    "improved": "合规性改善",
+    "degraded": "合规性下降"
   },
   "ApiDocs": {
     "metaTitle": "API文档",
@@ -2155,11 +2604,21 @@
     "notFound": "找不到供应商",
     "title": "比较评估",
     "breadcrumb": "比较评估",
-    "instructions": "从供应商页面选择两个评估以并排比较它们。打开两个后，使用 ?left=[id]&right=[id] 将此页面添加为书签。",
+    "instructions": "选择两项评估进行并排比较。您可以用 ?left=[id]&right=[id] 保存生成的 URL。",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}) 与 {rightTitle} ({rightStatus})",
     "question": "问题",
     "changed": "改变了",
-    "notApplicable": "不适用"
+    "notApplicable": "不适用",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "左侧评估",
+    "rightLabel": "右侧评估",
+    "selectAssessment": "选择评估",
+    "compare": "比较",
+    "notEnoughAssessmentsForVendorTitle": "评估不足",
+    "notEnoughAssessmentsForVendor": "此供应商至少需要两项评估才能并排比较。",
+    "backToVendor": "返回供应商",
+    "improved": "合规性改善",
+    "degraded": "合规性下降"
   },
   "Profile": {
     "metaTitle": "轮廓",
@@ -2197,9 +2656,9 @@
   "TrustCenterManager": {
     "metaTitle": "信托中心",
     "title": "信托中心",
-    "subtitle": "将合规徽章、安全文档、子处理者和叙述部分发布到您的公共信任中心页面。",
+    "subtitle": "管理 /trust 公共页面及其设置。",
     "viewPublic": "查看公共页面",
-    "disabledBanner": "信任中心当前已禁用。在“设置”→“信任中心”中启用它 - 直到公共页面显示“未找到”消息。",
+    "disabledBanner": "Trust Center 当前已禁用。请在设置选项卡中启用它——在此之前公共页面会显示未找到消息。",
     "errorDescription": "无法加载信任中心管理器。请再试一次。",
     "common": {
       "edit": "编辑",
@@ -2230,7 +2689,12 @@
       "image": "徽章图片",
       "imageHint": "PNG、JPG、GIF 或 WebP。最大 2 MB。不允许使用 SVG。",
       "imageHintKeep": " 留空以保留当前图像。",
-      "save": "保存徽章"
+      "save": "保存徽章",
+      "issuedDate": "颁发日期",
+      "expiresDate": "到期日期",
+      "issuedOn": "颁发于 {date}",
+      "expiresOn": "到期于 {date}",
+      "orderSummary": "在 /trust 上按此顺序显示 · 已发布 {published}/{total}"
     },
     "documents": {
       "cardTitle": "安全文件",
@@ -2317,8 +2781,14 @@
       "fileInvalid": "文件内容与其扩展名不匹配。",
       "fileType": "不接受此文件类型。",
       "imageFetchFailed": "无法获取图像 URL。",
-      "imageContent": "图像 URL 必须返回 PNG、JPG、GIF 或 WebP 内容。"
-    }
+      "imageContent": "图像 URL 必须返回 PNG、JPG、GIF 或 WebP 内容。",
+      "invalidDate": "请输入有效的日期。"
+    },
+    "disabled": "已禁用",
+    "tabContent": "内容",
+    "tabSettings": "设置",
+    "publishingTitle": "发布模式",
+    "publishingBody": "项目初始为未发布并在 /trust 中隐藏。使用各行上的控件重新排序每个区块；由于公共页面是动态渲染的，更改会立即生效。"
   },
   "Shell": {
     "noAccess": {
@@ -2339,7 +2809,8 @@
         "risk": "风险",
         "frameworks": "框架",
         "manage": "管理"
-      }
+      },
+      "portfolioOverview": "组合概览"
     },
     "admin": {
       "backToWorkspace": "返回工作区",
@@ -2366,7 +2837,6 @@
         "rateLimits": "速率限制",
         "api": "应用程序编程接口",
         "webhooks": "网络钩子",
-        "trustCenter": "信托中心",
         "auditLog": "审核日志",
         "health": "健康"
       }
@@ -2425,6 +2895,10 @@
         "apiDocs": {
           "label": "API文档",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "组合概览",
+          "subtitle": "组合分析与需关注事项"
         }
       }
     },
@@ -2459,7 +2933,11 @@
       "COMPLIANCE": "遵守",
       "PRIVACY": "隐私",
       "OTHER": "其他"
-    }
+    },
+    "badgeAlt": "{title} 徽章",
+    "logoAlt": "{name} 徽标",
+    "issuedOn": "颁发于 {date}",
+    "expiresOn": "到期于 {date}"
   },
   "Portal": {
     "metaTitle": "供应商调查问卷",
@@ -2554,7 +3032,9 @@
       "missingRequired": "{count,plural,one{请回答 # 提交前必问的问题。} other{请回答 # 提交前需要提出的问题。}}",
       "linkInvalid": "该链接不再有效。",
       "vendorAuthor": "供应商"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "已提交证据：{fileName}"
   },
   "Pdf": {
     "common": {
@@ -2576,7 +3056,8 @@
       "CRITICAL": "批判的",
       "HIGH": "高的",
       "MEDIUM": "中等的",
-      "LOW": "低的"
+      "LOW": "低的",
+      "Unspecified": "未指定"
     },
     "questionTypes": {
       "YES_NO": "是/否",
@@ -2594,7 +3075,7 @@
     },
     "statuses": {
       "DRAFT": "草稿",
-      "SENT": "发送",
+      "SENT": "等待供应商",
       "IN_PROGRESS": "进行中",
       "SUBMITTED": "已提交",
       "UNDER_REVIEW": "审核中",
@@ -2602,7 +3083,7 @@
     },
     "assessment": {
       "score": "分数",
-      "customerResponsibility": "客户责任： {percent}% ({completed}/{total} 完全的）",
+      "customerResponsibility": "客户责任（供应商范围）：{percent}%（{completed}/{total} 已完成或 N/A）",
       "responses": "回应（{count})",
       "question": "问题",
       "answer": "回答",
@@ -2634,28 +3115,256 @@
       "ragNone": "未评估"
     },
     "portfolio": {
-      "title": "标题",
+      "title": "投资组合风险报告",
       "vendors": "供应商",
-      "averageScore": "平均分",
-      "openFindings": "开放调查结果",
-      "needsAttention": "需要注意",
+      "averageScore": "平均得分",
+      "openFindings": "未关闭发现",
+      "needsAttention": "需关注",
+      "criticalOpen": "{count, plural, one {# 项严重} other {# 项严重}}",
+      "overdueCount": "{count, plural, one {# 项逾期} other {# 项逾期}}",
       "scoreDistribution": "分数分布",
-      "green": "绿色（≥85%）",
-      "amber": "琥珀色 (60–84%)",
-      "red": "红色（<60%）",
+      "ragThresholds": "阈值：绿色 ≥ {green}%，琥珀色 ≥ {amber}%",
+      "green": "绿色（≥{green}%）",
+      "amber": "琥珀色（≥{amber}%）",
+      "red": "红色（<{amber}%）",
       "unscored": "未计分",
+      "noVendors": "尚未监控任何供应商。",
+      "countPercent": "{count}（{percent}%）",
+      "openFindingsBySeverity": "按严重程度划分的未关闭发现",
+      "findingsSummary": "记录总数：{open} 项未关闭 · {remediated} 项已整改 · {accepted} 项风险已接受",
+      "coverage": "覆盖率",
+      "assessedInLast12Months": "过去 12 个月内已评估",
+      "notAssessedInLast12Months": "过去 12 个月内未评估",
+      "neverAssessed": "从未评估",
+      "mappedToFramework": "已映射到框架",
+      "ofTotalPercent": "{total} 家中的 {covered} 家（{percent}%）",
       "vendorsByTier": "按级别划分的供应商",
-      "assessmentsByStatus": "按状态评估",
-      "vendorsCount": "供应商（{count})",
-      "vendor": "供应商",
       "tier": "等级",
+      "total": "合计",
+      "assessmentsByStatus": "按状态评估",
+      "totalAssessments": "评估总数：{count}",
+      "overdue": "逾期",
+      "vendorsCount": "供应商（{count}）",
+      "vendor": "供应商",
       "score": "分数",
       "lastAssessed": "最后评估",
       "assessments": "评估",
       "notAssessed": "未评估",
-      "topDeficientControls": "最有缺陷的控制措施（{count})",
+      "overdueAssessmentsTitle": "逾期的评估（{count}）",
+      "noOverdueAssessments": "没有逾期的评估。",
+      "oldestDue": "最早到期日",
+      "belowThresholdTitle": "低于阈值的供应商（{count}）",
+      "noBelowThresholdVendors": "没有低于琥珀色分数阈值的供应商。",
+      "reassessmentsTitle": "到期或逾期的重新评估（{count}）",
+      "noReassessments": "未来 60 天内没有到期的重新评估。",
+      "assessment": "评估",
+      "dueDate": "到期日",
+      "topDeficientControls": "最有缺陷的控制措施（{count}）",
       "control": "控制",
-      "vendorsAffected": "受影响的供应商"
+      "frameworkDomain": "框架 / 领域",
+      "vendorsAffected": "受影响的供应商",
+      "noDeficientControls": "当前评估中没有映射的不合规控制项。",
+      "certificatesContracts": "证书与合同",
+      "certificatesContractsWindow": "已逾期或未来 60 天内到期",
+      "noObligations": "没有已逾期或未来 60 天内到期的证书或合同续约。",
+      "item": "项目",
+      "date": "日期",
+      "contract": "合同续约",
+      "today": "今天",
+      "inDays": "{count, plural, one {# 天后} other {# 天后}}",
+      "daysOverdue": "{count, plural, one {逾期 # 天} other {逾期 # 天}}",
+      "notesTitle": "方法论与说明",
+      "noteScoring": "分数：供应商分数使用其最新已评分评估，投资组合平均分为有分数供应商最新分数的平均值。RAG 区间使用配置的阈值（绿色 ≥ {green}%，琥珀色 ≥ {amber}%，红色 < {amber}%）。",
+      "noteScope": "范围：包含所有供应商和评估。评估状态涵盖每项评估；逾期是已发送和进行中评估中超过到期日的子集。调查结果按风险登记册中的当前状态分组。",
+      "noteAttention": "需关注：统计未审查的提交、逾期评估、低于琥珀色分数阈值的供应商、已存储下次审查日期在 60 天内或已逾期的重新评估、等待供应商澄清的事项，以及（仅限拥有设置权限的调用者）过去 24 小时内发送失败的邮件。明细表列出逾期评估、逾期或即将到期的重新评估，以及低于阈值的供应商。",
+      "noteCoverage": "覆盖率：过去 12 个月内已评估使用每个供应商最新的已评分提交日期。已映射到框架表示该供应商最新的已评分评估至少包含一道关联到框架控制项的问题。",
+      "noteControls": "最有缺陷的控制措施：按最新评估将映射控制项标记为不合规的供应商数量排序，并以占所有供应商的比例显示。",
+      "noteObligations": "证书与合同：已逾期或未来 60 天内到期的供应商认证和合同续约。",
+      "noteSnapshot": "快照：数据反映截至 {date} 在 {orgName} 中记录的信息，并可能随评估、调查结果和供应商记录的更新而变化。",
+      "submittedAwaitingReview": "已提交等待审查（{count}）",
+      "submittedAwaitingReviewDescription": "已提交、等待内部审查的评估。",
+      "noteRestricted": "访问权限：您的角色没有查看评估的权限，因此已省略评估、调查结果、覆盖率和分数部分。",
+      "needsAttentionBreakdown": "需关注事项明细",
+      "unreviewedSubmissions": "未审查的提交",
+      "overdueAssessmentsLabel": "逾期评估",
+      "belowThresholdLabel": "低于评分阈值",
+      "reassessmentsLabel": "到期或逾期的重新评估",
+      "clarificationsLabel": "等待供应商的澄清",
+      "failedEmailsLabel": "失败的邮件（24 小时）"
+    },
+    "commonValues": {
+      "RESTRICTED": "受限制的",
+      "CONFIDENTIAL": "机密的",
+      "INTERNAL": "内部的",
+      "PUBLIC": "民众",
+      "NONE": "没有任何",
+      "LOW": "低的",
+      "MEDIUM": "中等的",
+      "HIGH": "高的"
+    },
+    "vendorReport": {
+      "title": "供应商风险概况",
+      "overallScore": "总体分数",
+      "profileDetails": "供应商详情",
+      "contactName": "联系人姓名",
+      "contactEmail": "联系邮箱",
+      "owner": "风险负责人",
+      "website": "网站",
+      "dataSensitivity": "数据敏感性",
+      "contractRenewalDate": "合同续签日期",
+      "contractValue": "合同价值",
+      "geographicRisk": "地理风险",
+      "externalId": "外部ID",
+      "tags": "标签",
+      "serviceDescription": "服务说明",
+      "notes": "笔记",
+      "certifications": "认证",
+      "certification": "认证",
+      "issuer": "发行人",
+      "issued": "签发日期",
+      "expires": "过期",
+      "noCertifications": "没有已记录的认证。",
+      "statusValid": "有效的",
+      "statusExpiring": "即将到期",
+      "statusExpired": "已到期",
+      "riskSummary": "风险摘要",
+      "trend": "趋势",
+      "trendUp": "改善中",
+      "trendDown": "下降中",
+      "trendStable": "稳定",
+      "assessmentHistory": "评估历史",
+      "submittedDate": "已提交",
+      "frameworkCompliance": "框架合规性",
+      "noCompliance": "暂无框架合规数据。",
+      "domain": "领域",
+      "controls": "控制项",
+      "findingsTitle": "发现",
+      "finding": "发现",
+      "severity": "严重性",
+      "resolution": "处置",
+      "created": "创建时间",
+      "noFindings": "没有已记录的发现。",
+      "restrictedNote": "由于您的角色没有查看评估的权限，已省略评估历史、调查结果和框架合规部分。",
+      "inherentRisk": "固有风险",
+      "nextReview": "下次审查",
+      "customerResponsibility": "客户责任",
+      "control": "控制项",
+      "assignedTo": "负责人",
+      "noResponsibilities": "未记录客户责任行动。"
+    },
+    "findingsReport": {
+      "title": "风险登记册报告",
+      "totalFindings": "发现总数",
+      "open": "打开",
+      "remediated": "已修复",
+      "riskAccepted": "接受风险",
+      "statusOpen": "打开",
+      "statusRemediated": "已修复",
+      "statusRiskAccepted": "接受风险",
+      "filtersApplied": "已应用筛选条件",
+      "noFilters": "未应用筛选条件",
+      "summaryTitle": "发现",
+      "ageDays": "已持续 {count} 天",
+      "noFindings": "没有发现与当前筛选条件匹配。",
+      "noteScope": "发现反映生成此报告时的当前状态和处置说明。",
+      "unknownVendor": "未知供应商"
+    },
+    "evidencePack": {
+      "title": "审计证据包",
+      "openFindings": "开放调查结果",
+      "evidenceFiles": "证据文件",
+      "assessmentDetails": "评估详情",
+      "template": "模板",
+      "reviewer": "审稿人",
+      "submittedDate": "已提交",
+      "completedDate": "完全的",
+      "responseSummary": "回复摘要",
+      "noResponses": "没有已记录的回复。",
+      "responseDetails": "回复详情",
+      "question": "问题",
+      "review": "审查",
+      "evidence": "证据",
+      "findings": "发现",
+      "resolution": "处置",
+      "controls": "控制项",
+      "resolved": "已解决",
+      "file": "文件",
+      "size": "大小",
+      "uploaded": "上传时间",
+      "note": "备注",
+      "noEvidence": "未附加证据文件。",
+      "commentsTitle": "评论",
+      "author": "作者",
+      "visibility": "可见性",
+      "comment": "评论",
+      "noComments": "没有已记录的评论。",
+      "evidenceNote": "证据文件存储在 {orgName} 中，未嵌入本 PDF。请通过已认证的评估视图下载。",
+      "approved": "得到正式认可的",
+      "clarificationRequested": "要求澄清",
+      "pending": "待审查",
+      "notApplicable": "不适用",
+      "noReview": "无审查决定",
+      "internalActor": "内部的",
+      "vendorActor": "供应商",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
+    },
+    "frameworkPortfolio": {
+      "title": "框架合规性与差距",
+      "frameworksCount": "框架",
+      "vendorsAssessed": "已评估供应商",
+      "vendorCountNote": "{total} 家供应商中的 {count} 家",
+      "mappedControls": "映射控件",
+      "controlCountNote": "{total} 个控制项中的 {count} 个",
+      "gapControls": "未映射控制项",
+      "assessedControlCountNote": "已评估 {count} 个控制项",
+      "overviewTitle": "框架覆盖摘要",
+      "framework": "框架",
+      "version": "版本",
+      "totalControls": "控制项",
+      "assessedControls": "已评估控制项",
+      "controls": "控制项",
+      "assessed": "已评估",
+      "domainCompliance": "域名合规性",
+      "controlCompliance": "控制项合规性",
+      "gapControlsTitle": "覆盖范围差距",
+      "noGaps": "所有控制项都至少映射到一个问卷问题。",
+      "noControls": "此框架中没有控制项。",
+      "noFrameworks": "未配置框架。",
+      "noteMethod": "合规性使用每个供应商的最新评估。如果该供应商没有任何适用回复将其标记为不合规，则该控制项为合规。",
+      "noteGaps": "未映射控制项未被任何问卷问题引用，因此尚无法根据评估评分。"
+    },
+    "obligationsReport": {
+      "title": "证书、合同和重新评估",
+      "certifications": "认证",
+      "contracts": "合同续约",
+      "reassessments": "重新评估",
+      "reassessmentsRestricted": "由于您的角色没有查看评估的权限，已省略重新评估。",
+      "noteReassessments": "重新评估使用已存储的定期下次审查日期（旧版计划，无法通过界面或 API 配置），包括已逾期或未来 60 天内到期的项目。",
+      "noReassessments": "没有已逾期或未来 60 天内到期的重新评估。"
+    },
+    "operationsReport": {
+      "title": "评估运营报告",
+      "totalAssessments": "评估总数",
+      "underReview": "审核中",
+      "completedLast12Months": "已完成（12 个月）",
+      "statusBreakdown": "评估状态",
+      "noAssessments": "没有已记录的评估。",
+      "awaitingVendorTitle": "等待供应商处理（{count}）",
+      "awaitingReviewTitle": "已提交或审查中（{count}）",
+      "completedTitle": "过去 12 个月内完成（{count}）",
+      "noRows": "没有评估。",
+      "daysOverdue": "逾期天数",
+      "progress": "进度",
+      "dueDate": "到期日",
+      "noteOperations": "逾期包括已发送和进行中且超过到期日的评估。已完成列出过去 12 个月内完成的评估。"
+    },
+    "responsibilityStatuses": {
+      "PENDING": "待处理",
+      "IN_PROGRESS": "进行中",
+      "COMPLETED": "已完成",
+      "NOT_APPLICABLE": "不适用"
     }
   },
   "Email": {
@@ -2667,7 +3376,9 @@
     "smtpNotConfigured": "未配置 SMTP。",
     "transporterFailed": "创建传输程序失败。",
     "sendFailed": "发送失败： {reason}",
-    "retryMessage": "请检查并重新提交您的调查问卷。"
+    "retryMessage": "请检查并重新提交您的调查问卷。",
+    "boardPackSubject": "{appName} — 投资组合董事会报告 {date}",
+    "boardPackBody": "随函附上 {appName} 于 {date} 生成的投资组合风险报告。\n\n查看完整投资组合概览：{portfolioUrl}"
   },
   "Auth": {
     "tagline": "供应商风险管理",
@@ -2728,5 +3439,57 @@
     "sso": {
       "orSignInWith": "或登录"
     }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "组合概览",
+    "title": "组合概览",
+    "description": "组合分析、需关注事项和即将到期的义务。",
+    "downloadPdf": "下载 PDF",
+    "downloadPdfAria": "下载组合报告 PDF",
+    "certificatesContracts": {
+      "title": "证书与合同",
+      "description": "未来 60 天内到期或续约",
+      "empty": "未来 60 天内没有到期的证书或合同续约。",
+      "contract": "合同续约",
+      "today": "今天",
+      "inDays": "{count, plural, one {# 天后} other {# 天后}}",
+      "daysOverdue": "{count, plural, one {逾期 # 天} other {逾期 # 天}}",
+      "viewAll": "查看全部（{count}）"
+    },
+    "summary": {
+      "vendors": "供应商",
+      "averageScore": "平均得分",
+      "openFindings": "未关闭发现",
+      "needsAttention": "待处理关注项",
+      "criticalOpen": "{count, plural, one {# 项严重} other {# 项严重}}",
+      "overdue": "{count, plural, one {# 项逾期} other {# 项逾期}}",
+      "averageDefinition": "每个供应商最新已评分评估的平均分",
+      "attentionAreas": "{count, plural, other {# 个领域}}"
+    },
+    "coverage": {
+      "title": "覆盖率",
+      "description": "时效性分组互斥；框架映射会重叠。",
+      "assessed": "过去 12 个月内已评估",
+      "stale": "过去 12 个月内未评估",
+      "neverAssessed": "从未评估",
+      "mapped": "已映射到框架",
+      "ofTotal": "{total} 家中的 {covered} 家",
+      "rowLabel": "{label}：{total} 家供应商中的 {covered} 家",
+      "viewVendors": "查看供应商",
+      "empty": "尚未监控任何供应商。",
+      "mappedHint": "最新已评分评估至少有一道问题映射到框架控制项。与上方时效性重叠。"
+    },
+    "topControlsEmpty": "当前评估中没有映射的不合规控制项。",
+    "descriptionRestricted": "证书与合同",
+    "restrictedTitle": "评估分析已隐藏",
+    "restrictedBody": "投资组合评分、发现事项、覆盖率和需关注分析需要评估：查看权限。您仍可查看证书、合同以及角色允许的 PDF 输出。"
+  },
+  "Reports": {
+    "downloadVendorProfile": "下载PDF",
+    "downloadEvidencePack": "审计证据包",
+    "downloadFrameworkPortfolio": "合规 PDF",
+    "downloadRiskRegister": "下载PDF",
+    "downloadObligations": "义务 PDF",
+    "downloadAssessmentOperations": "运营 PDF"
   }
 }

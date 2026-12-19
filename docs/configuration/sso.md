@@ -2,15 +2,15 @@
 
 > See also: [SSOConfig.md](https://github.com/mitchelljfranklin/mitch-risk/blob/master/SSOConfig.md) in the repo root for provider-specific setup guides (Auth0, Keycloak, Authentik, Authelia, VoidAuth, Okta).
 
-Mitch‑Risk supports Single Sign-On for internal staff via **Microsoft Entra ID**, **Google Workspace**, and any **generic OIDC** provider. All configuration is done in-app under **Admin → Sign-in** (requires the **Settings: manage** permission).
+Mitch-Risk supports Single Sign-On for internal staff via **Microsoft Entra ID**, **Google Workspace**, and **Custom OIDC** (any generic OpenID Connect provider). All configuration is done in-app under **Admin → Sign-in** (requires the **Settings: manage** permission).
 
-All three providers can be enabled at once; each appears as its own button on the login screen.
+All three providers can be enabled at once; each appears as its own button on the login screen. Provider credential fields appear when that provider is enabled, and existing saved credentials are preserved if it is disabled again.
 
 ## How SSO works
 
 - **Standard OIDC / OAuth 2.0.** Mitch‑Risk is the relying party; your IdP is the authorization server. Uses the Authorization Code flow.
 - **Just-in-time provisioning.** First SSO login creates a local user linked to the IdP email, assigned the configured default role. Provisioning requires both a **Default role for new SSO users** and a **Restrict to domain** value; there is no implicit fallback role.
-- **Verified email is the identity key.** Google and generic OIDC must return `email_verified: true` and an `email` claim. Entra ID does not emit `email_verified`, so it is accepted only when **Restrict to domain** is configured and it never auto-links to an existing local account; new users are provisioned only within the allowed domain.
+- **Verified email is the identity key.** Google and Custom OIDC must return `email_verified: true` and an `email` claim. Entra ID does not emit `email_verified`, so it is accepted only when **Restrict to domain** is configured and it never auto-links to an existing local account; new users are provisioned only within the allowed domain.
 - **Domain restriction.** Optional for accounts that are already linked. Required before an unknown identity can be provisioned (e.g. `example.com`).
 - **No local password.** SSO-provisioned users have no password. Their profile page hides the password section and shows read-only email. Password reset flow skips SSO-only accounts.
 - **Secrets encrypted at rest.** Client secrets stored with AES-256-GCM via `APP_ENCRYPTION_KEY`, never shown again after saving.
@@ -18,7 +18,7 @@ All three providers can be enabled at once; each appears as its own button on th
 
 ## Prerequisites
 
-1. **Set a public HTTPS URL.** `APP_URL` must be your real origin (e.g. `https://risk.example.com`). This determines the callback/redirect URI.
+1. **Set a public HTTPS URL.** `APP_URL` must be your real origin (e.g. `https://risk.example.com`). In production this determines the Auth.js callback/redirect URI unless `AUTH_URL` is set explicitly.
 2. **Admin access** to both Mitch‑Risk and your IdP.
 3. **Know your redirect URI:**
 
@@ -28,11 +28,11 @@ All three providers can be enabled at once; each appears as its own button on th
 | Google Workspace | `https://YOUR_DOMAIN/api/auth/callback/google` |
 | Custom OIDC | `https://YOUR_DOMAIN/api/auth/callback/oidc` |
 
-4. **Required scopes:** `openid`, `profile`, `email`. The provider must return `sub` (stable ID), `email`, and `name`. Google and generic OIDC must also return `email_verified: true`; set the provider to verify addresses before enabling SSO.
+4. **Required scopes:** `openid`, `profile`, `email`. The provider must return `sub` (stable ID), `email`, and `name`. Google and Custom OIDC must also return `email_verified: true`; set the provider to verify addresses before enabling SSO.
 
 ## In-app setup (all providers)
 
-1. Sign in as Admin → **Admin → Sign-in**
+1. Sign in as Admin and open **Admin → Sign-in**
 2. Fill in fields for your provider (see sections below)
 3. Set **Default role for new SSO users** (e.g. Reviewer). Leaving it blank disables just-in-time provisioning.
 4. Set **Restrict to domain** - required before new users can be provisioned.
@@ -95,14 +95,14 @@ Once at least one provider works:
 
 1. **Admin → Sign-in → Break-glass → Generate break-glass URL** — copy and store securely (shown once). The token expires in 24 hours and is consumed by the first successful local sign-in.
 2. Tick **Disable email/password sign-in** and Save
-3. Login page now shows only SSO buttons. The credentials callback also rejects password sign-in, so the restriction cannot be bypassed by posting directly to `/api/auth/callback/credentials`. Local login remains available at the break-glass URL, and auto-keeps available if no complete SSO provider is configured (anti-lock-out)
+3. Login page now shows only SSO buttons. The credentials callback also rejects password sign-in, so the restriction cannot be bypassed by posting directly to `/api/auth/callback/credentials`. Local login remains available at the break-glass URL, and stays enabled if no complete SSO provider is configured (anti-lock-out)
 
 ## Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
 | `redirect_uri mismatch` | URI at IdP must exactly match `https://YOUR_DOMAIN/api/auth/callback/<provider>` — check https, host, no trailing slash. Confirm `APP_URL` |
-| Redirect shows `localhost:3000` | Auth.js deriving wrong host. Set `APP_URL` to your public HTTPS origin. Or set `AUTH_URL` explicitly |
+| Redirect shows `localhost:3000` | In production, Auth.js is deriving the wrong host. Set `APP_URL` to your public HTTPS origin (it feeds `AUTH_URL`), or set `AUTH_URL` explicitly. In development, set `AUTH_URL` explicitly only if you need to pin the origin |
 | Button doesn't appear | Provider not enabled, or required field blank (Custom OIDC needs both Issuer URL and Client ID) |
 | Discovery error (OIDC) | Issuer URL wrong. Verify `.well-known/openid-configuration` returns valid JSON |
 | Login succeeds at IdP but bounces back | Domain restriction mismatch, unverified email (`email_verified` is false or missing for Google/OIDC), no `email` claim, or an unknown user when **Restrict to domain** or the default role is unset |

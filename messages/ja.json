@@ -18,7 +18,10 @@
     "pagination": {
       "pageOf": "{totalPages} ページ中 {page} ページ · {totalCount} {itemLabel}",
       "previous": "前の",
-      "next": "次"
+      "next": "次",
+      "showingRange": "{totalCount} {itemLabel}中 {start}–{end} を表示",
+      "rows": "行",
+      "label": "ページナビゲーション"
     },
     "viewToggle": {
       "rows": "行ビュー",
@@ -26,7 +29,7 @@
     },
     "assessmentStatuses": {
       "DRAFT": "下書き",
-      "SENT": "送信済み",
+      "SENT": "ベンダー待ち",
       "IN_PROGRESS": "進行中",
       "SUBMITTED": "提出済み",
       "UNDER_REVIEW": "検討中",
@@ -67,7 +70,8 @@
     },
     "search": {
       "placeholder": "検索…"
-    }
+    },
+    "progressSteps": "進行状況のステップ"
   },
   "Metadata": {
     "description": "ホワイトラベルのサードパーティベンダーのリスク管理ソリューション"
@@ -98,27 +102,46 @@
     "attention": {
       "title": "注意が必要です",
       "allClear": "すべて明確です。現時点で注意を必要とするものは何もありません。",
-      "titleWithCount": "注意が必要です ({count})",
-      "unreviewed": "未レビュー",
-      "clarification": "clarification",
-      "clarifications": "clarifications",
-      "failedEmail": "失敗したメール (24 時間)",
-      "failedEmails": "失敗したメール (24 時間)",
       "groups": {
         "overdue": "期限超過の評価",
         "belowThreshold": "スコアしきい値未満",
-        "keyDates": "重要日付（60日以内）"
+        "keyDates": "期限到来または期限超過の再評価"
       },
       "overdueAssessment": "{count, plural, one {# 件の期限超過評価} other {# 件の期限超過評価}}",
       "oldestSince": "最古: {date}",
       "belowThreshold": "下に {percent}％ しきい値",
-      "contractRenewal": "Contract renewal",
       "daysOverdue": "{days}延滞",
-      "inDays": "で {days}d"
+      "inDays": "で {days}d",
+      "triage": {
+        "summary": "{count} 件の未対応項目 · {areas} 分野 · 各行から詳細シートを開けます",
+        "unreviewedTitle": "未レビューの提出物",
+        "unreviewedDescription": "レビュー待ちの提出済み評価",
+        "clarificationsTitle": "ベンダー回答待ちの確認事項",
+        "clarificationsDescription": "ベンダーの回答待ち",
+        "failedEmailsTitle": "失敗したメール（24時間）",
+        "failedEmailsDescription": "管理者のみ · 電子メール追跡から再試行",
+        "overdueDescription": "期限超過で未完了",
+        "belowThresholdDescription": "アンバーしきい値（{percent}%）未満のベンダー",
+        "reassessmentsDescription": "今後60日以内または期限超過の定期レビュー",
+        "overdueSheetDescription": "ベンダーまたは最も期限超過した評価を開きます。",
+        "belowThresholdSheetDescription": "スコアが{percent}%のしきい値を下回るベンダー。",
+        "reassessmentsSheetDescription": "期限超過または今後60日以内に期限が来る定期評価。",
+        "viewOverdue": "すべての期限超過評価を表示",
+        "viewBelowThreshold": "スコア別にベンダーを表示",
+        "viewReassessments": "評価を表示",
+        "columns": {
+          "area": "分野",
+          "what": "内容",
+          "count": "件数",
+          "open": "開く"
+        },
+        "viewUnreviewed": "提出済み評価を表示",
+        "viewClarifications": "評価を表示"
+      }
     },
     "charts": {
       "portfolioHealth": "Portfolio health",
-      "openFindingsBySeverity": "重大度別に調査結果を開く",
+      "openFindingsBySeverity": "重大度別の未解決の指摘",
       "assessmentStatus": "評価状況",
       "riskByTier": "階層別リスク",
       "vendors": "ベンダー",
@@ -131,9 +154,9 @@
         "unscored": "得点なし"
       },
       "rag": {
-        "green": "緑 (≥85%)",
-        "amber": "琥珀 (60–84%)",
-        "red": "赤 (<60%)",
+        "green": "緑",
+        "amber": "アンバー",
+        "red": "赤",
         "unscored": "得点なし"
       },
       "severity": {
@@ -144,7 +167,7 @@
       },
       "status": {
         "DRAFT": "下書き",
-        "SENT": "送信済み",
+        "SENT": "ベンダー待ち",
         "IN_PROGRESS": "進行中",
         "SUBMITTED": "提出済み",
         "UNDER_REVIEW": "検討中",
@@ -159,15 +182,93 @@
         "Unspecified": "不特定"
       },
       "activity": {
-        "title": "評価活動",
-        "noActivity": "この期間はアクティビティがありません",
+        "title": "作成された評価",
+        "noActivity": "この期間に作成された評価はありません。",
         "timeRange": "時間範囲を選択してください",
         "ranges": {
           "90d": "過去 3 か月",
           "30d": "過去 30 日間",
           "7d": "過去 7 日間"
         },
-        "assessments": "評価"
+        "assessments": "評価",
+        "description": "日ごとに作成された非下書き評価 · UTC"
+      },
+      "breakdownLabel": "{label}: {count}",
+      "noAssessments": "まだ評価はありません。",
+      "ragThresholds": "しきい値: 緑 ≥ {green}%、アンバー ≥ {amber}%",
+      "vendorShare": "{count, plural, one {#ベンダー} other {#ベンダー}} · {percent}%"
+    },
+    "overview": {
+      "stats": {
+        "vendorsMonitored": "監視中のベンダー",
+        "vendorsAdded": "{count, plural, one {今四半期に#件追加} other {今四半期に#件追加}}",
+        "openFindings": "未解決の指摘",
+        "findingsClosed": "{count, plural, one {今月#件クローズ} other {今月#件クローズ}}",
+        "assessmentsInFlight": "進行中の評価",
+        "awaitingVendor": "{count, plural, one {ベンダー待ち#件} other {ベンダー待ち#件}}",
+        "averageScore": "平均スコア",
+        "scoreDelta": "前四半期比 {delta} ポイント",
+        "noChange": "前四半期比 変化なし",
+        "noPriorQuarter": "前四半期のデータなし",
+        "averageScoreDefinition": "各ベンダーの採点済み最新評価の平均"
+      },
+      "riskPosture": {
+        "title": "リスク態勢",
+        "descriptionScore": "各ベンダーの採点済み最新評価の平均 · 過去12か月",
+        "descriptionFindings": "月別の新規指摘と解決済み指摘",
+        "score": "スコア",
+        "findings": "指摘",
+        "modeLabel": "リスク態勢の表示",
+        "scoreSeries": "平均スコア",
+        "newFindings": "新規指摘",
+        "resolvedFindings": "解決済み指摘",
+        "target": "目標 {percent}%",
+        "noScores": "過去12か月間に完了した評価のスコアはありません。",
+        "emptyValue": "データなし",
+        "scoreChartLabel": "過去12か月間のリスク態勢の平均スコア: {summary}。目標 {percent}%。",
+        "findingsChartLabel": "過去12か月間のリスク態勢の指摘: {summary}。"
+      },
+      "recentAssessments": {
+        "title": "最近の評価",
+        "viewAll": "すべて表示",
+        "viewAllAria": "すべての評価を表示",
+        "vendor": "ベンダー",
+        "template": "テンプレート",
+        "status": "ステータス",
+        "progress": "進捗",
+        "score": "スコア",
+        "empty": "まだ評価はありません。",
+        "progressLabel": "{vendor} の評価進捗",
+        "version": "v{version}"
+      },
+      "openFindings": {
+        "title": "未解決の指摘",
+        "openLink": "開く",
+        "openLinkAria": "リスク登録簿で未解決の指摘を表示",
+        "empty": "未解決の指摘はありません。",
+        "severityLabel": "{severity}: {count, plural, one {#件未解決} other {#件未解決}}"
+      },
+      "upcomingReviews": {
+        "title": "今後のレビュー",
+        "description": "今後30日間",
+        "recurrence": "定期レビュー",
+        "due": "期限",
+        "today": "今日",
+        "days": "{count, plural, one {#日} other {#日}}",
+        "empty": "今後30日間に予定されているものはありません。"
+      },
+      "coverage": {
+        "title": "カバレッジ",
+        "assessed": "過去12か月間に評価済み",
+        "neverAssessed": "未評価",
+        "mapped": "フレームワークにマッピング済み",
+        "ofTotal": "{total}件中{covered}件",
+        "vendorCount": "{count, plural, one {#ベンダー} other {#ベンダー}}",
+        "description": "鮮度とフレームワークマッピングは別々の指標です。",
+        "stale": "古い（12か月超）",
+        "mappedHint": "鮮度グループは全ベンダーを合算します。フレームワークマッピングは重複します。採点済み最新評価にフレームワーク連携の質問が1つ以上あるかを示します。",
+        "empty": "追跡中のベンダーはまだありません。",
+        "rowLabel": "{label}：{covered} / {total, plural, other {# ベンダー}}"
       }
     }
   },
@@ -270,7 +371,9 @@
       "removeAria": "添付ファイルを削除する",
       "dropHint": "ファイルをドロップするか、クリックして参照します",
       "uploading": "アップロード中…",
-      "upload": "アップロード"
+      "upload": "アップロード",
+      "deleteTitle": "添付ファイルを削除しますか？",
+      "deleteDescription": "「{name}」は完全に削除されます。"
     },
     "export": {
       "button": "CSVのエクスポート",
@@ -308,10 +411,10 @@
         "overview": "概要",
         "compliance": "コンプライアンス",
         "findings": "調査結果",
-        "assessments": "評価"
+        "assessments": "評価",
+        "responsibilities": "責任範囲"
       },
       "overview": {
-        "title": "概要",
         "serviceProvided": "提供されるサービス",
         "riskOwner": "リスクオーナー",
         "unassigned": "未割り当て",
@@ -322,8 +425,24 @@
         "contractRenewal": "Contract renewal",
         "overdue": " · 延滞",
         "attachments": "添付ファイル",
-        "emptyTitle": "概要の詳細はありません",
-        "emptyDescription": "このベンダーを編集して、サービスの詳細、リスク所有者、およびその他のプロファイル情報を追加します。"
+        "vendorProfileTitle": "ベンダープロフィール",
+        "vendorProfileSubtitle": "所有権と契約の詳細。",
+        "scoreBreakdownSubtitle": "最新の評価（管理ドメイン別）。",
+        "viewCompliance": "コンプライアンスを表示 →",
+        "assessmentHistoryTitle": "評価履歴",
+        "assessmentHistorySubtitle": "このベンダーのすべての質問票。",
+        "assessmentColumn": "評価",
+        "statusColumn": "状態",
+        "scoreColumn": "スコア",
+        "completedColumn": "完了 / 期限",
+        "due": "期限： {date}",
+        "openFindingsSubtitle": "評価全体の未解決の指摘。",
+        "viewAll": "すべて表示 →",
+        "frameworkCoverageTitle": "フレームワークのカバレッジ",
+        "frameworkCoverageSubtitle": "マッピングされたフレームワークごとの最新スコア。",
+        "activitySubtitle": "ベンダーの最近のイベント。",
+        "viewTimeline": "タイムラインを表示 →",
+        "opened": "起票日 {date}"
       },
       "riskProfile": {
         "title": "リスクプロファイル",
@@ -334,7 +453,10 @@
         "stable": "安定 →",
         "noScore": "まだスコアがありません — 評価を送信してください",
         "trend": "傾向",
-        "compareLastTwo": "最後の 2 つを比較 →"
+        "compareLastTwo": "最後の 2 つを比較 →",
+        "trendAria": "採点済み評価全体における残留スコアの推移（{count} 件）",
+        "subtitle": "評価前の固有リスクと評価済みコンプライアンスおよびスコア傾向の比較。",
+        "trendNote": "採点済み評価全体の傾向"
       },
       "certifications": "認証と証明",
       "compliance": {
@@ -343,10 +465,26 @@
         "domainCompliance": "ドメインコンプライアンス",
         "noDataTitle": "コンプライアンスデータなし",
         "noDataDescription": "評価を完了すると、ドメイン コンプライアンス スコアが表示されます。",
-        "frameworkHeatmaps": "フレームワークのヒートマップ",
         "noAssessmentData": "評価データがありません",
         "noFrameworksTitle": "利用可能なフレームワークがありません",
-        "noFrameworksDescription": "フレームワーク ライブラリをインポートまたはシードして、コントロールを評価質問にマッピングします。"
+        "noFrameworksDescription": "フレームワーク ライブラリをインポートまたはシードして、コントロールを評価質問にマッピングします。",
+        "manageResponsibilities": "責任範囲を管理 →",
+        "latestAssessment": "最新の評価",
+        "yourComplianceNote": "{total} 中 {completed} が完了または N/A",
+        "noResponsibilities": "顧客の責任はまだありません。",
+        "howNumbersDifferTitle": "これらの数値の違い",
+        "howNumbersDifferBody": "ベンダーのコンプライアンスは最新の採点済み評価の総合スコアです。あなたのコンプライアンスは共有責任統制の顧客対応を追跡します。ドメインとフレームワークの結果は、各フレームワークを対象とする最新の採点済み評価を使用します。",
+        "domainComplianceSubtitle": "最新の採点済み評価 · リスク加重の回答済み質問、N/A 除外",
+        "ragGreen": "緑 ≥ {percent}%",
+        "ragAmber": "黄 ≥ {percent}%",
+        "ragRed": "赤 < {percent}%",
+        "frameworkCompliance": "フレームワーク適合性",
+        "frameworkComplianceSubtitle": "マッピング済みフレームワークごとの最新の採点済み評価",
+        "frameworkCardMeta": "{assessed}/{total} 統制を評価 · {gaps} ギャップ",
+        "frameworkNoData": "マッピングは利用可能です — このフレームワークを対象とする評価を完了すると結果が表示されます。",
+        "yourResponsibilitiesTitle": "あなたの責任",
+        "yourResponsibilitiesSubtitle": "認証に基づく共有責任の統制",
+        "controlsCount": "{count} 統制"
       },
       "findings": {
         "title": "調査結果",
@@ -364,7 +502,13 @@
         "due": " ・ 期限 {date}",
         "viewAll": "{count,plural,one{評価を見る→} other{すべて見る # 評価→}}",
         "activity": "活動"
-      }
+      },
+      "kpi": {
+        "inProgress": "{count} 件進行中",
+        "nextReview": "次回レビュー {date}",
+        "overallScore": "総合スコア"
+      },
+      "moreActions": "その他の操作"
     },
     "timeline": {
       "empty": "アクティビティはまだ記録されていません。",
@@ -457,8 +601,28 @@
         "missingFields": "必須フィールドが欠落しています。",
         "invalidStatus": "無効なステータスです。",
         "noChanges": "変更は提供されません。",
-        "saved": "保存されました。"
-      }
+        "saved": "保存されました。",
+        "invalidAssignee": "選択したユーザーは利用できません。"
+      },
+      "overviewTitle": "責任範囲の概要",
+      "overviewSubtitle": "顧客所有の管理項目の進捗。",
+      "howItWorksTitle": "仕組み",
+      "howItWorksBody": "共同責任の管理項目は、ベンダーの認証と一致するフレームワークから生成されます。各顧客所有の管理項目について、ステータスの更新、担当者の割り当て、メモの追加、証跡の添付を行えます。変更はコンプライアンスタブの「お客様のコンプライアンス」スコアに反映されます。",
+      "emptyTitle": "顧客責任項目はありません",
+      "emptyDescription": "ベンダーの認証が共同責任の管理項目を持つフレームワークにマッピングされると、顧客責任項目が作成されます。"
+    },
+    "loadError": "予期しないエラーが発生しました。もう一度試すか、サポートにお問い合わせください。",
+    "stats": {
+      "totalVendors": "ベンダー合計",
+      "assessed": "評価済み",
+      "averageScore": "平均スコア",
+      "openFindings": "未解決の指摘",
+      "addedThisQuarter": "{count, plural, one {今四半期に#件追加} other {今四半期に#件追加}}",
+      "neverAssessedCount": "{count, plural, one {未評価 # 社} other {未評価 # 社}}",
+      "scoreDelta": "前四半期比 {delta} ポイント",
+      "noChange": "前四半期比 変化なし",
+      "noPriorQuarter": "前四半期のデータなし",
+      "openFindingsNote": "致命的 {critical}、高 {high}"
     }
   },
   "Assessments": {
@@ -476,7 +640,6 @@
         "to": "に",
         "sort": "選別",
         "sortAriaLabel": "評価の並べ替え",
-        "overdueOnly": "延滞のみ",
         "apply": "フィルター",
         "clear": "クリア"
       },
@@ -488,6 +651,7 @@
         "score-asc": "スコア（低→高）",
         "score-desc": "スコア（高→低）",
         "vendor": "ベンダー (A ～ Z)",
+        "vendor-desc": "ベンダー (Z–A)",
         "status": "ステータス (A ～ Z)",
         "status-desc": "ステータス（Z～A）"
       },
@@ -496,13 +660,39 @@
       "emptyDescription": "評価を作成し、そのリンクをベンダーに送信して評価を完了します。",
       "items": "評価",
       "columns": {
-        "assessmentVendor": "評価・ベンダー",
         "score": "スコア",
         "status": "状態",
-        "due": "期限"
+        "due": "期限",
+        "assessment": "評価",
+        "vendor": "ベンダー",
+        "progress": "進捗"
       },
       "overdue": "期限を過ぎました",
-      "due": " ・ 期限 {date}"
+      "due": " ・ 期限 {date}",
+      "actions": {
+        "export": "エクスポート",
+        "exporting": "エクスポート中...",
+        "exportFailed": "評価をエクスポートできませんでした。"
+      },
+      "cards": {
+        "inProgress": "進行中",
+        "inProgressNote": "{count, plural, =0 {進行中のベンダーなし} other {# 社のベンダーで進行中}}",
+        "awaitingVendor": "ベンダー待ち",
+        "awaitingVendorNote": "{count, plural, =0 {最も古いものは今日} other {最も古いものは # 日前}}",
+        "underReview": "レビュー中",
+        "underReviewNote": "{count, plural, =0 {フォローアップのフラグなし} other {# 件がフォローアップ対象}}",
+        "completed": "完了",
+        "completedNote": "過去12か月"
+      },
+      "scope": {
+        "all": "すべて",
+        "mine": "自分の担当",
+        "overdue": "期限超過",
+        "label": "評価を範囲で絞り込む"
+      },
+      "questionCount": "{count, plural, other {# 問}}",
+      "noTemplate": "テンプレートなし",
+      "loadError": "予期しないエラーが発生しました。もう一度試すか、サポートにお問い合わせください。"
     },
     "new": {
       "title": "の新しい評価 {vendorName}",
@@ -520,8 +710,12 @@
         "publishFirst": "評価を作成するには、最初にテンプレートを公開します。",
         "creating": "作成...",
         "create": "評価の作成",
-        "cancel": "キャンセル"
-      }
+        "cancel": "キャンセル",
+        "vendor": "ベンダー",
+        "vendorPlaceholder": "ベンダーを選択",
+        "noVendors": "ベンダーが見つかりません。先にベンダーを作成してください。"
+      },
+      "titleGeneric": "新しい評価"
     },
     "detail": {
       "notFound": "評価が見つかりません",
@@ -542,7 +736,18 @@
       },
       "meta": {
         "due": " ・ 期限 {date}",
-        "reviewer": " · レビュアー {name}"
+        "reviewer": " · レビュアー {name}",
+        "notSet": "未設定",
+        "dueDate": "期限",
+        "sent": "送信済み",
+        "submitted": "ベンダーが送信",
+        "recurrence": "繰り返し",
+        "nextReview": "次回 {date}",
+        "recurrences": {
+          "NONE": "なし",
+          "QUARTERLY": "四半期ごと",
+          "ANNUAL": "年次"
+        }
       },
       "draft": {
         "createLinkTitle": "ベンダーリンクの作成",
@@ -564,20 +769,32 @@
         "revokeTitle": "ベンダーリンクを取り消しますか?",
         "revokeDescription": "ベンダーはアンケートにアクセスできなくなります。必要に応じて、後でリンクを再生成できます。",
         "revokedTitle": "ベンダーリンク",
-        "revokedDescription": "リンクは取り消されました。"
+        "revokedDescription": "リンクは取り消されました。",
+        "active": "有効なリンク",
+        "inactive": "有効なリンクなし",
+        "regenerateTitle": "ベンダーリンクを再生成しますか？",
+        "regenerateDescription": "以前のリンクは即座に無効になり、ログイン不要の新しいリンクが生成されます。新しいリンクをベンダーに共有してください。",
+        "decryptFailedDescription": "既存のベンダーリンクを読み取れません。リンクを再生成して新しい URL を発行してください。"
       },
       "score": {
         "title": "スコア",
         "low": "低リスク",
         "moderate": "中程度のリスク",
-        "high": "高リスク"
+        "high": "高リスク",
+        "subtitle": "加重回答 · しきい値は Admin → Scoring",
+        "legend": "{band} · 緑 ≥ {green}% · 黄 ≥ {amber}%",
+        "sectionMeta": "{percent}% · {count, plural, other {# 問}}",
+        "notScored": "未採点",
+        "howTitle": "計算方法は？",
+        "howBody": "適合回答は質問のリスク重みを獲得し、不適合は 0 です。N/A と採点対象外の種類は除外されます。しきい値は Admin → Scoring で設定します。"
       },
       "findings": {
         "summary": "調査結果 ({count} · {open, plural, one {# 未解決} other {# 未解決}})",
         "deletedUser": "削除されたユーザー",
         "noneTitle": "調査結果",
         "allCompliant": "すべての回答は準拠しています - 所見はありません。",
-        "automatedDescription": "ベンダーの回答は期待されたものではありませんでした。"
+        "automatedDescription": "ベンダーの回答は期待されたものではありませんでした。",
+        "viewInRegister": "レジスターで表示 →"
       },
       "responses": {
         "title": "応答",
@@ -587,12 +804,40 @@
           "all": "全て",
           "pending": "保留中 （{count})",
           "approved": "承認された （{count})",
-          "clarification": "説明 ({count})"
+          "clarification": "説明 ({count})",
+          "allWithCount": "すべて ({count})",
+          "unanswered": "未回答 ({count})",
+          "label": "レビューフィルター"
         },
         "notApplicable": "該当なし",
         "evidenceAlt": "証拠ファイル: {fileName}",
         "viewPdf": "PDF を表示: {fileName} ↗",
-        "attachToVendor": "ベンダーに添付する"
+        "attachToVendor": "ベンダーに添付する",
+        "summaryTotal": "{total} 件の回答可能回答のうち {approved} 件承認 · {pending} 件保留 · {clarification} 件確認 · {unanswered} 件未回答 · {notApplicable} 件 N/A",
+        "searchPlaceholder": "回答を検索…",
+        "searchLabel": "回答を検索",
+        "nextPending": "次の保留",
+        "sectionSummary": "{total} 件中 {reviewed} 件レビュー済み",
+        "expandSection": "セクションを展開",
+        "collapseSection": "セクションを折りたたむ",
+        "statusPending": "保留",
+        "statusUnanswered": "未回答",
+        "expected": "期待値 {answer}",
+        "noMatches": "このフィルターに一致する回答はありません。",
+        "progressTitle": "レビュー進捗",
+        "progressDescription": "未回答の質問を含む",
+        "progressAria": "レビュー決定の内訳",
+        "progress": {
+          "approved": "承認済み",
+          "clarification": "確認",
+          "pending": "保留",
+          "unanswered": "未回答"
+        },
+        "progressHint": "{count} 件の未回答の質問。保留は決定のない保存済み回答を対象とします。未回答の質問は合計に含まれますが、レビュー決定は不要です。",
+        "weightMeta": "ウェイト: {weight}",
+        "sectionScore": "セクションスコア {percent}%",
+        "compliant": "適合",
+        "nonCompliant": "非適合"
       },
       "sender": {
         "password": "ポータルのパスワード (オプション)",
@@ -623,7 +868,7 @@
         "approve": "承認する",
         "requestClarification": "説明の要求",
         "notePlaceholder": "オプションのメモ (説明が要求された場合にベンダーに表示されます)",
-        "save": "保存",
+        "save": "決定を保存",
         "vendor": "ベンダー",
         "internal": "内部",
         "replyPlaceholder": "返事",
@@ -633,11 +878,28 @@
         "commentPlaceholder": "コメントを追加する",
         "comment": "コメント",
         "commentCount": "{count,plural,one{# コメント} other{# コメント}}",
-        "previousReview": "以前のレビュー ({decision}): {note}"
+        "previousReview": "以前のレビュー ({decision}): {note}",
+        "reviewDecision": "レビュー判断",
+        "answerLabel": "回答",
+        "noteLabel": "ベンダーへのメモ",
+        "noteHint": "確認依頼のメモはベンダーに表示されます。承認された回答へのメモは内部扱いです。判断を変更すると、以前のベンダー表示メモがコメントとしてアーカイブされます。",
+        "reviewedBy": "{name} がレビュー · {date}"
       },
       "findingStatus": {
-        "resolutionNotePlaceholder": "解決策のメモ (オプション)",
-        "save": "保存"
+        "resolutionNotePlaceholder": "解決メモまたはリスク受容の根拠を入力…",
+        "updateTrigger": "ステータスを更新",
+        "sheetTitle": "指摘を更新",
+        "sheetDescription": "{title} · {vendor} · {assessment}",
+        "statusLabel": "ステータス",
+        "sheetHint": "修復の証拠となる背景を追加します。リスク受容の場合は、このラベルが「リスク受容の根拠」に変わります。",
+        "whatChangesTitle": "変更内容",
+        "whatChangesBody": "指摘は評価へのリンクと統制コードを保持します。解決日と解決者が記録され、メモは PDF レポートと評価詳細に表示されます。",
+        "saving": "保存中...",
+        "saveStatus": "ステータスを保存",
+        "saved": "指摘を更新しました。",
+        "invalid": "指摘を更新できませんでした。",
+        "remediationNoteLabel": "修復メモ",
+        "riskAcceptanceLabel": "リスク受容の根拠"
       },
       "attachEvidence": {
         "trigger": "添付する",
@@ -666,6 +928,28 @@
         "title": "評価のロードに失敗しました",
         "description": "この評価のロード中にエラーが発生しました。もう一度試してください。",
         "retry": "もう一度やり直してください"
+      },
+      "lifecycle": {
+        "label": "評価ライフサイクル"
+      },
+      "guidance": {
+        "draftTitle": "下書き評価",
+        "draftBody": "送信前に質問、期限、ポータル設定を確認してください。送信すると安全なリンクが生成され、ベンダー担当者にメールが送られます。リンクのみ生成すると手動で共有できます。",
+        "pendingTitle": "{count, plural, other {# 件の回答が確定前に決定を必要としています}}",
+        "pendingBody": "確定には保存済みの N/A 以外のすべての回答が承認されている必要があります。回答を承認または確認依頼すると、評価は送信済みからレビュー中に移ります。未回答の質問は可視性のため合計に含まれますが、確定はブロックしません。回答の修正が必要な場合はベンダーへ差し戻しを使用してください。リンクは 30 日間延長されます。",
+        "readyTitle": "確定の準備完了",
+        "readyBody": "保存済みの回答はすべて承認されています。評価を確定して完了としてマークしてください。",
+        "completedTitle": "評価完了",
+        "completedBody": "この評価は確定済みです。レビュアーが決定を変更する必要がある場合はレビューを再開してください。",
+        "awaitingTitle": "ベンダーの回答待ち",
+        "awaitingBody": "ベンダーは有効なポータルリンクから回答を編集できます。回答は送信されるとすぐに採点されます。"
+      },
+      "vendorAccess": {
+        "title": "ベンダーアクセス",
+        "description": "リンク状態、受信者、エクスポートのヒント",
+        "draftDescription": "ポータルリンクと受信者を管理",
+        "openPortal": "ポータルを開く",
+        "exportHint": "PDF をダウンロードは整形された評価レポートです。監査証跡パッケージは回答、レビュー決定、所見、証跡インデックス、コメントをまとめ、監査エクスポート用とします。"
       }
     },
     "errors": {
@@ -677,7 +961,8 @@
       "saved": "保存されました。",
       "started": "評価が始まりました。",
       "portalLinkFailed": "評価は作成されましたが、ポータル リンクを生成できませんでした。",
-      "missingReviews": "{count,plural,one{# 対応はまだ検討する必要がある。} other{# 回答はまだ検討する必要があります。}}"
+      "missingReviews": "{count,plural,one{# 対応はまだ検討する必要がある。} other{# 回答はまだ検討する必要があります。}}",
+      "vendorRequired": "ベンダーを選択してください。"
     }
   },
   "Templates": {
@@ -755,7 +1040,9 @@
         "title": "セクションを追加",
         "placeholder": "セクションのタイトル",
         "button": "セクションを追加"
-      }
+      },
+      "readOnlyDraft": "この下書きは、あなたのロールにテンプレートを編集する権限がないため読み取り専用です。",
+      "readOnlyNoCreate": "このバージョンは読み取り専用です。"
     },
     "question": {
       "text": "質問文",
@@ -805,7 +1092,8 @@
         "yes": "はい",
         "no": "いいえ",
         "checked": "チェック済み",
-        "unchecked": "チェックなし"
+        "unchecked": "チェックなし",
+        "operator": "演算子"
       },
       "operators": {
         "equals": "等しい",
@@ -888,7 +1176,11 @@
           "yesNoCheckboxString": "{where}: expectedAnswer は文字列である必要があります。"
         },
         "controlAmbiguous": "制御コード {codes} あいまいです - 同じコードが複数のフレームワークに存在します。重複を削除するか、いずれかのコントロールの名前を変更します。",
-        "controlNotFound": "制御コードが見つかりません: {code}"
+        "controlNotFound": "制御コードが見つかりません: {code}",
+        "invalidStructure": "テンプレートの構造が無効です。",
+        "descriptionType": "テンプレート: description は文字列で指定してください。",
+        "conditionalLogicType": "{where}: conditionalLogic はルールを含む有効なオブジェクトである必要があります。",
+        "conditionalLogicReference": "{where}: conditionalLogic が不明な質問 ID「{id}」を参照しています。"
       }
     },
     "preview": {
@@ -910,7 +1202,8 @@
       "editTitle": "質問を編集する",
       "editBreadcrumb": "質問を編集する",
       "addTitle": "質問を追加",
-      "addBreadcrumb": "質問を追加"
+      "addBreadcrumb": "質問を追加",
+      "cardTitle": "質問の詳細"
     },
     "error": {
       "title": "テンプレートのロードに失敗しました",
@@ -933,7 +1226,7 @@
       "gaps": "カバレッジギャップ",
       "deleteBlocked": "{count,plural,one{削除できません: # コントロールは引き続きアンケートの質問にマッピングされます。まずマッピングを解除します。} other{削除できません: # コントロールは引き続きアンケートの質問にマップされます。まずマップを解除します。}}",
       "emptyTitle": "枠組みがない",
-      "emptyDescription": "フレームワーク データをロードできませんでした。",
+      "emptyDescription": "フレームワークの CSV をインポートして、コントロールを質問票の質問に割り当て始めましょう。",
       "controls": "{count,plural,one{# コントロール} other{# コントロール}}",
       "deleteTitle": "フレームワークを削除します。」{name} v{version}\"?",
       "deleteDescription": "これにより、このフレームワークとそのフレームワークが完全に削除されます。 {count,plural,one{# コントロール} other{# コントロール}}。これらのコントロールにマップされたテンプレートの質問は、割り当てを失います。既存の評価と結果は影響を受けません。",
@@ -945,7 +1238,13 @@
       "deleteFramework": "フレームワークの削除",
       "searchPlaceholder": "検索コントロール…",
       "noControlsTitle": "一致するコントロールがありません",
-      "noControlsDescription": "別の検索語を試してください。"
+      "noControlsDescription": "別の検索語を試してください。",
+      "sharedDefinitionTitle": "共有責任の統制",
+      "sharedDefinition": "ベンダーが該当する認証を持つ場合に顧客対応が必要な統制をマークします。その認証を追加すると、ベンダーに顧客の責任が作成されます。",
+      "searchLabel": "コントロールを検索",
+      "clearSearch": "検索をクリア",
+      "emptyTitle": "コントロールがありません",
+      "emptyDescription": "このフレームワークにはまだコントロールがありません。"
     },
     "control": {
       "notFound": "コントロールが見つかりません",
@@ -953,7 +1252,8 @@
       "guidance": "ガイダンス",
       "mappedQuestions": "マッピングされた質問 ({count})",
       "noMappedTitle": "マッピングされた質問はありません",
-      "noMappedDescription": "このコントロールにマップされているアンケートの質問はまだありません。"
+      "noMappedDescription": "このコントロールにマップされているアンケートの質問はまだありません。",
+      "backToFrameworkResults": "フレームワーク結果に戻る"
     },
     "gaps": {
       "title": "カバレッジギャップを制御する",
@@ -1039,11 +1339,41 @@
       "metadataNotFound": "ベンダーが見つかりません",
       "metadataTitle": "ヒートマップ — {name}",
       "breadcrumbs": "ベンダー",
-      "subtitle": "最近の評価によるドメイン コンプライアンス レーダーと制御レベルのヒートマップ。",
       "downloadReport": "PDFレポートをダウンロード",
       "preparingReport": "レポートを準備しています…",
       "emptyTitle": "利用可能なデータがありません",
-      "emptyDescription": "このフレームワークに関する評価データはまだありません。"
+      "emptyDescription": "このフレームワークに関する評価データはまだありません。",
+      "comparisonTitle": "ドメイン比較",
+      "comparisonDescription": "最新と前回の採点済み評価をドメイン別に比較。バーは設定済みのRAGしきい値を使用します。",
+      "viewComparison": "ドメイン比較",
+      "viewRadar": "レーダー",
+      "viewGroupLabel": "フレームワーク表示",
+      "frameworkCompliance": "フレームワーク適合性",
+      "gaps": "ギャップ",
+      "assessedControls": "評価済み統制",
+      "latestAssessment": "最新の評価",
+      "methodNote": "統制にマッピングされた回答済み質問から算出したリスク加重ドメイン適合性。N/Aと未回答は除外されます。未評価は、その統制にマッピングされた回答済み質問がないことを意味します。",
+      "statusCompliant": "適合",
+      "statusPartial": "一部適合",
+      "statusGap": "ギャップ",
+      "statusUnassessed": "未評価",
+      "howToReadTitle": "この結果の読み方",
+      "backToCompliance": "コンプライアンスに戻る",
+      "scopeSubtitle": "このフレームワークを対象とする最新の採点済み評価による {vendor} の統制別結果。",
+      "gapsNote": "設定されたギャップしきい値を下回る統制",
+      "noAssessmentScope": "このフレームワークを対象とする採点済み評価はまだありません。",
+      "statusTitle": "ステータス概要",
+      "statusDescription": "RAG ステータス別の統制結果",
+      "statusAria": "統制ステータスの内訳",
+      "thresholdNote": "色は設定済みの RAG しきい値を使用します：緑 ≥ {green}%、黄 ≥ {amber}%。",
+      "controlsTitle": "統制結果",
+      "controlsDescription": "統制を選択すると詳細とガイダンスを開きます · ドメイン別",
+      "domainMeta": "{count} 統制 · {percent}",
+      "sharedResponsibilityControls": "共有責任の統制",
+      "sharedResponsibilityDescription": "フレームワーク ライブラリでマーク済み",
+      "largestGapDomain": "最大ギャップのドメイン",
+      "largestGapEmpty": "評価済みドメインはまだありません",
+      "unmappedNote": "質問にマッピングされていない統制はフレームワーク → ギャップでフラグ付けされます。ここでは、質問がマッピングされていない統制と回答がない統制の両方が {status} と表示されます。"
     }
   },
   "RiskRegister": {
@@ -1054,32 +1384,35 @@
       "open": "未解決の調査結果",
       "criticalOpen": "クリティカルオープン",
       "remediated": "修復済み",
-      "riskAccepted": "リスクを受け入れる"
+      "riskAccepted": "リスクを受け入れる",
+      "openNote": "クリティカル {critical} · 高 {high} · 中/低 {mediumLow}",
+      "criticalOpenNote": "未解決のクリティカル指摘に絞り込む",
+      "remediatedNote": "レビュー後にクローズ",
+      "riskAcceptedNote": "根拠付きでリスク受容",
+      "pendingNote": "未着手",
+      "inProgressNote": "作業中",
+      "completedNote": "証拠あり",
+      "notApplicableNote": "進捗から除外"
     },
     "filters": {
       "status": "状態",
-      "allFindings": "すべての調査結果",
       "statusAriaLabel": "結果をステータスでフィルタリングする",
       "severity": "重大度",
-      "anySeverity": "任意の重大度",
       "severityAriaLabel": "重大度別に検出結果をフィルタリングする",
       "vendor": "ベンダー",
       "allVendors": "すべてのベンダー",
       "vendorAriaLabel": "ベンダーごとに結果をフィルタリングする",
       "sort": "選別",
       "sortAriaLabel": "結果を並べ替える",
-      "show": "見せる",
-      "findingsOnly": "所見のみ",
-      "responsibilityAriaLabel": "責任でフィルタリングする",
-      "customerResponsibility": "お客様の責任",
-      "apply": "フィルター",
       "clear": "クリア",
       "sorts": {
-        "priority": "優先度",
-        "newest": "最新",
-        "severity": "重大度"
+        "priority": "優先度: 未解決を先に、次に重大度",
+        "newest": "新しい順",
+        "severity": "重大度順"
       },
-      "allResponsibility": "すべての責任ステータス"
+      "allResponsibility": "すべての責任ステータス",
+      "allStatuses": "すべてのステータス",
+      "allSeverities": "すべての重大度"
     },
     "emptyFiltered": "選択したフィルターに一致する結果はありません。",
     "emptyTitle": "まだ発見はありません",
@@ -1089,7 +1422,12 @@
       "title": "顧客の責任",
       "noMatch": "選択したフィルターに一致する顧客責任項目はありません。",
       "vendorFallback": "ベンダー",
-      "assignedTo": "担当者 {name}"
+      "assignedTo": "担当者 {name}",
+      "badge": "自社の義務",
+      "subtitle": "ベンダー認証から生成された共有責任アクション",
+      "howBody": "これらの統制は、ベンダーの共有責任認証から生じる自社の義務であり、ベンダーの指摘ではありません。ベンダーを開いてステータス、担当者、メモ、証拠を管理します。",
+      "evidenceFiles": "{count, plural, one {証拠ファイル # 件} other {証拠ファイル # 件}}",
+      "updated": "{date} に更新"
     },
     "bulk": {
       "selected": "{count} 選択された",
@@ -1109,12 +1447,45 @@
         "noFindings": "結果が選択されていません。",
         "updated": "{count,plural,one{# 更新された検索結果} other{# 調査結果が更新されました}}",
         "alreadyRemoved": "({count} すでに削除されています）。"
-      }
+      },
+      "selectAll": "このページをすべて選択",
+      "selectAllHint": "一括更新はステータスのみ変更します。根拠を追加するには指摘を開いてください。",
+      "setStatus": "ステータスを設定",
+      "applySelected": "{count, plural, one {# 件の指摘を更新} other {# 件の指摘を更新}}",
+      "selectedOnPage": "このページで {count} 件選択"
     },
     "error": {
       "title": "何か問題が発生しました",
       "description": "予期しないエラーが発生しました。もう一度試すか、サポートにお問い合わせください。",
       "retry": "もう一度やり直してください"
+    },
+    "views": {
+      "findings": "指摘",
+      "responsibilities": "顧客の責任",
+      "groupLabel": "レジスタービュー"
+    },
+    "howFindingsTitle": "指摘の仕組み",
+    "howFindingsBody": "指摘は非準拠の回答から生成され、重大度は質問のリスク加重に基づきます。指摘はメモ付きで修復済み、または根拠付きでリスク受容としてマークします。顧客の責任はベンダー認証から生じる自社の義務です — 「顧客の責任」ビューで管理してください。",
+    "emptyFilteredTitle": "一致する指摘はありません",
+    "card": {
+      "opened": "{date} に開始",
+      "resolutionNote": "修復メモ：",
+      "riskAcceptanceNote": "リスク受容の根拠：",
+      "resolvedBy": "{date} に {name} が解決",
+      "openDays": "{days, plural, one {# 日間未解決} other {# 日間未解決}}",
+      "suggestedNextStep": "推奨される次のステップ: 修復の証拠を依頼し、結果を修復メモに記録します。",
+      "assessmentAnswer": "評価の回答: ウェイト {weight}",
+      "assessmentAnswerExpected": "評価の回答: ウェイト {weight} · 期待値 {answer}"
+    },
+    "subtitleSorted": "すべてのベンダーの指摘を 1 か所に集約 · 優先度順",
+    "help": {
+      "title": "フィルターと並べ替えのヘルプ",
+      "description": "定義を短くまとめた説明",
+      "priorityLabel": "優先度",
+      "priorityBody": "未解決を先に、次にクリティカル → 高 → 中 → 低、その後は新しい順。",
+      "severityBody": "クリティカルを先に。指摘を生成した質問のリスクウェイトに相当します。",
+      "openBody": "修復待ちです。",
+      "riskAcceptedBody": "記録された根拠とともに受け入れられています。"
     }
   },
   "SelfAssessment": {
@@ -1140,7 +1511,11 @@
         "publishFirst": "自己評価を開始するには、まずテンプレートを公開します。",
         "starting": "起動...",
         "start": "評価を開始する"
-      }
+      },
+      "emptyTitle": "公開済みテンプレートなし",
+      "emptyDescription": "自己評価を開始する前に質問票テンプレートを公開またはインポートしてください。",
+      "goToTemplates": "テンプレートへ",
+      "importTemplate": "テンプレートをインポート"
     }
   },
   "Admin": {
@@ -1184,16 +1559,6 @@
       "secondaryColour": "二次色",
       "secondaryColourHint": "タグ、錠剤、バッジ、および二次要素に使用されます。",
       "reset": "リセット",
-      "ragTitle": "RAGインジケーターの色",
-      "ragHint": "スコア インジケーター、進行状況バー、ベンダー リスク ヒートマップに使用されます。",
-      "ragGreen": "緑（準拠）",
-      "ragGreenHint": "スコア ≥ 85%",
-      "ragAmber": "琥珀色（要注意）",
-      "ragAmberHint": "スコア 60 ～ 84%",
-      "ragRed": "赤（欠損）",
-      "ragRedHint": "スコア < 60%",
-      "ragUnscored": "無得点（中立）",
-      "ragUnscoredHint": "まだ評価されていません",
       "layoutTitle": "レイアウト",
       "layoutHint": "プラットフォームの全体的な外観と感触を調整します。",
       "borderRadius": "境界線の半径 (ピクセル)",
@@ -1208,17 +1573,14 @@
       "errors": {
         "primaryHex": "原色は有効な 16 進数の色でなければなりません (例: #3b82f6)。",
         "secondaryHex": "2 次色は有効な 16 進色でなければなりません (例: #f59e0b)。",
-        "ragGreen": "RAG 緑は有効な 16 進カラーでなければなりません。",
-        "ragAmber": "RAG アンバーは有効な 16 進カラーでなければなりません。",
-        "ragRed": "RAG 赤は有効な 16 進カラーでなければなりません。",
-        "ragUnscored": "RAG unscored は有効な 16 進カラーでなければなりません。",
         "logoTooLarge": "ロゴは 2 MB 未満である必要があります。",
         "logoImage": "ロゴは画像ファイルである必要があります。",
         "logoFormat": "ロゴは PNG、JPG、GIF、または WEBP 画像である必要があります。",
         "logoContent": "ロゴ ファイルの内容が拡張子と一致しません。",
         "invalidInput": "無効な入力です。"
       },
-      "wide": "ワイド"
+      "wide": "ワイド",
+      "colorPicker": "カラーピッカー"
     },
     "error": {
       "title": "何か問題が発生しました",
@@ -1354,7 +1716,8 @@
         "CLARIFICATION": "説明",
         "RESET": "パスワードのリセット",
         "EXPIRY": "有効期限",
-        "TEST": "テスト"
+        "TEST": "テスト",
+        "BOARD_PACK": "ポートフォリオ ボードパック"
       },
       "table": {
         "date": "日付",
@@ -1383,7 +1746,8 @@
         "resetSingleUse": "リセット リンクは 1 回限りの使用であり、再送信することはできません。ユーザーに新しいリセットをリクエストするよう依頼します。",
         "resendFailed": "メールの再送信に失敗しました。詳細については、追跡タブを確認してください。",
         "retentionInvalid": "電子メール ログの保存期間は 0 または正の数である必要があります。",
-        "retentionSaved": "メールログの保存が保存されました。"
+        "retentionSaved": "メールログの保存が保存されました。",
+        "boardPackAutoRetry": "ポートフォリオ パケットの配信はスケジューラが自動的に再試行するため、ここから再送信できません。"
       }
     },
     "scoring": {
@@ -1401,27 +1765,36 @@
       "save": "スコアを保存する",
       "success": "スコア設定が保存されました。",
       "errors": {
-        "invalidInput": "無効な入力です。"
-      }
+        "invalidInput": "無効な入力です。",
+        "thresholdOrder": "黄のしきい値は緑のしきい値より低くする必要があります。"
+      },
+      "riskWeightsHint": "重みが高いほど適合回答のスコアへの影響が大きくなります。所見の重大度は質問のリスクレベルに従います。",
+      "amberHint": "緑のしきい値より低くする必要があります。",
+      "greenHint": "既定 0.85（85%）。",
+      "previewTitle": "ライブプレビュー",
+      "previewAria": "RAG 帯：赤は {amber}% 未満、黄は {amber}% 以上 {green}% 未満、緑は {green}% 以上",
+      "redBand": "赤 < {value}%",
+      "amberBand": "黄 {amber}–{green}%",
+      "greenBand": "緑 ≥ {value}%",
+      "appliesImmediately": "既存のスコアにすぐ適用されます。再計算ジョブは不要です。"
     },
     "scheduling": {
       "metaTitle": "管理者 — スケジュール設定",
       "title": "スケジュール設定",
       "subtitle": "リマインダー、エスカレーション、および組み込みスケジューラ。",
       "cardTitle": "スケジュール設定",
-      "cardDescription": "期限前の自動リマインダーと、期限を過ぎた評価に対するレビュー担当者のエスカレーション。",
-      "reminderLabel": "リマインダーのオフセット日",
+      "cardDescription": "評価ケイデンスとポートフォリオ ボードパックに分割",
+      "reminderLabel": "リマインダー オフセット（期限前の日数）",
       "reminderHint": "リマインダーを送信する期日の何日前のカンマ区切りのリスト。例: 7, 1 は、期日の 7 日前と 1 日前にリマインダーを送信します。",
       "reminderPlaceholder": "7, 1",
       "escalationLabel": "(日) 後のエスカレーション",
       "escalationHint": "期日からレビュー担当者がエスカレーション電子メールを受信するまでの日数。",
       "defaultDueLabel": "デフォルトの評価期限 (日)",
       "defaultDueHint": "新しい評価では、期日までのデフォルトの日数が設定されます。",
-      "schedulerLabel": "アプリ内でスケジュールされたジョブを実行する",
+      "schedulerLabel": "組み込みスケジューラ",
       "schedulerHint": "有効にすると、アプリケーションは期限のリマインダー、エスカレーション、有効期限通知、定期的な評価、ログのプルーニング、孤立したファイルのクリーンアップを 5 分ごとにチェックします。外部の cron ジョブやスケジューラは必要ありません。トリガーした場合にのみこれを無効にします {endpoint} 自分自身 (たとえば、システムの crontab または Azure 関数から)。",
       "saving": "保存中...",
-      "save": "スケジュールの保存",
-      "lastRun": "最後にスケジュールされた実行: {when}",
+      "save": "変更を保存",
       "never": "一度もない",
       "justNow": "ちょうど今",
       "lessThanMinute": "1分も前に",
@@ -1434,8 +1807,39 @@
       "success": "設定が保存されました。",
       "errors": {
         "escalationInvalid": "エスカレーション日数は少なくとも 1 日である必要があります。",
-        "defaultDueInvalid": "デフォルトの期日は少なくとも 1 日である必要があります。"
-      }
+        "defaultDueInvalid": "デフォルトの期日は少なくとも 1 日である必要があります。",
+        "boardPackRecipientsRequired": "ボードパックを有効にする場合は少なくとも1つの受信者メールアドレスを入力してください。",
+        "boardPackRecipientsInvalid": "無効な受信者メールアドレス: {emails}",
+        "boardPackDayInvalid": "有効な曜日と1〜28の日を選択してください。",
+        "boardPackPermission": "ポートフォリオ パケットを設定するには評価とベンダーを閲覧する権限が必要です。",
+        "remindersInvalid": "リマインダーのオフセットは、カンマ区切りの0以上の整数日で入力してください。"
+      },
+      "boardPack": {
+        "enabledLabel": "スケジュール済みポートフォリオ ボードパックをメール送信",
+        "enabledHint": "選択したスケジュールでポートフォリオ全体のPDFレポートをメール添付で送信します。SMTPと少なくとも1名の受信者が必要です。",
+        "recipientsLabel": "受信者",
+        "recipientsHint": "メールアドレスを受信者ごとにカンマまたはセミコロンで区切ってください。",
+        "frequencyLabel": "頻度",
+        "frequencyWeekly": "毎週",
+        "frequencyMonthly": "毎月",
+        "dayOfWeekLabel": "曜日",
+        "dayOfMonthLabel": "日（1〜28）",
+        "lastSent": "最終送信: {date}",
+        "neverSent": "まだ送信されていません。",
+        "statusLabel": "ステータス",
+        "statusPending": "保留中",
+        "statusSent": "送信済み"
+      },
+      "cadenceHeading": "評価のケイデンス",
+      "boardPackHeading": "ポートフォリオ ボードパック",
+      "boardPackDescription": "構成済みの受信者にポートフォリオ全体のリスク PDF を毎週または毎月 UTC でメール送信します。設定には SMTP と「評価: 閲覧」+「ベンダー: 閲覧」の権限が必要です。",
+      "footerHint": "無効なリマインダー入力は保存前にフォーム内で検証されます。",
+      "schedulerHealthy": "スケジューラ正常",
+      "schedulerNeedsAttention": "スケジューラの確認が必要",
+      "schedulerDisabledBadge": "スケジューラ無効",
+      "lastRunShort": "最終実行: {when}",
+      "schedulerEnabledState": "有効",
+      "schedulerDisabledState": "無効"
     },
     "retention": {
       "saving": "保存中...",
@@ -1587,9 +1991,9 @@
       "title": "API",
       "subtitle": "REST API へのプログラムによるアクセス。",
       "cardTitle": "APIアクセス",
-      "cardDescription": "REST API にプログラムでアクセスするための API キーを生成します。キーはベアラー認証を使用し、IP アドレスによって制限できます。キーは作成時に 1 回だけ表示されます。",
+      "cardDescription": "REST API へのプログラムアクセス用に API キーを生成します。キーは Bearer 認証を使用し、保有する権限に制限され、IP アドレスとレート制限で制限できます。キーは作成時に一度だけ表示されます。",
       "enabled": "APIキー認証を有効にする",
-      "enabledHint": "API キーを使用すると、外部ツールがブラウザーにログインせずに REST API を呼び出すことができます。キーはすべてのエンドポイントに完全にアクセスでき、キーを作成したアカウントとは関係なく有効なままです。キーは一度だけ表示され、後で取得することはできません。ルックアップ プレフィックスの更新前に作成されたキーはセキュリティのために無効になっているため、再生成する必要があります。",
+      "enabledHint": "API キーにより、外部ツールはブラウザログインなしで REST API を呼び出せます。各キーは作成時に選択した権限を持ち、作成者の権限を超えることはなく、取り消し・削除・期限切れまで有効です。キーは一度だけ表示され、後から取得できません。",
       "saving": "保存中...",
       "save": "保存",
       "docs": "APIドキュメント →",
@@ -1638,7 +2042,8 @@
         "nameRequired": "キー名は必須です。",
         "permissionsRequired": "少なくとも 1 つの権限を選択するか、フルアクセスを有効にします。",
         "invalidInput": "無効な入力です。"
-      }
+      },
+      "noPermissions": "権限なし"
     },
     "webhooks": {
       "metaTitle": "管理者 — Webhook",
@@ -1819,7 +2224,17 @@
         "roleNotFound": "選択された役割は存在しません。",
         "emailExists": "このメールアドレスを持つユーザーはすでに存在します。",
         "createFailed": "ユーザーを作成できませんでした。もう一度試してください。"
-      }
+      },
+      "user": "ユーザー",
+      "status": "ステータス",
+      "lastActive": "最終アクセス",
+      "active": "アクティブ",
+      "invited": "招待済み",
+      "neverSignedIn": "未ログイン",
+      "now": "今",
+      "yesterday": "昨日",
+      "edit": "編集",
+      "moreActions": "その他の操作"
     },
     "roles": {
       "metaTitle": "管理者 — 役割",
@@ -1831,6 +2246,13 @@
       "newRole": "新しい役割",
       "noMatch": "検索に一致する役割はありません。",
       "system": "システム",
+      "columnRole": "役割",
+      "columnUsers": "ユーザー",
+      "columnPermissions": "権限",
+      "columnType": "種類",
+      "custom": "カスタム",
+      "locked": "ロック済み",
+      "moreActions": "その他の操作",
       "userCount": "{count,plural,one{# ユーザー} other{# ユーザー}}",
       "edit": "編集",
       "duplicate": "重複",
@@ -1897,7 +2319,6 @@
       "pageSummary": "{totalPages} ページ中 {page} ページ（{totalCount, plural, one {# 件} other {# 件}}）",
       "previous": "前の",
       "next": "次",
-      "csvHeader": "日付、ユーザー、アクション、エンティティ、ID",
       "success": "監査の保持が保存されました。",
       "clarificationRequested": "説明が要求されました",
       "errors": {
@@ -2005,23 +2426,18 @@
         "mediumWeight": "中の重み",
         "lowWeight": "低の重み",
         "attachment": "添付ファイル"
-      }
+      },
+      "details": "詳細",
+      "client": "クライアント",
+      "viaApi": "API 経由（キー {keyId}）"
     },
     "health": {
       "metaTitle": "管理者 — 健康",
       "title": "健康",
-      "subtitle": "システム診断とスケジュールされたジョブのステータス。",
+      "subtitle": "システム診断、ストレージ、スケジュールされたジョブのステータス。",
       "application": "応用",
-      "status": "状態",
       "running": "ランニング",
-      "version": "バージョン",
-      "commit": "専念",
-      "buildTime": "ビルド時間",
-      "uptime": "稼働時間",
-      "memory": "メモリ (ヒープ)",
-      "lessThanMinute": "1m未満",
       "database": "データベース",
-      "connection": "繋がり",
       "connected": "接続済み",
       "error": "エラー",
       "updatesTitle": "アップデート",
@@ -2033,15 +2449,43 @@
       "updatesUpdateAvailable": "アップデートがあります",
       "updatesUnableToCheck": "確認できません",
       "updatesLastChecked": "最終確認",
-      "updatesNever": "なし",
       "updatesCheckNow": "今すぐ確認",
       "updatesEnableAutomatic": "自動確認を有効にする",
       "updatesDisableAutomatic": "自動確認を無効にする",
-      "updatesAutomaticOn": "自動確認は有効です。",
-      "updatesAutomaticOff": "自動確認は無効です。",
       "updatesReleaseNotes": "リリースノートを表示",
       "updatesCheckFailedHint": "前回の確認では GitHub に接続できませんでした。後でもう一度お試しください。",
-      "updatesNotChecked": "まだ確認していません"
+      "updatesNotChecked": "まだ確認していません",
+      "schedulerTitle": "スケジューラー",
+      "schedulerEnabled": "有効",
+      "schedulerDisabled": "無効",
+      "schedulerLastRun": "最終スケジュール実行",
+      "schedulerNever": "なし",
+      "openScheduling": "スケジュールを開く",
+      "applicationKpiNote": "バージョン {version} · コミット {commit}",
+      "databaseHealthy": "クエリ遅延は正常",
+      "databaseUnhealthy": "接続チェックに失敗しました",
+      "schedulerKpiEnabled": "有効 · 5分ごとに実行",
+      "schedulerKpiDisabled": "無効 · 外部トリガー",
+      "updatesKpiNotChecked": "未確認",
+      "updatesKpiAutomaticOn": "自動確認オン",
+      "updatesKpiAutomaticOff": "自動確認オフ",
+      "scheduledJobsTitle": "スケジュール済みジョブ",
+      "scheduledJobsDescription": "Admin → スケジュールと共有ステータス",
+      "configure": "設定",
+      "builtInScheduler": "組み込みスケジューラ",
+      "builtInSchedulerDescription": "リマインダー、エスカレーション、期限通知、ボードパック、繰り返し、プルーニング、孤立ファイルスイープ",
+      "boardPackTitle": "スケジュール済みポートフォリオ ボードパック",
+      "boardPackDisabled": "無効",
+      "boardPackDayOfMonth": "{day}日",
+      "boardPackRecipientsCount": "{count, plural, other {# 名の受信者}}",
+      "boardPackNotSent": "まだ送信されていません",
+      "boardPackSent": "{date}に送信済み",
+      "updatesAutomaticChecks": "自動確認",
+      "updatesOn": "オン",
+      "updatesOff": "オフ",
+      "updatesCheckHint": "「今すぐ確認」は GitHub に即座に問い合わせます。結果はキャッシュされ、更新プログラムのダウンロードやインストールは行いません。",
+      "healthy": "正常",
+      "needsAttention": "要確認"
     }
   },
   "NotFound": {
@@ -2098,15 +2542,16 @@
     },
     "csvFile": "CSVファイル",
     "template": "テンプレート",
-    "columnsHelp": "CSV には次の列が必要です: ID (オプション)、名前、連絡先電子メール、およびオプション: externalid、contactname、tier、web サイト、メモ、servicedescription、datasensitivity、contractrenewaldate、contractvalue、geographicrisk、tag。名前と連絡先メールアドレスのみが必要です。最大1MB。新しいベンダーを作成する代わりに既存のベンダーを更新するには、ベンダー ID または externalid を含めます。",
+    "columnsHelp": "CSV には次の列が必要です: ID (オプション)、名前、連絡先電子メール、およびオプション: externalid、contactname、owneremail、tier、web サイト、メモ、servicedescription、datasensitivity、contractrenewaldate、contractvalue、geographicrisk、tag。名前と連絡先メールアドレスのみが必要です。最大1MB。新しいベンダーを作成する代わりに既存のベンダーを更新するには、ベンダー ID または externalid を含めます。 オプションの owneremail 列は社内リスク責任者を割り当てます。",
     "found": "{count,plural,one{# ベンダーが見つかりました} other{# ベンダーが見つかりました}}",
     "showingFirst": "最初の 10 件を表示 {count} 行",
     "next": "次へ →",
     "back": "← 戻る",
     "aboutToImport": "{count, plural, one {# 件のベンダー} other {# 件のベンダー}}をインポートしようとしています。",
-    "skippedNote": "検証に失敗した場合 (電子メールの重複、必須フィールドの欠落)、一部の行がスキップされる場合があります。",
+    "skippedNote": "検証に失敗した行や不明な責任者メールアドレスを参照する行はスキップされ、インポート後に報告されます。",
     "importing": "インポート中…",
     "importVendors": "ベンダーをインポート",
+    "importAnother": "別のファイルをインポート",
     "errors": {
       "noFile": "ファイルが選択されていません。",
       "fileTooLarge": "ファイルが大きすぎます (最大 1 MB)。",
@@ -2122,7 +2567,9 @@
       "importComplete": "インポートが完了しました: {summary}.",
       "created": "{count} 作成されました",
       "updated": "{count} 更新されました",
-      "skipped": "{count,plural,one{# 行がスキップされました} other{# スキップされた行}}"
+      "skipped": "{count,plural,one{# 行がスキップされました} other{# スキップされた行}}",
+      "rowInvalidField": "{row} 行目: {field} が無効です。",
+      "rowOwnerNotFound": "{row} 行目: リスク責任者のメールアドレス「{email}」が見つかりません。"
     }
   },
   "CompareVendors": {
@@ -2137,12 +2584,14 @@
     "selectVendor": "ベンダーを選択してください",
     "compare": "比較する",
     "notEnoughAssessmentsTitle": "評価が足りない",
-    "notEnoughAssessmentsDescription": "比較するには、両方のベンダーが少なくとも 1 つの完了済みまたはレビュー中の評価を持っている必要があります。",
+    "notEnoughAssessmentsDescription": "比較するには両方のベンダーに採点済み評価（送信済み、レビュー中、完了）が少なくとも1件必要です。",
     "comparisonSubtitle": "{vendorA} 対 {vendorB}",
     "statusLabel": "{title} · {status}",
     "question": "質問",
     "changed": "変わった",
-    "notApplicable": "該当なし"
+    "notApplicable": "該当なし",
+    "improved": "コンプライアンス改善",
+    "degraded": "コンプライアンス低下"
   },
   "ApiDocs": {
     "metaTitle": "APIドキュメント",
@@ -2155,11 +2604,21 @@
     "notFound": "ベンダーが見つかりません",
     "title": "評価を比較する",
     "breadcrumb": "評価を比較する",
-    "instructions": "ベンダーのページから 2 つの評価を選択し、並べて比較します。 2 つを開いたら、このページを ?left=[id]&right=[id] でブックマークします。",
+    "instructions": "比較する2件の評価を選択してください。?left=[id]&right=[id] 付きの URL を保存できます。",
     "comparisonSubtitle": "{leftTitle} ({leftStatus}）対 {rightTitle} ({rightStatus})",
     "question": "質問",
     "changed": "変わった",
-    "notApplicable": "該当なし"
+    "notApplicable": "該当なし",
+    "assessmentOption": "{title} · {status}",
+    "leftLabel": "左の評価",
+    "rightLabel": "右の評価",
+    "selectAssessment": "評価を選択",
+    "compare": "比較",
+    "notEnoughAssessmentsForVendorTitle": "評価が不足しています",
+    "notEnoughAssessmentsForVendor": "並べて比較するには、このベンダーに少なくとも2件の評価が必要です。",
+    "backToVendor": "ベンダーに戻る",
+    "improved": "コンプライアンス改善",
+    "degraded": "コンプライアンス低下"
   },
   "Profile": {
     "metaTitle": "プロフィール",
@@ -2197,9 +2656,9 @@
   "TrustCenterManager": {
     "metaTitle": "トラストセンター",
     "title": "トラストセンター",
-    "subtitle": "コンプライアンス バッジ、セキュリティ文書、副処理者、説明セクションをパブリック トラスト センター ページに公開します。",
+    "subtitle": "/trust の公開ページと設定を管理します。",
     "viewPublic": "公開ページを見る",
-    "disabledBanner": "トラスト センターは現在無効になっています。 [設定] → [セキュリティ センター] で有効にします。それまでは、公開ページに見つからないメッセージが表示されます。",
+    "disabledBanner": "Trust Center は現在無効です。設定タブで有効にしてください。それまでは公開ページに未検出メッセージが表示されます。",
     "errorDescription": "トラスト センター マネージャーをロードできませんでした。もう一度試してください。",
     "common": {
       "edit": "編集",
@@ -2230,7 +2689,12 @@
       "image": "バッジ画像",
       "imageHint": "PNG、JPG、GIF、または WebP。最大2MB。 SVG は使用できません。",
       "imageHintKeep": " 現在のイメージを保持するには、空のままにしておきます。",
-      "save": "バッジを保存"
+      "save": "バッジを保存",
+      "issuedDate": "発行日",
+      "expiresDate": "有効期限",
+      "issuedOn": "{date} 発行",
+      "expiresOn": "{date} 期限切れ",
+      "orderSummary": "/trust にこの順で表示 · {total} 件中 {published} 件が公開中"
     },
     "documents": {
       "cardTitle": "セキュリティ文書",
@@ -2317,8 +2781,14 @@
       "fileInvalid": "ファイルの内容が拡張子と一致しません。",
       "fileType": "このファイル形式は受け入れられません。",
       "imageFetchFailed": "画像のURLを取得できませんでした。",
-      "imageContent": "画像 URL は PNG、JPG、GIF、または WebP コンテンツを返す必要があります。"
-    }
+      "imageContent": "画像 URL は PNG、JPG、GIF、または WebP コンテンツを返す必要があります。",
+      "invalidDate": "有効な日付を入力してください。"
+    },
+    "disabled": "無効",
+    "tabContent": "コンテンツ",
+    "tabSettings": "設定",
+    "publishingTitle": "公開モデル",
+    "publishingBody": "項目は最初は未公開で /trust に表示されません。各行のコントロールでブロックの順序を変更できます。公開ページは動的にレンダリングされるため、変更はすぐに反映されます。"
   },
   "Shell": {
     "noAccess": {
@@ -2339,7 +2809,8 @@
         "risk": "リスク",
         "frameworks": "フレームワーク",
         "manage": "管理"
-      }
+      },
+      "portfolioOverview": "ポートフォリオ概要"
     },
     "admin": {
       "backToWorkspace": "ワークスペースに戻る",
@@ -2366,7 +2837,6 @@
         "rateLimits": "レート制限",
         "api": "API",
         "webhooks": "Webhook",
-        "trustCenter": "トラストセンター",
         "auditLog": "監査ログ",
         "health": "健康"
       }
@@ -2425,6 +2895,10 @@
         "apiDocs": {
           "label": "APIドキュメント",
           "subtitle": "OpenAPI / Swagger"
+        },
+        "portfolioOverview": {
+          "label": "ポートフォリオ概要",
+          "subtitle": "ポートフォリオ分析と要注意項目"
         }
       }
     },
@@ -2459,7 +2933,11 @@
       "COMPLIANCE": "コンプライアンス",
       "PRIVACY": "プライバシー",
       "OTHER": "他の"
-    }
+    },
+    "badgeAlt": "{title} バッジ",
+    "logoAlt": "{name} のロゴ",
+    "issuedOn": "{date} 発行",
+    "expiresOn": "{date} 期限切れ"
   },
   "Portal": {
     "metaTitle": "ベンダーアンケート",
@@ -2554,7 +3032,9 @@
       "missingRequired": "{count,plural,one{答えてください # 送信する前に必須の質問。} other{答えてください # 送信する前に必須の質問を行ってください。}}",
       "linkInvalid": "このリンクは無効になりました。",
       "vendorAuthor": "ベンダー"
-    }
+    },
+    "notAnsweredShort": "—",
+    "submittedEvidenceAlt": "送信された証跡：{fileName}"
   },
   "Pdf": {
     "common": {
@@ -2576,7 +3056,8 @@
       "CRITICAL": "致命的",
       "HIGH": "高い",
       "MEDIUM": "中くらい",
-      "LOW": "低い"
+      "LOW": "低い",
+      "Unspecified": "不特定"
     },
     "questionTypes": {
       "YES_NO": "はい / いいえ",
@@ -2594,7 +3075,7 @@
     },
     "statuses": {
       "DRAFT": "下書き",
-      "SENT": "送信済み",
+      "SENT": "ベンダー待ち",
       "IN_PROGRESS": "進行中",
       "SUBMITTED": "提出済み",
       "UNDER_REVIEW": "検討中",
@@ -2602,7 +3083,7 @@
     },
     "assessment": {
       "score": "スコア",
-      "customerResponsibility": "お客様の責任: {percent}% ({completed}/{total} 完了）",
+      "customerResponsibility": "顧客責任（ベンダー全体）: {percent}%（{completed}/{total} 完了または N/A）",
       "responses": "応答 ({count})",
       "question": "質問",
       "answer": "答え",
@@ -2634,28 +3115,256 @@
       "ragNone": "評価されていない"
     },
     "portfolio": {
-      "title": "タイトル",
+      "title": "ポートフォリオ リスクレポート",
       "vendors": "ベンダー",
-      "averageScore": "平均点",
-      "openFindings": "未解決の調査結果",
-      "needsAttention": "注意が必要です",
+      "averageScore": "平均スコア",
+      "openFindings": "未解決の指摘",
+      "needsAttention": "要対応",
+      "criticalOpen": "{count, plural, one {重大 #件} other {重大 #件}}",
+      "overdueCount": "{count, plural, one {期限超過 #件} other {期限超過 #件}}",
       "scoreDistribution": "スコア分布",
-      "green": "緑 (≥85%)",
-      "amber": "琥珀 (60–84%)",
-      "red": "赤 (<60%)",
+      "ragThresholds": "しきい値: 緑 ≥ {green}%、アンバー ≥ {amber}%",
+      "green": "緑 (≥{green}%)",
+      "amber": "琥珀 (≥{amber}%)",
+      "red": "赤 (<{amber}%)",
       "unscored": "得点なし",
+      "noVendors": "監視中のベンダーはまだありません。",
+      "countPercent": "{count}件（{percent}%）",
+      "openFindingsBySeverity": "重大度別の未解決の指摘",
+      "findingsSummary": "記録合計: {open} 件オープン · {remediated} 件是正済み · {accepted} 件リスク受容",
+      "coverage": "カバレッジ",
+      "assessedInLast12Months": "過去12か月間に評価済み",
+      "notAssessedInLast12Months": "過去12か月間に未評価",
+      "neverAssessed": "未評価",
+      "mappedToFramework": "フレームワークにマッピング済み",
+      "ofTotalPercent": "{total}件中{covered}件（{percent}%）",
       "vendorsByTier": "層ごとのベンダー",
+      "tier": "階層",
+      "total": "合計",
       "assessmentsByStatus": "ステータス別の評価",
+      "totalAssessments": "評価合計: {count}",
+      "overdue": "期限を過ぎました",
       "vendorsCount": "ベンダー ({count})",
       "vendor": "ベンダー",
-      "tier": "階層",
       "score": "スコア",
       "lastAssessed": "最終評価",
       "assessments": "評価",
       "notAssessed": "評価されていない",
+      "overdueAssessmentsTitle": "期限超過の評価（{count}）",
+      "noOverdueAssessments": "期限超過の評価はありません。",
+      "oldestDue": "最も古い期限",
+      "belowThresholdTitle": "しきい値を下回るベンダー（{count}）",
+      "noBelowThresholdVendors": "アンバーのスコアしきい値を下回るベンダーはありません。",
+      "reassessmentsTitle": "期限到来または期限超過の再評価（{count}）",
+      "noReassessments": "今後60日間に予定されている再評価はありません。",
+      "assessment": "評価",
+      "dueDate": "期限日",
       "topDeficientControls": "最も欠陥のあるコントロール ({count})",
       "control": "コントロール",
-      "vendorsAffected": "影響を受けるベンダー"
+      "frameworkDomain": "フレームワーク / ドメイン",
+      "vendorsAffected": "影響を受けるベンダー",
+      "noDeficientControls": "現在の評価にマッピングされた非準拠コントロールはありません。",
+      "certificatesContracts": "証明書と契約",
+      "certificatesContractsWindow": "期限超過または今後60日以内に期限到来",
+      "noObligations": "期限超過または今後60日以内に期限が来る証明書や契約更新はありません。",
+      "item": "項目",
+      "date": "日付",
+      "contract": "契約更新",
+      "today": "今日",
+      "inDays": "{count, plural, one {#日後} other {#日後}}",
+      "daysOverdue": "{count, plural, one {#日超過} other {#日超過}}",
+      "notesTitle": "方法論と注記",
+      "noteScoring": "スコア: ベンダーのスコアは最新の評価済みアセスメントを使用し、ポートフォリオ平均は評価済みベンダーの最新スコアの平均です。RAG バンドは設定されたしきい値（緑 ≥ {green}%、アンバー ≥ {amber}%、赤 < {amber}%）を使用します。",
+      "noteScope": "範囲: すべてのベンダーと評価が含まれます。評価ステータスはすべての評価を対象とし、期限超過は期限を過ぎた送信済みおよび進行中の評価のサブセットです。指摘はリスク登録簿の現在のステータス別にグループ化されます。",
+      "noteAttention": "要対応: 未レビューの提出、期限超過の評価、アンバーのスコアしきい値を下回るベンダー、保存された次回レビュー日が60日以内または期限超過の再評価、ベンダーからの回答待ちの確認事項、および（設定権限を持つ利用者のみ）過去24時間の配信失敗メールを集計します。詳細表には期限超過の評価、期限超過または期限が近い再評価、しきい値を下回るベンダーが表示されます。",
+      "noteCoverage": "カバレッジ: 過去12か月間に評価済みは、各ベンダーの最新のスコア付き提出日を使用します。フレームワークにマッピング済みは、ベンダーの最新のスコア付き評価にフレームワークコントロールにリンクされた質問が少なくとも1つ含まれることを意味します。",
+      "noteControls": "最も欠陥のあるコントロール: 最新の評価でマッピングされたコントロールが非準拠と記録されたベンダー数で順位付けし、全ベンダーに対する割合で表示します。",
+      "noteObligations": "証明書と契約: 期限超過または今後60日以内に期限が来るベンダー証明書と契約更新。",
+      "noteSnapshot": "スナップショット: 数値は {date} 時点で {orgName} に記録されたデータを反映しており、評価、指摘、ベンダー情報の更新に伴い変更される場合があります。",
+      "submittedAwaitingReview": "レビュー待ちの提出済み（{count}）",
+      "submittedAwaitingReviewDescription": "社内レビューを待っている提出済みの評価。",
+      "noteRestricted": "アクセス: お使いの役割には評価を閲覧する権限がないため、評価、指摘、カバレッジ、スコアのセクションは省略されています。",
+      "needsAttentionBreakdown": "要注意項目の内訳",
+      "unreviewedSubmissions": "未レビューの提出",
+      "overdueAssessmentsLabel": "期限超過の評価",
+      "belowThresholdLabel": "スコアしきい値未満",
+      "reassessmentsLabel": "再評価の期限到来または超過",
+      "clarificationsLabel": "ベンダー待ちの確認",
+      "failedEmailsLabel": "失敗したメール（24時間）"
+    },
+    "commonValues": {
+      "RESTRICTED": "制限付き",
+      "CONFIDENTIAL": "機密",
+      "INTERNAL": "内部",
+      "PUBLIC": "公共",
+      "NONE": "なし",
+      "LOW": "低い",
+      "MEDIUM": "中くらい",
+      "HIGH": "高い"
+    },
+    "vendorReport": {
+      "title": "ベンダー リスクプロファイル",
+      "overallScore": "総合スコア",
+      "profileDetails": "ベンダーの詳細",
+      "contactName": "連絡先名",
+      "contactEmail": "連絡先メールアドレス",
+      "owner": "リスクオーナー",
+      "website": "Webサイト",
+      "dataSensitivity": "データの機密性",
+      "contractRenewalDate": "契約更新日",
+      "contractValue": "契約金額",
+      "geographicRisk": "地理的リスク",
+      "externalId": "外部ID",
+      "tags": "タグ",
+      "serviceDescription": "サービス内容",
+      "notes": "注意事項",
+      "certifications": "認証",
+      "certification": "認証",
+      "issuer": "発行者",
+      "issued": "発行日",
+      "expires": "有効期限が切れます",
+      "noCertifications": "記録された認証はありません。",
+      "statusValid": "有効",
+      "statusExpiring": "もうすぐ期限切れになります",
+      "statusExpired": "期限切れ",
+      "riskSummary": "リスク概要",
+      "trend": "傾向",
+      "trendUp": "改善傾向",
+      "trendDown": "悪化傾向",
+      "trendStable": "安定",
+      "assessmentHistory": "評価履歴",
+      "submittedDate": "提出済み",
+      "frameworkCompliance": "フレームワーク準拠状況",
+      "noCompliance": "フレームワークのコンプライアンスデータがありません。",
+      "domain": "ドメイン",
+      "controls": "コントロール",
+      "findingsTitle": "指摘",
+      "finding": "指摘",
+      "severity": "重大度",
+      "resolution": "対応",
+      "created": "作成日",
+      "noFindings": "記録された指摘はありません。",
+      "restrictedNote": "評価履歴、指摘、フレームワーク準拠は、お使いの役割に評価を閲覧する権限がないため省略されています。",
+      "inherentRisk": "固有リスク",
+      "nextReview": "次回レビュー",
+      "customerResponsibility": "顧客責任",
+      "control": "コントロール",
+      "assignedTo": "担当者",
+      "noResponsibilities": "顧客責任のアクションは登録されていません。"
+    },
+    "findingsReport": {
+      "title": "リスク登録簿レポート",
+      "totalFindings": "指摘合計",
+      "open": "開ける",
+      "remediated": "修復済み",
+      "riskAccepted": "リスクを受け入れる",
+      "statusOpen": "開ける",
+      "statusRemediated": "修復済み",
+      "statusRiskAccepted": "リスクを受け入れる",
+      "filtersApplied": "適用フィルター",
+      "noFilters": "フィルター未適用",
+      "summaryTitle": "指摘",
+      "ageDays": "{count}日経過",
+      "noFindings": "現在のフィルターに一致する指摘はありません。",
+      "noteScope": "指摘はレポート生成時点の現在のステータスと対応メモを反映しています。",
+      "unknownVendor": "不明なベンダー"
+    },
+    "evidencePack": {
+      "title": "監査証跡パック",
+      "openFindings": "未解決の調査結果",
+      "evidenceFiles": "証拠ファイル",
+      "assessmentDetails": "評価の詳細",
+      "template": "テンプレート",
+      "reviewer": "査読者",
+      "submittedDate": "提出済み",
+      "completedDate": "完了",
+      "responseSummary": "回答概要",
+      "noResponses": "記録された回答はありません。",
+      "responseDetails": "回答詳細",
+      "question": "質問",
+      "review": "レビュー",
+      "evidence": "証拠",
+      "findings": "指摘",
+      "resolution": "対応",
+      "controls": "コントロール",
+      "resolved": "解決済み",
+      "file": "ファイル",
+      "size": "サイズ",
+      "uploaded": "アップロード日",
+      "note": "メモ",
+      "noEvidence": "添付された証拠ファイルはありません。",
+      "commentsTitle": "コメント",
+      "author": "作成者",
+      "visibility": "公開範囲",
+      "comment": "コメント",
+      "noComments": "記録されたコメントはありません。",
+      "evidenceNote": "証拠ファイルは {orgName} に保存されており、この PDF には埋め込まれていません。認証済みの評価画面からダウンロードしてください。",
+      "approved": "承認された",
+      "clarificationRequested": "説明が求められています",
+      "pending": "レビュー待ち",
+      "notApplicable": "適用できない",
+      "noReview": "レビュー判断なし",
+      "internalActor": "内部",
+      "vendorActor": "ベンダー",
+      "fileSizeB": "{size} B",
+      "fileSizeKb": "{size} KB",
+      "fileSizeMb": "{size} MB"
+    },
+    "frameworkPortfolio": {
+      "title": "フレームワーク準拠とギャップ",
+      "frameworksCount": "フレームワーク",
+      "vendorsAssessed": "評価済みベンダー",
+      "vendorCountNote": "{total}社中{count}社",
+      "mappedControls": "マップされたコントロール",
+      "controlCountNote": "{total}件中{count}件",
+      "gapControls": "未マッピング コントロール",
+      "assessedControlCountNote": "{count}件のコントロールを評価",
+      "overviewTitle": "フレームワーク カバレッジ概要",
+      "framework": "フレームワーク",
+      "version": "バージョン",
+      "totalControls": "コントロール",
+      "assessedControls": "評価済みコントロール",
+      "controls": "コントロール",
+      "assessed": "評価済み",
+      "domainCompliance": "ドメインコンプライアンス",
+      "controlCompliance": "コントロール別準拠",
+      "gapControlsTitle": "カバレッジギャップ",
+      "noGaps": "すべてのコントロールは少なくとも1つの質問票の質問にマッピングされています。",
+      "noControls": "このフレームワークにはコントロールがありません。",
+      "noFrameworks": "フレームワークが構成されていません。",
+      "noteMethod": "準拠状況は各ベンダーの最新評価を使用します。そのベンダーの該当する回答のいずれも非準拠としていない場合、コントロールは準拠とします。",
+      "noteGaps": "未マッピングのコントロールはどの質問票の質問からも参照されていないため、評価からスコアを算出できません。"
+    },
+    "obligationsReport": {
+      "title": "証明書、契約、再評価",
+      "certifications": "認証",
+      "contracts": "契約更新",
+      "reassessments": "再評価",
+      "reassessmentsRestricted": "お使いの役割には評価を閲覧する権限がないため、再評価は省略されています。",
+      "noteReassessments": "再評価には保存された定期的な次回レビュー日（UI や API から設定できないレガシースケジュール）を使用し、期限超過または今後60日以内に期限が来るものを含みます。",
+      "noReassessments": "期限超過または今後60日以内に期限が来る再評価はありません。"
+    },
+    "operationsReport": {
+      "title": "評価運用レポート",
+      "totalAssessments": "評価合計",
+      "underReview": "検討中",
+      "completedLast12Months": "完了（12か月）",
+      "statusBreakdown": "評価状況",
+      "noAssessments": "記録された評価はありません。",
+      "awaitingVendorTitle": "ベンダー対応待ち（{count}）",
+      "awaitingReviewTitle": "提出済みまたはレビュー中（{count}）",
+      "completedTitle": "過去12か月間に完了（{count}）",
+      "noRows": "評価はありません。",
+      "daysOverdue": "超過日数",
+      "progress": "進捗",
+      "dueDate": "期日",
+      "noteOperations": "期限超過には期限を過ぎた送信済みおよび進行中の評価を含みます。完了には過去12か月間に完了した評価を表示します。"
+    },
+    "responsibilityStatuses": {
+      "PENDING": "保留中",
+      "IN_PROGRESS": "進行中",
+      "COMPLETED": "完了",
+      "NOT_APPLICABLE": "該当なし"
     }
   },
   "Email": {
@@ -2667,7 +3376,9 @@
     "smtpNotConfigured": "SMTPが設定されていません。",
     "transporterFailed": "トランスポーターの作成に失敗しました。",
     "sendFailed": "送信に失敗しました: {reason}",
-    "retryMessage": "アンケートを確認して再送信してください。"
+    "retryMessage": "アンケートを確認して再送信してください。",
+    "boardPackSubject": "{appName} — ポートフォリオ ボードパック {date}",
+    "boardPackBody": "{appName} のポートフォリオ リスクレポート（{date} 生成）を添付しました。\n\nポートフォリオ概要を確認: {portfolioUrl}"
   },
   "Auth": {
     "tagline": "ベンダーリスク管理",
@@ -2728,5 +3439,57 @@
     "sso": {
       "orSignInWith": "または次の方法でサインインします"
     }
+  },
+  "PortfolioOverview": {
+    "metaTitle": "ポートフォリオ概要",
+    "title": "ポートフォリオ概要",
+    "description": "ポートフォリオ分析、対応が必要な項目、今後の予定。",
+    "downloadPdf": "PDFをダウンロード",
+    "downloadPdfAria": "ポートフォリオレポートをPDFでダウンロード",
+    "certificatesContracts": {
+      "title": "証明書と契約",
+      "description": "今後60日間の期限切れまたは更新",
+      "empty": "今後60日間に期限切れまたは更新予定の証明書・契約はありません。",
+      "contract": "契約更新",
+      "today": "今日",
+      "inDays": "{count, plural, one {#日後} other {#日後}}",
+      "daysOverdue": "{count, plural, one {#日超過} other {#日超過}}",
+      "viewAll": "すべて表示（{count}）"
+    },
+    "summary": {
+      "vendors": "ベンダー",
+      "averageScore": "平均スコア",
+      "openFindings": "未解決の指摘",
+      "needsAttention": "未対応の注意項目",
+      "criticalOpen": "{count, plural, one {重大 #件} other {重大 #件}}",
+      "overdue": "{count, plural, one {期限超過 #件} other {期限超過 #件}}",
+      "averageDefinition": "各ベンダーの採点済み最新評価の平均",
+      "attentionAreas": "{count, plural, other {# 領域}}"
+    },
+    "coverage": {
+      "title": "カバレッジ",
+      "description": "鮮度グループは相互排他的です。フレームワークマッピングは重複します。",
+      "assessed": "過去12か月間に評価済み",
+      "stale": "過去12か月間に未評価",
+      "neverAssessed": "未評価",
+      "mapped": "フレームワークにマッピング済み",
+      "ofTotal": "{total}件中{covered}件",
+      "rowLabel": "{label}: {total}ベンダー中{covered}件",
+      "viewVendors": "ベンダーを表示",
+      "empty": "監視中のベンダーはまだありません。",
+      "mappedHint": "採点済み最新評価にフレームワーク管理策へマッピングされた質問が1つ以上あります。上記の鮮度と重複します。"
+    },
+    "topControlsEmpty": "現在の評価にマッピングされた非準拠コントロールはありません。",
+    "descriptionRestricted": "証明書と契約",
+    "restrictedTitle": "評価分析は非表示です",
+    "restrictedBody": "ポートフォリオのスコア、所見、カバレッジ、要注意分析には 評価: 閲覧 が必要です。ロールに許可された証明書、契約、PDF 出力は引き続き表示できます。"
+  },
+  "Reports": {
+    "downloadVendorProfile": "PDFをダウンロード",
+    "downloadEvidencePack": "監査証跡パック",
+    "downloadFrameworkPortfolio": "準拠PDF",
+    "downloadRiskRegister": "PDFをダウンロード",
+    "downloadObligations": "義務PDF",
+    "downloadAssessmentOperations": "運用PDF"
   }
 }

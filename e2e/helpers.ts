@@ -1,4 +1,4 @@
-import { type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import {
   E2E_ADMIN_EMAIL,
@@ -48,4 +48,22 @@ export async function openFirstVendor(page: Page): Promise<void> {
   await link.waitFor({ state: "visible", timeout: 15000 });
   await link.click();
   await page.waitForURL("**/vendors/**", { timeout: 15000 });
+}
+
+// Proves a list refresh stayed client-side: the window object (and therefore
+// the document) survives only when no full navigation occurred.
+export async function markDocumentAlive(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (window as unknown as { __documentMarker?: string }).__documentMarker =
+      "alive";
+  });
+}
+
+export async function expectDocumentAlive(page: Page): Promise<void> {
+  await expect(
+    page.evaluate(
+      () =>
+        (window as unknown as { __documentMarker?: string }).__documentMarker,
+    ),
+  ).resolves.toBe("alive");
 }

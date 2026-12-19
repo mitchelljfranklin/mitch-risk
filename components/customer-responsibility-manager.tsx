@@ -1,5 +1,6 @@
 import { CustomerResponsibilityChecklist } from "@/components/customer-responsibility-checklist";
 import { listActionsByVendor } from "@/lib/db/customer-responsibility";
+import { listAssignableUsers } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 
 export type ResponsibilityAction = {
@@ -8,6 +9,7 @@ export type ResponsibilityAction = {
   controlCode: string;
   controlTitle: string;
   status: string;
+  assignedToId: string | null;
   assignedToName: string | null;
   notes: string | null;
   completedAt: Date | null;
@@ -47,6 +49,7 @@ export async function CustomerResponsibilityManager({
       controlCode: action.controlCode,
       controlTitle: action.controlTitle,
       status: action.status,
+      assignedToId: action.assignedToId,
       assignedToName: action.assignedToName,
       notes: action.notes,
       completedAt: action.completedAt,
@@ -68,13 +71,16 @@ export async function CustomerResponsibilityManager({
   }
 
   const actionIds = actions.map((action) => action.id);
-  const responsibilityAttachments = await prisma.attachment.findMany({
-    where: {
-      entityType: "CustomerResponsibilityAction",
-      entityId: { in: actionIds },
-    },
-    orderBy: { createdAt: "asc" },
-  });
+  const [users, responsibilityAttachments] = await Promise.all([
+    canEdit ? listAssignableUsers() : Promise.resolve([]),
+    prisma.attachment.findMany({
+      where: {
+        entityType: "CustomerResponsibilityAction",
+        entityId: { in: actionIds },
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+  ]);
 
   const attachmentMap = new Map<
     string,
@@ -96,6 +102,7 @@ export async function CustomerResponsibilityManager({
       vendorId={vendorId}
       canEdit={canEdit}
       attachments={attachmentMap}
+      users={users}
     />
   );
 }

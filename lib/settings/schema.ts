@@ -186,10 +186,6 @@ export const appearanceSettingsSchema = z.object({
     .string()
     .default("")
     .transform((value) => value.replace(/^"+|"+$/g, "")),
-  ragGreenHex: z.string().default(""),
-  ragAmberHex: z.string().default(""),
-  ragRedHex: z.string().default(""),
-  ragUnscoredHex: z.string().default(""),
   borderRadius: z.coerce.number().min(0).max(16).default(10),
   pageWidth: z.enum(["constrained", "wide", "full"]).default("constrained"),
 });
@@ -213,6 +209,16 @@ export const cronSettingsSchema = z.object({
 });
 
 export type CronSettings = z.infer<typeof cronSettingsSchema>;
+
+export const boardPackSettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+  recipients: z.string().default(""),
+  frequency: z.enum(["weekly", "monthly"]).default("monthly"),
+  dayOfWeek: z.coerce.number().int().min(0).max(6).default(1),
+  dayOfMonth: z.coerce.number().int().min(1).max(28).default(1),
+});
+
+export type BoardPackSettings = z.infer<typeof boardPackSettingsSchema>;
 
 export const trustCenterSettingsSchema = z.object({
   enabled: z.boolean().default(false),
