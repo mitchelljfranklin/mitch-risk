@@ -1,6 +1,6 @@
 # Mitch‑Risk v1.9.0 — Release Notes
 
-*Released 18 December 2026.*
+*Released 19 December 2026.*
 
 ## 🎨 Headline: UI refresh, aligned reports, and a hardened API surface
 
@@ -76,10 +76,11 @@ The main themes are:
 - **Precheck:** typecheck passed; lint passed with 0 errors (existing warnings only); Prettier check passed.
 - **Build:** production Next.js standalone build passed; docs VitePress build passed; OpenAPI mirrors byte-identical.
 - **Playwright:** 170 passed / 1 skipped on the release codebase.
-- **Docker upgrade rehearsal:** pulled existing `v1.8.0` image, initialised a fresh database through the setup page, ran the demo seed (50 vendors, 65 assessments, 244 findings), backed up the database, then upgraded to the `1.9.0` image. Both new migrations applied automatically (47 total, 0 unfinished), seed was skipped via the existing sentinel, 15/15 completed assessments received `completedAt`, demo vendor scores matched the migration backfill (0 mismatches), and the backup restored cleanly into a separate database.
+- **Docker upgrade rehearsal:** pulled existing `v1.8.0` image, initialised a fresh database through the setup page, ran the demo seed (50 vendors, 65 assessments, 244 findings), backed up the database, then upgraded to the `v1.9.0-rc.1` image. Both new migrations applied automatically (47 total, 0 unfinished), seed was skipped via the existing sentinel, 15/15 completed assessments received `completedAt`, demo vendor scores matched the migration backfill (0 mismatches), and the backup restored cleanly into a separate database.
 - **Trusted proxy:** deployed the new image through Caddy with `TRUSTED_PROXY_COUNT=1`; audit login records resolved the proxy-supplied client IP, spoofed client `X-Forwarded-For` headers did not alter allowlist decisions, an allowlisted API key succeeded, a mismatched-IP key was rejected, and a 2/min key returned `429` with `Retry-After`.
-- **Fresh install:** new `1.9.0` image booted on empty PostgreSQL, applied all 47 migrations and seeded roles/settings/frameworks/templates, completed first-run admin setup, and passed the release smoke test.
+- **Fresh install:** new `v1.9.0-rc.1` image booted on empty PostgreSQL, applied all 47 migrations and seeded roles/settings/frameworks/templates, completed first-run admin setup, and passed the release smoke test.
 - **Smoke test:** public and authenticated checks passed against the Docker deployment, including OpenAPI, vendor/assessment APIs, CSV/PDF exports, template export, audit, and 35 repeated media requests without session throttling.
+- **Release candidate deployment:** upgraded a live `v1.8.0` deployment to `v1.9.0-rc.1` (47 migrations applied, demo data seeded) behind a reverse proxy with `TRUSTED_PROXY_COUNT=1`; verified HTTP→HTTPS redirect, direct app port not publicly reachable, CSP/security headers, secure session cookies, proxy client-IP audit logging, and 18/18 smoke checks including version/commit, demo data, API-key auth, exports, PDFs, and audit.
 - **Release hygiene:** `npm audit`/SBOM checks run; Docker image runtime confirmed `v26.14.0`; image build reported 0 production vulnerabilities after prune.
 
 ## ⬆️ Upgrading
