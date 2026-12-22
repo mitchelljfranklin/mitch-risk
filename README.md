@@ -334,7 +334,7 @@ SMOKE_BASE_URL=https://risk.example.com npm run smoke
 SMOKE_BASE_URL=https://risk.example.com \
 SMOKE_ADMIN_EMAIL=admin@example.com \
 SMOKE_ADMIN_PASSWORD='<admin-password>' \
-SMOKE_EXPECT_VERSION=1.9.0 \
+SMOKE_EXPECT_VERSION=1.9.1 \
 npm run smoke
 
 # After running the demo seed, also require demo data to be present
