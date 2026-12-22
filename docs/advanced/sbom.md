@@ -6,7 +6,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.0
 
 | Component | Minimum Version | Notes |
 |-----------|----------------|-------|
-| Node.js | 26.14.0 | JavaScript runtime (LTS) |
+| Node.js | 26.15.0 | JavaScript runtime (LTS) |
 | PostgreSQL | 17 | Relational database server |
 | Docker (optional) | 24+ | Container runtime for self-hosted deployment |
 
@@ -16,10 +16,10 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.0
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [next](https://npmjs.com/package/next) | 16.4.6 | MIT | Full-stack React framework (App Router, Server Components, Server Actions) |
+| [next](https://npmjs.com/package/next) | 16.5.3 | MIT | Full-stack React framework (App Router, Server Components, Server Actions) |
 | [react](https://npmjs.com/package/react) | 19.3.1 | MIT | UI library |
 | [react-dom](https://npmjs.com/package/react-dom) | 19.3.1 | MIT | React DOM renderer |
-| [next-intl](https://npmjs.com/package/next-intl) | 4.16.2 | MIT | Cookie-based locale resolution, message catalogs, and localized formatting |
+| [next-intl](https://npmjs.com/package/next-intl) | 4.17.4 | MIT | Cookie-based locale resolution, message catalogs, and localized formatting |
 
 ### Database & ORM
 
@@ -42,14 +42,14 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.0
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [radix-ui](https://npmjs.com/package/radix-ui) | 1.8.1 | MIT | Unstyled accessible UI primitives (dialogs, selects, tabs, tooltips) |
-| [@radix-ui/react-alert-dialog](https://npmjs.com/package/@radix-ui/react-alert-dialog) | 1.2.1 | MIT | Confirmation dialog primitive |
-| [@radix-ui/react-slot](https://npmjs.com/package/@radix-ui/react-slot) | 1.5.0 | MIT | Component composition utility (asChild pattern) |
-| [tailwind-merge](https://npmjs.com/package/tailwind-merge) | 3.7.1 | MIT | Resolves Tailwind class conflicts |
+| [radix-ui](https://npmjs.com/package/radix-ui) | 1.9.1 | MIT | Unstyled accessible UI primitives (dialogs, selects, tabs, tooltips) |
+| [@radix-ui/react-alert-dialog](https://npmjs.com/package/@radix-ui/react-alert-dialog) | 1.2.6 | MIT | Confirmation dialog primitive |
+| [@radix-ui/react-slot](https://npmjs.com/package/@radix-ui/react-slot) | 1.5.4 | MIT | Component composition utility (asChild pattern) |
+| [tailwind-merge](https://npmjs.com/package/tailwind-merge) | 3.7.3 | MIT | Resolves Tailwind class conflicts |
 | [class-variance-authority](https://npmjs.com/package/class-variance-authority) | 0.7.1 | Apache-2.0 | Component variant management (cva pattern) |
 | [clsx](https://npmjs.com/package/clsx) | 2.1.1 | MIT | Conditional class name builder |
-| [tw-animate-css](https://npmjs.com/package/tw-animate-css) | 1.4.0 | MIT | Animation utilities for Tailwind |
-| [lucide-react](https://npmjs.com/package/lucide-react) | 1.84.0 | ISC | Icon library |
+| [tw-animate-css](https://npmjs.com/package/tw-animate-css) | 1.5.0 | MIT | Animation utilities for Tailwind |
+| [lucide-react](https://npmjs.com/package/lucide-react) | 1.95.0 | ISC | Icon library |
 | [sonner](https://npmjs.com/package/sonner) | 2.0.8 | MIT | Toast notification system |
 | [cmdk](https://npmjs.com/package/cmdk) | 1.1.1 | MIT | Command palette / combobox primitive |
 | [next-themes](https://npmjs.com/package/next-themes) | 0.4.6 | MIT | Light/dark theme switching |
@@ -59,29 +59,29 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.0
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
 | [recharts](https://npmjs.com/package/recharts) | 3.11.3 | MIT | Radar charts and bar charts on the dashboard |
-| [@tanstack/react-table](https://npmjs.com/package/@tanstack/react-table) | 9.3.1 | MIT | Sortable, filterable table primitives |
+| [@tanstack/react-table](https://npmjs.com/package/@tanstack/react-table) | 9.3.5 | MIT | Sortable, filterable table primitives |
 
 ### Rich Text & Markdown
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
 | [react-markdown](https://npmjs.com/package/react-markdown) | 10.1.0 | MIT | Renders Markdown help text in the vendor portal |
-| [@uiw/react-md-editor](https://npmjs.com/package/@uiw/react-md-editor) | 4.2.6 | MIT | WYSIWYG Markdown editor for question help text (template builder) |
-| [marked](https://npmjs.com/package/marked) | 18.3.0 | MIT | Markdown parser used server-side |
+| [@uiw/react-md-editor](https://npmjs.com/package/@uiw/react-md-editor) | 4.2.7 | MIT | WYSIWYG Markdown editor for question help text (template builder) |
+| [marked](https://npmjs.com/package/marked) | 18.4.4 | MIT | Markdown parser used server-side |
 
 ### Email
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [nodemailer](https://npmjs.com/package/nodemailer) | 10.6.2 | MIT-0 | SMTP email delivery (invites, reminders, escalations) |
-| [react-email](https://npmjs.com/package/react-email) | 6.11.17 | MIT | Email components and HTML rendering |
-| [sanitize-html](https://npmjs.com/package/sanitize-html) | 2.18.2 | MIT | Sanitizes rendered email HTML before injection |
+| [nodemailer](https://npmjs.com/package/nodemailer) | 10.6.10 | MIT-0 | SMTP email delivery (invites, reminders, escalations) |
+| [react-email](https://npmjs.com/package/react-email) | 6.11.21 | MIT | Email components and HTML rendering |
+| [sanitize-html](https://npmjs.com/package/sanitize-html) | 2.19.0 | MIT | Sanitizes rendered email HTML before injection |
 
 ### File Storage
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [@aws-sdk/client-s3](https://npmjs.com/package/@aws-sdk/client-s3) | 3.1181.0 | Apache-2.0 | S3-compatible file storage (evidence, attachments) |
+| [@aws-sdk/client-s3](https://npmjs.com/package/@aws-sdk/client-s3) | 3.1195.0 | Apache-2.0 | S3-compatible file storage (evidence, attachments) |
 | [@azure/storage-blob](https://npmjs.com/package/@azure/storage-blob) | 12.34.0 | MIT | Azure Blob Storage alternative for file storage |
 
 ### Document Generation
@@ -95,7 +95,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.0
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
 | [dotenv](https://npmjs.com/package/dotenv) | 18.0.10 | BSD-2-Clause | Environment variable loading |
-| [tsx](https://npmjs.com/package/tsx) | 4.23.15 | MIT | TypeScript execution for seed scripts |
+| [tsx](https://npmjs.com/package/tsx) | 4.23.16 | MIT | TypeScript execution for seed scripts |
 
 ## Build & Development Dependencies
 
@@ -104,19 +104,19 @@ These packages are used during development and CI only — they are not included
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
 | [typescript](https://npmjs.com/package/typescript) | 6.0.3 | Apache-2.0 | Static type checking |
-| [eslint](https://npmjs.com/package/eslint) | 10.16.0 | MIT | Code quality linting |
-| [eslint-config-next](https://npmjs.com/package/eslint-config-next) | 16.4.6 | MIT | Next.js-specific lint rules |
-| [prettier](https://npmjs.com/package/prettier) | 3.10.1 | MIT | Code formatting |
+| [eslint](https://npmjs.com/package/eslint) | 10.17.0 | MIT | Code quality linting |
+| [eslint-config-next](https://npmjs.com/package/eslint-config-next) | 16.5.3 | MIT | Next.js-specific lint rules |
+| [prettier](https://npmjs.com/package/prettier) | 3.10.3 | MIT | Code formatting |
 | [prettier-plugin-tailwindcss](https://npmjs.com/package/prettier-plugin-tailwindcss) | 0.8.1 | MIT | Tailwind class sorting |
 | [tailwindcss](https://npmjs.com/package/tailwindcss) | 4.3.5 | MIT | CSS framework (compiled at build) |
 | [@tailwindcss/postcss](https://npmjs.com/package/@tailwindcss/postcss) | 4.3.5 | MIT | PostCSS integration for Tailwind |
 | [@tailwindcss/typography](https://npmjs.com/package/@tailwindcss/typography) | 0.5.20 | MIT | Typography presets for rendered Markdown (compiled at build time) |
 | [vitest](https://npmjs.com/package/vitest) | 5.1.2 | MIT | Unit and integration test framework |
-| [@playwright/test](https://npmjs.com/package/@playwright/test) | 1.65.1 | Apache-2.0 | End-to-end browser testing |
+| [@playwright/test](https://npmjs.com/package/@playwright/test) | 1.66.1 | Apache-2.0 | End-to-end browser testing |
 | [vitepress](https://npmjs.com/package/vitepress) | 2.0.0-alpha.21 | MIT | Documentation site generator |
 | [vite-tsconfig-paths](https://npmjs.com/package/vite-tsconfig-paths) | 6.1.1 | MIT | Path alias resolution for tests |
-| [@types/node](https://npmjs.com/package/@types/node) | 26.6.11 | MIT | Node.js type definitions |
-| [@types/react](https://npmjs.com/package/@types/react) | 19.3.3 | MIT | React type definitions |
+| [@types/node](https://npmjs.com/package/@types/node) | 26.6.12 | MIT | Node.js type definitions |
+| [@types/react](https://npmjs.com/package/@types/react) | 19.3.4 | MIT | React type definitions |
 | [@types/react-dom](https://npmjs.com/package/@types/react-dom) | 19.3.0 | MIT | React DOM type definitions |
 | [@types/nodemailer](https://npmjs.com/package/@types/nodemailer) | 8.0.2 | MIT | Nodemailer type definitions |
 | [@types/sanitize-html](https://npmjs.com/package/@types/sanitize-html) | 2.16.2 | MIT | sanitize-html type definitions |
@@ -141,9 +141,9 @@ All dependencies use permissive open-source licenses (MIT, Apache-2.0, BSD, ISC,
 
 ## Audit Notes
 
-- Runtime is pinned to Node.js **26.14.0** (the current patched 26.x release).
-- Full `npm audit` and `npm audit --omit=dev` report **0 vulnerabilities** as of 2 December 2026.
-- Build-time overrides pin `effect` to `3.22.5`, `minimatch` to `11.0.10`, and `postcss-selector-parser` to `6.1.5`.
+- Runtime is pinned to Node.js **26.15.0** (the current patched 26.x release).
+- Full `npm audit` and `npm audit --omit=dev` report **0 vulnerabilities** as of 22 December 2026.
+- Build-time overrides pin `effect` to `3.22.5`, `minimatch` to `11.0.10`, `mysql2` to `3.27.0`, and `postcss-selector-parser` to `6.1.5`.
 - Documentation uses the VitePress 2 alpha line with Vite 8; it is development-only and excluded from the production image.
 - The Node.js release line is monitored for security patches; apply new 26.x patch releases promptly.
 

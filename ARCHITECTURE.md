@@ -208,7 +208,7 @@ The platform is designed around three principles:
 
 | Layer | Technology | Version | Purpose |
 |---|---|---|---|
-| **Runtime** | Node.js | >= 26.14.0 | Application runtime |
+| **Runtime** | Node.js | >= 26.15.0 | Application runtime |
 | **Framework** | Next.js | 16 (App Router) | Full-stack server + client |
 | **Language** | TypeScript | ^6 | Strict type safety |
 | **Database** | PostgreSQL | >= 17 | Relational persistence |
@@ -1782,7 +1782,7 @@ Server Components CANNOT:
 │  ┌────────────────────┐    ┌────────────────────┐               │
 │  │   app (Next.js)    │    │   db (PostgreSQL)  │               │
 │  │────────────────────│    │────────────────────│               │
-│  │  node:26.14.0-slim │    │  image: postgres:17│               │
+│  │  node:26.15.0-slim │    │  image: postgres:17│               │
 │  │  port: 3000        │    │  port: 5432        │               │
 │  │  env:              │    │  env:              │               │
 │  │    DATABASE_URL    │───▶│    POSTGRES_USER   │               │

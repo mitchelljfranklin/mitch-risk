@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { createUser } from "@/lib/db/users";
 import { PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-import { signInAsAdmin, signInAsViewer } from "./helpers";
+import { signInAsAdmin, signInAsViewer, waitForAppHydrated } from "./helpers";
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -235,6 +235,7 @@ test.describe("Portfolio overview", () => {
 
   test("command palette includes Portfolio overview", async ({ page }) => {
     await signInAsAdmin(page);
+    await waitForAppHydrated(page);
     await page.keyboard.press("Control+k");
     const search = page.getByPlaceholder("Search pages...");
     await expect(search).toBeVisible();

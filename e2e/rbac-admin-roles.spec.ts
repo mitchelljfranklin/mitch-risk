@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { createUser } from "@/lib/db/users";
 import { PERMISSIONS } from "@/lib/permissions";
 
+import { waitForAppHydrated } from "./helpers";
+
 const ROLE_PREFIX = "E2E Custom Role";
 const LANDING_ROLE_PREFIX = "E2E Landing Role";
 const LANDING_EMAIL_PREFIX = "e2e-landing-";
@@ -223,6 +225,7 @@ test("assessment widgets are hidden on dashboard and vendors without assessments
 
 test("command palette lists admin sections", async ({ page }) => {
   await signInAsAdmin(page);
+  await waitForAppHydrated(page);
   await page.keyboard.press("Control+k");
   const search = page.getByPlaceholder("Search pages...");
   await expect(search).toBeVisible();
