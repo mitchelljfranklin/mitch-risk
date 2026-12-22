@@ -6,7 +6,7 @@ import {
 } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
 
-import { signInAsAdmin } from "./helpers";
+import { signInAsAdmin, waitForAppHydrated } from "./helpers";
 
 test.describe("locale selection", () => {
   test("switches the auth screens and persists the choice", async ({
@@ -113,6 +113,7 @@ test.describe("internal shell", () => {
     await expect(
       sidebar.getByRole("link", { name: "Proveedores" }).first(),
     ).toBeVisible();
+    await waitForAppHydrated(page);
 
     await page.keyboard.press("Control+k");
     const commandPalette = page.getByRole("dialog", {

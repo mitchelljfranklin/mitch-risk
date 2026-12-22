@@ -223,7 +223,7 @@ See the full [internationalization guide](docs/advanced/internationalization.md)
 
 | Layer | Technology |
 |-------|-----------|
-| Runtime | Node.js >= 26.14.0 |
+| Runtime | Node.js >= 26.15.0 |
 | Framework | Next.js 16 (App Router) + TypeScript ^6 |
 | Database | PostgreSQL + Prisma ^7 |
 | UI | Tailwind CSS v4 + shadcn/ui (light/dark) |

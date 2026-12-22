@@ -28,6 +28,17 @@ export function signInAsAdmin(page: Page): Promise<void> {
   return signIn(page, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD);
 }
 
+export async function waitForAppHydrated(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => {
+    const button = document.querySelector("button");
+    return (
+      button !== null &&
+      Object.keys(button).some((key) => key.startsWith("__reactProps$"))
+    );
+  });
+}
+
 export function signInAsViewer(page: Page): Promise<void> {
   return signIn(page, E2E_VIEWER_EMAIL, E2E_VIEWER_PASSWORD);
 }

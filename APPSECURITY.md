@@ -646,7 +646,7 @@ External input is validated comprehensively via **zod** schemas at every boundar
 
 | Aspect | Current State | Recommendation |
 |--------|---------------|----------------|
-| Base image | `node:26.14.0-slim` (Debian) | Appropriate - slim variant reduces attack surface |
+| Base image | `node:26.15.0-slim` (Debian) | Appropriate - slim variant reduces attack surface |
 | Non-root user | `USER node` (non-root) | H-1 fix — directories `/app/.storage/evidence` and `/app/data/uploads` created with `node:node` ownership before user switch |
 | Read-only root filesystem | Not configured | Deploying with `read_only: true` would require additional writable volume mounts |
 | Resource limits | Configured (1.0 CPU / 1 GB app, 0.5 CPU / 512 MB db) | L-4 fix — env-overridable: `APP_CPU_LIMIT`, `APP_MEMORY_LIMIT`, `DB_CPU_LIMIT`, `DB_MEMORY_LIMIT` |
@@ -691,20 +691,20 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 
 | Dependency | Version | Security Role |
 |-----------|---------|---------------|
-| `next` | 16.4.6 | Framework |
+| `next` | 16.5.3 | Framework |
 | `next-auth` | ^5.0.0-beta.32 | Authentication (beta) |
 | `bcryptjs` | ^3.0.3 | Password/API key hashing |
 | `@prisma/client` | ^7.10.1 | Database ORM |
-| `nodemailer` | ^10.6.2 | Email transport |
+| `nodemailer` | ^10.6.10 | Email transport |
 | `zod` | ^4.4.3 | Input validation |
 | `@react-pdf/renderer` | ^4.9.2 | PDF generation |
-| `react-email` | ^6.11.17 | Email template rendering |
+| `react-email` | ^6.11.21 | Email template rendering |
 | `recharts` | ^3.11.3 | Dashboard charts |
 | `sonner` | ^2.0.7 | Toast notifications (shadcn/ui) |
-| `@tanstack/react-table` | ^9.3.1 | Sortable data tables |
-| `@uiw/react-md-editor` | ^4.2.6 | WYSIWYG Markdown editor |
+| `@tanstack/react-table` | ^9.3.5 | Sortable data tables |
+| `@uiw/react-md-editor` | ^4.2.7 | WYSIWYG Markdown editor |
 | `react-markdown` | ^10.1.0 | Markdown rendering (portal help text) |
-| `marked` | ^18.3.0 | Markdown-to-HTML conversion (email) |
+| `marked` | ^18.4.4 | Markdown-to-HTML conversion (email) |
 
 ### 13.2 Supply Chain Notes
 
