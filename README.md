@@ -223,7 +223,7 @@ See the full [internationalization guide](docs/advanced/internationalization.md)
 
 | Layer | Technology |
 |-------|-----------|
-| Runtime | Node.js >= 26.15.0 |
+| Runtime | Node.js >= 26.15.1 |
 | Framework | Next.js 16 (App Router) + TypeScript ^6 |
 | Database | PostgreSQL + Prisma ^7 |
 | UI | Tailwind CSS v4 + shadcn/ui (light/dark) |
@@ -334,7 +334,7 @@ SMOKE_BASE_URL=https://risk.example.com npm run smoke
 SMOKE_BASE_URL=https://risk.example.com \
 SMOKE_ADMIN_EMAIL=admin@example.com \
 SMOKE_ADMIN_PASSWORD='<admin-password>' \
-SMOKE_EXPECT_VERSION=1.9.1 \
+SMOKE_EXPECT_VERSION=1.9.2 \
 npm run smoke
 
 # After running the demo seed, also require demo data to be present
