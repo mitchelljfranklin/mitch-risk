@@ -44,7 +44,7 @@
     "@radix-ui/react-slot": "^1.5.5",
     "@react-pdf/renderer": "^4.9.2",
     "@tanstack/react-table": "^9.3.8",
-    "@uiw/react-md-editor": "^4.2.7",
+    "@uiw/react-md-editor": "^4.2.8",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

@@ -66,7 +66,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.1
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
 | [react-markdown](https://npmjs.com/package/react-markdown) | 10.1.0 | MIT | Renders Markdown help text in the vendor portal |
-| [@uiw/react-md-editor](https://npmjs.com/package/@uiw/react-md-editor) | 4.2.7 | MIT | WYSIWYG Markdown editor for question help text (template builder) |
+| [@uiw/react-md-editor](https://npmjs.com/package/@uiw/react-md-editor) | 4.2.8 | MIT | WYSIWYG Markdown editor for question help text (template builder) |
 | [marked](https://npmjs.com/package/marked) | 18.4.4 | MIT | Markdown parser used server-side |
 
 ### Email
