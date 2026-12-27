@@ -19,7 +19,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.1
 | [next](https://npmjs.com/package/next) | 16.5.3 | MIT | Full-stack React framework (App Router, Server Components, Server Actions) |
 | [react](https://npmjs.com/package/react) | 19.3.1 | MIT | UI library |
 | [react-dom](https://npmjs.com/package/react-dom) | 19.3.1 | MIT | React DOM renderer |
-| [next-intl](https://npmjs.com/package/next-intl) | 4.17.4 | MIT | Cookie-based locale resolution, message catalogs, and localized formatting |
+| [next-intl](https://npmjs.com/package/next-intl) | 4.17.5 | MIT | Cookie-based locale resolution, message catalogs, and localized formatting |
 
 ### Database & ORM
 
