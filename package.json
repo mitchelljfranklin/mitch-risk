@@ -40,7 +40,7 @@
     "@azure/storage-blob": "^12.33.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "@radix-ui/react-alert-dialog": "^1.2.6",
+    "@radix-ui/react-alert-dialog": "^1.2.7",
     "@radix-ui/react-slot": "^1.5.4",
     "@react-pdf/renderer": "^4.9.2",
     "@tanstack/react-table": "^9.3.5",
