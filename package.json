@@ -62,7 +62,7 @@
     "radix-ui": "^1.10.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-email": "^6.11.21",
+    "react-email": "^6.11.23",
     "react-markdown": "^10.1.0",
     "recharts": "^3.11.3",
     "sanitize-html": "^2.19.0",

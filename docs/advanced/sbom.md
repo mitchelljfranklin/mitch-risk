@@ -74,7 +74,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.1
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
 | [nodemailer](https://npmjs.com/package/nodemailer) | 10.6.11 | MIT-0 | SMTP email delivery (invites, reminders, escalations) |
-| [react-email](https://npmjs.com/package/react-email) | 6.11.21 | MIT | Email components and HTML rendering |
+| [react-email](https://npmjs.com/package/react-email) | 6.11.23 | MIT | Email components and HTML rendering |
 | [sanitize-html](https://npmjs.com/package/sanitize-html) | 2.19.0 | MIT | Sanitizes rendered email HTML before injection |
 
 ### File Storage
