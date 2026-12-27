@@ -11,7 +11,7 @@
     "effect": "3.22.5",
     "minimatch": "11.0.10",
     "mysql2": "3.27.0",
-    "postcss-selector-parser": "6.1.5"
+    "postcss-selector-parser": "6.1.6"
   },
   "scripts": {
     "dev": "next dev",

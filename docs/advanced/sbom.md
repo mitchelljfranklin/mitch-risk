@@ -142,8 +142,8 @@ All dependencies use permissive open-source licenses (MIT, Apache-2.0, BSD, ISC,
 ## Audit Notes
 
 - Runtime is pinned to Node.js **26.15.0** (the current patched 26.x release).
-- Full `npm audit` and `npm audit --omit=dev` report **0 vulnerabilities** as of 22 December 2026.
-- Build-time overrides pin `effect` to `3.22.5`, `minimatch` to `11.0.10`, `mysql2` to `3.27.0`, and `postcss-selector-parser` to `6.1.5`.
+- Full `npm audit` and `npm audit --omit=dev` report **0 vulnerabilities** as of 27 December 2026.
+- Build-time overrides pin `domutils` to `4.1.2`, `effect` to `3.22.5`, `minimatch` to `11.0.10`, `mysql2` to `3.27.0`, and `postcss-selector-parser` to `6.1.6`.
 - Documentation uses the VitePress 2 alpha line with Vite 8; it is development-only and excluded from the production image.
 - The Node.js release line is monitored for security patches; apply new 26.x patch releases promptly.
 
