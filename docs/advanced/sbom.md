@@ -6,7 +6,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.1
 
 | Component | Minimum Version | Notes |
 |-----------|----------------|-------|
-| Node.js | 26.15.0 | JavaScript runtime (LTS) |
+| Node.js | 26.15.1 | JavaScript runtime (LTS) |
 | PostgreSQL | 17 | Relational database server |
 | Docker (optional) | 24+ | Container runtime for self-hosted deployment |
 
@@ -136,12 +136,12 @@ All dependencies use permissive open-source licenses (MIT, Apache-2.0, BSD, ISC,
 
 ## Deliberate Upgrade Holds
 
-- **Prisma 8 is not planned for adoption while it remains a release candidate.** Stay on Prisma 7.10.x until Prisma 8 is generally available and a full schema/client migration has been validated against this application.
+- **Prisma 8 is deferred until the client and adapters align with the CLI.** The `prisma` CLI has a separate 8.0.1 release, while `@prisma/client` and `@prisma/adapter-pg` remain on 7.10.1. Stay aligned on Prisma 7.10.x until matching 8.x client/adapter packages are available and a full schema/client migration has been validated against this application.
 - **TypeScript 7 is deferred until the toolchain supports it.** The native compiler is a major rewrite, and the current `typescript-eslint` line only accepts TypeScript `<6.1.0`. TypeScript 7 is revisited once ESLint, `typescript-eslint`, Next.js, and Prisma all declare support. Dependabot is configured to ignore major updates for Prisma and TypeScript; remove those ignore entries when a hold is lifted.
 
 ## Audit Notes
 
-- Runtime is pinned to Node.js **26.15.0** (the current patched 26.x release).
+- Runtime is pinned to Node.js **26.15.1** (the current patched 26.x release).
 - Full `npm audit` and `npm audit --omit=dev` report **0 vulnerabilities** as of 27 December 2026.
 - Build-time overrides pin `domutils` to `4.1.2`, `effect` to `3.22.5`, `minimatch` to `11.0.10`, `mysql2` to `3.27.0`, and `postcss-selector-parser` to `6.1.6`.
 - Documentation uses the VitePress 2 alpha line with Vite 8; it is development-only and excluded from the production image.
