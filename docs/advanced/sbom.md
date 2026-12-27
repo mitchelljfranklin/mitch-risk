@@ -59,7 +59,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.1
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
 | [recharts](https://npmjs.com/package/recharts) | 3.11.3 | MIT | Radar charts and bar charts on the dashboard |
-| [@tanstack/react-table](https://npmjs.com/package/@tanstack/react-table) | 9.3.5 | MIT | Sortable, filterable table primitives |
+| [@tanstack/react-table](https://npmjs.com/package/@tanstack/react-table) | 9.3.8 | MIT | Sortable, filterable table primitives |
 
 ### Rich Text & Markdown
 
