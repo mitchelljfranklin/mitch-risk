@@ -49,7 +49,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.1
 | [class-variance-authority](https://npmjs.com/package/class-variance-authority) | 0.7.1 | Apache-2.0 | Component variant management (cva pattern) |
 | [clsx](https://npmjs.com/package/clsx) | 2.1.1 | MIT | Conditional class name builder |
 | [tw-animate-css](https://npmjs.com/package/tw-animate-css) | 1.5.0 | MIT | Animation utilities for Tailwind |
-| [lucide-react](https://npmjs.com/package/lucide-react) | 1.95.0 | ISC | Icon library |
+| [lucide-react](https://npmjs.com/package/lucide-react) | 1.96.0 | ISC | Icon library |
 | [sonner](https://npmjs.com/package/sonner) | 2.0.8 | MIT | Toast notification system |
 | [cmdk](https://npmjs.com/package/cmdk) | 1.1.1 | MIT | Command palette / combobox primitive |
 | [next-themes](https://npmjs.com/package/next-themes) | 0.4.6 | MIT | Light/dark theme switching |
