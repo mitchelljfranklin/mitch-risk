@@ -42,7 +42,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.1
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [radix-ui](https://npmjs.com/package/radix-ui) | 1.9.1 | MIT | Unstyled accessible UI primitives (dialogs, selects, tabs, tooltips) |
+| [radix-ui](https://npmjs.com/package/radix-ui) | 1.10.0 | MIT | Unstyled accessible UI primitives (dialogs, selects, tabs, tooltips) |
 | [@radix-ui/react-alert-dialog](https://npmjs.com/package/@radix-ui/react-alert-dialog) | 1.2.7 | MIT | Confirmation dialog primitive |
 | [@radix-ui/react-slot](https://npmjs.com/package/@radix-ui/react-slot) | 1.5.5 | MIT | Component composition utility (asChild pattern) |
 | [tailwind-merge](https://npmjs.com/package/tailwind-merge) | 3.7.3 | MIT | Resolves Tailwind class conflicts |
