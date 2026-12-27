@@ -81,7 +81,7 @@ This document lists every direct software dependency used by Mitch‑Risk v1.9.1
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| [@aws-sdk/client-s3](https://npmjs.com/package/@aws-sdk/client-s3) | 3.1195.0 | Apache-2.0 | S3-compatible file storage (evidence, attachments) |
+| [@aws-sdk/client-s3](https://npmjs.com/package/@aws-sdk/client-s3) | 3.1197.0 | Apache-2.0 | S3-compatible file storage (evidence, attachments) |
 | [@azure/storage-blob](https://npmjs.com/package/@azure/storage-blob) | 12.34.0 | MIT | Azure Blob Storage alternative for file storage |
 
 ### Document Generation
