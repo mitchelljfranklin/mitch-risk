@@ -1,6 +1,6 @@
 # Mitch‑Risk — Architecture Solution Design Document
 
-> **Version:** 1.9.1  
+> **Version:** 1.9.2  
 > **Last Updated:** November 2026  
 > **Audience:** Engineering, Security, Operations  
 > **Status:** Approved
