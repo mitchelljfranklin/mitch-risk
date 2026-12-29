@@ -25,6 +25,7 @@ import {
   parseEmailLogFilters,
 } from "@/lib/schemas/list-filters";
 import { getField } from "@/lib/utils";
+import { utcDayStartOf } from "@/lib/calendar-dates";
 import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
 import { type BoardPackSettings } from "@/lib/settings/schema";
 import {
@@ -1637,6 +1638,28 @@ export async function retryEmailSendAction(
   });
 
   if (result.ok) {
+    if (type === "reminder" && assessment.dueDate) {
+      const dueDay = utcDayStartOf(assessment.dueDate);
+      const today = utcDayStartOf(new Date());
+      const offsetDays = Math.round(
+        (dueDay.getTime() - today.getTime()) / 86_400_000,
+      );
+      if (Number.isInteger(offsetDays) && offsetDays >= 0) {
+        await db.notificationLog
+          .updateMany({
+            where: { id: logId },
+            data: { dedupeKey: `${offsetDays}d` },
+          })
+          .catch((updateError: unknown) => {
+            console.warn(
+              "Admin: failed to tag retried reminder notification log:",
+              updateError instanceof Error
+                ? updateError.message
+                : String(updateError),
+            );
+          });
+      }
+    }
     const user = await getCurrentUser();
     if (user)
       await logAudit(

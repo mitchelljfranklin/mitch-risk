@@ -47,6 +47,11 @@ vi.mock("@/lib/email/mailer", () => ({
 
 import { retryEmailSendAction } from "@/app/(internal)/admin/actions";
 import {
+  addUtcDays,
+  formatUtcDateInput,
+  utcDayStartOf,
+} from "@/lib/calendar-dates";
+import {
   createAssessment,
   revokeAssessmentToken,
   sendAssessment,
@@ -87,6 +92,8 @@ async function createFailedLog(fields: {
   sentTo?: string;
   assessmentId?: string | null;
   subject?: string;
+  sentAt?: Date;
+  dedupeKey?: string | null;
 }) {
   return prisma.notificationLog.create({
     data: {
@@ -96,6 +103,10 @@ async function createFailedLog(fields: {
       status: "FAILED",
       errorMessage: "SMTP failed",
       assessmentId: fields.assessmentId ?? null,
+      ...(fields.sentAt ? { sentAt: fields.sentAt } : {}),
+      ...(fields.dedupeKey !== undefined
+        ? { dedupeKey: fields.dedupeKey }
+        : {}),
     },
     select: { id: true },
   });
@@ -136,11 +147,11 @@ beforeAll(async () => {
   assessmentId = assessment.id;
 });
 
-async function createSentAssessment(title: string) {
+async function createSentAssessment(title: string, dueDateOverride?: string) {
   const assessment = await createAssessment(vendorId, {
     title,
     templateId,
-    dueDate,
+    dueDate: dueDateOverride ?? dueDate,
     reviewerId: "",
   });
   await sendAssessment(assessment.id);
@@ -234,6 +245,63 @@ describe("retryEmailSendAction", () => {
     ).toEqual({ ok: false, message: "errors.resendFailed" });
     await prisma.notificationLog.delete({ where: { id: expiredLog.id } });
     expect(retryMocks.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("tags a retried reminder with its dedupe window so cron does not resend it", async () => {
+    const reminderDueDate = formatUtcDateInput(
+      addUtcDays(utcDayStartOf(new Date()), 7),
+    );
+    const reminderAssessmentId = await createSentAssessment(
+      `${PREFIX} Reminder due soon`,
+      reminderDueDate,
+    );
+    const log = await createFailedLog({
+      type: "REMINDER",
+      sentTo: "retry-vendor@example.test",
+      assessmentId: reminderAssessmentId,
+    });
+    try {
+      const result = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(result).toEqual({ ok: true, message: "retrySuccess" });
+      const updated = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(updated.dedupeKey).toBe("7d");
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("replaces a stale reminder dedupe window with the current retry window", async () => {
+    const reminderDueDate = formatUtcDateInput(
+      addUtcDays(utcDayStartOf(new Date()), 7),
+    );
+    const reminderAssessmentId = await createSentAssessment(
+      `${PREFIX} Stale reminder window`,
+      reminderDueDate,
+    );
+    const log = await createFailedLog({
+      type: "REMINDER",
+      sentTo: "retry-vendor@example.test",
+      assessmentId: reminderAssessmentId,
+      dedupeKey: "1d",
+    });
+    try {
+      const result = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(result).toEqual({ ok: true, message: "retrySuccess" });
+      const updated = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(updated.dedupeKey).toBe("7d");
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
   });
 
   it("reconstructs assessment tokens when retrying a supported email", async () => {

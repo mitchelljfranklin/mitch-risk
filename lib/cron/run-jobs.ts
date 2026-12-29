@@ -552,22 +552,24 @@ export async function runScheduledJobs(
             },
             { assessmentId: dueAssessment.id },
           );
+          if (sent.notificationLogId) {
+            await prisma.notificationLog
+              .update({
+                where: { id: sent.notificationLogId },
+                data: { dedupeKey: offsetTag },
+              })
+              .catch((updateError: unknown) => {
+                console.warn(
+                  "Cron: failed to tag notification log (reminder):",
+                  updateError instanceof Error
+                    ? updateError.message
+                    : String(updateError),
+                );
+              });
+          }
           if (!sent.ok) {
             continue;
           }
-          await prisma.notificationLog
-            .update({
-              where: { id: sent.notificationLogId },
-              data: { dedupeKey: offsetTag },
-            })
-            .catch((updateError: unknown) => {
-              console.warn(
-                "Cron: failed to tag notification log (reminder):",
-                updateError instanceof Error
-                  ? updateError.message
-                  : String(updateError),
-              );
-            });
           result.reminders++;
         }
       }
