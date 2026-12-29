@@ -490,12 +490,12 @@ export function getVendorForExport(id: string) {
 
 export const INTERNAL_VENDOR_NAME = "My Organization";
 export const INTERNAL_VENDOR_CONTACT_EMAIL = "internal@local.invalid";
+const INTERNAL_VENDOR_KEY = "internal";
 const LEGACY_INTERNAL_VENDOR_CONTACT_EMAIL = "internal@local";
 
 export function findInternalVendor(): Promise<{ id: string } | null> {
-  return prisma.vendor.findFirst({
-    where: { name: INTERNAL_VENDOR_NAME },
-    orderBy: { createdAt: "asc" },
+  return prisma.vendor.findUnique({
+    where: { internalKey: INTERNAL_VENDOR_KEY },
     select: { id: true },
   });
 }
@@ -503,35 +503,33 @@ export function findInternalVendor(): Promise<{ id: string } | null> {
 export async function findOrCreateInternalVendor(
   ownerId: string,
 ): Promise<{ id: string }> {
-  let vendor = await prisma.vendor.findFirst({
-    where: { name: INTERNAL_VENDOR_NAME },
-    orderBy: { createdAt: "asc" },
+  const vendor = await prisma.vendor.upsert({
+    where: { internalKey: INTERNAL_VENDOR_KEY },
+    create: {
+      internalKey: INTERNAL_VENDOR_KEY,
+      name: INTERNAL_VENDOR_NAME,
+      contactEmail: INTERNAL_VENDOR_CONTACT_EMAIL,
+      tier: null,
+      ownerId,
+    },
+    update: {},
+    select: { id: true, ownerId: true, contactEmail: true },
   });
 
-  if (!vendor) {
-    vendor = await prisma.vendor.create({
-      data: {
-        name: INTERNAL_VENDOR_NAME,
-        contactEmail: INTERNAL_VENDOR_CONTACT_EMAIL,
-        tier: null,
-        ownerId,
-      },
+  if (!vendor.ownerId) {
+    await prisma.vendor.updateMany({
+      where: { id: vendor.id, ownerId: null },
+      data: { ownerId },
     });
-  } else {
-    const needsOwner = !vendor.ownerId;
-    const needsEmailRepair =
-      vendor.contactEmail === LEGACY_INTERNAL_VENDOR_CONTACT_EMAIL;
-    if (needsOwner || needsEmailRepair) {
-      await prisma.vendor.update({
-        where: { id: vendor.id },
-        data: {
-          ...(needsOwner ? { ownerId } : {}),
-          ...(needsEmailRepair
-            ? { contactEmail: INTERNAL_VENDOR_CONTACT_EMAIL }
-            : {}),
-        },
-      });
-    }
+  }
+  if (vendor.contactEmail === LEGACY_INTERNAL_VENDOR_CONTACT_EMAIL) {
+    await prisma.vendor.updateMany({
+      where: {
+        id: vendor.id,
+        contactEmail: LEGACY_INTERNAL_VENDOR_CONTACT_EMAIL,
+      },
+      data: { contactEmail: INTERNAL_VENDOR_CONTACT_EMAIL },
+    });
   }
 
   return { id: vendor.id };

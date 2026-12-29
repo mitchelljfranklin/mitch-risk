@@ -732,6 +732,9 @@ export async function sendAssessment(
   if (!template) {
     throw new Error("Template not found");
   }
+  if (template.status !== "PUBLISHED") {
+    throw new Error("Template is not published");
+  }
 
   const token = generateAccessToken();
   const passwordHash = portalPassword
