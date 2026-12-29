@@ -336,6 +336,23 @@ test.describe.serial("trust center journeys", () => {
     await expect(
       page.getByRole("heading", { name: "Compliance badges" }),
     ).toBeVisible();
+    const tabList = page.locator('[data-slot="tabs-list"]').first();
+    await expect(tabList).toHaveCSS("overflow-x", "auto");
+    const contentHasScrollableAncestor = await page
+      .locator('[data-slot="tabs-content"]')
+      .first()
+      .evaluate((element) => {
+        let ancestor = element.parentElement;
+        while (ancestor) {
+          const overflowX = getComputedStyle(ancestor).overflowX;
+          if (overflowX === "auto" || overflowX === "scroll") {
+            return true;
+          }
+          ancestor = ancestor.parentElement;
+        }
+        return false;
+      });
+    expect(contentHasScrollableAncestor).toBe(false);
   });
 
   test("viewer role cannot reach the manager", async ({ page }) => {
