@@ -42,6 +42,7 @@ type BulkSendFormProps = {
   vendors: VendorOption[];
   templates: { id: string; label: string }[];
   reviewers: { id: string; label: string }[];
+  defaultDueDate?: string;
 };
 
 type BulkSendState =
@@ -58,6 +59,7 @@ export function BulkSendForm({
   vendors,
   templates,
   reviewers,
+  defaultDueDate,
 }: BulkSendFormProps) {
   const translations = useTranslations("BulkSend");
   const commonTranslations = useTranslations("Common");
@@ -69,7 +71,7 @@ export function BulkSendForm({
   useFormToast(state as { ok: boolean; message?: string } | undefined);
 
   const [templateId, setTemplateId] = useState("");
-  const [dueDate, setDueDate] = useState("");
+  const [dueDate, setDueDate] = useState(defaultDueDate ?? "");
   const [reviewerId, setReviewerId] = useState("");
   const [portalPassword, setPortalPassword] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

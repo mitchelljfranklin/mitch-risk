@@ -1627,8 +1627,9 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │  JOB 4: Recurring Assessments (legacy stored schedules)     │ │
 │  │  ─────────────────                                         │ │
-│  │  • Find legacy assessments where nextRunAt <= now          │ │
-│  │  • Clone assessment, send new invitation, advance nextRunAt│ │
+│  │  • Claim due legacy assessments where nextRunAt <= now     │ │
+│  │  • Clone with default due days, send invitation, UTC       │ │
+│  │    month-end clamp; advance nextRunAt                     │ │
 │  │  • No UI/API to configure new recurrence in this release   │ │
 │  └─────────────────────────────────────────────────────────┘    │
 │       │                                                          │

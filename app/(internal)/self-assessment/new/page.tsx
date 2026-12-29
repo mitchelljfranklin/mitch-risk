@@ -8,8 +8,10 @@ import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
 import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth";
+import { defaultDueDateInput } from "@/lib/calendar-dates";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listPublishedTemplates } from "@/lib/db/templates";
+import { getAssessmentSettings } from "@/lib/settings";
 
 import { NewSelfAssessmentForm } from "./new-self-assessment-form";
 
@@ -26,7 +28,14 @@ export default async function NewSelfAssessmentPage() {
   const translations = await getTranslations("SelfAssessment.new");
   const listTranslations = await getTranslations("SelfAssessment");
 
-  const templates = await listPublishedTemplates();
+  const [templates, assessmentSettings] = await Promise.all([
+    listPublishedTemplates(),
+    getAssessmentSettings(),
+  ]);
+  const defaultDueDate = defaultDueDateInput(
+    new Date(),
+    assessmentSettings.defaultDueInDays,
+  );
   const canViewTemplates = hasPermission(
     user.permissions,
     PERMISSIONS.TEMPLATES_VIEW,
@@ -84,6 +93,7 @@ export default async function NewSelfAssessmentPage() {
           title={translations("cardTitle")}
         >
           <NewSelfAssessmentForm
+            defaultDueDate={defaultDueDate}
             templates={templates.map((template) => ({
               id: template.id,
               label: `${template.name} v${template.version}`,

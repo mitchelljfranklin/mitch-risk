@@ -32,6 +32,7 @@ type NewAssessmentFormProps = VendorSelection & {
   templates: Option[];
   reviewers: Option[];
   defaultReviewerId?: string;
+  defaultDueDate?: string;
   cancelHref: string;
 };
 
@@ -43,6 +44,7 @@ export function NewAssessmentForm({
   templates,
   reviewers,
   defaultReviewerId,
+  defaultDueDate,
   cancelHref,
 }: NewAssessmentFormProps) {
   const translations = useTranslations("Assessments.new.form");
@@ -94,7 +96,12 @@ export function NewAssessmentForm({
         />
       </FormField>
       <FormField label={translations("dueDate")} htmlFor="dueDate">
-        <Input id="dueDate" name="dueDate" type="date" />
+        <Input
+          id="dueDate"
+          name="dueDate"
+          type="date"
+          defaultValue={defaultDueDate}
+        />
       </FormField>
       <FormField label={translations("reviewer")} htmlFor="reviewerId">
         {(controlProps) => (

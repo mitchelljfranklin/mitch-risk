@@ -19,12 +19,14 @@ type Option = { id: string; label: string };
 
 type NewSelfAssessmentFormProps = {
   templates: Option[];
+  defaultDueDate?: string;
 };
 
 const initialState: AssessmentFormState = undefined;
 
 export function NewSelfAssessmentForm({
   templates,
+  defaultDueDate,
 }: NewSelfAssessmentFormProps) {
   const translations = useTranslations("SelfAssessment.new.form");
   const router = useRouter();
@@ -65,7 +67,12 @@ export function NewSelfAssessmentForm({
         />
       </FormField>
       <FormField label={translations("dueDate")} htmlFor="dueDate">
-        <Input id="dueDate" name="dueDate" type="date" />
+        <Input
+          id="dueDate"
+          name="dueDate"
+          type="date"
+          defaultValue={defaultDueDate}
+        />
       </FormField>
       {templates.length === 0 ? (
         <p className="text-muted-foreground text-sm sm:col-span-2">

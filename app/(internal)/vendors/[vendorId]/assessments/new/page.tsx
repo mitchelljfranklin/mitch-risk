@@ -8,9 +8,11 @@ import { SettingsSection } from "@/components/settings-section";
 import { NewAssessmentForm } from "@/components/new-assessment-form";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
+import { defaultDueDateInput } from "@/lib/calendar-dates";
 import { listPublishedTemplates } from "@/lib/db/templates";
 import { listUsers } from "@/lib/db/users";
 import { getVendor } from "@/lib/db/vendors";
+import { getAssessmentSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +38,15 @@ export default async function NewAssessmentPage({
     notFound();
   }
 
-  const [templates, users] = await Promise.all([
+  const [templates, users, assessmentSettings] = await Promise.all([
     listPublishedTemplates(),
     listUsers(),
+    getAssessmentSettings(),
   ]);
+  const defaultDueDate = defaultDueDateInput(
+    new Date(),
+    assessmentSettings.defaultDueInDays,
+  );
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -62,6 +69,7 @@ export default async function NewAssessmentPage({
             label: `${template.name} v${template.version}`,
           }))}
           reviewers={users.map((user) => ({ id: user.id, label: user.name }))}
+          defaultDueDate={defaultDueDate}
           cancelHref={`/vendors/${vendor.id}`}
         />
       </SettingsSection>

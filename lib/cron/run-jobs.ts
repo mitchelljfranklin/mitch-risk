@@ -1,7 +1,18 @@
 import { sendBoardPackEmail, sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
-import { createAssessment, sendAssessment } from "@/lib/db/assessments";
+import {
+  createAssessment,
+  deleteAssessment,
+  sendAssessment,
+} from "@/lib/db/assessments";
+import {
+  addUtcDays,
+  addUtcMonthsClamped,
+  defaultDueDateInput,
+  endOfUtcDay,
+  utcDayStartOf,
+} from "@/lib/calendar-dates";
 import { listCertificationsExpiringOn } from "@/lib/db/certifications";
 import { isBoardPackDue, parseEmailList } from "@/lib/report-schedule";
 import {
@@ -143,26 +154,13 @@ export async function findSentNotificationKeys(
   return sentKeys;
 }
 
+export { addUtcDays, endOfUtcDay, utcDayStartOf };
+
 // Scheduled jobs treat calendar-day fields (dueDate, expiresDate,
 // contractRenewalDate) as UTC calendar days - they are entered as YYYY-MM-DD
 // and stored as UTC-midnight instants. Building the reminder/escalation/
 // expiry windows in server-local time shifted every window a day for
 // deployments west of UTC. All window math below therefore runs on UTC.
-export function utcDayStartOf(date: Date): Date {
-  return new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
-  );
-}
-
-export function addUtcDays(dayStart: Date, days: number): Date {
-  const shifted = new Date(dayStart.getTime());
-  shifted.setUTCDate(shifted.getUTCDate() + days);
-  return shifted;
-}
-
-export function endOfUtcDay(dayStart: Date): Date {
-  return new Date(addUtcDays(dayStart, 1).getTime() - 1);
-}
 
 export async function runBoardPackJob(now: Date): Promise<number | null> {
   try {
@@ -220,6 +218,136 @@ export async function runBoardPackJob(now: Date): Promise<number | null> {
     );
     return null;
   }
+}
+
+export async function runRecurringAssessments(options: {
+  now: Date;
+  defaultDueInDays: number;
+  appUrl: string;
+  smtpConfigured: boolean;
+}): Promise<number> {
+  const { now, defaultDueInDays, appUrl, smtpConfigured } = options;
+  const recurring = await prisma.assessment.findMany({
+    where: {
+      recurrence: { not: "NONE" },
+      nextRunAt: { lte: now },
+      status: { not: "DRAFT" },
+      templateId: { not: null },
+    },
+  });
+  const dueDate = defaultDueDateInput(now, defaultDueInDays);
+  let recurrenceCount = 0;
+
+  for (const recurringAssessment of recurring) {
+    const previousNextRunAt = recurringAssessment.nextRunAt;
+    if (!previousNextRunAt) {
+      continue;
+    }
+    const claimed = await prisma.assessment.updateMany({
+      where: {
+        id: recurringAssessment.id,
+        nextRunAt: { lte: now },
+      },
+      data: { nextRunAt: null },
+    });
+    if (claimed.count === 0) {
+      continue;
+    }
+
+    let recurrenceMonths = 0;
+    if (recurringAssessment.recurrence === "QUARTERLY") {
+      recurrenceMonths = 3;
+    } else if (recurringAssessment.recurrence === "ANNUAL") {
+      recurrenceMonths = 12;
+    }
+    const nextRunAt = addUtcMonthsClamped(now, recurrenceMonths);
+    let newAssessmentId: string | null = null;
+    let accessToken = "";
+
+    try {
+      const newAssessment = await createAssessment(
+        recurringAssessment.vendorId,
+        {
+          title: recurringAssessment.title,
+          templateId: recurringAssessment.templateId!,
+          dueDate,
+          reviewerId: recurringAssessment.reviewerId ?? "",
+        },
+      );
+      newAssessmentId = newAssessment.id;
+      await prisma.assessment.update({
+        where: { id: newAssessment.id },
+        data: {
+          recurrence: recurringAssessment.recurrence,
+          nextRunAt,
+        },
+      });
+      ({ accessToken } = await sendAssessment(newAssessment.id));
+    } catch (error: unknown) {
+      console.error(
+        "Cron: recurring assessment creation failed:",
+        recurringAssessment.id,
+        error instanceof Error ? error.message : String(error),
+      );
+      let shouldRestoreSchedule = newAssessmentId === null;
+      if (newAssessmentId !== null) {
+        try {
+          await deleteAssessment(newAssessmentId);
+          shouldRestoreSchedule = true;
+        } catch (cleanupError: unknown) {
+          console.error(
+            "Cron: failed to delete incomplete recurring assessment:",
+            newAssessmentId,
+            cleanupError instanceof Error
+              ? cleanupError.message
+              : String(cleanupError),
+          );
+        }
+      }
+      if (shouldRestoreSchedule) {
+        await prisma.assessment
+          .updateMany({
+            where: { id: recurringAssessment.id, nextRunAt: null },
+            data: { nextRunAt: previousNextRunAt },
+          })
+          .catch((restoreError: unknown) => {
+            console.error(
+              "Cron: failed to restore recurring assessment schedule:",
+              recurringAssessment.id,
+              restoreError instanceof Error
+                ? restoreError.message
+                : String(restoreError),
+            );
+          });
+      }
+      continue;
+    }
+
+    recurrenceCount++;
+
+    if (smtpConfigured) {
+      const vendor = await prisma.vendor.findUnique({
+        where: { id: recurringAssessment.vendorId },
+        select: { name: true, contactEmail: true },
+      });
+      if (vendor?.contactEmail) {
+        const portalUrl = `${appUrl}/portal/${accessToken}`;
+        await sendEmail(
+          vendor.contactEmail,
+          "invite",
+          {
+            vendorName: vendor.name,
+            assessmentTitle: recurringAssessment.title,
+            portalUrl,
+            dueDate,
+          },
+          { assessmentId: newAssessmentId ?? undefined },
+        );
+      }
+    }
+  }
+
+  return recurrenceCount;
 }
 
 // Runs every scheduled job once: reminders, escalations, expiry notices,
@@ -507,65 +635,12 @@ export async function runScheduledJobs(
     }
   }
 
-  // --- recurring assessments ---
-  const recurring = await prisma.assessment.findMany({
-    where: {
-      recurrence: { not: "NONE" },
-      nextRunAt: { lte: now },
-      status: { not: "DRAFT" },
-      templateId: { not: null },
-    },
+  result.recurrences += await runRecurringAssessments({
+    now,
+    defaultDueInDays: assessmentSettings.defaultDueInDays,
+    appUrl,
+    smtpConfigured,
   });
-
-  for (const recurringAssessment of recurring) {
-    const newAssessment = await createAssessment(recurringAssessment.vendorId, {
-      title: recurringAssessment.title,
-      templateId: recurringAssessment.templateId!,
-      dueDate: "",
-      reviewerId: recurringAssessment.reviewerId ?? "",
-    });
-    const { accessToken } = await sendAssessment(newAssessment.id);
-
-    const next = new Date(now);
-    if (recurringAssessment.recurrence === "QUARTERLY") {
-      next.setMonth(next.getMonth() + 3);
-    } else if (recurringAssessment.recurrence === "ANNUAL") {
-      next.setFullYear(next.getFullYear() + 1);
-    }
-    await prisma.assessment.update({
-      where: { id: newAssessment.id },
-      data: { recurrence: recurringAssessment.recurrence, nextRunAt: next },
-    });
-    await prisma.assessment.update({
-      where: { id: recurringAssessment.id },
-      data: { nextRunAt: null },
-    });
-
-    if (smtpConfigured) {
-      const vendor = await prisma.vendor.findUnique({
-        where: { id: recurringAssessment.vendorId },
-        select: { name: true, contactEmail: true },
-      });
-      if (vendor?.contactEmail) {
-        const portalUrl = `${appUrl}/portal/${accessToken}`;
-        await sendEmail(
-          vendor.contactEmail,
-          "invite",
-          {
-            vendorName: vendor.name,
-            assessmentTitle: recurringAssessment.title,
-            portalUrl,
-            dueDate: newAssessment.dueDate
-              ? newAssessment.dueDate.toISOString().slice(0, 10)
-              : "",
-          },
-          { assessmentId: newAssessment.id },
-        );
-      }
-    }
-
-    result.recurrences++;
-  }
 
   // --- audit log pruning ---
   const retentionDays = await getAuditRetention();
