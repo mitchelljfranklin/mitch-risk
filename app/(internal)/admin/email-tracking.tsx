@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
+import { isEmailRetryable } from "@/lib/email/retry-policy";
 import { replaceFilterQuery } from "@/lib/nav";
 import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
 import { parseEmailLogFilters } from "@/lib/schemas/list-filters";
@@ -410,9 +411,7 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
         {log.sentBy?.name ?? translations("system")}
       </TableCell>
       <TableCell>
-        {log.status === "FAILED" &&
-        log.type !== "RESET" &&
-        log.type !== "BOARD_PACK" ? (
+        {log.status === "FAILED" && isEmailRetryable(log.type) ? (
           <form action={action} className="inline">
             <input type="hidden" name="logId" value={log.id} />
             <Button

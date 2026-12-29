@@ -16,6 +16,7 @@ import {
 } from "@/lib/api-key-policy";
 import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS, listAuditLogs } from "@/lib/db/audit";
+import { isEmailRetryable } from "@/lib/email/retry-policy";
 import { listEmailLogs } from "@/lib/db/notifications";
 import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import {
@@ -1439,6 +1440,9 @@ export async function retryEmailSendAction(
       message: translations("errors.boardPackAutoRetry"),
     };
   }
+  if (!isEmailRetryable(log.type)) {
+    return { ok: false, message: translations("errors.resendFailed") };
+  }
 
   const sentById = (await getCurrentUser())?.id;
 
@@ -1461,14 +1465,49 @@ export async function retryEmailSendAction(
 
   const { sendEmail } = await import("@/lib/email/mailer");
 
-  const type = log.type.toLowerCase() as
-    | "invite"
-    | "invite-password"
-    | "reminder"
-    | "escalation"
-    | "submission"
-    | "clarification"
-    | "reset";
+  const retryTemplateTypes: Record<
+    string,
+    "invite" | "reminder" | "escalation" | "submission" | "clarification"
+  > = {
+    INVITE: "invite",
+    REMINDER: "reminder",
+    ESCALATION: "escalation",
+    SUBMISSION: "submission",
+    CLARIFICATION: "clarification",
+  };
+  const type = retryTemplateTypes[log.type];
+  if (!type || !log.assessmentId) {
+    return { ok: false, message: translations("errors.resendFailed") };
+  }
+
+  const assessment = await db.assessment.findUnique({
+    where: { id: log.assessmentId },
+    select: {
+      title: true,
+      accessToken: true,
+      tokenHash: true,
+      tokenExpiresAt: true,
+      dueDate: true,
+      vendor: { select: { name: true } },
+      reviewer: { select: { name: true } },
+    },
+  });
+  if (!assessment) {
+    return { ok: false, message: translations("errors.resendFailed") };
+  }
+  const { isTokenExpired } = await import("@/lib/db/assessments");
+  const portalToken = decryptAccessToken(assessment.accessToken);
+  const hasUsablePortalToken = Boolean(
+    portalToken &&
+    assessment.tokenHash &&
+    !isTokenExpired(assessment.tokenExpiresAt),
+  );
+  if (
+    !hasUsablePortalToken &&
+    (type === "invite" || type === "reminder" || type === "clarification")
+  ) {
+    return { ok: false, message: translations("errors.resendFailed") };
+  }
 
   const { getOrganizationSettings } = await import("@/lib/settings");
   const { loadMessages } = await import("@/lib/i18n/messages");
@@ -1488,34 +1527,17 @@ export async function retryEmailSendAction(
     // Brand placeholder used across templates; without it {{appName}} would
     // reach the recipient verbatim on any template that references it.
     appName: organizationName,
+    vendorName: assessment.vendor.name,
+    assessmentTitle: assessment.title,
+    portalUrl: portalToken
+      ? `${env.APP_URL}/portal/${portalToken}`
+      : env.APP_URL,
+    dueDate: assessment.dueDate
+      ? assessment.dueDate.toISOString().slice(0, 10)
+      : "",
+    reviewerName: assessment.reviewer?.name ?? "Reviewer",
+    assessmentUrl: `${env.APP_URL}/assessments/${log.assessmentId}`,
   };
-
-  if (log.assessmentId) {
-    const assessment = await db.assessment.findUnique({
-      where: { id: log.assessmentId },
-      select: {
-        title: true,
-        accessToken: true,
-        dueDate: true,
-        vendor: { select: { name: true } },
-        reviewer: { select: { name: true } },
-      },
-    });
-
-    if (assessment) {
-      const portalToken = decryptAccessToken(assessment.accessToken);
-      tokens.vendorName = assessment.vendor.name;
-      tokens.assessmentTitle = assessment.title;
-      tokens.portalUrl = portalToken
-        ? `${env.APP_URL}/portal/${portalToken}`
-        : env.APP_URL;
-      tokens.dueDate = assessment.dueDate
-        ? assessment.dueDate.toISOString().slice(0, 10)
-        : "";
-      tokens.reviewerName = assessment.reviewer?.name ?? "Reviewer";
-      tokens.assessmentUrl = `${env.APP_URL}/assessments/${log.assessmentId}`;
-    }
-  }
 
   const result = await sendEmail(log.sentTo, type, tokens, {
     assessmentId: log.assessmentId ?? undefined,
