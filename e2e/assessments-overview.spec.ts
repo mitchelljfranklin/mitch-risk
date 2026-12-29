@@ -52,10 +52,14 @@ test("creates an assessment, filters to mine and exports all matches", async ({
   await signInAsAdmin(page);
   await page.goto("/assessments/new");
 
-  await page.getByLabel("Vendor").click();
+  const vendorTrigger = page.getByLabel("Vendor");
+  await expect(vendorTrigger).toHaveAttribute("type", "button");
+  await vendorTrigger.click();
   await page.getByRole("option", { name: "E2E Vendor" }).click();
   await page.getByLabel("Title").fill(ASSESSMENT_TITLE);
-  await page.getByLabel("Questionnaire template").click();
+  const templateTrigger = page.getByLabel("Questionnaire template");
+  await expect(templateTrigger).toHaveAttribute("type", "button");
+  await templateTrigger.click();
   await page.getByRole("option", { name: /E2E Template/ }).click();
   await expect(page.getByLabel("Reviewer")).toContainText("E2E Admin");
   await page.getByRole("button", { name: "Create assessment" }).click();
