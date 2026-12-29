@@ -30,7 +30,7 @@ import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { ragBand, selectLargestGapDomain } from "@/lib/dashboard-insights";
 import { getVendorDomainRadar, getVendorHeatmap } from "@/lib/db/compliance";
 import { getFramework } from "@/lib/db/frameworks";
-import { getVendor } from "@/lib/db/vendors";
+import { getVendorName } from "@/lib/db/vendors";
 import { getScoringSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -103,7 +103,7 @@ export async function generateMetadata({
   params,
 }: HeatmapPageProps): Promise<Metadata> {
   const { vendorId } = await params;
-  const vendor = await getVendor(vendorId);
+  const vendor = await getVendorName(vendorId);
   if (!vendor) {
     const translations = await getTranslations("Frameworks.heatmap");
     return { title: translations("metadataNotFound") };
@@ -119,6 +119,7 @@ export default async function VendorHeatmapPage({
   searchParams,
 }: HeatmapPageProps) {
   const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const canViewFrameworks = hasPermission(
     user.permissions,
     PERMISSIONS.FRAMEWORKS_VIEW,
@@ -139,7 +140,7 @@ export default async function VendorHeatmapPage({
 
   const [vendor, framework, controls, radar, scoringSettings] =
     await Promise.all([
-      getVendor(vendorId),
+      getVendorName(vendorId),
       getFramework(frameworkId),
       getVendorHeatmap(vendorId, frameworkId),
       getVendorDomainRadar(vendorId, frameworkId),

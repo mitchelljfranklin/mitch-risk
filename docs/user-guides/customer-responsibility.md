@@ -16,7 +16,7 @@ When a vendor is SOC 2 or ISO 27001 certified, the certification's shared respon
 
 ## Where to find it
 
-- **Vendor detail → Compliance tab** — Cards show **Vendor compliance** and **Your compliance** (score cards) plus the **latest assessment** summary (when **Assessments: view** is held), followed by a **How these numbers differ** note, domain compliance bars with framework and domain control counts and the configured RAG threshold legend, framework compliance cards (latest scored assessment per mapped framework with assessed control and gap counts), and a **Your responsibilities** card with progress and a **Manage responsibilities** link
+- **Vendor detail → Compliance tab** — Cards show **Vendor compliance** and **Your compliance** (score cards) plus the **latest assessment** summary (all except **Your compliance** require **Assessments: view**), followed by a **How these numbers differ** note, domain compliance bars with framework and domain control counts and the configured RAG threshold legend, framework compliance cards (latest scored assessment per mapped framework with assessed control and gap counts), and a **Your responsibilities** card with progress and a **Manage responsibilities** link
 - **Risk register** — Use the segmented **Findings** / **Customer responsibilities** view switch to see actions across every vendor instead of findings. The header badge, subtitle, note-bearing statistics cards, callout, filters, and empty state change with the selected view; responsibility cards include evidence counts and last-updated dates, and the findings PDF action is shown only in the Findings view
 - **Vendor detail → Responsibilities tab** — The customer-responsibility manager plus a summary sidebar (status counts, progress bar, and how-it-works note), or a clear empty state when the vendor has no responsibility actions
 - **Frameworks → Controls** — An admin with Frameworks: edit permission sees an accessible **Shared** checkbox on every control row, the control detail page, and an explanation of what shared-responsibility controls do
@@ -47,7 +47,7 @@ When shared-responsibility controls exist for a vendor, the Compliance tab shows
 - **Vendor compliance** — the vendor's score from their assessment responses
 - **Your compliance** — the percentage of shared-responsibility controls you've marked as Completed or Not Applicable
 
-Both are shown as score cards with RAG colouring driven by the configured thresholds in **Admin → Scoring** (defaults: red < 60%, amber 60–84%, green ≥ 85%). The Compliance tab also shows framework compliance cards and domain compliance bars using the same thresholds. The Responsibilities tab progress bars use semantic status tones (success when complete, accent while in progress), not RAG thresholds.
+Both are shown as score cards with RAG colouring driven by the configured thresholds in **Admin → Scoring** (defaults: red < 60%, amber 60–84%, green ≥ 85%). The vendor compliance card, framework compliance cards, and domain compliance bars require **Assessments: view**; **Your compliance** and the Responsibilities tab remain available with **Vendors: view**. The Responsibilities tab progress bars use semantic status tones (success when complete, accent while in progress), not RAG thresholds.
 
 ## Deleting a certification
 

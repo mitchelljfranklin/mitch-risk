@@ -228,6 +228,44 @@ export function getVendor(id: string) {
   });
 }
 
+export async function getVendorForPage(
+  id: string,
+  includeAssessmentData: boolean,
+) {
+  if (includeAssessmentData) {
+    return getVendor(id);
+  }
+  const vendor = await prisma.vendor.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      contactName: true,
+      contactEmail: true,
+      tier: true,
+      website: true,
+      serviceDescription: true,
+      externalId: true,
+      dataSensitivity: true,
+      contractRenewalDate: true,
+      contractValue: true,
+      geographicRisk: true,
+      tags: true,
+      owner: { select: { id: true, name: true } },
+    },
+  });
+  if (!vendor) {
+    return null;
+  }
+  type FullVendor = NonNullable<Awaited<ReturnType<typeof getVendor>>>;
+  return {
+    ...vendor,
+    overallScore: null,
+    lastAssessedAt: null,
+    assessments: [] as FullVendor["assessments"],
+  };
+}
+
 export function getVendorReportBase(id: string) {
   return prisma.vendor.findUnique({
     where: { id },
