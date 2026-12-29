@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   deriveAuthUrl,
+  environmentSchema,
   isTrustedProxyConfigured,
   resolveAuthUrl,
 } from "@/lib/env";
@@ -81,6 +82,46 @@ describe("resolveAuthUrl", () => {
         appUrl: "https://risk.example.com",
       }),
     ).toBe("http://localhost:4000");
+  });
+});
+
+describe("environmentSchema", () => {
+  const baseEnvironment = {
+    NODE_ENV: "test",
+    DATABASE_URL: "postgresql://user:pass@localhost:5432/mitch_risk_test",
+    AUTH_SECRET: "a".repeat(32),
+    APP_ENCRYPTION_KEY: "b".repeat(32),
+  };
+
+  it("treats an empty CLIENT_IP_HEADER from Compose as unset", () => {
+    const parsed = environmentSchema.safeParse({
+      ...baseEnvironment,
+      CLIENT_IP_HEADER: "",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.CLIENT_IP_HEADER).toBeUndefined();
+    }
+  });
+
+  it("treats a whitespace-only CLIENT_IP_HEADER as unset and trims a value", () => {
+    const blank = environmentSchema.safeParse({
+      ...baseEnvironment,
+      CLIENT_IP_HEADER: "   ",
+    });
+    expect(blank.success).toBe(true);
+    if (blank.success) {
+      expect(blank.data.CLIENT_IP_HEADER).toBeUndefined();
+    }
+
+    const configured = environmentSchema.safeParse({
+      ...baseEnvironment,
+      CLIENT_IP_HEADER: " cf-connecting-ip ",
+    });
+    expect(configured.success).toBe(true);
+    if (configured.success) {
+      expect(configured.data.CLIENT_IP_HEADER).toBe("cf-connecting-ip");
+    }
   });
 });
 

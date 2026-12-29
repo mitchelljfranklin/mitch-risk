@@ -46,7 +46,10 @@ services:
       # confusing mid-length validation failure instead of this clear one.
       CRON_SECRET: "${CRON_SECRET:?Set CRON_SECRET in .env - generate with: openssl rand -hex 32}"
       EVIDENCE_STORAGE_PATH: "${EVIDENCE_STORAGE_PATH:-/app/.storage/evidence}"
+      SKIP_SEED: "${SKIP_SEED:-}"
       TRUSTED_PROXY_COUNT: "${TRUSTED_PROXY_COUNT:-0}"
+      CLIENT_IP_HEADER: "${CLIENT_IP_HEADER:-}"
+      AUTH_URL: "${AUTH_URL:-}"
     # For local development the app port is exposed to the host. For
     # production behind a reverse proxy (Caddy/nginx), either remove this
     # port mapping or switch to an internal-only network so the app port

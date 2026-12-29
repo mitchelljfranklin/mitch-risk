@@ -47,7 +47,10 @@ services:
       APP_URL: https://risk.example.com
       CRON_SECRET: CHANGE_ME_GENERATE_CRON
       EVIDENCE_STORAGE_PATH: /app/.storage/evidence
+      SKIP_SEED: "${SKIP_SEED:-}"
       TRUSTED_PROXY_COUNT: "0"
+      CLIENT_IP_HEADER: "${CLIENT_IP_HEADER:-}"
+      AUTH_URL: "${AUTH_URL:-}"
     ports:
       - "3000:3000"
     volumes:

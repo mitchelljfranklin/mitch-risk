@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const environmentSchema = z
+export const environmentSchema = z
   .object({
     NODE_ENV: z
       .enum(["development", "test", "production"])
@@ -16,7 +16,13 @@ const environmentSchema = z
     CRON_SECRET: z.string().min(1).optional(),
     EVIDENCE_STORAGE_PATH: z.string().min(1).default("./.storage/evidence"),
     TRUSTED_PROXY_COUNT: z.coerce.number().int().min(0).default(0),
-    CLIENT_IP_HEADER: z.string().min(1).optional(),
+    CLIENT_IP_HEADER: z.preprocess((value) => {
+      if (typeof value !== "string") {
+        return value;
+      }
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }, z.string().min(1).optional()),
   })
   .superRefine((values, context) => {
     const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";

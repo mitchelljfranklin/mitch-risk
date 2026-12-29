@@ -115,7 +115,17 @@ CRON_SECRET=<your-secret>
 APP_URL=https://risk.example.com
 EVIDENCE_STORAGE_PATH=/app/.storage/evidence
 TRUSTED_PROXY_COUNT=1
+# Optional:
+# SKIP_SEED=true
+# CLIENT_IP_HEADER=cf-connecting-ip
+# AUTH_URL=https://risk.example.com
 ```
+
+All app service templates (`docker-compose.yml`, `docker-compose.pull.yml`,
+`docker-compose.external-db.yml`, and `docker-compose.portainer.yml`) pass
+`SKIP_SEED`, `CLIENT_IP_HEADER`, and `AUTH_URL` through to the container. Leave
+`SKIP_SEED` and `CLIENT_IP_HEADER` unset unless needed; in production `AUTH_URL`
+defaults to `APP_URL`.
 
 ## External Database
 
