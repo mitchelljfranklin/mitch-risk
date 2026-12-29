@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import {
-  deleteAssessment,
-  deleteEvidenceForQuestion,
-} from "@/lib/db/assessments";
+import { deleteAssessment } from "@/lib/db/assessments";
 import { deleteVendor } from "@/lib/db/vendors";
 import { deleteTemplate } from "@/lib/db/templates";
 import { prisma } from "@/lib/prisma";
@@ -147,50 +144,6 @@ describe("delete lifecycle (integration)", () => {
       }),
     ).toBe(0);
     await expect(storage.read(certKey)).rejects.toThrow();
-  });
-
-  it("deleteEvidenceForQuestion replaces prior evidence (rows + files)", async () => {
-    const vendor = await prisma.vendor.create({
-      data: { name: `${PREFIX} Vendor Q`, contactEmail: "p48q@example.test" },
-    });
-    const assessment = await prisma.assessment.create({
-      data: { vendorId: vendor.id, title: `${PREFIX} Assessment Q` },
-    });
-    const question = await prisma.assessmentQuestion.create({
-      data: {
-        assessmentId: assessment.id,
-        sectionTitle: "S",
-        text: "Q?",
-        type: "FILE_UPLOAD",
-        riskWeight: "MEDIUM",
-        required: false,
-        order: 0,
-      },
-    });
-    const oldKey = `${assessment.id}/old-file.txt`;
-    await storage.save(oldKey, Buffer.from("old", "utf8"));
-    await prisma.evidence.create({
-      data: {
-        assessmentId: assessment.id,
-        assessmentQuestionId: question.id,
-        fileName: "old-file.txt",
-        storageKey: oldKey,
-        mimeType: "text/plain",
-        sizeBytes: 3,
-      },
-    });
-
-    const removed = await deleteEvidenceForQuestion(assessment.id, question.id);
-
-    expect(removed).toBe(1);
-    expect(
-      await prisma.evidence.count({
-        where: { assessmentQuestionId: question.id },
-      }),
-    ).toBe(0);
-    await expect(storage.read(oldKey)).rejects.toThrow();
-
-    await prisma.vendor.delete({ where: { id: vendor.id } });
   });
 
   it("deleteTemplate re-links child versions to the deleted template's parent", async () => {

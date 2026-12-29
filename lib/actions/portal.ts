@@ -5,16 +5,18 @@ import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
 import {
-  createEvidence,
-  deleteEvidenceForQuestion,
+  appendPortalEvidence,
   getAssessmentQuestion,
-  getEvidence,
   isPortalEditable,
+  removePortalEvidence,
   saveResponses,
   submitAssessment,
 } from "@/lib/db/assessments";
 import { addComment } from "@/lib/db/collaboration";
-import { COMMENT_MAX_LENGTH } from "@/lib/portal";
+import {
+  COMMENT_MAX_LENGTH,
+  MAX_EVIDENCE_FILES_PER_QUESTION,
+} from "@/lib/portal";
 import { authorizePortalAccess } from "@/lib/portal-access";
 import { getClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/mailer";
@@ -79,6 +81,7 @@ export type UploadResult =
   | {
       ok: true;
       evidence: { id: string; fileName: string; assessmentQuestionId: string };
+      fileNames: string[];
     }
   | { ok: false; error: string };
 
@@ -110,7 +113,11 @@ export async function uploadEvidenceAction(
   }
 
   const question = await getAssessmentQuestion(assessmentQuestionId);
-  if (!question || question.assessmentId !== assessment.id) {
+  if (
+    !question ||
+    question.assessmentId !== assessment.id ||
+    question.type !== "FILE_UPLOAD"
+  ) {
     return { ok: false, error: translations("invalidQuestion") };
   }
 
@@ -141,32 +148,69 @@ export async function uploadEvidenceAction(
     };
   }
 
-  await deleteEvidenceForQuestion(assessment.id, assessmentQuestionId);
   const storageKey = toManagedStorageKey(
     `${assessment.id}/${randomBytes(8).toString("hex")}-${sanitizeFileName(file.name)}`,
   );
-  await storage.save(storageKey, buffer);
+  try {
+    await storage.save(storageKey, buffer);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to store portal evidence:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, error: translations("failed") };
+  }
 
-  const evidence = await createEvidence({
-    assessmentId: assessment.id,
-    assessmentQuestionId,
-    fileName: file.name,
-    storageKey,
-    mimeType: file.type || "application/octet-stream",
-    sizeBytes: file.size,
-  });
+  let result;
+  try {
+    result = await appendPortalEvidence({
+      token,
+      assessmentQuestionId,
+      fileName: file.name,
+      storageKey,
+      mimeType: file.type || "application/octet-stream",
+      sizeBytes: file.size,
+    });
+  } catch (error: unknown) {
+    console.error(
+      "Failed to record portal evidence:",
+      error instanceof Error ? error.message : String(error),
+    );
+    result = { ok: false as const, reason: "conflict" as const };
+  }
 
-  await saveResponses(token, [
-    { assessmentQuestionId, value: file.name, isNotApplicable: false },
-  ]);
+  if (!result.ok) {
+    try {
+      await storage.delete(storageKey);
+    } catch (cleanupError: unknown) {
+      console.error(
+        "Failed to clean up rejected portal evidence:",
+        cleanupError instanceof Error
+          ? cleanupError.message
+          : String(cleanupError),
+      );
+    }
+    if (result.reason === "tooMany") {
+      return {
+        ok: false,
+        error: translations("tooManyFiles", {
+          max: MAX_EVIDENCE_FILES_PER_QUESTION,
+        }),
+      };
+    }
+    if (result.reason === "notFound") {
+      return { ok: false, error: translations("invalidQuestion") };
+    }
+    if (result.reason === "locked") {
+      return { ok: false, error: translations("linkInvalid") };
+    }
+    return { ok: false, error: translations("failed") };
+  }
 
   return {
     ok: true,
-    evidence: {
-      id: evidence.id,
-      fileName: evidence.fileName,
-      assessmentQuestionId,
-    },
+    evidence: result.evidence,
+    fileNames: result.fileNames,
   };
 }
 
@@ -280,19 +324,35 @@ export async function vendorAddCommentAction(
   return { ok: true };
 }
 
+export type RemoveEvidenceResult =
+  | {
+      ok: true;
+      assessmentQuestionId: string | null;
+      fileNames: string[];
+    }
+  | { ok: false };
+
 export async function removePortalEvidenceAction(
   evidenceId: string,
   token: string,
-): Promise<void> {
+): Promise<RemoveEvidenceResult> {
   const assessment = await getEditablePortalAssessment(token);
-  if (!assessment) return;
+  if (!assessment) return { ok: false };
 
-  const evidence = await getEvidence(evidenceId);
-  if (!evidence || evidence.assessmentId !== assessment.id) return;
-
-  await prisma.evidence.delete({ where: { id: evidenceId } });
+  let result;
   try {
-    await storage.delete(evidence.storageKey);
+    result = await removePortalEvidence({ token, evidenceId });
+  } catch (error: unknown) {
+    console.error(
+      "Failed to remove portal evidence:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false };
+  }
+  if (!result.ok) return { ok: false };
+
+  try {
+    await storage.delete(result.storageKey);
   } catch (error: unknown) {
     console.error(
       "Failed to delete evidence storage:",
@@ -300,4 +360,10 @@ export async function removePortalEvidenceAction(
     );
     // Best-effort; orphan-sweep cron cleans any leftovers.
   }
+
+  return {
+    ok: true,
+    assessmentQuestionId: result.assessmentQuestionId,
+    fileNames: result.fileNames,
+  };
 }

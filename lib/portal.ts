@@ -32,6 +32,8 @@ export const VALUELESS_OPERATORS: ConditionOperator[] = [
   "notAnswered",
 ];
 
+export const MAX_EVIDENCE_FILES_PER_QUESTION = 10;
+
 export type ConditionRule = {
   questionId: string;
   operator: ConditionOperator;

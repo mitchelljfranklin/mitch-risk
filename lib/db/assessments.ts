@@ -9,6 +9,7 @@ import bcrypt from "bcryptjs";
 import { getTemplateForBuilder } from "@/lib/db/templates";
 import { copyJson } from "@/lib/json";
 import {
+  MAX_EVIDENCE_FILES_PER_QUESTION,
   findMissingRequiredQuestions,
   hasAnswer,
   isQuestionVisible,
@@ -38,6 +39,7 @@ import {
 } from "@/lib/tokens";
 
 class PortalAssessmentLockedError extends Error {}
+class EvidenceLimitExceededError extends Error {}
 
 const OVERDUE_STATUSES: AssessmentStatus[] = ["SENT", "IN_PROGRESS"];
 
@@ -379,7 +381,9 @@ export function getAssessment(id: string) {
           },
         },
       },
-      evidence: true,
+      evidence: {
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      },
       findings: {
         orderBy: { severity: "asc" },
         include: { resolvedBy: { select: { name: true } } },
@@ -482,22 +486,229 @@ export async function deleteAssessment(id: string): Promise<void> {
   await deleteStoredFiles(evidence.map((item) => item.storageKey));
 }
 
-export async function deleteEvidenceForQuestion(
-  assessmentId: string,
-  assessmentQuestionId: string,
-): Promise<number> {
-  const existing = await prisma.evidence.findMany({
-    where: { assessmentId, assessmentQuestionId },
-    select: { id: true, storageKey: true },
-  });
-  if (existing.length === 0) {
-    return 0;
+export type AppendPortalEvidenceResult =
+  | {
+      ok: true;
+      evidence: {
+        id: string;
+        fileName: string;
+        assessmentQuestionId: string;
+      };
+      fileNames: string[];
+    }
+  | { ok: false; reason: "locked" | "notFound" | "tooMany" | "conflict" };
+
+export async function appendPortalEvidence(params: {
+  token: string;
+  assessmentQuestionId: string;
+  fileName: string;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+}): Promise<AppendPortalEvidenceResult> {
+  const tokenHash = hashToken(params.token);
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        const current = await tx.assessment.findFirst({
+          where: { tokenHash },
+          select: { id: true, status: true, tokenExpiresAt: true },
+        });
+        if (
+          !current ||
+          !isPortalEditable(current.status, current.tokenExpiresAt)
+        ) {
+          return { ok: false, reason: "locked" };
+        }
+
+        const question = await tx.assessmentQuestion.findFirst({
+          where: {
+            id: params.assessmentQuestionId,
+            assessmentId: current.id,
+          },
+          select: { id: true, type: true },
+        });
+        if (!question || question.type !== "FILE_UPLOAD") {
+          return { ok: false, reason: "notFound" };
+        }
+
+        const existing = await tx.evidence.findMany({
+          where: {
+            assessmentId: current.id,
+            assessmentQuestionId: question.id,
+          },
+          select: { fileName: true },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        });
+        if (existing.length >= MAX_EVIDENCE_FILES_PER_QUESTION) {
+          return { ok: false, reason: "tooMany" };
+        }
+
+        const evidence = await tx.evidence.create({
+          data: {
+            assessmentId: current.id,
+            assessmentQuestionId: question.id,
+            fileName: params.fileName,
+            storageKey: params.storageKey,
+            mimeType: params.mimeType,
+            sizeBytes: params.sizeBytes,
+          },
+        });
+        const evidenceCount = await tx.evidence.count({
+          where: {
+            assessmentId: current.id,
+            assessmentQuestionId: question.id,
+          },
+        });
+        if (evidenceCount > MAX_EVIDENCE_FILES_PER_QUESTION) {
+          throw new EvidenceLimitExceededError();
+        }
+
+        const fileNames = [
+          ...existing.map((item) => item.fileName),
+          params.fileName,
+        ];
+        const response = await tx.response.upsert({
+          where: { assessmentQuestionId: question.id },
+          update: {
+            value: fileNames as Prisma.InputJsonValue,
+            isNotApplicable: false,
+          },
+          create: {
+            assessmentId: current.id,
+            assessmentQuestionId: question.id,
+            value: fileNames as Prisma.InputJsonValue,
+            isNotApplicable: false,
+          },
+          select: { id: true },
+        });
+        await tx.answerReview.deleteMany({
+          where: { responseId: response.id },
+        });
+        await tx.assessment.updateMany({
+          where: { id: current.id, status: "SENT" },
+          data: { status: "IN_PROGRESS" },
+        });
+
+        return {
+          ok: true,
+          evidence: {
+            id: evidence.id,
+            fileName: evidence.fileName,
+            assessmentQuestionId: question.id,
+          },
+          fileNames,
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  } catch (error: unknown) {
+    if (error instanceof EvidenceLimitExceededError) {
+      return { ok: false, reason: "tooMany" };
+    }
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2034"
+    ) {
+      return { ok: false, reason: "conflict" };
+    }
+    throw error;
   }
-  await prisma.evidence.deleteMany({
-    where: { id: { in: existing.map((item) => item.id) } },
-  });
-  await deleteStoredFiles(existing.map((item) => item.storageKey));
-  return existing.length;
+}
+
+export type RemovePortalEvidenceResult =
+  | {
+      ok: true;
+      assessmentQuestionId: string | null;
+      fileNames: string[];
+      storageKey: string;
+    }
+  | { ok: false; reason: "locked" | "notFound" | "conflict" };
+
+export async function removePortalEvidence(params: {
+  token: string;
+  evidenceId: string;
+}): Promise<RemovePortalEvidenceResult> {
+  const tokenHash = hashToken(params.token);
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        const current = await tx.assessment.findFirst({
+          where: { tokenHash },
+          select: { id: true, status: true, tokenExpiresAt: true },
+        });
+        if (
+          !current ||
+          !isPortalEditable(current.status, current.tokenExpiresAt)
+        ) {
+          return { ok: false, reason: "locked" };
+        }
+
+        const evidence = await tx.evidence.findFirst({
+          where: { id: params.evidenceId, assessmentId: current.id },
+        });
+        if (!evidence) {
+          return { ok: false, reason: "notFound" };
+        }
+
+        await tx.evidence.delete({ where: { id: evidence.id } });
+        let fileNames: string[] = [];
+
+        if (evidence.assessmentQuestionId) {
+          const remaining = await tx.evidence.findMany({
+            where: {
+              assessmentId: current.id,
+              assessmentQuestionId: evidence.assessmentQuestionId,
+            },
+            select: { fileName: true },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          });
+          fileNames = remaining.map((item) => item.fileName);
+
+          const value =
+            fileNames.length > 0
+              ? (fileNames as Prisma.InputJsonValue)
+              : Prisma.DbNull;
+          const response = await tx.response.upsert({
+            where: {
+              assessmentQuestionId: evidence.assessmentQuestionId,
+            },
+            update: { value, isNotApplicable: false },
+            create: {
+              assessmentId: current.id,
+              assessmentQuestionId: evidence.assessmentQuestionId,
+              value,
+              isNotApplicable: false,
+            },
+            select: { id: true },
+          });
+          await tx.answerReview.deleteMany({
+            where: { responseId: response.id },
+          });
+          await tx.assessment.updateMany({
+            where: { id: current.id, status: "SENT" },
+            data: { status: "IN_PROGRESS" },
+          });
+        }
+
+        return {
+          ok: true,
+          assessmentQuestionId: evidence.assessmentQuestionId,
+          fileNames,
+          storageKey: evidence.storageKey,
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  } catch (error: unknown) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2034"
+    ) {
+      return { ok: false, reason: "conflict" };
+    }
+    throw error;
+  }
 }
 
 export async function sendAssessment(
@@ -697,6 +908,7 @@ export function getAssessmentByToken(token: string) {
           mimeType: true,
           note: true,
         },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
       comments: { orderBy: { createdAt: "asc" } },
     },
@@ -952,17 +1164,6 @@ export async function submitAssessment(token: string): Promise<{
   return { ok: true, missing: 0, missingQuestionIds: [] };
 }
 
-export function createEvidence(params: {
-  assessmentId: string;
-  assessmentQuestionId: string;
-  fileName: string;
-  storageKey: string;
-  mimeType: string;
-  sizeBytes: number;
-}) {
-  return prisma.evidence.create({ data: params });
-}
-
 export function getEvidence(id: string) {
   return prisma.evidence.findUnique({ where: { id } });
 }
@@ -1000,6 +1201,6 @@ export function getAssessmentForEmail(id: string): Promise<{
 export function getAssessmentQuestion(id: string) {
   return prisma.assessmentQuestion.findUnique({
     where: { id },
-    select: { assessmentId: true },
+    select: { assessmentId: true, type: true },
   });
 }

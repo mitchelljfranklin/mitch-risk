@@ -474,6 +474,7 @@ Evidence and attachment files are served **only** through authenticated (or toke
 Portal file uploads are restricted by:
 - **Extension allowlist:** Portal evidence uploads are configurable via `FileSettings` (default: `pdf, png, jpg, jpeg, docx, xlsx`). Vendor, certification, and Trust Center attachments use a fixed allowlist (`pdf, png, jpg, jpeg, docx, xlsx`); badge/subprocessor images additionally allow raster GIF/WebP and are capped at 2 MB
 - **Size limit:** Portal evidence uploads use configurable `maxUploadMb` (default: 20 MB, hard maximum: 100 MB); vendor/certification/Trust Center document attachments are capped at 20 MB fixed. Next buffers proxy and Server Action request bodies up to 105 MB; configure the reverse proxy's body limit to the same ceiling (or lower, matching your setting) and rate-limit large requests.
+- **Per-question count:** Portal `FILE_UPLOAD` questions accept multiple evidence files, capped at 10 files per question (enforced server-side); each file is validated independently
 - **Magic-byte validation:** File signatures are validated against expected magic bytes for the declared extension — a file renamed from `.exe` to `.pdf` is rejected
 - **MIME type validation:** Uploads are checked against a server-side MIME deny-list — script-renderable types (`text/html`, `image/svg+xml`, JavaScript MIME types) are rejected. The extension check is the primary filter; MIME validation is defense-in-depth
 - **Drag-and-drop upload:** Vendor attachments and certifications support drag-and-drop upload with inline validation feedback, backed by the same server-side pipeline (extension, size, magic-byte, MIME). The form-based file input fallback remains available
@@ -481,7 +482,7 @@ Portal file uploads are restricted by:
 ### 9.5 File Lifecycle & Cleanup
 
 - **Record deletion:** Deleting an assessment or vendor deletes associated evidence rows AND their physical storage files (best-effort; a missing file never blocks the DB delete)
-- **Replaced uploads:** Uploading new evidence for a question deletes the previous file (row + storage)
+- **Multiple evidence files:** Portal uploads append to the question's evidence list without deleting existing files; removing one file deletes that row and storage object, clears the stored response only when the last file is removed, and invalidates any answer review for the response
 - **Orphan sweep:** Cron endpoint sweeps for unreferenced files older than 1 hour (backstop for any missed cleanup)
 
 ### 9.6 Strengths & Considerations
@@ -491,7 +492,7 @@ Portal file uploads are restricted by:
 - File access via evidence ID (not user-supplied paths)
 - MIME type allowlist for inline display + MIME deny-list for uploads
 - `X-Content-Type-Options: nosniff` on all file responses
-- Multi-layer cleanup: record deletion, upload replacement, cron sweep
+- Multi-layer cleanup: record deletion, individual evidence removal/rejected-upload cleanup, cron sweep
 
 **Considerations:**
 - No virus/malware scanning of uploaded files

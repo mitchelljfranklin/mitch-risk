@@ -96,6 +96,7 @@ CSP violation reports are sent to `/api/csp-report` in production (logged to ser
 - Dangerous MIME types rejected via deny-list (HTML, JS, SVG, PHP, executables, shell scripts)
 - Configurable max upload size (default 20 MB, maximum 100 MB)
 - Configurable allowed extensions (default: pdf, png, jpg, jpeg, docx, xlsx)
+- Portal `FILE_UPLOAD` questions accept multiple files, capped at 10 per question server-side
 - Magic-byte (file signature) validation detects renamed files
 - Content-Disposition headers URI-encoded to prevent header injection
 - Evidence and attachment files are served through authenticated routes, never via raw public URLs; the brand logo is public by design, and only published Trust Center assets use dedicated public routes

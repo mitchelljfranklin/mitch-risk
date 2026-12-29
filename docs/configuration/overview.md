@@ -117,7 +117,7 @@ Configure where evidence files and attachments are stored, and what vendors can 
 | **S3 settings** | Bucket name, region, access key ID, and secret access key |
 | **Azure settings** | Connection string and container name |
 | **Max upload size** | Maximum allowed file upload size (default 20 MB, maximum 100 MB) |
-| **Allowed extensions** | File extensions permitted for evidence upload (default pdf, png, jpg, jpeg, docx, xlsx) |
+| **Allowed extensions** | File extensions permitted for evidence upload (default pdf, png, jpg, jpeg, docx, xlsx). Portal `FILE_UPLOAD` questions support multiple files per question, capped at 10 files |
 
 See [Cloud Storage](../deployment/cloud-storage) for detailed setup instructions per provider.
 

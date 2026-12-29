@@ -2985,6 +2985,7 @@
       "badType": "File di tipo .{ext} non sono ammessi.",
       "dangerousType": "Questo tipo di file non è consentito.",
       "mismatch": "Il contenuto del file non corrisponde a un file .{ext} file.",
+      "tooManyFiles": "Puoi allegare fino a {max} file per domanda.",
       "failed": "Caricamento non riuscito. Riprova."
     },
     "questionnaire": {

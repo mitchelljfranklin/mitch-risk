@@ -261,13 +261,22 @@ export function PortalQuestionnaire({
   }
 
   async function handleRemoveEvidence(evidenceId: string, questionId: string) {
+    setUploadError(null);
+    const result = await removePortalEvidenceAction(evidenceId, token);
+    if (!result.ok) {
+      setUploadError(uploadTranslations("failed"));
+      return;
+    }
     setEvidence((current) => ({
       ...current,
       [questionId]: (current[questionId] ?? []).filter(
         (file) => file.id !== evidenceId,
       ),
     }));
-    await removePortalEvidenceAction(evidenceId, token);
+    setAnswer(questionId, {
+      value: result.fileNames.length > 0 ? result.fileNames : null,
+    });
+    router.refresh();
   }
 
   const answersRef = useRef(answers);
@@ -404,7 +413,8 @@ export function PortalQuestionnaire({
             { id: result.evidence.id, fileName: result.evidence.fileName },
           ],
         }));
-        setAnswer(questionId, { value: result.evidence.fileName });
+        setAnswer(questionId, { value: result.fileNames });
+        router.refresh();
       } else {
         setUploadError(result.error);
       }

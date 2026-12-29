@@ -2985,6 +2985,7 @@
       "badType": "Bestanden van het type .{ext} zijn niet toegestaan.",
       "dangerousType": "Dit bestandstype is niet toegestaan.",
       "mismatch": "De bestandsinhoud komt niet overeen met een .{ext} bestand.",
+      "tooManyFiles": "Je kunt maximaal {max} bestanden per vraag bijvoegen.",
       "failed": "Uploaden mislukt. Probeer het opnieuw."
     },
     "questionnaire": {

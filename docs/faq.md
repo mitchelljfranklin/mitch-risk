@@ -30,7 +30,7 @@ Go to Admin → Email. Enter your SMTP server details (host, port, username, fro
 
 ## What happens to files when I delete a record?
 
-Deleting a vendor or assessment deletes all associated evidence files and attachments from storage. Replacing an uploaded file deletes the old file. A cron job sweeps for orphaned files as a backstop. Files are deleted from the configured storage provider (local disk, S3, or Azure Blob).
+Deleting a vendor or assessment deletes all associated evidence files and attachments from storage. Multiple evidence files can be attached to a `FILE_UPLOAD` question (up to 10 per question); removing one deletes that file, and removing the last file clears the answer. A cron job sweeps for orphaned files as a backstop. Files are deleted from the configured storage provider (local disk, S3, or Azure Blob).
 
 ## Are recurring assessments supported?
 

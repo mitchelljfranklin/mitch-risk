@@ -2985,6 +2985,7 @@
       "badType": "文件类型 .{ext} 是不允许的。",
       "dangerousType": "不允许使用此文件类型。",
       "mismatch": "文件内容与 .{ext} 文件。",
+      "tooManyFiles": "每个问题最多可附加 {max} 个文件。",
       "failed": "上传失败，请重试。"
     },
     "questionnaire": {

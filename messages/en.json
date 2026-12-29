@@ -2985,6 +2985,7 @@
       "badType": "Files of type .{ext} are not allowed.",
       "dangerousType": "This file type is not allowed.",
       "mismatch": "The file content does not match a .{ext} file.",
+      "tooManyFiles": "You can attach up to {max} files per question.",
       "failed": "Upload failed. Please try again."
     },
     "questionnaire": {
