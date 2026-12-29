@@ -653,6 +653,7 @@ export async function addVendorAttachmentAction(
   }
 
   revalidatePath(`/vendors/${vendorId}`);
+  revalidatePath(`/vendors/${vendorId}/edit`);
   return { ok: true, message: translations("fileUploaded") };
 }
 
@@ -688,6 +689,7 @@ export async function removeVendorAttachmentAction(formData: FormData) {
     });
   }
   revalidatePath(`/vendors/${vendorId}`);
+  revalidatePath(`/vendors/${vendorId}/edit`);
 }
 async function handleGeneralAttachment(
   formData: FormData,
@@ -720,10 +722,17 @@ async function handleGeneralAttachment(
   });
 
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
-      note: "Attached evidence to vendor",
-      evidenceId,
-    });
+    try {
+      await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
+        note: "Attached evidence to vendor",
+        evidenceId,
+      });
+    } catch (error) {
+      console.error(
+        "Failed to write audit log for vendor evidence attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 
   return { ok: true, message } as const;
@@ -736,19 +745,21 @@ type CertificationAttachmentMessages = {
   added: (name: string) => string;
 };
 
-async function handleCertificationAttachment(
+type PreparedCertificationAttachment = {
+  name: string;
+  issuer?: string;
+  expiresDate: Date;
+  notes?: string;
+  displayName: string;
+  frameworkName?: string;
+};
+
+function parseCertificationAttachmentForm(
   formData: FormData,
-  vendorId: string,
-  evidence: {
-    fileName: string;
-    mimeType: string;
-    sizeBytes: number;
-    assessmentId: string;
-  },
-  newKey: string,
-  user: { id: string } | null,
   messages: CertificationAttachmentMessages,
-) {
+):
+  | { ok: true; data: PreparedCertificationAttachment }
+  | { ok: false; message: string } {
   const name = getField(formData, "name").trim();
   const issuer = getField(formData, "issuer").trim() || undefined;
   const expiresDate = getField(formData, "expiresDate");
@@ -758,53 +769,84 @@ async function handleCertificationAttachment(
 
   if (!name) return { ok: false, message: messages.nameRequired };
   if (!expiresDate) return { ok: false, message: messages.expiryRequired };
-  // Validate before any write - a garbage date previously crashed after the
-  // storage copy had already happened.
   if (!isValidIsoDateString(expiresDate)) {
     return { ok: false, message: messages.invalidExpiry };
   }
+  return {
+    ok: true,
+    data: {
+      name,
+      issuer,
+      expiresDate: new Date(expiresDate),
+      notes,
+      displayName,
+      frameworkName,
+    },
+  };
+}
 
-  await prisma.$transaction(async (tx) => {
-    const certification = await tx.vendorCertification.create({
+async function handleCertificationAttachment(
+  vendorId: string,
+  evidence: {
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+    assessmentId: string;
+  },
+  newKey: string,
+  user: { id: string } | null,
+  data: PreparedCertificationAttachment,
+  messages: CertificationAttachmentMessages,
+) {
+  const certification = await prisma.$transaction(async (tx) => {
+    const created = await tx.vendorCertification.create({
       data: {
         vendorId,
-        name,
-        issuer,
-        expiresDate: new Date(expiresDate),
-        notes,
+        name: data.name,
+        issuer: data.issuer,
+        expiresDate: data.expiresDate,
+        notes: data.notes,
       },
     });
 
     await applySharedResponsibilityActions(
       vendorId,
-      certification.id,
-      frameworkName,
+      created.id,
+      data.frameworkName,
       tx,
     );
 
     await tx.attachment.create({
       data: {
         entityType: "VendorCertification",
-        entityId: certification.id,
+        entityId: created.id,
         fileName: evidence.fileName,
         storageKey: newKey,
         mimeType: evidence.mimeType,
         sizeBytes: evidence.sizeBytes,
-        displayName: displayName || evidence.fileName,
+        displayName: data.displayName || evidence.fileName,
       },
     });
+    return created;
+  });
 
-    if (user) {
+  if (user) {
+    try {
       await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
         note: "Created certification with attached evidence",
         certificationId: certification.id,
       });
+    } catch (error) {
+      console.error(
+        "Failed to write audit log for certification evidence attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
     }
-  });
+  }
 
   return {
     ok: true,
-    message: messages.added(name),
+    message: messages.added(data.name),
   };
 }
 
@@ -846,37 +888,65 @@ export async function attachEvidenceToCertificationAction(
   }
 
   const vendorId = evidence.assessment.vendorId;
+  const certificationMessages: CertificationAttachmentMessages = {
+    nameRequired: certificationTranslations("errors.nameRequired"),
+    expiryRequired: certificationTranslations("errors.expiryRequired"),
+    invalidExpiry: certificationTranslations("errors.invalidExpiry"),
+    added: (name) => certificationTranslations("errors.added", { name }),
+  };
+  let certificationData: PreparedCertificationAttachment | undefined;
+  if (attachType !== "general") {
+    const prepared = parseCertificationAttachmentForm(
+      formData,
+      certificationMessages,
+    );
+    if (!prepared.ok) {
+      return { ok: false, message: prepared.message };
+    }
+    certificationData = prepared.data;
+  }
+
   const file = await storage.read(evidence.storageKey);
   const ext = evidence.fileName.split(".").pop() ?? "dat";
   const newKey = toManagedStorageKey(
     `attachment-${randomBytes(12).toString("hex")}.${ext}`,
   );
 
-  await storage.save(newKey, file);
-
-  if (attachType === "general") {
-    return handleGeneralAttachment(
-      formData,
+  try {
+    await storage.save(newKey, file);
+  } catch (error) {
+    console.error(
+      "Failed to copy evidence into storage:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: translations("invalidInput") };
+  }
+  try {
+    if (attachType === "general") {
+      return await handleGeneralAttachment(
+        formData,
+        vendorId,
+        evidenceId,
+        evidence,
+        newKey,
+        user,
+        translations("fileAttached"),
+      );
+    }
+    return await handleCertificationAttachment(
       vendorId,
-      evidenceId,
       evidence,
       newKey,
       user,
-      translations("fileAttached"),
+      certificationData!,
+      certificationMessages,
     );
+  } catch (error) {
+    await storage.delete(newKey).catch(() => undefined);
+    console.error(
+      "Failed to attach evidence:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: translations("invalidInput") };
   }
-
-  return handleCertificationAttachment(
-    formData,
-    vendorId,
-    evidence,
-    newKey,
-    user,
-    {
-      nameRequired: certificationTranslations("errors.nameRequired"),
-      expiryRequired: certificationTranslations("errors.expiryRequired"),
-      invalidExpiry: certificationTranslations("errors.invalidExpiry"),
-      added: (name) => certificationTranslations("errors.added", { name }),
-    },
-  );
 }

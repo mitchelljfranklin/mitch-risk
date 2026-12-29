@@ -25,6 +25,7 @@ vi.mock("@/lib/db/audit", async (importOriginal) => {
 import { revalidatePath } from "next/cache";
 
 import { attachEvidenceToCertificationAction } from "@/lib/actions/vendors";
+import { logAudit } from "@/lib/db/audit";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
@@ -115,6 +116,96 @@ describe("attachEvidenceToCertificationAction", () => {
     expect(attachment).not.toBeNull();
     expect(attachment?.notes).toBe("Vendor note");
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("validates certification fields before copying evidence into storage", async () => {
+    const saveSpy = vi.spyOn(storage, "save");
+    try {
+      const missingExpiry = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId,
+          attachType: "certification",
+          name: "Bad Cert",
+          expiresDate: "",
+        }),
+      );
+      expect(missingExpiry.ok).toBe(false);
+      const badExpiry = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId,
+          attachType: "certification",
+          name: "Bad Cert",
+          expiresDate: "2026-02-31",
+        }),
+      );
+      expect(badExpiry.ok).toBe(false);
+      expect(saveSpy).not.toHaveBeenCalled();
+    } finally {
+      saveSpy.mockRestore();
+    }
+  });
+
+  it("removes a copied evidence file when the attachment transaction fails", async () => {
+    const deleteSpy = vi.spyOn(storage, "delete");
+    const transactionSpy = vi
+      .spyOn(prisma, "$transaction")
+      .mockRejectedValueOnce(new Error("db failed"));
+    try {
+      const result = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId,
+          attachType: "certification",
+          name: "Failed Cert",
+          expiresDate: "2030-01-01",
+        }),
+      );
+      expect(result).toEqual({ ok: false, message: "invalidInput" });
+      expect(deleteSpy).toHaveBeenCalledTimes(1);
+      expect(
+        await prisma.vendorCertification.count({
+          where: { vendorId, name: "Failed Cert" },
+        }),
+      ).toBe(0);
+    } finally {
+      transactionSpy.mockRestore();
+      deleteSpy.mockRestore();
+    }
+  });
+
+  it("keeps the attachment when audit logging fails after commit", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    vi.mocked(logAudit).mockRejectedValueOnce(new Error("audit down"));
+    try {
+      const result = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId,
+          attachType: "certification",
+          name: "Audit Failure Cert",
+          expiresDate: "2030-01-01",
+        }),
+      );
+      expect(result.ok).toBe(true);
+      const certification = await prisma.vendorCertification.findFirst({
+        where: { vendorId, name: "Audit Failure Cert" },
+      });
+      expect(certification).not.toBeNull();
+      expect(
+        await prisma.attachment.count({
+          where: {
+            entityType: "VendorCertification",
+            entityId: certification?.id ?? "",
+          },
+        }),
+      ).toBe(1);
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 
   it("attaches evidence as a certification without revalidating", async () => {

@@ -78,6 +78,13 @@ function toggleListEntry(list: string[], option: string): string[] {
     : [...list, option];
 }
 
+function selectionGroup(questionType: QuestionType): string {
+  if (questionType === "MULTIPLE_CHOICE" || questionType === "COMBOBOX") {
+    return "choice";
+  }
+  return questionType;
+}
+
 type OptionChecklistProps = {
   options: string[];
   selected: string[];
@@ -148,16 +155,14 @@ export function QuestionForm({
     const expected = defaults?.expectedAnswer;
     return Array.isArray(expected) ? expected : [];
   });
+  const [formDirty, setFormDirty] = useState(false);
 
-  // Switching answer type clears the scoring key (different semantics per
-  // type), but stashes the previous selections so toggling back restores them
-  // instead of silently losing the author's work.
-  const selectionSnapshot = useRef<{
-    accepted?: string[];
-    selections?: string[];
-  }>({});
+  const selectionByType = useRef<
+    Record<string, { accepted: string[]; selections: string[] }>
+  >({});
 
   const isDirty =
+    formDirty ||
     liveHelpText !== (defaults?.helpText ?? "") ||
     optionsText !== (defaults?.options.join("\n") ?? "");
 
@@ -176,7 +181,11 @@ export function QuestionForm({
     .filter((line) => line.length > 0);
 
   return (
-    <form action={formAction} className="grid gap-5">
+    <form
+      action={formAction}
+      className="grid gap-5"
+      onChange={() => setFormDirty(true)}
+    >
       <input type="hidden" name="templateId" value={templateId} />
       <input type="hidden" name="sectionId" value={sectionId} />
       {questionId ? (
@@ -203,7 +212,10 @@ export function QuestionForm({
             <input type="hidden" name="helpText" value={liveHelpText} />
             <MDEditor
               value={liveHelpText}
-              onChange={(value) => setLiveHelpText(value ?? "")}
+              onChange={(value) => {
+                setFormDirty(true);
+                setLiveHelpText(value ?? "");
+              }}
               textareaProps={{
                 id: controlProps.id,
                 "aria-describedby": controlProps["aria-describedby"],
@@ -236,22 +248,22 @@ export function QuestionForm({
               value={type}
               onValueChange={(value) => {
                 const nextType = value as QuestionType;
-                // Stash the outgoing key, restore any stashed key for the
-                // incoming type.
-                selectionSnapshot.current = {
+                setFormDirty(true);
+                if (nextType === type) return;
+                selectionByType.current[selectionGroup(type)] = {
                   accepted: acceptedAnswers,
                   selections: expectedSelections,
                 };
+                const stashed =
+                  selectionByType.current[selectionGroup(nextType)];
                 if (nextType === "MULTI_SELECT") {
-                  setExpectedSelections(
-                    selectionSnapshot.current.selections ?? [],
-                  );
+                  setExpectedSelections(stashed?.selections ?? []);
                   setAcceptedAnswers([]);
                 } else if (
                   nextType === "MULTIPLE_CHOICE" ||
                   nextType === "COMBOBOX"
                 ) {
-                  setAcceptedAnswers(selectionSnapshot.current.accepted ?? []);
+                  setAcceptedAnswers(stashed?.accepted ?? []);
                   setExpectedSelections([]);
                 } else {
                   setAcceptedAnswers([]);
@@ -460,6 +472,7 @@ export function QuestionForm({
           questions={otherQuestions}
           defaultMatch={defaults?.conditionMatch ?? "all"}
           defaultRules={defaults?.conditionRules ?? []}
+          onDirty={() => setFormDirty(true)}
         />
       </fieldset>
 

@@ -42,24 +42,46 @@ export function AttachEvidenceButton({
     [],
   );
   const [state, formAction, isPending] = useActionState(
-    attachEvidenceToCertificationAction,
+    async (
+      previousState: { ok: boolean; message: string } | undefined,
+      formData: FormData,
+    ) => {
+      const result = await attachEvidenceToCertificationAction(
+        previousState,
+        formData,
+      );
+      if (result?.ok) {
+        setOpen(false);
+        setAttachType("certification");
+        setComplianceEnabled(false);
+        setSelectedFramework("");
+      }
+      return result;
+    },
     initialState,
   );
   useActionFeedback(state);
 
   useEffect(() => {
-    if (attachType === "certification") {
-      getFrameworkOptionsAction().then(setFrameworkOptions);
+    if (
+      !open ||
+      attachType !== "certification" ||
+      frameworkOptions.length > 0
+    ) {
+      return;
     }
-  }, [attachType]);
-
-  if (state?.ok && open) {
-    return (
-      <p className="text-muted-foreground text-xs">
-        {translations("refreshing", { message: state.message })}
-      </p>
-    );
-  }
+    let cancelled = false;
+    void getFrameworkOptionsAction()
+      .then((options) => {
+        if (!cancelled) setFrameworkOptions(options);
+      })
+      .catch(() => {
+        if (!cancelled) setFrameworkOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, attachType, frameworkOptions.length]);
 
   if (!open) {
     return (
