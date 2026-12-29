@@ -16,7 +16,7 @@ import {
   sendAssessment,
   submitAssessment,
 } from "../lib/db/assessments";
-import { createVendor } from "../lib/db/vendors";
+import { createVendor, deleteVendor } from "../lib/db/vendors";
 import { createCertification } from "../lib/db/certifications";
 import { refreshVendorScore, scoreAssessment } from "../lib/db/scoring";
 
@@ -294,10 +294,14 @@ async function main() {
 
   if (SHOULD_RESET) {
     console.log("Resetting demo data...");
-    const del = await prisma.vendor.deleteMany({
+    const existingDemoVendors = await prisma.vendor.findMany({
       where: { name: { startsWith: DEMO_PREFIX } },
+      select: { id: true },
     });
-    console.log(`Deleted ${del.count} demo vendors.`);
+    for (const vendor of existingDemoVendors) {
+      await deleteVendor(vendor.id);
+    }
+    console.log(`Deleted ${existingDemoVendors.length} demo vendors.`);
   }
 
   const existing = await prisma.vendor.count({

@@ -4,6 +4,7 @@ import { essentialEight } from "../prisma/seed-data/essential-eight";
 import { iso27001 } from "../prisma/seed-data/iso27001";
 import { nistCsf } from "../prisma/seed-data/nist-csf";
 import { soc2 } from "../prisma/seed-data/soc2";
+import { starterTemplateDefinitions } from "../prisma/seed-data/starter-templates";
 import { essentialEightFullTemplate } from "../prisma/seed-data/templates/essential-eight";
 import { iso27001FullTemplate } from "../prisma/seed-data/templates/iso27001";
 import { nistCsfFullTemplate } from "../prisma/seed-data/templates/nist-csf";
@@ -19,6 +20,51 @@ const soc2ControlCodes = new Set(soc2.controls.map((control) => control.code));
 const e8ControlCodes = new Set(
   essentialEight.controls.map((control) => control.code),
 );
+
+describe("starter template seed definitions", () => {
+  const controlsByFramework = new Map([
+    ["ISO 27001", iso27001.controls],
+    ["SOC 2", soc2.controls],
+    ["NIST CSF", nistCsf.controls],
+    ["Essential Eight", essentialEight.controls],
+  ]);
+
+  it("resolves every starter question to a shipped framework control", () => {
+    const expectedCounts: Record<string, number> = {
+      "starter-iso-27001": 18,
+      "starter-soc-2": 14,
+      "starter-nist-csf": 20,
+      "starter-essential-eight": 12,
+    };
+    for (const definition of starterTemplateDefinitions) {
+      expect(definition.questions).toHaveLength(
+        expectedCounts[definition.id] ?? 0,
+      );
+      const controls = controlsByFramework.get(definition.frameworkName);
+      expect(controls, definition.frameworkName).toBeDefined();
+      for (const question of definition.questions) {
+        expect(
+          controls?.[question.controlIndex],
+          `${definition.id} controlIndex ${question.controlIndex}`,
+        ).toBeDefined();
+      }
+    }
+  });
+
+  it("includes all 20 NIST CSF starter questions including indexes 21-26", () => {
+    const nistStarter = starterTemplateDefinitions.find(
+      (definition) => definition.id === "starter-nist-csf",
+    );
+    expect(nistStarter).toBeDefined();
+    expect(nistStarter?.questions).toHaveLength(20);
+    const controlIndexes = nistStarter?.questions.map(
+      (question) => question.controlIndex,
+    );
+    expect(controlIndexes).toEqual(
+      expect.arrayContaining([21, 22, 23, 24, 25, 26]),
+    );
+  });
+});
 
 describe("NIST CSF full template seed", () => {
   const questions = nistCsfFullTemplate.sections.flatMap(

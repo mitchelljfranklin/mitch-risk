@@ -8,9 +8,11 @@ import {
   SYSTEM_ROLE_NAMES,
   arePermissionsSubset,
   countValidPermissions,
+  findNewPermissionKeys,
   hasPermission,
   isValidPermission,
   summarizeRolePermissions,
+  systemRolePermissionAdditions,
 } from "@/lib/permissions";
 
 describe("permission catalog", () => {
@@ -95,6 +97,20 @@ describe("permission helpers", () => {
     expect(
       countValidPermissions([PERMISSIONS.VENDORS_VIEW, "vendors:teleport"]),
     ).toBe(1);
+  });
+
+  it("computes new permission keys and additive system-role additions", () => {
+    const knownAdminPermissions = ALL_PERMISSIONS.filter(
+      (permission) => permission !== PERMISSIONS.TRUSTCENTER_MANAGE,
+    );
+    const newKeys = findNewPermissionKeys(knownAdminPermissions);
+    expect(newKeys).toEqual([PERMISSIONS.TRUSTCENTER_MANAGE]);
+
+    const additions = systemRolePermissionAdditions(
+      [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.TRUSTCENTER_MANAGE],
+      newKeys,
+    );
+    expect(additions).toEqual([PERMISSIONS.TRUSTCENTER_MANAGE]);
   });
 });
 

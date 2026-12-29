@@ -206,6 +206,22 @@ export function countValidPermissions(
   return userPermissions.filter(isValidPermission).length;
 }
 
+export function findNewPermissionKeys(
+  storedAdminPermissions: readonly string[],
+): Permission[] {
+  return ALL_PERMISSIONS.filter(
+    (permission) => !storedAdminPermissions.includes(permission),
+  );
+}
+
+export function systemRolePermissionAdditions(
+  defaultPermissions: readonly Permission[],
+  newKeys: readonly Permission[],
+): Permission[] {
+  const newKeySet = new Set(newKeys);
+  return defaultPermissions.filter((permission) => newKeySet.has(permission));
+}
+
 export type PermissionCoverage = "none" | "partial" | "full";
 
 export type RolePermissionGroupSummary = {

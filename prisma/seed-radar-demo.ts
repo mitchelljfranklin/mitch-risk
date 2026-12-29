@@ -27,6 +27,7 @@ import { scoreAssessment } from "../lib/db/scoring";
 import { RISK_WEIGHTS } from "../lib/schemas/template";
 
 const PREFIX = "Radar Demo";
+const TEMPLATE_PREFIX = `${PREFIX} `;
 const SHOULD_RESET = process.argv.includes("--reset");
 
 type Profile = "predictable" | "random";
@@ -35,12 +36,22 @@ function monthsAgo(months: number): Date {
   return new Date(Date.now() - months * 30.44 * 24 * 60 * 60 * 1000);
 }
 
+async function deleteRadarDemoTemplates() {
+  const deleted = await prisma.template.deleteMany({
+    where: { name: { startsWith: TEMPLATE_PREFIX } },
+  });
+  if (deleted.count > 0) {
+    console.log(`Deleted ${deleted.count} radar demo templates.`);
+  }
+}
+
 async function resetIfRequested() {
   if (!SHOULD_RESET) return;
   const deleted = await prisma.vendor.deleteMany({
     where: { name: { startsWith: PREFIX } },
   });
   console.log(`Deleted ${deleted.count} radar demo vendors.`);
+  await deleteRadarDemoTemplates();
 }
 
 async function createFullFrameworkTemplate(
@@ -215,6 +226,7 @@ async function main() {
     return;
   }
 
+  await deleteRadarDemoTemplates();
   console.log("Creating full-framework templates...");
   const iso = await createFullFrameworkTemplate("ISO 27001", "ISO 27001");
   const nist = await createFullFrameworkTemplate("NIST CSF", "NIST CSF");

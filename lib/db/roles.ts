@@ -5,7 +5,9 @@ import {
   ALL_PERMISSIONS,
   SYSTEM_ROLE_DEFINITIONS,
   SYSTEM_ROLE_NAMES,
+  findNewPermissionKeys,
   isValidPermission,
+  systemRolePermissionAdditions,
 } from "@/lib/permissions";
 
 export type RoleWithUserCount = Role & { _count: { users: number } };
@@ -163,9 +165,7 @@ export async function convergeSystemRolePermissions(): Promise<void> {
   }
 
   const storedAdminPermissions = adminRole.permissions;
-  const newKeys = ALL_PERMISSIONS.filter(
-    (permission) => !storedAdminPermissions.includes(permission),
-  );
+  const newKeys = findNewPermissionKeys(storedAdminPermissions);
 
   const updates: Promise<unknown>[] = [
     prisma.role.update({
@@ -194,8 +194,9 @@ export async function convergeSystemRolePermissions(): Promise<void> {
       continue;
     }
 
-    const permissionsToGain = definition.permissions.filter((permission) =>
-      newKeys.includes(permission),
+    const permissionsToGain = systemRolePermissionAdditions(
+      definition.permissions,
+      newKeys,
     );
     if (permissionsToGain.length === 0) continue;
 
