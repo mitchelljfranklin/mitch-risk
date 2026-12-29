@@ -3040,6 +3040,9 @@
       "submitConfirm": "Einreichen",
       "missingRequired": "{count,plural,one{Bitte antworten Sie # erforderliche Frage vor dem Absenden.} other{Bitte antworten Sie # Bitte stellen Sie vor dem Absenden die erforderlichen Fragen.}}",
       "linkInvalid": "Dieser Link ist nicht mehr gültig.",
+      "rateLimited": "Zu viele Versuche. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
+      "locked": "Dieser Fragebogen kann nicht mehr bearbeitet werden. Er wurde möglicherweise bereits übermittelt oder der Link ist abgelaufen.",
+      "submitFailed": "Der Fragebogen konnte nicht übermittelt werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
       "vendorAuthor": "Anbieter"
     },
     "notAnsweredShort": "—",

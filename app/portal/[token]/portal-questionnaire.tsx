@@ -431,44 +431,78 @@ export function PortalQuestionnaire({
   async function handleSubmit() {
     setIsSubmitting(true);
     setSubmitError(null);
+    let saveCompleted = false;
+    let didSubmit = false;
 
-    const payload = Object.entries(answers).map(
-      ([assessmentQuestionId, answer]) => ({
-        assessmentQuestionId,
-        value: answer.value,
-        isNotApplicable: answer.isNotApplicable,
-      }),
-    );
-    await saveProgressAction(token, payload);
-
-    const result = await submitPortalAction(token);
-    if (result.ok) {
-      router.refresh();
-      return;
-    }
-
-    setIsSubmitting(false);
-
-    if (result.missingQuestionIds.length > 0) {
-      setSubmitError(
-        translations("missingRequired", { count: result.missing }),
+    try {
+      const payload = Object.entries(answers).map(
+        ([assessmentQuestionId, answer]) => ({
+          assessmentQuestionId,
+          value: answer.value,
+          isNotApplicable: answer.isNotApplicable,
+        }),
       );
-      // Jump to the section containing the first missing answer and highlight
-      // it so the vendor never has to hunt.
-      const firstMissingId = result.missingQuestionIds[0]!;
-      const ownerIndex = steppedSections.findIndex((group) =>
-        group.questions.some((question) => question.id === firstMissingId),
-      );
-      if (ownerIndex !== -1) {
-        setSectionCursor(ownerIndex);
-        setShowReview(false);
-        setContinueWarned(false);
+      const saved = await saveProgressAction(token, payload);
+      if (!saved.ok) {
+        if (saved.reason === "rateLimited") {
+          setSubmitError(translations("rateLimited"));
+        } else if (saved.reason === "linkInvalid") {
+          setSubmitError(translations("linkInvalid"));
+        } else if (saved.reason === "locked") {
+          setSubmitError(translations("locked"));
+        } else {
+          setSubmitError(translations("saveError"));
+        }
+        return;
       }
-      setHighlightedQuestionId(firstMissingId);
-      return;
-    }
+      saveCompleted = true;
 
-    setSubmitError(translations("linkInvalid"));
+      const result = await submitPortalAction(token);
+      if (result.ok) {
+        didSubmit = true;
+        router.refresh();
+        return;
+      }
+
+      if (result.reason === "missingRequired") {
+        setSubmitError(
+          translations("missingRequired", { count: result.missing }),
+        );
+        // Jump to the section containing the first missing answer and highlight
+        // it so the vendor never has to hunt.
+        const firstMissingId = result.missingQuestionIds[0];
+        if (!firstMissingId) {
+          return;
+        }
+        const ownerIndex = steppedSections.findIndex((group) =>
+          group.questions.some((question) => question.id === firstMissingId),
+        );
+        if (ownerIndex !== -1) {
+          setSectionCursor(ownerIndex);
+          setShowReview(false);
+          setContinueWarned(false);
+        }
+        setHighlightedQuestionId(firstMissingId);
+        return;
+      }
+      if (result.reason === "rateLimited") {
+        setSubmitError(translations("rateLimited"));
+        return;
+      }
+      if (result.reason === "locked") {
+        setSubmitError(translations("locked"));
+        return;
+      }
+      setSubmitError(translations("linkInvalid"));
+    } catch {
+      setSubmitError(
+        translations(saveCompleted ? "submitFailed" : "saveError"),
+      );
+    } finally {
+      if (!didSubmit) {
+        setIsSubmitting(false);
+      }
+    }
   }
 
   function renderInput(question: PortalQuestion) {

@@ -3040,6 +3040,9 @@
       "submitConfirm": "Submit",
       "missingRequired": "{count, plural, one {Please answer # required question before submitting.} other {Please answer # required questions before submitting.}}",
       "linkInvalid": "This link is no longer valid.",
+      "rateLimited": "Too many attempts. Please wait a minute and try again.",
+      "locked": "This questionnaire is no longer editable. It may already have been submitted or the link has expired.",
+      "submitFailed": "We couldn't submit the questionnaire. Check your connection and try again.",
       "vendorAuthor": "Vendor"
     },
     "notAnsweredShort": "—",

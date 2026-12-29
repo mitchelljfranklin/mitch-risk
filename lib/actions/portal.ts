@@ -55,26 +55,37 @@ async function getEditablePortalAssessment(token: string) {
   return access.assessment;
 }
 
+export type SaveProgressResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason: "linkInvalid" | "rateLimited" | "invalidInput" | "locked";
+    };
+
 export async function saveProgressAction(
   token: string,
   answers: unknown,
-): Promise<{ ok: boolean }> {
+): Promise<SaveProgressResult> {
   const assessment = await getEditablePortalAssessment(token);
   if (!assessment) {
-    return { ok: false };
+    return { ok: false, reason: "linkInvalid" };
   }
   if (!rateLimit("autosave", assessment.id, 30)) {
-    return { ok: false };
+    return { ok: false, reason: "rateLimited" };
   }
   if (!rateLimit("autosave-ip", await clientIp(), 60)) {
-    return { ok: false };
+    return { ok: false, reason: "rateLimited" };
   }
 
   const parsed = saveProgressSchema.safeParse({ answers });
   if (!parsed.success) {
-    return { ok: false };
+    return { ok: false, reason: "invalidInput" };
   }
-  return saveResponses(token, parsed.data.answers);
+  const saved = await saveResponses(token, parsed.data.answers);
+  if (!saved.ok) {
+    return { ok: false, reason: "locked" };
+  }
+  return { ok: true };
 }
 
 export type UploadResult =
@@ -219,22 +230,48 @@ export async function uploadEvidenceAction(
   };
 }
 
-export async function submitPortalAction(token: string): Promise<{
-  ok: boolean;
-  missing: number;
-  missingQuestionIds: string[];
-}> {
+export type SubmitPortalResult =
+  | {
+      ok: true;
+      missing: number;
+      missingQuestionIds: string[];
+    }
+  | {
+      ok: false;
+      missing: number;
+      missingQuestionIds: string[];
+      reason: "linkInvalid" | "rateLimited" | "locked" | "missingRequired";
+    };
+
+export async function submitPortalAction(
+  token: string,
+): Promise<SubmitPortalResult> {
   const { portalSubmitPerMin } = await getAssessmentSettings();
   const assessment = await getEditablePortalAssessment(token);
   if (!assessment) {
-    return { ok: false, missing: -1, missingQuestionIds: [] };
+    return {
+      ok: false,
+      missing: -1,
+      missingQuestionIds: [],
+      reason: "linkInvalid",
+    };
   }
   if (!rateLimit("submit", assessment.id, portalSubmitPerMin)) {
-    return { ok: false, missing: -1, missingQuestionIds: [] };
+    return {
+      ok: false,
+      missing: -1,
+      missingQuestionIds: [],
+      reason: "rateLimited",
+    };
   }
 
   const result = await submitAssessment(token);
-  if (!result.ok) return result;
+  if (!result.ok) {
+    if (result.missing > 0) {
+      return { ...result, reason: "missingRequired" };
+    }
+    return { ...result, reason: "locked" };
+  }
 
   const submitted = await prisma.assessment.findUnique({
     where: { tokenHash: hashToken(token) },
@@ -295,7 +332,11 @@ export async function submitPortalAction(token: string): Promise<{
     // Notification is best-effort — don't block submission
   }
 
-  return result;
+  return {
+    ok: true,
+    missing: result.missing,
+    missingQuestionIds: result.missingQuestionIds,
+  };
 }
 
 export async function vendorAddCommentAction(

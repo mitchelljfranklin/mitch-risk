@@ -3040,6 +3040,9 @@
       "submitConfirm": "Indienen",
       "missingRequired": "{count,plural,one{Geef alstublieft antwoord # verplichte vraag voordat u deze indient.} other{Geef alstublieft antwoord # vereiste vragen voordat u deze indient.}}",
       "linkInvalid": "Deze link is niet langer geldig.",
+      "rateLimited": "Te veel pogingen. Wacht een minuut en probeer het opnieuw.",
+      "locked": "Deze vragenlijst kan niet meer worden bewerkt. Deze is mogelijk al ingediend of de link is verlopen.",
+      "submitFailed": "De vragenlijst kon niet worden ingediend. Controleer je verbinding en probeer het opnieuw.",
       "vendorAuthor": "Leverancier"
     },
     "notAnsweredShort": "—",

@@ -3040,6 +3040,9 @@
       "submitConfirm": "Enviar",
       "missingRequired": "{count, plural, one {Responde # pregunta obligatoria antes de enviar.} other {Responde # preguntas obligatorias antes de enviar.}}",
       "linkInvalid": "Este enlace ya no es válido.",
+      "rateLimited": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+      "locked": "Este cuestionario ya no se puede editar. Es posible que ya se haya enviado o que el enlace haya caducado.",
+      "submitFailed": "No se pudo enviar el cuestionario. Comprueba tu conexión e inténtalo de nuevo.",
       "vendorAuthor": "Proveedor"
     },
     "notAnsweredShort": "—",

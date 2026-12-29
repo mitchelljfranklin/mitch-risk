@@ -3040,6 +3040,9 @@
       "submitConfirm": "提出する",
       "missingRequired": "{count,plural,one{答えてください # 送信する前に必須の質問。} other{答えてください # 送信する前に必須の質問を行ってください。}}",
       "linkInvalid": "このリンクは無効になりました。",
+      "rateLimited": "試行回数が多すぎます。1 分待ってから再試行してください。",
+      "locked": "このアンケートは編集できなくなりました。すでに送信されたか、リンクの有効期限が切れている可能性があります。",
+      "submitFailed": "アンケートを送信できませんでした。接続を確認して再試行してください。",
       "vendorAuthor": "ベンダー"
     },
     "notAnsweredShort": "—",

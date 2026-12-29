@@ -3040,6 +3040,9 @@
       "submitConfirm": "Soumettre",
       "missingRequired": "{count,plural,one{S'il vous plaît répondre # question obligatoire avant de soumettre.} other{S'il vous plaît répondre # questions requises avant de soumettre.}}",
       "linkInvalid": "Ce lien n'est plus valide.",
+      "rateLimited": "Trop de tentatives. Veuillez patienter une minute et réessayer.",
+      "locked": "Ce questionnaire n'est plus modifiable. Il a peut-être déjà été envoyé ou le lien a expiré.",
+      "submitFailed": "Impossible d'envoyer le questionnaire. Vérifiez votre connexion et réessayez.",
       "vendorAuthor": "Fournisseur"
     },
     "notAnsweredShort": "—",

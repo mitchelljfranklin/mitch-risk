@@ -3040,6 +3040,9 @@
       "submitConfirm": "제출하다",
       "missingRequired": "{count,plural,one{답변해주세요 # 제출하기 전에 필수 질문입니다.} other{답변해주세요 # 제출하기 전에 필수 질문이 있습니다.}}",
       "linkInvalid": "이 링크는 더 이상 유효하지 않습니다.",
+      "rateLimited": "시도 횟수가 너무 많습니다. 1분 후 다시 시도하세요.",
+      "locked": "이 설문지는 더 이상 편집할 수 없습니다. 이미 제출되었거나 링크가 만료되었을 수 있습니다.",
+      "submitFailed": "설문지를 제출하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
       "vendorAuthor": "공급업체"
     },
     "notAnsweredShort": "—",

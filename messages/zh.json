@@ -3040,6 +3040,9 @@
       "submitConfirm": "提交",
       "missingRequired": "{count,plural,one{请回答 # 提交前必问的问题。} other{请回答 # 提交前需要提出的问题。}}",
       "linkInvalid": "该链接不再有效。",
+      "rateLimited": "尝试次数过多。请等待一分钟后再试。",
+      "locked": "此问卷已无法编辑。可能已经提交或链接已过期。",
+      "submitFailed": "无法提交问卷。请检查连接后重试。",
       "vendorAuthor": "供应商"
     },
     "notAnsweredShort": "—",
