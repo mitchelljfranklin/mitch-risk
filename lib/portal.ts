@@ -289,3 +289,4 @@ export function isNoteVisibleToVendor(decision: string): boolean {
 // Maximum length of any comment body - enforced identically on the vendor
 // portal and for internal reviewers.
 export const COMMENT_MAX_LENGTH = 2000;
+export const REVIEW_NOTE_MAX_LENGTH = 2000;

@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addCommentAction, reviewAction } from "@/lib/actions/collaboration";
 import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
+import { COMMENT_MAX_LENGTH, REVIEW_NOTE_MAX_LENGTH } from "@/lib/portal";
 import { cn } from "@/lib/utils";
 
 type ReviewData = {
@@ -89,6 +90,7 @@ function CommentComposer({
         aria-label={translations("commentPlaceholder")}
         placeholder={placeholder}
         required
+        maxLength={COMMENT_MAX_LENGTH}
         className="h-8 min-w-40 flex-1 text-xs"
       />
       <Select name="visibility" defaultValue="INTERNAL">
@@ -192,6 +194,7 @@ function ReviewDecisionEditor({
             name="note"
             defaultValue={review?.note ?? ""}
             placeholder={translations("notePlaceholder")}
+            maxLength={REVIEW_NOTE_MAX_LENGTH}
             className="min-h-20 text-sm"
             rows={3}
           />

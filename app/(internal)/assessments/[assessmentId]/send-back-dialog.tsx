@@ -18,6 +18,7 @@ import { FormField } from "@/components/ui/form-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
 import { sendBackToVendorAction } from "@/lib/actions/collaboration";
+import { COMMENT_MAX_LENGTH } from "@/lib/portal";
 
 export function SendBackDialog({ assessmentId }: { assessmentId: string }) {
   const translations = useTranslations("Assessments.detail.sendBack");
@@ -51,6 +52,7 @@ export function SendBackDialog({ assessmentId }: { assessmentId: string }) {
               id={`${formId}-message`}
               name="message"
               placeholder={translations("messagePlaceholder")}
+              maxLength={COMMENT_MAX_LENGTH}
               rows={4}
             />
           </FormField>

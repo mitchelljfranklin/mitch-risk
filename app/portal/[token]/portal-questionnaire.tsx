@@ -46,6 +46,7 @@ import {
   vendorAddCommentAction,
 } from "@/lib/actions/portal";
 import {
+  COMMENT_MAX_LENGTH,
   findMissingRequiredQuestions,
   hasAnswer,
   isQuestionVisible,
@@ -899,6 +900,7 @@ export function PortalQuestionnaire({
                     className="min-h-16 text-xs"
                     aria-label={translations("commentPlaceholder")}
                     placeholder={translations("commentPlaceholder")}
+                    maxLength={COMMENT_MAX_LENGTH}
                     value={commentText[question.id] ?? ""}
                     onChange={(event) =>
                       setCommentText((previous) => ({

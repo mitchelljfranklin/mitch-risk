@@ -17,13 +17,16 @@ import { getAssessmentRecipients } from "@/lib/db/assessments";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
-import { COMMENT_MAX_LENGTH, isNoteVisibleToVendor } from "@/lib/portal";
+import {
+  COMMENT_MAX_LENGTH,
+  REVIEW_NOTE_MAX_LENGTH,
+  isNoteVisibleToVendor,
+} from "@/lib/portal";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 
 const VALID_DECISIONS = ["APPROVED", "CLARIFICATION_REQUESTED"];
 const VALID_VISIBILITIES = ["INTERNAL", "VENDOR"];
-const REVIEW_NOTE_MAX_LENGTH = 2000;
 
 export async function addCommentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_REVIEW);
