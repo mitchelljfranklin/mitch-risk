@@ -152,37 +152,65 @@ export async function findSentNotificationKeys(
   keys: NotificationDedupeKey[],
 ): Promise<Set<string>> {
   if (keys.length === 0) return new Set();
-  const rows = await prisma.notificationLog.findMany({
-    where: {
-      OR: keys.map((key) => ({
-        assessmentId: key.assessmentId,
-        type: key.type,
-        sentTo: key.sentTo,
-        subject: key.subject,
-        dedupeKey: key.dedupeKey ?? null,
-        ...(key.status ? { status: key.status } : {}),
-      })),
-    },
-    select: {
-      assessmentId: true,
-      type: true,
-      sentTo: true,
-      subject: true,
-      dedupeKey: true,
-      status: true,
-    },
-  });
+  const dedupeKeys = keys.filter(
+    (key): key is NotificationDedupeKey & { assessmentId: string } =>
+      typeof key.assessmentId === "string" && key.assessmentId.length > 0,
+  );
+  const [rows, dedupeRows] = await Promise.all([
+    prisma.notificationLog.findMany({
+      where: {
+        OR: keys.map((key) => ({
+          assessmentId: key.assessmentId,
+          type: key.type,
+          sentTo: key.sentTo,
+          subject: key.subject,
+          dedupeKey: key.dedupeKey ?? null,
+          ...(key.status ? { status: key.status } : {}),
+        })),
+      },
+      select: {
+        assessmentId: true,
+        type: true,
+        sentTo: true,
+        subject: true,
+        dedupeKey: true,
+        status: true,
+      },
+    }),
+    dedupeKeys.length === 0
+      ? Promise.resolve([])
+      : prisma.notificationDedupe.findMany({
+          where: {
+            OR: dedupeKeys.map((key) => ({
+              assessmentId: key.assessmentId,
+              type: key.type,
+              sentTo: key.sentTo,
+              subject: key.subject,
+              dedupeKey: key.dedupeKey ?? "",
+              ...(key.status ? { status: key.status } : {}),
+            })),
+          },
+          select: {
+            assessmentId: true,
+            type: true,
+            sentTo: true,
+            subject: true,
+            dedupeKey: true,
+            status: true,
+          },
+        }),
+  ]);
 
   const storedByBaseKey = new Map<
     string,
     { statuses: Set<string>; subjects: Set<string> }
   >();
-  for (const row of rows) {
+  for (const row of [...rows, ...dedupeRows]) {
     const baseKey = dedupeBaseKeyOf({
       assessmentId: row.assessmentId ?? undefined,
       type: row.type,
       sentTo: row.sentTo,
-      dedupeKey: row.dedupeKey ?? undefined,
+      dedupeKey: row.dedupeKey || undefined,
     });
     let entry = storedByBaseKey.get(baseKey);
     if (!entry) {
@@ -206,6 +234,15 @@ export async function findSentNotificationKeys(
     }
   }
   return sentKeys;
+}
+
+export async function pruneNotificationLogsBefore(
+  cutoff: Date,
+): Promise<number> {
+  const { count } = await prisma.notificationLog.deleteMany({
+    where: { sentAt: { lt: cutoff } },
+  });
+  return count;
 }
 
 export { addUtcDays, endOfUtcDay, utcDayStartOf };
@@ -581,6 +618,16 @@ export async function runScheduledJobs(
           },
           { assessmentId: assessment.id },
         );
+        await prisma.notificationDedupe.create({
+          data: {
+            assessmentId: assessment.id,
+            type: "ESCALATION",
+            sentTo: reviewer.email,
+            subject: null,
+            dedupeKey: "",
+            status: sent.ok ? "SENT" : "FAILED",
+          },
+        });
         if (!sent.ok) {
           continue;
         }
@@ -767,9 +814,7 @@ export async function runScheduledJobs(
     if (emailLogRetentionDays > 0) {
       const emailCutoff = new Date(now);
       emailCutoff.setDate(emailCutoff.getDate() - emailLogRetentionDays);
-      const { count } = await prisma.notificationLog.deleteMany({
-        where: { sentAt: { lt: emailCutoff } },
-      });
+      const count = await pruneNotificationLogsBefore(emailCutoff);
       if (count > 0) {
         result.prunedEmails = count;
       }

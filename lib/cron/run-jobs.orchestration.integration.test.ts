@@ -323,6 +323,17 @@ describe("runScheduledJobs orchestration", () => {
         }),
         expect.objectContaining({ assessmentId: fixtures.assessment.id }),
       );
+      const dedupeRecord = await prisma.notificationDedupe.findUnique({
+        where: {
+          assessmentId_type_sentTo_dedupeKey: {
+            assessmentId: fixtures.assessment.id,
+            type: "ESCALATION",
+            sentTo: reviewerEmail,
+            dedupeKey: "",
+          },
+        },
+      });
+      expect(dedupeRecord?.status).toBe("SENT");
     } finally {
       await cleanupFixtures(
         [fixtures.assessment.id, fixtures.certification.id],

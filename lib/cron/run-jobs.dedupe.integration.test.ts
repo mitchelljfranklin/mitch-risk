@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/prisma";
-import { findSentNotificationKeys } from "@/lib/cron/run-jobs";
+import {
+  findSentNotificationKeys,
+  pruneNotificationLogsBefore,
+} from "@/lib/cron/run-jobs";
 
 const PREFIX = "Dedupe regression";
 const RECIPIENT = "reviewer@dedupe.test";
@@ -147,6 +150,69 @@ describe("findSentNotificationKeys (integration)", () => {
         ]),
       ),
     ).toBe(true);
+  });
+
+  it("suppresses escalation keys persisted in the dedupe table", async () => {
+    const dedupeRecipient = "dedupe-table@dedupe.test";
+    await prisma.notificationDedupe.create({
+      data: {
+        assessmentId,
+        type: "ESCALATION",
+        sentTo: dedupeRecipient,
+        dedupeKey: "",
+        status: "SENT",
+      },
+    });
+
+    const sent = await findSentNotificationKeys([
+      {
+        assessmentId,
+        type: "ESCALATION",
+        sentTo: dedupeRecipient,
+      },
+    ]);
+
+    expect(sent.size).toBe(1);
+  });
+
+  it("keeps escalation dedupe keys after old email logs are pruned", async () => {
+    const retainedRecipient = "retained-dedupe@dedupe.test";
+    const oldLog = await prisma.notificationLog.create({
+      data: {
+        assessmentId,
+        type: "ESCALATION",
+        sentTo: retainedRecipient,
+        subject: "Overdue: Old Escalation",
+        status: "SENT",
+        sentAt: new Date("2000-01-01T00:00:00.000Z"),
+      },
+    });
+    await prisma.notificationDedupe.create({
+      data: {
+        assessmentId,
+        type: "ESCALATION",
+        sentTo: retainedRecipient,
+        dedupeKey: "",
+        status: "SENT",
+      },
+    });
+
+    const prunedCount = await pruneNotificationLogsBefore(
+      new Date("2000-01-02T00:00:00.000Z"),
+    );
+    expect(prunedCount).toBeGreaterThanOrEqual(1);
+    expect(
+      await prisma.notificationLog.findUnique({ where: { id: oldLog.id } }),
+    ).toBeNull();
+
+    const sent = await findSentNotificationKeys([
+      {
+        assessmentId,
+        type: "ESCALATION",
+        sentTo: retainedRecipient,
+      },
+    ]);
+    expect(sent.size).toBe(1);
   });
 
   it("matches reminder keys by their offset dedupeKey", async () => {
