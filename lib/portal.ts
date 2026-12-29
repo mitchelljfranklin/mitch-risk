@@ -225,6 +225,25 @@ export function summarizeConditionalLogic(
   return `${shownIf} ${parts.join(` ${joiner} `)}`;
 }
 
+export function toPortalAnswerValue(
+  value: unknown,
+): PortalAnswerValue["value"] {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (Array.isArray(value)) {
+    return value.map(String);
+  }
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return value;
+  }
+  return String(value);
+}
+
 export function hasAnswer(answer: PortalAnswerValue | undefined): boolean {
   if (!answer) {
     return false;

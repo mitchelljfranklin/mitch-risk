@@ -1,4 +1,5 @@
 import { computeTotalScore, scoreResponses } from "@/lib/scoring";
+import { isQuestionVisible, toPortalAnswerValue } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
 import {
   assessmentTimestamp,
@@ -57,6 +58,7 @@ export async function scoreAssessment(
           type: true,
           riskWeight: true,
           expectedAnswer: true,
+          conditionalLogic: true,
           controlIds: true,
           text: true,
         },
@@ -78,17 +80,46 @@ export async function scoreAssessment(
   const riskWeights =
     options.riskWeights ?? (await getScoringSettings()).riskWeights;
 
-  const scored = scoreResponses(
-    assessment.questions,
-    assessment.responses,
+  const answers: Record<
+    string,
+    { value: ReturnType<typeof toPortalAnswerValue>; isNotApplicable: boolean }
+  > = {};
+  for (const response of assessment.responses) {
+    answers[response.assessmentQuestionId] = {
+      value: toPortalAnswerValue(response.value),
+      isNotApplicable: response.isNotApplicable,
+    };
+  }
+  const visibleQuestions = assessment.questions.filter((question) =>
+    isQuestionVisible(question.conditionalLogic, answers),
+  );
+  const visibleQuestionIds = new Set(
+    visibleQuestions.map((question) => question.id),
+  );
+  const visibleResponses = assessment.responses.filter((response) =>
+    visibleQuestionIds.has(response.assessmentQuestionId),
+  );
+  const hiddenResponses = assessment.responses.filter(
+    (response) => !visibleQuestionIds.has(response.assessmentQuestionId),
+  );
+  const visibleScored = scoreResponses(
+    visibleQuestions,
+    visibleResponses,
     riskWeights,
   );
-  const totalScore = computeTotalScore(scored);
+  const hiddenScored = hiddenResponses.map((response) => ({
+    id: response.id,
+    isCompliant: null,
+    weightedScore: 0,
+    maxScore: 0,
+  }));
+  const scoredForPersistence = [...visibleScored, ...hiddenScored];
+  const totalScore = computeTotalScore(visibleScored);
 
   // Resolve every referenced control code in one query up front, rather than
   // one query per non-compliant response inside the transaction (N+1).
   const referencedControlIds = [
-    ...new Set(assessment.questions.flatMap((question) => question.controlIds)),
+    ...new Set(visibleQuestions.flatMap((question) => question.controlIds)),
   ];
   const controls =
     referencedControlIds.length > 0
@@ -117,7 +148,7 @@ export async function scoreAssessment(
         };
       }
     >();
-    for (const result of scored) {
+    for (const result of scoredForPersistence) {
       const key = `${result.isCompliant}|${result.weightedScore}|${result.maxScore}`;
       const group = responseGroups.get(key) ?? {
         ids: [],
@@ -150,7 +181,7 @@ export async function scoreAssessment(
     // Upsert findings keyed by responseId so reviewer-set status/notes survive
     // a rescore. Only auto-findings (those tied to a response) are reconciled;
     // manual findings (responseId = null) are left untouched.
-    const nonCompliantResponseIds = scored
+    const nonCompliantResponseIds = visibleScored
       .filter((result) => result.isCompliant === false)
       .map((result) => result.id);
 
@@ -187,7 +218,7 @@ export async function scoreAssessment(
         title: string;
       };
     }[] = [];
-    for (const result of scored) {
+    for (const result of visibleScored) {
       if (result.isCompliant !== false) {
         continue;
       }

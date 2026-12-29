@@ -13,6 +13,7 @@ import {
   findMissingRequiredQuestions,
   hasAnswer,
   isQuestionVisible,
+  toPortalAnswerValue,
   type PortalAnswers,
 } from "@/lib/portal";
 import { refreshVendorScore, scoreAssessment } from "@/lib/db/scoring";
@@ -336,7 +337,7 @@ export async function getAssessmentProgressByIds(
     for (const response of responses) {
       const answers = answersByAssessment.get(response.assessmentId) ?? {};
       answers[response.assessmentQuestionId] = {
-        value: toAnswerValue(response.value),
+        value: toPortalAnswerValue(response.value),
         isNotApplicable: response.isNotApplicable,
       };
       answersByAssessment.set(response.assessmentId, answers);
@@ -933,25 +934,6 @@ export function isPortalEditable(status: string, tokenExpiresAt: Date | null) {
   return status === "SENT" || status === "IN_PROGRESS";
 }
 
-function toAnswerValue(
-  value: Prisma.JsonValue | null,
-): string | number | boolean | string[] | null {
-  if (value === null) {
-    return null;
-  }
-  if (Array.isArray(value)) {
-    return value.map(String);
-  }
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  ) {
-    return value;
-  }
-  return String(value);
-}
-
 function answerValuesMatch(
   currentValue: Prisma.JsonValue | null,
   nextValue: unknown,
@@ -1119,7 +1101,7 @@ export async function submitAssessment(token: string): Promise<{
     const answers: PortalAnswers = {};
     for (const response of assessment.responses) {
       answers[response.assessmentQuestionId] = {
-        value: toAnswerValue(response.value),
+        value: toPortalAnswerValue(response.value),
         isNotApplicable: response.isNotApplicable,
       };
     }
