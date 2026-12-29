@@ -47,4 +47,64 @@ describe("OpenAPI specification consistency", () => {
         .type,
     ).toBe("boolean");
   });
+
+  it("documents generic 500 responses and clearing forms accepted by vendor routes", () => {
+    const spec = JSON.parse(readSpec("lib/openapi.json"));
+    expect(spec.components.responses.InternalError).toBeDefined();
+    const paths = spec.paths as Record<
+      string,
+      Record<string, { responses?: Record<string, unknown> }>
+    >;
+    for (const [pathKey, pathItem] of Object.entries(paths)) {
+      for (const [method, operation] of Object.entries(pathItem)) {
+        if (!operation || typeof operation !== "object") continue;
+        expect(
+          operation.responses,
+          `${method.toUpperCase()} ${pathKey} missing responses`,
+        ).toBeDefined();
+        expect(
+          operation.responses?.["500"],
+          `${method.toUpperCase()} ${pathKey} missing 500 response`,
+        ).toBeDefined();
+      }
+    }
+
+    for (const schemaName of ["VendorUpdate", "VendorImport"]) {
+      const properties = spec.components.schemas[schemaName].properties;
+      for (const field of [
+        "tier",
+        "dataSensitivity",
+        "contractValue",
+        "geographicRisk",
+      ]) {
+        expect(properties[field].enum).toContain("");
+        expect(properties[field].nullable).toBe(true);
+      }
+      for (const field of [
+        "contactName",
+        "website",
+        "notes",
+        "serviceDescription",
+        "contractRenewalDate",
+        "ownerId",
+      ]) {
+        expect(properties[field].nullable).toBe(true);
+      }
+    }
+    expect(
+      spec.components.schemas.VendorImport.properties.externalId.nullable,
+    ).toBe(true);
+    expect(spec.components.schemas.VendorImport.properties.tags.nullable).toBe(
+      true,
+    );
+    expect(
+      spec.components.schemas.TemplateExport.properties.sections.items
+        .properties.questions.items.properties.options.nullable,
+    ).toBe(true);
+    expect(
+      spec.paths["/v1/vendors"].get.parameters.find(
+        (parameter: { name: string }) => parameter.name === "query",
+      ).description,
+    ).toContain("exact tag match");
+  });
 });

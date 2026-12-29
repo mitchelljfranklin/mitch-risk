@@ -76,7 +76,7 @@
           {
             "name": "query",
             "in": "query",
-            "description": "Case-insensitive search across vendor name, contact email, external ID, and tags",
+            "description": "Case-insensitive substring search across vendor name, contact email, and external ID, plus exact tag match",
             "schema": {
               "type": "string"
             },
@@ -212,6 +212,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -255,6 +258,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       },
@@ -332,6 +338,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       },
@@ -373,6 +382,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -416,6 +428,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -458,6 +473,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -508,6 +526,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -578,6 +599,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -727,6 +751,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -778,6 +805,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -874,6 +904,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1004,6 +1037,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1047,6 +1083,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1129,6 +1168,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1172,6 +1214,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1262,6 +1307,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1322,6 +1370,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1354,6 +1405,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1405,6 +1459,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       },
@@ -1449,6 +1506,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1478,6 +1538,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1935,6 +1998,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "security": []
@@ -1995,6 +2061,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -2054,6 +2123,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -2095,6 +2167,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "operationId": "downloadTrustDocument"
@@ -2137,6 +2212,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "operationId": "getTrustBadgeImage"
@@ -2179,6 +2257,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "operationId": "getTrustSubprocessorLogo"
@@ -2269,6 +2350,19 @@
             },
             "example": {
               "error": "Too many requests"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unexpected server error. Details are logged server-side; the response body is generic.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Internal error"
             }
           }
         }
@@ -2708,11 +2802,13 @@
           },
           "externalId": {
             "type": "string",
-            "description": "Optional reference ID from an external system"
+            "description": "Optional reference ID from an external system",
+            "nullable": true
           },
           "contactName": {
             "type": "string",
-            "description": "Primary contact person's full name"
+            "description": "Primary contact person's full name",
+            "nullable": true
           },
           "contactEmail": {
             "type": "string",
@@ -2721,51 +2817,61 @@
           },
           "ownerId": {
             "type": "string",
-            "description": "Optional internal user ID for the vendor risk owner"
+            "description": "Optional internal user ID for the vendor risk owner",
+            "nullable": true
           },
           "tier": {
             "type": "string",
-            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
-            "description": "Risk tier classification"
+            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", ""],
+            "description": "Risk tier classification",
+            "nullable": true
           },
           "website": {
             "type": "string",
-            "description": "Vendor website URL"
+            "description": "Vendor website URL",
+            "nullable": true
           },
           "notes": {
             "type": "string",
-            "description": "Free-text notes about the vendor"
+            "description": "Free-text notes about the vendor",
+            "nullable": true
           },
           "serviceDescription": {
             "type": "string",
-            "description": "What the vendor provides (e.g. cloud email hosting)"
+            "description": "What the vendor provides (e.g. cloud email hosting)",
+            "nullable": true
           },
           "dataSensitivity": {
             "type": "string",
-            "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"],
-            "description": "Classification of the data the vendor handles"
+            "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED", ""],
+            "description": "Classification of the data the vendor handles",
+            "nullable": true
           },
           "contractRenewalDate": {
             "type": "string",
             "format": "date",
-            "description": "Contract renewal / review date (YYYY-MM-DD)"
+            "description": "Contract renewal / review date (YYYY-MM-DD)",
+            "nullable": true
           },
           "contractValue": {
             "type": "string",
-            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
-            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", ""],
+            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)",
+            "nullable": true
           },
           "geographicRisk": {
             "type": "string",
-            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
-            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", ""],
+            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)",
+            "nullable": true
           },
           "tags": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "User-defined labels for grouping and filtering"
+            "description": "User-defined labels for grouping and filtering",
+            "nullable": true
           }
         }
       },
@@ -2928,7 +3034,8 @@
                         "items": {
                           "type": "string"
                         },
-                        "description": "Available options for COMBOBOX/MULTIPLE_CHOICE/MULTI_SELECT"
+                        "description": "Available options for COMBOBOX/MULTIPLE_CHOICE/MULTI_SELECT",
+                        "nullable": true
                       },
                       "expectedAnswer": {
                         "description": "The expected compliant answer (type varies by question type)"
@@ -2970,7 +3077,8 @@
             "minLength": 1
           },
           "contactName": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "contactEmail": {
             "type": "string",
@@ -2978,34 +3086,42 @@
           },
           "tier": {
             "type": "string",
-            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", ""],
+            "nullable": true
           },
           "website": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "notes": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "serviceDescription": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "dataSensitivity": {
             "type": "string",
-            "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
+            "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED", ""],
+            "nullable": true
           },
           "contractRenewalDate": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "nullable": true
           },
           "contractValue": {
             "type": "string",
-            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
-            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", ""],
+            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)",
+            "nullable": true
           },
           "geographicRisk": {
             "type": "string",
-            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
-            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", ""],
+            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)",
+            "nullable": true
           },
           "tags": {
             "type": "array",
@@ -3015,7 +3131,8 @@
             "description": "User-defined labels"
           },
           "ownerId": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "externalId": {
             "type": "string",
