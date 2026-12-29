@@ -2,29 +2,57 @@ import {
   runScheduledJobs,
   type ScheduledJobsResult,
 } from "@/lib/cron/run-jobs";
+import {
+  releaseSchedulerLease,
+  renewSchedulerLease,
+  SCHEDULER_LEASE_RENEW_MS,
+  tryAcquireSchedulerLease,
+} from "@/lib/cron/scheduler-lock";
 import { getCronSettings } from "@/lib/settings";
 
 // How often the internal scheduler fires. Matches the documented external
 // cron cadence; jobs are idempotent so a missed or repeated tick is safe.
 const SCHEDULER_TICK_MS = 5 * 60 * 1000;
 
-// In-process lock shared by the scheduler tick and the /api/cron/run route
-// (same Node process), so the two triggers can never execute jobs
-// concurrently. Multi-instance deployments must enable the scheduler on
-// only one instance — see docs/deployment/docker.md.
-let isRunInProgress = false;
-
 export type ScheduledRunResult = ScheduledJobsResult | null;
 
-// Runs all scheduled jobs unless a run is already executing in this
-// process. Returns null when skipped because another run holds the lock.
+// Runs all scheduled jobs unless another run holds the database-backed
+// scheduler lease (shared across processes, bundles, and instances). Returns
+// null when skipped because another run holds the lease.
 export async function runScheduledJobsOnce(): Promise<ScheduledRunResult> {
-  if (isRunInProgress) return null;
-  isRunInProgress = true;
+  const ownerToken = await tryAcquireSchedulerLease();
+  if (!ownerToken) return null;
+
+  const renewalTimer = setInterval(() => {
+    void renewSchedulerLease(ownerToken)
+      .then((renewed) => {
+        if (!renewed) {
+          console.error(
+            "[scheduler] lease renewal lost; another run may have taken over",
+          );
+        }
+      })
+      .catch((error: unknown) => {
+        console.error(
+          "[scheduler] lease renewal failed:",
+          error instanceof Error ? error.message : String(error),
+        );
+      });
+  }, SCHEDULER_LEASE_RENEW_MS);
+  renewalTimer.unref();
+
   try {
     return await runScheduledJobs();
   } finally {
-    isRunInProgress = false;
+    clearInterval(renewalTimer);
+    try {
+      await releaseSchedulerLease(ownerToken);
+    } catch (error: unknown) {
+      console.error(
+        "[scheduler] failed to release lease:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 }
 

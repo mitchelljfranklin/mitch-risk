@@ -70,6 +70,15 @@ model AppSetting {
   @@map("app_settings")
 }
 
+model SchedulerLease {
+  id         String   @id
+  ownerToken String
+  expiresAt  DateTime
+  updatedAt  DateTime @updatedAt
+
+  @@map("scheduler_leases")
+}
+
 model Framework {
   id          String    @id @default(cuid())
   name        String

@@ -379,12 +379,12 @@ az storage account network-rule add \
 ## 9. Scaling
 
 The default config limits the app to 1 replica - sufficient for most
-deployments. To scale beyond 1 replica, add a Redis-backed rate limiter
-and run scheduled jobs from exactly one instance (or use external
-scheduling). Auth.js JWT sessions are stateless and validated against the
-database on each request (`sessionVersion` and `lastActiveAt`), so no
-shared session store is required. See [Docker Deployment](./docker) for
-details.
+deployments. To scale beyond 1 replica, add a Redis-backed rate limiter;
+scheduled jobs are serialized across instances by a database-backed lease
+(or you can use external scheduling). Auth.js JWT sessions are stateless
+and validated against the database on each request (`sessionVersion` and
+`lastActiveAt`), so no shared session store is required. See
+[Docker Deployment](./docker) for details.
 
 ---
 

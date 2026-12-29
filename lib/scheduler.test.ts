@@ -2,9 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const runScheduledJobsMock = vi.fn();
 const getCronSettingsMock = vi.fn();
+const tryAcquireSchedulerLeaseMock = vi.fn();
+const renewSchedulerLeaseMock = vi.fn();
+const releaseSchedulerLeaseMock = vi.fn();
 
 vi.mock("@/lib/cron/run-jobs", () => ({
   runScheduledJobs: (...args: unknown[]) => runScheduledJobsMock(...args),
+}));
+
+vi.mock("@/lib/cron/scheduler-lock", () => ({
+  tryAcquireSchedulerLease: (...args: unknown[]) =>
+    tryAcquireSchedulerLeaseMock(...args),
+  renewSchedulerLease: (...args: unknown[]) => renewSchedulerLeaseMock(...args),
+  releaseSchedulerLease: (...args: unknown[]) =>
+    releaseSchedulerLeaseMock(...args),
+  SCHEDULER_LEASE_RENEW_MS: 2 * 60 * 1000,
 }));
 
 vi.mock("@/lib/settings", () => ({
@@ -24,10 +36,36 @@ const SAMPLE_RESULT = {
   expiryNotices: 3,
 };
 
+let activeLeaseToken: string | null = null;
+let leaseSequence = 0;
+
+function resetLeaseMock(): void {
+  activeLeaseToken = null;
+  leaseSequence = 0;
+  tryAcquireSchedulerLeaseMock.mockReset();
+  renewSchedulerLeaseMock.mockReset();
+  releaseSchedulerLeaseMock.mockReset();
+  tryAcquireSchedulerLeaseMock.mockImplementation(async () => {
+    if (activeLeaseToken) return null;
+    leaseSequence += 1;
+    activeLeaseToken = `lease-${leaseSequence}`;
+    return activeLeaseToken;
+  });
+  renewSchedulerLeaseMock.mockImplementation(
+    async (token: string) => token === activeLeaseToken,
+  );
+  releaseSchedulerLeaseMock.mockImplementation(async (token: string) => {
+    if (token === activeLeaseToken) {
+      activeLeaseToken = null;
+    }
+  });
+}
+
 describe("runScheduledJobsOnce", () => {
   beforeEach(() => {
     runScheduledJobsMock.mockReset();
     getCronSettingsMock.mockReset();
+    resetLeaseMock();
   });
 
   it("runs jobs and returns the result", async () => {
@@ -37,6 +75,7 @@ describe("runScheduledJobsOnce", () => {
 
     expect(result).toEqual(SAMPLE_RESULT);
     expect(runScheduledJobsMock).toHaveBeenCalledTimes(1);
+    expect(releaseSchedulerLeaseMock).toHaveBeenCalledWith("lease-1");
   });
 
   it("returns null while another run is in progress", async () => {
@@ -66,6 +105,44 @@ describe("runScheduledJobsOnce", () => {
 
     expect(secondRun).toEqual(SAMPLE_RESULT);
     expect(runScheduledJobsMock).toHaveBeenCalledTimes(2);
+    expect(releaseSchedulerLeaseMock).toHaveBeenNthCalledWith(1, "lease-1");
+    expect(releaseSchedulerLeaseMock).toHaveBeenNthCalledWith(2, "lease-2");
+  });
+
+  it("releases the lock when the job run throws", async () => {
+    runScheduledJobsMock.mockResolvedValue(SAMPLE_RESULT);
+    runScheduledJobsMock.mockRejectedValueOnce(new Error("job failed"));
+
+    await expect(runScheduledJobsOnce()).rejects.toThrow("job failed");
+    expect(activeLeaseToken).toBeNull();
+    await expect(runScheduledJobsOnce()).resolves.toEqual(SAMPLE_RESULT);
+    expect(runScheduledJobsMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("renews the lease while jobs are still running", async () => {
+    vi.useFakeTimers();
+    try {
+      let finishRun: ((result: typeof SAMPLE_RESULT) => void) | undefined;
+      runScheduledJobsMock.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishRun = resolve;
+          }),
+      );
+
+      const run = runScheduledJobsOnce();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(tryAcquireSchedulerLeaseMock).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+      expect(renewSchedulerLeaseMock).toHaveBeenCalledWith("lease-1");
+
+      finishRun!(SAMPLE_RESULT);
+      await expect(run).resolves.toEqual(SAMPLE_RESULT);
+      expect(releaseSchedulerLeaseMock).toHaveBeenCalledWith("lease-1");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -76,6 +153,7 @@ describe("scheduler lifecycle", () => {
   beforeEach(() => {
     runScheduledJobsMock.mockReset();
     getCronSettingsMock.mockReset();
+    resetLeaseMock();
     vi.useFakeTimers();
     logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});

@@ -233,7 +233,7 @@ Migrations run automatically on container start (`prisma migrate deploy`).
 The in-memory rate limiter is per-process — correct for single-container deployment. If you scale the app horizontally:
 - Add a shared Redis instance for rate limiting
 - Set `TRUSTED_PROXY_COUNT` correctly for all proxy hops
-- Scheduled jobs should only run from one instance (leave the built-in scheduler enabled on one instance only, or disable it everywhere and use external scheduling)
+- Scheduled jobs are serialized across instances by a database-backed lease, so the built-in scheduler can safely run on every instance; for a single deterministic schedule, enable it on one instance only or disable it everywhere and use external scheduling
 
 ## Scheduled Tasks
 

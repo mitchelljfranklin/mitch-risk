@@ -1571,7 +1571,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=()
 
 ### 14.1 Trigger Mechanism
 
-Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a scheduler on server boot (`lib/scheduler.ts`) that ticks every five minutes, re-reading the `internalSchedulerEnabled` setting each tick so admins can disable it from Admin → Scheduling without a restart. An in-process lock (`runScheduledJobsOnce()`) ensures the internal tick and the API endpoint never execute jobs concurrently — the second caller receives `409` instead of running a duplicate.
+Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a scheduler on server boot (`lib/scheduler.ts`) that ticks every five minutes, re-reading the `internalSchedulerEnabled` setting each tick so admins can disable it from Admin → Scheduling without a restart. A database-backed lease (`runScheduledJobsOnce()`, `scheduler_leases` table) is renewed while jobs run and released afterwards, ensuring the internal tick, the API endpoint, separate bundles, and multiple instances never execute jobs concurrently — the second caller receives `409` (or skips the tick) instead of running a duplicate. A crashed run's lease expires after its TTL so a later tick can take over.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -1590,7 +1590,7 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  │  app/api/cron/run/route.ts + lib/cron/run-jobs.ts           │ │
 │  │                                                              │ │
 │  │  1. Validate CRON_SECRET via timing-safe comparison          │ │
-│  │  2. Acquire in-process run lock (409 if already running)     │ │
+│  │  2. Acquire DB scheduler lease (409 if already running)      │ │
 │  │  3. Run all jobs sequentially:                               │ │
 │  └─────────────────────────────────────────────────────────┘    │
 │       │                                                          │

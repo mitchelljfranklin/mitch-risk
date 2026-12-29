@@ -15,11 +15,11 @@ If you prefer to drive scheduling yourself (for example from a system crontab or
 */5 * * * * curl -H "X-Cron-Secret: $CRON_SECRET" https://risk.example.com/api/cron/run
 ```
 
-**CRON_SECRET** is required in production — the app refuses to start without it. The endpoint is `GET` and returns 401 if the secret doesn't match (constant-time comparison), 429 if the client IP exceeds the fixed 10/min secret-attempt guard, or 409 if another run is still in progress.
+**CRON_SECRET** is required in production - the app refuses to start without it. The endpoint is `GET` and returns 401 if the secret doesn't match (constant-time comparison), 429 if the client IP exceeds the fixed 10/min secret-attempt guard, or 409 if another run is still in progress.
 
 ## Multi-instance deployments
 
-Run scheduled jobs from exactly one instance. If you scale horizontally, leave the built-in scheduler enabled on one instance only (or disable it everywhere and use external scheduling).
+A database-backed scheduler lease ensures only one run executes at a time across processes, bundles, instances, and the external trigger; the lease is renewed while a run is active and expires after a crash so the next tick can take over. Repeated ticks remain idempotent. If you prefer a single source of scheduling, leave the built-in scheduler enabled on one instance only (or disable it everywhere and use external scheduling).
 
 ## Jobs (run in order)
 

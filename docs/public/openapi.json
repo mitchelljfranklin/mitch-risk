@@ -1973,7 +1973,7 @@
             }
           },
           "409": {
-            "description": "A scheduled job run is already in progress in this instance",
+            "description": "A scheduled job run is already in progress",
             "content": {
               "application/json": {
                 "schema": {
