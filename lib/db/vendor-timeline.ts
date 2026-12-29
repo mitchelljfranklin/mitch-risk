@@ -44,7 +44,7 @@ export function buildVendorTimeline(
       title: string;
       status: string;
       createdAt: Date;
-      accessToken: string | null;
+      sentAt: Date | null;
       submittedAt: Date | null;
     }[];
     findings: {
@@ -78,13 +78,13 @@ export function buildVendorTimeline(
       link: `/assessments/${assessment.id}`,
     });
 
-    if (assessment.accessToken) {
+    if (assessment.sentAt) {
       events.push({
         id: `assessment-sent-${assessment.id}`,
         type: "assessment",
         action: translate("assessmentSent"),
         description: assessment.title,
-        createdAt: assessment.createdAt,
+        createdAt: assessment.sentAt,
         link: `/assessments/${assessment.id}`,
       });
     }

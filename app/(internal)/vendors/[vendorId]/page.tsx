@@ -301,7 +301,7 @@ export default async function VendorDetailPage({
             title: assessment.title,
             status: assessment.status,
             createdAt: assessment.createdAt,
-            accessToken: assessment.accessToken,
+            sentAt: assessment.sentAt,
             submittedAt: assessment.submittedAt,
           }))
         : [],
