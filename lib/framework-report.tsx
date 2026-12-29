@@ -1,4 +1,4 @@
-import { Text, renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer } from "@react-pdf/renderer";
 
 import { formatPercent } from "@/lib/utils";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -15,6 +15,7 @@ import {
   ReportTable,
   scoreColor,
   translateTier,
+  PdfText as Text,
 } from "@/lib/pdf/report-kit";
 import { PDF_COLORS } from "@/lib/pdf/theme";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";

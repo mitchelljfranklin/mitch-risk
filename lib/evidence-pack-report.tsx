@@ -1,4 +1,4 @@
-import { Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer } from "@react-pdf/renderer";
 
 import { formatPercent, formatResponseValue } from "@/lib/utils";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
@@ -21,6 +21,8 @@ import {
   scoreColor,
   translateStatus,
   translateTier,
+  PdfText as Text,
+  PdfView as View,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 

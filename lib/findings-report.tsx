@@ -1,4 +1,4 @@
-import { Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer } from "@react-pdf/renderer";
 
 import { type RegisterFinding } from "@/lib/db/findings";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -16,6 +16,8 @@ import {
   ReportTable,
   ensurePdfFontsRegistered,
   percentOf,
+  PdfText as Text,
+  PdfView as View,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 

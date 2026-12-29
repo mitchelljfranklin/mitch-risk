@@ -1,4 +1,4 @@
-import { Text, renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer } from "@react-pdf/renderer";
 
 import { type UpcomingKeyDate } from "@/lib/db/dashboard";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -15,6 +15,7 @@ import {
   ensurePdfFontsRegistered,
   relativeDueColor,
   relativeDueLabel,
+  PdfText as Text,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 

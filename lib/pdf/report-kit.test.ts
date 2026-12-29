@@ -8,6 +8,8 @@ import {
   relativeDueColor,
   relativeDueLabel,
   reportDocumentMetadata,
+  resolvePdfTextStyle,
+  resolvePdfViewStyle,
   scoreColor,
   severityTextColor,
   translateStatus,
@@ -84,6 +86,31 @@ describe("report kit helpers", () => {
     for (const [token, value] of expected) {
       expect(css).toContain(`${token}: ${value};`);
     }
+  });
+
+  it("applies RTL direction to text and mirrors row layouts", () => {
+    expect(resolvePdfTextStyle({ fontSize: 9 }, "ltr")).toEqual({
+      fontSize: 9,
+    });
+    expect(
+      resolvePdfTextStyle([{ fontSize: 9 }, { textAlign: "left" }], "rtl"),
+    ).toEqual([
+      [{ fontSize: 9 }, { textAlign: "left" }],
+      { direction: "rtl", textAlign: "right" },
+    ]);
+    expect(
+      resolvePdfViewStyle(
+        [{ flexDirection: "column" }, { flexDirection: "row" }],
+        "rtl",
+      ),
+    ).toEqual([
+      [{ flexDirection: "column" }, { flexDirection: "row" }],
+      { direction: "rtl", flexDirection: "row-reverse" },
+    ]);
+    expect(resolvePdfViewStyle({ flexDirection: "column" }, "rtl")).toEqual([
+      { flexDirection: "column" },
+      { direction: "rtl" },
+    ]);
   });
 
   it("brands PDF metadata with the organization name", () => {

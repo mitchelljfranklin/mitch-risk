@@ -1,4 +1,4 @@
-import { Text, renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer } from "@react-pdf/renderer";
 
 import { formatPercent } from "@/lib/utils";
 import { type AssessmentOperationRow } from "@/lib/db/reports";
@@ -19,6 +19,7 @@ import {
   percentOf,
   scoreColor,
   translateStatus,
+  PdfText as Text,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 

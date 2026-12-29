@@ -1,4 +1,4 @@
-import { Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer } from "@react-pdf/renderer";
 
 import { formatPercent, formatResponseValue } from "@/lib/utils";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
@@ -18,6 +18,8 @@ import {
   scoreColor,
   severityTextColor,
   translateTier,
+  PdfText as Text,
+  PdfView as View,
 } from "@/lib/pdf/report-kit";
 import { PDF_COLORS } from "@/lib/pdf/theme";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";

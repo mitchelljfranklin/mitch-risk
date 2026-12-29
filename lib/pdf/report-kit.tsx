@@ -1,5 +1,16 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import type { ReactNode } from "react";
+import {
+  Document,
+  Page,
+  StyleSheet,
+  Text as BaseText,
+  View as BaseView,
+} from "@react-pdf/renderer";
+import {
+  createContext,
+  useContext,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 
 import { type PdfTranslate, translateOrRaw } from "@/lib/pdf-i18n";
 import { registerPdfFonts, type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -9,6 +20,97 @@ export type ReportRagThresholds = {
   green: number;
   amber: number;
 };
+
+type PdfDirection = "ltr" | "rtl";
+
+const PdfDirectionContext = createContext<PdfDirection>("ltr");
+
+export function PdfDirectionProvider({
+  direction,
+  children,
+}: {
+  direction: PdfDirection;
+  children: ReactNode;
+}) {
+  return (
+    <PdfDirectionContext.Provider value={direction}>
+      {children}
+    </PdfDirectionContext.Provider>
+  );
+}
+
+function flattenPdfStyle(style: unknown): Record<string, unknown> | undefined {
+  if (!style || typeof style !== "object") return undefined;
+  if (Array.isArray(style)) {
+    const merged: Record<string, unknown> = {};
+    for (const entry of style) {
+      const flattened = flattenPdfStyle(entry);
+      if (flattened) Object.assign(merged, flattened);
+    }
+    return merged;
+  }
+  return style as Record<string, unknown>;
+}
+
+export function resolvePdfTextStyle(
+  style: unknown,
+  direction: PdfDirection,
+): unknown {
+  if (direction !== "rtl") return style;
+  const flattened = flattenPdfStyle(style);
+  const override: Record<string, unknown> = { direction: "rtl" };
+  if (flattened?.textAlign === "left") override.textAlign = "right";
+  else if (flattened?.textAlign === "right") override.textAlign = "left";
+  return [style, override];
+}
+
+export function resolvePdfViewStyle(
+  style: unknown,
+  direction: PdfDirection,
+): unknown {
+  if (direction !== "rtl") return style;
+  const flattened = flattenPdfStyle(style);
+  const override: Record<string, unknown> = { direction: "rtl" };
+  if (flattened?.flexDirection === "row") {
+    override.flexDirection = "row-reverse";
+  }
+  return [style, override];
+}
+
+type PdfPrimitiveProps = {
+  style?: unknown;
+  children?: ReactNode;
+  render?: (props: { pageNumber: number; totalPages: number }) => ReactNode;
+  [key: string]: unknown;
+};
+
+const BaseTextComponent =
+  BaseText as unknown as ComponentType<PdfPrimitiveProps>;
+const BaseViewComponent =
+  BaseView as unknown as ComponentType<PdfPrimitiveProps>;
+
+export function PdfText({ style, ...props }: PdfPrimitiveProps) {
+  const direction = useContext(PdfDirectionContext);
+  return (
+    <BaseTextComponent
+      {...props}
+      style={resolvePdfTextStyle(style, direction)}
+    />
+  );
+}
+
+export function PdfView({ style, ...props }: PdfPrimitiveProps) {
+  const direction = useContext(PdfDirectionContext);
+  return (
+    <BaseViewComponent
+      {...props}
+      style={resolvePdfViewStyle(style, direction)}
+    />
+  );
+}
+
+const Text = PdfText;
+const View = PdfView;
 
 export const reportStyles = StyleSheet.create({
   page: {
@@ -285,9 +387,11 @@ export function ReportPage({
   children: ReactNode;
 }) {
   return (
-    <Page size="A4" style={[reportStyles.page, { fontFamily, direction }]}>
-      {children}
-    </Page>
+    <PdfDirectionProvider direction={direction}>
+      <Page size="A4" style={[reportStyles.page, { fontFamily }]}>
+        {children}
+      </Page>
+    </PdfDirectionProvider>
   );
 }
 
