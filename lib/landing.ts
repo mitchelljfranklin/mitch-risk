@@ -35,6 +35,10 @@ export function resolveLandingPath(permissions: readonly string[]): string {
     return adminPage;
   }
 
+  if (hasPermission(permissions, PERMISSIONS.TRUSTCENTER_MANAGE)) {
+    return "/trust-center";
+  }
+
   if (hasPermission(permissions, PERMISSIONS.PROFILE_VIEW)) {
     return "/profile";
   }

@@ -27,6 +27,18 @@ describe("resolveLandingPath", () => {
     ).toBe("/admin/audit");
   });
 
+  it("sends trust-center-only roles to the trust center", () => {
+    expect(resolveLandingPath([PERMISSIONS.TRUSTCENTER_MANAGE])).toBe(
+      "/trust-center",
+    );
+    expect(
+      resolveLandingPath([
+        PERMISSIONS.TRUSTCENTER_MANAGE,
+        PERMISSIONS.PROFILE_VIEW,
+      ]),
+    ).toBe("/trust-center");
+  });
+
   it("falls back to the profile when there is no workspace or admin access", () => {
     expect(resolveLandingPath([PERMISSIONS.PROFILE_VIEW])).toBe("/profile");
   });
