@@ -12,35 +12,51 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { signOutAction } from "@/lib/actions/auth";
+import {
+  refreshSessionActivityAction,
+  signOutAction,
+} from "@/lib/actions/auth";
 
 type IdleTimerProps = {
   timeoutMinutes: number;
 };
 
 const COUNTDOWN_SECONDS = 60;
+const SERVER_PING_INTERVAL_MS = 30_000;
 
 export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
   const translations = useTranslations("Shell.idle");
   const [countdown, setCountdown] = useState(0);
-  const lastActivityRef = useRef<number | null>(null);
   const countdownRef = useRef(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastServerPingRef = useRef(0);
 
-  // Initialize last activity time on mount
   useEffect(() => {
-    lastActivityRef.current = Date.now();
+    lastServerPingRef.current = Date.now();
+    void refreshSessionActivityAction()
+      .then((active) => {
+        if (!active) void signOutAction();
+      })
+      .catch(() => undefined);
   }, []);
 
   // Reset when timeout changes
   useEffect(() => {
     if (timeoutMinutes <= 0) return;
 
+    function pingServer() {
+      lastServerPingRef.current = Date.now();
+      void refreshSessionActivityAction()
+        .then((active) => {
+          if (!active) void signOutAction();
+        })
+        .catch(() => undefined);
+    }
+
     function onActivity() {
-      lastActivityRef.current = Date.now();
-      if (countdownRef.current > 0) {
-        setCountdown(0);
-        countdownRef.current = 0;
+      if (countdownRef.current > 0) return;
+      if (Date.now() - lastServerPingRef.current >= SERVER_PING_INTERVAL_MS) {
+        pingServer();
       }
     }
 
@@ -53,10 +69,11 @@ export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
     const interval = setInterval(() => {
       if (countdownRef.current > 0) return;
 
-      const idleMs = Date.now() - (lastActivityRef.current ?? Date.now());
+      const idleMs = Date.now() - lastServerPingRef.current;
       const timeoutMs = timeoutMinutes * 60 * 1000;
+      const warningMs = Math.max(0, timeoutMs - COUNTDOWN_SECONDS * 1000);
 
-      if (idleMs >= timeoutMs) {
+      if (idleMs >= warningMs) {
         countdownRef.current = COUNTDOWN_SECONDS;
         setCountdown(COUNTDOWN_SECONDS);
       }
@@ -93,8 +110,13 @@ export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
     };
   }, [countdown]);
 
-  function staySignedIn() {
-    lastActivityRef.current = Date.now();
+  async function staySignedIn() {
+    const active = await refreshSessionActivityAction().catch(() => false);
+    if (!active) {
+      await signOutAction();
+      return;
+    }
+    lastServerPingRef.current = Date.now();
     countdownRef.current = 0;
     setCountdown(0);
   }

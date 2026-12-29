@@ -3,12 +3,13 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { signOut } from "@/lib/auth";
+import { getCurrentUser, signOut } from "@/lib/auth";
 import {
   createPasswordResetToken,
   consumeResetToken,
   findUserByEmail,
   hasLocalPassword,
+  markUserActive,
   resetUserPassword,
 } from "@/lib/db/users";
 import { getClientIp } from "@/lib/client-ip";
@@ -21,6 +22,15 @@ import { redirect } from "next/navigation";
 
 export async function signOutAction() {
   await signOut({ redirectTo: "/login" });
+}
+
+export async function refreshSessionActivityAction(): Promise<boolean> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return false;
+  }
+  await markUserActive(user.id);
+  return true;
 }
 
 export type ForgotPasswordState = { ok: boolean; message: string } | undefined;
