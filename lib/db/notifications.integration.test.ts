@@ -62,6 +62,34 @@ describe("notification counts (integration)", () => {
     );
   });
 
+  it("counts only vendor-pending assessments as overdue", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${VENDOR_NAME} overdue ${Date.now()}`,
+        contactEmail: "notif-overdue@example.test",
+      },
+    });
+    try {
+      const assessment = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Overdue notification test",
+          status: "SUBMITTED",
+          dueDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        },
+      });
+      const before = await getNotificationCounts();
+      await prisma.assessment.update({
+        where: { id: assessment.id },
+        data: { status: "SENT" },
+      });
+      const after = await getNotificationCounts();
+      expect(after.overdueAssessments).toBe(before.overdueAssessments + 1);
+    } finally {
+      await prisma.vendor.delete({ where: { id: vendor.id } });
+    }
+  });
+
   it("counts unreviewed submissions", async () => {
     const template = await createTemplate({
       name: TEMPLATE_NAME,

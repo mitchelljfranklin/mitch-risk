@@ -42,7 +42,7 @@ export const getNotificationCounts = cache(
       prisma.assessment.count({
         where: {
           dueDate: { lt: now },
-          status: { in: ["SENT", "IN_PROGRESS", "SUBMITTED"] },
+          status: { in: ["SENT", "IN_PROGRESS"] },
         },
       }),
       prisma.assessment.count({
