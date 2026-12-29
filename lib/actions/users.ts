@@ -11,6 +11,7 @@ import {
   deleteUserWithAdminGuard,
   getUserDeletionImpact,
   getUserRoleSummary,
+  hasLocalPassword,
   resetUserPassword,
   toggleUserDisabledWithAdminGuard,
 } from "@/lib/db/users";
@@ -226,6 +227,8 @@ export async function resetPasswordAction(formData: FormData) {
   const userId = getField(formData, "userId");
   const password = getField(formData, "password");
   if (
+    !userId ||
+    userId === actor.id ||
     !password ||
     password.length < 12 ||
     !isPasswordWithinMaxBytes(password)
@@ -235,7 +238,8 @@ export async function resetPasswordAction(formData: FormData) {
   const target = await getUserRoleSummary(userId);
   if (
     !target ||
-    !arePermissionsSubset(target.role.permissions, actor.permissions)
+    !arePermissionsSubset(target.role.permissions, actor.permissions) ||
+    !hasLocalPassword(target.passwordHash)
   ) {
     return;
   }

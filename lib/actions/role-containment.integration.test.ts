@@ -51,6 +51,7 @@ const DELEGATED_EMAIL = "delegated@rbac-containment.test";
 const ADMIN_EMAIL = "admin@rbac-containment.test";
 const REVIEWER_EMAIL = "reviewer@rbac-containment.test";
 const LIMITED_EMAIL = "limited@rbac-containment.test";
+const SSO_EMAIL = "sso@rbac-containment.test";
 
 let delegatedRoleId = "";
 let limitedRoleId = "";
@@ -140,7 +141,13 @@ afterAll(async () => {
   await prisma.user.deleteMany({
     where: {
       email: {
-        in: [DELEGATED_EMAIL, ADMIN_EMAIL, REVIEWER_EMAIL, LIMITED_EMAIL],
+        in: [
+          DELEGATED_EMAIL,
+          ADMIN_EMAIL,
+          REVIEWER_EMAIL,
+          LIMITED_EMAIL,
+          SSO_EMAIL,
+        ],
       },
     },
   });
@@ -227,6 +234,47 @@ describe("delegated administration containment", () => {
       select: { passwordHash: true },
     });
     expect(after.passwordHash).toBe(before.passwordHash);
+  });
+
+  it("prevents resetting the actor's own password through the admin action", async () => {
+    const before = await prisma.user.findUniqueOrThrow({
+      where: { id: delegatedUserId },
+      select: { passwordHash: true },
+    });
+    await resetPasswordAction(
+      formDataWith({
+        userId: delegatedUserId,
+        password: "self-reset-password-12345",
+      }),
+    );
+    const after = await prisma.user.findUniqueOrThrow({
+      where: { id: delegatedUserId },
+      select: { passwordHash: true },
+    });
+    expect(after.passwordHash).toBe(before.passwordHash);
+  });
+
+  it("prevents resetting the password of an SSO-only account", async () => {
+    const ssoUser = await prisma.user.create({
+      data: {
+        name: "SSO Only Target",
+        email: SSO_EMAIL,
+        passwordHash: "",
+        roleId: limitedRoleId,
+      },
+      select: { id: true },
+    });
+    await resetPasswordAction(
+      formDataWith({
+        userId: ssoUser.id,
+        password: "sso-reset-password-12345",
+      }),
+    );
+    const after = await prisma.user.findUniqueOrThrow({
+      where: { id: ssoUser.id },
+      select: { passwordHash: true },
+    });
+    expect(after.passwordHash).toBe("");
   });
 
   it("prevents disabling or deleting a more privileged account", async () => {

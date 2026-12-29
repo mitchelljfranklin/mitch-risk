@@ -376,6 +376,7 @@ export function getUserRoleSummary(userId: string) {
     where: { id: userId },
     select: {
       roleId: true,
+      passwordHash: true,
       role: { select: { name: true, permissions: true } },
     },
   });
