@@ -371,6 +371,13 @@ export async function listVendorFindings(
   }));
 }
 
+export class FindingStatusConflictError extends Error {
+  constructor() {
+    super("Finding status changed concurrently");
+    this.name = "FindingStatusConflictError";
+  }
+}
+
 export type FindingStatusUpdateOutcome = {
   finding: Awaited<ReturnType<typeof prisma.finding.update>>;
   previousStatus: FindingStatus;
@@ -391,6 +398,7 @@ async function updateFindingStatusInTransaction(
     status: FindingStatus;
     resolutionNote?: string;
     resolvedById: string | null;
+    expectedStatus?: FindingStatus;
   },
   existingOverride?: ExistingFindingStatus,
 ): Promise<FindingStatusUpdateOutcome | null> {
@@ -402,6 +410,9 @@ async function updateFindingStatusInTransaction(
     }));
   if (!existing) {
     return null;
+  }
+  if (params.expectedStatus && existing.status !== params.expectedStatus) {
+    throw new FindingStatusConflictError();
   }
 
   const update: Prisma.FindingUncheckedUpdateInput = {
@@ -419,28 +430,31 @@ async function updateFindingStatusInTransaction(
     update.resolvedById = null;
   }
 
-  try {
-    const finding = await tx.finding.update({
+  const updated = await tx.finding.updateMany({
+    where: { id: params.findingId, status: existing.status },
+    data: update,
+  });
+  if (updated.count === 0) {
+    const stillExists = await tx.finding.findUnique({
       where: { id: params.findingId },
-      data: update,
+      select: { id: true },
     });
-    return {
-      finding,
-      previousStatus: existing.status,
-      previousResolutionNote: existing.resolutionNote,
-      statusChanged: existing.status !== params.status,
-      transitionedToResolved:
-        existing.status === "OPEN" && params.status !== "OPEN",
-    };
-  } catch (error: unknown) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
+    if (!stillExists) {
       return null;
     }
-    throw error;
+    throw new FindingStatusConflictError();
   }
+  const finding = await tx.finding.findUniqueOrThrow({
+    where: { id: params.findingId },
+  });
+  return {
+    finding,
+    previousStatus: existing.status,
+    previousResolutionNote: existing.resolutionNote,
+    statusChanged: existing.status !== params.status,
+    transitionedToResolved:
+      existing.status === "OPEN" && params.status !== "OPEN",
+  };
 }
 
 export async function updateFindingStatusWithOutcome(params: {
@@ -448,14 +462,27 @@ export async function updateFindingStatusWithOutcome(params: {
   status: FindingStatus;
   resolutionNote?: string;
   resolvedById: string | null;
+  expectedStatus?: FindingStatus;
 }): Promise<FindingStatusUpdateOutcome> {
-  return prisma.$transaction(async (tx) => {
-    const outcome = await updateFindingStatusInTransaction(tx, params);
-    if (!outcome) {
-      throw new Error("Finding not found");
+  const maxAttempts = params.expectedStatus ? 1 : 3;
+  let lastConflict: FindingStatusConflictError | null = null;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      const outcome = await prisma.$transaction(async (tx) => {
+        return updateFindingStatusInTransaction(tx, params);
+      });
+      if (!outcome) {
+        throw new Error("Finding not found");
+      }
+      return outcome;
+    } catch (error: unknown) {
+      if (!(error instanceof FindingStatusConflictError)) {
+        throw error;
+      }
+      lastConflict = error;
     }
-    return outcome;
-  });
+  }
+  throw lastConflict ?? new FindingStatusConflictError();
 }
 
 export function updateFindingStatus(params: {

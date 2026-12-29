@@ -14,6 +14,7 @@ vi.mock("@/lib/webhooks", () => ({
 }));
 
 vi.mock("@/lib/db/findings", () => ({
+  FindingStatusConflictError: class FindingStatusConflictError extends Error {},
   listFindings: vi.fn(),
   getFinding: vi.fn(),
   updateFindingStatusWithOutcome: vi.fn(),
@@ -23,6 +24,7 @@ import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
 import { GET } from "@/app/api/v1/findings/route";
 import { PATCH } from "@/app/api/v1/findings/[findingId]/route";
 import {
+  FindingStatusConflictError,
   listFindings,
   getFinding,
   updateFindingStatusWithOutcome,
@@ -138,6 +140,25 @@ describe("PATCH /v1/findings/{findingId}", () => {
       { params: Promise.resolve({ findingId: "f1" }) },
     );
     expect(response.status).toBe(400);
+  });
+
+  it("returns 400 when another request changed the status concurrently", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_REVIEW]));
+    mockedGet.mockResolvedValueOnce({
+      id: "f1",
+      status: "OPEN",
+    } as any);
+    mockedUpdate.mockRejectedValueOnce(new FindingStatusConflictError());
+    const response = await PATCH(
+      new Request("http://localhost/api/v1/findings/f1", {
+        method: "PATCH",
+        body: JSON.stringify({ status: "REMEDIATED" }),
+      }),
+      { params: Promise.resolve({ findingId: "f1" }) },
+    );
+    expect(response.status).toBe(400);
+    expect(mockedLogApiAudit).not.toHaveBeenCalled();
+    expect(mockedDispatchWebhook).not.toHaveBeenCalled();
   });
 
   it("updates successfully and returns updated finding", async () => {

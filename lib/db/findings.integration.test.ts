@@ -17,12 +17,14 @@ import { createVendor } from "@/lib/db/vendors";
 import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { createUser } from "@/lib/db/users";
 import {
+  FindingStatusConflictError,
   getFindingSummary,
   getVendorOpenFindingsPreview,
   listAllFindingsForReport,
   listFindings,
   listVendorFindings,
   updateFindingStatus,
+  updateFindingStatusWithOutcome,
   updateFindingStatuses,
 } from "@/lib/db/findings";
 import { scoreAssessment } from "@/lib/db/scoring";
@@ -401,6 +403,93 @@ describe("risk register queries (integration)", () => {
     expect(vendorFindings).toHaveLength(3);
     expect(vendorFindings[0].status).toBe("OPEN");
     expect(vendorFindings[0].severity).toBe("CRITICAL");
+  });
+});
+
+describe("finding status transitions (integration)", () => {
+  it("allows only one concurrent transition from OPEN", async () => {
+    await ensureSystemRoles();
+    const reviewerRole = await getRoleByName(SYSTEM_ROLE_NAMES.REVIEWER);
+    if (!reviewerRole) throw new Error("reviewer role missing");
+    const suffix = Date.now();
+    const reviewerOne = await createUser({
+      name: "P53 Race Reviewer One",
+      email: `p53-race-1-${suffix}@example.test`,
+      password: "correct-horse-battery-staple",
+      roleId: reviewerRole.id,
+    });
+    const reviewerTwo = await createUser({
+      name: "P53 Race Reviewer Two",
+      email: `p53-race-2-${suffix}@example.test`,
+      password: "correct-horse-battery-staple",
+      roleId: reviewerRole.id,
+    });
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PAGING_VENDOR} Race ${suffix}`,
+        contactEmail: "finding-race@example.test",
+      },
+    });
+    try {
+      const assessment = await prisma.assessment.create({
+        data: { vendorId: vendor.id, title: "Finding race assessment" },
+      });
+      const finding = await prisma.finding.create({
+        data: {
+          assessmentId: assessment.id,
+          severity: "HIGH",
+          status: "OPEN",
+          title: "Race finding",
+          description: "Fixture",
+          controlCodes: [],
+        },
+      });
+
+      const results = await Promise.allSettled([
+        updateFindingStatusWithOutcome({
+          findingId: finding.id,
+          status: "REMEDIATED",
+          resolutionNote: "First",
+          resolvedById: reviewerOne.id,
+          expectedStatus: "OPEN",
+        }),
+        updateFindingStatusWithOutcome({
+          findingId: finding.id,
+          status: "RISK_ACCEPTED",
+          resolutionNote: "Second",
+          resolvedById: reviewerTwo.id,
+          expectedStatus: "OPEN",
+        }),
+      ]);
+      const fulfilled = results.filter(
+        (
+          result,
+        ): result is PromiseFulfilledResult<
+          Awaited<ReturnType<typeof updateFindingStatusWithOutcome>>
+        > => result.status === "fulfilled",
+      );
+      const rejected = results.filter(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      );
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect(rejected[0]?.reason).toBeInstanceOf(FindingStatusConflictError);
+      expect(fulfilled[0]?.value.transitionedToResolved).toBe(true);
+
+      const stored = await prisma.finding.findUniqueOrThrow({
+        where: { id: finding.id },
+      });
+      expect(stored.status).toBe(fulfilled[0]?.value.finding.status);
+      expect(stored.resolutionNote).toBe(
+        fulfilled[0]?.value.finding.resolutionNote,
+      );
+    } finally {
+      await prisma.user.deleteMany({
+        where: { id: { in: [reviewerOne.id, reviewerTwo.id] } },
+      });
+      await prisma.vendor.delete({ where: { id: vendor.id } });
+    }
   });
 });
 

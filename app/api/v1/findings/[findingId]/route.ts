@@ -5,7 +5,11 @@ import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { findingStatusUpdateSchema } from "@/lib/schemas/findings";
-import { getFinding, updateFindingStatusWithOutcome } from "@/lib/db/findings";
+import {
+  FindingStatusConflictError,
+  getFinding,
+  updateFindingStatusWithOutcome,
+} from "@/lib/db/findings";
 import { dispatchWebhook } from "@/lib/webhooks";
 
 export async function PATCH(
@@ -48,12 +52,21 @@ export async function PATCH(
     const { status, resolutionNote } = parsed.data;
     const resolvedById = auth.userId ?? null;
 
-    const outcome = await updateFindingStatusWithOutcome({
-      findingId,
-      status: status as FindingStatus,
-      resolutionNote,
-      resolvedById,
-    });
+    let outcome;
+    try {
+      outcome = await updateFindingStatusWithOutcome({
+        findingId,
+        status: status as FindingStatus,
+        resolutionNote,
+        resolvedById,
+        expectedStatus: "OPEN",
+      });
+    } catch (error: unknown) {
+      if (error instanceof FindingStatusConflictError) {
+        return apiError("Invalid status transition.", 400);
+      }
+      throw error;
+    }
     const updated = outcome.finding;
 
     await logApiAudit(
