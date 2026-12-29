@@ -24,9 +24,10 @@ type UserMenuProps = {
   name: string;
   email: string;
   role: string;
+  canViewProfile: boolean;
 };
 
-export function UserMenu({ name, email, role }: UserMenuProps) {
+export function UserMenu({ name, email, role, canViewProfile }: UserMenuProps) {
   const translations = useTranslations("Shell.header");
   const { locale, switchLocale } = useLocaleSwitch();
 
@@ -55,15 +56,17 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link
-            href="/profile"
-            className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none"
-          >
-            <User aria-hidden="true" className="size-4" />
-            {translations("profile")}
-          </Link>
-        </DropdownMenuItem>
+        {canViewProfile ? (
+          <DropdownMenuItem asChild>
+            <Link
+              href="/profile"
+              className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none"
+            >
+              <User aria-hidden="true" className="size-4" />
+              {translations("profile")}
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Languages aria-hidden="true" className="size-4" />

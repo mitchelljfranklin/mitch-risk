@@ -17,6 +17,7 @@ import { IdleTimer } from "@/components/idle-timer";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth";
 import { canAccessAdminArea } from "@/lib/admin-nav";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getUpdateState } from "@/lib/updates";
 import {
   getAppearanceSettings,
@@ -35,6 +36,10 @@ export default async function InternalLayout({
     getAssessmentSettings(),
   ]);
   const canAccessAdmin = canAccessAdminArea(user.permissions);
+  const canViewProfile = hasPermission(
+    user.permissions,
+    PERMISSIONS.PROFILE_VIEW,
+  );
   const updateState = canAccessAdmin ? await getUpdateState() : null;
 
   return (
@@ -64,6 +69,7 @@ export default async function InternalLayout({
               name={user.name ?? user.email ?? "Account"}
               email={user.email ?? ""}
               role={user.roleName}
+              canViewProfile={canViewProfile}
             />
           </header>
           <PageMain pageWidth={appearance.pageWidth}>{children}</PageMain>
