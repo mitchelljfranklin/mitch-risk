@@ -5,9 +5,13 @@ import {
   addSection,
   createNewVersion,
   createTemplate,
+  deleteQuestion,
+  deleteSection,
   getTemplateForBuilder,
   getTemplateVersionChain,
   importTemplateFromJson,
+  moveQuestion,
+  moveSection,
   publishTemplate,
   type TemplateImportJson,
 } from "@/lib/db/templates";
@@ -740,6 +744,81 @@ describe("template import (integration)", () => {
 
     const created = await prisma.template.findFirst({ where: { name } });
     expect(created).toBeNull();
+  });
+
+  it("keeps section and question order unique after deleting and adding items", async () => {
+    const name = "Order Collision Test Template";
+    await prisma.template.deleteMany({ where: { name } });
+    const template = await createTemplate({ name, description: "" });
+    try {
+      const sectionA = await addSection(template.id, "A");
+      const sectionB = await addSection(template.id, "B");
+      const sectionC = await addSection(template.id, "C");
+      await deleteSection(sectionB.id);
+      const sectionD = await addSection(template.id, "D");
+
+      let builder = await getTemplateForBuilder(template.id);
+      expect(builder?.sections.map((section) => section.id)).toEqual([
+        sectionA.id,
+        sectionC.id,
+        sectionD.id,
+      ]);
+      expect(builder?.sections.map((section) => section.order)).toEqual([
+        0, 2, 3,
+      ]);
+      expect(
+        new Set(builder?.sections.map((section) => section.order)).size,
+      ).toBe(3);
+
+      await moveSection(sectionD.id, "up");
+      builder = await getTemplateForBuilder(template.id);
+      expect(builder?.sections.map((section) => section.id)).toEqual([
+        sectionA.id,
+        sectionD.id,
+        sectionC.id,
+      ]);
+
+      const questionA = await addQuestion(
+        sectionA.id,
+        buildQuestion({ text: "A?", type: "YES_NO" }),
+      );
+      const questionB = await addQuestion(
+        sectionA.id,
+        buildQuestion({ text: "B?", type: "YES_NO" }),
+      );
+      const questionC = await addQuestion(
+        sectionA.id,
+        buildQuestion({ text: "C?", type: "YES_NO" }),
+      );
+      await deleteQuestion(questionB.id);
+      const questionD = await addQuestion(
+        sectionA.id,
+        buildQuestion({ text: "D?", type: "YES_NO" }),
+      );
+
+      builder = await getTemplateForBuilder(template.id);
+      const sectionAQuestions = builder?.sections.find(
+        (section) => section.id === sectionA.id,
+      )?.questions;
+      expect(sectionAQuestions?.map((question) => question.id)).toEqual([
+        questionA.id,
+        questionC.id,
+        questionD.id,
+      ]);
+      expect(sectionAQuestions?.map((question) => question.order)).toEqual([
+        0, 2, 3,
+      ]);
+
+      await moveQuestion(questionD.id, "up");
+      builder = await getTemplateForBuilder(template.id);
+      expect(
+        builder?.sections
+          .find((section) => section.id === sectionA.id)
+          ?.questions.map((question) => question.id),
+      ).toEqual([questionA.id, questionD.id, questionC.id]);
+    } finally {
+      await prisma.template.deleteMany({ where: { name } });
+    }
   });
 
   it("accepts empty conditional logic rules as a no-op", async () => {

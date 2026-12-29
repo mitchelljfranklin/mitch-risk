@@ -371,7 +371,9 @@ export function getAssessment(id: string) {
       vendor: true,
       template: { select: { name: true, version: true } },
       reviewer: { select: { id: true, name: true, email: true } },
-      questions: { orderBy: { order: "asc" } },
+      questions: {
+        orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+      },
       responses: {
         include: {
           review: {
@@ -405,7 +407,10 @@ export function getAssessmentForCsvExport(id: string) {
       vendor: { select: { name: true } },
       template: { select: { name: true, version: true } },
       reviewer: { select: { name: true } },
-      questions: { orderBy: { order: "asc" }, include: { response: true } },
+      questions: {
+        orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+        include: { response: true },
+      },
       findings: { include: { resolvedBy: { select: { name: true } } } },
     },
   });
@@ -897,7 +902,9 @@ export function getAssessmentByToken(token: string) {
     where: { tokenHash },
     include: {
       vendor: { select: { name: true } },
-      questions: { orderBy: { order: "asc" } },
+      questions: {
+        orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+      },
       responses: { include: { review: true } },
       evidence: {
         select: {

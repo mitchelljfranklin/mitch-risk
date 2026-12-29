@@ -83,10 +83,10 @@ export async function listTemplateQuestions(templateId: string): Promise<
 > {
   const sections = await prisma.section.findMany({
     where: { templateId },
-    orderBy: { order: "asc" },
+    orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     include: {
       questions: {
-        orderBy: { order: "asc" },
+        orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
         select: { id: true, text: true, type: true, options: true },
       },
     },
@@ -109,10 +109,10 @@ export function getTemplateForBuilder(templateId: string) {
     where: { id: templateId },
     include: {
       sections: {
-        orderBy: { order: "asc" },
+        orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
         include: {
           questions: {
-            orderBy: { order: "asc" },
+            orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
             include: {
               controls: {
                 include: { control: { include: { framework: true } } },
@@ -197,7 +197,11 @@ export async function deleteTemplate(id: string): Promise<void> {
 }
 
 export async function addSection(templateId: string, title: string) {
-  const order = await prisma.section.count({ where: { templateId } });
+  const highestOrder = await prisma.section.aggregate({
+    where: { templateId },
+    _max: { order: true },
+  });
+  const order = (highestOrder._max.order ?? -1) + 1;
   return prisma.section.create({ data: { templateId, title, order } });
 }
 
@@ -309,7 +313,11 @@ function buildQuestionScalarFields(data: QuestionInput) {
 }
 
 export async function addQuestion(sectionId: string, data: QuestionInput) {
-  const order = await prisma.question.count({ where: { sectionId } });
+  const highestOrder = await prisma.question.aggregate({
+    where: { sectionId },
+    _max: { order: true },
+  });
+  const order = (highestOrder._max.order ?? -1) + 1;
   return prisma.question.create({
     data: {
       sectionId,
