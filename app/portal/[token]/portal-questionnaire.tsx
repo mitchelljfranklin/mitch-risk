@@ -47,9 +47,9 @@ import {
 } from "@/lib/actions/portal";
 import {
   COMMENT_MAX_LENGTH,
+  computeQuestionVisibility,
   findMissingRequiredQuestions,
   hasAnswer,
-  isQuestionVisible,
   type PortalAnswers,
   type PortalAnswerValue,
 } from "@/lib/portal";
@@ -150,9 +150,10 @@ function groupVisibleSections(
   questions: PortalQuestion[],
   answers: PortalAnswers,
 ): VisibleSection[] {
+  const visibility = computeQuestionVisibility(questions, answers);
   const questionsBySection = new Map<string, PortalQuestion[]>();
   for (const question of questions) {
-    if (!isQuestionVisible(question.conditionalLogic, answers)) {
+    if (visibility.get(question.id) === false) {
       continue;
     }
     const questionsForSection =
@@ -935,16 +936,13 @@ export function PortalQuestionnaire({
     sectionQuestions: PortalQuestion[],
     footer?: ReactNode,
   ) {
-    const visible = sectionQuestions.filter((question) =>
-      isQuestionVisible(question.conditionalLogic, answers),
-    );
-    if (visible.length === 0) {
+    if (sectionQuestions.length === 0) {
       return null;
     }
     return (
       <SectionCard key={title} title={<span dir="auto">{title}</span>} flush>
         <div className="divide-border/60 flex flex-col divide-y">
-          {visible.map(renderQuestionRow)}
+          {sectionQuestions.map(renderQuestionRow)}
         </div>
         {footer ? (
           <div className="border-border/60 border-t px-4 py-4 sm:px-6">
@@ -1009,10 +1007,16 @@ export function PortalQuestionnaire({
     );
   }, 0);
 
+  const missingRequiredQuestions = findMissingRequiredQuestions(
+    questions,
+    answers,
+  );
   const currentSection =
     steppedSections[Math.min(sectionCursor, steppedSections.length - 1)];
   const currentMissingCount = currentSection
-    ? findMissingRequiredQuestions(currentSection.questions, answers).length
+    ? missingRequiredQuestions.filter(
+        (question) => question.sectionTitle === currentSection.title,
+      ).length
     : 0;
   const isLastStep = sectionCursor >= steppedSections.length - 1;
 
@@ -1230,9 +1234,8 @@ export function PortalQuestionnaire({
               const answered = group.questions.filter((question) =>
                 isAnswered(answers[question.id]),
               ).length;
-              const missing = findMissingRequiredQuestions(
-                group.questions,
-                answers,
+              const missing = missingRequiredQuestions.filter(
+                (question) => question.sectionTitle === group.title,
               ).length;
               return (
                 <div

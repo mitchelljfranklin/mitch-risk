@@ -109,9 +109,10 @@ export function parseConditionalLogic(
   return null;
 }
 
-function evaluateRule(rule: ConditionRule, answers: PortalAnswers): boolean {
-  const controllingAnswer = answers[rule.questionId];
-
+function evaluateRule(
+  rule: ConditionRule,
+  controllingAnswer: PortalAnswerValue | undefined,
+): boolean {
   if (rule.operator === "answered") return hasAnswer(controllingAnswer);
   if (rule.operator === "notAnswered") return !hasAnswer(controllingAnswer);
 
@@ -160,17 +161,150 @@ function evaluateRule(rule: ConditionRule, answers: PortalAnswers): boolean {
   }
 }
 
+const CURRENT_QUESTION_VISIBILITY_ID = "__current_question__";
+
 export function isQuestionVisible(
   conditionalLogic: unknown,
   answers: PortalAnswers,
+  questions?: Pick<PortalQuestionSummary, "id" | "conditionalLogic">[],
 ): boolean {
   const logic = parseConditionalLogic(conditionalLogic);
   if (!logic || logic.rules.length === 0) {
     return true;
   }
-  return logic.match === "any"
-    ? logic.rules.some((rule) => evaluateRule(rule, answers))
-    : logic.rules.every((rule) => evaluateRule(rule, answers));
+  if (!questions || questions.length === 0) {
+    return logic.match === "any"
+      ? logic.rules.some((rule) => evaluateRule(rule, answers[rule.questionId]))
+      : logic.rules.every((rule) =>
+          evaluateRule(rule, answers[rule.questionId]),
+        );
+  }
+  const otherQuestions = questions.filter(
+    (question) => question.id !== CURRENT_QUESTION_VISIBILITY_ID,
+  );
+  const visibility = computeQuestionVisibility(
+    [
+      ...otherQuestions,
+      {
+        id: CURRENT_QUESTION_VISIBILITY_ID,
+        conditionalLogic,
+      },
+    ],
+    answers,
+  );
+  return visibility.get(CURRENT_QUESTION_VISIBILITY_ID) ?? true;
+}
+
+function findCyclicQuestionIds(
+  questionIds: string[],
+  adjacency: Map<string, string[]>,
+): Set<string> {
+  const cycleIds = new Set<string>();
+  const visited = new Set<string>();
+  const onStack = new Set<string>();
+  const path: string[] = [];
+
+  const visit = (questionId: string): void => {
+    if (onStack.has(questionId)) {
+      const cycleStart = path.indexOf(questionId);
+      for (let index = cycleStart; index < path.length; index += 1) {
+        cycleIds.add(path[index]);
+      }
+      return;
+    }
+    if (visited.has(questionId)) {
+      return;
+    }
+    onStack.add(questionId);
+    path.push(questionId);
+    for (const controllerId of adjacency.get(questionId) ?? []) {
+      visit(controllerId);
+    }
+    path.pop();
+    onStack.delete(questionId);
+    visited.add(questionId);
+  };
+
+  for (const questionId of questionIds) {
+    visit(questionId);
+  }
+  return cycleIds;
+}
+
+export function computeQuestionVisibility(
+  questions: Pick<PortalQuestionSummary, "id" | "conditionalLogic">[],
+  answers: PortalAnswers,
+): Map<string, boolean> {
+  const questionsById = new Map(
+    questions.map((question) => [question.id, question]),
+  );
+  const logicById = new Map<string, PortalConditionalLogic | null>();
+  const adjacency = new Map<string, string[]>();
+  for (const question of questions) {
+    const logic = parseConditionalLogic(question.conditionalLogic);
+    logicById.set(question.id, logic);
+    const controllerIds = new Set<string>();
+    for (const rule of logic?.rules ?? []) {
+      if (questionsById.has(rule.questionId)) {
+        controllerIds.add(rule.questionId);
+      }
+    }
+    adjacency.set(question.id, [...controllerIds]);
+  }
+  const cycleIds = findCyclicQuestionIds(
+    questions.map((question) => question.id),
+    adjacency,
+  );
+
+  const visibility = new Map<string, boolean>();
+  const resolving = new Set<string>();
+
+  const resolveVisibility = (questionId: string): boolean => {
+    if (cycleIds.has(questionId)) {
+      visibility.set(questionId, false);
+      return false;
+    }
+    const cached = visibility.get(questionId);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const question = questionsById.get(questionId);
+    if (!question) {
+      return true;
+    }
+    if (resolving.has(questionId)) {
+      return false;
+    }
+    resolving.add(questionId);
+
+    const logic = logicById.get(questionId) ?? null;
+    let visible = true;
+    if (logic && logic.rules.length > 0) {
+      const evaluate = (rule: ConditionRule): boolean => {
+        const controller = questionsById.get(rule.questionId);
+        const controllerVisible = controller
+          ? resolveVisibility(rule.questionId)
+          : true;
+        const controllingAnswer = controllerVisible
+          ? answers[rule.questionId]
+          : undefined;
+        return evaluateRule(rule, controllingAnswer);
+      };
+      visible =
+        logic.match === "any"
+          ? logic.rules.some(evaluate)
+          : logic.rules.every(evaluate);
+    }
+
+    resolving.delete(questionId);
+    visibility.set(questionId, visible);
+    return visible;
+  };
+
+  for (const question of questions) {
+    resolveVisibility(question.id);
+  }
+  return visibility;
 }
 
 /**
@@ -268,11 +402,12 @@ export function findMissingRequiredQuestions<T extends PortalQuestionSummary>(
   questions: T[],
   answers: PortalAnswers,
 ): T[] {
+  const visibility = computeQuestionVisibility(questions, answers);
   return questions.filter((question) => {
     if (!question.required) {
       return false;
     }
-    if (!isQuestionVisible(question.conditionalLogic, answers)) {
+    if (visibility.get(question.id) === false) {
       return false;
     }
     return !hasAnswer(answers[question.id]);

@@ -11,9 +11,9 @@ import { endOfUtcDay, utcDayStartOf } from "@/lib/calendar-dates";
 import { copyJson } from "@/lib/json";
 import {
   MAX_EVIDENCE_FILES_PER_QUESTION,
+  computeQuestionVisibility,
   findMissingRequiredQuestions,
   hasAnswer,
-  isQuestionVisible,
   toPortalAnswerValue,
   type PortalAnswers,
 } from "@/lib/portal";
@@ -350,8 +350,12 @@ export async function getAssessmentProgressByIds(
     for (const assessmentId of batchIds) {
       const assessmentQuestions = questionsByAssessment.get(assessmentId) ?? [];
       const answers = answersByAssessment.get(assessmentId) ?? {};
-      const visibleQuestions = assessmentQuestions.filter((question) =>
-        isQuestionVisible(question.conditionalLogic, answers),
+      const questionVisibility = computeQuestionVisibility(
+        assessmentQuestions,
+        answers,
+      );
+      const visibleQuestions = assessmentQuestions.filter(
+        (question) => questionVisibility.get(question.id) !== false,
       );
       const answered = visibleQuestions.filter((question) =>
         hasAnswer(answers[question.id]),

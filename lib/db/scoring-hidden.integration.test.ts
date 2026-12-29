@@ -64,7 +64,7 @@ describe("conditional hidden question scoring (integration)", () => {
       section.id,
       buildQuestion({ text: "First control?", type: "YES_NO" }),
     );
-    await addQuestion(
+    const conditionalQuestion = await addQuestion(
       section.id,
       buildQuestion({
         text: "Conditional control?",
@@ -76,6 +76,23 @@ describe("conditional hidden question scoring (integration)", () => {
               questionId: firstQuestion.id,
               operator: "equals",
               value: "YES",
+            },
+          ],
+        },
+      }),
+    );
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Cascaded control?",
+        type: "YES_NO",
+        conditionalLogic: {
+          match: "all",
+          rules: [
+            {
+              questionId: conditionalQuestion.id,
+              operator: "equals",
+              value: "NO",
             },
           ],
         },
@@ -105,7 +122,10 @@ describe("conditional hidden question scoring (integration)", () => {
     const conditionalSnapshot = snapshot?.questions.find(
       (question) => question.text === "Conditional control?",
     );
-    if (!firstSnapshot || !conditionalSnapshot) {
+    const cascadedSnapshot = snapshot?.questions.find(
+      (question) => question.text === "Cascaded control?",
+    );
+    if (!firstSnapshot || !conditionalSnapshot || !cascadedSnapshot) {
       throw new Error("snapshot questions missing");
     }
 
@@ -118,6 +138,11 @@ describe("conditional hidden question scoring (integration)", () => {
       {
         assessmentQuestionId: conditionalSnapshot.id,
         value: "NO",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: cascadedSnapshot.id,
+        value: "YES",
         isNotApplicable: false,
       },
     ]);
@@ -147,10 +172,16 @@ describe("conditional hidden question scoring (integration)", () => {
     const hiddenConditional = hiddenResponses.find(
       (response) => response.assessmentQuestionId === conditionalSnapshot.id,
     );
+    const hiddenCascaded = hiddenResponses.find(
+      (response) => response.assessmentQuestionId === cascadedSnapshot.id,
+    );
     expect(hiddenFirst?.isCompliant).toBe(false);
     expect(hiddenConditional?.isCompliant).toBeNull();
     expect(hiddenConditional?.weightedScore).toBe(0);
     expect(hiddenConditional?.maxScore).toBe(0);
+    expect(hiddenCascaded?.isCompliant).toBeNull();
+    expect(hiddenCascaded?.weightedScore).toBe(0);
+    expect(hiddenCascaded?.maxScore).toBe(0);
     const hiddenFindings = await prisma.finding.findMany({
       where: { assessmentId: assessment.id },
     });
@@ -170,11 +201,15 @@ describe("conditional hidden question scoring (integration)", () => {
       where: { id: assessment.id },
       select: { score: true },
     });
-    expect(assessed.score).toBe(0.5);
+    expect(assessed.score).toBeCloseTo(2 / 3, 5);
     const visibleConditional = await prisma.response.findUniqueOrThrow({
       where: { assessmentQuestionId: conditionalSnapshot.id },
     });
     expect(visibleConditional.isCompliant).toBe(false);
+    const visibleCascaded = await prisma.response.findUniqueOrThrow({
+      where: { assessmentQuestionId: cascadedSnapshot.id },
+    });
+    expect(visibleCascaded.isCompliant).toBe(true);
     const visibleFindings = await prisma.finding.findMany({
       where: { assessmentId: assessment.id },
     });

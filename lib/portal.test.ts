@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  computeQuestionVisibility,
   findMissingRequiredQuestions,
   hasAnswer,
   isNoteVisibleToVendor,
@@ -71,6 +72,145 @@ describe("isQuestionVisible", () => {
     ];
     expect(isQuestionVisible({ match: "all", rules }, answers)).toBe(false);
     expect(isQuestionVisible({ match: "any", rules }, answers)).toBe(true);
+  });
+
+  it("hides questions whose controlling question is itself hidden despite a stale answer", () => {
+    const questions = [
+      { id: "q1", required: true, conditionalLogic: null },
+      {
+        id: "q2",
+        required: true,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+        },
+      },
+      {
+        id: "q3",
+        required: true,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q2", operator: "equals", value: "YES" }],
+        },
+      },
+    ];
+    const staleAnswers: PortalAnswers = {
+      q1: { value: "NO", isNotApplicable: false },
+      q2: { value: "YES", isNotApplicable: false },
+      q3: { value: null, isNotApplicable: false },
+    };
+    const visibility = computeQuestionVisibility(questions, staleAnswers);
+    expect(visibility.get("q1")).toBe(true);
+    expect(visibility.get("q2")).toBe(false);
+    expect(visibility.get("q3")).toBe(false);
+    expect(
+      isQuestionVisible(questions[2].conditionalLogic, staleAnswers, questions),
+    ).toBe(false);
+    expect(findMissingRequiredQuestions(questions, staleAnswers)).toEqual([]);
+
+    const visibleAnswers: PortalAnswers = {
+      q1: { value: "YES", isNotApplicable: false },
+      q2: { value: "YES", isNotApplicable: false },
+      q3: { value: null, isNotApplicable: false },
+    };
+    expect(
+      findMissingRequiredQuestions(questions, visibleAnswers).map(
+        (question) => question.id,
+      ),
+    ).toEqual(["q3"]);
+  });
+
+  it("treats a hidden controller as unanswered for notAnswered and notEquals rules", () => {
+    const questions = [
+      { id: "q1", required: true, conditionalLogic: null },
+      {
+        id: "q2",
+        required: false,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+        },
+      },
+      {
+        id: "not-answered-child",
+        required: true,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q2", operator: "notAnswered", value: "" }],
+        },
+      },
+      {
+        id: "not-equals-child",
+        required: true,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q2", operator: "notEquals", value: "YES" }],
+        },
+      },
+    ];
+    const answers: PortalAnswers = {
+      q1: { value: "NO", isNotApplicable: false },
+      q2: { value: "YES", isNotApplicable: false },
+    };
+    const visibility = computeQuestionVisibility(questions, answers);
+    expect(visibility.get("q2")).toBe(false);
+    expect(visibility.get("not-answered-child")).toBe(true);
+    expect(visibility.get("not-equals-child")).toBe(true);
+    expect(
+      findMissingRequiredQuestions(questions, answers).map(
+        (question) => question.id,
+      ),
+    ).toEqual(["not-answered-child", "not-equals-child"]);
+  });
+
+  it("terminates safely and hides cycles deterministically regardless of order", () => {
+    const questionA = {
+      id: "q1",
+      required: true,
+      conditionalLogic: {
+        match: "any" as const,
+        rules: [
+          { questionId: "q2", operator: "equals" as const, value: "YES" },
+          { questionId: "x", operator: "equals" as const, value: "YES" },
+        ],
+      },
+    };
+    const questionB = {
+      id: "q2",
+      required: true,
+      conditionalLogic: {
+        match: "all" as const,
+        rules: [
+          { questionId: "q1", operator: "equals" as const, value: "YES" },
+        ],
+      },
+    };
+    const independent = {
+      id: "x",
+      required: false,
+      conditionalLogic: null,
+    };
+    const answers: PortalAnswers = {
+      q1: { value: "YES", isNotApplicable: false },
+      q2: { value: "YES", isNotApplicable: false },
+      x: { value: "YES", isNotApplicable: false },
+    };
+
+    const forward = computeQuestionVisibility(
+      [questionA, questionB, independent],
+      answers,
+    );
+    expect(forward.get("q1")).toBe(false);
+    expect(forward.get("q2")).toBe(false);
+    expect(forward.get("x")).toBe(true);
+
+    const reverse = computeQuestionVisibility(
+      [questionB, questionA, independent],
+      answers,
+    );
+    expect(reverse.get("q1")).toBe(false);
+    expect(reverse.get("q2")).toBe(false);
+    expect(reverse.get("x")).toBe(true);
   });
 
   it("matches equals/notEquals case-insensitively (authored 'Yes' vs portal 'YES')", () => {

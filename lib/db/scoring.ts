@@ -1,5 +1,5 @@
 import { computeTotalScore, scoreResponses } from "@/lib/scoring";
-import { isQuestionVisible, toPortalAnswerValue } from "@/lib/portal";
+import { computeQuestionVisibility, toPortalAnswerValue } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
 import {
   assessmentTimestamp,
@@ -91,8 +91,12 @@ export async function scoreAssessment(
       isNotApplicable: response.isNotApplicable,
     };
   }
-  const visibleQuestions = assessment.questions.filter((question) =>
-    isQuestionVisible(question.conditionalLogic, answers),
+  const questionVisibility = computeQuestionVisibility(
+    assessment.questions,
+    answers,
+  );
+  const visibleQuestions = assessment.questions.filter(
+    (question) => questionVisibility.get(question.id) !== false,
   );
   const visibleQuestionIds = new Set(
     visibleQuestions.map((question) => question.id),
