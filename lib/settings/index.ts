@@ -279,13 +279,18 @@ export async function getUpdateSettings(): Promise<UpdateSettings> {
 }
 
 export async function updateUpdateSettings(
-  input: UpdateSettings,
+  input: Partial<UpdateSettings>,
 ): Promise<void> {
-  await persistCategory(
-    "updates",
-    input as unknown as Record<string, unknown>,
-    NO_SECRETS,
-  );
+  const updates: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (value !== undefined) {
+      updates[key] = value;
+    }
+  }
+  if (Object.keys(updates).length === 0) {
+    return;
+  }
+  await persistCategory("updates", updates, NO_SECRETS);
 }
 
 const EMAIL_TEMPLATE_CATEGORY = "email.template";

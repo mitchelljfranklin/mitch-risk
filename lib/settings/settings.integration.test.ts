@@ -321,6 +321,34 @@ describe("update settings persistence (integration)", () => {
     expect(saved.lastError).toBe("Unable to check for updates.");
   });
 
+  it("updates only provided fields so concurrent writes do not clobber each other", async () => {
+    await updateUpdateSettings({
+      enabled: true,
+      latestVersion: "1.8.0",
+      releaseUrl: "https://github.com/mitchelljfranklin/mitch-risk/releases",
+      checkedAt: "2026-12-04T00:00:00.000Z",
+      lastError: "",
+    });
+
+    await updateUpdateSettings({ enabled: false });
+    let saved = await getUpdateSettings();
+    expect(saved.enabled).toBe(false);
+    expect(saved.latestVersion).toBe("1.8.0");
+    expect(saved.checkedAt).toBe("2026-12-04T00:00:00.000Z");
+
+    await updateUpdateSettings({
+      latestVersion: "1.9.0",
+      checkedAt: "2026-12-05T00:00:00.000Z",
+    });
+    saved = await getUpdateSettings();
+    expect(saved.enabled).toBe(false);
+    expect(saved.latestVersion).toBe("1.9.0");
+    expect(saved.releaseUrl).toBe(
+      "https://github.com/mitchelljfranklin/mitch-risk/releases",
+    );
+    expect(saved.checkedAt).toBe("2026-12-05T00:00:00.000Z");
+  });
+
   it("defaults automatic checks to enabled when unset", async () => {
     await prisma.appSetting.deleteMany({
       where: { key: { startsWith: "updates." } },

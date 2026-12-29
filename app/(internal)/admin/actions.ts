@@ -625,7 +625,7 @@ export async function saveUpdateSettingsAction(
   const enabled = getField(formData, "enabled") === "true";
   const current = await getUpdateSettings();
   const updated = { ...current, enabled };
-  await updateUpdateSettings(updated);
+  await updateUpdateSettings({ enabled });
   if (enabled) {
     await runUpdateCheck({ force: true });
   }

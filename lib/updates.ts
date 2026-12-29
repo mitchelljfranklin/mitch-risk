@@ -156,13 +156,16 @@ export async function runUpdateCheck(options?: {
     );
   }
 
-  const nextSettings: UpdateSettings = {
-    ...settings,
+  const checkResult = {
     latestVersion,
     releaseUrl,
     checkedAt: new Date().toISOString(),
     lastError,
   };
-  await updateUpdateSettings(nextSettings);
+  await updateUpdateSettings(checkResult);
+  const nextSettings: UpdateSettings = {
+    ...settings,
+    ...checkResult,
+  };
   return stateFrom(nextSettings, currentVersion);
 }
