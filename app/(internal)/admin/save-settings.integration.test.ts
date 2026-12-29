@@ -647,6 +647,23 @@ describe("settings save isolation (integration)", () => {
     }
   });
 
+  it("rejects malformed allowedDomain values when saving SSO settings", async () => {
+    const formData = new FormData();
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("allowedDomain", "@");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    const result = await saveSsoSettings(undefined, formData);
+    expect(result).toMatchObject({
+      ok: false,
+      field: "allowedDomain",
+      message: "errors.invalidInput",
+    });
+  });
+
   it("saves the explicit no-auto-provisioning role option as blank", async () => {
     await updateSsoSettings({
       entraIdEnabled: false,

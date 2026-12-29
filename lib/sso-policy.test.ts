@@ -10,6 +10,8 @@ import {
   isLocalAuthDisabled,
   isOidcConfigured,
   isVerifiedSsoEmail,
+  isValidSsoAllowedDomain,
+  normalizeAllowedDomain,
 } from "@/lib/sso-policy";
 
 const completeConfig = {
@@ -230,6 +232,48 @@ describe("isVerifiedSsoEmail", () => {
         allowedDomain: "",
       }),
     ).toBe(false);
+    expect(
+      isVerifiedSsoEmail({
+        provider: "microsoft-entra-id",
+        emailVerified: undefined,
+        allowedDomain: "@",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("allowed-domain validation", () => {
+  it("normalizes a leading @ and rejects malformed domains", () => {
+    expect(normalizeAllowedDomain(" @Example.COM ")).toBe("example.com");
+    expect(isValidSsoAllowedDomain("example.com")).toBe(true);
+    expect(isValidSsoAllowedDomain("@example.com")).toBe(true);
+    expect(isValidSsoAllowedDomain("")).toBe(false);
+    expect(isValidSsoAllowedDomain("   ")).toBe(false);
+    expect(isValidSsoAllowedDomain("@")).toBe(false);
+    expect(isValidSsoAllowedDomain("bad domain.com")).toBe(false);
+    expect(isValidSsoAllowedDomain("a@example.com")).toBe(false);
+    expect(isValidSsoAllowedDomain(".example.com")).toBe(false);
+    expect(isValidSsoAllowedDomain("example..com")).toBe(false);
+  });
+
+  it("rejects multi-@ emails and invalid configured domains during SSO checks", () => {
+    expect(
+      emailMatchesAllowedDomain("x@company.com@evil.com", "company.com"),
+    ).toBe(false);
+    expect(emailMatchesAllowedDomain("user@company.com", "@")).toBe(false);
+    expect(emailMatchesAllowedDomain("user@ company.com", "company.com")).toBe(
+      false,
+    );
+    expect(emailMatchesAllowedDomain("user@company.com", " company.com ")).toBe(
+      true,
+    );
+    expect(
+      isVerifiedSsoEmail({
+        provider: "microsoft-entra-id",
+        emailVerified: undefined,
+        allowedDomain: "@",
+      }),
+    ).toBe(false);
   });
 });
 
@@ -237,6 +281,10 @@ describe("SSO provisioning policy", () => {
   it("requires a configured domain before creating unknown users", () => {
     expect(canProvisionUnknownSsoUser({ allowedDomain: "" })).toBe(false);
     expect(canProvisionUnknownSsoUser({ allowedDomain: "   " })).toBe(false);
+    expect(canProvisionUnknownSsoUser({ allowedDomain: "@" })).toBe(false);
+    expect(canProvisionUnknownSsoUser({ allowedDomain: "bad domain" })).toBe(
+      false,
+    );
     expect(canProvisionUnknownSsoUser({ allowedDomain: "example.com" })).toBe(
       true,
     );

@@ -77,6 +77,7 @@ import {
 import {
   NO_AUTO_PROVISION_ROLE_VALUE,
   countConfiguredSsoProviders,
+  isValidSsoAllowedDomain,
 } from "@/lib/sso-policy";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
@@ -522,6 +523,17 @@ export async function saveSsoSettings(
     return {
       ok: false,
       message: translations("errors.invalidInput"),
+    };
+  }
+
+  if (
+    parsed.data.allowedDomain.trim().length > 0 &&
+    !isValidSsoAllowedDomain(parsed.data.allowedDomain)
+  ) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "allowedDomain",
     };
   }
 

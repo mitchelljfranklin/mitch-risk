@@ -74,13 +74,29 @@ export function isLocalAuthDisabled(
   );
 }
 
+export function normalizeAllowedDomain(allowedDomain: string): string {
+  return allowedDomain.trim().replace(/^@/, "").toLowerCase();
+}
+
+export function isValidSsoAllowedDomain(allowedDomain: string): boolean {
+  const normalized = normalizeAllowedDomain(allowedDomain);
+  return (
+    normalized.length > 0 &&
+    !normalized.includes("@") &&
+    !/\s/.test(normalized) &&
+    !normalized.startsWith(".") &&
+    !normalized.endsWith(".") &&
+    !normalized.includes("..")
+  );
+}
+
 export function isVerifiedSsoEmail(params: {
   provider: string;
   emailVerified: unknown;
   allowedDomain: string;
 }): boolean {
   if (params.provider === "microsoft-entra-id") {
-    return params.allowedDomain.trim().length > 0;
+    return isValidSsoAllowedDomain(params.allowedDomain);
   }
   return params.emailVerified === true;
 }
@@ -88,7 +104,7 @@ export function isVerifiedSsoEmail(params: {
 export function canProvisionUnknownSsoUser(
   settings: Pick<SsoSettings, "allowedDomain">,
 ): boolean {
-  return settings.allowedDomain.trim().length > 0;
+  return isValidSsoAllowedDomain(settings.allowedDomain);
 }
 
 export function canLinkSsoIdentityByEmail(provider: string): boolean {
@@ -99,8 +115,14 @@ export function emailMatchesAllowedDomain(
   email: string,
   allowedDomain: string,
 ): boolean {
-  const normalizedDomain = allowedDomain.trim().replace(/^@/, "").toLowerCase();
-  if (!normalizedDomain) return true;
-  const emailDomain = email.split("@")[1]?.toLowerCase() ?? "";
+  if (allowedDomain.trim().length === 0) return true;
+  if (!isValidSsoAllowedDomain(allowedDomain)) return false;
+  const normalizedDomain = normalizeAllowedDomain(allowedDomain);
+  const normalizedEmail = email.trim().toLowerCase();
+  if (normalizedEmail.length === 0 || /\s/.test(normalizedEmail)) return false;
+  const parts = normalizedEmail.split("@");
+  if (parts.length !== 2) return false;
+  const [localPart, emailDomain] = parts;
+  if (!localPart || !emailDomain) return false;
   return emailDomain === normalizedDomain;
 }
