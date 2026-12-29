@@ -42,6 +42,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   ADMIN_SECTION_GROUPS,
@@ -84,6 +85,7 @@ export function AppSidebar({
   logoKey,
 }: AppSidebarProps) {
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   const inAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
 
@@ -108,7 +110,15 @@ export function AppSidebar({
           </span>
         </div>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent
+        onClick={(event) => {
+          if (!isMobile) return;
+          const target = event.target;
+          if (target instanceof Element && target.closest("a")) {
+            setOpenMobile(false);
+          }
+        }}
+      >
         {inAdminArea ? (
           <AdminNav permissions={permissions} />
         ) : (

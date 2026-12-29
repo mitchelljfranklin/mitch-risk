@@ -238,6 +238,38 @@ test.describe("visual regression guards", () => {
     }
   });
 
+  test("mobile sidebar is modal and closes after navigation", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard");
+
+    const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+    await toggle.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+      )
+      .toBe(true);
+
+    await sheet.getByRole("link", { name: "Vendors" }).click();
+    await page.waitForURL("**/vendors");
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+      )
+      .toBe(false);
+
+    await toggle.click();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("link", { name: "Vendors" }).click();
+    await expect(sheet).toBeHidden();
+  });
+
   test("appearance controls reflect saved values without a reload", async ({
     page,
   }) => {

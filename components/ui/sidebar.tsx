@@ -6,6 +6,8 @@ import { PanelLeftIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Slot } from "radix-ui";
 
+import { usePathname } from "next/navigation";
+
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -67,8 +69,15 @@ function SidebarProvider({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const pathname = usePathname();
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
+  const [mobilePathname, setMobilePathname] = React.useState(pathname);
+
+  if (pathname !== mobilePathname) {
+    setMobilePathname(pathname);
+    setOpenMobile(false);
+  }
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -184,12 +193,7 @@ function Sidebar({
 
   if (isMobile) {
     return (
-      <Sheet
-        open={openMobile}
-        onOpenChange={setOpenMobile}
-        modal={false}
-        {...props}
-      >
+      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
           data-sidebar="sidebar"
           data-slot="sidebar"
