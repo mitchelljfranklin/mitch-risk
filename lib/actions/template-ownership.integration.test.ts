@@ -10,10 +10,17 @@ const authState = vi.hoisted(() => ({
 
 vi.mock("@/lib/auth", () => ({
   requirePermission: vi.fn(async () => authState.actor),
+  getCurrentUser: vi.fn(async () => null),
 }));
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string): never => {
+    throw new Error(`REDIRECT:${url}`);
+  }),
 }));
 
 vi.mock("next-intl/server", () => ({
@@ -26,9 +33,11 @@ import { addQuestion, addSection, createTemplate } from "@/lib/db/templates";
 import {
   deleteQuestionAction,
   deleteSectionAction,
+  deleteTemplateAction,
   moveSectionAction,
   saveQuestionAction,
   updateSectionAction,
+  updateTemplateAction,
 } from "@/lib/actions/templates";
 
 const PREFIX = "Template-Ownership";
@@ -192,6 +201,62 @@ describe("template child ownership", () => {
       where: { text: "Question with bad control" },
     });
     expect(created).toBeNull();
+  });
+
+  it("returns a validation error state for invalid template details", async () => {
+    const result = await updateTemplateAction(
+      undefined,
+      formDataWith({
+        templateId: templateAId,
+        name: "   ",
+        description: "Should not save",
+      }),
+    );
+    expect(result).toEqual({ ok: false, message: "nameRequired" });
+    const template = await prisma.template.findUniqueOrThrow({
+      where: { id: templateAId },
+      select: { name: true },
+    });
+    expect(template.name).toBe(`${PREFIX} A`);
+  });
+
+  it("updates valid template details and reports success", async () => {
+    const result = await updateTemplateAction(
+      undefined,
+      formDataWith({
+        templateId: templateAId,
+        name: `${PREFIX} A Renamed`,
+        description: "Updated details",
+      }),
+    );
+    expect(result).toEqual({ ok: true, message: "" });
+    const template = await prisma.template.findUniqueOrThrow({
+      where: { id: templateAId },
+      select: { name: true, description: true },
+    });
+    expect(template).toEqual({
+      name: `${PREFIX} A Renamed`,
+      description: "Updated details",
+    });
+  });
+
+  it("deletes an existing draft template and redirects", async () => {
+    const template = await createTemplate({
+      name: `${PREFIX} Delete Me`,
+      description: "",
+    });
+    await expect(
+      deleteTemplateAction(formDataWith({ templateId: template.id })),
+    ).rejects.toThrow("REDIRECT:/templates");
+    expect(
+      await prisma.template.findUnique({ where: { id: template.id } }),
+    ).toBeNull();
+  });
+
+  it("returns quietly when deleting a template that no longer exists", async () => {
+    await expect(
+      deleteTemplateAction(formDataWith({ templateId: "missing-template" })),
+    ).resolves.toBeUndefined();
   });
 
   it("rejects conditional logic that references another template's question", async () => {

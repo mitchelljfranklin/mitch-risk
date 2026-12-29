@@ -24,7 +24,6 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/db/audit", () => ({
   logAudit: mocks.logAudit,
-  logAuditSafe: vi.fn(),
   AUDIT_ACTIONS: { IMPORT_TEMPLATE: "IMPORT_TEMPLATE" },
 }));
 vi.mock("@/lib/db/templates", () => ({

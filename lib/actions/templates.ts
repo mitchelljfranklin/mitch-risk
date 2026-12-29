@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
-import { logAudit, logAuditSafe, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import {
   auditChangesMeta,
   auditChangeValues,
@@ -46,6 +46,7 @@ import {
 } from "@/lib/schemas/template";
 
 export type FormState = { error: string } | undefined;
+export type TemplateDetailsState = { ok: boolean; message: string } | undefined;
 
 async function assertEditable(templateId: string) {
   const template = await getTemplateStatus(templateId);
@@ -80,44 +81,55 @@ export async function createTemplateAction(
   redirect(`/templates/${template.id}`);
 }
 
-export async function updateTemplateAction(formData: FormData) {
+export async function updateTemplateAction(
+  _previousState: TemplateDetailsState,
+  formData: FormData,
+): Promise<TemplateDetailsState> {
   await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
+  const translations = await getTranslations("Templates.errors");
   const templateId = getField(formData, "templateId");
   await assertEditable(templateId);
   const parsed = templateSchema.safeParse({
     name: getField(formData, "name"),
     description: getField(formData, "description"),
   });
-  if (parsed.success) {
-    const before = await getTemplateMetadata(templateId);
-    await updateTemplate(templateId, parsed.data);
-    const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
-    const afterValues = parsed.data as unknown as Record<string, unknown>;
-    const changes = before
-      ? changedAuditFields(beforeValues, afterValues, ["name", "description"])
-      : ["name", "description"];
-    const meta = auditChangesMeta(
-      changes,
-      auditChangeValues(beforeValues, afterValues, changes),
-    );
-    const user = await getCurrentUser();
-    if (user && meta) {
-      await logAudit(
-        user.id,
-        AUDIT_ACTIONS.UPDATE_TEMPLATE,
-        "Template",
-        templateId,
-        meta,
-      );
-    }
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: translations(templateValidationErrorKey(parsed.error)),
+    };
   }
-  revalidatePath(`/templates/${templateId}`);
+  const before = await getTemplateMetadata(templateId);
+  await updateTemplate(templateId, parsed.data);
+  const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+  const afterValues = parsed.data as unknown as Record<string, unknown>;
+  const changes = before
+    ? changedAuditFields(beforeValues, afterValues, ["name", "description"])
+    : ["name", "description"];
+  const meta = auditChangesMeta(
+    changes,
+    auditChangeValues(beforeValues, afterValues, changes),
+  );
+  const user = await getCurrentUser();
+  if (user && meta) {
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_TEMPLATE,
+      "Template",
+      templateId,
+      meta,
+    );
+  }
+  return { ok: true, message: "" };
 }
 
 export async function deleteTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_DELETE);
   const templateId = getField(formData, "templateId");
   const template = await getTemplateStatus(templateId);
+  if (!template) {
+    return;
+  }
   await deleteTemplate(templateId);
   const user = await getCurrentUser();
   if (user) {
@@ -142,7 +154,7 @@ export async function addSectionAction(formData: FormData) {
   });
   if (parsed.success) {
     const section = await addSection(templateId, parsed.data.title);
-    logAuditSafe(
+    await logAudit(
       user.id,
       AUDIT_ACTIONS.UPDATE_TEMPLATE,
       "Template",
@@ -170,7 +182,7 @@ export async function updateSectionAction(formData: FormData) {
   });
   if (parsed.success) {
     await updateSection(sectionId, parsed.data.title);
-    logAuditSafe(
+    await logAudit(
       user.id,
       AUDIT_ACTIONS.UPDATE_TEMPLATE,
       "Template",
@@ -194,10 +206,16 @@ export async function deleteSectionAction(formData: FormData) {
     return;
   }
   await deleteSection(sectionId);
-  logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
-    change: "delete_section",
-    sectionId,
-  });
+  await logAudit(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_TEMPLATE,
+    "Template",
+    templateId,
+    {
+      change: "delete_section",
+      sectionId,
+    },
+  );
   revalidatePath(`/templates/${templateId}`);
 }
 
@@ -316,7 +334,7 @@ export async function saveQuestionAction(
 
   if (questionId) {
     await updateQuestion(questionId, parsed.data);
-    logAuditSafe(
+    await logAudit(
       user.id,
       AUDIT_ACTIONS.UPDATE_TEMPLATE,
       "Template",
@@ -328,7 +346,7 @@ export async function saveQuestionAction(
     );
   } else {
     const question = await addQuestion(sectionId, parsed.data);
-    logAuditSafe(
+    await logAudit(
       user.id,
       AUDIT_ACTIONS.UPDATE_TEMPLATE,
       "Template",
@@ -352,10 +370,16 @@ export async function deleteQuestionAction(formData: FormData) {
     return;
   }
   await deleteQuestion(questionId);
-  logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
-    change: "delete_question",
-    questionId,
-  });
+  await logAudit(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_TEMPLATE,
+    "Template",
+    templateId,
+    {
+      change: "delete_question",
+      questionId,
+    },
+  );
   revalidatePath(`/templates/${templateId}`);
 }
 
@@ -369,11 +393,17 @@ export async function moveSectionAction(formData: FormData) {
   }
   const direction = getField(formData, "direction") === "up" ? "up" : "down";
   await moveSection(sectionId, direction);
-  logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
-    change: "move_section",
-    sectionId,
-    direction,
-  });
+  await logAudit(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_TEMPLATE,
+    "Template",
+    templateId,
+    {
+      change: "move_section",
+      sectionId,
+      direction,
+    },
+  );
   revalidatePath(`/templates/${templateId}`);
 }
 
@@ -387,11 +417,17 @@ export async function moveQuestionAction(formData: FormData) {
   }
   const direction = getField(formData, "direction") === "up" ? "up" : "down";
   await moveQuestion(questionId, direction);
-  logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
-    change: "move_question",
-    questionId,
-    direction,
-  });
+  await logAudit(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_TEMPLATE,
+    "Template",
+    templateId,
+    {
+      change: "move_question",
+      questionId,
+      direction,
+    },
+  );
   revalidatePath(`/templates/${templateId}`);
 }
 

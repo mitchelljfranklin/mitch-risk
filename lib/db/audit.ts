@@ -69,24 +69,6 @@ async function resolveAuditEntityName(
   }
 }
 
-export function logAuditSafe(
-  userId: string | null,
-  action: string,
-  entityType?: string,
-  entityId?: string,
-  meta?: Prisma.InputJsonValue,
-  entityName?: string,
-): void {
-  logAudit(userId, action, entityType, entityId, meta, entityName).catch(
-    (error: unknown) => {
-      console.error(
-        `Audit log failed (${action}):`,
-        error instanceof Error ? error.message : String(error),
-      );
-    },
-  );
-}
-
 const DEFAULT_AUDIT_PAGE_SIZE = 10;
 
 export async function listAuditLogs(

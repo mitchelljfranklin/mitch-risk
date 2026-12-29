@@ -21,7 +21,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import {
   BadgeCheck,
@@ -33,7 +32,6 @@ import {
   EyeOff,
   Pencil,
   Plus,
-  Save,
   Trash2,
   MoreHorizontal,
 } from "lucide-react";
@@ -49,7 +47,6 @@ import {
   publishTemplateAction,
   unpublishTemplateAction,
   updateSectionAction,
-  updateTemplateAction,
 } from "@/lib/actions/templates";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
@@ -60,6 +57,7 @@ import {
 import { summarizeConditionalLogic } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
 import { SEVERITY_STYLES } from "@/lib/schemas/assessment";
+import { TemplateDetailsForm } from "./template-details-form";
 
 export const dynamic = "force-dynamic";
 
@@ -259,40 +257,11 @@ export default async function TemplateBuilderPage({
 
       {canEditDraft ? (
         <SectionCard title={translations("details")}>
-          <form
-            action={updateTemplateAction}
-            className="grid gap-4 sm:grid-cols-2"
-          >
-            <input type="hidden" name="templateId" value={template.id} />
-            <FormField label={translations("name")} htmlFor="name">
-              <Input
-                id="name"
-                name="name"
-                defaultValue={template.name}
-                dir="auto"
-                required
-              />
-            </FormField>
-            <FormField
-              label={translations("description")}
-              htmlFor="description"
-            >
-              <Input
-                id="description"
-                name="description"
-                defaultValue={template.description ?? ""}
-                dir="auto"
-              />
-            </FormField>
-            <Button
-              type="submit"
-              variant="secondary"
-              className="w-fit sm:col-span-2"
-            >
-              <Save aria-hidden="true" className="size-4" />
-              {translations("saveDetails")}
-            </Button>
-          </form>
+          <TemplateDetailsForm
+            templateId={template.id}
+            name={template.name}
+            description={template.description ?? ""}
+          />
         </SectionCard>
       ) : !isDraft ? (
         <InfoCallout tone="neutral">
