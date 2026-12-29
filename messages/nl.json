@@ -558,6 +558,7 @@
         "missingVendor": "Ontbrekende leverancier.",
         "invalidInput": "Ongeldige invoer.",
         "wrongVendor": "Certificering behoort niet toe aan deze leverancier.",
+        "saveFailed": "De certificering kon niet worden opgeslagen. Probeer het opnieuw.",
         "saved": "Certificering opgeslagen.",
         "attachmentFailed": " Bijlage mislukt: {reason}",
         "fileType": "Bestandstype niet toegestaan.",

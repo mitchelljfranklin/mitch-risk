@@ -558,6 +558,7 @@
         "missingVendor": "缺少供应商。",
         "invalidInput": "输入无效。",
         "wrongVendor": "认证不属于该供应商。",
+        "saveFailed": "无法保存认证。请重试。",
         "saved": "认证已保存。",
         "attachmentFailed": " 附件失败： {reason}",
         "fileType": "不允许的文件类型。",

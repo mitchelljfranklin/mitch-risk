@@ -558,6 +558,7 @@
         "missingVendor": "ベンダーがありません。",
         "invalidInput": "無効な入力です。",
         "wrongVendor": "認定はこのベンダーに帰属しません。",
+        "saveFailed": "認証を保存できませんでした。もう一度お試しください。",
         "saved": "証明書が保存されました。",
         "attachmentFailed": " 添付に失敗しました: {reason}",
         "fileType": "ファイルの種類は許可されていません。",

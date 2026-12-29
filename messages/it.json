@@ -558,6 +558,7 @@
         "missingVendor": "Fornitore mancante.",
         "invalidInput": "Immissione non valida.",
         "wrongVendor": "La certificazione non appartiene a questo fornitore.",
+        "saveFailed": "Impossibile salvare la certificazione. Riprova.",
         "saved": "Certificazione salvata.",
         "attachmentFailed": " Allegato non riuscito: {reason}",
         "fileType": "Tipo di file non consentito.",

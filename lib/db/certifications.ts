@@ -1,6 +1,7 @@
 import { type Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { type CertificationInput } from "@/lib/schemas/certification";
+import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
 
 function toData(input: CertificationInput) {
   return {
@@ -26,16 +27,68 @@ export function getCertification(id: string) {
 export function createCertification(
   vendorId: string,
   input: CertificationInput,
+  client: Prisma.TransactionClient = prisma,
 ) {
-  return prisma.vendorCertification.create({
+  return client.vendorCertification.create({
     data: { vendorId, ...toData(input) },
   });
 }
 
-export function updateCertification(id: string, input: CertificationInput) {
-  return prisma.vendorCertification.update({
+export function updateCertification(
+  id: string,
+  input: CertificationInput,
+  client: Prisma.TransactionClient = prisma,
+) {
+  return client.vendorCertification.update({
     where: { id },
     data: toData(input),
+  });
+}
+
+export type CertificationAttachmentInput = {
+  fileName: string;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+};
+
+export async function saveCertificationWithAttachment(params: {
+  vendorId: string;
+  certificationId?: string;
+  input: CertificationInput;
+  frameworkName?: string;
+  attachment?: CertificationAttachmentInput;
+}): Promise<{ id: string; created: boolean }> {
+  return prisma.$transaction(async (tx) => {
+    let id = params.certificationId;
+    let created = false;
+    if (id) {
+      await updateCertification(id, params.input, tx);
+    } else {
+      const certification = await createCertification(
+        params.vendorId,
+        params.input,
+        tx,
+      );
+      id = certification.id;
+      created = true;
+    }
+    await applySharedResponsibilityActions(
+      params.vendorId,
+      id,
+      params.frameworkName,
+      tx,
+    );
+    if (params.attachment) {
+      await tx.attachment.create({
+        data: {
+          entityType: "VendorCertification",
+          entityId: id,
+          ...params.attachment,
+        },
+      });
+    }
+    return { id, created };
   });
 }
 

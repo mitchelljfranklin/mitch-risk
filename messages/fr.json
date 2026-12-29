@@ -558,6 +558,7 @@
         "missingVendor": "Fournisseur manquant.",
         "invalidInput": "Entrée invalide.",
         "wrongVendor": "La certification n'appartient pas à ce fournisseur.",
+        "saveFailed": "Impossible d'enregistrer la certification. Veuillez réessayer.",
         "saved": "Certification enregistrée.",
         "attachmentFailed": " Échec de la pièce jointe : {reason}",
         "fileType": "Type de fichier non autorisé.",

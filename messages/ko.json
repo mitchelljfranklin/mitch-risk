@@ -558,6 +558,7 @@
         "missingVendor": "공급업체가 누락되었습니다.",
         "invalidInput": "입력이 잘못되었습니다.",
         "wrongVendor": "인증은 이 공급업체에 속하지 않습니다.",
+        "saveFailed": "인증을 저장하지 못했습니다. 다시 시도하세요.",
         "saved": "인증이 저장되었습니다.",
         "attachmentFailed": " 첨부 실패: {reason}",
         "fileType": "파일 형식이 허용되지 않습니다.",

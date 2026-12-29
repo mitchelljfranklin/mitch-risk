@@ -558,6 +558,7 @@
         "missingVendor": "Missing vendor.",
         "invalidInput": "Invalid input.",
         "wrongVendor": "Certification does not belong to this vendor.",
+        "saveFailed": "Could not save the certification. Please try again.",
         "saved": "Certification saved.",
         "attachmentFailed": " Attachment failed: {reason}",
         "fileType": "File type not allowed.",
