@@ -398,6 +398,47 @@ export async function resetUserPassword(
   });
 }
 
+export async function updateUserProfileDetails(params: {
+  userId: string;
+  name?: string;
+  email?: string;
+  newPassword?: string;
+}): Promise<void> {
+  const updates: Prisma.UserUpdateInput = {};
+  if (params.name !== undefined) updates.name = params.name;
+  if (params.email !== undefined) updates.email = params.email;
+  const newPassword =
+    params.newPassword && params.newPassword.length > 0
+      ? params.newPassword
+      : undefined;
+
+  if (!newPassword) {
+    if (Object.keys(updates).length > 0) {
+      await prisma.user.update({
+        where: { id: params.userId },
+        data: updates,
+      });
+    }
+    return;
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
+  await prisma.$transaction(async (tx) => {
+    await tx.passwordResetToken.updateMany({
+      where: { userId: params.userId, used: false },
+      data: { used: true },
+    });
+    await tx.user.update({
+      where: { id: params.userId },
+      data: {
+        ...updates,
+        passwordHash,
+        sessionVersion: { increment: 1 },
+      },
+    });
+  });
+}
+
 export function findUserByEmail(email: string): Promise<User | null> {
   return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
 }
@@ -538,6 +579,40 @@ export async function createPasswordResetToken(
     });
   });
   return `${id}${RESET_TOKEN_SEPARATOR}${secret}`;
+}
+
+export async function resetPasswordUsingToken(
+  rawToken: string,
+  newPassword: string,
+): Promise<boolean> {
+  const parsedToken = parseResetToken(rawToken);
+  if (!parsedToken) return false;
+
+  const record = await prisma.passwordResetToken.findUnique({
+    where: { id: parsedToken.id },
+  });
+  if (!record || record.used || record.expiresAt < new Date()) return false;
+  if (!(await bcrypt.compare(parsedToken.secret, record.tokenHash))) {
+    return false;
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
+  return prisma.$transaction(async (tx) => {
+    const claimed = await tx.passwordResetToken.updateMany({
+      where: { id: record.id, used: false },
+      data: { used: true },
+    });
+    if (claimed.count === 0) return false;
+    await tx.passwordResetToken.updateMany({
+      where: { userId: record.userId, used: false },
+      data: { used: true },
+    });
+    await tx.user.update({
+      where: { id: record.userId },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+    return true;
+  });
 }
 
 export async function consumeResetToken(

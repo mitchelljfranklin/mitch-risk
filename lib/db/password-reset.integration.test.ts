@@ -7,6 +7,8 @@ import {
   deleteUser,
   findUserByEmail,
   findValidResetToken,
+  resetPasswordUsingToken,
+  verifyUserCredentials,
 } from "@/lib/db/users";
 import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { SYSTEM_ROLE_NAMES } from "@/lib/permissions";
@@ -86,6 +88,16 @@ describe("password reset tokens (integration)", () => {
   it("rejects an invalid token", async () => {
     expect(await findValidResetToken("not-a-real-token")).toBeNull();
     expect(await consumeResetToken("not-a-real-token")).toBeNull();
+  });
+
+  it("resets the password and consumes the token atomically", async () => {
+    const rawToken = await createPasswordResetToken(testUserId);
+    const newPassword = "new-correct-horse-battery-staple";
+
+    expect(await verifyUserCredentials(TEST_EMAIL, newPassword)).toBeNull();
+    expect(await resetPasswordUsingToken(rawToken, newPassword)).toBe(true);
+    expect(await resetPasswordUsingToken(rawToken, newPassword)).toBe(false);
+    expect(await verifyUserCredentials(TEST_EMAIL, newPassword)).not.toBeNull();
   });
 
   it("retires an older token when a new one is issued", async () => {

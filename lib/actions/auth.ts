@@ -6,11 +6,10 @@ import { getTranslations } from "next-intl/server";
 import { getCurrentUser, signOut } from "@/lib/auth";
 import {
   createPasswordResetToken,
-  consumeResetToken,
   findUserByEmail,
   hasLocalPassword,
   markUserActive,
-  resetUserPassword,
+  resetPasswordUsingToken,
 } from "@/lib/db/users";
 import { getClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/mailer";
@@ -128,11 +127,10 @@ export async function resetPasswordAction(
     };
   }
 
-  const userId = await consumeResetToken(token);
-  if (!userId) {
+  const reset = await resetPasswordUsingToken(token, parsed.data.password);
+  if (!reset) {
     return { ok: false, message: translations("expiredToken") };
   }
 
-  await resetUserPassword(userId, parsed.data.password);
   redirect("/login?reset=1");
 }

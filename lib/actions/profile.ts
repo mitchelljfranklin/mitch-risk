@@ -9,7 +9,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import {
   findUserByEmail,
   hasLocalPassword,
-  resetUserPassword,
+  updateUserProfileDetails,
 } from "@/lib/db/users";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { auditChangesMeta, auditChangeValues } from "@/lib/audit-changes";
@@ -128,7 +128,6 @@ export async function updateProfileAction(
     };
   }
 
-  // Update name/email if changed.
   const updates: Record<string, unknown> = {};
   if (name !== user.name) updates.name = name;
   if (email.toLowerCase() !== user.email?.toLowerCase()) {
@@ -143,17 +142,12 @@ export async function updateProfileAction(
     updates.email = email.toLowerCase();
   }
 
-  if (Object.keys(updates).length > 0) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: updates as Prisma.UserUpdateInput,
-    });
-  }
-
-  // Update password if provided.
-  if (newPassword && newPassword.length > 0) {
-    await resetUserPassword(user.id, newPassword);
-  }
+  await updateUserProfileDetails({
+    userId: user.id,
+    ...(updates.name !== undefined ? { name: String(updates.name) } : {}),
+    ...(updates.email !== undefined ? { email: String(updates.email) } : {}),
+    ...(newPassword && newPassword.length > 0 ? { newPassword } : {}),
+  });
 
   const changes: string[] = [];
   if (name !== user.name) changes.push("name");
