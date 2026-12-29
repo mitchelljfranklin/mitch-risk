@@ -1,3 +1,5 @@
+import { utcDayStartOf } from "@/lib/calendar-dates";
+
 export type ScoreTrendPoint = {
   id: string;
   title: string;
@@ -89,11 +91,12 @@ export function getNextReviewDate(
   }[],
   now: Date = new Date(),
 ): Date | null {
+  const today = utcDayStartOf(now);
   const candidates: Date[] = [];
   for (const assessment of assessments) {
     if (
       assessment.dueDate &&
-      assessment.dueDate.getTime() >= now.getTime() &&
+      assessment.dueDate.getTime() >= today.getTime() &&
       assessment.status !== "COMPLETED" &&
       assessment.status !== "DRAFT"
     ) {

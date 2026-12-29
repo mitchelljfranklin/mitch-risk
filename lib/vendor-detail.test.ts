@@ -147,6 +147,22 @@ describe("vendor detail helpers", () => {
     ).toEqual(new Date("2026-06-01T00:00:00Z"));
   });
 
+  it("keeps a due-today assessment as the next review late in the UTC day", () => {
+    expect(
+      getNextReviewDate(
+        [
+          {
+            status: "SENT",
+            dueDate: new Date("2026-06-01T00:00:00Z"),
+            nextRunAt: null,
+            recurrence: "NONE",
+          },
+        ],
+        new Date("2026-06-01T18:00:00Z"),
+      ),
+    ).toEqual(new Date("2026-06-01T00:00:00Z"));
+  });
+
   it("counts only in-progress assessments", () => {
     expect(
       countInProgressAssessments([

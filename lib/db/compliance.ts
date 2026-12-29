@@ -1,6 +1,7 @@
 import { Prisma, type RiskWeight } from "../../prisma/generated/prisma/client";
 
 import { summarizeAttention } from "@/lib/attention";
+import { utcDayStartOf } from "@/lib/calendar-dates";
 import { prisma } from "@/lib/prisma";
 import {
   assessmentTimestamp,
@@ -580,6 +581,7 @@ export async function getDashboardData(
     options.includeAssessmentAttentionLists ?? true;
   const includeAssessmentData = options.includeAssessmentData ?? true;
   const now = options.now ?? new Date();
+  const todayStart = utcDayStartOf(now);
 
   if (!includeAssessmentData) {
     const [vendorRows, scoringSettings] = await Promise.all([
@@ -725,7 +727,7 @@ export async function getDashboardData(
           assessments: {
             where: {
               status: { in: ["SENT", "IN_PROGRESS"] },
-              dueDate: { lt: now },
+              dueDate: { lt: todayStart },
             },
           },
         },
@@ -754,7 +756,7 @@ export async function getDashboardData(
       prisma.assessment.count({
         where: {
           status: { in: ["SENT", "IN_PROGRESS"] },
-          dueDate: { lt: now },
+          dueDate: { lt: todayStart },
         },
       }),
     ]);
@@ -945,7 +947,7 @@ export async function getDashboardData(
           where: {
             vendorId: { in: vendorIdsWithOverdue },
             status: { in: ["SENT", "IN_PROGRESS"] },
-            dueDate: { lt: now },
+            dueDate: { lt: todayStart },
           },
           select: { id: true, vendorId: true, dueDate: true },
           orderBy: { dueDate: "asc" },

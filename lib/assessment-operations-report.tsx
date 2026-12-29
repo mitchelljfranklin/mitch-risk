@@ -1,4 +1,5 @@
 import { formatPercent } from "@/lib/utils";
+import { utcDayStartOf } from "@/lib/calendar-dates";
 import { type AssessmentOperationRow } from "@/lib/db/reports";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import { type PdfTranslate } from "@/lib/pdf-i18n";
@@ -201,12 +202,13 @@ function OperationsReportDocument({
   formatDate: (value: Date) => string;
 }) {
   const now = data.generatedDate;
+  const today = utcDayStartOf(now);
   const overdue = data.assessments
     .filter(
       (assessment) =>
         (assessment.status === "SENT" || assessment.status === "IN_PROGRESS") &&
         assessment.dueDate !== null &&
-        assessment.dueDate.getTime() < now.getTime(),
+        assessment.dueDate.getTime() < today.getTime(),
     )
     .sort(
       (first, second) =>
@@ -218,7 +220,7 @@ function OperationsReportDocument({
       (assessment) =>
         (assessment.status === "SENT" || assessment.status === "IN_PROGRESS") &&
         (assessment.dueDate === null ||
-          assessment.dueDate.getTime() >= now.getTime()),
+          assessment.dueDate.getTime() >= today.getTime()),
     )
     .sort(
       (first, second) =>

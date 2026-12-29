@@ -114,7 +114,7 @@ function buildAssessmentWhere(
   }
 
   if (filters?.overdue) {
-    where.dueDate = { lt: new Date() };
+    where.dueDate = { lt: utcDayStartOf(new Date()) };
     if (filters?.status) {
       where.status =
         filters.status === "SENT" || filters.status === "IN_PROGRESS"

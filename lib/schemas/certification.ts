@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { addUtcDays, utcDayStartOf } from "@/lib/calendar-dates";
 import { isValidIsoDateString } from "@/lib/utils";
 
 const optionalIsoDate = z
@@ -39,12 +40,13 @@ export function certificationStatus(
 ): CertificationStatus {
   const expiry =
     expiresDate instanceof Date ? expiresDate : new Date(expiresDate);
-  if (expiry.getTime() < now.getTime()) {
+  const today = utcDayStartOf(now);
+  const expiryDay = utcDayStartOf(expiry);
+  if (expiryDay.getTime() < today.getTime()) {
     return "expired";
   }
-  const threshold = new Date(now);
-  threshold.setDate(threshold.getDate() + CERTIFICATION_EXPIRING_DAYS);
-  return expiry.getTime() <= threshold.getTime() ? "expiring" : "valid";
+  const threshold = addUtcDays(today, CERTIFICATION_EXPIRING_DAYS);
+  return expiryDay.getTime() <= threshold.getTime() ? "expiring" : "valid";
 }
 
 export const CERTIFICATION_STATUS_LABELS: Record<CertificationStatus, string> =

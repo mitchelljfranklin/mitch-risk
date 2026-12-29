@@ -149,7 +149,7 @@ export function buildVendorTimeline(
       );
       const thirtyOneDayHorizon = todayUtcStart + 31 * 86_400_000;
       if (
-        certification.expiresDate.getTime() > todayUtcStart &&
+        certification.expiresDate.getTime() >= todayUtcStart &&
         certification.expiresDate.getTime() < thirtyOneDayHorizon
       ) {
         events.push({

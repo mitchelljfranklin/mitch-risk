@@ -1,6 +1,7 @@
 import { type Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
+import { getTrustBadgeExpiryState } from "@/lib/trust-center-expiry";
 import type {
   TrustCenterBadgeInput,
   TrustCenterDocumentInput,
@@ -487,23 +488,22 @@ export async function listPublishedTrustCenterBadges(): Promise<
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   });
 
-  const now = Date.now();
-  const thirtyDaysMs = 30 * 86_400_000;
-  return rows.map((badge) => ({
-    id: badge.id,
-    title: badge.title,
-    issuer: badge.issuer,
-    description: badge.description,
-    imageKey: badge.imageKey,
-    externalUrl: badge.externalUrl,
-    issuedDate: badge.issuedDate,
-    expiresDate: badge.expiresDate,
-    expired: badge.expiresDate !== null && badge.expiresDate.getTime() < now,
-    expiringSoon:
-      badge.expiresDate !== null &&
-      badge.expiresDate.getTime() >= now &&
-      badge.expiresDate.getTime() < now + thirtyDaysMs,
-  }));
+  const now = new Date();
+  return rows.map((badge) => {
+    const expiry = getTrustBadgeExpiryState(badge.expiresDate, now);
+    return {
+      id: badge.id,
+      title: badge.title,
+      issuer: badge.issuer,
+      description: badge.description,
+      imageKey: badge.imageKey,
+      externalUrl: badge.externalUrl,
+      issuedDate: badge.issuedDate,
+      expiresDate: badge.expiresDate,
+      expired: expiry.expired,
+      expiringSoon: expiry.expiringSoon,
+    };
+  });
 }
 
 export function listPublishedTrustCenterSubprocessors() {

@@ -213,6 +213,24 @@ describe("buildVendorTimeline", () => {
     expect(edgeOfWindow.some((e) => e.id === "cert-expiring-c-edge")).toBe(
       true,
     );
+
+    const expiresToday = buildVendorTimeline({
+      vendorId: "v",
+      assessments: [],
+      findings: [],
+      certifications: [
+        {
+          id: "c-today",
+          name: "Expires today",
+          issuedDate: null,
+          expiresDate: utcDay(0),
+          createdAt: utcDay(-90),
+        },
+      ],
+    });
+    expect(expiresToday.some((e) => e.id === "cert-expiring-c-today")).toBe(
+      true,
+    );
   });
 
   it("uses the injected translator and date formatter", () => {

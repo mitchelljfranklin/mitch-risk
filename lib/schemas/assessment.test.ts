@@ -170,4 +170,14 @@ describe("isAssessmentOverdue", () => {
   it("accepts ISO date strings", () => {
     expect(isAssessmentOverdue(past.toISOString(), "SENT")).toBe(true);
   });
+
+  it("keeps a due-today assessment out of overdue until the next UTC day", () => {
+    const now = new Date("2026-09-10T18:00:00.000Z");
+    expect(
+      isAssessmentOverdue(new Date("2026-09-10T00:00:00.000Z"), "SENT", now),
+    ).toBe(false);
+    expect(
+      isAssessmentOverdue(new Date("2026-09-09T00:00:00.000Z"), "SENT", now),
+    ).toBe(true);
+  });
 });
