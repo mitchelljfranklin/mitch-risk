@@ -89,7 +89,7 @@ The nonce-based CSP is applied only to full HTML document GET requests; API, RSC
 
 Additional headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
 
-CSP violation reports are sent to `/api/csp-report` in production (logged to server console).
+CSP violation reports are sent to `/api/csp-report` in production. The public endpoint is rate-limited per client IP (30/min), rejects bodies over 16 KB without logging, and sanitizes/truncates logged violation fields before writing to the server console.
 
 ## File upload security
 

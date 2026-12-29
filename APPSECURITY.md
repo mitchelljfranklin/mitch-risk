@@ -318,6 +318,8 @@ If `APP_ENCRYPTION_KEY` changes (making stored secrets undecryptable), the platf
 
 ### 7.1 Content Security Policy (CSP)
 
+Public CSP violation reports at `/api/csp-report` are rate-limited per client IP (30/min), capped at 16 KB, and logged fields are sanitized (control characters stripped) and truncated.
+
 A **nonce-based, strict-dynamic CSP** is applied via `proxy.ts` only to **document GET requests**. This deliberate scoping ensures Server Action POSTs and RSC payloads are not disrupted by CSP header rewrites.
 
 ```
