@@ -42,6 +42,7 @@ import {
 } from "@/lib/tokens";
 
 class PortalAssessmentLockedError extends Error {}
+class PortalAssessmentStaleSaveError extends Error {}
 
 const OVERDUE_STATUSES: AssessmentStatus[] = ["SENT", "IN_PROGRESS"];
 
@@ -982,7 +983,8 @@ function answerValuesMatch(
 export async function saveResponses(
   token: string,
   answers: SaveProgressInput["answers"],
-): Promise<{ ok: boolean }> {
+  options: { revision?: number } = {},
+): Promise<{ ok: boolean; stale?: boolean }> {
   const tokenHash = hashToken(token);
   const assessment = await getAssessmentForToken(token);
   if (
@@ -1009,7 +1011,12 @@ export async function saveResponses(
 
       const current = await tx.assessment.findUnique({
         where: { id: assessment.id },
-        select: { status: true, tokenExpiresAt: true, tokenHash: true },
+        select: {
+          status: true,
+          tokenExpiresAt: true,
+          tokenHash: true,
+          saveRevision: true,
+        },
       });
       if (
         !current ||
@@ -1017,6 +1024,12 @@ export async function saveResponses(
         !isPortalEditable(current.status, current.tokenExpiresAt)
       ) {
         throw new PortalAssessmentLockedError();
+      }
+      if (
+        options.revision !== undefined &&
+        options.revision <= current.saveRevision
+      ) {
+        throw new PortalAssessmentStaleSaveError();
       }
 
       const answersToSave = answers.filter((answer) =>
@@ -1117,8 +1130,17 @@ export async function saveResponses(
         where: { id: assessment.id, status: "SENT" },
         data: { status: "IN_PROGRESS" },
       });
+      if (
+        options.revision !== undefined &&
+        options.revision > current.saveRevision
+      ) {
+        await tx.$executeRaw`UPDATE "assessments" SET "saveRevision" = ${options.revision} WHERE "id" = ${assessment.id}`;
+      }
     });
   } catch (error: unknown) {
+    if (error instanceof PortalAssessmentStaleSaveError) {
+      return { ok: false, stale: true };
+    }
     if (
       error instanceof PortalAssessmentLockedError ||
       (error instanceof Prisma.PrismaClientKnownRequestError &&

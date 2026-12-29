@@ -3042,6 +3042,7 @@
       "linkInvalid": "Este enlace ya no es válido.",
       "rateLimited": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
       "locked": "Este cuestionario ya no se puede editar. Es posible que ya se haya enviado o que el enlace haya caducado.",
+      "conflict": "Este cuestionario se actualizó en otra pestaña o ventana. Recarga la página para obtener las respuestas más recientes.",
       "submitFailed": "No se pudo enviar el cuestionario. Comprueba tu conexión e inténtalo de nuevo.",
       "vendorAuthor": "Proveedor"
     },

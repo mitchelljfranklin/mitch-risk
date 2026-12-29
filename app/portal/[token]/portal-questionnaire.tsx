@@ -44,6 +44,7 @@ import {
   submitPortalAction,
   uploadEvidenceAction,
   vendorAddCommentAction,
+  type SaveProgressResult,
 } from "@/lib/actions/portal";
 import {
   COMMENT_MAX_LENGTH,
@@ -53,6 +54,8 @@ import {
   type PortalAnswers,
   type PortalAnswerValue,
 } from "@/lib/portal";
+import { createPortalSaveRevisionTracker } from "@/lib/portal-save-revision";
+import { createSerialTaskQueue } from "@/lib/serial-task-queue";
 
 type PortalQuestion = {
   id: string;
@@ -96,6 +99,7 @@ type PortalQuestionnaireProps = {
   title: string;
   vendorName: string;
   tokenExpiresAt: string | null;
+  initialSaveRevision: number;
   questions: PortalQuestion[];
   initialAnswers: PortalInitialAnswer[];
   initialEvidence: PortalEvidence[];
@@ -176,6 +180,7 @@ export function PortalQuestionnaire({
   title,
   vendorName,
   tokenExpiresAt,
+  initialSaveRevision,
   questions,
   initialAnswers,
   initialEvidence,
@@ -195,7 +200,7 @@ export function PortalQuestionnaire({
     buildInitialEvidence(initialEvidence),
   );
   const [saveStatus, setSaveStatus] = useState<
-    "idle" | "saving" | "saved" | "error"
+    "idle" | "saving" | "saved" | "error" | "conflict"
   >("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -282,32 +287,68 @@ export function PortalQuestionnaire({
   }
 
   const answersRef = useRef(answers);
+  const [saveRevisionTracker] = useState(() =>
+    createPortalSaveRevisionTracker(initialSaveRevision),
+  );
+  const [enqueueSave] = useState(createSerialTaskQueue);
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
+  useEffect(() => {
+    saveRevisionTracker.syncFromServer(initialSaveRevision);
+  }, [initialSaveRevision, saveRevisionTracker]);
 
-  async function performSave() {
-    setSaveStatus("saving");
-    if (isLinkExpired) {
-      // Nothing can be persisted on an expired link — surface it instead of
-      // silently failing on every keystroke.
-      setSaveStatus("error");
-      return;
-    }
-    const payload = Object.entries(answersRef.current).map(
-      ([assessmentQuestionId, answer]) => ({
-        assessmentQuestionId,
-        value: answer.value,
-        isNotApplicable: answer.isNotApplicable,
-      }),
-    );
-    const result = await saveProgressAction(token, payload);
-    if (result.ok) {
-      setSaveStatus("saved");
-      setLastSavedAt(new Date());
-    } else {
-      setSaveStatus("error");
-    }
+  type PortalSaveOutcome =
+    | { ok: true }
+    | {
+        ok: false;
+        reason: Exclude<SaveProgressResult, { ok: true }>["reason"] | "network";
+      };
+
+  function performSave(): Promise<PortalSaveOutcome> {
+    return enqueueSave(async (): Promise<PortalSaveOutcome> => {
+      if (saveRevisionTracker.isConflicted()) {
+        setSaveStatus("conflict");
+        return { ok: false, reason: "stale" };
+      }
+      setSaveStatus("saving");
+      if (isLinkExpired) {
+        // Nothing can be persisted on an expired link — surface it instead of
+        // silently failing on every keystroke.
+        setSaveStatus("error");
+        return { ok: false, reason: "linkInvalid" };
+      }
+      const payload = Object.entries(answersRef.current).map(
+        ([assessmentQuestionId, answer]) => ({
+          assessmentQuestionId,
+          value: answer.value,
+          isNotApplicable: answer.isNotApplicable,
+        }),
+      );
+      const revision = saveRevisionTracker.nextRevision();
+      if (revision === null) {
+        setSaveStatus("conflict");
+        return { ok: false, reason: "stale" };
+      }
+      try {
+        const result = await saveProgressAction(token, payload, revision);
+        if (result.ok) {
+          setSaveStatus("saved");
+          setLastSavedAt(new Date());
+          return { ok: true };
+        }
+        if (result.reason === "stale") {
+          saveRevisionTracker.markStale(revision);
+          setSaveStatus("conflict");
+        } else {
+          setSaveStatus("error");
+        }
+        return { ok: false, reason: result.reason };
+      } catch {
+        setSaveStatus("error");
+        return { ok: false, reason: "network" };
+      }
+    });
   }
 
   useEffect(() => {
@@ -435,14 +476,7 @@ export function PortalQuestionnaire({
     let didSubmit = false;
 
     try {
-      const payload = Object.entries(answers).map(
-        ([assessmentQuestionId, answer]) => ({
-          assessmentQuestionId,
-          value: answer.value,
-          isNotApplicable: answer.isNotApplicable,
-        }),
-      );
-      const saved = await saveProgressAction(token, payload);
+      const saved = await performSave();
       if (!saved.ok) {
         if (saved.reason === "rateLimited") {
           setSubmitError(translations("rateLimited"));
@@ -450,6 +484,8 @@ export function PortalQuestionnaire({
           setSubmitError(translations("linkInvalid"));
         } else if (saved.reason === "locked") {
           setSubmitError(translations("locked"));
+        } else if (saved.reason === "stale") {
+          setSubmitError(translations("conflict"));
         } else {
           setSubmitError(translations("saveError"));
         }
@@ -1101,6 +1137,8 @@ export function PortalQuestionnaire({
     saveStatusMessage = translations("saving");
   } else if (saveStatus === "error") {
     saveStatusMessage = translations("saveFailed");
+  } else if (saveStatus === "conflict") {
+    saveStatusMessage = translations("conflict");
   } else if (saveStatus === "saved" && formattedLastSavedAt) {
     saveStatusMessage = translations("savedAt", {
       time: formattedLastSavedAt,
@@ -1131,17 +1169,19 @@ export function PortalQuestionnaire({
         <p className="text-muted-foreground font-subtext text-xs">
           {translations("autosaveHint")}
         </p>
-        {saveStatus === "error" ? (
+        {saveStatus === "error" || saveStatus === "conflict" ? (
           <div
             className="border-destructive/50 bg-destructive/10 flex flex-wrap items-center justify-between gap-2 rounded-md border px-4 py-2"
             role="alert"
           >
             <p className="text-destructive text-xs font-medium">
-              {isLinkExpired
-                ? translations("saveExpired")
-                : translations("saveError")}
+              {saveStatus === "conflict"
+                ? translations("conflict")
+                : isLinkExpired
+                  ? translations("saveExpired")
+                  : translations("saveError")}
             </p>
-            {!isLinkExpired ? (
+            {saveStatus === "error" && !isLinkExpired ? (
               <Button
                 type="button"
                 size="sm"
@@ -1197,7 +1237,7 @@ export function PortalQuestionnaire({
         ) : null}
         <span
           className={
-            saveStatus === "error"
+            saveStatus === "error" || saveStatus === "conflict"
               ? "text-destructive font-subtext shrink-0 text-xs font-medium"
               : "text-muted-foreground font-subtext shrink-0 text-xs"
           }

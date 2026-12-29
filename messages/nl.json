@@ -3042,6 +3042,7 @@
       "linkInvalid": "Deze link is niet langer geldig.",
       "rateLimited": "Te veel pogingen. Wacht een minuut en probeer het opnieuw.",
       "locked": "Deze vragenlijst kan niet meer worden bewerkt. Deze is mogelijk al ingediend of de link is verlopen.",
+      "conflict": "Deze vragenlijst is bijgewerkt in een ander tabblad of venster. Herlaad de pagina om de nieuwste antwoorden te krijgen.",
       "submitFailed": "De vragenlijst kon niet worden ingediend. Controleer je verbinding en probeer het opnieuw.",
       "vendorAuthor": "Leverancier"
     },

@@ -117,6 +117,118 @@ describe("portal save and submit action results", () => {
     expect(await getAssessmentForToken(token)).not.toBeNull();
   });
 
+  it("rejects stale save revisions and accepts newer revisions", async () => {
+    const { assessmentId, token } = await createTokenizedAssessment();
+    const question = await prisma.assessmentQuestion.findFirstOrThrow({
+      where: { assessmentId },
+      select: { id: true },
+    });
+
+    await expect(
+      saveProgressAction(
+        token,
+        [
+          {
+            assessmentQuestionId: question.id,
+            value: "NO",
+            isNotApplicable: false,
+          },
+        ],
+        2,
+      ),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      saveProgressAction(
+        token,
+        [
+          {
+            assessmentQuestionId: question.id,
+            value: "YES",
+            isNotApplicable: false,
+          },
+        ],
+        1,
+      ),
+    ).resolves.toEqual({ ok: false, reason: "stale" });
+    const saved = await prisma.response.findUniqueOrThrow({
+      where: { assessmentQuestionId: question.id },
+      select: { value: true },
+    });
+    expect(saved.value).toBe("NO");
+
+    await expect(
+      saveProgressAction(
+        token,
+        [
+          {
+            assessmentQuestionId: question.id,
+            value: "YES",
+            isNotApplicable: false,
+          },
+        ],
+        2,
+      ),
+    ).resolves.toEqual({ ok: false, reason: "stale" });
+    const stillNewer = await prisma.response.findUniqueOrThrow({
+      where: { assessmentQuestionId: question.id },
+      select: { value: true },
+    });
+    expect(stillNewer.value).toBe("NO");
+
+    await expect(
+      saveProgressAction(
+        token,
+        [
+          {
+            assessmentQuestionId: question.id,
+            value: "NO",
+            isNotApplicable: false,
+          },
+        ],
+        3,
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    const concurrent = await Promise.all([
+      saveProgressAction(
+        token,
+        [
+          {
+            assessmentQuestionId: question.id,
+            value: "YES",
+            isNotApplicable: false,
+          },
+        ],
+        4,
+      ),
+      saveProgressAction(
+        token,
+        [
+          {
+            assessmentQuestionId: question.id,
+            value: "NO",
+            isNotApplicable: false,
+          },
+        ],
+        4,
+      ),
+    ]);
+    expect(concurrent.filter((result) => result.ok)).toHaveLength(1);
+    expect(
+      concurrent.filter((result) => !result.ok && result.reason === "stale"),
+    ).toHaveLength(1);
+
+    const assessment = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessmentId },
+      select: { saveRevision: true },
+    });
+    expect(assessment.saveRevision).toBe(4);
+    await expect(saveProgressAction(token, [], 0)).resolves.toEqual({
+      ok: false,
+      reason: "invalidInput",
+    });
+  });
+
   it("reports missing answers and separate submit rate-limit failures", async () => {
     await expect(submitPortalAction("missing-token")).resolves.toEqual({
       ok: false,

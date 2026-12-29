@@ -487,6 +487,7 @@ export default async function PortalPage({ params }: PortalPageProps) {
         title={assessment.title}
         vendorName={assessment.vendor.name}
         tokenExpiresAt={assessment.tokenExpiresAt?.toISOString() ?? null}
+        initialSaveRevision={assessment.saveRevision}
         questions={questions}
         initialAnswers={initialAnswers}
         initialEvidence={assessment.evidence}

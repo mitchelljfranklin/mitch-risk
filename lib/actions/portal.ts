@@ -59,12 +59,14 @@ export type SaveProgressResult =
   | { ok: true }
   | {
       ok: false;
-      reason: "linkInvalid" | "rateLimited" | "invalidInput" | "locked";
+      reason:
+        "linkInvalid" | "rateLimited" | "invalidInput" | "locked" | "stale";
     };
 
 export async function saveProgressAction(
   token: string,
   answers: unknown,
+  revision?: number,
 ): Promise<SaveProgressResult> {
   const assessment = await getEditablePortalAssessment(token);
   if (!assessment) {
@@ -81,9 +83,19 @@ export async function saveProgressAction(
   if (!parsed.success) {
     return { ok: false, reason: "invalidInput" };
   }
-  const saved = await saveResponses(token, parsed.data.answers);
+  if (
+    revision !== undefined &&
+    (!Number.isSafeInteger(revision) || revision <= 0)
+  ) {
+    return { ok: false, reason: "invalidInput" };
+  }
+  const saved = await saveResponses(
+    token,
+    parsed.data.answers,
+    revision === undefined ? {} : { revision },
+  );
   if (!saved.ok) {
-    return { ok: false, reason: "locked" };
+    return { ok: false, reason: saved.stale ? "stale" : "locked" };
   }
   return { ok: true };
 }

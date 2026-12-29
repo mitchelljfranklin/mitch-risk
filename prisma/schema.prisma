@@ -323,6 +323,7 @@ model Assessment {
   tokenExpiresAt     DateTime?
   portalPasswordHash String?
   portalRecipients   String[]
+  saveRevision       Int                  @default(0)
   sentAt             DateTime?
   submittedAt        DateTime?
   completedAt        DateTime?
