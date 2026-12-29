@@ -1,8 +1,23 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+
+const authState = vi.hoisted(() => ({
+  session: null as null | {
+    user: { id: string; roleId: string; permissions: string[] };
+  },
+}));
 
 vi.mock("@/lib/auth", () => ({
   requirePermission: vi.fn().mockResolvedValue(undefined),
   getCurrentUser: vi.fn().mockResolvedValue(null),
+  auth: vi.fn(async () => authState.session),
 }));
 
 // Server-rendered page + route handlers call revalidatePath nowhere here,
@@ -14,8 +29,10 @@ import {
   getTrustCenterSettings,
   updateTrustCenterSettings,
 } from "@/lib/settings";
+import { PERMISSIONS } from "@/lib/permissions";
 import { GET as downloadDocument } from "@/app/api/trust/documents/[id]/route";
 import { GET as badgeImage } from "@/app/api/trust/badges/[id]/image/route";
+import { GET as subprocessorImage } from "@/app/api/trust/subprocessors/[id]/image/route";
 
 const minimalPdf = Buffer.from(
   "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF",
@@ -51,7 +68,14 @@ async function cleanup(): Promise<void> {
   await prisma.trustCenterDocument.deleteMany({
     where: { title: { startsWith: PREFIX } },
   });
+  await prisma.trustCenterSubprocessor.deleteMany({
+    where: { name: { startsWith: PREFIX } },
+  });
 }
+
+beforeEach(() => {
+  authState.session = null;
+});
 
 beforeAll(async () => {
   await cleanup();
@@ -120,6 +144,24 @@ beforeAll(async () => {
   await prisma.trustCenterBadge.create({
     data: { title: `${PREFIX} badge no image`, published: true, imageKey: "" },
   });
+
+  const publishedSubprocessor = await prisma.trustCenterSubprocessor.create({
+    data: {
+      name: `${PREFIX} subprocessor published`,
+      published: true,
+      logoKey: "trust-subprocessor-route-test-published.png",
+    },
+  });
+  await storage.save(publishedSubprocessor.logoKey, minimalPng);
+
+  const draftSubprocessor = await prisma.trustCenterSubprocessor.create({
+    data: {
+      name: `${PREFIX} subprocessor draft`,
+      published: false,
+      logoKey: "trust-subprocessor-route-test-draft.png",
+    },
+  });
+  await storage.save(draftSubprocessor.logoKey, minimalPng);
 });
 
 afterAll(async () => {
@@ -217,5 +259,68 @@ describe("trust center public routes (integration)", () => {
     expect(response.status).toBe(404);
 
     await updateTrustCenterSettings({ ...current, enabled: true });
+  });
+
+  it("subprocessor logo serves published items publicly", async () => {
+    const subprocessor = await prisma.trustCenterSubprocessor.findFirstOrThrow({
+      where: { name: `${PREFIX} subprocessor published` },
+    });
+    const response = await routeParams(subprocessorImage, subprocessor.id);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("cache-control")).toContain("public");
+  });
+
+  it("draft subprocessor logo 404s for unauthenticated requests", async () => {
+    const subprocessor = await prisma.trustCenterSubprocessor.findFirstOrThrow({
+      where: { name: `${PREFIX} subprocessor draft` },
+    });
+    const response = await routeParams(subprocessorImage, subprocessor.id);
+    expect(response.status).toBe(404);
+  });
+
+  it("draft subprocessor logo is served privately to trust-center managers", async () => {
+    const subprocessor = await prisma.trustCenterSubprocessor.findFirstOrThrow({
+      where: { name: `${PREFIX} subprocessor draft` },
+    });
+    authState.session = {
+      user: {
+        id: "manager-user",
+        roleId: "manager-role",
+        permissions: [PERMISSIONS.TRUSTCENTER_MANAGE],
+      },
+    };
+    const response = await subprocessorImage(
+      new Request(
+        `http://localhost:3000/api/trust/subprocessors/${subprocessor.id}/image`,
+        { headers: { cookie: "authjs.session-token=test" } },
+      ),
+      { params: Promise.resolve({ id: subprocessor.id }) },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("vary")).toBe("Cookie");
+  });
+
+  it("draft subprocessor logo remains hidden from authenticated non-managers", async () => {
+    const subprocessor = await prisma.trustCenterSubprocessor.findFirstOrThrow({
+      where: { name: `${PREFIX} subprocessor draft` },
+    });
+    authState.session = {
+      user: {
+        id: "viewer-user",
+        roleId: "viewer-role",
+        permissions: [PERMISSIONS.VENDORS_VIEW],
+      },
+    };
+    const response = await subprocessorImage(
+      new Request(
+        `http://localhost:3000/api/trust/subprocessors/${subprocessor.id}/image`,
+        { headers: { cookie: "authjs.session-token=test" } },
+      ),
+      { params: Promise.resolve({ id: subprocessor.id }) },
+    );
+    expect(response.status).toBe(404);
   });
 });

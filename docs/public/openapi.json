@@ -2146,7 +2146,7 @@
       "get": {
         "tags": ["Trust Center"],
         "summary": "Public trust-center subprocessor logo image",
-        "description": "Public endpoint. Returns the image only while the trust center is enabled and the item is published; otherwise 404.",
+        "description": "Public endpoint. Returns the image while the trust center is enabled and the item is published; otherwise 404. Trust-center managers authenticated with `trustcenter:manage` can also fetch drafts/unpublished logos for admin preview (private, no-store).",
         "security": [],
         "parameters": [
           {

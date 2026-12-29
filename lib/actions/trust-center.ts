@@ -14,10 +14,9 @@ import {
   updateTrustCenterSettings,
 } from "@/lib/settings";
 import { trustCenterSettingsSchema } from "@/lib/settings/schema";
-import { prisma } from "@/lib/prisma";
 import {
   createTrustBadge,
-  createTrustDocument,
+  createTrustDocumentWithFile,
   createTrustSection,
   createTrustSubprocessor,
   deleteTrustBadge,
@@ -32,11 +31,9 @@ import {
   moveTrustDocument,
   moveTrustSection,
   moveTrustSubprocessor,
-  replaceTrustDocumentFile,
-  setTrustBadgeImage,
-  setTrustSubprocessorLogo,
   updateTrustBadge,
   updateTrustDocument,
+  updateTrustDocumentWithFile,
   updateTrustSection,
   updateTrustSubprocessor,
 } from "@/lib/db/trust-center";
@@ -200,6 +197,21 @@ async function recordAudit(
   }
 }
 
+async function recordAuditBestEffort(
+  entityId: string,
+  entityName?: string,
+  action: string = AUDIT_ACTIONS.UPDATE_TRUST_CENTER,
+): Promise<void> {
+  try {
+    await recordAudit(entityId, entityName, action);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to record trust center audit log:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
 // Shared raster-image validation for badge and subprocessor images.
 type TrustCenterImageMessages = {
   imageType: string;
@@ -351,6 +363,14 @@ export async function saveTrustBadgeAction(
   }
 
   const id = getField(formData, "id");
+  const existingBadge = id ? await getTrustBadge(id) : null;
+  if (id && !existingBadge) {
+    return {
+      ok: false,
+      message: translations("errors.badgeNotFound"),
+    };
+  }
+
   const imageFile = formData.get("imageFile");
   const image =
     imageFile instanceof File && imageFile.size > 0
@@ -361,45 +381,30 @@ export async function saveTrustBadgeAction(
     return { ok: false, message: image.message, field: "imageFile" };
   }
 
+  let entityId = id;
   try {
-    let entityId = id;
-    if (id) {
-      const existing = await getTrustBadge(id);
-      if (!existing) {
-        return {
-          ok: false,
-          message: translations("errors.badgeNotFound"),
-        };
-      }
-
-      await updateTrustBadge(id, {
-        ...parsed.data,
-        issuedDate: formData.has("issuedDate")
-          ? parsed.data.issuedDate
-          : trustCenterDateToInput(existing.issuedDate),
-        expiresDate: formData.has("expiresDate")
-          ? parsed.data.expiresDate
-          : trustCenterDateToInput(existing.expiresDate),
-      });
-      if (image.imageKey) {
-        if (existing.imageKey) {
-          // Replaced image: remove the old file after the record is updated.
-          await storage.delete(existing.imageKey).catch(() => {
-            // Best-effort; the orphan sweep is the backstop.
-          });
-        }
-        await setTrustBadgeImage(id, image.imageKey);
-      }
+    if (id && existingBadge) {
+      await updateTrustBadge(
+        id,
+        {
+          ...parsed.data,
+          issuedDate: formData.has("issuedDate")
+            ? parsed.data.issuedDate
+            : trustCenterDateToInput(existingBadge.issuedDate),
+          expiresDate: formData.has("expiresDate")
+            ? parsed.data.expiresDate
+            : trustCenterDateToInput(existingBadge.expiresDate),
+        },
+        image.imageKey ? { imageKey: image.imageKey } : undefined,
+      );
     } else {
-      const badge = await createTrustBadge(parsed.data);
+      const badge = await createTrustBadge(
+        parsed.data,
+        image.imageKey ? { imageKey: image.imageKey } : undefined,
+      );
       entityId = badge.id;
-      if (image.imageKey) {
-        await setTrustBadgeImage(badge.id, image.imageKey);
-      }
     }
-    await recordAudit(entityId);
   } catch {
-    // Roll back the just-saved image if the record write failed.
     if (image.imageKey) {
       await storage.delete(image.imageKey).catch(() => {
         // Best-effort.
@@ -410,6 +415,17 @@ export async function saveTrustBadgeAction(
       message: translations("errors.saveFailed"),
     };
   }
+
+  if (
+    image.imageKey &&
+    existingBadge?.imageKey &&
+    existingBadge.imageKey !== image.imageKey
+  ) {
+    await storage.delete(existingBadge.imageKey).catch(() => {
+      // Best-effort; the orphan sweep is the backstop.
+    });
+  }
+  await recordAuditBestEffort(entityId);
 
   // useActionState-consumed save: no revalidatePath (Node streaming bug +
   // toast race) — useActionFeedback refreshes the manager lists instead.
@@ -466,44 +482,71 @@ export async function saveTrustDocumentAction(
 
   const id = getField(formData, "id");
   const file = formData.get("file");
+  const uploadedFile = file instanceof File && file.size > 0 ? file : null;
+
+  if (!id && !uploadedFile) {
+    return {
+      ok: false,
+      message: translations("errors.documentFileRequired"),
+      field: "file",
+    };
+  }
+  if (id) {
+    const existing = await getTrustDocument(id);
+    if (!existing) {
+      return {
+        ok: false,
+        message: translations("errors.saveFailed"),
+      };
+    }
+  }
 
   let entityId = id;
+  let savedFileKey: string | null = null;
   try {
+    const prepared = uploadedFile
+      ? await prepareTrustDocumentFile(uploadedFile, documentMessages)
+      : null;
+    if (prepared) {
+      await storage.save(prepared.storageKey, prepared.buffer);
+      savedFileKey = prepared.storageKey;
+    }
+    const preparedFile = prepared
+      ? {
+          fileName: prepared.fileName,
+          storageKey: prepared.storageKey,
+          mimeType: prepared.mimeType,
+          sizeBytes: prepared.sizeBytes,
+        }
+      : null;
+
     if (id) {
-      await updateTrustDocument(id, parsed.data);
-      if (file instanceof File && file.size > 0) {
-        const prepared = await prepareTrustDocumentFile(file, documentMessages);
-        await persistTrustDocumentFile(id, prepared);
+      if (preparedFile) {
+        await updateTrustDocumentWithFile(id, parsed.data, preparedFile);
+      } else {
+        await updateTrustDocument(id, parsed.data);
       }
     } else {
-      if (!(file instanceof File) || file.size === 0) {
+      if (!preparedFile) {
         return {
           ok: false,
           message: translations("errors.documentFileRequired"),
           field: "file",
         };
       }
-      // Validate the upload BEFORE creating the record so a rejected file
-      // never leaves an orphan document row behind.
-      const prepared = await prepareTrustDocumentFile(file, documentMessages);
-      const document = await createTrustDocument(parsed.data);
+      const document = await createTrustDocumentWithFile(
+        parsed.data,
+        preparedFile,
+      );
       entityId = document.id;
-      try {
-        await persistTrustDocumentFile(document.id, prepared);
-      } catch (persistError: unknown) {
-        // Roll back the document row; the file was already rolled back.
-        await prisma.trustCenterDocument
-          .delete({ where: { id: document.id } })
-          .catch(() => {
-            // Best-effort.
-          });
-        throw persistError instanceof Error
-          ? persistError
-          : new Error("Failed to save file.");
-      }
     }
-    await recordAudit(entityId);
+    savedFileKey = null;
   } catch (error: unknown) {
+    if (savedFileKey) {
+      await storage.delete(savedFileKey).catch(() => {
+        // Best-effort rollback.
+      });
+    }
     return {
       ok: false,
       message:
@@ -514,6 +557,7 @@ export async function saveTrustDocumentAction(
         error instanceof TrustCenterValidationError ? error.field : undefined,
     };
   }
+  await recordAuditBestEffort(entityId);
 
   // useActionState-consumed save: no revalidatePath (Node streaming bug +
   // toast race) — useActionFeedback refreshes the manager lists instead.
@@ -564,29 +608,6 @@ async function prepareTrustDocumentFile(
     mimeType: file.type || "application/octet-stream",
     sizeBytes: file.size,
   };
-}
-
-// Saves the prepared file and swaps the document's attachment row. Old file
-// deleted only after the new row commits; rolled back if storage fails.
-async function persistTrustDocumentFile(
-  documentId: string,
-  prepared: Awaited<ReturnType<typeof prepareTrustDocumentFile>>,
-): Promise<void> {
-  await storage.save(prepared.storageKey, prepared.buffer);
-
-  try {
-    await replaceTrustDocumentFile(documentId, {
-      fileName: prepared.fileName,
-      storageKey: prepared.storageKey,
-      mimeType: prepared.mimeType,
-      sizeBytes: prepared.sizeBytes,
-    });
-  } catch (error: unknown) {
-    await storage.delete(prepared.storageKey).catch(() => {
-      // Best-effort rollback.
-    });
-    throw error instanceof Error ? error : new Error("Failed to save file.");
-  }
 }
 
 export async function deleteTrustDocumentAction(
@@ -644,6 +665,14 @@ export async function saveTrustSubprocessorAction(
   }
 
   const id = getField(formData, "id");
+  const existing = id ? await getTrustSubprocessor(id) : null;
+  if (id && !existing) {
+    return {
+      ok: false,
+      message: translations("errors.saveFailed"),
+    };
+  }
+
   const logoFile = formData.get("logoFile");
   const logoUrl = getField(formData, "logoUrl").trim();
 
@@ -673,27 +702,22 @@ export async function saveTrustSubprocessorAction(
     newLogoKey = fetched.imageKey;
   }
 
+  let subprocessorId = id;
   try {
-    let subprocessorId = id;
     if (id) {
-      await updateTrustSubprocessor(id, parsed.data);
+      await updateTrustSubprocessor(
+        id,
+        parsed.data,
+        newLogoKey ? { logoKey: newLogoKey } : undefined,
+      );
     } else {
-      const created = await createTrustSubprocessor(parsed.data);
+      const created = await createTrustSubprocessor(
+        parsed.data,
+        newLogoKey ? { logoKey: newLogoKey } : undefined,
+      );
       subprocessorId = created.id;
     }
-    if (newLogoKey && subprocessorId) {
-      const existing = await getTrustSubprocessor(subprocessorId);
-      if (existing?.logoKey) {
-        // Replaced logo: remove the old file after the record is updated.
-        await storage.delete(existing.logoKey).catch(() => {
-          // Best-effort; the orphan sweep is the backstop.
-        });
-      }
-      await setTrustSubprocessorLogo(subprocessorId, newLogoKey);
-    }
-    await recordAudit(subprocessorId);
   } catch {
-    // Roll back the just-stored logo if the record write failed.
     if (newLogoKey) {
       await storage.delete(newLogoKey).catch(() => {
         // Best-effort.
@@ -704,6 +728,13 @@ export async function saveTrustSubprocessorAction(
       message: translations("errors.saveFailed"),
     };
   }
+
+  if (newLogoKey && existing?.logoKey && existing.logoKey !== newLogoKey) {
+    await storage.delete(existing.logoKey).catch(() => {
+      // Best-effort; the orphan sweep is the backstop.
+    });
+  }
+  await recordAuditBestEffort(subprocessorId);
 
   // useActionState-consumed save: no revalidatePath (Node streaming bug +
   // toast race) — useActionFeedback refreshes the manager lists instead.

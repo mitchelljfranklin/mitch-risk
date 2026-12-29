@@ -180,6 +180,73 @@ describe("trust center actions (integration)", () => {
     await expect(storage.read(after[0]!.storageKey)).resolves.toBeTruthy();
   });
 
+  it("rejects an invalid replacement file before saving document metadata", async () => {
+    const created = await saveTrustDocumentAction(
+      undefined,
+      formDataWith({
+        title: `${PREFIX} Metadata Before Validation`,
+        category: "POLICY",
+        published: true,
+        file: testFile("policy.pdf", minimalPdf, "application/pdf"),
+      }),
+    );
+    expect(created?.ok).toBe(true);
+    const document = await prisma.trustCenterDocument.findFirstOrThrow({
+      where: { title: `${PREFIX} Metadata Before Validation` },
+    });
+    const attachment = await prisma.attachment.findFirstOrThrow({
+      where: { entityType: "TrustCenterDocument", entityId: document.id },
+    });
+
+    const rejected = await saveTrustDocumentAction(
+      undefined,
+      formDataWith({
+        id: document.id,
+        title: `${PREFIX} Should Not Persist`,
+        category: "SECURITY",
+        published: false,
+        file: testFile(
+          "not-really.pdf",
+          Buffer.from("not a pdf"),
+          "application/pdf",
+        ),
+      }),
+    );
+    expect(rejected).toMatchObject({ ok: false, field: "file" });
+
+    const unchanged = await prisma.trustCenterDocument.findUniqueOrThrow({
+      where: { id: document.id },
+    });
+    expect(unchanged.title).toBe(`${PREFIX} Metadata Before Validation`);
+    expect(unchanged.category).toBe("POLICY");
+    expect(unchanged.published).toBe(true);
+    const attachmentsAfter = await prisma.attachment.findMany({
+      where: { entityType: "TrustCenterDocument", entityId: document.id },
+    });
+    expect(attachmentsAfter).toHaveLength(1);
+    expect(attachmentsAfter[0]!.storageKey).toBe(attachment.storageKey);
+  });
+
+  it("does not store an orphan image when updating a missing badge", async () => {
+    const filesBefore = await storage.list(MANAGED_STORAGE_PREFIX);
+    const result = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        id: "missing-badge-id",
+        title: `${PREFIX} Missing Badge`,
+        imageFile: testFile("badge.png", minimalPng, "image/png"),
+      }),
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      message: "errors.badgeNotFound",
+    });
+    const filesAfter = await storage.list(MANAGED_STORAGE_PREFIX);
+    expect(filesAfter.map((file) => file.key).sort()).toEqual(
+      filesBefore.map((file) => file.key).sort(),
+    );
+  });
+
   it("rejects non-PDF uploads claiming to be PDFs via magic bytes", async () => {
     const result = await saveTrustDocumentAction(
       undefined,

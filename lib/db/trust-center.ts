@@ -88,14 +88,7 @@ export function getTrustBadge(id: string) {
   return prisma.trustCenterBadge.findUnique({ where: { id } });
 }
 
-export function setTrustBadgeImage(id: string, imageKey: string) {
-  return prisma.trustCenterBadge.update({
-    where: { id },
-    data: { imageKey },
-  });
-}
-
-function badgeData(input: TrustCenterBadgeInput) {
+function badgeData(input: TrustCenterBadgeInput, imageKey?: string) {
   return {
     title: input.title,
     issuer: input.issuer,
@@ -104,21 +97,29 @@ function badgeData(input: TrustCenterBadgeInput) {
     issuedDate: toDate(input.issuedDate),
     expiresDate: toDate(input.expiresDate),
     published: input.published,
+    ...(imageKey !== undefined ? { imageKey } : {}),
   };
 }
 
-export async function createTrustBadge(input: TrustCenterBadgeInput) {
+export async function createTrustBadge(
+  input: TrustCenterBadgeInput,
+  options?: { imageKey?: string },
+) {
   const badgeDelegate = prisma.trustCenterBadge as unknown as SortOrderDelegate;
   const sortOrder = await nextSortOrder(badgeDelegate);
   return prisma.trustCenterBadge.create({
-    data: { ...badgeData(input), sortOrder },
+    data: { ...badgeData(input, options?.imageKey), sortOrder },
   });
 }
 
-export function updateTrustBadge(id: string, input: TrustCenterBadgeInput) {
+export function updateTrustBadge(
+  id: string,
+  input: TrustCenterBadgeInput,
+  options?: { imageKey?: string },
+) {
   return prisma.trustCenterBadge.update({
     where: { id },
-    data: badgeData(input),
+    data: badgeData(input, options?.imageKey),
   });
 }
 
@@ -229,12 +230,32 @@ function documentData(input: TrustCenterDocumentInput) {
   };
 }
 
-export async function createTrustDocument(input: TrustCenterDocumentInput) {
+export type TrustCenterDocumentFileData = {
+  fileName: string;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+};
+
+export async function createTrustDocumentWithFile(
+  input: TrustCenterDocumentInput,
+  file: TrustCenterDocumentFileData,
+) {
   const documentDelegate =
     prisma.trustCenterDocument as unknown as SortOrderDelegate;
   const sortOrder = await nextSortOrder(documentDelegate);
-  return prisma.trustCenterDocument.create({
-    data: { ...documentData(input), sortOrder },
+  return prisma.$transaction(async (transaction) => {
+    const document = await transaction.trustCenterDocument.create({
+      data: { ...documentData(input), sortOrder },
+    });
+    await transaction.attachment.create({
+      data: {
+        entityType: DOCUMENT_ENTITY_TYPE,
+        entityId: document.id,
+        ...file,
+      },
+    });
+    return document;
   });
 }
 
@@ -265,38 +286,35 @@ export async function deleteTrustDocument(id: string): Promise<void> {
   ]);
 }
 
-// Replaces the document's stored file: old file deleted, new attachment row
-// replaces the previous one. Caller has already saved the new file to
-// storage and rolls back `newKey` if the row write fails.
-export async function replaceTrustDocumentFile(
+// Updates document metadata and swaps the attachment row in one transaction.
+// Caller has already saved the new file to storage and rolls back the new key
+// if this fails; the previous file is deleted only after the transaction commits.
+export async function updateTrustDocumentWithFile(
   documentId: string,
-  file: {
-    fileName: string;
-    storageKey: string;
-    mimeType: string;
-    sizeBytes: number;
-  },
+  input: TrustCenterDocumentInput,
+  file: TrustCenterDocumentFileData,
 ): Promise<void> {
-  const previous = await prisma.attachment.findFirst({
-    where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: documentId },
-    orderBy: { createdAt: "desc" },
-  });
-
-  await prisma.$transaction([
-    prisma.attachment.deleteMany({
+  const previous = await prisma.$transaction(async (transaction) => {
+    await transaction.trustCenterDocument.update({
+      where: { id: documentId },
+      data: documentData(input),
+    });
+    const previousAttachment = await transaction.attachment.findFirst({
       where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: documentId },
-    }),
-    prisma.attachment.create({
+      orderBy: { createdAt: "desc" },
+    });
+    await transaction.attachment.deleteMany({
+      where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: documentId },
+    });
+    await transaction.attachment.create({
       data: {
         entityType: DOCUMENT_ENTITY_TYPE,
         entityId: documentId,
-        fileName: file.fileName,
-        storageKey: file.storageKey,
-        mimeType: file.mimeType,
-        sizeBytes: file.sizeBytes,
+        ...file,
       },
-    }),
-  ]);
+    });
+    return previousAttachment;
+  });
 
   if (previous) {
     await storage.delete(previous.storageKey).catch(() => {
@@ -328,41 +346,40 @@ export function getTrustSubprocessor(id: string) {
   return prisma.trustCenterSubprocessor.findUnique({ where: { id } });
 }
 
-export function setTrustSubprocessorLogo(id: string, logoKey: string) {
-  return prisma.trustCenterSubprocessor.update({
-    where: { id },
-    data: { logoKey },
-  });
-}
-
-function subprocessorData(input: TrustCenterSubprocessorInput) {
+function subprocessorData(
+  input: TrustCenterSubprocessorInput,
+  logoKey?: string,
+) {
   return {
     name: input.name,
     purpose: input.purpose,
     location: input.location,
     websiteUrl: input.websiteUrl,
     published: input.published,
+    ...(logoKey !== undefined ? { logoKey } : {}),
   };
 }
 
 export async function createTrustSubprocessor(
   input: TrustCenterSubprocessorInput,
+  options?: { logoKey?: string },
 ) {
   const subprocessorDelegate =
     prisma.trustCenterSubprocessor as unknown as SortOrderDelegate;
   const sortOrder = await nextSortOrder(subprocessorDelegate);
   return prisma.trustCenterSubprocessor.create({
-    data: { ...subprocessorData(input), sortOrder },
+    data: { ...subprocessorData(input, options?.logoKey), sortOrder },
   });
 }
 
 export function updateTrustSubprocessor(
   id: string,
   input: TrustCenterSubprocessorInput,
+  options?: { logoKey?: string },
 ) {
   return prisma.trustCenterSubprocessor.update({
     where: { id },
-    data: subprocessorData(input),
+    data: subprocessorData(input, options?.logoKey),
   });
 }
 
@@ -498,6 +515,13 @@ export function listPublishedTrustCenterSections() {
   return prisma.trustCenterSection.findMany({
     where: { published: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+}
+
+export function getTrustCenterSubprocessorLogo(id: string) {
+  return prisma.trustCenterSubprocessor.findFirst({
+    where: { id, logoKey: { not: "" } },
+    select: { logoKey: true },
   });
 }
 

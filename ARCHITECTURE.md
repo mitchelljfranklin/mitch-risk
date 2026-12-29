@@ -1389,7 +1389,7 @@ Unexpected errors return a generic `{"error":"Internal error"}` with status 500 
 | GET | `/api/portal/[token]/files/[evidenceId]` | Portal token (+ password gate when set) | Serve evidence file to the assessment's vendor |
 | GET | `/api/trust/documents/[id]` | None (published only, IP rate-limited) | Serve published trust center document |
 | GET | `/api/trust/badges/[id]/image` | None (published only) | Serve badge image (raster-only) |
-| GET | `/api/trust/subprocessors/[id]/image` | None (published only) | Serve subprocessor logo (raster-only) |
+| GET | `/api/trust/subprocessors/[id]/image` | None for published; `trustcenter:manage` for draft admin preview | Serve subprocessor logo (raster-only; private no-store for previews) |
 | GET | `/api/docs` | Session or API key (`api:manage`) | Serve OpenAPI spec JSON |
 | **Vendors** ||||
 | GET | `/api/v1/vendors` | Bearer token | List vendors (`?query=`, `?tier=`) |
