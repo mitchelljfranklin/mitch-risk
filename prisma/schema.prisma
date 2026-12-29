@@ -436,6 +436,7 @@ model Finding {
   @@index([assessmentId])
   @@index([status])
   @@index([resolvedById])
+  @@index([responseId])
   @@map("findings")
 }
 

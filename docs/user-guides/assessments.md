@@ -113,7 +113,7 @@ After scoring, the engine reconciles findings:
 - **Auto-findings** are upserted for each non-compliant auto-scored response (keyed by `responseId`)
 - **Manual findings** (created by reviewers) are untouched — they have no `responseId`
 - **Reviewer decisions** (`status`, `resolutionNote`, `resolvedById`) are preserved on upsert
-- **Responses that become compliant** — auto-findings still `OPEN` are removed; `REMEDIATED` and `RISK_ACCEPTED` findings are preserved
+- **Responses that become compliant** — auto-findings still `OPEN` are removed; `REMEDIATED` and `RISK_ACCEPTED` findings are preserved as history, and a new `OPEN` finding is created if the response later becomes non-compliant again
 - **Vendor overall score** is updated after reconciliation
 
 ## Assessment Detail View

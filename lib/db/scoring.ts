@@ -178,9 +178,10 @@ export async function scoreAssessment(
       },
     });
 
-    // Upsert findings keyed by responseId so reviewer-set status/notes survive
-    // a rescore. Only auto-findings (those tied to a response) are reconciled;
-    // manual findings (responseId = null) are left untouched.
+    // Upsert OPEN auto-findings keyed by responseId so reviewer-set status/notes
+    // survive a rescore. Closed auto-findings remain as history; a response that
+    // becomes non-compliant again gets a new OPEN finding. Manual findings
+    // (responseId = null) are left untouched.
     const nonCompliantResponseIds = visibleScored
       .filter((result) => result.isCompliant === false)
       .map((result) => result.id);
@@ -202,7 +203,11 @@ export async function scoreAssessment(
     );
 
     const existingFindings = await tx.finding.findMany({
-      where: { assessmentId, responseId: { in: nonCompliantResponseIds } },
+      where: {
+        assessmentId,
+        status: "OPEN",
+        responseId: { in: nonCompliantResponseIds },
+      },
       select: { id: true, responseId: true },
     });
     const findingByResponseId = new Map(
@@ -266,6 +271,7 @@ export async function scoreAssessment(
           description: AUTOMATED_FINDING_DESCRIPTION,
         })),
         select: { id: true },
+        skipDuplicates: true,
       });
       newFindingIds.push(...created.map((finding) => finding.id));
     }

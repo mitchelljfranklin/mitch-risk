@@ -247,6 +247,7 @@ When the scoring engine re-runs (on vendor submission or resubmission after a se
 | Response was **non-compliant, now compliant** | Finding deleted **only if** its status is `OPEN` |
 | Response was **non-compliant, now compliant**, finding is `RISK_ACCEPTED` or `REMEDIATED` | Finding **preserved** — reviewer's decision stands |
 | Response is **newly non-compliant** | New finding created with `OPEN` status |
+| Response becomes non-compliant again after a previous finding was resolved | A new `OPEN` finding is created; the resolved finding and its note remain as history |
 | **Manual finding** (no responseId) | Never touched by reconciliation |
 
 > **Key design decision:** Once a reviewer accepts a risk or marks it as remediated, the engine will not re-open it. Only `OPEN` findings are automatically cleaned up when the underlying answer becomes compliant. This prevents the system from undoing deliberate reviewer decisions.
