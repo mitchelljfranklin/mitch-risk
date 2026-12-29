@@ -150,6 +150,34 @@ describe("attachEvidenceToCertificationAction", () => {
     }
   });
 
+  it("rejects evidence whose stored filename extension is not allowed", async () => {
+    const craftedEvidence = await prisma.evidence.create({
+      data: {
+        assessmentId,
+        fileName: "evidence.pdf/../../escape",
+        storageKey: evidenceStorageKey,
+        mimeType: "application/pdf",
+        sizeBytes: 9,
+      },
+    });
+    const saveSpy = vi.spyOn(storage, "save");
+    try {
+      const result = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId: craftedEvidence.id,
+          attachType: "general",
+          displayName: "Crafted evidence",
+        }),
+      );
+      expect(result).toEqual({ ok: false, message: "invalidInput" });
+      expect(saveSpy).not.toHaveBeenCalled();
+    } finally {
+      saveSpy.mockRestore();
+      await prisma.evidence.delete({ where: { id: craftedEvidence.id } });
+    }
+  });
+
   it("removes a copied evidence file when the attachment transaction fails", async () => {
     const deleteSpy = vi.spyOn(storage, "delete");
     const transactionSpy = vi

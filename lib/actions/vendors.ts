@@ -993,8 +993,12 @@ export async function attachEvidenceToCertificationAction(
     certificationData = prepared.data;
   }
 
+  const rawExtension = evidence.fileName.split(".").pop()?.toLowerCase() ?? "";
+  if (!ALLOWED_ATTACHMENT_EXTS.includes(rawExtension)) {
+    return { ok: false, message: translations("invalidInput") };
+  }
+  const ext = rawExtension;
   const file = await storage.read(evidence.storageKey);
-  const ext = evidence.fileName.split(".").pop() ?? "dat";
   const newKey = toManagedStorageKey(
     `attachment-${randomBytes(12).toString("hex")}.${ext}`,
   );
