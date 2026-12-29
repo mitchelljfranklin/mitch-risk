@@ -27,7 +27,7 @@ import {
   StepperSeparator,
   StepperTrigger,
 } from "@/components/ui/stepper";
-import { useFormToast } from "@/hooks/use-form-toast";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { sendBulkAssessmentsAction } from "@/lib/actions/assessments";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
 
@@ -68,7 +68,6 @@ export function BulkSendForm({
     sendBulkAssessmentsAction,
     undefined as BulkSendState,
   );
-  useFormToast(state as { ok: boolean; message?: string } | undefined);
 
   const [templateId, setTemplateId] = useState("");
   const [dueDate, setDueDate] = useState(defaultDueDate ?? "");
@@ -76,6 +75,12 @@ export function BulkSendForm({
   const [portalPassword, setPortalPassword] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
+  useActionFeedback(
+    state as { ok?: boolean; message?: string } | undefined,
+    () => {
+      setSelectedIds(new Set());
+    },
+  );
 
   const filtered = vendors.filter((vendor) =>
     vendor.name.toLowerCase().includes(search.toLowerCase()),

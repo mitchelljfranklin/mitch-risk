@@ -40,6 +40,7 @@ import {
 } from "@/lib/schemas/assessment";
 import { getTemplateStatus } from "@/lib/db/templates";
 import { findOrCreateInternalVendor, getVendorName } from "@/lib/db/vendors";
+import { getAssignableUser } from "@/lib/db/users";
 import { buildAssessmentFilters } from "@/lib/assessment-filters";
 import {
   buildAssessmentCsv,
@@ -395,9 +396,29 @@ async function processBulkVendorSend(params: {
     reviewerId: params.reviewerId || "",
   });
 
-  await sendAssessment(assessment.id, params.portalPassword);
+  try {
+    await sendAssessment(assessment.id, params.portalPassword);
+  } catch (error: unknown) {
+    try {
+      await deleteAssessment(assessment.id);
+    } catch (cleanupError: unknown) {
+      console.error(
+        `[bulk-send] failed to remove draft after send failure (assessment ${assessment.id}):`,
+        cleanupError instanceof Error
+          ? cleanupError.message
+          : String(cleanupError),
+      );
+    }
+    throw error;
+  }
 
   if (params.user) {
+    await logAudit(
+      params.user.id,
+      AUDIT_ACTIONS.CREATE_ASSESSMENT,
+      "Assessment",
+      assessment.id,
+    );
     await logAudit(
       params.user.id,
       AUDIT_ACTIONS.SEND_ASSESSMENT,
@@ -412,7 +433,7 @@ async function processBulkVendorSend(params: {
       const sent = await getAssessmentForEmail(assessment.id);
       if (sent?.accessToken) {
         const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
-        await sendEmail(
+        const emailResult = await sendEmail(
           vendor.contactEmail,
           params.portalPassword ? "invite-password" : "invite",
           {
@@ -424,7 +445,11 @@ async function processBulkVendorSend(params: {
           },
           { assessmentId: assessment.id, sentById: params.user?.id },
         );
-        await setAssessmentRecipients(assessment.id, [vendor.contactEmail]);
+        if (emailResult.ok) {
+          await setAssessmentRecipients(assessment.id, [vendor.contactEmail]);
+        } else {
+          hasEmailFailed = true;
+        }
       }
     } catch (emailError) {
       hasEmailFailed = true;
@@ -438,6 +463,8 @@ async function processBulkVendorSend(params: {
   return { status: "sent", emailFailed: hasEmailFailed };
 }
 
+const MAX_BULK_VENDORS = 500;
+
 export async function sendBulkAssessmentsAction(
   previousState: BulkSendState,
   formData: FormData,
@@ -445,22 +472,45 @@ export async function sendBulkAssessmentsAction(
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("BulkSend");
+  const errorTranslations = await getTranslations("Assessments.errors");
 
   const templateId = getField(formData, "templateId");
   const dueDate = getField(formData, "dueDate");
   const reviewerId = getField(formData, "reviewerId") || "";
   const portalPassword = getField(formData, "portalPassword") || undefined;
-  const vendorIds = formData.getAll("vendorIds").map(String);
+  const rawVendorIds = formData
+    .getAll("vendorIds")
+    .map((value) => String(value).trim())
+    .filter(Boolean);
+  const vendorIds = [...new Set(rawVendorIds)];
 
   if (!templateId) {
     return { ok: false, message: translations("errors.noTemplate") };
   }
-  const template = await getTemplateStatus(templateId);
-  if (!template || template.status !== "PUBLISHED") {
-    return { ok: false, message: translations("errors.noTemplate") };
+  const parsed = assessmentSchema
+    .pick({ templateId: true, dueDate: true, reviewerId: true })
+    .safeParse({ templateId, dueDate, reviewerId });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: errorTranslations(assessmentValidationErrorKey(parsed.error)),
+    };
   }
   if (vendorIds.length === 0) {
     return { ok: false, message: translations("errors.noVendors") };
+  }
+  if (vendorIds.length > MAX_BULK_VENDORS) {
+    return { ok: false, message: errorTranslations("invalidInput") };
+  }
+  const template = await getTemplateStatus(parsed.data.templateId);
+  if (!template || template.status !== "PUBLISHED") {
+    return { ok: false, message: translations("errors.noTemplate") };
+  }
+  if (parsed.data.reviewerId) {
+    const reviewer = await getAssignableUser(parsed.data.reviewerId);
+    if (!reviewer) {
+      return { ok: false, message: errorTranslations("invalidInput") };
+    }
   }
 
   const user = await getCurrentUser();
@@ -472,9 +522,9 @@ export async function sendBulkAssessmentsAction(
     try {
       const result = await processBulkVendorSend({
         vendorId,
-        templateId,
-        dueDate,
-        reviewerId,
+        templateId: parsed.data.templateId,
+        dueDate: parsed.data.dueDate,
+        reviewerId: parsed.data.reviewerId,
         portalPassword,
         user,
       });
@@ -507,7 +557,7 @@ export async function sendBulkAssessmentsAction(
   }
 
   return {
-    ok: true,
+    ok: sentCount > 0,
     message: `${messageParts.join(". ")}.`,
     sent: sentCount,
     skipped: skippedCount,

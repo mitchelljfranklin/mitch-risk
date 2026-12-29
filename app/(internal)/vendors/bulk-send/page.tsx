@@ -8,7 +8,7 @@ import { defaultDueDateInput } from "@/lib/calendar-dates";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listPublishedTemplates } from "@/lib/db/templates";
 import { listAllVendorsBasic } from "@/lib/db/vendors";
-import { listUsersFull } from "@/lib/db/users";
+import { listAssignableUsers } from "@/lib/db/users";
 import { getAssessmentSettings } from "@/lib/settings";
 
 import { BulkSendForm } from "./bulk-send-form";
@@ -29,7 +29,7 @@ export default async function BulkSendPage() {
   const [vendors, templates, users, assessmentSettings] = await Promise.all([
     listAllVendorsBasic(),
     listPublishedTemplates(),
-    listUsersFull(),
+    listAssignableUsers(),
     getAssessmentSettings(),
   ]);
   const defaultDueDate = defaultDueDateInput(
