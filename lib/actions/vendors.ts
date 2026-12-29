@@ -602,13 +602,14 @@ export async function importVendorsAction(
           translations("errors.duplicateExternalId", { name: data.name }),
         );
       } else {
+        console.error(
+          `[vendors] import failed for ${data.name}:`,
+          error instanceof Error ? error.message : String(error),
+        );
         rowErrors.push(
           translations("errors.rowFailed", {
             name: data.name,
-            reason:
-              error instanceof Error
-                ? error.message
-                : translations("errors.unknown"),
+            reason: translations("errors.unknown"),
           }),
         );
       }

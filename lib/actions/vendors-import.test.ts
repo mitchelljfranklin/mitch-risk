@@ -189,6 +189,28 @@ describe("importVendorsAction", () => {
     expect(mocks.createVendor).not.toHaveBeenCalled();
   });
 
+  it("does not leak internal exception messages to the client", async () => {
+    mocks.createVendor.mockRejectedValueOnce(
+      new Error("Prisma secret internal constraint detail"),
+    );
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      const result = await importVendorsAction(
+        undefined,
+        formForCsv("name,contactemail\nAcme,a@example.test\n"),
+      );
+      expect(result?.ok).toBe(false);
+      const serialized = JSON.stringify(result);
+      expect(serialized).not.toContain("Prisma secret internal constraint");
+      expect(serialized).toContain("errors.unknown");
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("returns row errors instead of success when every row is invalid", async () => {
     const result = await importVendorsAction(
       undefined,
