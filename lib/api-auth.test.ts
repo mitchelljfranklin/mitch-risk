@@ -198,20 +198,44 @@ describe("authenticateRequest", () => {
     });
   });
 
-  it("tracks failed authentication attempts in a separate per-IP bucket", async () => {
+  it("checks the failed-attempt bucket before database or bcrypt work", async () => {
     mocks.apiKeyFindMany.mockResolvedValue([]);
     for (let attempt = 0; attempt < 30; attempt++) {
       await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
     }
+    expect(mocks.apiKeyFindMany).toHaveBeenCalledTimes(30);
+    mocks.apiKeyFindMany.mockClear();
+
     await expect(authenticateRequest(bearerRequest())).rejects.toBeInstanceOf(
       RateLimitedError,
     );
+    expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
 
+    mocks.getClientIp.mockReturnValue("203.0.113.11");
     mocks.apiKeyFindMany.mockResolvedValue([apiKey()]);
     await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
       method: "apikey",
       apiKeyId: "key-1",
     });
+  });
+
+  it("counts malformed and oversized bearer keys toward the failed-attempt limit without database work", async () => {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await expect(
+        authenticateRequest(bearerRequest("short")),
+      ).resolves.toBeNull();
+    }
+    await expect(
+      authenticateRequest(bearerRequest("short")),
+    ).rejects.toBeInstanceOf(RateLimitedError);
+    expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
+
+    resetRateLimitStore();
+    const oversized = `mrk_abcd1234.${"a".repeat(300)}`;
+    await expect(
+      authenticateRequest(bearerRequest(oversized)),
+    ).resolves.toBeNull();
+    expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
   });
 
   it("omits a global IP cap so one valid key's custom limit is not reduced", async () => {

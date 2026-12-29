@@ -103,6 +103,29 @@ export function rateLimit(
   return rateLimitWithRetryAfter(namespace, identifier, limit).allowed;
 }
 
+export function peekRateLimit(
+  namespace: string,
+  identifier: string,
+  limit: number,
+): RateLimitResult {
+  const key = getKey(namespace, identifier);
+  const now = Date.now();
+  const entry = store.get(key);
+  if (!entry || now >= entry.resetAt) {
+    return { allowed: true, retryAfterSeconds: 60 };
+  }
+  if (entry.count < limit) {
+    return {
+      allowed: true,
+      retryAfterSeconds: secondsUntil(entry.resetAt, now),
+    };
+  }
+  return {
+    allowed: false,
+    retryAfterSeconds: secondsUntil(entry.resetAt, now),
+  };
+}
+
 export function resetRateLimitStore(): void {
   store.clear();
   lastSweepAt = 0;

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  peekRateLimit,
   rateLimit,
   rateLimitWithRetryAfter,
   resetRateLimitStore,
@@ -72,6 +73,15 @@ describe("rate limiter", () => {
     }
     expect(getRateLimitStoreSize()).toBeLessThanOrEqual(5000);
     expect(rateLimit("cap", "new-key", 1)).toBe(true);
+  });
+
+  it("peeks at a bucket without consuming it", () => {
+    expect(peekRateLimit("peek", "id", 1)).toMatchObject({ allowed: true });
+    expect(rateLimitWithRetryAfter("peek", "id", 1)).toMatchObject({
+      allowed: true,
+    });
+    expect(peekRateLimit("peek", "id", 1)).toMatchObject({ allowed: false });
+    expect(peekRateLimit("peek", "id", 1)).toMatchObject({ allowed: false });
   });
 
   it("reports remaining retry-after seconds for rate-limited callers", () => {

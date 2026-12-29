@@ -1,12 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { verifyApiKey, isIpAllowed, extractKeyPrefix } from "@/lib/api-keys";
 import { getClientIp } from "@/lib/client-ip";
-import { rateLimitWithRetryAfter } from "@/lib/rate-limit";
+import { peekRateLimit, rateLimitWithRetryAfter } from "@/lib/rate-limit";
 import { auth as nextAuth } from "@/lib/auth";
 import { RateLimitedError } from "@/lib/api-errors";
 import { type Permission, hasPermission } from "@/lib/permissions";
 
 const DEFAULT_API_RATE_LIMIT_PER_MIN = 30;
+const MAX_API_KEY_LENGTH = 256;
 
 async function isApiEnabled(): Promise<boolean> {
   const row = await prisma.appSetting.findUnique({
@@ -91,12 +92,30 @@ export async function authenticateRequest(
   const header = request.headers.get("authorization");
   if (!header?.startsWith("Bearer ")) return null;
 
-  const key = header.slice(7).trim();
-  const keyPrefix = extractKeyPrefix(key);
-  if (!keyPrefix || key.length < 20) return null;
-
   const defaultRate = await getDefaultRateLimitPerMin();
   const ip = getClientIp(request.headers);
+  const failedPrecheck = peekRateLimit("apikey-failed-ip", ip, defaultRate);
+  if (!failedPrecheck.allowed) {
+    throw new RateLimitedError(failedPrecheck.retryAfterSeconds);
+  }
+
+  const key = header.slice(7).trim();
+  const keyPrefix =
+    key.length >= 20 && key.length <= MAX_API_KEY_LENGTH
+      ? extractKeyPrefix(key)
+      : null;
+  if (!keyPrefix) {
+    const failedLimit = rateLimitWithRetryAfter(
+      "apikey-failed-ip",
+      ip,
+      defaultRate,
+    );
+    if (!failedLimit.allowed) {
+      throw new RateLimitedError(failedLimit.retryAfterSeconds);
+    }
+    return null;
+  }
+
   const candidates = await prisma.apiKey.findMany({
     where: { keyPrefix, disabled: false },
     include: {
