@@ -96,15 +96,16 @@ export async function authenticateRequest(
 
   const defaultRate = await getDefaultRateLimitPerMin();
   const ip = getClientIp(request.headers);
-  const failedPrecheck = peekRateLimit("apikey-failed-ip", ip, defaultRate);
-  if (!failedPrecheck.allowed) {
-    throw new RateLimitedError(failedPrecheck.retryAfterSeconds);
-  }
-
-  const recordFailedAttempt = () => {
+  const enforceFailedAttemptLimit = (namespace: string, identifier: string) => {
+    const failedPrecheck = peekRateLimit(namespace, identifier, defaultRate);
+    if (!failedPrecheck.allowed) {
+      throw new RateLimitedError(failedPrecheck.retryAfterSeconds);
+    }
+  };
+  const recordFailedAttempt = (namespace: string, identifier: string) => {
     const failedLimit = rateLimitWithRetryAfter(
-      "apikey-failed-ip",
-      ip,
+      namespace,
+      identifier,
       defaultRate,
     );
     if (!failedLimit.allowed) {
@@ -112,20 +113,19 @@ export async function authenticateRequest(
     }
   };
 
-  if (!header.startsWith("Bearer ")) {
-    recordFailedAttempt();
-    return null;
-  }
-
-  const key = header.slice(7).trim();
+  const key = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   const keyPrefix =
     key.length >= 20 && key.length <= MAX_API_KEY_LENGTH
       ? extractKeyPrefix(key)
       : null;
   if (!keyPrefix) {
-    recordFailedAttempt();
+    enforceFailedAttemptLimit("apikey-failed-ip", ip);
+    recordFailedAttempt("apikey-failed-ip", ip);
     return null;
   }
+
+  const failedKeyIdentifier = JSON.stringify([ip, keyPrefix]);
+  enforceFailedAttemptLimit("apikey-failed-key", failedKeyIdentifier);
 
   const cachedKeyLimit = keyRateLimitByPrefix.get(keyPrefix);
   if (cachedKeyLimit !== undefined) {
@@ -197,6 +197,6 @@ export async function authenticateRequest(
     throw new RateLimitedError(rateLimitedRetryAfter);
   }
 
-  recordFailedAttempt();
+  recordFailedAttempt("apikey-failed-key", failedKeyIdentifier);
   return null;
 }

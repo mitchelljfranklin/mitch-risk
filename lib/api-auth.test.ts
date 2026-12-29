@@ -228,6 +228,35 @@ describe("authenticateRequest", () => {
     });
   });
 
+  it("isolates failed-attempt buckets by key prefix on a shared or unknown IP", async () => {
+    mocks.getClientIp.mockReturnValue("unknown");
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await expect(
+        authenticateRequest(bearerRequest("short")),
+      ).resolves.toBeNull();
+    }
+    await expect(
+      authenticateRequest(bearerRequest("short")),
+    ).rejects.toBeInstanceOf(RateLimitedError);
+
+    const otherKey = `mrk_deadbeef.${"b".repeat(48)}`;
+    mocks.apiKeyFindMany.mockResolvedValue([]);
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await expect(
+        authenticateRequest(bearerRequest(otherKey)),
+      ).resolves.toBeNull();
+    }
+    await expect(
+      authenticateRequest(bearerRequest(otherKey)),
+    ).rejects.toBeInstanceOf(RateLimitedError);
+
+    mocks.apiKeyFindMany.mockResolvedValue([apiKey()]);
+    await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
+      method: "apikey",
+      apiKeyId: "key-1",
+    });
+  });
+
   it("counts malformed and oversized bearer keys toward the failed-attempt limit without database work", async () => {
     for (let attempt = 0; attempt < 30; attempt++) {
       await expect(
