@@ -77,6 +77,9 @@ export default defineConfig({
         process.env.CRON_SECRET ?? "e2e-only-cron-secret-0123456789abcdef",
       APP_URL: "http://localhost:3000",
       AUTH_URL: "http://localhost:3000",
+      AUTH_MICROSOFT_ENTRA_ID_ISSUER:
+        process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER ??
+        "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0",
       // Pin the app to the same database the specs use (the ambient
       // DATABASE_URL, guarded above). Without this the standalone server
       // loads the repo .env (dev DB) at runtime and server-side writes
