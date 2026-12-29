@@ -13,6 +13,8 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 | `vendors:edit` | Edit vendor profiles, certifications, and attachments |
 | `vendors:delete` | Delete vendors (cascades to assessments and files) |
 
+Vendor detail and vendor framework views include vendor-level compliance summaries and the framework heatmap for `vendors:view`; individual assessment lists/detail, findings, trends, and report/export assessment sections still require `assessments:view`.
+
 ### Assessments (5)
 
 | Permission Key | Description |
