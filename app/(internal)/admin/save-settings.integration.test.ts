@@ -39,6 +39,7 @@ import { encryptSecret } from "@/lib/crypto";
 import { rescoreScoredAssessments } from "@/lib/db/scoring";
 import { prisma } from "@/lib/prisma";
 import {
+  getAppearanceSettings,
   getAssessmentSettings,
   getAuditRetention,
   getBoardPackSettings,
@@ -49,6 +50,7 @@ import {
   getSsoSecretConfigured,
   getSsoSettings,
   getStorageSettings,
+  updateAppearanceSettings,
   updateAssessmentSettings,
   updateAuditRetention,
   updateBoardPackSettings,
@@ -58,7 +60,9 @@ import {
   updateSsoSettings,
   updateStorageSettings,
 } from "@/lib/settings";
+import { storage } from "@/lib/storage";
 import {
+  saveAppearanceSettings,
   saveAuditRetentionSettings,
   saveEmailLogRetentionSettings,
   saveRateLimitSettings,
@@ -459,6 +463,77 @@ describe("settings save isolation (integration)", () => {
     expect(assessment.portalPageLoadsPerMin).toBe(41);
     expect(await getAuditRetention()).toBe(45);
     expect(await getEmailLogRetention()).toBe(18);
+  });
+
+  it("prefers a newly uploaded logo over a stale removeLogo flag", async () => {
+    await updateAppearanceSettings({
+      primaryHex: "",
+      secondaryHex: "",
+      logoKey: "mitch-risk/old-logo.png",
+      borderRadius: 10,
+      pageWidth: "constrained",
+    });
+    const saveSpy = vi.spyOn(storage, "save").mockResolvedValue();
+    const deleteSpy = vi.spyOn(storage, "delete").mockResolvedValue();
+    try {
+      const formData = new FormData();
+      formData.set("primaryHex", "");
+      formData.set("secondaryHex", "");
+      formData.set("borderRadius", "10");
+      formData.set("pageWidth", "constrained");
+      formData.set("removeLogo", "true");
+      formData.set(
+        "logoFile",
+        new File(
+          [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+          "replacement.png",
+          { type: "image/png" },
+        ),
+      );
+
+      const result = await saveAppearanceSettings(undefined, formData);
+
+      expect(result?.ok).toBe(true);
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      const appearance = await getAppearanceSettings();
+      expect(appearance.logoKey).toMatch(/^mitch-risk\/logo-.*\.png$/);
+      expect(appearance.logoKey).not.toBe("mitch-risk/old-logo.png");
+      expect(deleteSpy).toHaveBeenCalledWith("mitch-risk/old-logo.png");
+    } finally {
+      saveSpy.mockRestore();
+      deleteSpy.mockRestore();
+    }
+  });
+
+  it("removes the logo when only removeLogo is sent", async () => {
+    await updateAppearanceSettings({
+      primaryHex: "",
+      secondaryHex: "",
+      logoKey: "mitch-risk/removed-logo.png",
+      borderRadius: 10,
+      pageWidth: "constrained",
+    });
+    const saveSpy = vi.spyOn(storage, "save").mockResolvedValue();
+    const deleteSpy = vi.spyOn(storage, "delete").mockResolvedValue();
+    try {
+      const formData = new FormData();
+      formData.set("primaryHex", "");
+      formData.set("secondaryHex", "");
+      formData.set("borderRadius", "10");
+      formData.set("pageWidth", "constrained");
+      formData.set("removeLogo", "true");
+
+      const result = await saveAppearanceSettings(undefined, formData);
+
+      expect(result?.ok).toBe(true);
+      expect(saveSpy).not.toHaveBeenCalled();
+      const appearance = await getAppearanceSettings();
+      expect(appearance.logoKey).toBe("");
+      expect(deleteSpy).toHaveBeenCalledWith("mitch-risk/removed-logo.png");
+    } finally {
+      saveSpy.mockRestore();
+      deleteSpy.mockRestore();
+    }
   });
 
   it("rejects an upload limit above the hard ceiling", async () => {

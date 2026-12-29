@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
@@ -97,12 +97,28 @@ export function AppearanceForm({
   pageWidth,
 }: AppearanceFormProps) {
   const translations = useTranslations("Admin.appearance");
+  const removeLogoInputRef = useRef<HTMLInputElement>(null);
   const [state, action, isPending] = useActionState(
-    saveAppearanceSettings,
+    async (
+      previousState: Parameters<typeof saveAppearanceSettings>[0],
+      formData: FormData,
+    ) => {
+      const result = await saveAppearanceSettings(previousState, formData);
+      if (result?.ok && removeLogoInputRef.current) {
+        removeLogoInputRef.current.value = "false";
+      }
+      return result;
+    },
     undefined,
   );
 
   useActionFeedback(state);
+
+  function setRemoveLogoFlag(remove: boolean) {
+    if (removeLogoInputRef.current) {
+      removeLogoInputRef.current.value = remove ? "true" : "false";
+    }
+  }
 
   function fieldError(field: string): string | undefined {
     if (!state || state.ok || state.field !== field) return undefined;
@@ -112,10 +128,11 @@ export function AppearanceForm({
   return (
     <form id="appearance-form" action={action} className="grid gap-6">
       <input
+        ref={removeLogoInputRef}
         id="removeLogoInput"
         name="removeLogo"
         type="hidden"
-        value="false"
+        defaultValue="false"
       />
       <FormField
         label={translations("logo")}
@@ -129,6 +146,11 @@ export function AppearanceForm({
           type="file"
           accept="image/*"
           className="cursor-pointer"
+          onChange={(event) => {
+            if (event.target.files && event.target.files.length > 0) {
+              setRemoveLogoFlag(false);
+            }
+          }}
         />
       </FormField>
       {hasLogo ? (
@@ -145,12 +167,7 @@ export function AppearanceForm({
             description={translations("removeLogoDescription")}
             confirmLabel={translations("remove")}
             formId="appearance-form"
-            onConfirm={() => {
-              const input = document.getElementById(
-                "removeLogoInput",
-              ) as HTMLInputElement | null;
-              if (input) input.value = "true";
-            }}
+            onConfirm={() => setRemoveLogoFlag(true)}
           >
             <Button
               type="button"

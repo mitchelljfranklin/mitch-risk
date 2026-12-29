@@ -194,9 +194,30 @@ test.describe("visual regression guards", () => {
         timeout: 30000,
       });
       await expect(currentLogo).toHaveCount(0);
+
+      await page.locator("#logoFile").setInputFiles({
+        name: "replacement.png",
+        mimeType: "image/png",
+        buffer: minimalPng,
+      });
+      await page
+        .getByRole("button", { name: /Save appearance|Save/i })
+        .first()
+        .click();
+      await expect(page.getByText("Appearance settings saved.")).toBeVisible({
+        timeout: 30000,
+      });
+      await expect(page.getByAltText("Current logo")).toBeVisible();
+      const afterUpload = await getAppearanceSettings();
+      expect(afterUpload.logoKey).not.toBe("");
+      expect(afterUpload.logoKey).not.toBe(logoKey);
       await page.reload();
-      await expect(page.getByAltText("Current logo")).toHaveCount(0);
+      await expect(page.getByAltText("Current logo")).toBeVisible();
     } finally {
+      const current = await getAppearanceSettings();
+      if (current.logoKey && current.logoKey !== original.logoKey) {
+        await storage.delete(current.logoKey).catch(() => undefined);
+      }
       await updateAppearanceSettings(original);
       await storage.delete(logoKey).catch(() => undefined);
     }

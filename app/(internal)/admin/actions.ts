@@ -694,9 +694,10 @@ export async function saveAppearanceSettings(
   const previousLogoKey = before.logoKey;
   let logoKey = previousLogoKey;
   const logoFile = formData.get("logoFile") as File | null;
+  const hasLogoFile = Boolean(logoFile && logoFile.size > 0);
   const removeLogo = formData.get("removeLogo") === "true";
 
-  if (removeLogo) {
+  if (removeLogo && !hasLogoFile) {
     logoKey = "";
   } else if (logoFile && logoFile.size > 0) {
     if (logoFile.size > 2 * 1024 * 1024) {
