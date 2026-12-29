@@ -25,7 +25,7 @@ import {
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
-import { findAssignableUsersByEmails } from "@/lib/db/users";
+import { findAssignableUsersByEmails, getAssignableUser } from "@/lib/db/users";
 import { getField, isValidIsoDateString } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
@@ -56,6 +56,20 @@ function isDuplicateExternalId(error: unknown): boolean {
   );
 }
 
+function isInvalidVendorReference(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    (error.code === "P2003" || error.code === "P2025")
+  );
+}
+
+async function hasAssignableOwner(
+  ownerId: string | undefined,
+): Promise<boolean> {
+  if (!ownerId) return true;
+  return Boolean(await getAssignableUser(ownerId));
+}
+
 export async function createVendorAction(
   previousState: VendorFormState,
   formData: FormData,
@@ -84,6 +98,9 @@ export async function createVendorAction(
   if (!parsed.success) {
     return { error: translations("invalidInput") };
   }
+  if (!(await hasAssignableOwner(parsed.data.ownerId))) {
+    return { error: translations("invalidInput") };
+  }
 
   let vendor;
   try {
@@ -93,6 +110,9 @@ export async function createVendorAction(
       return {
         error: translations("duplicateExternalId"),
       };
+    }
+    if (isInvalidVendorReference(error)) {
+      return { error: translations("invalidInput") };
     }
     throw error;
   }
@@ -133,6 +153,9 @@ export async function updateVendorAction(
   if (!parsed.success) {
     return { error: translations("invalidInput") };
   }
+  if (!(await hasAssignableOwner(parsed.data.ownerId))) {
+    return { error: translations("invalidInput") };
+  }
   const before = await getVendorAuditSnapshot(vendorId);
   try {
     await updateVendor(vendorId, parsed.data);
@@ -141,6 +164,9 @@ export async function updateVendorAction(
       return {
         error: translations("duplicateExternalId"),
       };
+    }
+    if (isInvalidVendorReference(error)) {
+      return { error: translations("invalidInput") };
     }
     throw error;
   }
