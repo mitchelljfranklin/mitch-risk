@@ -39,7 +39,6 @@ import {
 } from "@/lib/tokens";
 
 class PortalAssessmentLockedError extends Error {}
-class EvidenceLimitExceededError extends Error {}
 
 const OVERDUE_STATUSES: AssessmentStatus[] = ["SENT", "IN_PROGRESS"];
 
@@ -496,7 +495,7 @@ export type AppendPortalEvidenceResult =
       };
       fileNames: string[];
     }
-  | { ok: false; reason: "locked" | "notFound" | "tooMany" | "conflict" };
+  | { ok: false; reason: "locked" | "notFound" | "tooMany" };
 
 export async function appendPortalEvidence(params: {
   token: string;
@@ -507,113 +506,104 @@ export async function appendPortalEvidence(params: {
   sizeBytes: number;
 }): Promise<AppendPortalEvidenceResult> {
   const tokenHash = hashToken(params.token);
-  try {
-    return await prisma.$transaction(
-      async (tx) => {
-        const current = await tx.assessment.findFirst({
-          where: { tokenHash },
-          select: { id: true, status: true, tokenExpiresAt: true },
-        });
-        if (
-          !current ||
-          !isPortalEditable(current.status, current.tokenExpiresAt)
-        ) {
-          return { ok: false, reason: "locked" };
-        }
+  return await prisma.$transaction(async (tx) => {
+    const initial = await tx.assessment.findFirst({
+      where: { tokenHash },
+      select: { id: true },
+    });
+    if (!initial) {
+      return { ok: false, reason: "locked" };
+    }
 
-        const question = await tx.assessmentQuestion.findFirst({
-          where: {
-            id: params.assessmentQuestionId,
-            assessmentId: current.id,
-          },
-          select: { id: true, type: true },
-        });
-        if (!question || question.type !== "FILE_UPLOAD") {
-          return { ok: false, reason: "notFound" };
-        }
+    await tx.$queryRaw`SELECT id FROM "assessments" WHERE id = ${initial.id} FOR UPDATE`;
 
-        const existing = await tx.evidence.findMany({
-          where: {
-            assessmentId: current.id,
-            assessmentQuestionId: question.id,
-          },
-          select: { fileName: true },
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        });
-        if (existing.length >= MAX_EVIDENCE_FILES_PER_QUESTION) {
-          return { ok: false, reason: "tooMany" };
-        }
-
-        const evidence = await tx.evidence.create({
-          data: {
-            assessmentId: current.id,
-            assessmentQuestionId: question.id,
-            fileName: params.fileName,
-            storageKey: params.storageKey,
-            mimeType: params.mimeType,
-            sizeBytes: params.sizeBytes,
-          },
-        });
-        const evidenceCount = await tx.evidence.count({
-          where: {
-            assessmentId: current.id,
-            assessmentQuestionId: question.id,
-          },
-        });
-        if (evidenceCount > MAX_EVIDENCE_FILES_PER_QUESTION) {
-          throw new EvidenceLimitExceededError();
-        }
-
-        const fileNames = [
-          ...existing.map((item) => item.fileName),
-          params.fileName,
-        ];
-        const response = await tx.response.upsert({
-          where: { assessmentQuestionId: question.id },
-          update: {
-            value: fileNames as Prisma.InputJsonValue,
-            isNotApplicable: false,
-          },
-          create: {
-            assessmentId: current.id,
-            assessmentQuestionId: question.id,
-            value: fileNames as Prisma.InputJsonValue,
-            isNotApplicable: false,
-          },
-          select: { id: true },
-        });
-        await tx.answerReview.deleteMany({
-          where: { responseId: response.id },
-        });
-        await tx.assessment.updateMany({
-          where: { id: current.id, status: "SENT" },
-          data: { status: "IN_PROGRESS" },
-        });
-
-        return {
-          ok: true,
-          evidence: {
-            id: evidence.id,
-            fileName: evidence.fileName,
-            assessmentQuestionId: question.id,
-          },
-          fileNames,
-        };
+    const current = await tx.assessment.findUnique({
+      where: { id: initial.id },
+      select: {
+        id: true,
+        status: true,
+        tokenExpiresAt: true,
+        tokenHash: true,
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
-  } catch (error: unknown) {
-    if (error instanceof EvidenceLimitExceededError) {
+    });
+    if (
+      !current ||
+      current.tokenHash !== tokenHash ||
+      !isPortalEditable(current.status, current.tokenExpiresAt)
+    ) {
+      return { ok: false, reason: "locked" };
+    }
+
+    const question = await tx.assessmentQuestion.findFirst({
+      where: {
+        id: params.assessmentQuestionId,
+        assessmentId: current.id,
+      },
+      select: { id: true, type: true },
+    });
+    if (!question || question.type !== "FILE_UPLOAD") {
+      return { ok: false, reason: "notFound" };
+    }
+
+    const existing = await tx.evidence.findMany({
+      where: {
+        assessmentId: current.id,
+        assessmentQuestionId: question.id,
+      },
+      select: { fileName: true },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    if (existing.length >= MAX_EVIDENCE_FILES_PER_QUESTION) {
       return { ok: false, reason: "tooMany" };
     }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2034"
-    ) {
-      return { ok: false, reason: "conflict" };
-    }
-    throw error;
-  }
+
+    const evidence = await tx.evidence.create({
+      data: {
+        assessmentId: current.id,
+        assessmentQuestionId: question.id,
+        fileName: params.fileName,
+        storageKey: params.storageKey,
+        mimeType: params.mimeType,
+        sizeBytes: params.sizeBytes,
+      },
+    });
+
+    const fileNames = [
+      ...existing.map((item) => item.fileName),
+      params.fileName,
+    ];
+    const response = await tx.response.upsert({
+      where: { assessmentQuestionId: question.id },
+      update: {
+        value: fileNames as Prisma.InputJsonValue,
+        isNotApplicable: false,
+      },
+      create: {
+        assessmentId: current.id,
+        assessmentQuestionId: question.id,
+        value: fileNames as Prisma.InputJsonValue,
+        isNotApplicable: false,
+      },
+      select: { id: true },
+    });
+    await tx.answerReview.deleteMany({
+      where: { responseId: response.id },
+    });
+    await tx.assessment.updateMany({
+      where: { id: current.id, status: "SENT" },
+      data: { status: "IN_PROGRESS" },
+    });
+
+    return {
+      ok: true,
+      evidence: {
+        id: evidence.id,
+        fileName: evidence.fileName,
+        assessmentQuestionId: question.id,
+      },
+      fileNames,
+    };
+  });
 }
 
 export type RemovePortalEvidenceResult =
@@ -623,92 +613,95 @@ export type RemovePortalEvidenceResult =
       fileNames: string[];
       storageKey: string;
     }
-  | { ok: false; reason: "locked" | "notFound" | "conflict" };
+  | { ok: false; reason: "locked" | "notFound" };
 
 export async function removePortalEvidence(params: {
   token: string;
   evidenceId: string;
 }): Promise<RemovePortalEvidenceResult> {
   const tokenHash = hashToken(params.token);
-  try {
-    return await prisma.$transaction(
-      async (tx) => {
-        const current = await tx.assessment.findFirst({
-          where: { tokenHash },
-          select: { id: true, status: true, tokenExpiresAt: true },
-        });
-        if (
-          !current ||
-          !isPortalEditable(current.status, current.tokenExpiresAt)
-        ) {
-          return { ok: false, reason: "locked" };
-        }
-
-        const evidence = await tx.evidence.findFirst({
-          where: { id: params.evidenceId, assessmentId: current.id },
-        });
-        if (!evidence) {
-          return { ok: false, reason: "notFound" };
-        }
-
-        await tx.evidence.delete({ where: { id: evidence.id } });
-        let fileNames: string[] = [];
-
-        if (evidence.assessmentQuestionId) {
-          const remaining = await tx.evidence.findMany({
-            where: {
-              assessmentId: current.id,
-              assessmentQuestionId: evidence.assessmentQuestionId,
-            },
-            select: { fileName: true },
-            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          });
-          fileNames = remaining.map((item) => item.fileName);
-
-          const value =
-            fileNames.length > 0
-              ? (fileNames as Prisma.InputJsonValue)
-              : Prisma.DbNull;
-          const response = await tx.response.upsert({
-            where: {
-              assessmentQuestionId: evidence.assessmentQuestionId,
-            },
-            update: { value, isNotApplicable: false },
-            create: {
-              assessmentId: current.id,
-              assessmentQuestionId: evidence.assessmentQuestionId,
-              value,
-              isNotApplicable: false,
-            },
-            select: { id: true },
-          });
-          await tx.answerReview.deleteMany({
-            where: { responseId: response.id },
-          });
-          await tx.assessment.updateMany({
-            where: { id: current.id, status: "SENT" },
-            data: { status: "IN_PROGRESS" },
-          });
-        }
-
-        return {
-          ok: true,
-          assessmentQuestionId: evidence.assessmentQuestionId,
-          fileNames,
-          storageKey: evidence.storageKey,
-        };
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
-  } catch (error: unknown) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2034"
-    ) {
-      return { ok: false, reason: "conflict" };
+  return await prisma.$transaction(async (tx) => {
+    const initial = await tx.assessment.findFirst({
+      where: { tokenHash },
+      select: { id: true },
+    });
+    if (!initial) {
+      return { ok: false, reason: "locked" };
     }
-    throw error;
-  }
+
+    await tx.$queryRaw`SELECT id FROM "assessments" WHERE id = ${initial.id} FOR UPDATE`;
+
+    const current = await tx.assessment.findUnique({
+      where: { id: initial.id },
+      select: {
+        id: true,
+        status: true,
+        tokenExpiresAt: true,
+        tokenHash: true,
+      },
+    });
+    if (
+      !current ||
+      current.tokenHash !== tokenHash ||
+      !isPortalEditable(current.status, current.tokenExpiresAt)
+    ) {
+      return { ok: false, reason: "locked" };
+    }
+
+    const evidence = await tx.evidence.findFirst({
+      where: { id: params.evidenceId, assessmentId: current.id },
+    });
+    if (!evidence) {
+      return { ok: false, reason: "notFound" };
+    }
+
+    await tx.evidence.delete({ where: { id: evidence.id } });
+    let fileNames: string[] = [];
+
+    if (evidence.assessmentQuestionId) {
+      const remaining = await tx.evidence.findMany({
+        where: {
+          assessmentId: current.id,
+          assessmentQuestionId: evidence.assessmentQuestionId,
+        },
+        select: { fileName: true },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      });
+      fileNames = remaining.map((item) => item.fileName);
+
+      const value =
+        fileNames.length > 0
+          ? (fileNames as Prisma.InputJsonValue)
+          : Prisma.DbNull;
+      const response = await tx.response.upsert({
+        where: {
+          assessmentQuestionId: evidence.assessmentQuestionId,
+        },
+        update: { value, isNotApplicable: false },
+        create: {
+          assessmentId: current.id,
+          assessmentQuestionId: evidence.assessmentQuestionId,
+          value,
+          isNotApplicable: false,
+        },
+        select: { id: true },
+      });
+      await tx.answerReview.deleteMany({
+        where: { responseId: response.id },
+      });
+      await tx.assessment.updateMany({
+        where: { id: current.id, status: "SENT" },
+        data: { status: "IN_PROGRESS" },
+      });
+    }
+
+    return {
+      ok: true,
+      assessmentQuestionId: evidence.assessmentQuestionId,
+      fileNames,
+      storageKey: evidence.storageKey,
+    };
+  });
 }
 
 export async function sendAssessment(
@@ -971,6 +964,7 @@ export async function saveResponses(
   token: string,
   answers: SaveProgressInput["answers"],
 ): Promise<{ ok: boolean }> {
+  const tokenHash = hashToken(token);
   const assessment = await getAssessmentForToken(token);
   if (
     !assessment ||
@@ -988,84 +982,84 @@ export async function saveResponses(
   );
 
   try {
-    await prisma.$transaction(
-      async (tx) => {
-        const current = await tx.assessment.findUnique({
-          where: { id: assessment.id },
-          select: { status: true, tokenExpiresAt: true },
-        });
-        if (
-          !current ||
-          !isPortalEditable(current.status, current.tokenExpiresAt)
-        ) {
-          throw new PortalAssessmentLockedError();
-        }
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "assessments" WHERE id = ${assessment.id} FOR UPDATE`;
 
-        const answersToSave = answers.filter((answer) =>
-          validQuestionIds.has(answer.assessmentQuestionId),
+      const current = await tx.assessment.findUnique({
+        where: { id: assessment.id },
+        select: { status: true, tokenExpiresAt: true, tokenHash: true },
+      });
+      if (
+        !current ||
+        current.tokenHash !== tokenHash ||
+        !isPortalEditable(current.status, current.tokenExpiresAt)
+      ) {
+        throw new PortalAssessmentLockedError();
+      }
+
+      const answersToSave = answers.filter((answer) =>
+        validQuestionIds.has(answer.assessmentQuestionId),
+      );
+      const existingResponses = await tx.response.findMany({
+        where: { assessmentId: assessment.id },
+        select: {
+          assessmentQuestionId: true,
+          value: true,
+          isNotApplicable: true,
+        },
+      });
+      const existingResponseByQuestionId = new Map(
+        existingResponses.map((response) => [
+          response.assessmentQuestionId,
+          response,
+        ]),
+      );
+      const changedQuestionIds = new Set<string>();
+      for (const answer of answersToSave) {
+        const existing = existingResponseByQuestionId.get(
+          answer.assessmentQuestionId,
         );
-        const existingResponses = await tx.response.findMany({
-          where: { assessmentId: assessment.id },
-          select: {
-            assessmentQuestionId: true,
-            value: true,
-            isNotApplicable: true,
+        if (
+          !existing ||
+          existing.isNotApplicable !== answer.isNotApplicable ||
+          !answerValuesMatch(existing.value, answer.value)
+        ) {
+          changedQuestionIds.add(answer.assessmentQuestionId);
+        }
+      }
+
+      const operations = answersToSave.map((answer) => {
+        const value = answer.value === null ? Prisma.DbNull : answer.value;
+        return tx.response.upsert({
+          where: { assessmentQuestionId: answer.assessmentQuestionId },
+          update: { value, isNotApplicable: answer.isNotApplicable },
+          create: {
+            assessmentId: assessment.id,
+            assessmentQuestionId: answer.assessmentQuestionId,
+            value,
+            isNotApplicable: answer.isNotApplicable,
           },
         });
-        const existingResponseByQuestionId = new Map(
-          existingResponses.map((response) => [
-            response.assessmentQuestionId,
-            response,
-          ]),
-        );
-        const changedQuestionIds = new Set<string>();
-        for (const answer of answersToSave) {
-          const existing = existingResponseByQuestionId.get(
-            answer.assessmentQuestionId,
-          );
-          if (
-            !existing ||
-            existing.isNotApplicable !== answer.isNotApplicable ||
-            !answerValuesMatch(existing.value, answer.value)
-          ) {
-            changedQuestionIds.add(answer.assessmentQuestionId);
-          }
-        }
+      });
 
-        const operations = answersToSave.map((answer) => {
-          const value = answer.value === null ? Prisma.DbNull : answer.value;
-          return tx.response.upsert({
-            where: { assessmentQuestionId: answer.assessmentQuestionId },
-            update: { value, isNotApplicable: answer.isNotApplicable },
-            create: {
-              assessmentId: assessment.id,
-              assessmentQuestionId: answer.assessmentQuestionId,
-              value,
-              isNotApplicable: answer.isNotApplicable,
-            },
-          });
+      const savedResponses = await Promise.all(operations);
+      const changedResponseIds = savedResponses
+        .filter((response) =>
+          changedQuestionIds.has(response.assessmentQuestionId),
+        )
+        .map((response) => response.id);
+
+      if (changedResponseIds.length > 0) {
+        await tx.answerReview.deleteMany({
+          where: { responseId: { in: changedResponseIds } },
         });
+      }
 
-        const savedResponses = await Promise.all(operations);
-        const changedResponseIds = savedResponses
-          .filter((response) =>
-            changedQuestionIds.has(response.assessmentQuestionId),
-          )
-          .map((response) => response.id);
-
-        if (changedResponseIds.length > 0) {
-          await tx.answerReview.deleteMany({
-            where: { responseId: { in: changedResponseIds } },
-          });
-        }
-
-        await tx.assessment.updateMany({
-          where: { id: assessment.id, status: "SENT" },
-          data: { status: "IN_PROGRESS" },
-        });
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+      await tx.assessment.updateMany({
+        where: { id: assessment.id, status: "SENT" },
+        data: { status: "IN_PROGRESS" },
+      });
+    });
   } catch (error: unknown) {
     if (
       error instanceof PortalAssessmentLockedError ||
@@ -1085,79 +1079,120 @@ export async function submitAssessment(token: string): Promise<{
   missing: number;
   missingQuestionIds: string[];
 }> {
-  const assessment = await prisma.assessment.findUnique({
-    where: { tokenHash: hashToken(token) },
-    include: {
-      questions: {
-        select: { id: true, required: true, conditionalLogic: true },
-      },
-      responses: {
-        select: {
-          assessmentQuestionId: true,
-          value: true,
-          isNotApplicable: true,
+  const tokenHash = hashToken(token);
+  const claim = await prisma.$transaction(async (tx) => {
+    const initial = await tx.assessment.findFirst({
+      where: { tokenHash },
+      select: { id: true },
+    });
+    if (!initial) {
+      return { ok: false as const, missing: -1, missingQuestionIds: [] };
+    }
+
+    await tx.$queryRaw`SELECT id FROM "assessments" WHERE id = ${initial.id} FOR UPDATE`;
+
+    const assessment = await tx.assessment.findUnique({
+      where: { id: initial.id },
+      include: {
+        questions: {
+          select: { id: true, required: true, conditionalLogic: true },
+        },
+        responses: {
+          select: {
+            assessmentQuestionId: true,
+            value: true,
+            isNotApplicable: true,
+          },
         },
       },
-    },
-  });
+    });
 
-  if (
-    !assessment ||
-    !isPortalEditable(assessment.status, assessment.tokenExpiresAt)
-  ) {
-    return { ok: false, missing: -1, missingQuestionIds: [] };
-  }
+    if (
+      !assessment ||
+      assessment.tokenHash !== tokenHash ||
+      !isPortalEditable(assessment.status, assessment.tokenExpiresAt)
+    ) {
+      return { ok: false as const, missing: -1, missingQuestionIds: [] };
+    }
 
-  const answers: PortalAnswers = {};
-  for (const response of assessment.responses) {
-    answers[response.assessmentQuestionId] = {
-      value: toAnswerValue(response.value),
-      isNotApplicable: response.isNotApplicable,
-    };
-  }
+    const answers: PortalAnswers = {};
+    for (const response of assessment.responses) {
+      answers[response.assessmentQuestionId] = {
+        value: toAnswerValue(response.value),
+        isNotApplicable: response.isNotApplicable,
+      };
+    }
 
-  const missing = findMissingRequiredQuestions(
-    assessment.questions.map((question) => ({
-      id: question.id,
-      required: question.required,
-      conditionalLogic: question.conditionalLogic,
-    })),
-    answers,
-  );
+    const missing = findMissingRequiredQuestions(
+      assessment.questions.map((question) => ({
+        id: question.id,
+        required: question.required,
+        conditionalLogic: question.conditionalLogic,
+      })),
+      answers,
+    );
 
-  if (missing.length > 0) {
+    if (missing.length > 0) {
+      return {
+        ok: false as const,
+        missing: missing.length,
+        missingQuestionIds: missing.map((question) => question.id),
+      };
+    }
+
+    const previousStatus = assessment.status;
+    const previousSubmittedAt = assessment.submittedAt;
+    const claimedSubmittedAt = new Date();
+    const claimed = await tx.assessment.updateMany({
+      where: {
+        id: assessment.id,
+        tokenHash,
+        status: { in: ["SENT", "IN_PROGRESS"] },
+      },
+      data: { status: "SUBMITTED", submittedAt: claimedSubmittedAt },
+    });
+    if (claimed.count === 0) {
+      return { ok: false as const, missing: -1, missingQuestionIds: [] };
+    }
+
     return {
-      ok: false,
-      missing: missing.length,
-      missingQuestionIds: missing.map((question) => question.id),
+      ok: true as const,
+      assessmentId: assessment.id,
+      previousStatus,
+      previousSubmittedAt,
+      claimedSubmittedAt,
     };
-  }
-
-  const previousStatus = assessment.status;
-
-  const claimed = await prisma.assessment.updateMany({
-    where: {
-      id: assessment.id,
-      status: { in: ["SENT", "IN_PROGRESS"] },
-    },
-    data: { status: "SUBMITTED", submittedAt: new Date() },
   });
-  if (claimed.count === 0) {
-    return { ok: false, missing: -1, missingQuestionIds: [] };
+
+  if (!claim.ok) {
+    return claim;
   }
 
   try {
-    await scoreAssessment(assessment.id);
+    await scoreAssessment(claim.assessmentId);
   } catch (error: unknown) {
     console.error(
       "Scoring failed for assessment:",
-      assessment.id,
+      claim.assessmentId,
       error instanceof Error ? error.message : String(error),
     );
-    await prisma.assessment.update({
-      where: { id: assessment.id },
-      data: { status: previousStatus },
+    const restored = await prisma.assessment.updateMany({
+      where: {
+        id: claim.assessmentId,
+        status: "SUBMITTED",
+        submittedAt: claim.claimedSubmittedAt,
+      },
+      data: {
+        status: claim.previousStatus,
+        submittedAt: claim.previousSubmittedAt,
+      },
     });
+    if (restored.count === 0) {
+      console.error(
+        "Failed to roll back submission state after scoring failure:",
+        claim.assessmentId,
+      );
+    }
     throw new Error("Assessment scoring failed, please try submitting again.");
   }
 

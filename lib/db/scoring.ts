@@ -245,30 +245,43 @@ export async function scoreAssessment(
   });
 
   if (options.notifyWebhooks !== false && newFindingIds.length > 0) {
-    const assessmentWithVendor = await prisma.assessment.findUnique({
-      where: { id: assessmentId },
-      select: {
-        id: true,
-        title: true,
-        vendor: { select: { id: true, name: true } },
-      },
-    });
-    if (assessmentWithVendor) {
-      const newFindings = await prisma.finding.findMany({
-        where: { id: { in: newFindingIds } },
-        select: { id: true, title: true, severity: true },
+    try {
+      const assessmentWithVendor = await prisma.assessment.findUnique({
+        where: { id: assessmentId },
+        select: {
+          id: true,
+          title: true,
+          vendor: { select: { id: true, name: true } },
+        },
       });
-      for (const finding of newFindings) {
-        dispatchWebhook("FINDING_CREATED", {
-          findingId: finding.id,
-          findingTitle: finding.title,
-          severity: finding.severity,
-          assessmentId,
-          assessmentTitle: assessmentWithVendor.title,
-          vendorId: assessmentWithVendor.vendor.id,
-          vendorName: assessmentWithVendor.vendor.name,
+      if (assessmentWithVendor) {
+        const newFindings = await prisma.finding.findMany({
+          where: { id: { in: newFindingIds } },
+          select: { id: true, title: true, severity: true },
         });
+        for (const finding of newFindings) {
+          dispatchWebhook("FINDING_CREATED", {
+            findingId: finding.id,
+            findingTitle: finding.title,
+            severity: finding.severity,
+            assessmentId,
+            assessmentTitle: assessmentWithVendor.title,
+            vendorId: assessmentWithVendor.vendor.id,
+            vendorName: assessmentWithVendor.vendor.name,
+          }).catch((error: unknown) => {
+            console.error(
+              "Failed to dispatch finding-created webhook:",
+              error instanceof Error ? error.message : String(error),
+            );
+          });
+        }
       }
+    } catch (error: unknown) {
+      console.error(
+        "Scoring post-commit notification failed for assessment:",
+        assessmentId,
+        error instanceof Error ? error.message : String(error),
+      );
     }
   }
 }

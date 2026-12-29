@@ -89,6 +89,19 @@ function sanitizeFileName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
 }
 
+async function deleteRejectedEvidence(storageKey: string): Promise<void> {
+  try {
+    await storage.delete(storageKey);
+  } catch (cleanupError: unknown) {
+    console.error(
+      "Failed to clean up rejected portal evidence:",
+      cleanupError instanceof Error
+        ? cleanupError.message
+        : String(cleanupError),
+    );
+  }
+}
+
 export async function uploadEvidenceAction(
   formData: FormData,
 ): Promise<UploadResult> {
@@ -161,7 +174,7 @@ export async function uploadEvidenceAction(
     return { ok: false, error: translations("failed") };
   }
 
-  let result;
+  let result: Awaited<ReturnType<typeof appendPortalEvidence>>;
   try {
     result = await appendPortalEvidence({
       token,
@@ -176,20 +189,12 @@ export async function uploadEvidenceAction(
       "Failed to record portal evidence:",
       error instanceof Error ? error.message : String(error),
     );
-    result = { ok: false as const, reason: "conflict" as const };
+    await deleteRejectedEvidence(storageKey);
+    return { ok: false, error: translations("failed") };
   }
 
   if (!result.ok) {
-    try {
-      await storage.delete(storageKey);
-    } catch (cleanupError: unknown) {
-      console.error(
-        "Failed to clean up rejected portal evidence:",
-        cleanupError instanceof Error
-          ? cleanupError.message
-          : String(cleanupError),
-      );
-    }
+    await deleteRejectedEvidence(storageKey);
     if (result.reason === "tooMany") {
       return {
         ok: false,

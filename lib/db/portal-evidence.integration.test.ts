@@ -252,6 +252,76 @@ describe("portal evidence mutations", () => {
     ).toBe(1);
   });
 
+  it("rejects an evidence append racing with assessment submission", async () => {
+    const fixture = await createFixture();
+    let signalLock: () => void = () => {};
+    const locked = new Promise<void>((resolve) => {
+      signalLock = resolve;
+    });
+
+    const submission = prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "assessments" WHERE id = ${fixture.assessment.id} FOR UPDATE`;
+      signalLock();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await tx.assessment.update({
+        where: { id: fixture.assessment.id },
+        data: { status: "SUBMITTED", submittedAt: new Date() },
+      });
+    });
+
+    await locked;
+    const result = await append(fixture, "racing-policy.pdf");
+    await submission;
+
+    expect(result).toEqual({ ok: false, reason: "locked" });
+    expect(
+      await prisma.evidence.count({
+        where: { assessmentQuestionId: fixture.question.id },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.response.count({
+        where: { assessmentQuestionId: fixture.question.id },
+      }),
+    ).toBe(0);
+  });
+
+  it("rejects an evidence removal racing with assessment submission", async () => {
+    const fixture = await createFixture();
+    const added = await append(fixture, "racing-removal.pdf");
+    if (!added.ok) {
+      throw new Error("Failed to create evidence fixture");
+    }
+    let signalLock: () => void = () => {};
+    const locked = new Promise<void>((resolve) => {
+      signalLock = resolve;
+    });
+
+    const submission = prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "assessments" WHERE id = ${fixture.assessment.id} FOR UPDATE`;
+      signalLock();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await tx.assessment.update({
+        where: { id: fixture.assessment.id },
+        data: { status: "SUBMITTED", submittedAt: new Date() },
+      });
+    });
+
+    await locked;
+    const result = await removePortalEvidence({
+      token: fixture.token,
+      evidenceId: added.evidence.id,
+    });
+    await submission;
+
+    expect(result).toEqual({ ok: false, reason: "locked" });
+    expect(
+      await prisma.evidence.count({
+        where: { assessmentQuestionId: fixture.question.id },
+      }),
+    ).toBe(1);
+  });
+
   it("rejects edits for locked assessments and non-file questions", async () => {
     const locked = await createFixture({ status: "SUBMITTED" });
     expect(await append(locked, "locked.pdf")).toEqual({
