@@ -238,6 +238,23 @@ test.describe("visual regression guards", () => {
     }
   });
 
+  test("internal shell renders a single main landmark", async ({ page }) => {
+    await signInAsAdmin(page);
+    await page.goto("/dashboard");
+    await expect(page.locator("main")).toHaveCount(1);
+    await expect(page.locator("#main-content")).toHaveJSProperty(
+      "tagName",
+      "MAIN",
+    );
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-slot="sidebar-inset"]')
+          .evaluate((element) => element.tagName),
+      )
+      .toBe("DIV");
+  });
+
   test("mobile sidebar is modal and closes after navigation", async ({
     page,
   }) => {
