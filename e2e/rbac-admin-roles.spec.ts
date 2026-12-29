@@ -299,6 +299,46 @@ test("a role without profile:view does not see the profile link", async ({
   }
 });
 
+test("admin-only role is not offered a dead-end workspace link", async ({
+  browser,
+}) => {
+  const suffix = Date.now();
+  const role = await prisma.role.create({
+    data: {
+      name: `E2E Admin Only Role ${suffix}`,
+      description: "admin-only",
+      permissions: [PERMISSIONS.AUDIT_VIEW],
+    },
+  });
+  const email = `e2e-admin-only-${suffix}@example.test`;
+  await createUser({
+    name: "E2E Admin Only",
+    email,
+    password: "admin-only-password-12345",
+    roleId: role.id,
+  });
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("admin-only-password-12345");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/admin/audit");
+    await expect(
+      page.getByRole("heading", { name: "Audit log", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Back to workspace" }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+    await prisma.user.deleteMany({ where: { email } });
+    await prisma.role.deleteMany({ where: { id: role.id } });
+  }
+});
+
 test("a role without vendors:view lands on an accessible page", async ({
   browser,
 }) => {

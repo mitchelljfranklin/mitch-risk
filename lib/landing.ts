@@ -14,6 +14,14 @@ const WORKSPACE_LANDING_PAGES: readonly LandingPage[] = [
   { href: "/self-assessment", permission: PERMISSIONS.ASSESSMENTS_CREATE },
 ];
 
+export function hasWorkspaceLandingPage(
+  permissions: readonly string[],
+): boolean {
+  return WORKSPACE_LANDING_PAGES.some((page) =>
+    hasPermission(permissions, page.permission),
+  );
+}
+
 export function resolveLandingPath(permissions: readonly string[]): string {
   const workspacePage = WORKSPACE_LANDING_PAGES.find((page) =>
     hasPermission(permissions, page.permission),

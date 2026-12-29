@@ -50,6 +50,7 @@ import {
   canAccessAdminArea,
   canAccessAdminSection,
 } from "@/lib/admin-nav";
+import { hasWorkspaceLandingPage } from "@/lib/landing";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
@@ -333,6 +334,7 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
 function AdminNav({ permissions }: { permissions: string[] }) {
   const translations = useTranslations("Shell.admin");
   const pathname = usePathname();
+  const canReturnToWorkspace = hasWorkspaceLandingPage(permissions);
 
   const groups = ADMIN_SECTION_GROUPS.map((group) => ({
     ...group,
@@ -347,26 +349,28 @@ function AdminNav({ permissions }: { permissions: string[] }) {
 
   return (
     <>
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                tooltip={translations("backToWorkspace")}
-              >
-                <Link href="/">
-                  <ArrowLeft
-                    aria-hidden="true"
-                    className="size-4 rtl:rotate-180"
-                  />
-                  <span>{translations("backToWorkspace")}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+      {canReturnToWorkspace ? (
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip={translations("backToWorkspace")}
+                >
+                  <Link href="/">
+                    <ArrowLeft
+                      aria-hidden="true"
+                      className="size-4 rtl:rotate-180"
+                    />
+                    <span>{translations("backToWorkspace")}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ) : null}
 
       {groups.map((group) => (
         <SidebarGroup key={group.key}>
