@@ -253,7 +253,10 @@ export { addUtcDays, endOfUtcDay, utcDayStartOf };
 // expiry windows in server-local time shifted every window a day for
 // deployments west of UTC. All window math below therefore runs on UTC.
 
-export async function runBoardPackJob(now: Date): Promise<number | null> {
+export async function runBoardPackJob(
+  now: Date,
+  options: { smtpConfigured?: boolean } = {},
+): Promise<number | null> {
   try {
     const [boardPackSettings, boardPackLastSentOn] = await Promise.all([
       getBoardPackSettings(),
@@ -264,6 +267,9 @@ export async function runBoardPackJob(now: Date): Promise<number | null> {
     }
     const recipients = parseEmailList(boardPackSettings.recipients);
     if (recipients.length === 0) return null;
+    const smtpConfigured =
+      options.smtpConfigured ?? Boolean((await getEmailSettings()).smtpHost);
+    if (!smtpConfigured) return null;
     const dateLabel = now.toISOString().slice(0, 10);
     const deliveredToday = await prisma.notificationLog.findMany({
       where: {
@@ -782,7 +788,7 @@ export async function runScheduledJobs(
   });
 
   await runIsolatedJob("board pack", async () => {
-    const boardPackSent = await runBoardPackJob(now);
+    const boardPackSent = await runBoardPackJob(now, { smtpConfigured });
     if (boardPackSent !== null) {
       result.boardPacks = boardPackSent;
     }
