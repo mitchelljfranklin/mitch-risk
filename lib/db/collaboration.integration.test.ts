@@ -8,6 +8,7 @@ import {
   submitAssessment,
 } from "@/lib/db/assessments";
 import {
+  applyReviewDecision,
   finalizeAssessment,
   markUnderReview,
   reopenReview,
@@ -69,6 +70,7 @@ async function cleanup() {
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 3" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 4" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Hidden" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Race" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Empty" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Reopen" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " N/A" } });
@@ -251,6 +253,80 @@ describe("collaboration finalize and reopen (integration)", () => {
     const result = await finalizeAssessment(assessment.id);
     expect(result.ok).toBe(false);
     expect(result.missing).toBeGreaterThan(0);
+  });
+
+  it("serializes finalize and review decisions and rejects decisions after completion", async () => {
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Race",
+      contactName: "",
+      contactEmail: "collab-race@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Concurrent finalize and review",
+        status: "SUBMITTED",
+      },
+    });
+    const question = await prisma.assessmentQuestion.create({
+      data: {
+        assessmentId: assessment.id,
+        sectionTitle: "General",
+        text: "Concurrent question?",
+        type: "YES_NO",
+        riskWeight: "HIGH",
+        required: true,
+        order: 0,
+      },
+    });
+    const response = await prisma.response.create({
+      data: {
+        assessmentId: assessment.id,
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    });
+    const reviewerId = await getOrCreateReviewer();
+
+    const [firstFinalize, applied] = await Promise.all([
+      finalizeAssessment(assessment.id),
+      applyReviewDecision({
+        assessmentId: assessment.id,
+        responseId: response.id,
+        reviewerId,
+        reviewerName: "Test Reviewer",
+        decision: "APPROVED",
+      }),
+    ]);
+    expect(applied).toBe(true);
+    if (!firstFinalize.ok) {
+      expect(await finalizeAssessment(assessment.id)).toEqual({
+        ok: true,
+        missing: 0,
+      });
+    }
+    const completed = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+    });
+    expect(completed.status).toBe("COMPLETED");
+
+    const lateDecision = await applyReviewDecision({
+      assessmentId: assessment.id,
+      responseId: response.id,
+      reviewerId,
+      reviewerName: "Test Reviewer",
+      decision: "CLARIFICATION_REQUESTED",
+      note: "Too late",
+    });
+    expect(lateDecision).toBe(false);
+    const review = await prisma.answerReview.findUniqueOrThrow({
+      where: { responseId: response.id },
+    });
+    expect(review.decision).toBe("APPROVED");
   });
 
   it("ignores unreviewed hidden conditional responses when finalizing", async () => {

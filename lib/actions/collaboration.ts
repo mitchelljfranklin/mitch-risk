@@ -7,21 +7,16 @@ import { getCurrentUser, requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   addComment,
+  applyReviewDecision,
   finalizeAssessment,
-  markUnderReview,
   reopenReview,
   sendBackToVendor,
-  setReviewDecision,
 } from "@/lib/db/collaboration";
 import { getAssessmentRecipients } from "@/lib/db/assessments";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
-import {
-  COMMENT_MAX_LENGTH,
-  REVIEW_NOTE_MAX_LENGTH,
-  isNoteVisibleToVendor,
-} from "@/lib/portal";
+import { COMMENT_MAX_LENGTH, REVIEW_NOTE_MAX_LENGTH } from "@/lib/portal";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 
@@ -115,57 +110,30 @@ export async function reviewAction(formData: FormData) {
     return;
   }
 
-  const responseRecord = await prisma.response.findUnique({
-    where: { id: responseId },
-    select: { assessmentId: true, assessment: { select: { status: true } } },
-  });
-  if (!responseRecord || responseRecord.assessmentId !== assessmentId) {
-    return;
-  }
-  if (
-    responseRecord.assessment.status !== "SUBMITTED" &&
-    responseRecord.assessment.status !== "UNDER_REVIEW"
-  ) {
-    return;
-  }
-
-  const existing = await prisma.answerReview.findUnique({
-    where: { responseId },
-    select: { note: true, decision: true },
-  });
-
-  if (existing?.note && isNoteVisibleToVendor(existing.decision)) {
-    const parentResponse = await prisma.response.findUnique({
-      where: { id: responseId },
-      select: { assessmentQuestionId: true },
-    });
-    const previousDecision =
-      existing.decision === "CLARIFICATION_REQUESTED"
-        ? translations("clarificationRequested")
-        : translations("approved");
-
-    await addComment({
-      assessmentId,
-      assessmentQuestionId: parentResponse?.assessmentQuestionId ?? undefined,
-      authorType: "INTERNAL",
-      authorName: user.name ?? user.email ?? "Reviewer",
-      body: translations("previousReview", {
-        decision: previousDecision,
-        note: existing.note,
-      }),
-      visibility: "VENDOR",
-    });
-  }
-
-  await setReviewDecision({
+  const applied = await applyReviewDecision({
+    assessmentId,
     responseId,
     reviewerId: user.id,
+    reviewerName: user.name ?? user.email ?? "Reviewer",
     decision,
     note,
+    previousReviewComment: ({
+      decision: previousDecisionValue,
+      note: previousNote,
+    }) => {
+      const previousDecision =
+        previousDecisionValue === "CLARIFICATION_REQUESTED"
+          ? translations("clarificationRequested")
+          : translations("approved");
+      return translations("previousReview", {
+        decision: previousDecision,
+        note: previousNote,
+      });
+    },
   });
-
-  // First review decision moves a submitted assessment into review.
-  await markUnderReview(assessmentId);
+  if (!applied) {
+    return;
+  }
 
   await logAudit(
     user.id,
