@@ -1,4 +1,3 @@
-import { authResultHasPermission } from "@/lib/api-auth";
 import { apiError } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { findingsReportQuerySchema } from "@/lib/schemas/reports";
@@ -27,11 +26,6 @@ export async function GET(request: Request) {
       filters = parsed.data;
       return null;
     },
-    generate: (auth) =>
-      generateFindingsReportPdf(
-        authResultHasPermission(auth, PERMISSIONS.VENDORS_VIEW)
-          ? filters
-          : { ...filters, vendorId: undefined },
-      ),
+    generate: () => generateFindingsReportPdf(filters),
   });
 }
