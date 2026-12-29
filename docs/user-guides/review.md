@@ -97,7 +97,8 @@ When the scoring engine re-runs (on vendor resubmission after a send-back):
 - **Upsert, don't overwrite** — existing reviewer decisions are preserved
 - **Reviewer-set status** and **resolution note** are retained
 - **Compliant now** — findings for responses that became compliant are deleted **only if** their status is `OPEN`; `REMEDIATED` and `RISK_ACCEPTED` findings are preserved
-- **New non-compliance** — findings are created for newly non-compliant responses
+- **Resolved while still non-compliant** — no new `OPEN` finding is raised by a rescore or resubmission while the response stays non-compliant
+- **New non-compliance** — findings are created when a compliant, hidden, or not-applicable response becomes non-compliant
 
 ## Risk Register
 

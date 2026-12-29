@@ -111,6 +111,17 @@ describe("auto-finding lifecycle (integration)", () => {
       },
     });
 
+    await scoreAssessment(assessment.id, { riskWeights: weights });
+    const afterResolutionRescore = await prisma.finding.findMany({
+      where: { assessmentId: assessment.id },
+    });
+    expect(afterResolutionRescore).toHaveLength(1);
+    expect(afterResolutionRescore[0]).toMatchObject({
+      id: firstFinding.id,
+      status: "REMEDIATED",
+      resolutionNote: "Reviewer accepted the fix",
+    });
+
     await saveResponses(accessToken, [
       {
         assessmentQuestionId: question.id,

@@ -243,14 +243,14 @@ When the scoring engine re-runs (on vendor submission or resubmission after a se
 
 | Scenario | Behaviour |
 |---|---|
-| Response was **non-compliant, still non-compliant** | Finding upserted — status/resolution note preserved |
+| Response was **non-compliant, still non-compliant** | Finding upserted — status/resolution note preserved; a resolved finding is not re-raised |
 | Response was **non-compliant, now compliant** | Finding deleted **only if** its status is `OPEN` |
 | Response was **non-compliant, now compliant**, finding is `RISK_ACCEPTED` or `REMEDIATED` | Finding **preserved** — reviewer's decision stands |
-| Response is **newly non-compliant** | New finding created with `OPEN` status |
-| Response becomes non-compliant again after a previous finding was resolved | A new `OPEN` finding is created; the resolved finding and its note remain as history |
+| Response is **newly non-compliant** (previously compliant, hidden, or not applicable) | New finding created with `OPEN` status |
+| Response becomes non-compliant again after becoming compliant and a previous finding was resolved | A new `OPEN` finding is created; the resolved finding and its note remain as history |
 | **Manual finding** (no responseId) | Never touched by reconciliation |
 
-> **Key design decision:** Once a reviewer accepts a risk or marks it as remediated, the engine will not re-open it. Only `OPEN` findings are automatically cleaned up when the underlying answer becomes compliant. This prevents the system from undoing deliberate reviewer decisions.
+> **Key design decision:** Once a reviewer accepts a risk or marks it as remediated, the engine will not re-open it or raise a duplicate while the answer remains non-compliant. Only `OPEN` findings are automatically cleaned up when the underlying answer becomes compliant. A fresh finding is created only when a compliant (or hidden/not-applicable) response later becomes non-compliant again. This prevents the system from undoing deliberate reviewer decisions.
 
 ### Manual Findings
 

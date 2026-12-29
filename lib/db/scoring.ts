@@ -69,6 +69,7 @@ export async function scoreAssessment(
           assessmentQuestionId: true,
           value: true,
           isNotApplicable: true,
+          isCompliant: true,
         },
       },
     },
@@ -179,9 +180,11 @@ export async function scoreAssessment(
     });
 
     // Upsert OPEN auto-findings keyed by responseId so reviewer-set status/notes
-    // survive a rescore. Closed auto-findings remain as history; a response that
-    // becomes non-compliant again gets a new OPEN finding. Manual findings
-    // (responseId = null) are left untouched.
+    // survive a rescore. Closed auto-findings remain as history; only a response
+    // that moves from compliant/hidden back to non-compliant gets a new OPEN
+    // finding, so rescoring does not re-raise a finding a reviewer resolved while
+    // the response was still non-compliant. Manual findings (responseId = null)
+    // are left untouched.
     const nonCompliantResponseIds = visibleScored
       .filter((result) => result.isCompliant === false)
       .map((result) => result.id);
@@ -205,13 +208,19 @@ export async function scoreAssessment(
     const existingFindings = await tx.finding.findMany({
       where: {
         assessmentId,
-        status: "OPEN",
         responseId: { in: nonCompliantResponseIds },
       },
-      select: { id: true, responseId: true },
+      select: { id: true, responseId: true, status: true },
     });
     const findingByResponseId = new Map(
-      existingFindings.map((finding) => [finding.responseId, finding.id]),
+      existingFindings
+        .filter((finding) => finding.status === "OPEN")
+        .map((finding) => [finding.responseId, finding.id]),
+    );
+    const resolvedResponseIds = new Set(
+      existingFindings
+        .filter((finding) => finding.status !== "OPEN")
+        .map((finding) => finding.responseId),
     );
 
     const preparedFindings: {
@@ -235,10 +244,19 @@ export async function scoreAssessment(
       if (!question) {
         continue;
       }
+      const existingId = findingByResponseId.get(result.id) ?? null;
+      const previouslyNonCompliant = response.isCompliant === false;
+      if (
+        !existingId &&
+        previouslyNonCompliant &&
+        resolvedResponseIds.has(result.id)
+      ) {
+        continue;
+      }
 
       preparedFindings.push({
         responseId: result.id,
-        existingId: findingByResponseId.get(result.id) ?? null,
+        existingId,
         data: {
           controlCodes: question.controlIds
             .map((controlId) => controlCodeById.get(controlId))
