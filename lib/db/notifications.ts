@@ -3,6 +3,7 @@ import { cache } from "react";
 import { Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parseFilterDate } from "@/lib/filter-values";
+import { endOfUtcDay, utcDayStartOf } from "@/lib/calendar-dates";
 import {
   clampPageToTotal,
   normalisePage,
@@ -104,9 +105,7 @@ export async function listEmailLogs(
       sentAt.gte = fromDate;
     }
     if (toDate) {
-      const endOfDay = new Date(toDate);
-      endOfDay.setHours(23, 59, 59, 999);
-      sentAt.lte = endOfDay;
+      sentAt.lte = endOfUtcDay(utcDayStartOf(toDate));
     }
     where.sentAt = sentAt;
   }
@@ -123,7 +122,7 @@ export async function listEmailLogs(
         where,
         take: pageSize,
         skip: (pageNumber - 1) * pageSize,
-        orderBy: { sentAt: "desc" },
+        orderBy: [{ sentAt: "desc" }, { id: "desc" }],
         select: {
           id: true,
           type: true,

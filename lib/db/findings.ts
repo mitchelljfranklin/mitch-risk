@@ -29,13 +29,18 @@ function buildFindingOrderBy(
   sort: FindingSort,
 ): Prisma.FindingOrderByWithRelationInput[] {
   if (sort === "newest") {
-    return [{ createdAt: "desc" }];
+    return [{ createdAt: "desc" }, { id: "asc" }];
   }
   if (sort === "severity") {
-    return [{ severity: "asc" }, { createdAt: "desc" }];
+    return [{ severity: "asc" }, { createdAt: "desc" }, { id: "asc" }];
   }
   // priority: open first, then severity, then newest.
-  return [{ status: "asc" }, { severity: "asc" }, { createdAt: "desc" }];
+  return [
+    { status: "asc" },
+    { severity: "asc" },
+    { createdAt: "desc" },
+    { id: "asc" },
+  ];
 }
 
 export type RegisterFinding = {

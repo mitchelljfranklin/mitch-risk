@@ -26,25 +26,28 @@ const DEFAULT_PAGE_SIZE = 25;
 
 function vendorOrderBy(
   sort: VendorSort | undefined,
-): Prisma.VendorOrderByWithRelationInput {
-  switch (sort) {
-    case "name-desc":
-      return { name: "desc" };
-    case "score-asc":
-      return { overallScore: { sort: "asc", nulls: "last" } };
-    case "score-desc":
-      return { overallScore: { sort: "desc", nulls: "last" } };
-    case "tier":
-      return { tier: { sort: "asc", nulls: "last" } };
-    case "tier-desc":
-      return { tier: { sort: "desc", nulls: "last" } };
-    case "last-assessed":
-      return { lastAssessedAt: { sort: "desc", nulls: "last" } };
-    case "assessments":
-      return { assessments: { _count: "desc" } };
-    default:
-      return { name: "asc" };
-  }
+): Prisma.VendorOrderByWithRelationInput[] {
+  const primary: Prisma.VendorOrderByWithRelationInput = (() => {
+    switch (sort) {
+      case "name-desc":
+        return { name: "desc" };
+      case "score-asc":
+        return { overallScore: { sort: "asc", nulls: "last" } };
+      case "score-desc":
+        return { overallScore: { sort: "desc", nulls: "last" } };
+      case "tier":
+        return { tier: { sort: "asc", nulls: "last" } };
+      case "tier-desc":
+        return { tier: { sort: "desc", nulls: "last" } };
+      case "last-assessed":
+        return { lastAssessedAt: { sort: "desc", nulls: "last" } };
+      case "assessments":
+        return { assessments: { _count: "desc" } };
+      default:
+        return { name: "asc" };
+    }
+  })();
+  return [primary, { id: "asc" }];
 }
 
 export type VendorListFilters = {

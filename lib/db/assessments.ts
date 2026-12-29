@@ -7,6 +7,7 @@ import {
 import bcrypt from "bcryptjs";
 
 import { getTemplateForBuilder } from "@/lib/db/templates";
+import { endOfUtcDay, utcDayStartOf } from "@/lib/calendar-dates";
 import { copyJson } from "@/lib/json";
 import {
   MAX_EVIDENCE_FILES_PER_QUESTION,
@@ -50,29 +51,32 @@ const PROGRESS_BATCH_SIZE = 500;
 
 function assessmentOrderBy(
   sort: AssessmentSort | undefined,
-): Prisma.AssessmentOrderByWithRelationInput {
-  switch (sort) {
-    case "created-asc":
-      return { createdAt: "asc" };
-    case "due-asc":
-      return { dueDate: { sort: "asc", nulls: "last" } };
-    case "due-desc":
-      return { dueDate: { sort: "desc", nulls: "last" } };
-    case "score-asc":
-      return { score: { sort: "asc", nulls: "last" } };
-    case "score-desc":
-      return { score: { sort: "desc", nulls: "last" } };
-    case "vendor":
-      return { vendor: { name: "asc" } };
-    case "vendor-desc":
-      return { vendor: { name: "desc" } };
-    case "status":
-      return { status: "asc" };
-    case "status-desc":
-      return { status: "desc" };
-    default:
-      return { createdAt: "desc" };
-  }
+): Prisma.AssessmentOrderByWithRelationInput[] {
+  const primary: Prisma.AssessmentOrderByWithRelationInput = (() => {
+    switch (sort) {
+      case "created-asc":
+        return { createdAt: "asc" };
+      case "due-asc":
+        return { dueDate: { sort: "asc", nulls: "last" } };
+      case "due-desc":
+        return { dueDate: { sort: "desc", nulls: "last" } };
+      case "score-asc":
+        return { score: { sort: "asc", nulls: "last" } };
+      case "score-desc":
+        return { score: { sort: "desc", nulls: "last" } };
+      case "vendor":
+        return { vendor: { name: "asc" } };
+      case "vendor-desc":
+        return { vendor: { name: "desc" } };
+      case "status":
+        return { status: "asc" };
+      case "status-desc":
+        return { status: "desc" };
+      default:
+        return { createdAt: "desc" };
+    }
+  })();
+  return [primary, { id: "asc" }];
 }
 
 export type AssessmentFilters = {
@@ -131,8 +135,7 @@ function buildAssessmentWhere(
   }
 
   if (filters?.toDate) {
-    const toDate = new Date(filters.toDate);
-    toDate.setHours(23, 59, 59, 999);
+    const toDate = endOfUtcDay(utcDayStartOf(new Date(filters.toDate)));
     if (!where.createdAt) {
       where.createdAt = { lte: toDate };
     } else {
