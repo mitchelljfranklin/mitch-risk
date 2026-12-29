@@ -320,7 +320,7 @@ describe("trust center public routes (integration)", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(response.headers.get("vary")).toBe("Cookie");
+    expect(response.headers.get("vary")).toBe("Authorization, Cookie");
   });
 
   it("draft subprocessor logo remains hidden from authenticated non-managers", async () => {
