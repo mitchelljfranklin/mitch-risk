@@ -2159,7 +2159,7 @@
         "frameworks_view": "查看框架",
         "frameworks_edit": "编辑框架",
         "frameworks_delete": "删除框架",
-        "audit_view": "查看审核和电子邮件日志",
+        "audit_view": "查看审核日志",
         "users_manage": "管理用户",
         "roles_manage": "管理角色",
         "settings_manage": "管理设置",

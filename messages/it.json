@@ -2159,7 +2159,7 @@
         "frameworks_view": "Visualizza i framework",
         "frameworks_edit": "Modifica framework",
         "frameworks_delete": "Elimina i framework",
-        "audit_view": "Visualizza i registri di controllo e di posta elettronica",
+        "audit_view": "Visualizza il registro di controllo",
         "users_manage": "Gestisci gli utenti",
         "roles_manage": "Gestire i ruoli",
         "settings_manage": "Gestisci le impostazioni",

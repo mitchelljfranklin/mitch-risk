@@ -2159,7 +2159,7 @@
         "frameworks_view": "Ver marcos",
         "frameworks_edit": "Editar marcos",
         "frameworks_delete": "Eliminar marcos",
-        "audit_view": "Ver registros de auditoría y correo",
+        "audit_view": "Ver registro de auditoría",
         "users_manage": "Gestionar usuarios",
         "roles_manage": "Gestionar roles",
         "settings_manage": "Gestionar configuración",

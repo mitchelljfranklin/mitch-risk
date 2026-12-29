@@ -2159,7 +2159,7 @@
         "frameworks_view": "View frameworks",
         "frameworks_edit": "Edit frameworks",
         "frameworks_delete": "Delete frameworks",
-        "audit_view": "View audit & email logs",
+        "audit_view": "View audit log",
         "users_manage": "Manage users",
         "roles_manage": "Manage roles",
         "settings_manage": "Manage settings",

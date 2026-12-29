@@ -2159,7 +2159,7 @@
         "frameworks_view": "フレームワークを表示する",
         "frameworks_edit": "フレームワークの編集",
         "frameworks_delete": "フレームワークの削除",
-        "audit_view": "監査ログとメールログの表示",
+        "audit_view": "監査ログを表示",
         "users_manage": "ユーザーを管理する",
         "roles_manage": "役割の管理",
         "settings_manage": "設定を管理する",

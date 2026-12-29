@@ -2159,7 +2159,7 @@
         "frameworks_view": "프레임워크 보기",
         "frameworks_edit": "프레임워크 편집",
         "frameworks_delete": "프레임워크 삭제",
-        "audit_view": "감사 및 이메일 로그 보기",
+        "audit_view": "감사 로그 보기",
         "users_manage": "사용자 관리",
         "roles_manage": "역할 관리",
         "settings_manage": "설정 관리",

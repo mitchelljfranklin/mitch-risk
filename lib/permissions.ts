@@ -84,7 +84,7 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     resource: "administration",
     label: "Administration",
     permissions: [
-      { key: PERMISSIONS.AUDIT_VIEW, label: "View audit & email logs" },
+      { key: PERMISSIONS.AUDIT_VIEW, label: "View audit log" },
       { key: PERMISSIONS.USERS_MANAGE, label: "Manage users" },
       { key: PERMISSIONS.ROLES_MANAGE, label: "Manage roles" },
       { key: PERMISSIONS.SETTINGS_MANAGE, label: "Manage settings" },

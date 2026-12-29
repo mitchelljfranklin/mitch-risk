@@ -2159,7 +2159,7 @@
         "frameworks_view": "Ver estruturas",
         "frameworks_edit": "Editar estruturas",
         "frameworks_delete": "Excluir estruturas",
-        "audit_view": "Ver registros de auditoria e e-mail",
+        "audit_view": "Ver registro de auditoria",
         "users_manage": "Gerenciar usuários",
         "roles_manage": "Gerenciar funções",
         "settings_manage": "Gerenciar configurações",

@@ -2159,7 +2159,7 @@
         "frameworks_view": "Afficher les cadres",
         "frameworks_edit": "Modifier les frameworks",
         "frameworks_delete": "Supprimer les frameworks",
-        "audit_view": "Afficher les journaux d'audit et de courrier électronique",
+        "audit_view": "Afficher le journal d'audit",
         "users_manage": "Gérer les utilisateurs",
         "roles_manage": "Gérer les rôles",
         "settings_manage": "Gérer les paramètres",
