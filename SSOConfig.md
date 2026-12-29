@@ -43,9 +43,10 @@ All three can be enabled at once; each appears as its own button on the login sc
 - **Secrets are encrypted at rest.** Client secrets are stored encrypted (AES-256-GCM via
   `APP_ENCRYPTION_KEY`) and never shown again after saving.
 - **SSO-only mode + break-glass.** You can *Disable email/password sign-in* so only SSO
-  buttons show — provided at least one SSO provider is enabled (a safety guard prevents
-  lock-out). Generate a **break-glass URL** first; it re-reveals the local login form for
-  emergency admin access if SSO is unavailable.
+  buttons show - provided at least one SSO provider is enabled with a usable client secret
+  (a safety guard prevents lock-out). Providers without a stored/decryptable secret are not
+  registered or shown. Generate a **break-glass URL** first; it re-reveals the local login form
+  for emergency admin access if SSO is unavailable.
 
 ---
 

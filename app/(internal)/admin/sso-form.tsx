@@ -23,6 +23,7 @@ import {
   saveSsoSettings,
 } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { NO_AUTO_PROVISION_ROLE_VALUE } from "@/lib/sso-policy";
 
 type SsoFormProps = {
   entraIdEnabled: boolean;
@@ -303,14 +304,16 @@ export function SsoForm({
                 key={autoProvisionRoleId}
                 name="autoProvisionRoleId"
                 defaultValue={
-                  autoProvisionRoleId ||
-                  roles.find((role) => role.name === "Reviewer")?.id
+                  autoProvisionRoleId || NO_AUTO_PROVISION_ROLE_VALUE
                 }
               >
                 <SelectTrigger {...controlProps}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={NO_AUTO_PROVISION_ROLE_VALUE}>
+                    {translations("noAutoProvision")}
+                  </SelectItem>
                   {roles.map((role) => (
                     <SelectItem key={role.id} value={role.id}>
                       {role.name}
@@ -346,6 +349,11 @@ export function SsoForm({
           <p className="text-muted-foreground text-xs">
             {translations("disableLocalAuthHint")}
           </p>
+          {fieldError("disableLocalAuth") ? (
+            <p className="text-destructive text-xs">
+              {fieldError("disableLocalAuth")}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

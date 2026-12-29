@@ -1910,6 +1910,7 @@
         "issuerUrl": "URL del emisor",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "Rol predeterminado para nuevos usuarios SSO",
+        "noAutoProvision": "Ninguna (sin aprovisionamiento automático)",
         "allowedDomain": "Restringir a un dominio (opcional)",
         "allowedDomainPlaceholder": "@empresa.com",
         "disableLocalAuth": "Desactivar el inicio de sesión con correo/contraseña (solo SSO)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "Entrada no válida.",
         "loginRateInvalid": "El límite de intentos de inicio de sesión debe ser al menos 1 por minuto.",
-        "autoLogoutInvalid": "El cierre automático debe ser 0 (desactivado) o al menos 5 minutos."
+        "autoLogoutInvalid": "El cierre automático debe ser 0 (desactivado) o al menos 5 minutos.",
+        "disableLocalAuthRequiresSso": "Configura al menos un proveedor de SSO con un secreto de cliente válido antes de desactivar el inicio de sesión con correo electrónico/contraseña."
       }
     },
     "rateLimits": {

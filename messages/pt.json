@@ -1910,6 +1910,7 @@
         "issuerUrl": "URL do emissor",
         "issuerPlaceholder": "https://exemplo.okta.com",
         "defaultRole": "Função padrão para novos usuários de SSO",
+        "noAutoProvision": "Nenhuma (sem provisionamento automático)",
         "allowedDomain": "Restringir ao domínio (opcional)",
         "allowedDomainPlaceholder": "@empresa.com",
         "disableLocalAuth": "Desativar login por e-mail/senha (somente SSO)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "Entrada inválida.",
         "loginRateInvalid": "O limite de taxa de login deve ser de pelo menos 1 por minuto.",
-        "autoLogoutInvalid": "O logout automático deve ser 0 (desativado) ou pelo menos 5 minutos."
+        "autoLogoutInvalid": "O logout automático deve ser 0 (desativado) ou pelo menos 5 minutos.",
+        "disableLocalAuthRequiresSso": "Configure pelo menos um provedor SSO com um segredo de cliente válido antes de desativar o login por e-mail/senha."
       }
     },
     "rateLimits": {

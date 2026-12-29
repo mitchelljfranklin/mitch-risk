@@ -1910,6 +1910,7 @@
         "issuerUrl": "Uitgever-URL",
         "issuerPlaceholder": "https://voorbeeld.okta.com",
         "defaultRole": "Standaardrol voor nieuwe SSO-gebruikers",
+        "noAutoProvision": "Geen (geen automatische inrichting)",
         "allowedDomain": "Beperken tot domein (optioneel)",
         "allowedDomainPlaceholder": "@bedrijf.com",
         "disableLocalAuth": "Aanmelden via e-mail/wachtwoord uitschakelen (alleen SSO)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "Ongeldige invoer.",
         "loginRateInvalid": "De inlogsnelheidslimiet moet minimaal 1 per minuut zijn.",
-        "autoLogoutInvalid": "Automatisch uitloggen moet 0 zijn (uitgeschakeld) of minimaal 5 minuten duren."
+        "autoLogoutInvalid": "Automatisch uitloggen moet 0 zijn (uitgeschakeld) of minimaal 5 minuten duren.",
+        "disableLocalAuthRequiresSso": "Configureer ten minste één SSO-provider met een geldig clientgeheim voordat u aanmelden met e-mail/wachtwoord uitschakelt."
       }
     },
     "rateLimits": {

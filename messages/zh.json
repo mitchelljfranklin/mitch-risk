@@ -1910,6 +1910,7 @@
         "issuerUrl": "发行人网址",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "新 SSO 用户的默认角色",
+        "noAutoProvision": "无（不自动配置）",
         "allowedDomain": "限制域（可选）",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "禁用电子邮件/密码登录（仅限 SSO）",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "输入无效。",
         "loginRateInvalid": "登录速率限制必须至少为每分钟 1 次。",
-        "autoLogoutInvalid": "自动注销必须为 0（禁用）或至少 5 分钟。"
+        "autoLogoutInvalid": "自动注销必须为 0（禁用）或至少 5 分钟。",
+        "disableLocalAuthRequiresSso": "在禁用电子邮件/密码登录之前，请至少配置一个具有有效客户端密钥的 SSO 提供商。"
       }
     },
     "rateLimits": {

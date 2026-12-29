@@ -1910,6 +1910,7 @@
         "issuerUrl": "Emittenten-URL",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "Standardrolle für neue SSO-Benutzer",
+        "noAutoProvision": "Keine (keine automatische Bereitstellung)",
         "allowedDomain": "Auf Domäne beschränken (optional)",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "E-Mail-/Passwort-Anmeldung deaktivieren (nur SSO)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "Ungültige Eingabe.",
         "loginRateInvalid": "Das Limit für die Anmelderate muss mindestens 1 pro Minute betragen.",
-        "autoLogoutInvalid": "Die automatische Abmeldung muss 0 (deaktiviert) oder mindestens 5 Minuten betragen."
+        "autoLogoutInvalid": "Die automatische Abmeldung muss 0 (deaktiviert) oder mindestens 5 Minuten betragen.",
+        "disableLocalAuthRequiresSso": "Konfigurieren Sie mindestens einen SSO-Anbieter mit einem gültigen Client-Secret, bevor Sie die Anmeldung mit E-Mail/Passwort deaktivieren."
       }
     },
     "rateLimits": {

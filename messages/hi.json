@@ -1910,6 +1910,7 @@
         "issuerUrl": "जारीकर्ता यूआरएल",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "नए SSO उपयोगकर्ताओं के लिए डिफ़ॉल्ट भूमिका",
+        "noAutoProvision": "कोई नहीं (स्वतः प्रावधान नहीं)",
         "allowedDomain": "डोमेन तक सीमित (वैकल्पिक)",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "ईमेल/पासवर्ड साइन-इन अक्षम करें (केवल एसएसओ)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "अमान्य निवेश।",
         "loginRateInvalid": "लॉगिन दर सीमा कम से कम 1 प्रति मिनट होनी चाहिए.",
-        "autoLogoutInvalid": "ऑटो-लॉगआउट 0 (अक्षम) या कम से कम 5 मिनट का होना चाहिए।"
+        "autoLogoutInvalid": "ऑटो-लॉगआउट 0 (अक्षम) या कम से कम 5 मिनट का होना चाहिए।",
+        "disableLocalAuthRequiresSso": "ईमेल/पासवर्ड साइन-इन अक्षम करने से पहले कम से कम एक SSO प्रदाता को मान्य क्लाइंट सीक्रेट के साथ कॉन्फ़िगर करें।"
       }
     },
     "rateLimits": {

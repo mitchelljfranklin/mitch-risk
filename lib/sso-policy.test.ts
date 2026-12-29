@@ -5,7 +5,10 @@ import {
   canProvisionUnknownSsoUser,
   countConfiguredSsoProviders,
   emailMatchesAllowedDomain,
+  isEntraIdConfigured,
+  isGoogleConfigured,
   isLocalAuthDisabled,
+  isOidcConfigured,
   isVerifiedSsoEmail,
 } from "@/lib/sso-policy";
 
@@ -20,62 +23,162 @@ const completeConfig = {
   disableLocalAuth: false,
 };
 
+const allSecrets = {
+  entraId: true,
+  google: true,
+  oidc: true,
+};
+
+const noSecrets = {
+  entraId: false,
+  google: false,
+  oidc: false,
+};
+
 describe("countConfiguredSsoProviders", () => {
   it("counts only providers with the fields required to complete a login", () => {
-    expect(countConfiguredSsoProviders(completeConfig)).toBe(0);
+    expect(countConfiguredSsoProviders(completeConfig, allSecrets)).toBe(0);
     expect(
-      countConfiguredSsoProviders({
-        ...completeConfig,
-        entraIdEnabled: true,
-      }),
+      countConfiguredSsoProviders(
+        {
+          ...completeConfig,
+          entraIdEnabled: true,
+        },
+        allSecrets,
+      ),
     ).toBe(0);
     expect(
-      countConfiguredSsoProviders({
-        ...completeConfig,
-        entraIdEnabled: true,
-        entraIdClientId: "entra-client",
-        googleEnabled: true,
-        googleClientId: "google-client",
-      }),
+      countConfiguredSsoProviders(
+        {
+          ...completeConfig,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+          googleEnabled: true,
+          googleClientId: "google-client",
+        },
+        allSecrets,
+      ),
     ).toBe(2);
     expect(
-      countConfiguredSsoProviders({
-        ...completeConfig,
-        oidcEnabled: true,
-        oidcClientId: "oidc-client",
-      }),
+      countConfiguredSsoProviders(
+        {
+          ...completeConfig,
+          oidcEnabled: true,
+          oidcClientId: "oidc-client",
+        },
+        allSecrets,
+      ),
     ).toBe(0);
     expect(
-      countConfiguredSsoProviders({
-        ...completeConfig,
-        oidcEnabled: true,
-        oidcClientId: "oidc-client",
-        oidcIssuer: "https://idp.example.test",
+      countConfiguredSsoProviders(
+        {
+          ...completeConfig,
+          oidcEnabled: true,
+          oidcClientId: "oidc-client",
+          oidcIssuer: "https://idp.example.test",
+        },
+        allSecrets,
+      ),
+    ).toBe(1);
+  });
+
+  it("does not count providers without a usable client secret", () => {
+    const configured = {
+      ...completeConfig,
+      entraIdEnabled: true,
+      entraIdClientId: "entra-client",
+      googleEnabled: true,
+      googleClientId: "google-client",
+      oidcEnabled: true,
+      oidcClientId: "oidc-client",
+      oidcIssuer: "https://idp.example.test",
+    };
+    expect(countConfiguredSsoProviders(configured, noSecrets)).toBe(0);
+    expect(countConfiguredSsoProviders(configured, allSecrets)).toBe(3);
+    expect(
+      countConfiguredSsoProviders(configured, {
+        entraId: true,
+        google: false,
+        oidc: false,
       }),
     ).toBe(1);
+  });
+
+  it("rejects whitespace-only identifiers and issuers", () => {
+    expect(
+      isEntraIdConfigured(
+        {
+          ...completeConfig,
+          entraIdEnabled: true,
+          entraIdClientId: "   ",
+        },
+        allSecrets,
+      ),
+    ).toBe(false);
+    expect(
+      isGoogleConfigured(
+        {
+          ...completeConfig,
+          googleEnabled: true,
+          googleClientId: "   ",
+        },
+        allSecrets,
+      ),
+    ).toBe(false);
+    expect(
+      isOidcConfigured(
+        {
+          ...completeConfig,
+          oidcEnabled: true,
+          oidcClientId: "oidc-client",
+          oidcIssuer: "   ",
+        },
+        allSecrets,
+      ),
+    ).toBe(false);
   });
 });
 
 describe("isLocalAuthDisabled", () => {
-  it("is only enforced when disabled and at least one provider works", () => {
+  it("is only enforced when disabled and at least one provider works with a secret", () => {
     expect(
-      isLocalAuthDisabled({ ...completeConfig, disableLocalAuth: true }),
+      isLocalAuthDisabled(
+        { ...completeConfig, disableLocalAuth: true },
+        allSecrets,
+      ),
     ).toBe(false);
     expect(
-      isLocalAuthDisabled({
-        ...completeConfig,
-        disableLocalAuth: true,
-        entraIdEnabled: true,
-        entraIdClientId: "entra-client",
-      }),
+      isLocalAuthDisabled(
+        {
+          ...completeConfig,
+          disableLocalAuth: true,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+        },
+        noSecrets,
+      ),
+    ).toBe(false);
+    expect(
+      isLocalAuthDisabled(
+        {
+          ...completeConfig,
+          disableLocalAuth: true,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+        },
+        allSecrets,
+      ),
     ).toBe(true);
     expect(
-      isLocalAuthDisabled({
-        ...completeConfig,
-        disableLocalAuth: false,
-        entraIdEnabled: true,
-        entraIdClientId: "entra-client",
-      }),
+      isLocalAuthDisabled(
+        {
+          ...completeConfig,
+          disableLocalAuth: false,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+        },
+        allSecrets,
+      ),
     ).toBe(false);
   });
 });

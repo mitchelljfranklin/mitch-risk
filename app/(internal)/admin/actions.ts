@@ -40,6 +40,7 @@ import {
   getFileSettings,
   getOrganizationSettings,
   getScoringSettings,
+  getSsoSecretConfigured,
   getSsoSettings,
   getStorageSettings,
   getUpdateSettings,
@@ -73,6 +74,10 @@ import {
   canManageWebhookData,
   validateWebhookTargetWithDns,
 } from "@/lib/webhooks";
+import {
+  NO_AUTO_PROVISION_ROLE_VALUE,
+  countConfiguredSsoProviders,
+} from "@/lib/sso-policy";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import { decryptAccessToken } from "@/lib/tokens";
@@ -470,6 +475,7 @@ export async function saveSsoSettings(
   const translations = await getTranslations("Admin.signIn");
 
   const before = await getSsoSettings();
+  const beforeSecrets = await getSsoSecretConfigured();
   const entraIdEnabled = formData.get("entraIdEnabled") === "on";
   const googleEnabled = formData.get("googleEnabled") === "on";
   const oidcEnabled = formData.get("oidcEnabled") === "on";
@@ -479,6 +485,14 @@ export async function saveSsoSettings(
     fallback: string,
   ) =>
     enabled && formData.has(name) ? String(formData.get(name) ?? "") : fallback;
+  const rawAutoProvisionRoleId = formData.get("autoProvisionRoleId");
+  let autoProvisionRoleId = before.autoProvisionRoleId;
+  if (rawAutoProvisionRoleId !== null) {
+    autoProvisionRoleId =
+      String(rawAutoProvisionRoleId) === NO_AUTO_PROVISION_ROLE_VALUE
+        ? ""
+        : String(rawAutoProvisionRoleId);
+  }
   const parsed = ssoSettingsSchema.safeParse({
     entraIdEnabled,
     entraIdClientId: readProviderValue(
@@ -500,7 +514,7 @@ export async function saveSsoSettings(
       oidcEnabled,
       before.oidcClientId,
     ),
-    autoProvisionRoleId: formData.get("autoProvisionRoleId") ?? "",
+    autoProvisionRoleId,
     allowedDomain: formData.get("allowedDomain") ?? "",
     disableLocalAuth: formData.get("disableLocalAuth") === "on",
   });
@@ -511,7 +525,30 @@ export async function saveSsoSettings(
     };
   }
 
-  if (parsed.data.autoProvisionRoleId) {
+  const readSubmittedSecret = (name: string, enabled: boolean): string => {
+    if (!enabled) return "";
+    const rawValue = formData.get(name);
+    return typeof rawValue === "string" ? rawValue.trim() : "";
+  };
+  const entraIdClientSecret = readSubmittedSecret(
+    "entraIdClientSecret",
+    entraIdEnabled,
+  );
+  const googleClientSecret = readSubmittedSecret(
+    "googleClientSecret",
+    googleEnabled,
+  );
+  const oidcClientSecret = readSubmittedSecret("oidcClientSecret", oidcEnabled);
+  const nextSecretStatus = {
+    entraId: Boolean(entraIdClientSecret) || beforeSecrets.entraId,
+    google: Boolean(googleClientSecret) || beforeSecrets.google,
+    oidc: Boolean(oidcClientSecret) || beforeSecrets.oidc,
+  };
+
+  if (
+    parsed.data.autoProvisionRoleId &&
+    parsed.data.autoProvisionRoleId !== before.autoProvisionRoleId
+  ) {
     const provisionRole = await getRole(parsed.data.autoProvisionRoleId);
     if (
       !provisionRole ||
@@ -525,15 +562,16 @@ export async function saveSsoSettings(
     }
   }
 
-  const entraIdClientSecret = entraIdEnabled
-    ? (formData.get("entraIdClientSecret") as string) || ""
-    : "";
-  const googleClientSecret = googleEnabled
-    ? (formData.get("googleClientSecret") as string) || ""
-    : "";
-  const oidcClientSecret = oidcEnabled
-    ? (formData.get("oidcClientSecret") as string) || ""
-    : "";
+  if (
+    parsed.data.disableLocalAuth &&
+    countConfiguredSsoProviders(parsed.data, nextSecretStatus) === 0
+  ) {
+    return {
+      ok: false,
+      message: translations("errors.disableLocalAuthRequiresSso"),
+      field: "disableLocalAuth",
+    };
+  }
 
   await updateSsoSettings(parsed.data);
 

@@ -34,6 +34,17 @@ export default async function AdminSignInPage() {
   const roleOptions = roles
     .filter((role) => arePermissionsSubset(role.permissions, user.permissions))
     .map((role) => ({ id: role.id, name: role.name }));
+  if (
+    sso.autoProvisionRoleId &&
+    !roleOptions.some((role) => role.id === sso.autoProvisionRoleId)
+  ) {
+    const currentRole = roles.find(
+      (role) => role.id === sso.autoProvisionRoleId,
+    );
+    if (currentRole) {
+      roleOptions.push({ id: currentRole.id, name: currentRole.name });
+    }
+  }
   const breakGlassConfigured = (await getBreakGlassHash()) !== null;
 
   return (

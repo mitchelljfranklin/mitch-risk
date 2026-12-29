@@ -14,7 +14,7 @@ All three providers can be enabled at once; each appears as its own button on th
 - **Domain restriction.** Optional for accounts that are already linked. Required before an unknown identity can be provisioned (e.g. `example.com`).
 - **No local password.** SSO-provisioned users have no password. Their profile page hides the password section and shows read-only email. Password reset flow skips SSO-only accounts.
 - **Secrets encrypted at rest.** Client secrets stored with AES-256-GCM via `APP_ENCRYPTION_KEY`, never shown again after saving.
-- **SSO-only mode + break-glass.** You can disable email/password sign-in (must have at least one fully configured SSO provider). The credentials callback enforces the setting, not just the login screen. Generate a break-glass URL first — it re-reveals the local login form for one emergency sign-in.
+- **SSO-only mode + break-glass.** You can disable email/password sign-in (must have at least one enabled SSO provider with a usable client secret). Providers without a stored, decryptable secret are not registered and their buttons are not shown; if no usable provider remains, local sign-in stays available. The credentials callback enforces the setting, not just the login screen. Generate a break-glass URL first — it re-reveals the local login form for one emergency sign-in.
 
 ## Prerequisites
 
@@ -34,7 +34,7 @@ All three providers can be enabled at once; each appears as its own button on th
 
 1. Sign in as Admin and open **Admin → Sign-in**
 2. Fill in fields for your provider (see sections below)
-3. Set **Default role for new SSO users** (e.g. Reviewer). Leaving it blank disables just-in-time provisioning.
+3. Set **Default role for new SSO users** (e.g. Reviewer). Choosing **None (no auto-provisioning)** leaves it blank and disables just-in-time provisioning.
 4. Set **Restrict to domain** - required before new users can be provisioned.
 5. Click **Save SSO**
 6. Sign out and confirm the provider button appears, then test a login

@@ -10,6 +10,7 @@ import {
   getEmailSettings,
   getOrganizationSettings,
   getSsoSecret,
+  getSsoSecretConfigured,
   getTrustCenterSettings,
   getUpdateSettings,
   updateAppearanceSettings,
@@ -189,6 +190,25 @@ describe("secret decryption failure degrades gracefully (integration)", () => {
     });
 
     await expect(getSsoSecret("entraId")).resolves.toBeNull();
+    const configured = await getSsoSecretConfigured();
+    expect(configured.entraId).toBe(false);
+  });
+
+  it("treats a whitespace-only stored SSO secret as unconfigured", async () => {
+    await prisma.appSetting.upsert({
+      where: { key: "sso.entraIdClientSecret" },
+      update: { value: encryptSecret("   ") },
+      create: {
+        key: "sso.entraIdClientSecret",
+        category: "sso",
+        value: encryptSecret("   "),
+        isSecret: true,
+      },
+    });
+
+    await expect(getSsoSecret("entraId")).resolves.toBeNull();
+    const configured = await getSsoSecretConfigured();
+    expect(configured.entraId).toBe(false);
   });
 });
 

@@ -1910,6 +1910,7 @@
         "issuerUrl": "عنوان URL للمصدر",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "الدور الافتراضي لمستخدمي SSO الجدد",
+        "noAutoProvision": "لا شيء (بدون توفير تلقائي)",
         "allowedDomain": "التقييد بالمجال (اختياري)",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "تعطيل تسجيل الدخول بالبريد الإلكتروني/كلمة المرور (SSO فقط)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "إدخال غير صالح.",
         "loginRateInvalid": "يجب أن يكون حد معدل تسجيل الدخول 1 على الأقل في الدقيقة.",
-        "autoLogoutInvalid": "يجب أن يكون تسجيل الخروج التلقائي 0 (معطل) أو 5 دقائق على الأقل."
+        "autoLogoutInvalid": "يجب أن يكون تسجيل الخروج التلقائي 0 (معطل) أو 5 دقائق على الأقل.",
+        "disableLocalAuthRequiresSso": "قم بتكوين مزود SSO واحد على الأقل بمفتاح عميل صالح قبل تعطيل تسجيل الدخول بالبريد الإلكتروني/كلمة المرور."
       }
     },
     "rateLimits": {

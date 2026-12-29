@@ -35,6 +35,7 @@ vi.mock("@/lib/db/scoring", async () => {
 });
 
 import { getCurrentUser, requirePermission } from "@/lib/auth";
+import { encryptSecret } from "@/lib/crypto";
 import { rescoreScoredAssessments } from "@/lib/db/scoring";
 import { prisma } from "@/lib/prisma";
 import {
@@ -635,6 +636,246 @@ describe("settings save isolation (integration)", () => {
       expect(sso.oidcClientId).toBe("existing-oidc-client");
       const configuredSecrets = await getSsoSecretConfigured();
       expect(configuredSecrets.entraId).toBe(false);
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: {
+          userId: settingsTestUserId,
+          action: "UPDATE_SETTINGS",
+          entityId: "sso",
+        },
+      });
+    }
+  });
+
+  it("saves the explicit no-auto-provisioning role option as blank", async () => {
+    await updateSsoSettings({
+      entraIdEnabled: false,
+      entraIdClientId: "",
+      googleEnabled: false,
+      googleClientId: "",
+      oidcEnabled: false,
+      oidcName: "",
+      oidcIssuer: "",
+      oidcClientId: "",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("allowedDomain", "example.com");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    try {
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result?.ok).toBe(true);
+      const sso = await getSsoSettings();
+      expect(sso.autoProvisionRoleId).toBe("");
+      expect(sso.allowedDomain).toBe("example.com");
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: {
+          userId: settingsTestUserId,
+          action: "UPDATE_SETTINGS",
+          entityId: "sso",
+        },
+      });
+    }
+  });
+
+  it("rejects disabling local auth without a usable SSO provider secret", async () => {
+    await prisma.appSetting.deleteMany({
+      where: { key: "sso.entraIdClientSecret" },
+    });
+    await updateSsoSettings({
+      entraIdEnabled: true,
+      entraIdClientId: "entra-client",
+      googleEnabled: false,
+      googleClientId: "",
+      oidcEnabled: false,
+      oidcName: "",
+      oidcIssuer: "",
+      oidcClientId: "",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("entraIdEnabled", "on");
+    formData.set("entraIdClientId", "entra-client");
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("disableLocalAuth", "on");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    try {
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result).toMatchObject({
+        ok: false,
+        field: "disableLocalAuth",
+        message: "errors.disableLocalAuthRequiresSso",
+      });
+      const sso = await getSsoSettings();
+      expect(sso.disableLocalAuth).toBe(false);
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: {
+          userId: settingsTestUserId,
+          action: "UPDATE_SETTINGS",
+          entityId: "sso",
+        },
+      });
+    }
+  });
+
+  it("rejects disabling local auth when the submitted secret is whitespace only", async () => {
+    await prisma.appSetting.deleteMany({
+      where: { key: "sso.entraIdClientSecret" },
+    });
+    await updateSsoSettings({
+      entraIdEnabled: true,
+      entraIdClientId: "entra-client",
+      googleEnabled: false,
+      googleClientId: "",
+      oidcEnabled: false,
+      oidcName: "",
+      oidcIssuer: "",
+      oidcClientId: "",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("entraIdEnabled", "on");
+    formData.set("entraIdClientId", "entra-client");
+    formData.set("entraIdClientSecret", "   ");
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("disableLocalAuth", "on");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    try {
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result).toMatchObject({
+        ok: false,
+        field: "disableLocalAuth",
+        message: "errors.disableLocalAuthRequiresSso",
+      });
+      const sso = await getSsoSettings();
+      expect(sso.disableLocalAuth).toBe(false);
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: {
+          userId: settingsTestUserId,
+          action: "UPDATE_SETTINGS",
+          entityId: "sso",
+        },
+      });
+    }
+  });
+
+  it("rejects disabling local auth when the stored provider secret is undecryptable", async () => {
+    const parts = encryptSecret("original-secret").split(":");
+    parts[2] = Buffer.from("tampered-ciphertext").toString("base64");
+    await prisma.appSetting.upsert({
+      where: { key: "sso.entraIdClientSecret" },
+      update: { value: parts.join(":"), isSecret: true },
+      create: {
+        key: "sso.entraIdClientSecret",
+        category: "sso",
+        value: parts.join(":"),
+        isSecret: true,
+      },
+    });
+    await updateSsoSettings({
+      entraIdEnabled: true,
+      entraIdClientId: "entra-client",
+      googleEnabled: false,
+      googleClientId: "",
+      oidcEnabled: false,
+      oidcName: "",
+      oidcIssuer: "",
+      oidcClientId: "",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("entraIdEnabled", "on");
+    formData.set("entraIdClientId", "entra-client");
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("disableLocalAuth", "on");
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    try {
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result).toMatchObject({
+        ok: false,
+        field: "disableLocalAuth",
+        message: "errors.disableLocalAuthRequiresSso",
+      });
+      const sso = await getSsoSettings();
+      expect(sso.disableLocalAuth).toBe(false);
+    } finally {
+      consoleError.mockRestore();
+      await prisma.auditLog.deleteMany({
+        where: {
+          userId: settingsTestUserId,
+          action: "UPDATE_SETTINGS",
+          entityId: "sso",
+        },
+      });
+    }
+  });
+
+  it("allows disabling local auth when a usable provider secret is submitted", async () => {
+    await prisma.appSetting.deleteMany({
+      where: { key: "sso.entraIdClientSecret" },
+    });
+    await updateSsoSettings({
+      entraIdEnabled: true,
+      entraIdClientId: "entra-client",
+      googleEnabled: false,
+      googleClientId: "",
+      oidcEnabled: false,
+      oidcName: "",
+      oidcIssuer: "",
+      oidcClientId: "",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("entraIdEnabled", "on");
+    formData.set("entraIdClientId", "entra-client");
+    formData.set("entraIdClientSecret", "fresh-entra-secret");
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("disableLocalAuth", "on");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    try {
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result?.ok).toBe(true);
+      const sso = await getSsoSettings();
+      expect(sso.disableLocalAuth).toBe(true);
+      const secrets = await getSsoSecretConfigured();
+      expect(secrets.entraId).toBe(true);
     } finally {
       await prisma.auditLog.deleteMany({
         where: {

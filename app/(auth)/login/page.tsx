@@ -16,8 +16,14 @@ import { rateLimit } from "@/lib/rate-limit";
 import {
   getAssessmentSettings,
   getBreakGlassHash,
+  getSsoSecretConfigured,
   getSsoSettings,
 } from "@/lib/settings";
+import {
+  isEntraIdConfigured,
+  isGoogleConfigured,
+  isOidcConfigured,
+} from "@/lib/sso-policy";
 
 import { LoginForm } from "./login-form";
 
@@ -42,26 +48,30 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   const translations = await getTranslations("Auth.login");
-  const ssoSettings = await getSsoSettings();
+  const [ssoSettings, ssoSecrets] = await Promise.all([
+    getSsoSettings(),
+    getSsoSecretConfigured(),
+  ]);
   const ssoProviders: { id: string; label: string }[] = [];
-  if (ssoSettings.entraIdEnabled && ssoSettings.entraIdClientId) {
+  if (isEntraIdConfigured(ssoSettings, ssoSecrets)) {
     ssoProviders.push({
       id: "microsoft-entra-id",
       label: "Microsoft Entra ID",
     });
   }
-  if (ssoSettings.googleEnabled && ssoSettings.googleClientId) {
+  if (isGoogleConfigured(ssoSettings, ssoSecrets)) {
     ssoProviders.push({ id: "google", label: "Google Workspace" });
   }
-  if (
-    ssoSettings.oidcEnabled &&
-    ssoSettings.oidcClientId &&
-    ssoSettings.oidcIssuer
-  ) {
+  if (isOidcConfigured(ssoSettings, ssoSecrets)) {
     ssoProviders.push({
       id: "oidc",
       label: ssoSettings.oidcName || "Single Sign‑On",
     });
+  }
+  if (ssoSettings.disableLocalAuth && ssoProviders.length === 0) {
+    console.warn(
+      "[auth] disableLocalAuth is enabled but no usable SSO provider is configured; local sign-in remains available.",
+    );
   }
 
   const params = await searchParams;

@@ -1910,6 +1910,7 @@
         "issuerUrl": "URL de l'émetteur",
         "issuerPlaceholder": "https://exemple.okta.com",
         "defaultRole": "Rôle par défaut pour les nouveaux utilisateurs SSO",
+        "noAutoProvision": "Aucun (pas d'approvisionnement automatique)",
         "allowedDomain": "Restreindre au domaine (facultatif)",
         "allowedDomainPlaceholder": "@entreprise.com",
         "disableLocalAuth": "Désactiver la connexion par e-mail/mot de passe (SSO uniquement)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "Entrée invalide.",
         "loginRateInvalid": "La limite de taux de connexion doit être d’au moins 1 par minute.",
-        "autoLogoutInvalid": "La déconnexion automatique doit être 0 (désactivée) ou au moins 5 minutes."
+        "autoLogoutInvalid": "La déconnexion automatique doit être 0 (désactivée) ou au moins 5 minutes.",
+        "disableLocalAuthRequiresSso": "Configurez au moins un fournisseur SSO avec un secret client valide avant de désactiver la connexion par e-mail/mot de passe."
       }
     },
     "rateLimits": {

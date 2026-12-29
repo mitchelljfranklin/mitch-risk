@@ -1910,6 +1910,7 @@
         "issuerUrl": "Issuer URL",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "Default role for new SSO users",
+        "noAutoProvision": "None (no auto-provisioning)",
         "allowedDomain": "Restrict to domain (optional)",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "Disable email/password sign-in (SSO only)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "Invalid input.",
         "loginRateInvalid": "Login rate limit must be at least 1 per minute.",
-        "autoLogoutInvalid": "Auto-logout must be 0 (disabled) or at least 5 minutes."
+        "autoLogoutInvalid": "Auto-logout must be 0 (disabled) or at least 5 minutes.",
+        "disableLocalAuthRequiresSso": "Configure at least one SSO provider with a usable client secret before disabling email/password sign-in."
       }
     },
     "rateLimits": {

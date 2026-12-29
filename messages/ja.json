@@ -1910,6 +1910,7 @@
         "issuerUrl": "発行者のURL",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "新しい SSO ユーザーのデフォルトの役割",
+        "noAutoProvision": "なし（自動プロビジョニングなし）",
         "allowedDomain": "ドメインに制限する (オプション)",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "電子メール/パスワードによるサインインを無効にする (SSO のみ)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "無効な入力です。",
         "loginRateInvalid": "ログイン速度制限は 1 分あたり 1 回以上にする必要があります。",
-        "autoLogoutInvalid": "自動ログアウトは 0 (無効) または少なくとも 5 分にする必要があります。"
+        "autoLogoutInvalid": "自動ログアウトは 0 (無効) または少なくとも 5 分にする必要があります。",
+        "disableLocalAuthRequiresSso": "メール/パスワードのサインインを無効にする前に、有効なクライアントシークレットを持つ SSO プロバイダーを少なくとも 1 つ設定してください。"
       }
     },
     "rateLimits": {

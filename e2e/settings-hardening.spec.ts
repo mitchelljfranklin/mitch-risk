@@ -455,6 +455,53 @@ test.describe("settings hardening regression", () => {
     expect(body).toContain("Acme Logistics");
   });
 
+  test("SSO settings default to no auto-provisioning and reject unsafe SSO-only mode", async ({
+    page,
+  }) => {
+    await prisma.appSetting.deleteMany({ where: { category: "sso" } });
+    await signInAsAdmin(page);
+    await page.goto("/admin/sign-in");
+
+    const defaultRole = page.getByRole("combobox", {
+      name: "Default role for new SSO users",
+    });
+    await expect(defaultRole).toContainText("None (no auto-provisioning)");
+
+    const enabledCheckboxes = page.getByRole("checkbox", { name: "Enabled" });
+    await enabledCheckboxes.nth(0).click();
+    await page
+      .getByLabel("Client ID")
+      .first()
+      .fill("entra-client-without-secret");
+    await page
+      .getByRole("checkbox", {
+        name: "Disable email/password sign-in (SSO only)",
+      })
+      .click();
+    await page.getByRole("button", { name: "Save SSO" }).click();
+
+    const guardMessage =
+      "Configure at least one SSO provider with a usable client secret before disabling email/password sign-in.";
+    await expect(page.getByText(guardMessage).first()).toBeVisible({
+      timeout: 15000,
+    });
+    const rejectedSetting = await prisma.appSetting.findUnique({
+      where: { key: "sso.disableLocalAuth" },
+    });
+    expect(rejectedSetting).toBeNull();
+
+    await page.reload();
+    await page.getByRole("button", { name: "Save SSO" }).click();
+    await expect(page.getByText("SSO settings saved.")).toBeVisible({
+      timeout: 15000,
+    });
+
+    const savedRole = await prisma.appSetting.findUnique({
+      where: { key: "sso.autoProvisionRoleId" },
+    });
+    expect(savedRole?.value).toBe("");
+  });
+
   test("health exposes update status and controls", async ({ page }) => {
     await signInAsAdmin(page);
     await page.goto("/admin/health");

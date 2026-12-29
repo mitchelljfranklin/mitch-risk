@@ -156,20 +156,54 @@ export async function getEmailSecret(): Promise<string | null> {
   return safeDecryptSecret(row.value, key);
 }
 
-export async function getSsoSecret(provider: string): Promise<string | null> {
-  const key = `sso.${provider}ClientSecret`;
-  const row = await prisma.appSetting.findUnique({ where: { key } });
-  if (!row || typeof row.value !== "string" || row.value.length === 0) {
-    return null;
-  }
-  return safeDecryptSecret(row.value, key);
-}
+export type SsoSecrets = {
+  entraId: string | null;
+  google: string | null;
+  oidc: string | null;
+};
 
 const SSO_SECRET_FIELDS: ReadonlySet<string> = new Set([
   "entraIdClientSecret",
   "googleClientSecret",
   "oidcClientSecret",
 ]);
+
+const SSO_SECRET_PROVIDER_BY_KEY: Record<string, keyof SsoSecrets> = {
+  "sso.entraIdClientSecret": "entraId",
+  "sso.googleClientSecret": "google",
+  "sso.oidcClientSecret": "oidc",
+};
+
+export async function getSsoSecrets(): Promise<SsoSecrets> {
+  const rows = await prisma.appSetting.findMany({
+    where: {
+      key: {
+        in: Object.keys(SSO_SECRET_PROVIDER_BY_KEY),
+      },
+    },
+    select: { key: true, value: true },
+  });
+
+  const result: SsoSecrets = { entraId: null, google: null, oidc: null };
+  for (const row of rows) {
+    const provider = SSO_SECRET_PROVIDER_BY_KEY[row.key];
+    if (!provider) continue;
+    if (typeof row.value !== "string" || row.value.length === 0) continue;
+    const decrypted = safeDecryptSecret(row.value, row.key);
+    if (decrypted && decrypted.trim().length > 0) {
+      result[provider] = decrypted.trim();
+    }
+  }
+  return result;
+}
+
+export async function getSsoSecret(provider: string): Promise<string | null> {
+  if (provider !== "entraId" && provider !== "google" && provider !== "oidc") {
+    return null;
+  }
+  const secrets = await getSsoSecrets();
+  return secrets[provider];
+}
 
 export async function persistSsoSecrets(input: {
   entraIdClientSecret?: string;
@@ -188,27 +222,12 @@ export async function getSsoSecretConfigured(): Promise<{
   google: boolean;
   oidc: boolean;
 }> {
-  const rows = await prisma.appSetting.findMany({
-    where: {
-      key: {
-        in: [
-          "sso.entraIdClientSecret",
-          "sso.googleClientSecret",
-          "sso.oidcClientSecret",
-        ],
-      },
-    },
-    select: { key: true, value: true },
-  });
-
-  const result = { entraId: false, google: false, oidc: false };
-  for (const row of rows) {
-    const configured = typeof row.value === "string" && row.value.length > 0;
-    if (row.key === "sso.entraIdClientSecret") result.entraId = configured;
-    else if (row.key === "sso.googleClientSecret") result.google = configured;
-    else if (row.key === "sso.oidcClientSecret") result.oidc = configured;
-  }
-  return result;
+  const secrets = await getSsoSecrets();
+  return {
+    entraId: Boolean(secrets.entraId),
+    google: Boolean(secrets.google),
+    oidc: Boolean(secrets.oidc),
+  };
 }
 
 // Request-scoped cache: scoring settings are read on every score/compliance

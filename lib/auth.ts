@@ -22,7 +22,8 @@ import {
 import {
   consumeBreakGlassToken,
   getAssessmentSettings,
-  getSsoSecret,
+  getSsoSecretConfigured,
+  getSsoSecrets,
   getSsoSettings,
 } from "@/lib/settings";
 import { isSessionActive, isSessionIdle } from "@/lib/session";
@@ -30,7 +31,10 @@ import {
   canLinkSsoIdentityByEmail,
   canProvisionUnknownSsoUser,
   emailMatchesAllowedDomain,
+  isEntraIdConfigured,
+  isGoogleConfigured,
   isLocalAuthDisabled,
+  isOidcConfigured,
   isVerifiedSsoEmail,
 } from "@/lib/sso-policy";
 
@@ -84,42 +88,43 @@ async function getLoginAuditMeta(provider: string): Promise<LoginAuditMeta> {
 }
 
 async function buildSsoProviders(): Promise<Provider[]> {
-  const ssoSettings = await getSsoSettings();
+  const [ssoSettings, ssoSecrets] = await Promise.all([
+    getSsoSettings(),
+    getSsoSecrets(),
+  ]);
+  const secretStatus = {
+    entraId: Boolean(ssoSecrets.entraId),
+    google: Boolean(ssoSecrets.google),
+    oidc: Boolean(ssoSecrets.oidc),
+  };
   const providers: Provider[] = [];
 
-  if (ssoSettings.entraIdEnabled && ssoSettings.entraIdClientId) {
-    const secret = await getSsoSecret("entraId");
+  if (ssoSecrets.entraId && isEntraIdConfigured(ssoSettings, secretStatus)) {
     providers.push(
       MicrosoftEntraId({
         clientId: ssoSettings.entraIdClientId,
-        clientSecret: secret ?? "",
+        clientSecret: ssoSecrets.entraId,
       }),
     );
   }
 
-  if (ssoSettings.googleEnabled && ssoSettings.googleClientId) {
-    const secret = await getSsoSecret("google");
+  if (ssoSecrets.google && isGoogleConfigured(ssoSettings, secretStatus)) {
     providers.push(
       Google({
         clientId: ssoSettings.googleClientId,
-        clientSecret: secret ?? "",
+        clientSecret: ssoSecrets.google,
       }),
     );
   }
 
-  if (
-    ssoSettings.oidcEnabled &&
-    ssoSettings.oidcClientId &&
-    ssoSettings.oidcIssuer
-  ) {
-    const secret = await getSsoSecret("oidc");
+  if (ssoSecrets.oidc && isOidcConfigured(ssoSettings, secretStatus)) {
     providers.push({
       id: "oidc",
       name: ssoSettings.oidcName || "SSO",
       type: "oidc",
       issuer: ssoSettings.oidcIssuer,
       clientId: ssoSettings.oidcClientId,
-      clientSecret: secret ?? "",
+      clientSecret: ssoSecrets.oidc,
       profile: (profile: Record<string, unknown>) => ({
         id: String(profile.sub ?? ""),
         name: String(profile.name ?? profile.preferred_username ?? ""),
@@ -174,7 +179,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
           }
 
           const ssoSettings = await getSsoSettings();
-          if (isLocalAuthDisabled(ssoSettings)) {
+          const ssoSecrets = await getSsoSecretConfigured();
+          if (isLocalAuthDisabled(ssoSettings, ssoSecrets)) {
             const breakGlassToken =
               typeof rawCredentials?.breakGlassToken === "string"
                 ? rawCredentials.breakGlassToken

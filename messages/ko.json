@@ -1910,6 +1910,7 @@
         "issuerUrl": "발급자 URL",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "새 SSO 사용자의 기본 역할",
+        "noAutoProvision": "없음(자동 프로비저닝 없음)",
         "allowedDomain": "도메인으로 제한(선택사항)",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "이메일/비밀번호 로그인 비활성화(SSO에만 해당)",
@@ -1940,7 +1941,8 @@
       "errors": {
         "invalidInput": "입력이 잘못되었습니다.",
         "loginRateInvalid": "로그인 속도 제한은 분당 1회 이상이어야 합니다.",
-        "autoLogoutInvalid": "자동 로그아웃은 0(비활성화)이거나 최소 5분 이상이어야 합니다."
+        "autoLogoutInvalid": "자동 로그아웃은 0(비활성화)이거나 최소 5분 이상이어야 합니다.",
+        "disableLocalAuthRequiresSso": "이메일/비밀번호 로그인을 비활성화하기 전에 유효한 클라이언트 암호가 있는 SSO 공급자를 하나 이상 구성하세요."
       }
     },
     "rateLimits": {
