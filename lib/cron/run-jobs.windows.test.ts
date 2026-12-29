@@ -42,12 +42,18 @@ describe("cron calendar-day windows", () => {
     expect(window.lte.getTime()).toBeLessThan(Date.UTC(2026, 8, 9));
   });
 
-  it("captures overdue assessments strictly older than the threshold day", () => {
+  it("includes an assessment due exactly at the escalation threshold day", () => {
     const today = utcDayStartOf(new Date("2026-09-10T18:00:00Z"));
     const overdueSince = addUtcDays(today, -3);
-    // Due 2026-09-06 (past) is overdue; due exactly 2026-09-07 is not yet
-    // three full days back at any instant on that day.
+    // Due 2026-09-07 is exactly three days past due on 2026-09-10 and must
+    // match with lte; due 2026-09-08 is only two days past due.
     expect(overdueSince.toISOString()).toBe("2026-09-07T00:00:00.000Z");
+    expect(
+      new Date("2026-09-07T00:00:00.000Z").getTime() <= overdueSince.getTime(),
+    ).toBe(true);
+    expect(
+      new Date("2026-09-08T00:00:00.000Z").getTime() <= overdueSince.getTime(),
+    ).toBe(false);
   });
 });
 

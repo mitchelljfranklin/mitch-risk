@@ -101,7 +101,7 @@ Configure assessment deadlines, reminders, escalation behaviour, and the schedul
 |---------|---------|-------------|
 | **Default due in days** | 21 | Default deadline for new assessments (prefilled on new, bulk-send, and self-assessment forms and applied to recurring clones; can be overridden per assessment) |
 | **Reminder offsets** | 7, 1 | Days before the due date to send automatic reminder emails. Add multiple values (e.g. `7, 3, 1`) |
-| **Escalation after days** | 3 | Days past the due date before an escalation email is sent to the assessment's assigned reviewer |
+| **Escalation after days** | 3 | Days past the due date when an escalation email is sent to the assessment's assigned reviewer (due exactly 3 days ago escalates on that day) |
 | **Scheduled board pack** | Disabled | Emails the full portfolio PDF as an attachment to configured recipients weekly or monthly (UTC). Requires SMTP |
 | **Built-in scheduler** | Enabled | Runs reminders, escalations, expiry notices, board pack delivery, stored legacy recurring schedules, pruning, and orphan cleanup every five minutes |
 

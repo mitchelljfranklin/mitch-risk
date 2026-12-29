@@ -1608,7 +1608,7 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │  JOB 2: Escalations                                        │ │
 │  │  ─────────────────                                         │ │
-│  │  • Find SENT/IN_PROGRESS overdue > escalationAfterDays     │ │
+│  │  • Find SENT/IN_PROGRESS overdue >= escalationAfterDays     │ │
 │  │  • Send escalation email to reviewer                       │ │
 │  │  • Idempotent: checks existing ESCALATION attempt log      │ │
 │  │  • Dispatch ASSESSMENT_OVERDUE webhook (status unchanged)  │ │

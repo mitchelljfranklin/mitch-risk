@@ -33,7 +33,7 @@ All email subjects and bodies are customisable under **Admin → Email → Email
 | **Invite** | Assessment sent to vendor |
 | **Invite (password)** | Password-protected assessment sent |
 | **Reminder** | Cron: due in N days (configurable offsets) |
-| **Escalation** | Cron: overdue beyond threshold |
+| **Escalation** | Cron: overdue at or past threshold |
 | **Submission** | Vendor submits assessment |
 | **Clarification** | Reviewer requests more info from vendor |
 | **Reset** | Staff user requests password reset |

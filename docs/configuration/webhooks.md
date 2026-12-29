@@ -24,7 +24,7 @@ All five event types are wired end-to-end and fire automatically when their trig
 | Event | When It Fires |
 |---|---|
 | `ASSESSMENT_SUBMITTED` | A vendor submits their questionnaire |
-| `ASSESSMENT_OVERDUE` | Cron detects an assessment past the escalation threshold, independently of SMTP or escalation email delivery |
+| `ASSESSMENT_OVERDUE` | Cron detects an assessment at or past the escalation threshold, independently of SMTP or escalation email delivery |
 | `FINDING_CREATED` | Auto-scoring generates a new finding from a non-compliant answer |
 | `FINDING_RESOLVED` | A finding's status changes from `OPEN` to `REMEDIATED` or `RISK_ACCEPTED` |
 | `CERTIFICATION_EXPIRING` | Cron detects a certification in the 30 or 7 day expiry window, independently of SMTP or expiry email delivery |
