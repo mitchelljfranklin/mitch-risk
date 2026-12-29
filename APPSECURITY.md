@@ -571,7 +571,7 @@ The audit covers 60 distinct actions across the following domains:
 ### 10.3 Audit Log Properties
 
 - **User-preserving deletion:** `AuditLog.userId` is `ON DELETE SET NULL`. Deleting a user preserves their audit entries as "Deleted user"
-- **Fire-and-forget:** `logAuditSafe()` wraps `logAudit()` and catches errors — audit logging failures never block the operation being logged. Failures are logged to the server console
+- **Audit writes are awaited:** template mutations call `await logAudit()` rather than a fire-and-forget wrapper, so audit rows are written before the action returns and failures are surfaced instead of being silently dropped
 - **Redaction:** entity edits store safe before/after values; passwords, secrets and attachments are recorded by field name only, while role permission changes record permission keys. Settings saves store changed keys only
 - **Retention:** Configurable via `audit.retentionDays` setting (default: 0 = never prune). The cron job prunes entries older than the configured retention period
 - **Querying:** Paginated, filterable by action, user, and date range. Available via the Admin → Audit log page (UI) and REST API
@@ -886,6 +886,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | L-28 | 2026-12 | - | Strix live | A copied JWT remains valid after normal sign-out | A stolen token stays usable until idle expiry or revocation | Accepted | Stateless JWT limitation; use password change, disable, or delete to revoke |
 | L-29 | 2026-12 | - | Strix source | DNS rebinding between SSRF validation and connection | A controlled DNS name could resolve to an internal address after validation | Accepted | Residual risk after canonicalisation, DNS checks, and redirect refusal |
 | L-30 | 2026-12 | - | Strix source | Assessment creation accepts unpublished templates | A draft questionnaire can be instantiated and read through the portal | Deferred | Product decision; require published templates if this becomes a compliance concern |
+| L-31 | 2026-12 | 2026-12 | Internal review | Risk-register finding cards show vendor names to callers without `vendors:view` | Vendor identity is part of assessment-derived finding context | Accepted | Finding vendor name and API `vendorId` filtering are treated as assessment-derived context available with `assessments:view`; UI vendor links, filter dropdowns, vendor catalogues and responsibility mode still require `vendors:view`, and without it vendor names render as plain text |
 
 ### Assessment history
 

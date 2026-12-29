@@ -23,6 +23,8 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 | `assessments:review` | Review responses, approve/clarify, finalize assessments |
 | `assessments:delete` | Delete assessments (cascades to files) |
 
+Finding cards in the risk register display the vendor name as part of assessment-derived finding context. The findings API and risk-register report honour a `vendorId` filter with `assessments:view`. In the internal UI, vendor links, the vendor filter dropdown, vendor catalogues and the responsibility view still require `vendors:view`; without it the vendor name renders as plain text and the vendor filter is hidden.
+
 ### Templates (4)
 
 | Permission Key | Description |
