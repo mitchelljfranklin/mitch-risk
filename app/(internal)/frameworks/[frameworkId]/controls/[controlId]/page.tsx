@@ -59,6 +59,10 @@ export default async function ControlDetailPage({
   }
 
   const canEdit = hasPermission(user.permissions, PERMISSIONS.FRAMEWORKS_EDIT);
+  const canViewTemplates = hasPermission(
+    user.permissions,
+    PERMISSIONS.TEMPLATES_VIEW,
+  );
 
   // Group mapped questions by template.
   const templateMap = new Map<
@@ -140,42 +144,44 @@ export default async function ControlDetailPage({
         <p className="text-sm">{control.guidance}</p>
       </SectionCard>
 
-      <SectionCard
-        title={translations("mappedQuestions", {
-          count: control.questionControls.length,
-        })}
-      >
-        <div className="flex flex-col gap-4">
-          {mappedTemplates.length === 0 ? (
-            <EmptyState
-              compact
-              icon="templates"
-              title={translations("noMappedTitle")}
-              description={translations("noMappedDescription")}
-            />
-          ) : (
-            mappedTemplates.map((template) => (
-              <div key={template.id} className="flex flex-col gap-1">
-                <Link
-                  href={`/templates/${template.id}`}
-                  className="flex items-center gap-2 text-sm font-medium hover:underline"
-                >
-                  {template.name}
-                  <Badge variant="outline" className="text-xs">
-                    v{template.version}
-                  </Badge>
-                  <TemplateStatusBadge status={template.status} />
-                </Link>
-                <ul className="text-muted-foreground ms-4 list-disc text-sm">
-                  {template.questions.map((question) => (
-                    <li key={question.id}>{question.text}</li>
-                  ))}
-                </ul>
-              </div>
-            ))
-          )}
-        </div>
-      </SectionCard>
+      {canViewTemplates ? (
+        <SectionCard
+          title={translations("mappedQuestions", {
+            count: control.questionControls.length,
+          })}
+        >
+          <div className="flex flex-col gap-4">
+            {mappedTemplates.length === 0 ? (
+              <EmptyState
+                compact
+                icon="templates"
+                title={translations("noMappedTitle")}
+                description={translations("noMappedDescription")}
+              />
+            ) : (
+              mappedTemplates.map((template) => (
+                <div key={template.id} className="flex flex-col gap-1">
+                  <Link
+                    href={`/templates/${template.id}`}
+                    className="flex items-center gap-2 text-sm font-medium hover:underline"
+                  >
+                    {template.name}
+                    <Badge variant="outline" className="text-xs">
+                      v{template.version}
+                    </Badge>
+                    <TemplateStatusBadge status={template.status} />
+                  </Link>
+                  <ul className="text-muted-foreground ms-4 list-disc text-sm">
+                    {template.questions.map((question) => (
+                      <li key={question.id}>{question.text}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            )}
+          </div>
+        </SectionCard>
+      ) : null}
     </div>
   );
 }
