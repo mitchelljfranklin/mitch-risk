@@ -1446,6 +1446,7 @@
       "errors": {
         "invalidStatus": "Estado no válido.",
         "invalidSelection": "Datos de selección no válidos.",
+        "conflict": "Una o más conclusiones cambiaron durante la actualización. Actualiza la página e inténtalo de nuevo.",
         "noFindings": "No se seleccionaron hallazgos.",
         "updated": "{count, plural, one {# hallazgo actualizado} other {# hallazgos actualizados}}",
         "alreadyRemoved": "({count} ya eliminados)."

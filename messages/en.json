@@ -1446,6 +1446,7 @@
       "errors": {
         "invalidStatus": "Invalid status.",
         "invalidSelection": "Invalid selection data.",
+        "conflict": "One or more findings changed while updating. Refresh and try again.",
         "noFindings": "No findings selected.",
         "updated": "{count, plural, one {# finding updated} other {# findings updated}}",
         "alreadyRemoved": "({count} already removed)."

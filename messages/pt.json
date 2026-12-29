@@ -1446,6 +1446,7 @@
       "errors": {
         "invalidStatus": "Estado inválido.",
         "invalidSelection": "Dados de seleção inválidos.",
+        "conflict": "Uma ou mais constatações mudaram durante a atualização. Atualize a página e tente novamente.",
         "noFindings": "Nenhuma descoberta selecionada.",
         "updated": "{count,plural,one{# encontrando atualizado} other{# descobertas atualizadas}}",
         "alreadyRemoved": "({count} já removido)."

@@ -509,38 +509,125 @@ export async function updateFindingStatuses(
     resolvedById: string | null;
   }[],
 ): Promise<FindingStatusUpdateOutcome[]> {
-  return prisma.$transaction(async (tx) => {
-    const existingRows = await tx.finding.findMany({
-      where: { id: { in: updates.map((update) => update.findingId) } },
-      select: { id: true, status: true, resolutionNote: true },
-    });
-    const existingById = new Map(
-      existingRows.map((row) => [
-        row.id,
-        { status: row.status, resolutionNote: row.resolutionNote },
-      ]),
-    );
-    const outcomes: FindingStatusUpdateOutcome[] = [];
-    for (const params of updates) {
-      const existing = existingById.get(params.findingId);
-      if (!existing) {
-        continue;
-      }
-      const outcome = await updateFindingStatusInTransaction(
-        tx,
-        params,
-        existing,
+  if (updates.length === 0) {
+    return [];
+  }
+  let lastConflict: FindingStatusConflictError | null = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          const existingRows = await tx.finding.findMany({
+            where: { id: { in: updates.map((update) => update.findingId) } },
+            select: { id: true, status: true, resolutionNote: true },
+          });
+          const existingById = new Map(
+            existingRows.map((row) => [
+              row.id,
+              { status: row.status, resolutionNote: row.resolutionNote },
+            ]),
+          );
+          const resolvedAtNow = new Date();
+          const groups = new Map<
+            string,
+            {
+              ids: string[];
+              existingStatus: FindingStatus;
+              data: Prisma.FindingUncheckedUpdateInput;
+            }
+          >();
+          for (const params of updates) {
+            const existing = existingById.get(params.findingId);
+            if (!existing) {
+              continue;
+            }
+            const data: Prisma.FindingUncheckedUpdateInput = {
+              status: params.status,
+            };
+            if (params.resolutionNote !== undefined) {
+              data.resolutionNote = params.resolutionNote.trim() || null;
+            }
+            if (existing.status === "OPEN" && params.status !== "OPEN") {
+              data.resolvedAt = resolvedAtNow;
+              data.resolvedById = params.resolvedById;
+            } else if (existing.status !== "OPEN" && params.status === "OPEN") {
+              data.resolvedAt = null;
+              data.resolvedById = null;
+            }
+            const groupKey = JSON.stringify([
+              existing.status,
+              data.status,
+              "resolutionNote" in data ? data.resolutionNote : "__omit__",
+              "resolvedAt" in data
+                ? data.resolvedAt === null
+                  ? "__null__"
+                  : "__now__"
+                : "__omit__",
+              "resolvedById" in data
+                ? (data.resolvedById ?? "__null__")
+                : "__omit__",
+            ]);
+            const group = groups.get(groupKey) ?? {
+              ids: [],
+              existingStatus: existing.status,
+              data,
+            };
+            group.ids.push(params.findingId);
+            groups.set(groupKey, group);
+          }
+
+          const updatedIds: string[] = [];
+          for (const group of groups.values()) {
+            const updated = await tx.finding.updateMany({
+              where: {
+                id: { in: group.ids },
+                status: group.existingStatus,
+              },
+              data: group.data,
+            });
+            if (updated.count !== group.ids.length) {
+              throw new FindingStatusConflictError();
+            }
+            updatedIds.push(...group.ids);
+          }
+          const updatedRows =
+            updatedIds.length > 0
+              ? await tx.finding.findMany({
+                  where: { id: { in: updatedIds } },
+                })
+              : [];
+          const updatedById = new Map(
+            updatedRows.map((finding) => [finding.id, finding]),
+          );
+
+          const outcomes: FindingStatusUpdateOutcome[] = [];
+          for (const params of updates) {
+            const existing = existingById.get(params.findingId);
+            const finding = updatedById.get(params.findingId);
+            if (!existing || !finding) {
+              continue;
+            }
+            outcomes.push({
+              finding,
+              previousStatus: existing.status,
+              previousResolutionNote: existing.resolutionNote,
+              statusChanged: existing.status !== params.status,
+              transitionedToResolved:
+                existing.status === "OPEN" && params.status !== "OPEN",
+            });
+          }
+          return outcomes;
+        },
+        { timeout: 15_000 },
       );
-      if (outcome) {
-        outcomes.push(outcome);
-        existingById.set(params.findingId, {
-          status: outcome.finding.status,
-          resolutionNote: outcome.finding.resolutionNote,
-        });
+    } catch (error: unknown) {
+      if (!(error instanceof FindingStatusConflictError)) {
+        throw error;
       }
+      lastConflict = error;
     }
-    return outcomes;
-  });
+  }
+  throw lastConflict ?? new FindingStatusConflictError();
 }
 
 export type VendorFindingsSummary = {

@@ -169,6 +169,62 @@ describe("bulk finding status action", () => {
     );
   });
 
+  it("updates a large bulk selection efficiently and skips removed findings", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} Bulk Vendor`,
+        contactEmail: "finding-bulk@example.test",
+      },
+    });
+    const assessment = await prisma.assessment.create({
+      data: { vendorId: vendor.id, title: `${PREFIX} Bulk Assessment` },
+    });
+    await prisma.finding.createMany({
+      data: Array.from({ length: 120 }, (_, index) => ({
+        assessmentId: assessment.id,
+        severity: "MEDIUM" as const,
+        status: "OPEN" as const,
+        title: `Bulk finding ${index}`,
+        description: "Fixture",
+        controlCodes: [],
+      })),
+    });
+    const findings = await prisma.finding.findMany({
+      where: { assessmentId: assessment.id },
+      select: { id: true },
+    });
+    const missingId = "missing-finding-id";
+
+    const result = await bulkUpdateFindingStatusesAction(
+      undefined,
+      formDataWith({
+        findingIds: JSON.stringify([
+          ...findings.map((finding) => finding.id),
+          missingId,
+        ]),
+        status: "RISK_ACCEPTED",
+        resolutionNote: "Accepted risk note",
+      }),
+    );
+
+    expect(result?.ok).toBe(true);
+    expect(result?.message).toContain("errors.updated");
+    expect(result?.message).toContain("errors.alreadyRemoved");
+    const stored = await prisma.finding.findMany({
+      where: { assessmentId: assessment.id },
+      select: { status: true, resolutionNote: true, resolvedAt: true },
+    });
+    expect(stored).toHaveLength(120);
+    expect(
+      stored.every(
+        (finding) =>
+          finding.status === "RISK_ACCEPTED" &&
+          finding.resolutionNote === "Accepted risk note" &&
+          finding.resolvedAt !== null,
+      ),
+    ).toBe(true);
+  });
+
   it("rejects malformed, non-string, and oversized finding selections and notes", async () => {
     const vendor = await prisma.vendor.create({
       data: {

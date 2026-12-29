@@ -1446,6 +1446,7 @@
       "errors": {
         "invalidStatus": "상태가 잘못되었습니다.",
         "invalidSelection": "선택 데이터가 잘못되었습니다.",
+        "conflict": "업데이트 중 하나 이상의 발견 사항이 변경되었습니다. 새로고침 후 다시 시도하세요.",
         "noFindings": "선택된 발견 항목이 없습니다.",
         "updated": "{count,plural,one{# 업데이트된 발견 항목} other{# 발견 항목이 업데이트되었습니다.}}",
         "alreadyRemoved": "({count} 이미 제거되었습니다)."

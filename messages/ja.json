@@ -1446,6 +1446,7 @@
       "errors": {
         "invalidStatus": "無効なステータスです。",
         "invalidSelection": "選択データが無効です。",
+        "conflict": "更新中に 1 件以上の所見が変更されました。ページを再読み込みして再試行してください。",
         "noFindings": "結果が選択されていません。",
         "updated": "{count,plural,one{# 更新された検索結果} other{# 調査結果が更新されました}}",
         "alreadyRemoved": "({count} すでに削除されています）。"

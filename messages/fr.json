@@ -1446,6 +1446,7 @@
       "errors": {
         "invalidStatus": "Statut invalide.",
         "invalidSelection": "Données de sélection invalides.",
+        "conflict": "Une ou plusieurs constatations ont changé pendant la mise à jour. Actualisez et réessayez.",
         "noFindings": "Aucun résultat sélectionné.",
         "updated": "{count,plural,one{# découverte mise à jour} other{# résultats mis à jour}}",
         "alreadyRemoved": "({count} déjà supprimé)."

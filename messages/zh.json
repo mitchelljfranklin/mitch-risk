@@ -1446,6 +1446,7 @@
       "errors": {
         "invalidStatus": "无效状态。",
         "invalidSelection": "选择数据无效。",
+        "conflict": "更新期间一项或多项发现已发生变化。请刷新后重试。",
         "noFindings": "未选择任何发现。",
         "updated": "{count,plural,one{# 发现已更新} other{# 调查结果已更新}}",
         "alreadyRemoved": "({count} 已经删除）。"

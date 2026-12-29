@@ -1446,6 +1446,7 @@
       "errors": {
         "invalidStatus": "Ongeldige status.",
         "invalidSelection": "Ongeldige selectiegegevens.",
+        "conflict": "Een of meer bevindingen zijn gewijzigd tijdens het bijwerken. Vernieuw en probeer het opnieuw.",
         "noFindings": "Geen bevindingen geselecteerd.",
         "updated": "{count,plural,one{# bijgewerkt vinden} other{# bevindingen bijgewerkt}}",
         "alreadyRemoved": "({count} al verwijderd)."

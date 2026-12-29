@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
+  FindingStatusConflictError,
   getFinding,
   updateFindingStatusWithOutcome,
   updateFindingStatuses,
@@ -57,12 +58,20 @@ export async function updateFindingStatusAction(
     return { ok: false, message: translations("invalid") };
   }
 
-  const outcome = await updateFindingStatusWithOutcome({
-    findingId,
-    status: status as FindingStatus,
-    resolutionNote,
-    resolvedById: user.id,
-  });
+  let outcome: Awaited<ReturnType<typeof updateFindingStatusWithOutcome>>;
+  try {
+    outcome = await updateFindingStatusWithOutcome({
+      findingId,
+      status: status as FindingStatus,
+      resolutionNote,
+      resolvedById: user.id,
+    });
+  } catch (error: unknown) {
+    if (error instanceof FindingStatusConflictError) {
+      return { ok: false, message: translations("invalid") };
+    }
+    throw error;
+  }
 
   const changeMeta = outcome.statusChanged
     ? auditChangesMeta(
@@ -148,14 +157,22 @@ export async function bulkUpdateFindingStatusesAction(
     return { ok: false, message: translations("errors.invalidSelection") };
   }
   const uniqueFindingIds = [...new Set(idsResult.data)];
-  const outcomes = await updateFindingStatuses(
-    uniqueFindingIds.map((findingId) => ({
-      findingId,
-      status: status as FindingStatus,
-      resolutionNote,
-      resolvedById: user.id,
-    })),
-  );
+  let outcomes: Awaited<ReturnType<typeof updateFindingStatuses>>;
+  try {
+    outcomes = await updateFindingStatuses(
+      uniqueFindingIds.map((findingId) => ({
+        findingId,
+        status: status as FindingStatus,
+        resolutionNote,
+        resolvedById: user.id,
+      })),
+    );
+  } catch (error: unknown) {
+    if (error instanceof FindingStatusConflictError) {
+      return { ok: false, message: translations("errors.conflict") };
+    }
+    throw error;
+  }
   const missingCount = uniqueFindingIds.length - outcomes.length;
 
   for (const outcome of outcomes) {

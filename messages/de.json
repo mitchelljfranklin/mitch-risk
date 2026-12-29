@@ -1446,6 +1446,7 @@
       "errors": {
         "invalidStatus": "Ungültiger Status.",
         "invalidSelection": "Ungültige Auswahldaten.",
+        "conflict": "Mindestens ein Finding wurde während der Aktualisierung geändert. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
         "noFindings": "Keine Ergebnisse ausgewählt.",
         "updated": "{count,plural,one{# Befund aktualisiert} other{# Erkenntnisse aktualisiert}}",
         "alreadyRemoved": "({count} bereits entfernt)."
