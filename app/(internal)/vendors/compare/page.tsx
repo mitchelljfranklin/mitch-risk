@@ -23,7 +23,11 @@ import { getVendor, listVendorOptions } from "@/lib/db/vendors";
 import { ScoreBadge } from "@/components/score-badge";
 import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
 import { formatResponseValue } from "@/lib/utils";
-import { compareResponses, compareRowToneClassName } from "@/lib/compare";
+import {
+  alignComparisonQuestions,
+  compareResponses,
+  compareRowToneClassName,
+} from "@/lib/compare";
 import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -178,17 +182,10 @@ export default async function CompareVendorsPage({
     ]),
   );
 
-  // Match questions by text content for cross-template comparison
-  const aQuestionsByText = new Map(
-    assessmentA.questions.map((question) => [question.text, question]),
+  const questionPairs = alignComparisonQuestions(
+    assessmentA.questions,
+    assessmentB.questions,
   );
-  const bQuestionsByText = new Map(
-    assessmentB.questions.map((question) => [question.text, question]),
-  );
-  const allTexts = new Set([
-    ...aQuestionsByText.keys(),
-    ...bQuestionsByText.keys(),
-  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -264,9 +261,8 @@ export default async function CompareVendorsPage({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {[...allTexts].sort().map((text) => {
-              const aq = aQuestionsByText.get(text);
-              const bq = bQuestionsByText.get(text);
+            {questionPairs.map(({ key, left: aq, right: bq }) => {
+              const text = aq?.text ?? bq?.text ?? "";
               const ar = aq ? aResponseMap.get(aq.id) : undefined;
               const br = bq ? bResponseMap.get(bq.id) : undefined;
               const aCompliant = ar?.isCompliant;
@@ -296,7 +292,7 @@ export default async function CompareVendorsPage({
 
               return (
                 <TableRow
-                  key={text}
+                  key={key}
                   className={compareRowToneClassName(Boolean(answersDiffer))}
                 >
                   <TableCell className="whitespace-normal">
