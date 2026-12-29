@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-function loadScript(src: string): Promise<void> {
+import { SWAGGER_UI_ASSETS } from "@/lib/api-docs-assets";
+
+function loadScript(src: string, integrity: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const existing = document.querySelector(`script[src="${src}"]`);
     if (existing) {
@@ -12,6 +14,7 @@ function loadScript(src: string): Promise<void> {
     }
     const script = document.createElement("script");
     script.src = src;
+    script.integrity = integrity;
     script.crossOrigin = "anonymous";
     script.onload = () => resolve();
     script.onerror = () => reject(new Error(`Failed to load ${src}`));
@@ -30,11 +33,13 @@ export default function DocsPage() {
     initialized.current = true;
 
     loadScript(
-      "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js",
+      SWAGGER_UI_ASSETS.bundle.src,
+      SWAGGER_UI_ASSETS.bundle.integrity,
     )
       .then(() =>
         loadScript(
-          "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-standalone-preset.js",
+          SWAGGER_UI_ASSETS.standalonePreset.src,
+          SWAGGER_UI_ASSETS.standalonePreset.integrity,
         ),
       )
       .then(() => {
@@ -79,7 +84,9 @@ export default function DocsPage() {
     <>
       <link
         rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css"
+        href={SWAGGER_UI_ASSETS.stylesheet.href}
+        integrity={SWAGGER_UI_ASSETS.stylesheet.integrity}
+        crossOrigin="anonymous"
       />
       <main id="main-content" style={{ height: "100vh" }}>
         <div id="swagger-ui" />
