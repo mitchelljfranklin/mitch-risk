@@ -963,6 +963,7 @@
       "saved": "Gespeichert.",
       "started": "Die Bewertung hat begonnen.",
       "portalLinkFailed": "Die Bewertung wurde erstellt, aber der Portallink konnte nicht generiert werden.",
+      "startFailed": "Die Selbstbewertung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
       "missingReviews": "{count,plural,one{# Die Antwort muss noch überprüft werden.} other{# Die Antworten müssen noch überprüft werden.}}",
       "vendorRequired": "Wählen Sie einen Anbieter aus."
     }

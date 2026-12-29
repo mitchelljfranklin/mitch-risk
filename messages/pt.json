@@ -963,6 +963,7 @@
       "saved": "Salvo.",
       "started": "Avaliação iniciada.",
       "portalLinkFailed": "Avaliação criada, mas não foi possível gerar o link do portal.",
+      "startFailed": "Não foi possível iniciar a autoavaliação. Tente novamente.",
       "missingReviews": "{count,plural,one{# a resposta ainda precisa ser revista.} other{# as respostas ainda precisam ser revisadas.}}",
       "vendorRequired": "Selecione um fornecedor."
     }

@@ -611,13 +611,31 @@ export async function createAndStartSelfAssessmentAction(
     ...parsed.data,
     reviewerId: "",
   });
+  try {
+    await sendAssessment(assessment.id);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to start self-assessment; removing draft:",
+      error instanceof Error ? error.message : String(error),
+    );
+    try {
+      await deleteAssessment(assessment.id);
+    } catch (cleanupError: unknown) {
+      console.error(
+        "Failed to remove orphaned self-assessment draft:",
+        cleanupError instanceof Error
+          ? cleanupError.message
+          : String(cleanupError),
+      );
+    }
+    return { error: translations("startFailed") };
+  }
   await logAudit(
     actor.id,
     AUDIT_ACTIONS.CREATE_ASSESSMENT,
     "Assessment",
     assessment.id,
   );
-  await sendAssessment(assessment.id);
   await logAudit(
     actor.id,
     AUDIT_ACTIONS.SEND_ASSESSMENT,

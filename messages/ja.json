@@ -963,6 +963,7 @@
       "saved": "保存されました。",
       "started": "評価が始まりました。",
       "portalLinkFailed": "評価は作成されましたが、ポータル リンクを生成できませんでした。",
+      "startFailed": "自己評価を開始できませんでした。もう一度お試しください。",
       "missingReviews": "{count,plural,one{# 対応はまだ検討する必要がある。} other{# 回答はまだ検討する必要があります。}}",
       "vendorRequired": "ベンダーを選択してください。"
     }

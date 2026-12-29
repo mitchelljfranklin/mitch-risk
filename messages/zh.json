@@ -963,6 +963,7 @@
       "saved": "已保存。",
       "started": "评估开始了。",
       "portalLinkFailed": "已创建评估，但无法生成门户链接。",
+      "startFailed": "无法启动自评。请重试。",
       "missingReviews": "{count,plural,one{# 回应仍需审查。} other{# 仍然需要审查答复。}}",
       "vendorRequired": "请选择供应商。"
     }

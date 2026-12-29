@@ -18,6 +18,23 @@ const authState = vi.hoisted(() => ({
   } | null,
 }));
 
+const sendFailureState = vi.hoisted(() => ({ shouldFail: false }));
+
+vi.mock("@/lib/db/assessments", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/db/assessments")>();
+  return {
+    ...actual,
+    sendAssessment: vi.fn(
+      async (assessmentId: string, portalPassword?: string) => {
+        if (sendFailureState.shouldFail) {
+          throw new Error("simulated send failure");
+        }
+        return actual.sendAssessment(assessmentId, portalPassword);
+      },
+    ),
+  };
+});
+
 vi.mock("@/lib/auth", () => ({
   requirePermission: vi.fn(async (permission: string) => {
     if (!authState.actor) {
@@ -385,6 +402,38 @@ describe("assessment creation validation", () => {
       "CREATE_ASSESSMENT",
       "SEND_ASSESSMENT",
     ]);
+  });
+
+  it("removes the draft and skips audits when starting a self-assessment fails", async () => {
+    const template = await createPublishedTemplate(
+      `${PREFIX} Self Failure Template`,
+    );
+    const title = `${PREFIX} Self Failure ${Date.now()}`;
+    sendFailureState.shouldFail = true;
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const result = await createAndStartSelfAssessmentAction(
+        formDataWith({
+          title,
+          templateId: template.id,
+          dueDate: "",
+        }),
+      );
+      expect(result).toEqual({ error: "startFailed" });
+      expect(await prisma.assessment.count({ where: { title } })).toBe(0);
+      const audits = await prisma.auditLog.findMany({
+        where: {
+          entityType: "Assessment",
+          action: { in: ["CREATE_ASSESSMENT", "SEND_ASSESSMENT"] },
+          entityName: title,
+        },
+      });
+      expect(audits).toHaveLength(0);
+    } finally {
+      sendFailureState.shouldFail = false;
+      errorSpy.mockRestore();
+    }
   });
 
   it("rejects draft templates for self-assessment", async () => {
