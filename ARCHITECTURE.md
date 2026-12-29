@@ -2094,6 +2094,18 @@ emails at send time. Stored templates are never modified.
 - **Lazy re-resolution:** Next request picks up new provider automatically
 - **No background thread:** Simpler, no polling overhead
 
+### 19.11 Why do some Prisma queries live outside `lib/db/`?
+
+`lib/db/` is the canonical data-access layer, and every new or substantially
+changed feature should add its Prisma queries there. The codebase still has
+legacy direct `prisma.*` calls in a number of actions, pages, settings,
+scheduler, and auth paths from earlier iterations. They are a known,
+deliberately accepted legacy exception rather than a new pattern: moving them
+wholesale would be a broad mechanical refactor with little behavioral value,
+while the boundary remains enforced for new code and for any query whose
+invariants (ownership, cleanup, audit, or transaction behavior) are being
+changed.
+
 ---
 
 ## Appendices
@@ -2140,7 +2152,7 @@ components/                   React components
 
 lib/                          Business logic
   actions/                    Server Actions (15 modules)
-  db/                         Typed data-access layer (all Prisma queries)
+  db/                         Typed data-access layer (canonical home for Prisma queries)
   email/                      Nodemailer + React Email
   schemas/                    Zod validation schemas
   settings/                   DB-backed configuration
