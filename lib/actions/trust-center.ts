@@ -51,7 +51,7 @@ import {
   isDangerousUploadMime,
   validateMagicBytes,
 } from "@/lib/upload-validation";
-import { validateWebhookTargetWithDns } from "@/lib/webhooks";
+import { fetchPinnedHttps, resolvePublicHttpsTarget } from "@/lib/public-fetch";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import { getField } from "@/lib/utils";
@@ -279,57 +279,59 @@ async function fetchAndStoreRemoteImage(
   prefix: string,
   messages: TrustCenterImageMessages,
 ): Promise<{ ok: true; imageKey: string } | { ok: false; message: string }> {
-  const target = await validateWebhookTargetWithDns(rawUrl);
+  const target = await resolvePublicHttpsTarget(rawUrl);
   if (!target.ok) return { ok: false, message: messages.invalidUrl };
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
-  try {
-    const response = await fetch(rawUrl, {
-      signal: controller.signal,
-      redirect: "error",
-    });
-    if (!response.ok) {
-      return { ok: false, message: messages.imageFetchFailed };
-    }
-    const declaredLength = Number(response.headers.get("content-length") ?? 0);
-    if (declaredLength > MAX_TRUST_CENTER_IMAGE_BYTES) {
-      return { ok: false, message: messages.imageTooLarge };
-    }
-    const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.length > MAX_TRUST_CENTER_IMAGE_BYTES) {
-      return { ok: false, message: messages.imageTooLarge };
-    }
-
-    // Derive the extension from the response content type (URLs may omit
-    // one); refuse anything outside the raster allowlist.
-    const contentType = (response.headers.get("content-type") ?? "")
-      .split(";")[0]!
-      .trim()
-      .toLowerCase();
-    const extByMime: Record<string, string> = {
-      "image/png": "png",
-      "image/jpeg": "jpg",
-      "image/gif": "gif",
-      "image/webp": "webp",
+  const result = await fetchPinnedHttps(target, {
+    maxBytes: MAX_TRUST_CENTER_IMAGE_BYTES,
+    timeoutMs: 10_000,
+  });
+  if (!result.ok) {
+    return {
+      ok: false,
+      message:
+        result.reason === "tooLarge"
+          ? messages.imageTooLarge
+          : messages.imageFetchFailed,
     };
-    const ext = extByMime[contentType] ?? "";
-    if (!ext) {
-      return { ok: false, message: messages.imageContent };
-    }
-    const validation = await validateImageBuffer(buffer, ext, messages);
-    if (!validation.ok) return validation;
+  }
+  if (result.status < 200 || result.status >= 300) {
+    return { ok: false, message: messages.imageFetchFailed };
+  }
+  const declaredLength = Number(result.headers.get("content-length") ?? 0);
+  if (declaredLength > MAX_TRUST_CENTER_IMAGE_BYTES) {
+    return { ok: false, message: messages.imageTooLarge };
+  }
+  const buffer = result.body;
 
-    const imageKey = toManagedStorageKey(
-      `${prefix}-${randomBytes(12).toString("hex")}.${ext}`,
-    );
+  // Derive the extension from the response content type (URLs may omit
+  // one); refuse anything outside the raster allowlist.
+  const contentType = (result.headers.get("content-type") ?? "")
+    .split(";")[0]!
+    .trim()
+    .toLowerCase();
+  const extByMime: Record<string, string> = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/gif": "gif",
+    "image/webp": "webp",
+  };
+  const ext = extByMime[contentType] ?? "";
+  if (!ext) {
+    return { ok: false, message: messages.imageContent };
+  }
+  const validation = await validateImageBuffer(buffer, ext, messages);
+  if (!validation.ok) return validation;
+
+  const imageKey = toManagedStorageKey(
+    `${prefix}-${randomBytes(12).toString("hex")}.${ext}`,
+  );
+  try {
     await storage.save(imageKey, buffer);
-    return { ok: true, imageKey };
   } catch {
     return { ok: false, message: messages.imageFetchFailed };
-  } finally {
-    clearTimeout(timeout);
   }
+  return { ok: true, imageKey };
 }
 
 // --- badges ---

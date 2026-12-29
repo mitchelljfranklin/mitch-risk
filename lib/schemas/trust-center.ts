@@ -10,11 +10,29 @@ const optionalIsoDate = z
   })
   .default("");
 
+const optionalHttpUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(
+    (value) => {
+      if (value === "") return true;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Enter a valid URL" },
+  )
+  .default("");
+
 export const trustCenterBadgeSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(120),
   issuer: z.string().trim().max(120).default(""),
   description: z.string().trim().max(500).default(""),
-  externalUrl: z.union([z.literal(""), z.url("Enter a valid URL")]).default(""),
+  externalUrl: optionalHttpUrl,
   issuedDate: optionalIsoDate,
   expiresDate: optionalIsoDate,
   published: z.boolean().default(false),
@@ -53,7 +71,7 @@ export const trustCenterSubprocessorSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
   purpose: z.string().trim().max(500).default(""),
   location: z.string().trim().max(120).default(""),
-  websiteUrl: z.union([z.literal(""), z.url("Enter a valid URL")]).default(""),
+  websiteUrl: optionalHttpUrl,
   published: z.boolean().default(false),
 });
 

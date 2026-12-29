@@ -445,6 +445,44 @@ describe("trust center actions (integration)", () => {
     });
   });
 
+  it("rejects non-http externalUrl and websiteUrl schemes", async () => {
+    const javascriptBadge = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        title: `${PREFIX} JS URL`,
+        externalUrl: "javascript:alert(1)",
+      }),
+    );
+    expect(javascriptBadge).toMatchObject({
+      ok: false,
+      field: "externalUrl",
+    });
+
+    const ftpSubprocessor = await saveTrustSubprocessorAction(
+      undefined,
+      formDataWith({
+        name: `${PREFIX} FTP URL`,
+        websiteUrl: "ftp://example.test",
+      }),
+    );
+    expect(ftpSubprocessor).toMatchObject({
+      ok: false,
+      field: "websiteUrl",
+    });
+
+    const javascriptSubprocessor = await saveTrustSubprocessorAction(
+      undefined,
+      formDataWith({
+        name: `${PREFIX} JS Subprocessor URL`,
+        websiteUrl: "javascript:alert(1)",
+      }),
+    );
+    expect(javascriptSubprocessor).toMatchObject({
+      ok: false,
+      field: "websiteUrl",
+    });
+  });
+
   it("validates subprocessor and section inputs", async () => {
     const badSubprocessor = await saveTrustSubprocessorAction(
       undefined,
