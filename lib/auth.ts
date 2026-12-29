@@ -14,6 +14,7 @@ import { resolveLandingPath } from "@/lib/landing";
 import { markUserActive, verifyUserCredentials } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
+import { Prisma } from "../prisma/generated/prisma/client";
 import { credentialsSchema } from "@/lib/schemas/auth";
 import {
   type Permission,
@@ -406,9 +407,40 @@ async function resolveSsoUser(
     });
   }
 
-  await prisma.ssoIdentity.create({
-    data: { userId: localUser.id, provider, providerId: providerAccountId },
-  });
+  try {
+    await prisma.ssoIdentity.upsert({
+      where: {
+        provider_providerId: { provider, providerId: providerAccountId },
+      },
+      create: {
+        userId: localUser.id,
+        provider,
+        providerId: providerAccountId,
+      },
+      update: {},
+    });
+  } catch (error: unknown) {
+    if (
+      !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+      error.code !== "P2002"
+    ) {
+      throw error;
+    }
+    const racedIdentity = await prisma.ssoIdentity.findUnique({
+      where: {
+        provider_providerId: { provider, providerId: providerAccountId },
+      },
+      include: { user: true },
+    });
+    if (!racedIdentity || racedIdentity.user.disabled) {
+      return null;
+    }
+    return {
+      id: racedIdentity.user.id,
+      roleId: racedIdentity.user.roleId,
+      sessionVersion: racedIdentity.user.sessionVersion,
+    };
+  }
 
   return {
     id: localUser.id,
