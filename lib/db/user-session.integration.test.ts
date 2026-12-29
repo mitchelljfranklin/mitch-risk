@@ -8,6 +8,7 @@ import {
   findUserByEmail,
   findValidResetToken,
   resetUserPassword,
+  rotateUserSessionVersion,
   toggleUserDisabled,
   verifyUserCredentials,
 } from "@/lib/db/users";
@@ -72,6 +73,15 @@ describe("session and reset-token revocation (integration)", () => {
       "a-brand-new-long-password",
     );
     expect(valid?.id).toBe(testUserId);
+  });
+
+  it("rotates the session generation on every new login", async () => {
+    const before = await readSessionVersion();
+    const first = await rotateUserSessionVersion(testUserId);
+    const second = await rotateUserSessionVersion(testUserId);
+    expect(first).toBe(before + 1);
+    expect(second).toBe(before + 2);
+    expect(await readSessionVersion()).toBe(second);
   });
 
   it("bumps the session generation and retires reset links when disabled", async () => {

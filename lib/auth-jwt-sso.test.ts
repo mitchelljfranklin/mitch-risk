@@ -226,6 +226,53 @@ describe("auth callbacks and gates", () => {
     ).toBe(1);
   });
 
+  it("rotates the session generation on each SSO login", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole(["vendors:view"]);
+    const email = `sso-rotate-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    const user = await createUser({
+      name: "SSO Rotation User",
+      email,
+      password: "valid-password-12345",
+      roleId,
+    });
+    const providerId = `sso-rotate-${suffix}`;
+    await prisma.ssoIdentity.create({
+      data: { userId: user.id, provider: "google", providerId },
+    });
+    const config = await getConfig();
+    const login = () =>
+      config.callbacks.jwt({
+        token: {},
+        account: { provider: "google", providerAccountId: providerId },
+        user: { email, name: "SSO Rotation User" },
+      }) as Promise<{ id: string; sessionVersion: number }>;
+
+    const first = await login();
+    const second = await login();
+    expect(second.sessionVersion).toBe(first.sessionVersion + 1);
+
+    const oldSession = await config.callbacks.session({
+      session: { user: {} },
+      token: {
+        id: first.id,
+        roleId,
+        sessionVersion: first.sessionVersion,
+      },
+    });
+    expect(oldSession.user).toMatchObject({ id: "", permissions: [] });
+    const currentSession = await config.callbacks.session({
+      session: { user: {} },
+      token: {
+        id: second.id,
+        roleId,
+        sessionVersion: second.sessionVersion,
+      },
+    });
+    expect(currentSession.user).toMatchObject({ id: user.id, email });
+  });
+
   it("authorizes valid credentials and rejects invalid or overlong passwords", async () => {
     const suffix = Date.now();
     const roleId = await createTestRole(["vendors:view"]);
@@ -250,9 +297,53 @@ describe("auth callbacks and gates", () => {
     await expect(
       authorize({ email, password: "a".repeat(73) }, undefined),
     ).resolves.toBeNull();
-    await expect(
-      authorize({ email, password: "valid-password-12345" }, undefined),
-    ).resolves.toMatchObject({ id: user.id, email });
+    const firstLogin = await authorize(
+      { email, password: "valid-password-12345" },
+      undefined,
+    );
+    expect(firstLogin).toMatchObject({ id: user.id, email });
+    const firstToken = firstLogin as { sessionVersion: number };
+    const freshSession = await config.callbacks.session({
+      session: { user: {} },
+      token: {
+        id: user.id,
+        roleId,
+        sessionVersion: firstToken.sessionVersion,
+      },
+    });
+    expect(freshSession.user).toMatchObject({ id: user.id, email });
+
+    const secondLogin = await authorize(
+      { email, password: "valid-password-12345" },
+      undefined,
+    );
+    expect(secondLogin).toMatchObject({ id: user.id, email });
+    const secondToken = secondLogin as { sessionVersion: number };
+    expect(secondToken.sessionVersion).toBe(firstToken.sessionVersion + 1);
+
+    const revokedSession = await config.callbacks.session({
+      session: { user: {} },
+      token: {
+        id: user.id,
+        roleId,
+        sessionVersion: firstToken.sessionVersion,
+      },
+    });
+    expect(revokedSession.user).toMatchObject({
+      id: "",
+      name: "",
+      email: "",
+      permissions: [],
+    });
+    const activeSession = await config.callbacks.session({
+      session: { user: {} },
+      token: {
+        id: user.id,
+        roleId,
+        sessionVersion: secondToken.sessionVersion,
+      },
+    });
+    expect(activeSession.user).toMatchObject({ id: user.id, email });
   });
 
   it("loads fresh profile fields in session and clears disabled sessions", async () => {

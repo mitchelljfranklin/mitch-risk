@@ -471,7 +471,7 @@ The platform is designed around three principles:
 
 - **Strategy:** JWT (stateless), no database session store; each request checks the user's current `sessionVersion` and `lastActiveAt` against the database
 - **Session expiry:** Server-side idle expiry via `users.lastActiveAt` and `isSessionIdle()` in `lib/session.ts`. Configurable via `sessionTimeoutMinutes` in Admin → Sign-in (default 30 min, minimum 5 when enabled). Activity refreshes `lastActiveAt` at most once per minute; `sessionTimeoutMinutes = 0` disables idle expiry
-- **Session revocation:** `users.sessionVersion` increments on password change, disable, and delete; stale tokens are rejected on the next request
+- **Session revocation:** `users.sessionVersion` increments on password change, disable, delete, and every successful login; stale tokens (including idle-expired or signed-out tokens after a later login) are rejected on the next request
 - **Providers:**
   - **Credentials** — email + bcryptjs password (12 rounds), rate-limited at login
   - **Microsoft Entra ID** — OIDC, configurable in the Admin area

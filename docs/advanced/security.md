@@ -35,7 +35,7 @@ When SSO-only mode is enabled (local login hidden), a **break-glass URL** provid
 | Session type | Stateless JWT (Auth.js v5) |
 | Cookie flags | `httpOnly`, `secure` (production), `sameSite: lax` |
 | Signing secret | `AUTH_SECRET` env var (validated at boot) |
-| Client-side idle timeout | Configurable (default 30 min). A 60s countdown warns before forced sign-out. The server enforces the same idle window through `users.lastActiveAt`, checked on every request; activity refreshes it at most once per minute. A copied JWT remains valid after normal sign-out until it is idle-expired, revoked by `sessionVersion`, or naturally expires |
+| Client-side idle timeout | Configurable (default 30 min). A 60s countdown warns before forced sign-out. The server enforces the same idle window through `users.lastActiveAt`, checked on every request; activity refreshes it at most once per minute. A copied JWT remains valid after normal sign-out until it is idle-expired, revoked by `sessionVersion` (including by any later login), or naturally expires |
 
 ## API security
 

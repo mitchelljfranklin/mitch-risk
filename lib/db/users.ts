@@ -450,6 +450,15 @@ export function markUserActive(id: string) {
   });
 }
 
+export async function rotateUserSessionVersion(id: string): Promise<number> {
+  const user = await prisma.user.update({
+    where: { id },
+    data: { sessionVersion: { increment: 1 } },
+    select: { sessionVersion: true },
+  });
+  return user.sessionVersion;
+}
+
 export function hasLocalPassword(passwordHash: string): boolean {
   return (passwordHash ?? "").trim().length > 0;
 }

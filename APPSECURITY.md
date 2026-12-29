@@ -52,7 +52,7 @@ Key SSO security features:
 | Trust host | `trustHost: true` | Required for correct cookie/redirect derivation behind a reverse proxy |
 | Callback URL | Derived from `APP_URL` or `AUTH_URL` env var in production; in development Auth.js follows the request host unless `AUTH_URL` is set | Override for proxied deployments |
 | Session timeout | Server-enforced via `users.lastActiveAt` | The session callback rejects a request once the account has been idle for `sessionTimeoutMinutes` (0 = unlimited). Activity refreshes `lastActiveAt` at most once per minute. Idle tracking is per-account, not per-session, so activity in one browser session keeps another session for the same account alive; this is an accepted limitation of the stateless-JWT design and would require server-side session records to change. The JWT cookie itself uses Auth.js's 30-day envelope, but the database check makes it unusable after the idle window. Client-side idle timer provides a 60s countdown warning before sign-out |
-| Session revocation | `users.sessionVersion` checked on every request | Deleting the user, disabling the account, or changing the password invalidates every JWT issued before the change. A missing or stale generation clears the session and `getCurrentUser()` returns `null` |
+| Session revocation | `users.sessionVersion` checked on every request | Deleting the user, disabling the account, or changing the password invalidates every JWT issued before the change. Each successful login also rotates `sessionVersion`, so a JWT rejected by idle timeout or left over from sign-out cannot become valid again after a later login (and only the newest login remains active). A missing or stale generation clears the session and `getCurrentUser()` returns `null` |
 | Sign-out | Session cookie cleared; JWT stays valid until `exp` | Stateless JWTs have no server-side session record, so a copied token remains usable until the configured timeout (default 30 minutes). Force immediate revocation with a password change, account disable, or deletion; keep the session timeout finite |
 
 ### 2.3 Password Reset Flow
@@ -71,7 +71,7 @@ Key SSO security features:
 - bcryptjs 12 rounds for all password hashing
 - SSO auto-provisioned users cannot bypass to local auth (empty password hash)
 - SSO-only mode is enforced server-side; break-glass provides one-time emergency access
-- Password changes, account disable, and account deletion revoke existing JWTs through `sessionVersion`
+- Password changes, account disable, account deletion, and every new login rotate `sessionVersion`, revoking existing JWTs
 - Password reset tokens: bcrypt-hashed (12 rounds), single-use, 1-hour TTL, atomic consumption, and retired on new issuance or password change
 - No SSO credentials in environment variables
 - MFA is enforced at the IdP level — organisations using SSO with an enterprise IdP (Microsoft Entra ID, Google Workspace, any OIDC provider) can configure conditional access / 2FA rules at the IdP; Mitch‑Risk inherits the IdP's full authentication posture

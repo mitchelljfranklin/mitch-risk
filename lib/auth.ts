@@ -11,7 +11,11 @@ import "@/lib/env";
 import { getClientIp } from "@/lib/client-ip";
 import { AUDIT_ACTIONS, logAudit } from "@/lib/db/audit";
 import { resolveLandingPath } from "@/lib/landing";
-import { markUserActive, verifyUserCredentials } from "@/lib/db/users";
+import {
+  markUserActive,
+  rotateUserSessionVersion,
+  verifyUserCredentials,
+} from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { Prisma } from "../prisma/generated/prisma/client";
@@ -207,12 +211,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
             }
           }
 
+          const sessionVersion = await rotateUserSessionVersion(user.id);
           return {
             id: user.id,
             email: user.email,
             name: user.name,
             roleId: user.roleId,
-            sessionVersion: user.sessionVersion,
+            sessionVersion,
           };
         },
       }),
@@ -257,9 +262,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
           if (!localUser) {
             return null;
           }
+          const sessionVersion = await rotateUserSessionVersion(localUser.id);
           token.id = localUser.id;
           token.roleId = localUser.roleId;
-          token.sessionVersion = localUser.sessionVersion;
+          token.sessionVersion = sessionVersion;
           await markUserActive(localUser.id);
           await logAudit(
             localUser.id,
@@ -389,6 +395,7 @@ async function resolveSsoUser(
   let localUser = await prisma.user.findUnique({
     where: { email },
   });
+  let localUserPreexisted = Boolean(localUser);
 
   if (localUser?.disabled) {
     return null;
@@ -414,16 +421,35 @@ async function resolveSsoUser(
     if (!provisionRoleId) {
       return null;
     }
-    localUser = await prisma.user.upsert({
-      where: { email },
-      create: {
-        email,
-        name,
-        passwordHash: "",
-        roleId: provisionRoleId,
-      },
-      update: {},
-    });
+    try {
+      localUser = await prisma.user.create({
+        data: {
+          email,
+          name,
+          passwordHash: "",
+          roleId: provisionRoleId,
+        },
+      });
+    } catch (error: unknown) {
+      if (
+        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+        error.code !== "P2002"
+      ) {
+        throw error;
+      }
+      localUser = await prisma.user.findUnique({ where: { email } });
+      localUserPreexisted = true;
+    }
+  }
+
+  if (!localUser) {
+    return null;
+  }
+  if (localUser.disabled) {
+    return null;
+  }
+  if (localUserPreexisted && !canLinkSsoIdentityByEmail(provider)) {
+    return null;
   }
 
   try {
