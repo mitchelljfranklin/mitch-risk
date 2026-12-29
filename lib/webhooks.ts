@@ -7,6 +7,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { fetchPinnedHttps, resolvePublicHttpsTarget } from "@/lib/public-fetch";
+import { decryptWebhookSecret } from "@/lib/webhook-crypto";
 
 type WebhookPayload = Record<string, unknown>;
 
@@ -220,6 +221,18 @@ export async function dispatchWebhook(
   if (endpoints.length === 0) return;
 
   for (const endpoint of endpoints) {
+    let signingSecret = "";
+    if (endpoint.platform === "GENERIC") {
+      const decryptedSecret = decryptWebhookSecret(endpoint.secret);
+      if (decryptedSecret === null) {
+        console.error(
+          `Webhook endpoint ${endpoint.id} has an unreadable signing secret; delivery skipped`,
+        );
+        continue;
+      }
+      signingSecret = decryptedSecret;
+    }
+
     const formatter = PLATFORM_FORMATTERS[endpoint.platform];
     const body = formatter
       ? formatter(event, payload)
@@ -231,7 +244,7 @@ export async function dispatchWebhook(
 
     const delivered = await deliverWebhook(
       endpoint.url,
-      endpoint.secret,
+      signingSecret,
       body,
       endpoint.platform,
       event,

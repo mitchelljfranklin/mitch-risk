@@ -169,7 +169,7 @@ docker compose up -d
 
 ### Security
 - bcryptjs at 12 rounds for passwords, API keys, and break-glass tokens
-- AES-256-GCM encryption at rest for SMTP credentials, SSO/OIDC client secrets, and cloud-storage access keys
+- AES-256-GCM encryption at rest for SMTP credentials, SSO/OIDC client secrets, cloud-storage access keys, and webhook signing secrets
 - Nonce-based strict-dynamic Content Security Policy
 - Server-enforced idle timeout with `users.lastActiveAt` and configurable timeout
 - Non-root container (`USER node`) with resource limits (CPU/memory) in Docker Compose

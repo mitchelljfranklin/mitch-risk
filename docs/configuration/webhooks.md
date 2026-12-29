@@ -41,7 +41,7 @@ Each endpoint subscribes to the events you select — you can configure differen
 6. Select the **events** to subscribe to (all checked by default)  
 7. Click **Create**
 
-A 32-byte hex signing secret is generated automatically for each endpoint and stored server-side for signing Generic deliveries. The secret is not shown in the UI or returned by the API. Slack, Microsoft Teams, and Discord presets use the platform URL's own authentication and do not send an HMAC header.
+A 32-byte hex signing secret is generated automatically for each endpoint and stored encrypted at rest (AES-256-GCM using `APP_ENCRYPTION_KEY`) for signing Generic deliveries. Legacy plaintext secrets are encrypted automatically on startup. The secret is not shown in the UI or returned by the API. Slack, Microsoft Teams, and Discord presets use the platform URL's own authentication and do not send an HMAC header.
 
 Webhook URLs must use HTTPS and resolve to a public address: loopback, private, link-local, and internal hosts are rejected at creation and delivery, DNS is re-checked before each delivery, and HTTP redirects are not followed.
 
@@ -73,7 +73,7 @@ X-MitchRisk-Signature: sha256=<hex-encoded-hmac>
 X-MitchRisk-Event: ASSESSMENT_SUBMITTED
 ```
 
-The platform signs Generic deliveries with the endpoint's server-side secret. The secret is stored server-side and is not retrievable through the UI/API or deployment configuration; the verification examples below apply only if the operator retrieves the endpoint secret directly from the database:
+The platform signs Generic deliveries with the endpoint's server-side secret. The secret is stored encrypted at rest with `APP_ENCRYPTION_KEY` and is not retrievable through the UI/API or deployment configuration; the verification examples below apply only if the operator decrypts the stored secret using the application encryption key:
 
 ```javascript
 // Node.js
@@ -133,7 +133,7 @@ Alternatively, choose the **Slack** platform preset and paste the Slack incoming
 
 ## Security
 
-- **Signing secret is generated server-side** — each endpoint has a random 32-byte hex secret used to sign Generic payloads; it is not displayed in the UI or returned by the API
+- **Signing secret is generated server-side** — each endpoint has a random 32-byte hex secret used to sign Generic payloads, encrypted at rest with `APP_ENCRYPTION_KEY`; it is not displayed in the UI or returned by the API
 - **Use HTTPS / public targets only** — URLs must use HTTPS and resolve to public addresses; internal, loopback, and link-local destinations are rejected, and redirects are refused
 - **No retries / 10s timeout** — failed deliveries are logged server-side and not retried; the request aborts after 10 seconds
 - **Payload verification** — Generic deliveries include the `X-MitchRisk-Signature` header; the current UI/API does not expose the secret for client-side verification

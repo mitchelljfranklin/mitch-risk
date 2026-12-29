@@ -20,6 +20,7 @@ vi.mock("@/lib/public-fetch", async (importOriginal) => {
   };
 });
 
+import { encryptWebhookSecret } from "@/lib/webhook-crypto";
 import {
   canManageWebhookData,
   dispatchWebhook,
@@ -72,7 +73,7 @@ function enableEndpoints(
       id: `wh-${index}`,
       name: "",
       url: endpoint.url ?? `https://hooks.example.test/${index}`,
-      secret: endpoint.secret ?? "shared-secret-123",
+      secret: encryptWebhookSecret(endpoint.secret ?? "shared-secret-123"),
       events: ["ASSESSMENT_SUBMITTED"],
       enabled: true,
       platform: endpoint.platform,
@@ -166,6 +167,57 @@ describe("dispatchWebhook", () => {
     expect(body.event).toBe("ASSESSMENT_SUBMITTED");
     expect(body.timestamp).toBeTruthy();
     expect(body.data.assessmentTitle).toBe("Annual review");
+  });
+
+  it("signs with legacy plaintext secrets for backwards compatibility", async () => {
+    findManyMock.mockResolvedValue([
+      {
+        id: "wh-legacy",
+        name: "",
+        url: "https://hooks.example.test/legacy",
+        secret: "legacy-plaintext-secret",
+        events: ["ASSESSMENT_SUBMITTED"],
+        enabled: true,
+        platform: "GENERIC",
+      },
+    ]);
+    await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
+
+    expect(fetchCalls).toHaveLength(1);
+    const expectedDigest = createHmac("sha256", "legacy-plaintext-secret")
+      .update(fetchCalls[0]!.body)
+      .digest("hex");
+    expect(fetchCalls[0]!.headers["X-MitchRisk-Signature"]).toBe(
+      `sha256=${expectedDigest}`,
+    );
+  });
+
+  it("skips generic delivery when the stored secret cannot be decrypted", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    findManyMock.mockResolvedValue([
+      {
+        id: "wh-bad",
+        name: "",
+        url: "https://hooks.example.test/bad",
+        secret:
+          encryptWebhookSecret("secret").split(":").slice(0, 2).join(":") +
+          ":AAAA",
+        events: ["ASSESSMENT_SUBMITTED"],
+        enabled: true,
+        platform: "GENERIC",
+      },
+    ]);
+    try {
+      await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
+      expect(fetchCalls).toHaveLength(0);
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining("unreadable signing secret"),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 
   it("never sends signature headers to chat platforms", async () => {

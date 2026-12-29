@@ -65,7 +65,7 @@ Admin -> Health can check the public GitHub release feed for a newer stable rele
 
 ## Encryption at rest
 
-- **SMTP password**, **SSO client secrets**, **cloud storage credentials** encrypted with AES-256-GCM
+- **SMTP password**, **SSO client secrets**, **cloud storage credentials**, and **webhook signing secrets** encrypted with AES-256-GCM
 - Key derived from `APP_ENCRYPTION_KEY` env var (minimum 32 characters)
 - If the encryption key is rotated, old values become undecryptable — the affected feature stops working with a warning logged, but the app doesn't crash
 
