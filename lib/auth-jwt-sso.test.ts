@@ -1,13 +1,34 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+type CapturedSession = {
+  user: Record<string, unknown> & { permissions?: string[] };
+};
+
+type CapturedConfig = {
+  callbacks: {
+    jwt: (params: Record<string, unknown>) => Promise<unknown>;
+    session: (params: {
+      session: CapturedSession;
+      token: Record<string, unknown>;
+    }) => Promise<CapturedSession>;
+  };
+  providers: {
+    id?: string;
+    options?: {
+      authorize?: (
+        credentials: Record<string, unknown>,
+        request?: unknown,
+      ) => Promise<unknown>;
+    };
+  }[];
+};
+
 const captured = vi.hoisted(() => ({
-  configFactory: null as
-    | (() => Promise<{
-        callbacks: {
-          jwt: (params: Record<string, unknown>) => Promise<unknown>;
-        };
-      }>)
-    | null,
+  configFactory: null as (() => Promise<CapturedConfig>) | null,
+  auth: vi.fn(async (): Promise<CapturedSession | null> => null),
+  redirect: vi.fn((url: string): never => {
+    throw new Error(`REDIRECT:${url}`);
+  }),
 }));
 
 const defaultSsoSettings = {
@@ -24,12 +45,18 @@ const defaultSsoSettings = {
   oidcName: "",
 };
 
+const defaultSecretStatus = {
+  entraId: false,
+  google: false,
+  oidc: false,
+};
+
 vi.mock("next-auth", () => ({
   default: (factory: typeof captured.configFactory) => {
     captured.configFactory = factory;
     return {
       handlers: {},
-      auth: vi.fn(),
+      auth: captured.auth,
       signIn: vi.fn(),
       signOut: vi.fn(),
     };
@@ -40,17 +67,17 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers()),
 }));
 
+vi.mock("next/navigation", () => ({
+  redirect: captured.redirect,
+}));
+
 vi.mock("@/lib/settings", () => ({
   consumeBreakGlassToken: vi.fn(async () => false),
   getAssessmentSettings: vi.fn(async () => ({
     loginRateLimitPerMin: 10,
     sessionTimeoutMinutes: 30,
   })),
-  getSsoSecretConfigured: vi.fn(async () => ({
-    entraId: false,
-    google: false,
-    oidc: false,
-  })),
+  getSsoSecretConfigured: vi.fn(async () => defaultSecretStatus),
   getSsoSecrets: vi.fn(async () => ({
     entraId: null,
     google: null,
@@ -60,21 +87,52 @@ vi.mock("@/lib/settings", () => ({
 }));
 
 import "@/lib/auth";
-import { getSsoSettings } from "@/lib/settings";
+import { getCurrentUser, requirePermission, requireUser } from "@/lib/auth";
+import { createUser } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
+import { getSsoSecretConfigured, getSsoSettings } from "@/lib/settings";
 
 const createdUserEmails: string[] = [];
 const createdRoleIds: string[] = [];
 
+async function createTestRole(permissions: string[]): Promise<string> {
+  const role = await prisma.role.create({
+    data: {
+      name: `Auth Callback Test Role ${Date.now()}-${Math.random()}`,
+      permissions,
+    },
+    select: { id: true },
+  });
+  createdRoleIds.push(role.id);
+  return role.id;
+}
+
 beforeEach(() => {
+  captured.auth.mockReset();
+  captured.auth.mockResolvedValue(null);
+  captured.redirect.mockClear();
   vi.mocked(getSsoSettings).mockResolvedValue(defaultSsoSettings);
+  vi.mocked(getSsoSecretConfigured).mockResolvedValue(defaultSecretStatus);
 });
 
 afterAll(async () => {
   if (createdUserEmails.length > 0) {
-    await prisma.user.deleteMany({
+    const users = await prisma.user.findMany({
       where: { email: { in: createdUserEmails } },
+      select: { id: true },
     });
+    const userIds = users.map((user) => user.id);
+    if (userIds.length > 0) {
+      await prisma.auditLog.deleteMany({
+        where: {
+          OR: [
+            { userId: { in: userIds } },
+            { entityType: "User", entityId: { in: userIds } },
+          ],
+        },
+      });
+      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+    }
   }
   if (createdRoleIds.length > 0) {
     await prisma.role.deleteMany({ where: { id: { in: createdRoleIds } } });
@@ -82,12 +140,16 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("SSO jwt callback", () => {
+function getConfig(): Promise<CapturedConfig> {
+  if (!captured.configFactory) {
+    throw new Error("NextAuth config factory was not captured.");
+  }
+  return captured.configFactory();
+}
+
+describe("auth callbacks and gates", () => {
   it("returns null so no session cookie is issued when SSO resolution fails", async () => {
-    if (!captured.configFactory) {
-      throw new Error("NextAuth config factory was not captured.");
-    }
-    const config = await captured.configFactory();
+    const config = await getConfig();
     const token = await config.callbacks.jwt({
       token: {},
       account: {
@@ -102,40 +164,28 @@ describe("SSO jwt callback", () => {
   });
 
   it("handles concurrent first sign-ins for the same SSO identity", async () => {
-    if (!captured.configFactory) {
-      throw new Error("NextAuth config factory was not captured.");
-    }
     const suffix = Date.now();
-    const role = await prisma.role.create({
-      data: {
-        name: `SSO Concurrent Test Role ${suffix}`,
-        permissions: [],
-      },
-      select: { id: true },
-    });
-    createdRoleIds.push(role.id);
+    const roleId = await createTestRole([]);
     const email = `sso-concurrent-${suffix}@example.test`;
     createdUserEmails.push(email);
     vi.mocked(getSsoSettings).mockResolvedValue({
       ...defaultSsoSettings,
       allowedDomain: "example.test",
-      autoProvisionRoleId: role.id,
+      autoProvisionRoleId: roleId,
     });
 
-    const config = await captured.configFactory();
-    const params = {
-      token: {},
-      account: {
-        provider: "google",
-        providerAccountId: `concurrent-${suffix}`,
-        type: "oauth",
-      },
-      user: { email, name: "Concurrent SSO" },
-    };
-    const results = await Promise.all([
-      config.callbacks.jwt(params),
-      config.callbacks.jwt(params),
-    ]);
+    const config = await getConfig();
+    const runJwt = () =>
+      config.callbacks.jwt({
+        token: {},
+        account: {
+          provider: "google",
+          providerAccountId: `concurrent-${suffix}`,
+          type: "oauth",
+        },
+        user: { email, name: "Concurrent SSO" },
+      });
+    const results = await Promise.all([runJwt(), runJwt()]);
 
     for (const result of results) {
       expect(result).not.toBeNull();
@@ -150,5 +200,111 @@ describe("SSO jwt callback", () => {
         where: { provider: "google", providerId: `concurrent-${suffix}` },
       }),
     ).toBe(1);
+  });
+
+  it("authorizes valid credentials and rejects invalid or overlong passwords", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole(["vendors:view"]);
+    const email = `credentials-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    const user = await createUser({
+      name: "Credentials User",
+      email,
+      password: "valid-password-12345",
+      roleId,
+    });
+    const config = await getConfig();
+    const credentialsProvider = config.providers.find(
+      (provider) => provider.id === "credentials",
+    );
+    const authorize = credentialsProvider?.options?.authorize;
+    if (!authorize) throw new Error("Credentials authorize callback missing.");
+
+    await expect(
+      authorize({ email, password: "wrong-password" }, undefined),
+    ).resolves.toBeNull();
+    await expect(
+      authorize({ email, password: "a".repeat(73) }, undefined),
+    ).resolves.toBeNull();
+    await expect(
+      authorize({ email, password: "valid-password-12345" }, undefined),
+    ).resolves.toMatchObject({ id: user.id, email });
+  });
+
+  it("loads fresh profile fields in session and clears disabled sessions", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole(["vendors:view"]);
+    const email = `session-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    const user = await createUser({
+      name: "Session User",
+      email,
+      password: "valid-password-12345",
+      roleId,
+    });
+    const config = await getConfig();
+
+    const session = await config.callbacks.session({
+      session: { user: {} },
+      token: { id: user.id, roleId, sessionVersion: 0 },
+    });
+    expect(session.user).toMatchObject({
+      id: user.id,
+      name: "Session User",
+      email,
+      roleId,
+      permissions: ["vendors:view"],
+    });
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { name: "Renamed User" },
+    });
+    const refreshed = await config.callbacks.session({
+      session: { user: {} },
+      token: { id: user.id, roleId, sessionVersion: 0 },
+    });
+    expect(refreshed.user.name).toBe("Renamed User");
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { disabled: true },
+    });
+    const cleared = await config.callbacks.session({
+      session: { user: {} },
+      token: { id: user.id, roleId, sessionVersion: 0 },
+    });
+    expect(cleared.user).toMatchObject({
+      id: "",
+      name: "",
+      email: "",
+      roleId: "",
+      permissions: [],
+    });
+  });
+
+  it("gates routes by session permissions and redirects to the landing page", async () => {
+    captured.auth.mockResolvedValueOnce(null);
+    await expect(getCurrentUser()).resolves.toBeNull();
+    await expect(requireUser()).rejects.toThrow("REDIRECT:/login");
+
+    const session = {
+      user: {
+        id: "user-1",
+        name: "Gate User",
+        email: "gate@example.test",
+        roleId: "role-1",
+        roleName: "Custom",
+        permissions: ["vendors:view"],
+      },
+    };
+    captured.auth.mockResolvedValueOnce(session);
+    await expect(requirePermission("vendors:view")).resolves.toMatchObject({
+      id: "user-1",
+    });
+    captured.auth.mockResolvedValueOnce(session);
+    await expect(requirePermission("settings:manage")).rejects.toThrow(
+      "REDIRECT:/dashboard",
+    );
   });
 });
