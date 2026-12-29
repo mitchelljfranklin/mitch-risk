@@ -243,6 +243,29 @@ describe("configurable rate limits (integration)", () => {
     expect(defaults.passwordResetPerMin).toBe(1);
     expect(defaults.breakGlassPerMin).toBe(10);
   });
+
+  it("persists only the assessment setting keys supplied", async () => {
+    await prisma.appSetting.deleteMany({
+      where: { key: { startsWith: "assessments." } },
+    });
+    await updateAssessmentSettings({ loginRateLimitPerMin: 8 });
+
+    const rows = await prisma.appSetting.findMany({
+      where: { category: "assessments" },
+      select: { key: true },
+    });
+    expect(rows.map((row) => row.key)).toEqual([
+      "assessments.loginRateLimitPerMin",
+    ]);
+
+    await updateAssessmentSettings({
+      loginRateLimitPerMin: undefined,
+      sessionTimeoutMinutes: 25,
+    });
+    const merged = await getAssessmentSettings();
+    expect(merged.loginRateLimitPerMin).toBe(8);
+    expect(merged.sessionTimeoutMinutes).toBe(25);
+  });
 });
 
 describe("appearance settings persistence (integration)", () => {

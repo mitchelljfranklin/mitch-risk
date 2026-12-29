@@ -528,13 +528,23 @@ describe("settings save isolation (integration)", () => {
     expect(rescoreScoredAssessments).not.toHaveBeenCalled();
   });
 
-  it("keeps previous risk weights when rescoring fails", async () => {
+  it("persists new risk weights before rescoring and keeps them if rescoring fails", async () => {
     await updateScoringSettings({
       riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
       ragThresholds: { amber: 0.6, green: 0.85 },
     });
-    vi.mocked(rescoreScoredAssessments).mockRejectedValueOnce(
-      new Error("rescore failed"),
+    const changedWeights = {
+      CRITICAL: 10,
+      HIGH: 2,
+      MEDIUM: 3,
+      LOW: 10,
+    };
+    vi.mocked(rescoreScoredAssessments).mockImplementationOnce(
+      async (weights) => {
+        const persisted = await getScoringSettings();
+        expect(persisted.riskWeights).toEqual(weights);
+        return 0;
+      },
     );
     const formData = new FormData();
     formData.set("criticalWeight", "10");
@@ -544,15 +554,113 @@ describe("settings save isolation (integration)", () => {
     formData.set("ragAmber", "0.6");
     formData.set("ragGreen", "0.85");
 
-    await expect(saveScoringSettings(undefined, formData)).rejects.toThrow(
-      "rescore failed",
+    const result = await saveScoringSettings(undefined, formData);
+    expect(result?.ok).toBe(true);
+    expect((await getScoringSettings()).riskWeights).toEqual(changedWeights);
+
+    vi.mocked(rescoreScoredAssessments).mockRejectedValueOnce(
+      new Error("rescore failed"),
     );
+    const failedFormData = new FormData();
+    failedFormData.set("criticalWeight", "10");
+    failedFormData.set("highWeight", "3");
+    failedFormData.set("mediumWeight", "3");
+    failedFormData.set("lowWeight", "10");
+    failedFormData.set("ragAmber", "0.6");
+    failedFormData.set("ragGreen", "0.85");
+    await expect(
+      saveScoringSettings(undefined, failedFormData),
+    ).rejects.toThrow("rescore failed");
     expect((await getScoringSettings()).riskWeights).toEqual({
       CRITICAL: 10,
-      HIGH: 6,
+      HIGH: 3,
       MEDIUM: 3,
-      LOW: 1,
+      LOW: 10,
     });
+  });
+
+  it("writes scheduling, assessment, and board pack settings atomically", async () => {
+    await seedDistinctiveBaselines();
+    const transactionSpy = vi
+      .spyOn(prisma, "$transaction")
+      .mockRejectedValueOnce(new Error("settings transaction failed"));
+    try {
+      await expect(
+        saveSchedulingSettings(undefined, boardPackSchedulingFormData()),
+      ).rejects.toThrow("settings transaction failed");
+    } finally {
+      transactionSpy.mockRestore();
+    }
+    expect((await getCronSettings()).internalSchedulerEnabled).toBe(false);
+    const assessment = await getAssessmentSettings();
+    expect(assessment.reminderOffsetDays).toEqual([9]);
+    expect(assessment.escalationAfterDays).toBe(6);
+    expect(assessment.defaultDueInDays).toBe(40);
+    const boardPack = await getBoardPackSettings();
+    expect(boardPack.enabled).toBe(false);
+    expect(boardPack.recipients).toBe("baseline@example.test");
+    expect(boardPack.frequency).toBe("monthly");
+  });
+
+  it("writes SSO settings and secrets in one transaction", async () => {
+    await prisma.appSetting.deleteMany({
+      where: {
+        key: {
+          in: [
+            "sso.entraIdClientSecret",
+            "sso.googleClientSecret",
+            "sso.oidcClientSecret",
+          ],
+        },
+      },
+    });
+    await updateSsoSettings({
+      entraIdEnabled: false,
+      entraIdClientId: "",
+      googleEnabled: false,
+      googleClientId: "",
+      oidcEnabled: false,
+      oidcName: "",
+      oidcIssuer: "",
+      oidcClientId: "",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("googleEnabled", "on");
+    formData.set("googleClientId", "google-client-id");
+    formData.set("googleClientSecret", "google-secret");
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("allowedDomain", "");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+    const transactionSpy = vi
+      .spyOn(prisma, "$transaction")
+      .mockRejectedValueOnce(new Error("settings transaction failed"));
+    const upsertSpy = vi.spyOn(prisma.appSetting, "upsert");
+    try {
+      await expect(saveSsoSettings(undefined, formData)).rejects.toThrow(
+        "settings transaction failed",
+      );
+      expect(transactionSpy).toHaveBeenCalledTimes(1);
+      const upsertedKeys = upsertSpy.mock.calls.map((call) => {
+        const argument = call[0] as { where?: { key?: string } } | undefined;
+        return argument?.where?.key;
+      });
+      expect(upsertedKeys).toContain("sso.googleEnabled");
+      expect(upsertedKeys).toContain("sso.googleClientId");
+      expect(upsertedKeys).toContain("sso.googleClientSecret");
+    } finally {
+      transactionSpy.mockRestore();
+      upsertSpy.mockRestore();
+    }
+    const sso = await getSsoSettings();
+    expect(sso.googleEnabled).toBe(false);
+    expect(sso.googleClientId).toBe("");
+    expect((await getSsoSecretConfigured()).google).toBe(false);
   });
 
   it("rejects RAG thresholds where amber is not below green", async () => {

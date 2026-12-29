@@ -57,16 +57,17 @@ async function readCategoryRecord(
   return record;
 }
 
-async function persistCategory(
+function buildCategoryOperations(
   category: string,
   values: Record<string, unknown>,
   secretFields: ReadonlySet<string>,
-): Promise<void> {
-  const operations = Object.entries(values).flatMap(([field, rawValue]) => {
+): Prisma.PrismaPromise<unknown>[] {
+  const operations: Prisma.PrismaPromise<unknown>[] = [];
+  for (const [field, rawValue] of Object.entries(values)) {
     const isSecret = secretFields.has(field);
 
     if (isSecret && (typeof rawValue !== "string" || rawValue.length === 0)) {
-      return [];
+      continue;
     }
 
     const storedValue = (
@@ -74,18 +75,38 @@ async function persistCategory(
     ) as Prisma.InputJsonValue;
     const key = makeKey(category, field);
 
-    return [
+    operations.push(
       prisma.appSetting.upsert({
         where: { key },
         update: { value: storedValue, category, isSecret },
         create: { key, category, value: storedValue, isSecret },
       }),
-    ];
-  });
+    );
+  }
+  return operations;
+}
 
+type CategoryWrite = {
+  category: string;
+  values: Record<string, unknown>;
+  secretFields: ReadonlySet<string>;
+};
+
+async function persistCategories(writes: CategoryWrite[]): Promise<void> {
+  const operations = writes.flatMap((write) =>
+    buildCategoryOperations(write.category, write.values, write.secretFields),
+  );
   if (operations.length > 0) {
     await prisma.$transaction(operations);
   }
+}
+
+async function persistCategory(
+  category: string,
+  values: Record<string, unknown>,
+  secretFields: ReadonlySet<string>,
+): Promise<void> {
+  await persistCategories([{ category, values, secretFields }]);
 }
 
 export const getOrganizationSettings = cache(
@@ -356,6 +377,28 @@ export async function updateSsoSettings(input: SsoSettings): Promise<void> {
   );
 }
 
+export async function updateSsoSettingsWithSecrets(
+  input: SsoSettings,
+  secrets: {
+    entraIdClientSecret?: string;
+    googleClientSecret?: string;
+    oidcClientSecret?: string;
+  },
+): Promise<void> {
+  await persistCategories([
+    {
+      category: "sso",
+      values: input as unknown as Record<string, unknown>,
+      secretFields: NO_SECRETS,
+    },
+    {
+      category: "sso",
+      values: secrets as Record<string, unknown>,
+      secretFields: SSO_SECRET_FIELDS,
+    },
+  ]);
+}
+
 export const getAppearanceSettings = cache(
   async (): Promise<AppearanceSettings> => {
     const record = await readCategoryRecord("appearance");
@@ -447,16 +490,35 @@ export async function updateStorageSettings(
 
 // Accepts a partial update: stored values are merged over so callers can
 // change only the fields their form owns without resetting the rest.
+async function prepareAssessmentSettingsUpdates(
+  input: Partial<AssessmentSettings>,
+): Promise<Record<string, unknown>> {
+  const providedEntries = Object.entries(input).filter(
+    ([, value]) => value !== undefined,
+  );
+  if (providedEntries.length === 0) {
+    return {};
+  }
+  const provided = Object.fromEntries(providedEntries);
+  const record = await readCategoryRecord("assessments");
+  const merged = assessmentSettingsSchema.parse({
+    ...record,
+    ...provided,
+  }) as unknown as Record<string, unknown>;
+  const updates: Record<string, unknown> = {};
+  for (const [key] of providedEntries) {
+    if (Object.hasOwn(merged, key)) {
+      updates[key] = merged[key];
+    }
+  }
+  return updates;
+}
+
 export async function updateAssessmentSettings(
   input: Partial<AssessmentSettings>,
 ): Promise<void> {
-  const record = await readCategoryRecord("assessments");
-  const merged = assessmentSettingsSchema.parse(record);
-  await persistCategory(
-    "assessments",
-    { ...merged, ...input } as unknown as Record<string, unknown>,
-    NO_SECRETS,
-  );
+  const updates = await prepareAssessmentSettingsUpdates(input);
+  await persistCategory("assessments", updates, NO_SECRETS);
 }
 
 export async function updateFileSettings(input: FileSettings): Promise<void> {
@@ -488,6 +550,36 @@ export async function updateBoardPackSettings(
   input: BoardPackSettings,
 ): Promise<void> {
   await persistCategory("boardPack", input, NO_SECRETS);
+}
+
+export async function updateSchedulingSettings(input: {
+  cron: CronSettings;
+  assessment: Partial<AssessmentSettings>;
+  boardPack?: BoardPackSettings | null;
+}): Promise<void> {
+  const cron = cronSettingsSchema.parse(input.cron);
+  const assessment = await prepareAssessmentSettingsUpdates(input.assessment);
+  const writes: CategoryWrite[] = [
+    {
+      category: "cron",
+      values: cron as Record<string, unknown>,
+      secretFields: NO_SECRETS,
+    },
+    {
+      category: "assessments",
+      values: assessment,
+      secretFields: NO_SECRETS,
+    },
+  ];
+  if (input.boardPack) {
+    const boardPack = boardPackSettingsSchema.parse(input.boardPack);
+    writes.push({
+      category: "boardPack",
+      values: boardPack as Record<string, unknown>,
+      secretFields: NO_SECRETS,
+    });
+  }
+  await persistCategories(writes);
 }
 
 export async function getBoardPackLastSentOn(): Promise<string> {

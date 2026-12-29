@@ -48,12 +48,11 @@ import {
   updateEmailTemplateFields,
   updateOrganizationSettings,
   updateScoringSettings,
-  updateSsoSettings,
+  updateSsoSettingsWithSecrets,
   updateUpdateSettings,
   updateAppearanceSettings,
   updateStorageSettings,
 } from "@/lib/settings";
-import { persistSsoSecrets } from "@/lib/settings";
 import { runUpdateCheck } from "@/lib/updates";
 import {
   getEmailTemplateDefaults,
@@ -434,10 +433,6 @@ export async function saveScoringSettings(
   const weightsChanged = (["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const).some(
     (weight) => before.riskWeights[weight] !== parsed.data.riskWeights[weight],
   );
-  if (weightsChanged) {
-    const { rescoreScoredAssessments } = await import("@/lib/db/scoring");
-    await rescoreScoredAssessments(parsed.data.riskWeights);
-  }
   await updateScoringSettings(parsed.data);
   const user = await getCurrentUser();
   if (user) {
@@ -464,6 +459,10 @@ export async function saveScoringSettings(
       afterFields,
       Object.keys(afterFields),
     );
+  }
+  if (weightsChanged) {
+    const { rescoreScoredAssessments } = await import("@/lib/db/scoring");
+    await rescoreScoredAssessments(parsed.data.riskWeights);
   }
   return { ok: true, message: translations("success") };
 }
@@ -585,9 +584,7 @@ export async function saveSsoSettings(
     };
   }
 
-  await updateSsoSettings(parsed.data);
-
-  await persistSsoSecrets({
+  await updateSsoSettingsWithSecrets(parsed.data, {
     entraIdClientSecret: entraIdClientSecret || undefined,
     googleClientSecret: googleClientSecret || undefined,
     oidcClientSecret: oidcClientSecret || undefined,
@@ -1103,12 +1100,8 @@ export async function saveSchedulingSettings(
     };
   }
 
-  const {
-    getBoardPackSettings,
-    updateAssessmentSettings,
-    updateBoardPackSettings,
-    updateCronSettings,
-  } = await import("@/lib/settings");
+  const { getBoardPackSettings, updateSchedulingSettings } =
+    await import("@/lib/settings");
 
   // Persist only what this tab's form submits. Absent form fields must never
   // fall back to defaults here — each settings tab owns its own save action,
@@ -1121,15 +1114,15 @@ export async function saveSchedulingSettings(
   const internalSchedulerEnabled =
     formData.get("internalSchedulerEnabled") === "on";
   const normalizedReminders = reminders.length > 0 ? reminders : [7, 1];
-  await Promise.all([
-    updateCronSettings({ internalSchedulerEnabled }),
-    updateAssessmentSettings({
+  await updateSchedulingSettings({
+    cron: { internalSchedulerEnabled },
+    assessment: {
       reminderOffsetDays: normalizedReminders,
       escalationAfterDays: escalationDays,
       defaultDueInDays: defaultDueDays,
-    }),
-    ...(boardPackUpdate ? [updateBoardPackSettings(boardPackUpdate)] : []),
-  ]);
+    },
+    boardPack: boardPackUpdate,
+  });
 
   const user = await getCurrentUser();
   if (user) {
