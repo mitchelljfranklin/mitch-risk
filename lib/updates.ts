@@ -97,6 +97,9 @@ export async function fetchLatestRelease(): Promise<{
     if (!version) {
       throw new Error("GitHub release tag was not a valid version");
     }
+    if (version.prerelease) {
+      throw new Error("GitHub release response was not a stable release");
+    }
 
     const releaseUrl = parsed.data.html_url?.startsWith("https://github.com/")
       ? parsed.data.html_url
