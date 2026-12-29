@@ -13,6 +13,7 @@ import {
   submitAssessment,
 } from "@/lib/db/assessments";
 import { addComment } from "@/lib/db/collaboration";
+import { AUDIT_ACTIONS, logAudit } from "@/lib/db/audit";
 import {
   COMMENT_MAX_LENGTH,
   MAX_EVIDENCE_FILES_PER_QUESTION,
@@ -296,6 +297,21 @@ export async function submitPortalAction(
   });
 
   if (submitted) {
+    try {
+      await logAudit(
+        null,
+        AUDIT_ACTIONS.SUBMIT_ASSESSMENT,
+        "Assessment",
+        submitted.id,
+        undefined,
+        submitted.title,
+      );
+    } catch (error: unknown) {
+      console.error(
+        "Failed to record assessment submission audit:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
     void dispatchWebhook("ASSESSMENT_SUBMITTED", {
       assessmentId: submitted.id,
       assessmentTitle: submitted.title,

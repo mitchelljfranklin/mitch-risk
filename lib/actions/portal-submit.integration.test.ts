@@ -229,6 +229,50 @@ describe("portal save and submit action results", () => {
     });
   });
 
+  it("records a SUBMIT_ASSESSMENT audit entry for vendor submissions", async () => {
+    const { assessmentId, token } = await createTokenizedAssessment();
+    const question = await prisma.assessmentQuestion.findFirstOrThrow({
+      where: { assessmentId },
+      select: { id: true },
+    });
+    await expect(
+      saveProgressAction(
+        token,
+        [
+          {
+            assessmentQuestionId: question.id,
+            value: "YES",
+            isNotApplicable: false,
+          },
+        ],
+        1,
+      ),
+    ).resolves.toEqual({ ok: true });
+    await expect(submitPortalAction(token)).resolves.toMatchObject({
+      ok: true,
+    });
+    try {
+      const entry = await prisma.auditLog.findFirst({
+        where: {
+          action: "SUBMIT_ASSESSMENT",
+          entityType: "Assessment",
+          entityId: assessmentId,
+        },
+      });
+      expect(entry).toMatchObject({
+        userId: null,
+        action: "SUBMIT_ASSESSMENT",
+        entityType: "Assessment",
+        entityId: assessmentId,
+        entityName: `${PREFIX} Assessment`,
+      });
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: { entityType: "Assessment", entityId: assessmentId },
+      });
+    }
+  });
+
   it("reports missing answers and separate submit rate-limit failures", async () => {
     await expect(submitPortalAction("missing-token")).resolves.toEqual({
       ok: false,
