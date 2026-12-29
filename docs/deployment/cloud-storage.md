@@ -13,7 +13,7 @@ FileStorage Interface
   └── Azure Blob   (@azure/storage-blob, dynamic import)
 ```
 
-All providers implement the same `save`, `read`, `delete`, and `list` operations. The provider is selected at runtime based on your Admin → Storage configuration. If cloud initialization fails, the platform falls back to local disk — no data loss, no downtime.
+All providers implement the same `save`, `read`, `delete`, and `list` operations. The provider is selected at runtime based on your Admin → Storage configuration. If a configured cloud provider fails to initialise, storage operations fail with an error instead of silently writing to local disk; fix the configuration or switch back to Local Disk explicitly.
 
 ## Switching Providers
 
@@ -129,7 +129,7 @@ Cloud credentials are stored in the database, encrypted at rest with AES-256-GCM
 - **Write-only in UI:** Credential fields show placeholder dots — blank submissions preserve existing secrets
 - **Never returned to client:** The API only reports whether a credential is configured (`isConfigured: true/false`)
 
-> If `APP_ENCRYPTION_KEY` changes, previously encrypted secrets become undecryptable. The platform degrades gracefully — the storage falls back to local disk with a console warning.
+> If `APP_ENCRYPTION_KEY` changes, previously encrypted secrets become undecryptable. Cloud storage initialisation then fails closed (the operation returns an error and logs the failure) instead of falling back to local disk. Restore the original key or re-enter the provider credentials.
 
 ## Troubleshooting
 
@@ -157,5 +157,5 @@ Cloud credentials are stored in the database, encrypted at rest with AES-256-GCM
 | Issue | Check |
 |-------|-------|
 | Storage settings not persisted | Verify you clicked Save — look for "Storage settings saved" toast |
-| Falling back to local disk | Check server console for the initialization error logged before the fallback warning |
+| Storage operations failing after save | Check server logs for the cloud storage initialization error; the app fails closed instead of falling back to local disk. Fix the provider settings or explicitly select Local Disk |
 | SDK not found | Run `npm install` — both `@aws-sdk/client-s3` and `@azure/storage-blob` are regular dependencies |

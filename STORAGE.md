@@ -25,7 +25,7 @@ FileStorage interface
   └── Azure Blob   (@azure/storage-blob, dynamic import)
 ```
 
-All providers implement the same `FileStorage` interface (`save`, `read`, `delete`, `list`). The provider is selected at runtime based on the Admin → Storage configuration. If a cloud provider fails to initialise, the platform falls back to local disk with a console warning — no data is lost, and the app continues to function.
+All providers implement the same `FileStorage` interface (`save`, `read`, `delete`, `list`). The provider is selected at runtime based on the Admin → Storage configuration. If a configured cloud provider fails to initialise, storage operations fail with an error and the failure is logged instead of silently writing files to local disk. Fix the provider configuration or explicitly switch back to Local Disk.
 
 Files are stored at rest:
 - **Local disk:** relative paths under `EVIDENCE_STORAGE_PATH` (default: `./.storage/evidence/`)
@@ -233,14 +233,14 @@ The container will be created automatically if it doesn't already exist. The cha
 
 ### Console signs of success
 
-A successful cloud storage initialisation produces no warnings. If the provider fails, you'll see:
+A successful cloud storage initialisation produces no errors. If the provider fails, the operation returns an error and you'll see a log entry such as:
 
 ```
-S3 storage configured but failed to initialise — falling back to local storage.
-Azure Blob storage configured but failed to initialise — falling back to local storage.
+Failed to initialise S3 storage client: <error detail>
+Failed to initialise Azure Blob storage client: <error detail>
 ```
 
-The specific error is logged right above the warning (e.g. network errors, authentication failures, or permission issues).
+The error detail reports the specific cause (e.g. network errors, authentication failures, or permission issues). The app does not fall back to local disk.
 
 ### Server logs
 
@@ -304,7 +304,7 @@ Changing the storage provider does **not** automatically migrate existing files.
 | Issue | Check |
 |-------|-------|
 | Storage settings not persisted | Verify the Save button was clicked. The form shows a success toast ("Storage settings saved.") |
-| Changes not taking effect | The next request after saving picks up the new provider. No restart is needed. In rare cases, clear `.next` and restart the server |
-| Falling back to local | Check the server console for the specific error. The app logs the full exception before the fallback warning |
+| Changes not taking effect | The next request after saving picks up the new provider and credentials. No restart is needed. In rare cases, clear `.next` and restart the server |
+| Storage operations failing after save | Check the server logs for the cloud initialization error. The app fails closed instead of falling back to local disk; fix the settings or explicitly switch to Local Disk |
 | Old logo still showing | Browser cache. The URL includes a cache-busting `?v=<logoKey>` parameter, but if you switched providers, the old key may still be cached. Do a hard refresh (Ctrl+Shift+R) |
 | Docker deployment | Both `@aws-sdk/client-s3` and `@azure/storage-blob` are included in the Docker image by default. If using a custom Dockerfile, ensure `npm install` is run during the build stage |

@@ -1060,8 +1060,8 @@ type StoredFile = { key: string; modifiedAt: Date };
 │  4. If fingerprint changed → re-resolve provider              │
 │  5. Return cached FileStorage instance                        │
 │                                                               │
-│  Graceful degradation: if S3/Azure init fails,                │
-│  falls back to local disk with warning.                       │
+│  Fail closed: if configured S3/Azure init fails,              │
+│  the operation errors instead of writing to local disk.       │
 └──────────────┬───────────────────────────────┬───────────────┘
                │                               │
     ┌──────────▼──────────┐          ┌─────────▼──────────┐

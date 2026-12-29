@@ -506,13 +506,13 @@ External cloud storage is supported through the same `FileStorage` interface. A 
 - Default: local disk (`EVIDENCE_STORAGE_PATH` env var)
 - Configurable per-provider: S3 (bucket, region, access key ID, secret access key) and Azure (connection string, container name)
 - Secrets are encrypted at rest using the same AES-256-GCM pattern as SMTP/SSO credentials
-- Falls back to local disk if cloud initialization fails (no data loss, logged to console)
+- Fails closed if configured cloud initialization fails (returns an error instead of silently writing to local disk)
 
 **Strengths:**
 - Same `FileStorage` interface for all providers — no application code changes needed to switch
 - Dynamic SDK imports (`@aws-sdk/client-s3`, `@azure/storage-blob`) — no bundle bloat for local-only deployments
 - Credential fields are write-only (blank submissions preserve existing secrets)
-- Graceful degradation on initialization failure
+- Credential changes and provider switches re-resolve the cached client immediately
 
 **Considerations:**
 - No automatic file migration between providers. Switching storage backends requires manual migration of existing files
