@@ -75,7 +75,12 @@ export default async function AdminAuditPage({
         title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
-        <AuditForm result={auditLogs} actions={actions} users={users} />
+        <AuditForm
+          result={auditLogs}
+          actions={actions}
+          users={users}
+          permissions={user.permissions}
+        />
       </SettingsSection>
 
       {canManageRetention ? (

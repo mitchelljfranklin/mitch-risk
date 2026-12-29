@@ -30,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { type AuditLogEntry, type AuditLogResult } from "@/lib/db/audit-types";
+import { auditEntityLink } from "@/lib/audit-entity-links";
 import {
   auditActionLabel,
   buildAuditCsv,
@@ -46,37 +47,6 @@ import {
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { fetchAuditLogsAction } from "./actions";
-
-function entityLink(entityType: string, entityId: string): string | null {
-  switch (entityType) {
-    case "Vendor":
-      return `/vendors/${entityId}`;
-    case "Assessment":
-      return `/assessments/${entityId}`;
-    case "Template":
-      return `/templates/${entityId}`;
-    case "Framework":
-      return `/frameworks/${entityId}`;
-    case "User":
-      return `/admin/users`;
-    case "Role":
-      return `/admin/roles`;
-    case "ApiKey":
-      return `/admin/api`;
-    case "Webhook":
-      return `/admin/webhooks`;
-    case "NotificationLog":
-      return `/admin/email-tracking`;
-    case "TrustCenter":
-      return `/trust-center`;
-    case "Control":
-      return `/frameworks`;
-    case "CustomerResponsibilityAction":
-      return `/risk-register`;
-    default:
-      return null;
-  }
-}
 
 function AuditMetaCell({
   rows,
@@ -116,6 +86,7 @@ type AuditFormProps = {
   result: AuditLogResult;
   actions: string[];
   users: { id: string; name: string }[];
+  permissions: string[];
 };
 
 const ACTION_VARIANT: Record<
@@ -146,7 +117,12 @@ const ACTION_VARIANT: Record<
   UPDATE_SETTINGS: "outline",
 };
 
-export function AuditForm({ result, actions, users }: AuditFormProps) {
+export function AuditForm({
+  result,
+  actions,
+  users,
+  permissions,
+}: AuditFormProps) {
   const translations = useTranslations("Admin.audit");
   const adminTranslations = useTranslations("Admin");
   const metaTranslations = useTranslations();
@@ -382,7 +358,11 @@ export function AuditForm({ result, actions, users }: AuditFormProps) {
                 {entries.map((log) => {
                   const entityHref =
                     log.entityExists && log.entityId && log.entityType
-                      ? entityLink(log.entityType, log.entityId)
+                      ? auditEntityLink(
+                          log.entityType,
+                          log.entityId,
+                          permissions,
+                        )
                       : null;
                   const described = describeEntry(log);
 
