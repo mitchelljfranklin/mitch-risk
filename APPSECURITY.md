@@ -470,7 +470,7 @@ Evidence and attachment files are served **only** through authenticated (or toke
 - Looks up the evidence/attachment record by ID (not a user-supplied path) and reads it via storage using the server-controlled storage key
 - Sets `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store` with `Vary: Cookie` on authenticated responses
 - Inline display is restricted to a **MIME type allowlist**: PDF, PNG, JPEG, GIF, WebP. All other types are forced to `application/octet-stream` download
-- The brand logo (`GET /api/brand/logo`) is public by design; published Trust Center documents/badges/subprocessor logos use dedicated public raster-only, rate-limited routes. The subprocessor logo route also serves draft/unpublished logos to authenticated `trustcenter:manage` managers for admin preview with `private, no-store` caching; unauthenticated requests still receive 404
+- The brand logo (`GET /api/brand/logo`) is public by design; published Trust Center documents/badges/subprocessor logos use dedicated public raster-only, rate-limited routes. Document downloads and public images use separate per-IP buckets; published badge/subprocessor images are publicly cacheable (`public, max-age=3600`) with versioned URLs, while documents stay `private, no-store`. The subprocessor logo route also serves draft/unpublished logos to authenticated `trustcenter:manage` managers for admin preview with `private, no-store` caching and `Vary: Authorization, Cookie`; unauthenticated requests still receive 404
 - File access is **not** individually audited (logged only at the permission-check level)
 
 ### 9.4 File Upload

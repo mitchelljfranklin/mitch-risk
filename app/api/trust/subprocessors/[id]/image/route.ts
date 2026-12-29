@@ -36,73 +36,78 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  return runApiHandler(async () => {
-    const { id } = await params;
-    const settings = await getTrustCenterSettings();
-    if (settings.enabled) {
-      const clientIp = getClientIp(request.headers);
-      if (!rateLimit("trust-download", clientIp, settings.downloadsPerMin)) {
+  return runApiHandler(
+    async () => {
+      const { id } = await params;
+      const settings = await getTrustCenterSettings();
+      if (settings.enabled) {
+        const clientIp = getClientIp(request.headers);
+        if (!rateLimit("trust-image", clientIp, settings.downloadsPerMin)) {
+          return apiError("Not found", 404);
+        }
+      }
+
+      let logoKey = "";
+      let isPublicResponse = false;
+      if (settings.enabled) {
+        const published = await getPublishedTrustCenterSubprocessorLogo(id);
+        if (published) {
+          logoKey = published.logoKey;
+          isPublicResponse = true;
+        }
+      }
+
+      if (!logoKey) {
+        if (!requestHasCredentials(request)) {
+          return apiError("Not found", 404);
+        }
+        const auth = await authenticateRequestSafe(request, {
+          applySessionRateLimit: false,
+        });
+        if (auth instanceof Response) {
+          if (auth.status === 429) return auth;
+          return apiError("Not found", 404);
+        }
+        if (!isTrustCenterManager(auth)) {
+          return apiError("Not found", 404);
+        }
+        const preview = await getTrustCenterSubprocessorLogo(id);
+        if (!preview) {
+          return apiError("Not found", 404);
+        }
+        logoKey = preview.logoKey;
+      }
+
+      const ext = logoKey.split(".").pop()?.toLowerCase() ?? "";
+      const mimeType = IMAGE_MIME_BY_EXT[ext];
+      if (!mimeType) {
         return apiError("Not found", 404);
       }
-    }
 
-    let logoKey = "";
-    let isPublicResponse = false;
-    if (settings.enabled) {
-      const published = await getPublishedTrustCenterSubprocessorLogo(id);
-      if (published) {
-        logoKey = published.logoKey;
-        isPublicResponse = true;
-      }
-    }
-
-    if (!logoKey) {
-      if (!requestHasCredentials(request)) {
+      let file: Buffer;
+      try {
+        file = await storage.read(logoKey);
+      } catch {
         return apiError("Not found", 404);
       }
-      const auth = await authenticateRequestSafe(request, {
-        applySessionRateLimit: false,
-      });
-      if (auth instanceof Response) {
-        if (auth.status === 429) return auth;
+      if (!file) {
         return apiError("Not found", 404);
       }
-      if (!isTrustCenterManager(auth)) {
-        return apiError("Not found", 404);
+
+      const headers: Record<string, string> = {
+        "Content-Type": mimeType,
+        "Content-Length": String(file.length),
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": isPublicResponse
+          ? "public, max-age=3600"
+          : "private, no-store",
+      };
+      if (!isPublicResponse) {
+        headers.Vary = "Authorization, Cookie";
       }
-      const preview = await getTrustCenterSubprocessorLogo(id);
-      if (!preview) {
-        return apiError("Not found", 404);
-      }
-      logoKey = preview.logoKey;
-    }
 
-    const ext = logoKey.split(".").pop()?.toLowerCase() ?? "";
-    const mimeType = IMAGE_MIME_BY_EXT[ext];
-    if (!mimeType) {
-      return apiError("Not found", 404);
-    }
-
-    let file: Buffer;
-    try {
-      file = await storage.read(logoKey);
-    } catch {
-      return apiError("Not found", 404);
-    }
-    if (!file) {
-      return apiError("Not found", 404);
-    }
-
-    const headers: Record<string, string> = {
-      "Content-Type": mimeType,
-      "Content-Length": String(file.length),
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, no-store",
-    };
-    if (!isPublicResponse) {
-      headers.Vary = "Cookie";
-    }
-
-    return new Response(new Uint8Array(file), { headers });
-  });
+      return new Response(new Uint8Array(file), { headers });
+    },
+    { allowPublicCache: true },
+  );
 }

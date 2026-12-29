@@ -224,7 +224,7 @@ describe("trust center public routes (integration)", () => {
     await updateTrustCenterSettings({ ...current, enabled: true });
   });
 
-  it("badge image serves published raster images without public caching", async () => {
+  it("badge image serves published raster images with public caching", async () => {
     resetRateLimitStore();
     const badge = await prisma.trustCenterBadge.findFirstOrThrow({
       where: { title: `${PREFIX} badge` },
@@ -234,21 +234,37 @@ describe("trust center public routes (integration)", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
   });
 
-  it("badge image respects the public trust download rate limit", async () => {
+  it("image rate limiting is separate from document downloads", async () => {
     const badge = await prisma.trustCenterBadge.findFirstOrThrow({
       where: { title: `${PREFIX} badge` },
+    });
+    const document = await prisma.trustCenterDocument.findFirstOrThrow({
+      where: { title: `${PREFIX} published` },
     });
     const current = await getTrustCenterSettings();
     await updateTrustCenterSettings({ ...current, downloadsPerMin: 1 });
     resetRateLimitStore();
     try {
-      const first = await routeParams(badgeImage, badge.id);
-      expect(first.status).toBe(200);
-      const second = await routeParams(badgeImage, badge.id);
-      expect(second.status).toBe(404);
+      const firstImage = await routeParams(badgeImage, badge.id);
+      expect(firstImage.status).toBe(200);
+      const secondImage = await routeParams(badgeImage, badge.id);
+      expect(secondImage.status).toBe(404);
+
+      const documentAfterImageLimit = await routeParams(
+        downloadDocument,
+        document.id,
+      );
+      expect(documentAfterImageLimit.status).toBe(200);
+
+      const secondDocument = await routeParams(downloadDocument, document.id);
+      expect(secondDocument.status).toBe(404);
+
+      resetRateLimitStore();
+      const imageAfterDocumentLimit = await routeParams(badgeImage, badge.id);
+      expect(imageAfterDocumentLimit.status).toBe(200);
     } finally {
       resetRateLimitStore();
       await updateTrustCenterSettings(current);
@@ -288,7 +304,7 @@ describe("trust center public routes (integration)", () => {
     const response = await routeParams(subprocessorImage, subprocessor.id);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
   });
 
   it("draft subprocessor logo 404s for unauthenticated requests", async () => {

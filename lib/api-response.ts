@@ -15,11 +15,24 @@ function withPrivateNoStore(response: Response): Response {
   });
 }
 
+export type ApiHandlerOptions = {
+  allowPublicCache?: boolean;
+};
+
 export async function runApiHandler(
   handler: () => Promise<Response>,
+  options: ApiHandlerOptions = {},
 ): Promise<Response> {
   try {
-    return withPrivateNoStore(await handler());
+    const response = await handler();
+    if (
+      options.allowPublicCache &&
+      response.ok &&
+      /^public\b/i.test(response.headers.get("Cache-Control") ?? "")
+    ) {
+      return response;
+    }
+    return withPrivateNoStore(response);
   } catch (error: unknown) {
     if (error instanceof RateLimitedError) {
       return withPrivateNoStore(rateLimitedResponse(error));

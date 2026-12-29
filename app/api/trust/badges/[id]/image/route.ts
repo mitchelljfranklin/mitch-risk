@@ -20,48 +20,51 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  return runApiHandler(async () => {
-    const { id } = await params;
+  return runApiHandler(
+    async () => {
+      const { id } = await params;
 
-    const settings = await getTrustCenterSettings();
-    if (!settings.enabled) {
-      return apiError("Not found", 404);
-    }
-    const clientIp = getClientIp(request.headers);
-    if (!rateLimit("trust-download", clientIp, settings.downloadsPerMin)) {
-      return apiError("Not found", 404);
-    }
+      const settings = await getTrustCenterSettings();
+      if (!settings.enabled) {
+        return apiError("Not found", 404);
+      }
+      const clientIp = getClientIp(request.headers);
+      if (!rateLimit("trust-image", clientIp, settings.downloadsPerMin)) {
+        return apiError("Not found", 404);
+      }
 
-    const badge = await getPublishedTrustCenterBadgeImage(id);
-    if (!badge) {
-      return apiError("Not found", 404);
-    }
+      const badge = await getPublishedTrustCenterBadgeImage(id);
+      if (!badge) {
+        return apiError("Not found", 404);
+      }
 
-    const ext = badge.imageKey.split(".").pop()?.toLowerCase() ?? "";
-    const mimeType = IMAGE_MIME_BY_EXT[ext];
-    // Unrecognised extension on a published badge means the stored key was
-    // written outside the upload validation - refuse rather than guess.
-    if (!mimeType) {
-      return apiError("Not found", 404);
-    }
+      const ext = badge.imageKey.split(".").pop()?.toLowerCase() ?? "";
+      const mimeType = IMAGE_MIME_BY_EXT[ext];
+      // Unrecognised extension on a published badge means the stored key was
+      // written outside the upload validation - refuse rather than guess.
+      if (!mimeType) {
+        return apiError("Not found", 404);
+      }
 
-    let file: Buffer;
-    try {
-      file = await storage.read(badge.imageKey);
-    } catch {
-      return apiError("Not found", 404);
-    }
-    if (!file) {
-      return apiError("Not found", 404);
-    }
+      let file: Buffer;
+      try {
+        file = await storage.read(badge.imageKey);
+      } catch {
+        return apiError("Not found", 404);
+      }
+      if (!file) {
+        return apiError("Not found", 404);
+      }
 
-    return new Response(new Uint8Array(file), {
-      headers: {
-        "Content-Type": mimeType,
-        "Content-Length": String(file.length),
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, no-store",
-      },
-    });
-  });
+      return new Response(new Uint8Array(file), {
+        headers: {
+          "Content-Type": mimeType,
+          "Content-Length": String(file.length),
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public, max-age=3600",
+        },
+      });
+    },
+    { allowPublicCache: true },
+  );
 }

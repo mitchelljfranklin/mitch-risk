@@ -24,7 +24,7 @@ Configure and enable the public trust center page at `/trust` — see the [Trust
 | **Intro (markdown)** | Short paragraph under the organisation name on the public page |
 | **Contact email** | Shown at the foot of the public page; falls back to the support email |
 | **Link in invite emails** | Adds a trust-center footer to vendor invite emails at send time |
-| **Page loads / downloads per min** | Per-IP rate limits for the public page and document downloads |
+| **Page loads / downloads per min** | Per-IP rate limits for the public page and document downloads; public Trust Center images use a separate per-IP bucket at the download limit and are publicly cacheable |
 
 ---
 
