@@ -1,5 +1,3 @@
-import { renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent } from "@/lib/utils";
 import { type FrameworkPortfolioSummary } from "@/lib/framework-portfolio";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -16,6 +14,7 @@ import {
   ReportTable,
   ensurePdfFontsRegistered,
   scoreColor,
+  renderPdfToBuffer,
   PdfText as Text,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
@@ -527,7 +526,7 @@ export async function generateFrameworkPortfolioReportPdf(): Promise<Buffer> {
   };
 
   ensurePdfFontsRegistered();
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <FrameworkPortfolioDocument
       data={data}
       translations={runtime.translations}
@@ -535,5 +534,6 @@ export async function generateFrameworkPortfolioReportPdf(): Promise<Buffer> {
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

@@ -1,5 +1,3 @@
-import { renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent, formatResponseValue } from "@/lib/utils";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
@@ -18,6 +16,7 @@ import {
   scoreColor,
   severityTextColor,
   translateTier,
+  renderPdfToBuffer,
   PdfText as Text,
   PdfView as View,
 } from "@/lib/pdf/report-kit";
@@ -531,7 +530,7 @@ export async function generateAssessmentPdf(
       : null,
   };
 
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <AssessmentPdfDocument
       data={data}
       translations={translations}
@@ -539,5 +538,6 @@ export async function generateAssessmentPdf(
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

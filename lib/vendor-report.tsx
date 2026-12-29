@@ -1,5 +1,3 @@
-import { renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent } from "@/lib/utils";
 import { certificationStatus } from "@/lib/schemas/certification";
 import { type RegisterFinding } from "@/lib/db/findings";
@@ -21,6 +19,7 @@ import {
   translateStatus,
   translateTier,
   type ReportStat,
+  renderPdfToBuffer,
   PdfText as Text,
   PdfView as View,
 } from "@/lib/pdf/report-kit";
@@ -1024,7 +1023,7 @@ export async function generateVendorReportPdf(
   };
 
   ensurePdfFontsRegistered();
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <VendorReportDocument
       data={data}
       translations={runtime.translations}
@@ -1032,5 +1031,6 @@ export async function generateVendorReportPdf(
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

@@ -1,5 +1,3 @@
-import { renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent } from "@/lib/utils";
 import { type AssessmentOperationRow } from "@/lib/db/reports";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -19,6 +17,7 @@ import {
   percentOf,
   scoreColor,
   translateStatus,
+  renderPdfToBuffer,
   PdfText as Text,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
@@ -447,7 +446,7 @@ export async function generateAssessmentOperationsReportPdf(): Promise<Buffer> {
   };
 
   ensurePdfFontsRegistered();
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <OperationsReportDocument
       data={data}
       translations={runtime.translations}
@@ -455,5 +454,6 @@ export async function generateAssessmentOperationsReportPdf(): Promise<Buffer> {
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

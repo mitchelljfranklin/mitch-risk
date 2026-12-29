@@ -1,16 +1,13 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import {
   Document,
   Page,
   StyleSheet,
   Text as BaseText,
   View as BaseView,
+  renderToBuffer,
 } from "@react-pdf/renderer";
-import {
-  createContext,
-  useContext,
-  type ComponentType,
-  type ReactNode,
-} from "react";
+import { type ComponentType, type ReactNode } from "react";
 
 import { type PdfTranslate, translateOrRaw } from "@/lib/pdf-i18n";
 import { registerPdfFonts, type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -23,20 +20,17 @@ export type ReportRagThresholds = {
 
 type PdfDirection = "ltr" | "rtl";
 
-const PdfDirectionContext = createContext<PdfDirection>("ltr");
+const pdfDirectionStorage = new AsyncLocalStorage<PdfDirection>();
 
-export function PdfDirectionProvider({
-  direction,
-  children,
-}: {
-  direction: PdfDirection;
-  children: ReactNode;
-}) {
-  return (
-    <PdfDirectionContext.Provider value={direction}>
-      {children}
-    </PdfDirectionContext.Provider>
-  );
+export function getCurrentPdfDirection(): PdfDirection {
+  return pdfDirectionStorage.getStore() ?? "ltr";
+}
+
+export function renderPdfToBuffer(
+  document: Parameters<typeof renderToBuffer>[0],
+  direction: PdfDirection,
+): Promise<Buffer> {
+  return pdfDirectionStorage.run(direction, () => renderToBuffer(document));
 }
 
 function flattenPdfStyle(style: unknown): Record<string, unknown> | undefined {
@@ -90,7 +84,7 @@ const BaseViewComponent =
   BaseView as unknown as ComponentType<PdfPrimitiveProps>;
 
 export function PdfText({ style, ...props }: PdfPrimitiveProps) {
-  const direction = useContext(PdfDirectionContext);
+  const direction = getCurrentPdfDirection();
   return (
     <BaseTextComponent
       {...props}
@@ -100,7 +94,7 @@ export function PdfText({ style, ...props }: PdfPrimitiveProps) {
 }
 
 export function PdfView({ style, ...props }: PdfPrimitiveProps) {
-  const direction = useContext(PdfDirectionContext);
+  const direction = getCurrentPdfDirection();
   return (
     <BaseViewComponent
       {...props}
@@ -387,11 +381,15 @@ export function ReportPage({
   children: ReactNode;
 }) {
   return (
-    <PdfDirectionProvider direction={direction}>
-      <Page size="A4" style={[reportStyles.page, { fontFamily }]}>
-        {children}
-      </Page>
-    </PdfDirectionProvider>
+    <Page
+      size="A4"
+      style={[
+        reportStyles.page,
+        { fontFamily, ...(direction === "rtl" ? { direction: "rtl" } : {}) },
+      ]}
+    >
+      {children}
+    </Page>
   );
 }
 

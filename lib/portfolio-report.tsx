@@ -1,17 +1,12 @@
-import {
-  Document,
-  Page,
-  StyleSheet,
-  renderToBuffer,
-} from "@react-pdf/renderer";
+import { Document, Page, StyleSheet } from "@react-pdf/renderer";
 import { formatPercent } from "@/lib/utils";
 import { summarizeAttention, type AttentionCounts } from "@/lib/attention";
 import { type Locale } from "@/lib/i18n/config";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import {
-  PdfDirectionProvider,
   PdfText as Text,
   PdfView as View,
+  renderPdfToBuffer,
   reportDocumentMetadata,
 } from "@/lib/pdf/report-kit";
 import { ASSESSMENT_STATUS_PDF_COLORS, PDF_COLORS } from "@/lib/pdf/theme";
@@ -1618,168 +1613,164 @@ function PortfolioPdfDocument({
   includeAssessmentData: boolean;
 }) {
   return (
-    <PdfDirectionProvider direction={direction}>
-      <Document
-        {...reportDocumentMetadata({
-          organizationName: data.organizationName,
-          title: translations("portfolio.title"),
-        })}
-      >
-        <Page size="A4" style={[styles.coverPage, { fontFamily }]}>
-          <View style={styles.coverAccent} />
-          <Text style={styles.orgName}>{data.organizationName}</Text>
-          <Text style={styles.coverTitle}>
-            {translations("portfolio.title")}
-          </Text>
-          <Text style={styles.coverSubtitle}>
-            {formatGeneratedDate(data, dateFormatter, translations)}
-          </Text>
-          <SummaryStats
-            data={data}
-            translations={translations}
-            includeAssessmentData={includeAssessmentData}
-          />
-          {includeAssessmentData ? (
-            <Text style={styles.coverThresholds}>
-              {translations("portfolio.ragThresholds", {
-                green: data.ragThresholds.greenPercent,
-                amber: data.ragThresholds.amberPercent,
-              })}
-            </Text>
-          ) : null}
-          <PageFooter data={data} translations={translations} />
-        </Page>
-
+    <Document
+      {...reportDocumentMetadata({
+        organizationName: data.organizationName,
+        title: translations("portfolio.title"),
+      })}
+    >
+      <Page size="A4" style={[styles.coverPage, { fontFamily }]}>
+        <View style={styles.coverAccent} />
+        <Text style={styles.orgName}>{data.organizationName}</Text>
+        <Text style={styles.coverTitle}>{translations("portfolio.title")}</Text>
+        <Text style={styles.coverSubtitle}>
+          {formatGeneratedDate(data, dateFormatter, translations)}
+        </Text>
+        <SummaryStats
+          data={data}
+          translations={translations}
+          includeAssessmentData={includeAssessmentData}
+        />
         {includeAssessmentData ? (
-          <>
-            <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-              <PageHeader
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <ScoreDistributionCard data={data} translations={translations} />
-              <FindingsBreakdownCard data={data} translations={translations} />
-              <CoverageCard data={data} translations={translations} />
-              <PageFooter data={data} translations={translations} />
-            </Page>
+          <Text style={styles.coverThresholds}>
+            {translations("portfolio.ragThresholds", {
+              green: data.ragThresholds.greenPercent,
+              amber: data.ragThresholds.amberPercent,
+            })}
+          </Text>
+        ) : null}
+        <PageFooter data={data} translations={translations} />
+      </Page>
 
-            <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-              <PageHeader
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <RiskByTierCard data={data} translations={translations} />
-              <AssessmentStatusCard data={data} translations={translations} />
-              <PageFooter data={data} translations={translations} />
-            </Page>
+      {includeAssessmentData ? (
+        <>
+          <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
+            <PageHeader
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <ScoreDistributionCard data={data} translations={translations} />
+            <FindingsBreakdownCard data={data} translations={translations} />
+            <CoverageCard data={data} translations={translations} />
+            <PageFooter data={data} translations={translations} />
+          </Page>
 
-            <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-              <PageHeader
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <Text style={styles.sectionTitle}>
-                {translations("portfolio.needsAttention")}
-              </Text>
-              <NeedsAttentionPageContents
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <PageFooter data={data} translations={translations} />
-            </Page>
+          <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
+            <PageHeader
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <RiskByTierCard data={data} translations={translations} />
+            <AssessmentStatusCard data={data} translations={translations} />
+            <PageFooter data={data} translations={translations} />
+          </Page>
 
-            <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-              <PageHeader
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <VendorsTable
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <PageFooter data={data} translations={translations} />
-            </Page>
+          <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
+            <PageHeader
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <Text style={styles.sectionTitle}>
+              {translations("portfolio.needsAttention")}
+            </Text>
+            <NeedsAttentionPageContents
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <PageFooter data={data} translations={translations} />
+          </Page>
 
-            <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-              <PageHeader
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <TopControlsCard data={data} translations={translations} />
-              <ObligationsCard
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <PageFooter data={data} translations={translations} />
-            </Page>
+          <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
+            <PageHeader
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <VendorsTable
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <PageFooter data={data} translations={translations} />
+          </Page>
 
-            <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-              <PageHeader
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <NotesCard
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-                includeAssessmentData={true}
-              />
-              <PageFooter data={data} translations={translations} />
-            </Page>
-          </>
-        ) : (
-          <>
-            <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-              <PageHeader
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <VendorRegisterTable data={data} translations={translations} />
-              <PageFooter data={data} translations={translations} />
-            </Page>
+          <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
+            <PageHeader
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <TopControlsCard data={data} translations={translations} />
+            <ObligationsCard
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <PageFooter data={data} translations={translations} />
+          </Page>
 
-            <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-              <PageHeader
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <ObligationsCard
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <PageFooter data={data} translations={translations} />
-            </Page>
+          <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
+            <PageHeader
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <NotesCard
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+              includeAssessmentData={true}
+            />
+            <PageFooter data={data} translations={translations} />
+          </Page>
+        </>
+      ) : (
+        <>
+          <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
+            <PageHeader
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <VendorRegisterTable data={data} translations={translations} />
+            <PageFooter data={data} translations={translations} />
+          </Page>
 
-            <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
-              <PageHeader
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-              />
-              <NotesCard
-                data={data}
-                translations={translations}
-                dateFormatter={dateFormatter}
-                includeAssessmentData={false}
-              />
-              <PageFooter data={data} translations={translations} />
-            </Page>
-          </>
-        )}
-      </Document>
-    </PdfDirectionProvider>
+          <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
+            <PageHeader
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <ObligationsCard
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <PageFooter data={data} translations={translations} />
+          </Page>
+
+          <Page size="A4" style={[styles.page, { fontFamily, direction }]}>
+            <PageHeader
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+            />
+            <NotesCard
+              data={data}
+              translations={translations}
+              dateFormatter={dateFormatter}
+              includeAssessmentData={false}
+            />
+            <PageFooter data={data} translations={translations} />
+          </Page>
+        </>
+      )}
+    </Document>
   );
 }
 
@@ -2107,7 +2098,7 @@ async function renderPortfolioPdf(
   runtime: PdfRuntime,
   includeAssessmentData: boolean,
 ): Promise<Buffer> {
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <PortfolioPdfDocument
       data={data}
       translations={runtime.translations}
@@ -2116,6 +2107,7 @@ async function renderPortfolioPdf(
       direction={runtime.direction}
       includeAssessmentData={includeAssessmentData}
     />,
+    runtime.direction,
   );
 }
 

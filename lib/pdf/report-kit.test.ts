@@ -1,12 +1,17 @@
 import fs from "node:fs";
+import { createElement } from "react";
 
+import { Document, Page } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
 
 import {
   complianceTextColor,
+  getCurrentPdfDirection,
+  PdfText,
   percentOf,
   relativeDueColor,
   relativeDueLabel,
+  renderPdfToBuffer,
   reportDocumentMetadata,
   resolvePdfTextStyle,
   resolvePdfViewStyle,
@@ -111,6 +116,27 @@ describe("report kit helpers", () => {
       { flexDirection: "column" },
       { direction: "rtl" },
     ]);
+  });
+
+  it("propagates RTL direction through the PDF renderer without React context", async () => {
+    let seenDirection = "ltr";
+    function DirectionProbe() {
+      seenDirection = getCurrentPdfDirection();
+      return createElement(PdfText, null, "Probe");
+    }
+
+    const buffer = await renderPdfToBuffer(
+      createElement(
+        Document,
+        null,
+        createElement(Page, null, createElement(DirectionProbe)),
+      ),
+      "rtl",
+    );
+
+    expect(buffer.subarray(0, 4).toString()).toBe("%PDF");
+    expect(seenDirection).toBe("rtl");
+    expect(getCurrentPdfDirection()).toBe("ltr");
   });
 
   it("brands PDF metadata with the organization name", () => {

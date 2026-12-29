@@ -1,5 +1,3 @@
-import { renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent, formatResponseValue } from "@/lib/utils";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -21,6 +19,7 @@ import {
   scoreColor,
   translateStatus,
   translateTier,
+  renderPdfToBuffer,
   PdfText as Text,
   PdfView as View,
 } from "@/lib/pdf/report-kit";
@@ -885,7 +884,7 @@ export async function generateEvidencePackPdf(
   };
 
   ensurePdfFontsRegistered();
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <EvidencePackDocument
       data={data}
       translations={runtime.translations}
@@ -893,5 +892,6 @@ export async function generateEvidencePackPdf(
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }
