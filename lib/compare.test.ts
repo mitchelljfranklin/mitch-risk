@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  alignComparisonQuestions,
   compareResponses,
   compareRowToneClassName,
+  type ComparableQuestion,
   type ResponseDiff,
 } from "@/lib/compare";
 
@@ -127,5 +129,206 @@ describe("compareRowToneClassName", () => {
 
   it("gives unchanged rows zebra striping", () => {
     expect(compareRowToneClassName(false)).toBe("even:bg-muted/30");
+  });
+});
+
+function comparisonQuestion(
+  overrides: Partial<ComparableQuestion> & Pick<ComparableQuestion, "id">,
+): ComparableQuestion {
+  return {
+    sourceQuestionId: null,
+    sectionTitle: "Access",
+    text: "Question?",
+    order: 0,
+    ...overrides,
+  };
+}
+
+describe("alignComparisonQuestions", () => {
+  it("pairs questions by sourceQuestionId across different snapshot ids", () => {
+    const pairs = alignComparisonQuestions(
+      [
+        comparisonQuestion({
+          id: "left-1",
+          sourceQuestionId: "template-1",
+          text: "MFA?",
+        }),
+      ],
+      [
+        comparisonQuestion({
+          id: "right-1",
+          sourceQuestionId: "template-1",
+          text: "MFA?",
+        }),
+      ],
+    );
+
+    expect(pairs).toEqual([
+      {
+        key: "left-1:right-1",
+        left: expect.objectContaining({ id: "left-1" }),
+        right: expect.objectContaining({ id: "right-1" }),
+      },
+    ]);
+  });
+
+  it("falls back to section/text/order then section/text for legacy snapshots", () => {
+    const pairs = alignComparisonQuestions(
+      [
+        comparisonQuestion({
+          id: "left-exact",
+          text: "Exact match?",
+          order: 0,
+        }),
+        comparisonQuestion({
+          id: "left-loose",
+          text: "Reordered match?",
+          order: 1,
+        }),
+      ],
+      [
+        comparisonQuestion({
+          id: "right-exact",
+          text: "Exact match?",
+          order: 0,
+        }),
+        comparisonQuestion({
+          id: "right-loose",
+          text: "Reordered match?",
+          order: 4,
+        }),
+      ],
+    );
+
+    expect(pairs.map((pair) => [pair.left?.id, pair.right?.id])).toEqual([
+      ["left-exact", "right-exact"],
+      ["left-loose", "right-loose"],
+    ]);
+  });
+
+  it("pairs duplicate legacy questions one-to-one in order", () => {
+    const pairs = alignComparisonQuestions(
+      [
+        comparisonQuestion({ id: "left-1", text: "Duplicate?", order: 0 }),
+        comparisonQuestion({ id: "left-2", text: "Duplicate?", order: 1 }),
+      ],
+      [
+        comparisonQuestion({ id: "right-1", text: "Duplicate?", order: 0 }),
+        comparisonQuestion({ id: "right-2", text: "Duplicate?", order: 1 }),
+      ],
+    );
+
+    expect(pairs.map((pair) => [pair.left?.id, pair.right?.id])).toEqual([
+      ["left-1", "right-1"],
+      ["left-2", "right-2"],
+    ]);
+  });
+
+  it("gives sourceQuestionId matching priority over legacy fallback", () => {
+    const pairs = alignComparisonQuestions(
+      [
+        comparisonQuestion({
+          id: "left-a",
+          sourceQuestionId: "t1",
+          text: "X",
+          order: 0,
+        }),
+        comparisonQuestion({
+          id: "left-b",
+          sourceQuestionId: "t2",
+          text: "Y",
+          order: 1,
+        }),
+      ],
+      [
+        comparisonQuestion({
+          id: "right-2",
+          sourceQuestionId: "t2",
+          text: "X",
+          order: 0,
+        }),
+        comparisonQuestion({
+          id: "right-3",
+          sourceQuestionId: "t3",
+          text: "Y",
+          order: 1,
+        }),
+      ],
+    );
+
+    expect(
+      pairs.map((pair) => [pair.left?.id ?? null, pair.right?.id ?? null]),
+    ).toEqual([
+      ["left-a", null],
+      ["left-b", "right-2"],
+      [null, "right-3"],
+    ]);
+  });
+
+  it("gives exact legacy order matching priority over loose text fallback", () => {
+    const pairs = alignComparisonQuestions(
+      [
+        comparisonQuestion({ id: "left-1", text: "X", order: 5 }),
+        comparisonQuestion({ id: "left-2", text: "X", order: 0 }),
+      ],
+      [
+        comparisonQuestion({ id: "right-1", text: "X", order: 0 }),
+        comparisonQuestion({ id: "right-2", text: "X", order: 1 }),
+      ],
+    );
+
+    expect(pairs.map((pair) => [pair.left?.id, pair.right?.id])).toEqual([
+      ["left-1", "right-2"],
+      ["left-2", "right-1"],
+    ]);
+  });
+
+  it("aligns a mixed legacy snapshot with a source-id snapshot", () => {
+    const pairs = alignComparisonQuestions(
+      [
+        comparisonQuestion({
+          id: "left-1",
+          sourceQuestionId: null,
+          text: "Legacy question?",
+          order: 0,
+        }),
+      ],
+      [
+        comparisonQuestion({
+          id: "right-1",
+          sourceQuestionId: "template-1",
+          text: "Legacy question?",
+          order: 0,
+        }),
+      ],
+    );
+
+    expect(pairs).toEqual([
+      {
+        key: "left-1:right-1",
+        left: expect.objectContaining({ id: "left-1" }),
+        right: expect.objectContaining({ id: "right-1" }),
+      },
+    ]);
+  });
+
+  it("appends unmatched questions from both sides", () => {
+    const pairs = alignComparisonQuestions(
+      [comparisonQuestion({ id: "left-only", text: "Only left?" })],
+      [comparisonQuestion({ id: "right-only", text: "Only right?" })],
+    );
+
+    expect(pairs).toEqual([
+      {
+        key: "left-only:none",
+        left: expect.objectContaining({ id: "left-only" }),
+        right: null,
+      },
+      {
+        key: "none:right-only",
+        left: null,
+        right: expect.objectContaining({ id: "right-only" }),
+      },
+    ]);
   });
 });

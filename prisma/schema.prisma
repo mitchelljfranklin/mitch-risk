@@ -342,6 +342,7 @@ model AssessmentQuestion {
   id               String       @id @default(cuid())
   assessmentId     String
   assessment       Assessment   @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  sourceQuestionId String?
   sectionTitle     String
   text             String
   helpText         String?

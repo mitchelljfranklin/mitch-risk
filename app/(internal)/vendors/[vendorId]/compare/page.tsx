@@ -25,7 +25,11 @@ import { getAssessment } from "@/lib/db/assessments";
 import { getVendor } from "@/lib/db/vendors";
 import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
 import { formatResponseValue } from "@/lib/utils";
-import { compareResponses, compareRowToneClassName } from "@/lib/compare";
+import {
+  alignComparisonQuestions,
+  compareResponses,
+  compareRowToneClassName,
+} from "@/lib/compare";
 
 export const dynamic = "force-dynamic";
 
@@ -148,10 +152,10 @@ export default async function ComparePage({
   if (!left || left.vendorId !== vendorId) notFound();
   if (!right || right.vendorId !== vendorId) notFound();
 
-  const allQuestionIds = new Set([
-    ...left.questions.map((question) => question.id),
-    ...right.questions.map((question) => question.id),
-  ]);
+  const questionPairs = alignComparisonQuestions(
+    left.questions,
+    right.questions,
+  );
 
   const leftResponseMap = new Map(
     left.responses.map((response) => [response.assessmentQuestionId, response]),
@@ -210,17 +214,11 @@ export default async function ComparePage({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {[...allQuestionIds].map((qId) => {
-              const lq = left.questions.find((question) => question.id === qId);
-              const rq = right.questions.find(
-                (question) => question.id === qId,
-              );
+            {questionPairs.map(({ key, left: lq, right: rq }) => {
               const lr = lq ? leftResponseMap.get(lq.id) : undefined;
               const rr = rq ? rightResponseMap.get(rq.id) : undefined;
               const lCompliant = lr?.isCompliant;
               const rCompliant = rr?.isCompliant;
-              const changed =
-                String(lr?.value ?? "") !== String(rr?.value ?? "");
 
               const diff = compareResponses(
                 { value: lr?.value, isCompliant: lr?.isCompliant ?? null },
@@ -229,8 +227,8 @@ export default async function ComparePage({
 
               return (
                 <TableRow
-                  key={qId}
-                  className={compareRowToneClassName(changed)}
+                  key={key}
+                  className={compareRowToneClassName(diff.answerChanged)}
                 >
                   <TableCell className="whitespace-normal">
                     <span dir="auto" className="text-muted-foreground text-xs">

@@ -704,8 +704,11 @@ When an assessment is created from a template, questions are **frozen** into `As
 └──────────────────┘                    └──────────────────────────────┘
 
   Template edits after creation do NOT affect existing assessments.
-  Each AssessmentQuestion persists: text, helpText, type, riskWeight,
-  expectedAnswer, options, conditionalLogic, controlIds at create time.
+  Each AssessmentQuestion persists: sourceQuestionId (template question
+  identity), text, helpText, type, riskWeight, expectedAnswer, options,
+  conditionalLogic, controlIds at create time. Cross-assessment comparison
+  pairs questions by sourceQuestionId, falling back to section/text/order
+  for legacy snapshots created before sourceQuestionId existed.
 ```
 
 ### 6.3 Scoring Engine

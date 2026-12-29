@@ -750,6 +750,7 @@ export async function sendAssessment(
       return {
         id: snapshotId,
         assessmentId: id,
+        sourceQuestionId: question.id,
         sectionTitle: section.title,
         text: question.text,
         helpText: question.helpText,

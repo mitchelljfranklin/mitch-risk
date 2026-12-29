@@ -9,6 +9,150 @@ export function compareRowToneClassName(isChanged: boolean): string {
   return isChanged ? "bg-accent/20" : "even:bg-muted/30";
 }
 
+export type ComparableQuestion = {
+  id: string;
+  sourceQuestionId?: string | null;
+  sectionTitle: string;
+  text: string;
+  order: number;
+};
+
+export type AlignedQuestionPair<TQuestion extends ComparableQuestion> = {
+  key: string;
+  left: TQuestion | null;
+  right: TQuestion | null;
+};
+
+function legacyQuestionKey(
+  question: ComparableQuestion,
+  includeOrder: boolean,
+): string {
+  return includeOrder
+    ? `${question.sectionTitle}\u0000${question.text}\u0000${question.order}`
+    : `${question.sectionTitle}\u0000${question.text}`;
+}
+
+function addToQuestionBucket<TQuestion extends ComparableQuestion>(
+  buckets: Map<string, TQuestion[]>,
+  key: string,
+  question: TQuestion,
+): void {
+  const bucket = buckets.get(key);
+  if (bucket) {
+    bucket.push(question);
+  } else {
+    buckets.set(key, [question]);
+  }
+}
+
+export function alignComparisonQuestions<TQuestion extends ComparableQuestion>(
+  leftQuestions: readonly TQuestion[],
+  rightQuestions: readonly TQuestion[],
+): AlignedQuestionPair<TQuestion>[] {
+  const rightBySourceId = new Map<string, TQuestion[]>();
+  const rightByExactLegacyKey = new Map<string, TQuestion[]>();
+  const rightByLooseLegacyKey = new Map<string, TQuestion[]>();
+
+  for (const question of rightQuestions) {
+    if (question.sourceQuestionId) {
+      addToQuestionBucket(rightBySourceId, question.sourceQuestionId, question);
+    }
+    addToQuestionBucket(
+      rightByExactLegacyKey,
+      legacyQuestionKey(question, true),
+      question,
+    );
+    addToQuestionBucket(
+      rightByLooseLegacyKey,
+      legacyQuestionKey(question, false),
+      question,
+    );
+  }
+
+  const usedRightIds = new Set<string>();
+  function takeUnusedMatch(
+    buckets: Map<string, TQuestion[]>,
+    key: string,
+  ): TQuestion | null {
+    const bucket = buckets.get(key);
+    if (!bucket) {
+      return null;
+    }
+    for (const question of bucket) {
+      if (!usedRightIds.has(question.id)) {
+        usedRightIds.add(question.id);
+        return question;
+      }
+    }
+    return null;
+  }
+
+  const matchByLeftId = new Map<string, TQuestion>();
+
+  for (const leftQuestion of leftQuestions) {
+    if (!leftQuestion.sourceQuestionId) {
+      continue;
+    }
+    const match = takeUnusedMatch(
+      rightBySourceId,
+      leftQuestion.sourceQuestionId,
+    );
+    if (match) {
+      matchByLeftId.set(leftQuestion.id, match);
+    }
+  }
+
+  for (const leftQuestion of leftQuestions) {
+    if (matchByLeftId.has(leftQuestion.id)) {
+      continue;
+    }
+    const match = takeUnusedMatch(
+      rightByExactLegacyKey,
+      legacyQuestionKey(leftQuestion, true),
+    );
+    if (match) {
+      matchByLeftId.set(leftQuestion.id, match);
+    }
+  }
+
+  for (const leftQuestion of leftQuestions) {
+    if (matchByLeftId.has(leftQuestion.id)) {
+      continue;
+    }
+    const match = takeUnusedMatch(
+      rightByLooseLegacyKey,
+      legacyQuestionKey(leftQuestion, false),
+    );
+    if (match) {
+      matchByLeftId.set(leftQuestion.id, match);
+    }
+  }
+
+  const pairs: AlignedQuestionPair<TQuestion>[] = leftQuestions.map(
+    (leftQuestion) => {
+      const rightQuestion = matchByLeftId.get(leftQuestion.id) ?? null;
+      return {
+        key: `${leftQuestion.id}:${rightQuestion?.id ?? "none"}`,
+        left: leftQuestion,
+        right: rightQuestion,
+      };
+    },
+  );
+
+  for (const rightQuestion of rightQuestions) {
+    if (usedRightIds.has(rightQuestion.id)) {
+      continue;
+    }
+    pairs.push({
+      key: `none:${rightQuestion.id}`,
+      left: null,
+      right: rightQuestion,
+    });
+  }
+
+  return pairs;
+}
+
 export function compareResponses(
   left: { value: unknown; isCompliant: boolean | null },
   right: { value: unknown; isCompliant: boolean | null },

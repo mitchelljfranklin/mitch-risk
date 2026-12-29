@@ -94,7 +94,7 @@ describe("assessment lifecycle (integration)", () => {
         expectedAnswer: "YES",
       }),
     );
-    await addQuestion(
+    const method = await addQuestion(
       section.id,
       buildQuestion({
         text: "MFA method?",
@@ -151,6 +151,8 @@ describe("assessment lifecycle (integration)", () => {
     ).rules[0];
     expect(snapshotRule.questionId).toBe(snapshotMfa.id);
     expect(snapshotRule.questionId).not.toBe(mfa.id);
+    expect(snapshotMfa.sourceQuestionId).toBe(mfa.id);
+    expect(snapshotMethod.sourceQuestionId).toBe(method.id);
 
     await saveResponses(token, [
       {
