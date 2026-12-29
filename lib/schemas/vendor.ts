@@ -36,7 +36,7 @@ export const DATA_SENSITIVITY_LABELS: Record<
   RESTRICTED: "Restricted",
 };
 
-const vendorNameSchema = z.string().min(1, "Vendor name is required");
+const vendorNameSchema = z.string().trim().min(1, "Vendor name is required");
 const vendorContactEmailSchema = z.email("Enter a valid contact email");
 const vendorTierSchema = z.union([z.literal(""), z.enum(VENDOR_TIERS)]);
 const vendorDataSensitivitySchema = z.union([

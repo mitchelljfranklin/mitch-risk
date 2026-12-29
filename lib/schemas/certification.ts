@@ -14,7 +14,7 @@ const optionalIsoDate = z
   );
 
 export const certificationSchema = z.object({
-  name: z.string().min(1, "Certification name is required"),
+  name: z.string().trim().min(1, "Certification name is required"),
   issuer: z.string().optional(),
   issuedDate: optionalIsoDate,
   expiresDate: z
