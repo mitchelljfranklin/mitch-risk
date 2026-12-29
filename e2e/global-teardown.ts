@@ -4,11 +4,14 @@ import { existsSync, readFileSync, unlinkSync } from "node:fs";
 
 import {
   getAssessmentSettings,
+  getCronSettings,
   updateAssessmentSettings,
+  updateCronSettings,
 } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
 
 const RATE_LIMIT_FILE = "e2e/.ratelimit-original";
+const SCHEDULER_FILE = "e2e/.scheduler-original";
 
 export default async function globalTeardown() {
   // Restore the login throttle that global-setup raised for the run.
@@ -23,6 +26,16 @@ export default async function globalTeardown() {
         loginRateLimitPerMin: originalLimit,
       });
     }
+  }
+
+  if (existsSync(SCHEDULER_FILE)) {
+    const originalValue = readFileSync(SCHEDULER_FILE, "utf8").trim();
+    unlinkSync(SCHEDULER_FILE);
+    const current = await getCronSettings();
+    await updateCronSettings({
+      ...current,
+      internalSchedulerEnabled: originalValue !== "false",
+    });
   }
 
   await prisma.$disconnect();

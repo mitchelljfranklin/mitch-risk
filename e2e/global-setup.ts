@@ -3,7 +3,7 @@ import "dotenv/config";
 import { writeFileSync } from "node:fs";
 
 import { createAssessment, sendAssessment } from "@/lib/db/assessments";
-import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
+import { convergeSystemRolePermissions, getRoleByName } from "@/lib/db/roles";
 import {
   addQuestion,
   addSection,
@@ -17,13 +17,16 @@ import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
 import {
   getAssessmentSettings,
+  getCronSettings,
   updateAssessmentSettings,
+  updateCronSettings,
 } from "@/lib/settings";
 
 const E2E_VENDOR = "E2E Vendor";
 const E2E_TEMPLATE = "E2E Template";
 const TOKEN_FILE = "e2e/.portal-token";
 const RATE_LIMIT_FILE = "e2e/.ratelimit-original";
+const SCHEDULER_FILE = "e2e/.scheduler-original";
 
 export const E2E_VIEWER_EMAIL = "e2e-viewer@example.test";
 export const E2E_VIEWER_PASSWORD = "viewer-password-12345";
@@ -62,6 +65,17 @@ export default async function globalSetup() {
     loginRateLimitPerMin: 1000,
   });
 
+  const cronSettings = await getCronSettings();
+  writeFileSync(
+    SCHEDULER_FILE,
+    String(cronSettings.internalSchedulerEnabled),
+    "utf8",
+  );
+  await updateCronSettings({
+    ...cronSettings,
+    internalSchedulerEnabled: false,
+  });
+
   await prisma.vendor.deleteMany({ where: { name: E2E_VENDOR } });
   // Sweep paging-test vendors left behind if a run was killed before cleanup.
   await prisma.vendor.deleteMany({
@@ -77,7 +91,7 @@ export default async function globalSetup() {
     },
   });
 
-  await ensureSystemRoles();
+  await convergeSystemRolePermissions();
   const viewerRole = await getRoleByName(SYSTEM_ROLE_NAMES.VIEWER);
   if (!viewerRole) {
     throw new Error("Viewer role not found during e2e setup.");

@@ -31,10 +31,25 @@ describe("test database guard", () => {
     ).toBeNull();
   });
 
-  it("accepts URLs only when the database name contains test", () => {
+  it("accepts URLs only when the database name has a test token", () => {
     expect(
       looksLikeTestDatabase(
         "postgresql://user:pass@localhost:5432/mitch_risk_test?schema=public",
+      ),
+    ).toBe(true);
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/mitch_risk_verify_test?schema=public",
+      ),
+    ).toBe(true);
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/test?schema=public",
+      ),
+    ).toBe(true);
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/mitch_risk_test2?schema=public",
       ),
     ).toBe(true);
     expect(
@@ -47,6 +62,24 @@ describe("test database guard", () => {
         "postgresql://user:pass@localhost:5432/%74est_db?schema=public",
       ),
     ).toBe(true);
+  });
+
+  it("rejects database names that merely contain the substring test", () => {
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/latest_prod?schema=public",
+      ),
+    ).toBe(false);
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/contest_db?schema=public",
+      ),
+    ).toBe(false);
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/prodtest?schema=public",
+      ),
+    ).toBe(false);
   });
 
   it("does not treat test in password or host as a test database", () => {

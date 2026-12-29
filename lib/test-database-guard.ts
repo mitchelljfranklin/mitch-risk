@@ -33,5 +33,10 @@ export function extractDatabaseName(databaseUrl: string): string | null {
 
 export function looksLikeTestDatabase(databaseUrl: string): boolean {
   const databaseName = extractDatabaseName(databaseUrl);
-  return databaseName !== null && /test/i.test(databaseName);
+  if (!databaseName) {
+    return false;
+  }
+  return databaseName
+    .split(/[^A-Za-z0-9]+/)
+    .some((token) => token.toLowerCase().startsWith("test"));
 }

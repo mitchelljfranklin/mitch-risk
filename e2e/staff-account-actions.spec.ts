@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
+import { convergeSystemRolePermissions, getRoleByName } from "@/lib/db/roles";
 import { createUser } from "@/lib/db/users";
 import { SYSTEM_ROLE_NAMES } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +11,7 @@ const USER_NAME = "E2E Menu User";
 const USER_EMAIL = `e2e-menu-${Date.now()}@example.test`;
 
 test.beforeAll(async () => {
-  await ensureSystemRoles();
+  await convergeSystemRolePermissions();
   const viewerRole = await getRoleByName(SYSTEM_ROLE_NAMES.VIEWER);
   if (!viewerRole) throw new Error("Viewer role not found");
 
