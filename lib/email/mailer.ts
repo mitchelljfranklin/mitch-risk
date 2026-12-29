@@ -359,9 +359,12 @@ export async function sendTestEmail(
         sentBy: sentById ? { connect: { id: sentById } } : undefined,
       });
 
+  const emailFrom =
+    settings.fromAddress || settings.smtpUser || resolveDefaultEmailFrom();
+
   try {
     await transport.sendMail({
-      from: `${settings.fromName} <${settings.fromAddress || settings.smtpUser}>`,
+      from: `${settings.fromName} <${emailFrom}>`,
       to,
       subject,
       text: translations("testBody"),
