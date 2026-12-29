@@ -273,6 +273,40 @@ test("bulk finding selection clears and applies a status update", async ({
     await expect(
       page.getByText("Evidence verified by reviewer."),
     ).toBeVisible();
+
+    const resolvedBeforeBulk = await prisma.finding.findUniqueOrThrow({
+      where: { id: finding.id },
+    });
+    await page.reload();
+    await expect(checkbox).toBeVisible();
+    await selectAll.click();
+    const secondToolbar = page
+      .getByText("1 selected on this page", { exact: true })
+      .locator("..");
+    await secondToolbar.getByRole("combobox").click();
+    await page.getByRole("option", { name: "Risk accepted" }).click();
+    await secondToolbar
+      .getByRole("button", { name: "Update 1 finding" })
+      .click();
+    const secondDialog = page.getByRole("alertdialog");
+    await expect(secondDialog).toBeVisible();
+    await secondDialog
+      .getByRole("button", { name: "Apply", exact: true })
+      .click();
+    await expect
+      .poll(async () => {
+        const updated = await prisma.finding.findUnique({
+          where: { id: finding.id },
+          select: { status: true },
+        });
+        return updated?.status;
+      })
+      .toBe("RISK_ACCEPTED");
+    const preserved = await prisma.finding.findUniqueOrThrow({
+      where: { id: finding.id },
+    });
+    expect(preserved.resolutionNote).toBe("Evidence verified by reviewer.");
+    expect(preserved.resolvedAt).toEqual(resolvedBeforeBulk.resolvedAt);
   } finally {
     await prisma.finding.deleteMany({ where: { id: finding.id } });
     await deleteVendor(vendor.id);

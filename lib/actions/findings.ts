@@ -5,7 +5,11 @@ import { getTranslations } from "next-intl/server";
 
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
-import { updateFindingStatus, getFinding } from "@/lib/db/findings";
+import {
+  getFinding,
+  updateFindingStatusWithOutcome,
+  updateFindingStatuses,
+} from "@/lib/db/findings";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import {
   auditChangesMeta,
@@ -14,7 +18,6 @@ import {
 } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { FINDING_STATUSES } from "@/lib/schemas/assessment";
-import { prisma } from "@/lib/prisma";
 import { dispatchWebhook } from "@/lib/webhooks";
 
 export type FindingStatusResult = { ok: boolean; message: string } | undefined;
@@ -30,7 +33,10 @@ export async function updateFindingStatusAction(
 
   const findingId = getField(formData, "findingId");
   const status = getField(formData, "status");
-  const resolutionNote = getField(formData, "resolutionNote") || undefined;
+  const hasResolutionNote = formData.has("resolutionNote");
+  const resolutionNote = hasResolutionNote
+    ? getField(formData, "resolutionNote")
+    : undefined;
 
   if (!findingId || !FINDING_STATUSES.includes(status as FindingStatus)) {
     return { ok: false, message: translations("invalid") };
@@ -41,26 +47,28 @@ export async function updateFindingStatusAction(
     return { ok: false, message: translations("invalid") };
   }
 
-  await updateFindingStatus({
+  const outcome = await updateFindingStatusWithOutcome({
     findingId,
     status: status as FindingStatus,
     resolutionNote,
     resolvedById: user.id,
   });
 
-  const statusChanged = beforeFinding.status !== status;
-  const changeMeta = statusChanged
+  const changeMeta = outcome.statusChanged
     ? auditChangesMeta(
         ["status"],
-        auditChangeValues({ status: beforeFinding.status }, { status }, [
-          "status",
-        ]),
+        auditChangeValues(
+          { status: outcome.previousStatus },
+          { status: outcome.finding.status },
+          ["status"],
+        ),
       )
     : undefined;
+  const normalizedNote = resolutionNote?.trim();
   const auditMeta = {
-    ...(statusChanged ? { status } : {}),
-    ...(resolutionNote
-      ? { resolutionNote: truncateAuditText(resolutionNote) }
+    ...(outcome.statusChanged ? { status: outcome.finding.status } : {}),
+    ...(normalizedNote
+      ? { resolutionNote: truncateAuditText(normalizedNote) }
       : {}),
     ...(changeMeta ?? {}),
   };
@@ -72,13 +80,18 @@ export async function updateFindingStatusAction(
     auditMeta,
   );
 
-  if (status !== "OPEN") {
-    dispatchWebhook("FINDING_RESOLVED", {
+  if (outcome.transitionedToResolved) {
+    void dispatchWebhook("FINDING_RESOLVED", {
       findingId,
-      severity: beforeFinding.severity,
-      status,
-      resolutionNote,
-      assessmentId: beforeFinding.assessmentId,
+      severity: outcome.finding.severity,
+      status: outcome.finding.status,
+      resolutionNote: outcome.finding.resolutionNote ?? undefined,
+      assessmentId: outcome.finding.assessmentId,
+    }).catch((error: unknown) => {
+      console.error(
+        "Failed to dispatch finding-resolved webhook:",
+        error instanceof Error ? error.message : String(error),
+      );
     });
   }
 
@@ -96,7 +109,10 @@ export async function bulkUpdateFindingStatusesAction(
 
   const rawIds = getField(formData, "findingIds");
   const status = getField(formData, "status");
-  const resolutionNote = getField(formData, "resolutionNote") || undefined;
+  const hasResolutionNote = formData.has("resolutionNote");
+  const resolutionNote = hasResolutionNote
+    ? getField(formData, "resolutionNote")
+    : undefined;
 
   if (!FINDING_STATUSES.includes(status as FindingStatus)) {
     return { ok: false, message: translations("errors.invalidStatus") };
@@ -113,38 +129,33 @@ export async function bulkUpdateFindingStatusesAction(
     return { ok: false, message: translations("errors.noFindings") };
   }
 
-  // A concurrent delete (e.g. a rescore removing an auto-finding) must not
-  // abort the whole batch — update what still exists and report the rest.
-  const existingFindings = await prisma.finding.findMany({
-    where: { id: { in: findingIds } },
-    select: { id: true, status: true },
-  });
-  const existingIds = existingFindings.map((finding) => finding.id);
-  const missingCount = findingIds.length - existingIds.length;
-
-  await prisma.$transaction(
-    existingIds.map((id) =>
-      updateFindingStatus({
-        findingId: id,
-        status: status as FindingStatus,
-        resolutionNote,
-        resolvedById: user.id,
-      }),
-    ),
+  const uniqueFindingIds = [...new Set(findingIds)];
+  const outcomes = await updateFindingStatuses(
+    uniqueFindingIds.map((findingId) => ({
+      findingId,
+      status: status as FindingStatus,
+      resolutionNote,
+      resolvedById: user.id,
+    })),
   );
+  const missingCount = uniqueFindingIds.length - outcomes.length;
 
-  for (const finding of existingFindings) {
-    const statusChanged = finding.status !== status;
-    const changeMeta = statusChanged
+  for (const outcome of outcomes) {
+    const changeMeta = outcome.statusChanged
       ? auditChangesMeta(
           ["status"],
-          auditChangeValues({ status: finding.status }, { status }, ["status"]),
+          auditChangeValues(
+            { status: outcome.previousStatus },
+            { status: outcome.finding.status },
+            ["status"],
+          ),
         )
       : undefined;
+    const normalizedNote = resolutionNote?.trim();
     const auditMeta = {
-      ...(statusChanged ? { status } : {}),
-      ...(resolutionNote
-        ? { resolutionNote: truncateAuditText(resolutionNote) }
+      ...(outcome.statusChanged ? { status: outcome.finding.status } : {}),
+      ...(normalizedNote
+        ? { resolutionNote: truncateAuditText(normalizedNote) }
         : {}),
       ...(changeMeta ?? {}),
     };
@@ -152,28 +163,30 @@ export async function bulkUpdateFindingStatusesAction(
       user.id,
       AUDIT_ACTIONS.UPDATE_FINDING,
       "Finding",
-      finding.id,
+      outcome.finding.id,
       auditMeta,
     );
   }
 
-  if (status !== "OPEN") {
-    const resolvedFindings = await prisma.finding.findMany({
-      where: { id: { in: existingIds } },
-      select: { id: true, severity: true, assessmentId: true },
-    });
-    for (const finding of resolvedFindings) {
-      dispatchWebhook("FINDING_RESOLVED", {
-        findingId: finding.id,
-        severity: finding.severity,
-        status,
-        resolutionNote,
-        assessmentId: finding.assessmentId,
-      });
+  for (const outcome of outcomes) {
+    if (!outcome.transitionedToResolved) {
+      continue;
     }
+    void dispatchWebhook("FINDING_RESOLVED", {
+      findingId: outcome.finding.id,
+      severity: outcome.finding.severity,
+      status: outcome.finding.status,
+      resolutionNote: outcome.finding.resolutionNote ?? undefined,
+      assessmentId: outcome.finding.assessmentId,
+    }).catch((error: unknown) => {
+      console.error(
+        "Failed to dispatch finding-resolved webhook:",
+        error instanceof Error ? error.message : String(error),
+      );
+    });
   }
 
-  const updatedCount = existingIds.length;
+  const updatedCount = outcomes.length;
   const updatedMessage = translations("errors.updated", {
     count: updatedCount,
   });

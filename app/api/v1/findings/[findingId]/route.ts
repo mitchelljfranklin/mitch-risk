@@ -5,7 +5,7 @@ import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { findingStatusUpdateSchema } from "@/lib/schemas/findings";
-import { getFinding, updateFindingStatus } from "@/lib/db/findings";
+import { getFinding, updateFindingStatusWithOutcome } from "@/lib/db/findings";
 import { dispatchWebhook } from "@/lib/webhooks";
 
 export async function PATCH(
@@ -48,33 +48,36 @@ export async function PATCH(
     const { status, resolutionNote } = parsed.data;
     const resolvedById = auth.userId ?? null;
 
-    const updated = await updateFindingStatus({
+    const outcome = await updateFindingStatusWithOutcome({
       findingId,
       status: status as FindingStatus,
       resolutionNote,
       resolvedById,
     });
+    const updated = outcome.finding;
 
     await logApiAudit(
       auth,
       AUDIT_ACTIONS.UPDATE_FINDING,
       "Finding",
       findingId,
-      { status },
+      { status: updated.status },
     );
 
-    void dispatchWebhook("FINDING_RESOLVED", {
-      findingId,
-      severity: updated.severity,
-      status,
-      resolutionNote,
-      assessmentId: updated.assessmentId,
-    }).catch((error: unknown) => {
-      console.error(
-        "Failed to dispatch finding-resolved webhook:",
-        error instanceof Error ? error.message : String(error),
-      );
-    });
+    if (outcome.transitionedToResolved) {
+      void dispatchWebhook("FINDING_RESOLVED", {
+        findingId,
+        severity: updated.severity,
+        status: updated.status,
+        resolutionNote: updated.resolutionNote ?? undefined,
+        assessmentId: updated.assessmentId,
+      }).catch((error: unknown) => {
+        console.error(
+          "Failed to dispatch finding-resolved webhook:",
+          error instanceof Error ? error.message : String(error),
+        );
+      });
+    }
 
     return Response.json({
       id: updated.id,

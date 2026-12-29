@@ -23,6 +23,7 @@ import {
   listFindings,
   listVendorFindings,
   updateFindingStatus,
+  updateFindingStatuses,
 } from "@/lib/db/findings";
 import { scoreAssessment } from "@/lib/db/scoring";
 import { SYSTEM_ROLE_NAMES } from "@/lib/permissions";
@@ -160,6 +161,39 @@ describe("finding status workflow (integration)", () => {
     );
     expect(listedFinding?.expectedAnswer).toBe("YES");
     expect(listedFinding?.openDays).toBeGreaterThanOrEqual(0);
+
+    const resolvedState = await prisma.finding.findUniqueOrThrow({
+      where: { id: finding.id },
+    });
+    await updateFindingStatus({
+      findingId: finding.id,
+      status: "REMEDIATED",
+      resolvedById: "different-reviewer",
+    });
+    const preserved = await prisma.finding.findUniqueOrThrow({
+      where: { id: finding.id },
+    });
+    expect(preserved.resolutionNote).toBe("Vendor provided MFA evidence.");
+    expect(preserved.resolvedAt).toEqual(resolvedState.resolvedAt);
+    expect(preserved.resolvedById).toBe(reviewer.id);
+
+    const terminalTransition = await updateFindingStatuses([
+      {
+        findingId: finding.id,
+        status: "RISK_ACCEPTED",
+        resolvedById: "different-reviewer",
+      },
+    ]);
+    expect(terminalTransition).toHaveLength(1);
+    expect(terminalTransition[0]?.transitionedToResolved).toBe(false);
+    expect(terminalTransition[0]?.statusChanged).toBe(true);
+    const accepted = await prisma.finding.findUniqueOrThrow({
+      where: { id: finding.id },
+    });
+    expect(accepted.status).toBe("RISK_ACCEPTED");
+    expect(accepted.resolutionNote).toBe("Vendor provided MFA evidence.");
+    expect(accepted.resolvedAt).toEqual(resolvedState.resolvedAt);
+    expect(accepted.resolvedById).toBe(reviewer.id);
   });
 
   it("clears resolver fields when a finding is reopened", async () => {
@@ -177,6 +211,65 @@ describe("finding status workflow (integration)", () => {
     expect(reopened.status).toBe("OPEN");
     expect(reopened.resolvedAt).toBeNull();
     expect(reopened.resolvedById).toBeNull();
+  });
+
+  it("reports transitions and preserves notes in bulk status updates", async () => {
+    const assessment = await prisma.assessment.findFirstOrThrow({
+      where: { vendor: { name: VENDOR } },
+      select: { id: true },
+    });
+    const openFinding = await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "HIGH",
+        status: "OPEN",
+        title: "Bulk open finding",
+        description: "Bulk transition fixture",
+        controlCodes: [],
+      },
+    });
+    const existingResolvedAt = new Date("2026-06-01T10:00:00.000Z");
+    const resolvedFinding = await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "MEDIUM",
+        status: "REMEDIATED",
+        title: "Bulk resolved finding",
+        description: "Bulk note fixture",
+        controlCodes: [],
+        resolutionNote: "Original note",
+        resolvedAt: existingResolvedAt,
+      },
+    });
+
+    const outcomes = await updateFindingStatuses([
+      {
+        findingId: openFinding.id,
+        status: "REMEDIATED",
+        resolvedById: null,
+      },
+      {
+        findingId: resolvedFinding.id,
+        status: "REMEDIATED",
+        resolvedById: null,
+      },
+    ]);
+
+    expect(outcomes).toHaveLength(2);
+    const openOutcome = outcomes.find(
+      (outcome) => outcome.finding.id === openFinding.id,
+    );
+    const resolvedOutcome = outcomes.find(
+      (outcome) => outcome.finding.id === resolvedFinding.id,
+    );
+    expect(openOutcome?.transitionedToResolved).toBe(true);
+    expect(resolvedOutcome?.transitionedToResolved).toBe(false);
+
+    const stored = await prisma.finding.findUniqueOrThrow({
+      where: { id: resolvedFinding.id },
+    });
+    expect(stored.resolutionNote).toBe("Original note");
+    expect(stored.resolvedAt).toEqual(existingResolvedAt);
   });
 });
 

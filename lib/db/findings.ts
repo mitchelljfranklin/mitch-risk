@@ -1,7 +1,7 @@
 import {
+  Prisma,
   type FindingStatus,
   type RiskWeight,
-  type Prisma,
 } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -371,21 +371,143 @@ export async function listVendorFindings(
   }));
 }
 
+export type FindingStatusUpdateOutcome = {
+  finding: Awaited<ReturnType<typeof prisma.finding.update>>;
+  previousStatus: FindingStatus;
+  previousResolutionNote: string | null;
+  statusChanged: boolean;
+  transitionedToResolved: boolean;
+};
+
+type ExistingFindingStatus = {
+  status: FindingStatus;
+  resolutionNote: string | null;
+};
+
+async function updateFindingStatusInTransaction(
+  tx: Prisma.TransactionClient,
+  params: {
+    findingId: string;
+    status: FindingStatus;
+    resolutionNote?: string;
+    resolvedById: string | null;
+  },
+  existingOverride?: ExistingFindingStatus,
+): Promise<FindingStatusUpdateOutcome | null> {
+  const existing =
+    existingOverride ??
+    (await tx.finding.findUnique({
+      where: { id: params.findingId },
+      select: { status: true, resolutionNote: true },
+    }));
+  if (!existing) {
+    return null;
+  }
+
+  const update: Prisma.FindingUncheckedUpdateInput = {
+    status: params.status,
+  };
+  if (params.resolutionNote !== undefined) {
+    update.resolutionNote = params.resolutionNote.trim() || null;
+  }
+
+  if (existing.status === "OPEN" && params.status !== "OPEN") {
+    update.resolvedAt = new Date();
+    update.resolvedById = params.resolvedById;
+  } else if (existing.status !== "OPEN" && params.status === "OPEN") {
+    update.resolvedAt = null;
+    update.resolvedById = null;
+  }
+
+  try {
+    const finding = await tx.finding.update({
+      where: { id: params.findingId },
+      data: update,
+    });
+    return {
+      finding,
+      previousStatus: existing.status,
+      previousResolutionNote: existing.resolutionNote,
+      statusChanged: existing.status !== params.status,
+      transitionedToResolved:
+        existing.status === "OPEN" && params.status !== "OPEN",
+    };
+  } catch (error: unknown) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function updateFindingStatusWithOutcome(params: {
+  findingId: string;
+  status: FindingStatus;
+  resolutionNote?: string;
+  resolvedById: string | null;
+}): Promise<FindingStatusUpdateOutcome> {
+  return prisma.$transaction(async (tx) => {
+    const outcome = await updateFindingStatusInTransaction(tx, params);
+    if (!outcome) {
+      throw new Error("Finding not found");
+    }
+    return outcome;
+  });
+}
+
 export function updateFindingStatus(params: {
   findingId: string;
   status: FindingStatus;
   resolutionNote?: string;
   resolvedById: string | null;
 }) {
-  const resolved = params.status !== "OPEN";
-  return prisma.finding.update({
-    where: { id: params.findingId },
-    data: {
-      status: params.status,
-      resolutionNote: params.resolutionNote?.trim() || null,
-      resolvedAt: resolved ? new Date() : null,
-      resolvedById: resolved ? params.resolvedById : null,
-    },
+  return updateFindingStatusWithOutcome(params).then(
+    (outcome) => outcome.finding,
+  );
+}
+
+export async function updateFindingStatuses(
+  updates: {
+    findingId: string;
+    status: FindingStatus;
+    resolutionNote?: string;
+    resolvedById: string | null;
+  }[],
+): Promise<FindingStatusUpdateOutcome[]> {
+  return prisma.$transaction(async (tx) => {
+    const existingRows = await tx.finding.findMany({
+      where: { id: { in: updates.map((update) => update.findingId) } },
+      select: { id: true, status: true, resolutionNote: true },
+    });
+    const existingById = new Map(
+      existingRows.map((row) => [
+        row.id,
+        { status: row.status, resolutionNote: row.resolutionNote },
+      ]),
+    );
+    const outcomes: FindingStatusUpdateOutcome[] = [];
+    for (const params of updates) {
+      const existing = existingById.get(params.findingId);
+      if (!existing) {
+        continue;
+      }
+      const outcome = await updateFindingStatusInTransaction(
+        tx,
+        params,
+        existing,
+      );
+      if (outcome) {
+        outcomes.push(outcome);
+        existingById.set(params.findingId, {
+          status: outcome.finding.status,
+          resolutionNote: outcome.finding.resolutionNote,
+        });
+      }
+    }
+    return outcomes;
   });
 }
 

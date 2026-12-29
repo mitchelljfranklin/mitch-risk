@@ -16,7 +16,7 @@ vi.mock("@/lib/webhooks", () => ({
 vi.mock("@/lib/db/findings", () => ({
   listFindings: vi.fn(),
   getFinding: vi.fn(),
-  updateFindingStatus: vi.fn(),
+  updateFindingStatusWithOutcome: vi.fn(),
 }));
 
 import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
@@ -25,7 +25,7 @@ import { PATCH } from "@/app/api/v1/findings/[findingId]/route";
 import {
   listFindings,
   getFinding,
-  updateFindingStatus,
+  updateFindingStatusWithOutcome,
 } from "@/lib/db/findings";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { logApiAudit } from "@/lib/api-audit";
@@ -34,7 +34,7 @@ import { dispatchWebhook } from "@/lib/webhooks";
 const mockedAuth = vi.mocked(authenticateRequest);
 const mockedList = vi.mocked(listFindings);
 const mockedGet = vi.mocked(getFinding);
-const mockedUpdate = vi.mocked(updateFindingStatus);
+const mockedUpdate = vi.mocked(updateFindingStatusWithOutcome);
 const mockedLogApiAudit = vi.mocked(logApiAudit);
 const mockedDispatchWebhook = vi.mocked(dispatchWebhook);
 
@@ -147,13 +147,19 @@ describe("PATCH /v1/findings/{findingId}", () => {
       status: "OPEN",
     } as any);
     mockedUpdate.mockResolvedValueOnce({
-      id: "f1",
-      title: "Test Finding",
-      status: "REMEDIATED",
-      severity: "HIGH",
-      resolutionNote: "Fixed",
-      resolvedAt: new Date(),
-    } as any);
+      finding: {
+        id: "f1",
+        title: "Test Finding",
+        status: "REMEDIATED",
+        severity: "HIGH",
+        resolutionNote: "Fixed",
+        resolvedAt: new Date(),
+      } as any,
+      previousStatus: "OPEN",
+      previousResolutionNote: null,
+      statusChanged: true,
+      transitionedToResolved: true,
+    });
     const response = await PATCH(
       new Request("http://localhost/api/v1/findings/f1", {
         method: "PATCH",

@@ -1,0 +1,168 @@
+import { randomUUID } from "node:crypto";
+
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+
+const authState = vi.hoisted(() => ({
+  actor: {
+    id: "finding-status-actor",
+    roleId: "finding-status-role",
+    permissions: ["assessments:review"],
+  },
+}));
+
+const dispatchWebhookMock = vi.hoisted(() => vi.fn(async () => undefined));
+
+vi.mock("@/lib/auth", () => ({
+  requirePermission: vi.fn(async () => authState.actor),
+}));
+
+vi.mock("@/lib/webhooks", () => ({
+  dispatchWebhook: dispatchWebhookMock,
+}));
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: vi.fn(async () => (key: string) => key),
+}));
+
+vi.mock("@/lib/db/audit", () => ({
+  logAudit: vi.fn(),
+  AUDIT_ACTIONS: { UPDATE_FINDING: "UPDATE_FINDING" },
+}));
+
+import { bulkUpdateFindingStatusesAction } from "@/lib/actions/findings";
+import { prisma } from "@/lib/prisma";
+
+const PREFIX = `Finding Status Actions ${randomUUID()}`;
+const EMAIL_PREFIX = `finding-status-${randomUUID()}`;
+
+async function cleanupData() {
+  await prisma.vendor.deleteMany({ where: { name: { startsWith: PREFIX } } });
+}
+
+async function cleanup() {
+  await cleanupData();
+  await prisma.user.deleteMany({
+    where: { email: { startsWith: EMAIL_PREFIX } },
+  });
+  await prisma.role.deleteMany({ where: { name: { startsWith: PREFIX } } });
+}
+
+beforeAll(async () => {
+  await cleanup();
+  const role = await prisma.role.create({
+    data: {
+      name: `${PREFIX} Role`,
+      permissions: ["assessments:review"],
+    },
+  });
+  const actor = await prisma.user.create({
+    data: {
+      name: `${PREFIX} Actor`,
+      email: `${EMAIL_PREFIX}@example.test`,
+      passwordHash: "not-used-in-this-test",
+      roleId: role.id,
+    },
+  });
+  authState.actor = {
+    id: actor.id,
+    roleId: role.id,
+    permissions: ["assessments:review"],
+  };
+});
+
+beforeEach(async () => {
+  dispatchWebhookMock.mockClear();
+  await cleanupData();
+});
+
+afterAll(async () => {
+  await cleanup();
+  await prisma.$disconnect();
+});
+
+function formDataWith(fields: Record<string, string>): FormData {
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    formData.set(key, value);
+  }
+  return formData;
+}
+
+describe("bulk finding status action", () => {
+  it("preserves notes and dispatches webhooks only for OPEN transitions", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} Vendor`,
+        contactEmail: "finding-status@example.test",
+      },
+    });
+    const assessment = await prisma.assessment.create({
+      data: { vendorId: vendor.id, title: `${PREFIX} Assessment` },
+    });
+    const openFinding = await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "HIGH",
+        status: "OPEN",
+        title: "Open finding",
+        description: "Fixture",
+        controlCodes: [],
+      },
+    });
+    const existingResolvedAt = new Date("2026-05-01T09:00:00.000Z");
+    const resolvedFinding = await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "MEDIUM",
+        status: "REMEDIATED",
+        title: "Resolved finding",
+        description: "Fixture",
+        controlCodes: [],
+        resolutionNote: "Existing note",
+        resolvedAt: existingResolvedAt,
+      },
+    });
+
+    const result = await bulkUpdateFindingStatusesAction(
+      undefined,
+      formDataWith({
+        findingIds: JSON.stringify([openFinding.id, resolvedFinding.id]),
+        status: "REMEDIATED",
+      }),
+    );
+
+    expect(result?.ok).toBe(true);
+    const storedOpen = await prisma.finding.findUniqueOrThrow({
+      where: { id: openFinding.id },
+    });
+    expect(storedOpen.status).toBe("REMEDIATED");
+    expect(storedOpen.resolvedAt).not.toBeNull();
+
+    const storedResolved = await prisma.finding.findUniqueOrThrow({
+      where: { id: resolvedFinding.id },
+    });
+    expect(storedResolved.resolutionNote).toBe("Existing note");
+    expect(storedResolved.resolvedAt).toEqual(existingResolvedAt);
+
+    expect(dispatchWebhookMock).toHaveBeenCalledTimes(1);
+    expect(dispatchWebhookMock).toHaveBeenCalledWith(
+      "FINDING_RESOLVED",
+      expect.objectContaining({
+        findingId: openFinding.id,
+        status: "REMEDIATED",
+      }),
+    );
+    expect(dispatchWebhookMock).not.toHaveBeenCalledWith(
+      "FINDING_RESOLVED",
+      expect.objectContaining({ findingId: resolvedFinding.id }),
+    );
+  });
+});
