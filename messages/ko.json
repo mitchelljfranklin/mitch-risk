@@ -1218,6 +1218,7 @@
       "invalidInput": "입력이 잘못되었습니다.",
       "nameRequired": "템플릿 이름은 필수 항목입니다.",
       "questionTextRequired": "질문 텍스트가 필요합니다.",
+      "optionsRequired": "선택형 질문에는 하나 이상의 선택지가 필요합니다.",
       "conditionalTooLarge": "조건부 논리 페이로드가 너무 큽니다.",
       "conditionalInvalid": "조건부 논리가 잘못되었습니다."
     }

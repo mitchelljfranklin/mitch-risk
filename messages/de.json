@@ -1218,6 +1218,7 @@
       "invalidInput": "Ungültige Eingabe.",
       "nameRequired": "Der Name der Vorlage ist erforderlich",
       "questionTextRequired": "Fragetext ist erforderlich",
+      "optionsRequired": "Auswahlfragen benötigen mindestens eine Option.",
       "conditionalTooLarge": "Die Nutzlast der bedingten Logik ist zu groß.",
       "conditionalInvalid": "Ungültige bedingte Logik."
     }

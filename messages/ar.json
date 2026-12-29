@@ -1218,6 +1218,7 @@
       "invalidInput": "إدخال غير صالح.",
       "nameRequired": "اسم القالب مطلوب",
       "questionTextRequired": "نص السؤال مطلوب",
+      "optionsRequired": "تحتاج أسئلة الاختيار إلى خيار واحد على الأقل.",
       "conditionalTooLarge": "الحمولة المنطقية الشرطية كبيرة جدًا.",
       "conditionalInvalid": "المنطق الشرطي غير صالح."
     }

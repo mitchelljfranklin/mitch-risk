@@ -1218,6 +1218,7 @@
       "invalidInput": "Entrada no válida.",
       "nameRequired": "El nombre de la plantilla es obligatorio",
       "questionTextRequired": "El texto de la pregunta es obligatorio",
+      "optionsRequired": "Las preguntas de opción necesitan al menos una opción.",
       "conditionalTooLarge": "La carga de lógica condicional es demasiado grande.",
       "conditionalInvalid": "Lógica condicional no válida."
     }

@@ -1218,6 +1218,7 @@
       "invalidInput": "Invalid input.",
       "nameRequired": "Template name is required",
       "questionTextRequired": "Question text is required",
+      "optionsRequired": "Choice questions need at least one option.",
       "conditionalTooLarge": "Conditional logic payload is too large.",
       "conditionalInvalid": "Invalid conditional logic."
     }

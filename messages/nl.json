@@ -1218,6 +1218,7 @@
       "invalidInput": "Ongeldige invoer.",
       "nameRequired": "Sjabloonnaam is vereist",
       "questionTextRequired": "Vraagtekst is vereist",
+      "optionsRequired": "Keuzevragen hebben minstens één optie nodig.",
       "conditionalTooLarge": "Voorwaardelijke logica-payload is te groot.",
       "conditionalInvalid": "Ongeldige voorwaardelijke logica."
     }

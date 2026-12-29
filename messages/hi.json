@@ -1218,6 +1218,7 @@
       "invalidInput": "अमान्य निवेश।",
       "nameRequired": "टेम्प्लेट नाम आवश्यक है",
       "questionTextRequired": "प्रश्न पाठ आवश्यक है",
+      "optionsRequired": "बहुविकल्पीय प्रश्नों में कम से कम एक विकल्प आवश्यक है।",
       "conditionalTooLarge": "सशर्त तर्क पेलोड बहुत बड़ा है.",
       "conditionalInvalid": "अमान्य सशर्त तर्क."
     }

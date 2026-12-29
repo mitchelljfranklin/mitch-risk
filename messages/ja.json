@@ -1218,6 +1218,7 @@
       "invalidInput": "無効な入力です。",
       "nameRequired": "テンプレート名は必須です",
       "questionTextRequired": "質問テキストは必須です",
+      "optionsRequired": "選択式の質問には少なくとも 1 つの選択肢が必要です。",
       "conditionalTooLarge": "条件付きロジックのペイロードが大きすぎます。",
       "conditionalInvalid": "無効な条件ロジックです。"
     }

@@ -912,6 +912,14 @@ function validateTemplateQuestions(
           : `${where}: options must be an array of non-empty strings.`;
       }
       if (
+        CHOICE_QUESTION_TYPES.has(question.type) &&
+        (!isStringArray(question.options) || question.options.length === 0)
+      ) {
+        return translate
+          ? translate("optionsType", { where })
+          : `${where}: choice questions require at least one option.`;
+      }
+      if (
         question.expectedAnswer !== undefined &&
         question.expectedAnswer !== null &&
         !isSupportedExpectedAnswerShape(question.expectedAnswer)

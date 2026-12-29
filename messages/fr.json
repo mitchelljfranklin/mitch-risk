@@ -1218,6 +1218,7 @@
       "invalidInput": "Entrée invalide.",
       "nameRequired": "Le nom du modèle est obligatoire",
       "questionTextRequired": "Le texte de la question est obligatoire",
+      "optionsRequired": "Les questions à choix nécessitent au moins une option.",
       "conditionalTooLarge": "La charge utile de la logique conditionnelle est trop importante.",
       "conditionalInvalid": "Logique conditionnelle invalide."
     }

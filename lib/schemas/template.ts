@@ -52,7 +52,7 @@ export const templateSchema = z.object({
 export type TemplateInput = z.infer<typeof templateSchema>;
 
 export type TemplateValidationErrorKey =
-  "invalidInput" | "nameRequired" | "questionTextRequired";
+  "invalidInput" | "nameRequired" | "questionTextRequired" | "optionsRequired";
 
 export function templateValidationErrorKey(
   error: z.ZodError,
@@ -66,6 +66,9 @@ export function templateValidationErrorKey(
   }
   if (firstIssue.path[0] === "text") {
     return "questionTextRequired";
+  }
+  if (firstIssue.path[0] === "options") {
+    return "optionsRequired";
   }
   return "invalidInput";
 }
@@ -106,6 +109,18 @@ export const questionSchema = z
     controlIds: z.array(z.string()).default([]),
   })
   .superRefine((data, ctx) => {
+    if (
+      (data.type === "MULTIPLE_CHOICE" ||
+        data.type === "COMBOBOX" ||
+        data.type === "MULTI_SELECT") &&
+      data.options.length === 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["options"],
+        message: "Choice questions require at least one option.",
+      });
+    }
     if (
       expectedAnswerOptionErrorKey(data.type, data.options, data.expectedAnswer)
     ) {

@@ -1218,6 +1218,7 @@
       "invalidInput": "输入无效。",
       "nameRequired": "模板名称为必填项",
       "questionTextRequired": "问题文字为必填项",
+      "optionsRequired": "选择题至少需要一个选项。",
       "conditionalTooLarge": "条件逻辑负载太大。",
       "conditionalInvalid": "无效的条件逻辑。"
     }

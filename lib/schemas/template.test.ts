@@ -56,6 +56,34 @@ describe("expectedAnswerOptionErrorKey", () => {
     expect(expectedAnswerOptionErrorKey("COMBOBOX", [], null)).toBeNull();
   });
 
+  it("requires at least one option for choice question types", () => {
+    for (const type of ["MULTIPLE_CHOICE", "COMBOBOX", "MULTI_SELECT"]) {
+      const rejected = questionSchema.safeParse({
+        text: "Which option?",
+        type,
+        riskWeight: "MEDIUM",
+        required: true,
+        options: [],
+      });
+      expect(rejected.success).toBe(false);
+      if (rejected.success) continue;
+      expect(rejected.error.issues[0]?.path).toEqual(["options"]);
+      expect(templateValidationErrorKey(rejected.error)).toBe(
+        "optionsRequired",
+      );
+
+      const accepted = questionSchema.safeParse({
+        text: "Which option?",
+        type,
+        riskWeight: "MEDIUM",
+        required: true,
+        options: ["Option A", "Option B"],
+        expectedAnswer: type === "MULTI_SELECT" ? ["Option A"] : "Option A",
+      });
+      expect(accepted.success).toBe(true);
+    }
+  });
+
   it("rejects mismatched expected answers through questionSchema", () => {
     const rejected = questionSchema.safeParse({
       text: "Cloud provider?",
