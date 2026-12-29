@@ -20,6 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { type VendorFormState } from "@/lib/actions/vendors";
 import { DATA_SENSITIVITIES, VENDOR_TIERS } from "@/lib/schemas/vendor";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { VendorAttachments } from "./vendor-attachments";
 
 type VendorAction = (
@@ -72,7 +73,9 @@ export function VendorForm({
   const translations = useTranslations("Vendors.form");
   const commonTranslations = useTranslations("Common");
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
+  const formKey = defaults ? JSON.stringify(defaults) : "new";
   const cancelHref = vendorId ? `/vendors/${vendorId}` : "/vendors";
   const isEdit = mode === "edit" || Boolean(vendorId);
 
@@ -85,7 +88,12 @@ export function VendorForm({
 
   return (
     <>
-      <form id="vendor-edit-form" action={formAction} className="grid gap-4">
+      <form
+        key={formKey}
+        id="vendor-edit-form"
+        onSubmit={handleSubmit}
+        className="grid gap-4"
+      >
         {vendorId ? (
           <input type="hidden" name="vendorId" value={vendorId} />
         ) : null}

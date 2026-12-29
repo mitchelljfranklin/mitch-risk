@@ -21,6 +21,7 @@ import {
   createAssessmentAction,
 } from "@/lib/actions/assessments";
 import { useFormToast } from "@/hooks/use-form-toast";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type Option = { id: string; label: string };
 
@@ -52,13 +53,14 @@ export function NewAssessmentForm({
     createAssessmentAction,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useFormToast(state);
 
   const hasNoVendors = vendors !== undefined && vendors.length === 0;
   const submitDisabled = isPending || templates.length === 0 || hasNoVendors;
 
   return (
-    <form action={formAction} className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
       {vendorId ? (
         <input type="hidden" name="vendorId" value={vendorId} />
       ) : (

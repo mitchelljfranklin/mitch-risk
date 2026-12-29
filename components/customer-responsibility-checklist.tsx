@@ -27,6 +27,7 @@ import {
   removeResponsibilityAttachment,
 } from "@/lib/actions/customer-responsibility";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronUp, Paperclip, Save, Trash2 } from "lucide-react";
 
@@ -223,6 +224,7 @@ function ActionRow({
     updateResponsibilityAction,
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
 
   const metaParts: string[] = [action.frameworkName];
@@ -350,7 +352,11 @@ function ActionRow({
           ) : null}
 
           {canEdit ? (
-            <form action={formAction} className="flex flex-col gap-3">
+            <form
+              key={`${action.status}:${action.assignedToId ?? ""}:${action.assignedToName ?? ""}:${action.notes ?? ""}:${existingAttachments.map((attachment) => attachment.id).join(",")}`}
+              onSubmit={handleSubmit}
+              className="flex flex-col gap-3"
+            >
               <input type="hidden" name="actionId" value={action.id} />
               <input type="hidden" name="vendorId" value={vendorId} />
 

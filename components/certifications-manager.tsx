@@ -32,6 +32,7 @@ import {
   certificationStatus,
 } from "@/lib/schemas/certification";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -76,6 +77,7 @@ function CertificationEditor({
     saveCertificationAction,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   const [complianceActionsEnabled, setComplianceActionsEnabled] =
     useState(false);
   const [selectedFramework, setSelectedFramework] = useState("");
@@ -97,7 +99,7 @@ function CertificationEditor({
       </SheetHeader>
       <form
         id="certification-editor-form"
-        action={formAction}
+        onSubmit={handleSubmit}
         className="flex flex-1 flex-col gap-4 px-4"
       >
         <input type="hidden" name="vendorId" value={vendorId} />

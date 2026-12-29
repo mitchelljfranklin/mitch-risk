@@ -29,6 +29,7 @@ import {
 } from "@/lib/schemas/template";
 import { type ConditionOperator } from "@/lib/portal";
 import { useFormToast } from "@/hooks/use-form-toast";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type RiskWeight = (typeof RISK_WEIGHTS)[number];
 
@@ -139,6 +140,7 @@ export function QuestionForm({
     saveQuestionAction,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useFormToast(state);
   const [type, setType] = useState<QuestionType>(defaults?.type ?? "YES_NO");
   const [liveHelpText, setLiveHelpText] = useState(defaults?.helpText ?? "");
@@ -182,7 +184,7 @@ export function QuestionForm({
 
   return (
     <form
-      action={formAction}
+      onSubmit={handleSubmit}
       className="grid gap-5"
       onChange={() => setFormDirty(true)}
     >

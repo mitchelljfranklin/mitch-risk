@@ -14,6 +14,7 @@ import {
   createAndStartSelfAssessmentAction,
 } from "@/lib/actions/assessments";
 import { useFormToast } from "@/hooks/use-form-toast";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type Option = { id: string; label: string };
 
@@ -40,10 +41,11 @@ export function NewSelfAssessmentForm({
     },
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useFormToast(state);
 
   return (
-    <form action={formAction} className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
       <FormField
         label={translations("title")}
         htmlFor="title"

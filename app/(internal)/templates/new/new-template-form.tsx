@@ -10,6 +10,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 
 import { createTemplateAction, type FormState } from "@/lib/actions/templates";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 const initialState: FormState = undefined;
 
@@ -19,9 +20,10 @@ export function NewTemplateForm() {
     createTemplateAction,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
 
   return (
-    <form action={formAction} className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
       <FormField label={translations("name")} htmlFor="name">
         <Input id="name" name="name" required />
       </FormField>

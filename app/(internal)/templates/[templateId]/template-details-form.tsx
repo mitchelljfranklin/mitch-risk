@@ -12,6 +12,7 @@ import {
   type TemplateDetailsState,
   updateTemplateAction,
 } from "@/lib/actions/templates";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type TemplateDetailsFormProps = {
   templateId: string;
@@ -30,6 +31,7 @@ export function TemplateDetailsForm({
     TemplateDetailsState,
     FormData
   >(updateTemplateAction, undefined);
+  const handleSubmit = usePreservedFormSubmit(formAction);
 
   useEffect(() => {
     if (state?.ok) {
@@ -38,7 +40,11 @@ export function TemplateDetailsForm({
   }, [state, router]);
 
   return (
-    <form action={formAction} className="grid gap-4 sm:grid-cols-2">
+    <form
+      key={`${name}\u0000${description}`}
+      onSubmit={handleSubmit}
+      className="grid gap-4 sm:grid-cols-2"
+    >
       <input type="hidden" name="templateId" value={templateId} />
       <FormField label={translations("name")} htmlFor="name">
         <Input id="name" name="name" defaultValue={name} dir="auto" required />
