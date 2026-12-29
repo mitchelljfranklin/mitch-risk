@@ -54,6 +54,11 @@ import {
 export type VendorFormState =
   { error: string } | { ok: true; message: string } | undefined;
 
+function normalizeOwnerIdField(formData: FormData): string {
+  const ownerId = getField(formData, "ownerId");
+  return ownerId === "__unassigned__" ? "" : ownerId;
+}
+
 function isDuplicateExternalId(error: unknown): boolean {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -98,7 +103,7 @@ export async function createVendorAction(
       .split(",")
       .map((tag) => tag.trim())
       .filter(Boolean),
-    ownerId: getField(formData, "ownerId"),
+    ownerId: normalizeOwnerIdField(formData),
   });
   if (!parsed.success) {
     return { error: translations("invalidInput") };
@@ -153,7 +158,7 @@ export async function updateVendorAction(
       .split(",")
       .map((tag) => tag.trim())
       .filter(Boolean),
-    ownerId: getField(formData, "ownerId"),
+    ownerId: normalizeOwnerIdField(formData),
   });
   if (!parsed.success) {
     return { error: translations("invalidInput") };

@@ -165,11 +165,19 @@ export function VendorForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label={translations("riskOwner")} htmlFor="ownerId">
             {(controlProps) => (
-              <Select name="ownerId" defaultValue={defaults?.ownerId ?? ""}>
+              <Select
+                name="ownerId"
+                defaultValue={
+                  defaults?.ownerId ? defaults.ownerId : "__unassigned__"
+                }
+              >
                 <SelectTrigger id={controlProps.id}>
                   <SelectValue placeholder={translations("unassigned")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="__unassigned__">
+                    {translations("unassigned")}
+                  </SelectItem>
                   {owners.map((owner) => (
                     <SelectItem key={owner.id} value={owner.id}>
                       {owner.name}

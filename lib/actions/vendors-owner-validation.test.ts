@@ -4,6 +4,9 @@ const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
   getCurrentUser: vi.fn(),
   getAssignableUser: vi.fn(),
+  getVendorAuditSnapshot: vi.fn(),
+  createVendor: vi.fn(),
+  updateVendor: vi.fn(),
   redirect: vi.fn((url: string): never => {
     throw new Error(`REDIRECT:${url}`);
   }),
@@ -16,6 +19,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/auth", () => ({
   requirePermission: mocks.requirePermission,
+  requireAnyPermission: mocks.requirePermission,
   getCurrentUser: mocks.getCurrentUser,
 }));
 vi.mock("@/lib/db/audit", () => ({
@@ -29,6 +33,14 @@ vi.mock("@/lib/db/audit", () => ({
 vi.mock("@/lib/db/users", () => ({
   findAssignableUsersByEmails: vi.fn(),
   getAssignableUser: mocks.getAssignableUser,
+}));
+vi.mock("@/lib/db/vendors", () => ({
+  createVendor: mocks.createVendor,
+  updateVendor: mocks.updateVendor,
+  exportAllVendors: vi.fn(),
+  getVendorAuditSnapshot: mocks.getVendorAuditSnapshot,
+  getVendorName: vi.fn(),
+  listVendors: vi.fn(),
 }));
 
 import { createVendorAction, updateVendorAction } from "@/lib/actions/vendors";
@@ -51,6 +63,11 @@ describe("vendor owner validation", () => {
     });
     mocks.getCurrentUser.mockResolvedValue(null);
     mocks.getAssignableUser.mockReset();
+    mocks.getVendorAuditSnapshot.mockReset();
+    mocks.createVendor.mockReset();
+    mocks.createVendor.mockResolvedValue({ id: "vendor-new" });
+    mocks.updateVendor.mockReset();
+    mocks.updateVendor.mockResolvedValue({});
   });
 
   it("rejects a non-assignable owner on create and update", async () => {
@@ -67,5 +84,26 @@ describe("vendor owner validation", () => {
       ),
     ).resolves.toEqual({ error: "invalidInput" });
     expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("maps the unassigned sentinel to an empty owner", async () => {
+    mocks.getVendorAuditSnapshot.mockResolvedValue(null);
+    const result = await updateVendorAction(
+      undefined,
+      vendorForm({ vendorId: "vendor-1", ownerId: "__unassigned__" }),
+    );
+    expect(result).toEqual({ ok: true, message: "vendorUpdated" });
+    expect(mocks.getAssignableUser).not.toHaveBeenCalled();
+    expect(mocks.updateVendor).toHaveBeenCalledWith(
+      "vendor-1",
+      expect.objectContaining({ ownerId: "" }),
+    );
+
+    await expect(
+      createVendorAction(undefined, vendorForm({ ownerId: "__unassigned__" })),
+    ).rejects.toThrow("REDIRECT:/vendors/vendor-new?created=1");
+    expect(mocks.createVendor).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerId: "" }),
+    );
   });
 });
