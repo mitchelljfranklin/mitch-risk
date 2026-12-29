@@ -46,6 +46,25 @@ describe("seed remediation (integration)", () => {
     });
     const adminEditText = `${editedQuestion.text} [admin edit preserved]`;
 
+    const editedFramework = await prisma.framework.findFirstOrThrow({
+      where: { name: "ISO 27001", version: "2022" },
+      select: { id: true, description: true },
+    });
+    const adminFrameworkDescription = `${editedFramework.description} [admin framework edit preserved]`;
+    const editedControl = await prisma.control.findFirstOrThrow({
+      where: { frameworkId: editedFramework.id },
+      orderBy: { order: "asc" },
+      select: { id: true, title: true, isSharedResponsibility: true },
+    });
+    const adminControlTitle = `${editedControl.title} [admin control edit preserved]`;
+    const adminSharedResponsibility = !editedControl.isSharedResponsibility;
+    const editedSetting = await prisma.appSetting.findUniqueOrThrow({
+      where: { key: "assessments.defaultDueInDays" },
+      select: { value: true },
+    });
+    const adminDueInDays =
+      typeof editedSetting.value === "number" ? editedSetting.value + 17 : 47;
+
     try {
       await prisma.role.update({
         where: { id: reviewer.id },
@@ -61,6 +80,21 @@ describe("seed remediation (integration)", () => {
       await prisma.question.update({
         where: { id: editedQuestion.id },
         data: { text: adminEditText },
+      });
+      await prisma.framework.update({
+        where: { id: editedFramework.id },
+        data: { description: adminFrameworkDescription },
+      });
+      await prisma.control.update({
+        where: { id: editedControl.id },
+        data: {
+          title: adminControlTitle,
+          isSharedResponsibility: adminSharedResponsibility,
+        },
+      });
+      await prisma.appSetting.update({
+        where: { key: "assessments.defaultDueInDays" },
+        data: { value: adminDueInDays },
       });
 
       runSeed();
@@ -112,6 +146,24 @@ describe("seed remediation (integration)", () => {
           where: { section: { templateId: "full-iso-27001" } },
         }),
       ).toBe(fullQuestionCountBefore);
+      const preservedFramework = await prisma.framework.findUniqueOrThrow({
+        where: { id: editedFramework.id },
+        select: { description: true },
+      });
+      expect(preservedFramework.description).toBe(adminFrameworkDescription);
+      const preservedControl = await prisma.control.findUniqueOrThrow({
+        where: { id: editedControl.id },
+        select: { title: true, isSharedResponsibility: true },
+      });
+      expect(preservedControl.title).toBe(adminControlTitle);
+      expect(preservedControl.isSharedResponsibility).toBe(
+        adminSharedResponsibility,
+      );
+      const preservedSetting = await prisma.appSetting.findUniqueOrThrow({
+        where: { key: "assessments.defaultDueInDays" },
+        select: { value: true },
+      });
+      expect(preservedSetting.value).toBe(adminDueInDays);
     } finally {
       await prisma.role.update({
         where: { id: reviewer.id },
@@ -120,6 +172,21 @@ describe("seed remediation (integration)", () => {
       await prisma.question.update({
         where: { id: editedQuestion.id },
         data: { text: editedQuestion.text },
+      });
+      await prisma.framework.update({
+        where: { id: editedFramework.id },
+        data: { description: editedFramework.description },
+      });
+      await prisma.control.update({
+        where: { id: editedControl.id },
+        data: {
+          title: editedControl.title,
+          isSharedResponsibility: editedControl.isSharedResponsibility,
+        },
+      });
+      await prisma.appSetting.update({
+        where: { key: "assessments.defaultDueInDays" },
+        data: { value: editedSetting.value as never },
       });
     }
   }, 120_000);

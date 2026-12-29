@@ -137,11 +137,11 @@ export async function ensureSystemRoles(): Promise<void> {
   }
 }
 
-// Upgrades ship new permission keys, but the .seeded marker stops the seed
-// from re-running on an existing deployment — so existing databases would
-// keep the old Admin permission array forever and hide new features (this
-// bit a real customer upgrading to v1.4.0: the Trust Center stayed invisible
-// to admins). Additive-only convergence at boot closes that gap:
+// Upgrades ship new permission keys, and existing databases must gain them
+// even when they were seeded before the key existed (this bit a real customer
+// upgrading to v1.4.0: the Trust Center stayed invisible to admins). The Docker
+// seed runs on every start, and additive-only convergence at boot also covers
+// non-container deployments:
 //
 // - Admin is locked by design (updateRole refuses to edit it), so it is
 //   always reset to the full current catalog.

@@ -39,4 +39,4 @@ RUN mkdir -p /app/.storage/evidence /app/data/uploads && chown -R node:node /app
 EXPOSE 3000
 USER node
 # Use npx prisma for migrations since the prisma CLI is in node_modules
-CMD ["sh", "-c", "npx prisma migrate deploy && ( [ \"$SKIP_SEED\" = true ] && echo 'Seed skipped (SKIP_SEED=true).' || ( [ -f /app/.storage/.seeded ] && echo 'Seed already applied.' || ( npx prisma db seed && touch /app/.storage/.seeded || echo 'Seed failed — continuing anyway' ) ) ) && echo 'Starting server...' && node server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && ( [ \"$SKIP_SEED\" = true ] && echo 'Seed skipped (SKIP_SEED=true).' || ( npx prisma db seed || echo 'Seed failed — continuing anyway' ) ) && echo 'Starting server...' && node server.js"]

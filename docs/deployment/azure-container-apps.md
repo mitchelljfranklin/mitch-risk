@@ -2,7 +2,7 @@
 
 Deploy Mitch‑Risk on Azure Container Apps with Azure Database for
 PostgreSQL Flexible Server. The app runs as a single container, auto‑applies
-Prisma migrations, and optionally seeds the database on first start.
+Prisma migrations, and runs the idempotent seed on every start unless `SKIP_SEED=true`.
 
 ## Prerequisites
 
@@ -141,12 +141,14 @@ az containerapp create \
     TRUSTED_PROXY_COUNT="1"
 ```
 
-> **First-run warning:** The seed will run on first startup and create the
-> initial frameworks, controls, and settings. This can take 30–60 seconds.
-> The container will become healthy once the seed finishes and the app
-> starts listening on port 3000. If you're using a managed database and
-> want to run the seed manually, set `SKIP_SEED=true` and run it from a
-> machine with network access to the database (see `scripts/setup-db.sh`).
+> **Seed timing:** The idempotent seed runs on every startup, creates the
+> initial frameworks, controls, and settings on a fresh database, and repairs
+> missing seeded data on existing databases without overwriting user edits.
+> The first run can take 30–60 seconds; later runs are fast. The container will
+> become healthy once the seed finishes and the app starts listening on port
+> 3000. If you're using a managed database and want to run the seed manually,
+> set `SKIP_SEED=true` and run it from a machine with network access to the
+> database (see `scripts/setup-db.sh`).
 
 ## 5. After deployment
 
@@ -166,7 +168,7 @@ curl -H "x-cron-secret: <cron-secret>" https://<app-url>/api/cron/run
 
 ## 7. Persistent storage
 
-Evidence files and the seed marker are written to `/app/.storage`.
+Evidence files are written to `/app/.storage`.
 Container Apps restarts discard the container filesystem. To persist
 data across restarts, mount an Azure File share:
 

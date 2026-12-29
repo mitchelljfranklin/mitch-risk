@@ -3,7 +3,6 @@ import {
   chmodSync,
   existsSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -132,134 +131,134 @@ process.exit(0);
 }
 
 describe("setup-db script configuration", () => {
-  it("keys the default seed marker by DATABASE_URL and checks native exits", () => {
+  it("always runs the idempotent seed without file markers and checks native exits", () => {
     const shell = readFileSync(setupShPath, "utf8");
     const powershell = readFileSync(setupPsPath, "utf8");
-    expect(shell).toContain("createHash('sha256')");
-    expect(shell).toContain("mitch-risk-seeded-");
-    expect(powershell).toContain("createHash('sha256')");
-    expect(powershell).toContain("mitch-risk-seeded-");
+    expect(shell).toContain("prisma db seed");
+    expect(shell).toContain("SKIP_SEED");
+    expect(shell).not.toContain("SEED_MARKER");
+    expect(shell).not.toContain("mitch-risk-seeded-");
+    expect(shell).not.toContain("createHash('sha256')");
+    expect(powershell).toContain("prisma db seed");
+    expect(powershell).toContain("SKIP_SEED");
+    expect(powershell).not.toContain("SEED_MARKER");
+    expect(powershell).not.toContain("mitch-risk-seeded-");
+    expect(powershell).not.toContain("createHash('sha256')");
     expect(powershell).toContain("$LASTEXITCODE -ne 0");
   });
 });
 
 describe("setup-db.sh", () => {
-  testWithBash(
-    "uses a per-database seed marker and does not mark a failed seed",
-    () => {
-      const stubDirectory = createTempDirectory();
-      const markerDirectory = createTempDirectory();
-      const logPath = join(markerDirectory, "npx.log");
-      writeBashNpxStub(stubDirectory);
-      const baseEnvironment = withPath({ ...process.env }, stubDirectory);
-      baseEnvironment.FAKE_NPX_LOG = normalizeForBash(logPath);
-      baseEnvironment.TMPDIR = normalizeForBash(markerDirectory);
-      delete baseEnvironment.SEED_MARKER;
-      delete baseEnvironment.SKIP_SEED;
+  testWithBash("seeds on every run and does not cache a failed seed", () => {
+    const stubDirectory = createTempDirectory();
+    const logDirectory = createTempDirectory();
+    const logPath = join(logDirectory, "npx.log");
+    writeBashNpxStub(stubDirectory);
+    const baseEnvironment = withPath({ ...process.env }, stubDirectory);
+    baseEnvironment.FAKE_NPX_LOG = normalizeForBash(logPath);
+    delete baseEnvironment.SEED_MARKER;
+    delete baseEnvironment.SKIP_SEED;
 
-      const run = (url: string) =>
-        spawnSync(bashPath!, ["scripts/setup-db.sh"], {
-          cwd: repoRoot,
-          encoding: "utf8",
-          env: { ...baseEnvironment, DATABASE_URL: url },
-        });
-
-      expect(run("postgresql://u:p@localhost/db_one").status).toBe(0);
-      expect(readFileSync(logPath, "utf8").trim().split("\n")).toEqual([
-        "prisma migrate deploy",
-        "prisma db seed",
-      ]);
-      expect(
-        readdirSync(markerDirectory).filter((name) =>
-          name.startsWith("mitch-risk-seeded-"),
-        ),
-      ).toHaveLength(1);
-
-      expect(run("postgresql://u:p@localhost/db_one").status).toBe(0);
-      expect(readFileSync(logPath, "utf8").trim().split("\n")).toEqual([
-        "prisma migrate deploy",
-        "prisma db seed",
-        "prisma migrate deploy",
-      ]);
-
-      expect(run("postgresql://u:p@localhost/db_two").status).toBe(0);
-      expect(
-        readdirSync(markerDirectory).filter((name) =>
-          name.startsWith("mitch-risk-seeded-"),
-        ),
-      ).toHaveLength(2);
-
-      const failed = spawnSync(bashPath!, ["scripts/setup-db.sh"], {
+    const run = (url: string, extra: Record<string, string> = {}) =>
+      spawnSync(bashPath!, ["scripts/setup-db.sh"], {
         cwd: repoRoot,
         encoding: "utf8",
-        env: {
-          ...baseEnvironment,
-          DATABASE_URL: "postgresql://u:p@localhost/db_three",
-          FAKE_NPX_FAIL_SEED: "1",
-        },
+        env: { ...baseEnvironment, DATABASE_URL: url, ...extra },
       });
-      expect(failed.status).not.toBe(0);
-      expect(
-        readdirSync(markerDirectory).filter((name) =>
-          name.startsWith("mitch-risk-seeded-"),
-        ),
-      ).toHaveLength(2);
-    },
-  );
+    const readLog = () => readFileSync(logPath, "utf8").trim().split(/\r?\n/);
+
+    expect(run("postgresql://u:p@localhost/db_one").status).toBe(0);
+    expect(readLog()).toEqual(["prisma migrate deploy", "prisma db seed"]);
+
+    expect(run("postgresql://u:p@localhost/db_one").status).toBe(0);
+    expect(readLog()).toEqual([
+      "prisma migrate deploy",
+      "prisma db seed",
+      "prisma migrate deploy",
+      "prisma db seed",
+    ]);
+
+    expect(
+      run("postgresql://u:p@localhost/db_one", { SKIP_SEED: "true" }).status,
+    ).toBe(0);
+    expect(readLog().slice(-1)).toEqual(["prisma migrate deploy"]);
+
+    const failed = run("postgresql://u:p@localhost/db_three", {
+      FAKE_NPX_FAIL_SEED: "1",
+    });
+    expect(failed.status).not.toBe(0);
+    expect(readLog().slice(-2)).toEqual([
+      "prisma migrate deploy",
+      "prisma db seed",
+    ]);
+
+    expect(run("postgresql://u:p@localhost/db_three").status).toBe(0);
+    expect(readLog().slice(-2)).toEqual([
+      "prisma migrate deploy",
+      "prisma db seed",
+    ]);
+  });
 });
 
 describe("setup-db.ps1", () => {
-  testWithPowerShell(
-    "uses a per-database seed marker and fails when seeding fails",
-    () => {
-      const stubDirectory = createTempDirectory();
-      const markerDirectory = createTempDirectory();
-      const logPath = join(markerDirectory, "npx.log");
-      writePowerShellNpxStub(stubDirectory);
-      const baseEnvironment = withPath({ ...process.env }, stubDirectory);
-      baseEnvironment.FAKE_NPX_LOG = logPath;
-      baseEnvironment.TEMP = markerDirectory;
-      delete baseEnvironment.SEED_MARKER;
-      delete baseEnvironment.SKIP_SEED;
+  testWithPowerShell("seeds on every run and fails when seeding fails", () => {
+    const stubDirectory = createTempDirectory();
+    const logDirectory = createTempDirectory();
+    const logPath = join(logDirectory, "npx.log");
+    writePowerShellNpxStub(stubDirectory);
+    const baseEnvironment = withPath({ ...process.env }, stubDirectory);
+    baseEnvironment.FAKE_NPX_LOG = logPath;
+    delete baseEnvironment.SEED_MARKER;
+    delete baseEnvironment.SKIP_SEED;
 
-      const run = (url: string, extra: Record<string, string> = {}) =>
-        spawnSync(
-          powerShellPath!,
-          [
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            setupPsPath,
-          ],
-          {
-            cwd: repoRoot,
-            encoding: "utf8",
-            env: { ...baseEnvironment, DATABASE_URL: url, ...extra },
-          },
-        );
+    const run = (url: string, extra: Record<string, string> = {}) =>
+      spawnSync(
+        powerShellPath!,
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          setupPsPath,
+        ],
+        {
+          cwd: repoRoot,
+          encoding: "utf8",
+          env: { ...baseEnvironment, DATABASE_URL: url, ...extra },
+        },
+      );
+    const readLog = () => readFileSync(logPath, "utf8").trim().split(/\r?\n/);
 
-      expect(run("postgresql://u:p@localhost/db_one").status).toBe(0);
-      expect(readFileSync(logPath, "utf8").trim().split(/\r?\n/)).toEqual([
-        "prisma migrate deploy",
-        "prisma db seed",
-      ]);
-      expect(
-        readdirSync(markerDirectory).filter((name) =>
-          name.startsWith("mitch-risk-seeded-"),
-        ),
-      ).toHaveLength(1);
+    expect(run("postgresql://u:p@localhost/db_one").status).toBe(0);
+    expect(readLog()).toEqual(["prisma migrate deploy", "prisma db seed"]);
 
-      const failed = run("postgresql://u:p@localhost/db_two", {
-        FAKE_NPX_FAIL_SEED: "1",
-      });
-      expect(failed.status).not.toBe(0);
-      expect(
-        readdirSync(markerDirectory).filter((name) =>
-          name.startsWith("mitch-risk-seeded-"),
-        ),
-      ).toHaveLength(1);
-    },
-  );
+    expect(run("postgresql://u:p@localhost/db_one").status).toBe(0);
+    expect(readLog()).toEqual([
+      "prisma migrate deploy",
+      "prisma db seed",
+      "prisma migrate deploy",
+      "prisma db seed",
+    ]);
+
+    expect(
+      run("postgresql://u:p@localhost/db_one", { SKIP_SEED: "true" }).status,
+    ).toBe(0);
+    expect(readLog().slice(-1)).toEqual(["prisma migrate deploy"]);
+
+    const failed = run("postgresql://u:p@localhost/db_two", {
+      FAKE_NPX_FAIL_SEED: "1",
+    });
+    expect(failed.status).not.toBe(0);
+    expect(readLog().slice(-2)).toEqual([
+      "prisma migrate deploy",
+      "prisma db seed",
+    ]);
+
+    expect(run("postgresql://u:p@localhost/db_two").status).toBe(0);
+    expect(readLog().slice(-2)).toEqual([
+      "prisma migrate deploy",
+      "prisma db seed",
+    ]);
+  });
 });

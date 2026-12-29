@@ -153,7 +153,7 @@ export CRON_SECRET=<your-secret>
 docker compose -f docker-compose.external-db.yml up -d
 ```
 
-The app auto-applies migrations and seeds on first start.
+The app auto-applies migrations and runs the idempotent seed on every start unless `SKIP_SEED=true`.
 
 ### Option B: Standalone Postgres container
 
@@ -186,12 +186,13 @@ $env:DATABASE_URL = "postgresql://..."
 .\scripts\setup-db.ps1
 ```
 
-The setup script tracks seed completion with a marker keyed by a hash of
-`DATABASE_URL` under the temporary directory (override it with `SEED_MARKER`),
-so a different or recreated database seeds normally. Delete the marker or set
-`SEED_MARKER` to a new path to force re-seeding.
+The seed is idempotent and runs migrations and seed data on every invocation, so
+recreated databases are seeded automatically and existing installations receive
+seed repairs without manual intervention. The app container also runs the seed
+on every startup unless `SKIP_SEED=true`.
 
-Then deploy the app container with `SKIP_SEED=true` to prevent re-seeding:
+Then deploy the app container with `SKIP_SEED=true` to prevent the container
+from running the seed a second time:
 
 ```bash
 export SKIP_SEED=true

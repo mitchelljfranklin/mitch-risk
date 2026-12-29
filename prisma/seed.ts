@@ -189,7 +189,7 @@ async function seedFramework(framework: FrameworkSeed): Promise<number> {
     where: {
       name_version: { name: framework.name, version: framework.version },
     },
-    update: { description: framework.description },
+    update: {},
     create: {
       name: framework.name,
       version: framework.version,
@@ -202,13 +202,7 @@ async function seedFramework(framework: FrameworkSeed): Promise<number> {
       where: {
         frameworkId_code: { frameworkId: record.id, code: control.code },
       },
-      update: {
-        domain: control.domain,
-        title: control.title,
-        guidance: control.guidance,
-        order: index,
-        isSharedResponsibility: control.isSharedResponsibility ?? false,
-      },
+      update: {},
       create: {
         frameworkId: record.id,
         domain: control.domain,

@@ -118,6 +118,6 @@ Open `http://localhost:3000`.
 | `CLIENT_IP_HEADER` | No | — | Optional dedicated header for client IP (e.g. `cf-connecting-ip`) |
 | `AUTH_URL` | No | `APP_URL` in production; unset in development | Override for auth callbacks if different from `APP_URL` |
 | `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | For Entra SSO | - | Pinned tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`; required to enable built-in Microsoft Entra ID sign-in |
-| `SKIP_SEED` | No | `false` | Set `true` to skip automatic seeding on container startup |
+| `SKIP_SEED` | No | `false` | Set `true` to skip the idempotent seed that otherwise runs on every container startup |
 
 > **Important:** `CRON_SECRET` must be set in production. The app refuses to boot without it (except during `next build`). `TRUSTED_PROXY_COUNT` must match your actual proxy hop count — see [Reverse Proxy](./deployment/reverse-proxy) for details.
