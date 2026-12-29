@@ -145,7 +145,7 @@ export async function uploadEvidenceAction(
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (
     fileSettings.allowedExtensions.length > 0 &&
-    !fileSettings.allowedExtensions.includes(extension)
+    !fileSettings.allowedExtensions.some((ext) => ext === extension)
   ) {
     return { ok: false, error: translations("badType", { ext: extension }) };
   }

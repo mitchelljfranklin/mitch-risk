@@ -536,6 +536,38 @@ describe("settings save isolation (integration)", () => {
     }
   });
 
+  it("rejects disallowed upload extensions and leaves settings unchanged", async () => {
+    await seedDistinctiveBaselines();
+
+    const formData = uploadsFormData();
+    formData.append("allowedExtensions", "html");
+    const result = await saveUploadSettings(undefined, formData);
+
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.invalidInput",
+      field: "allowedExtensions",
+    });
+    const files = await getFileSettings();
+    expect(files.maxUploadMb).toBe(33);
+    expect(files.allowedExtensions).toEqual(["png", "docx"]);
+  });
+
+  it("normalizes duplicate upload extensions", async () => {
+    await seedDistinctiveBaselines();
+
+    const formData = new FormData();
+    formData.set("maxUploadMb", "12");
+    formData.append("allowedExtensions", "PNG");
+    formData.append("allowedExtensions", "png");
+    formData.append("allowedExtensions", " zip ");
+    const result = await saveUploadSettings(undefined, formData);
+
+    expect(result?.ok).toBe(true);
+    const files = await getFileSettings();
+    expect(files.allowedExtensions).toEqual(["png", "zip"]);
+  });
+
   it("rejects an upload limit above the hard ceiling", async () => {
     await seedDistinctiveBaselines();
 

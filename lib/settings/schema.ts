@@ -1,7 +1,11 @@
 import { z } from "zod";
 
 import { LOCALES, defaultLocale as fallbackLocale } from "@/lib/i18n/config";
-import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
+import {
+  DEFAULT_UPLOAD_EXTENSIONS,
+  MAX_UPLOAD_MB,
+  UPLOAD_EXTENSIONS,
+} from "@/lib/upload-limits";
 
 export const organizationSettingsSchema = z.object({
   name: z
@@ -39,8 +43,9 @@ export const fileSettingsSchema = z.object({
     // ceiling; clamp on read so the storage page and uploads keep working.
     .transform((value) => Math.min(value, MAX_UPLOAD_MB)),
   allowedExtensions: z
-    .array(z.string())
-    .default(["pdf", "png", "jpg", "jpeg", "docx", "xlsx"]),
+    .array(z.enum(UPLOAD_EXTENSIONS))
+    .default([...DEFAULT_UPLOAD_EXTENSIONS])
+    .catch([...DEFAULT_UPLOAD_EXTENSIONS]),
 });
 
 export type FileSettings = z.infer<typeof fileSettingsSchema>;

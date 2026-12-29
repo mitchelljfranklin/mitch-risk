@@ -10,25 +10,12 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { saveUploadSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
+import { MAX_UPLOAD_MB, UPLOAD_EXTENSIONS } from "@/lib/upload-limits";
 
 type UploadsFormProps = {
   maxUploadMb: number;
   allowedExtensions: string[];
 };
-
-const ALL_EXTENSIONS = [
-  "pdf",
-  "png",
-  "jpg",
-  "jpeg",
-  "docx",
-  "xlsx",
-  "csv",
-  "txt",
-  "zip",
-  "pptx",
-];
 
 export function UploadsForm({
   maxUploadMb,
@@ -42,6 +29,10 @@ export function UploadsForm({
   useActionFeedback(state);
   const error =
     state && !state.ok && state.field === "maxUploadMb"
+      ? state.message
+      : undefined;
+  const extensionsError =
+    state && !state.ok && state.field === "allowedExtensions"
       ? state.message
       : undefined;
 
@@ -72,7 +63,7 @@ export function UploadsForm({
           {translations("allowedHint")}
         </p>
         <div className="flex flex-wrap gap-3">
-          {ALL_EXTENSIONS.map((ext) => {
+          {UPLOAD_EXTENSIONS.map((ext) => {
             const checked = allowedExtensions.includes(ext);
             return (
               <label key={ext} className="flex items-center gap-2 text-sm">
@@ -87,6 +78,11 @@ export function UploadsForm({
             );
           })}
         </div>
+        {extensionsError ? (
+          <p className="text-destructive text-xs" role="alert">
+            {extensionsError}
+          </p>
+        ) : null}
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-3">

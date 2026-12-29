@@ -26,7 +26,11 @@ import {
 import { getField } from "@/lib/utils";
 import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
 import { type BoardPackSettings } from "@/lib/settings/schema";
-import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
+import {
+  isUploadExtension,
+  MAX_UPLOAD_MB,
+  type UploadExtension,
+} from "@/lib/upload-limits";
 import type {
   WebhookEvent,
   WebhookPlatform,
@@ -1308,11 +1312,28 @@ export async function saveUploadSettings(
     };
   }
 
-  const allowedExtensions = formData.getAll("allowedExtensions").map(String);
+  const requestedExtensions = [
+    ...new Set(
+      formData
+        .getAll("allowedExtensions")
+        .map((value) => String(value).trim().toLowerCase()),
+    ),
+  ];
+  const allowedExtensions: UploadExtension[] = [];
+  for (const extension of requestedExtensions) {
+    if (!isUploadExtension(extension)) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "allowedExtensions",
+      };
+    }
+    allowedExtensions.push(extension);
+  }
 
   const { updateFileSettings } = await import("@/lib/settings");
   const before = await getFileSettings();
-  const updatedExtensions =
+  const updatedExtensions: UploadExtension[] =
     allowedExtensions.length > 0 ? allowedExtensions : ["pdf"];
   await updateFileSettings({
     maxUploadMb,
