@@ -153,12 +153,46 @@ export function alignComparisonQuestions<TQuestion extends ComparableQuestion>(
   return pairs;
 }
 
+function compareKeys(firstKey: string, secondKey: string): number {
+  if (firstKey < secondKey) return -1;
+  if (firstKey > secondKey) return 1;
+  return 0;
+}
+
+function stableValueKey(value: unknown): string {
+  if (value === null || value === undefined || value === "") {
+    return "empty";
+  }
+  if (Array.isArray(value)) {
+    return `array:[${value.map(stableValueKey).join(",")}]`;
+  }
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .sort(([firstKey], [secondKey]) => compareKeys(firstKey, secondKey))
+      .map(
+        ([key, entryValue]) =>
+          `${JSON.stringify(key)}:${stableValueKey(entryValue)}`,
+      );
+    return `object:{${entries.join(",")}}`;
+  }
+  if (typeof value === "string") {
+    return `string:${JSON.stringify(value)}`;
+  }
+  if (typeof value === "number") {
+    return `number:${String(value)}`;
+  }
+  if (typeof value === "boolean") {
+    return `boolean:${String(value)}`;
+  }
+  return `${typeof value}:${String(value)}`;
+}
+
 export function compareResponses(
   left: { value: unknown; isCompliant: boolean | null },
   right: { value: unknown; isCompliant: boolean | null },
 ): ResponseDiff {
-  const leftValue = String(left.value ?? "");
-  const rightValue = String(right.value ?? "");
+  const leftValue = stableValueKey(left.value);
+  const rightValue = stableValueKey(right.value);
   const answerChanged = leftValue !== rightValue;
 
   const leftCompliant = left.isCompliant;

@@ -11,8 +11,8 @@ import {
 // The transition matrix below locks the asymmetry that makes the vendor
 // comparison view correct: null -> true is an improvement (an unscored
 // question became compliant), true -> null is a degradation (a compliant
-// answer lost its compliance verdict), and String coercion maps
-// null/undefined values onto "".
+// answer lost its compliance verdict), and the value encoding maps
+// null/undefined values onto the empty-string token.
 type TransitionCase = {
   name: string;
   left: { value: unknown; isCompliant: boolean | null };
@@ -111,12 +111,76 @@ describe("compareResponses", () => {
     expect(compareResponses(left, right)).toEqual(expected);
   });
 
-  it("treats object values by their string form", () => {
-    const result = compareResponses(
-      { value: ["a", "b"], isCompliant: true },
-      { value: "a,b", isCompliant: true },
-    );
-    expect(result.answerChanged).toBe(false);
+  it("distinguishes structured values that share a string form", () => {
+    expect(
+      compareResponses(
+        { value: ["a,b"], isCompliant: true },
+        { value: ["a", "b"], isCompliant: true },
+      ).answerChanged,
+    ).toBe(true);
+    expect(
+      compareResponses(
+        { value: ["a", "b"], isCompliant: true },
+        { value: "a,b", isCompliant: true },
+      ).answerChanged,
+    ).toBe(true);
+    expect(
+      compareResponses(
+        { value: { first: 1, second: 2 }, isCompliant: true },
+        { value: { second: 2, first: 1 }, isCompliant: true },
+      ).answerChanged,
+    ).toBe(false);
+    expect(
+      compareResponses(
+        { value: { first: 1 }, isCompliant: true },
+        { value: { second: 2 }, isCompliant: true },
+      ).answerChanged,
+    ).toBe(true);
+  });
+
+  it("keeps null/undefined equivalent to empty string but distinct from containers and types", () => {
+    expect(
+      compareResponses(
+        { value: null, isCompliant: true },
+        { value: "", isCompliant: true },
+      ).answerChanged,
+    ).toBe(false);
+    expect(
+      compareResponses(
+        { value: undefined, isCompliant: true },
+        { value: null, isCompliant: true },
+      ).answerChanged,
+    ).toBe(false);
+    expect(
+      compareResponses(
+        { value: [], isCompliant: true },
+        { value: [null], isCompliant: true },
+      ).answerChanged,
+    ).toBe(true);
+    expect(
+      compareResponses(
+        { value: [[]], isCompliant: true },
+        { value: [[null]], isCompliant: true },
+      ).answerChanged,
+    ).toBe(true);
+    expect(
+      compareResponses(
+        { value: 0, isCompliant: true },
+        { value: "0", isCompliant: true },
+      ).answerChanged,
+    ).toBe(true);
+    expect(
+      compareResponses(
+        { value: true, isCompliant: true },
+        { value: "true", isCompliant: true },
+      ).answerChanged,
+    ).toBe(true);
+    expect(
+      compareResponses(
+        { value: { nested: ["a", null] }, isCompliant: true },
+        { value: { nested: ["a"] }, isCompliant: true },
+      ).answerChanged,
+    ).toBe(true);
   });
 });
 
