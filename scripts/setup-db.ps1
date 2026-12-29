@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Sets up the Mitch‑Risk database (runs Prisma migrations + optional seed).
+    Sets up the Mitch-Risk database (runs Prisma migrations + optional seed).
 
 .DESCRIPTION
     Requires DATABASE_URL in the environment. Runs prisma migrate deploy
@@ -23,21 +23,43 @@ Write-Host "=== Mitch-Risk database setup ==="
 Write-Host ""
 
 Write-Host "Applying migrations..."
-npx prisma migrate deploy
+& npx prisma migrate deploy
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "prisma migrate deploy failed with exit code $LASTEXITCODE." -ForegroundColor Red
+    exit $LASTEXITCODE
+}
 Write-Host ""
 
-$seedMarker = if ($env:SEED_MARKER) { $env:SEED_MARKER } else { "$env:TEMP\mitch-risk-seeded" }
+if ($env:SEED_MARKER) {
+    $seedMarker = $env:SEED_MARKER
+}
+else {
+    $seedKey = & node -e "const crypto = require('node:crypto'); process.stdout.write(crypto.createHash('sha256').update(process.env.DATABASE_URL || '').digest('hex').slice(0, 16));"
+    if ($LASTEXITCODE -ne 0 -or -not $seedKey) {
+        Write-Host "Failed to derive a seed marker key from DATABASE_URL." -ForegroundColor Red
+        exit 1
+    }
+    $seedMarker = Join-Path $env:TEMP "mitch-risk-seeded-$seedKey"
+}
 $skipSeed = if ($env:SKIP_SEED) { $env:SKIP_SEED } else { "false" }
 
 if ($skipSeed -eq "true") {
     Write-Host "Seed skipped (SKIP_SEED=true)."
 }
 elseif (Test-Path $seedMarker) {
-    Write-Host "Seed already applied (marker file exists at $seedMarker)."
+    Write-Host "Seed already applied for this database (marker file exists at $seedMarker)."
 }
 else {
     Write-Host "Seeding database..."
-    npx prisma db seed
+    & npx prisma db seed
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "prisma db seed failed with exit code $LASTEXITCODE." -ForegroundColor Red
+        exit $LASTEXITCODE
+    }
+    $seedMarkerDirectory = Split-Path -Parent $seedMarker
+    if ($seedMarkerDirectory) {
+        New-Item -ItemType Directory -Path $seedMarkerDirectory -Force | Out-Null
+    }
     New-Item -ItemType File -Path $seedMarker -Force | Out-Null
     Write-Host "Seed complete."
 }

@@ -181,6 +181,11 @@ $env:DATABASE_URL = "postgresql://..."
 .\scripts\setup-db.ps1
 ```
 
+The setup script tracks seed completion with a marker keyed by a hash of
+`DATABASE_URL` under the temporary directory (override it with `SEED_MARKER`),
+so a different or recreated database seeds normally. Delete the marker or set
+`SEED_MARKER` to a new path to force re-seeding.
+
 Then deploy the app container with `SKIP_SEED=true` to prevent re-seeding:
 
 ```bash
