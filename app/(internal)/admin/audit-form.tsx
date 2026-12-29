@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { Download, SlidersHorizontal } from "lucide-react";
-import { type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,11 +39,8 @@ import {
 } from "@/lib/audit-meta";
 import { downloadCsv } from "@/lib/csv-download";
 import { replaceFilterQuery } from "@/lib/nav";
-import {
-  LIST_PAGE_SIZES,
-  resolveListPageSize,
-  serialiseListPageSize,
-} from "@/lib/pagination";
+import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
+import { parseAuditLogFilters } from "@/lib/schemas/list-filters";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { useServerTable } from "@/hooks/use-server-table";
 import { fetchAuditLogsAction } from "./actions";
@@ -128,14 +125,21 @@ export function AuditForm({
   const metaTranslations = useTranslations();
   const dateFormatter = useFormatter();
   const searchParams = useSearchParams();
+  const [inputResetKey, setInputResetKey] = useState(0);
+  const safeInitialFilters = parseAuditLogFilters({
+    action: searchParams.get("action"),
+    userId: searchParams.get("userId"),
+    fromDate: searchParams.get("fromDate"),
+    toDate: searchParams.get("toDate"),
+    pageSize: searchParams.get("auditPageSize") ?? result.pageSize,
+    page: 1,
+  });
   const initialFilters = {
-    action: searchParams.get("action") ?? "",
-    userId: searchParams.get("userId") ?? "",
-    fromDate: searchParams.get("fromDate") ?? "",
-    toDate: searchParams.get("toDate") ?? "",
-    pageSize: resolveListPageSize(
-      searchParams.get("auditPageSize") ?? result.pageSize,
-    ),
+    action: safeInitialFilters.action,
+    userId: safeInitialFilters.userId,
+    fromDate: safeInitialFilters.fromDate,
+    toDate: safeInitialFilters.toDate,
+    pageSize: safeInitialFilters.pageSize,
   };
   const {
     result: current,
@@ -200,14 +204,30 @@ export function AuditForm({
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const pageSizeValue = Number(data.get("auditPageSize"));
+    const rawFilters = {
+      action: String(data.get("action") ?? ""),
+      userId: String(data.get("userId") ?? ""),
+      fromDate: String(data.get("fromDate") ?? ""),
+      toDate: String(data.get("toDate") ?? ""),
+      pageSize: Number(data.get("auditPageSize")),
+    };
+    const safeFilters = parseAuditLogFilters({ ...rawFilters, page: 1 });
+    const filtersChanged =
+      safeFilters.action !== rawFilters.action ||
+      safeFilters.userId !== rawFilters.userId ||
+      safeFilters.fromDate !== rawFilters.fromDate ||
+      safeFilters.toDate !== rawFilters.toDate ||
+      safeFilters.pageSize !== rawFilters.pageSize;
+    if (filtersChanged) {
+      setInputResetKey((current) => current + 1);
+    }
     refresh(
       {
-        action: String(data.get("action") ?? ""),
-        userId: String(data.get("userId") ?? ""),
-        fromDate: String(data.get("fromDate") ?? ""),
-        toDate: String(data.get("toDate") ?? ""),
-        pageSize: resolveListPageSize(pageSizeValue),
+        action: safeFilters.action,
+        userId: safeFilters.userId,
+        fromDate: safeFilters.fromDate,
+        toDate: safeFilters.toDate,
+        pageSize: safeFilters.pageSize,
       },
       1,
     );
@@ -215,7 +235,11 @@ export function AuditForm({
 
   return (
     <div className="flex flex-col gap-6">
-      <FilterBar key={formResetKey} embedded onSubmit={handleFilterSubmit}>
+      <FilterBar
+        key={`${formResetKey}:${inputResetKey}`}
+        embedded
+        onSubmit={handleFilterSubmit}
+      >
         <input type="hidden" name="tab" value="audit" />
         <FilterField label={translations("action")} htmlFor="action">
           <AutoSubmitSelect

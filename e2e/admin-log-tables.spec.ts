@@ -287,6 +287,19 @@ test("unsupported page sizes in the URL fall back to the default", async ({
   await expect(page.locator("#emailLogPageSize")).toContainText("10");
 });
 
+test("invalid audit filters are normalised before rendering", async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  const longAction = "x".repeat(101);
+  await page.goto(
+    `/admin/audit?fromDate=2026-02-31&toDate=not-a-date&action=${longAction}`,
+  );
+  await expect(page.locator("#fromDate")).toHaveValue("");
+  await expect(page.locator("#toDate")).toHaveValue("");
+  await expect(page.getByRole("link", { name: "Clear" })).toHaveCount(0);
+});
+
 test("an out-of-range audit page clamps to the last page", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/admin/audit?auditPage=999");
