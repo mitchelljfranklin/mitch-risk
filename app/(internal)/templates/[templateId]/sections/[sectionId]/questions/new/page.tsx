@@ -9,7 +9,11 @@ import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listControlOptions } from "@/lib/db/frameworks";
-import { getTemplateStatus, listTemplateQuestions } from "@/lib/db/templates";
+import {
+  getSectionForTemplate,
+  getTemplateStatus,
+  listTemplateQuestions,
+} from "@/lib/db/templates";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +34,11 @@ export default async function NewQuestionPage({
   const builderTranslations = await getTranslations("Templates.builder");
   const { templateId, sectionId } = await params;
 
-  const template = await getTemplateStatus(templateId);
-  if (!template || template.status !== "DRAFT") {
+  const [template, section] = await Promise.all([
+    getTemplateStatus(templateId),
+    getSectionForTemplate(templateId, sectionId),
+  ]);
+  if (!template || template.status !== "DRAFT" || !section) {
     notFound();
   }
 
