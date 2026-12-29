@@ -1824,7 +1824,7 @@
         "frequencyWeekly": "毎週",
         "frequencyMonthly": "毎月",
         "dayOfWeekLabel": "曜日",
-        "dayOfMonthLabel": "日（1〜28）",
+        "dayOfMonthLabel": "日（1〜31）",
         "lastSent": "最終送信: {date}",
         "neverSent": "まだ送信されていません。",
         "statusLabel": "ステータス",

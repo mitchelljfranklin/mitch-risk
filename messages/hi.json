@@ -1824,7 +1824,7 @@
         "frequencyWeekly": "साप्ताहिक",
         "frequencyMonthly": "मासिक",
         "dayOfWeekLabel": "सप्ताह का दिन",
-        "dayOfMonthLabel": "महीने का दिन (1–28)",
+        "dayOfMonthLabel": "महीने का दिन (1–31)",
         "lastSent": "अंतिम भेजा गया: {date}",
         "neverSent": "अभी तक भेजा नहीं गया।",
         "statusLabel": "स्थिति",

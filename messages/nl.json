@@ -1824,7 +1824,7 @@
         "frequencyWeekly": "Wekelijks",
         "frequencyMonthly": "Maandelijks",
         "dayOfWeekLabel": "Dag van de week",
-        "dayOfMonthLabel": "Dag van de maand (1–28)",
+        "dayOfMonthLabel": "Dag van de maand (1–31)",
         "lastSent": "Laatst verzonden: {date}",
         "neverSent": "Nog niet verzonden.",
         "statusLabel": "Status",

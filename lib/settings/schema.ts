@@ -215,7 +215,7 @@ export const boardPackSettingsSchema = z.object({
   recipients: z.string().default(""),
   frequency: z.enum(["weekly", "monthly"]).default("monthly"),
   dayOfWeek: z.coerce.number().int().min(0).max(6).default(1),
-  dayOfMonth: z.coerce.number().int().min(1).max(28).default(1),
+  dayOfMonth: z.coerce.number().int().min(1).max(31).default(1),
 });
 
 export type BoardPackSettings = z.infer<typeof boardPackSettingsSchema>;

@@ -1824,7 +1824,7 @@
         "frequencyWeekly": "أسبوعي",
         "frequencyMonthly": "شهري",
         "dayOfWeekLabel": "يوم الأسبوع",
-        "dayOfMonthLabel": "يوم الشهر (1–28)",
+        "dayOfMonthLabel": "يوم الشهر (1–31)",
         "lastSent": "آخر إرسال: {date}",
         "neverSent": "لم يتم الإرسال بعد.",
         "statusLabel": "الحالة",

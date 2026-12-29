@@ -1824,7 +1824,7 @@
         "frequencyWeekly": "每周",
         "frequencyMonthly": "每月",
         "dayOfWeekLabel": "星期几",
-        "dayOfMonthLabel": "每月日期（1–28）",
+        "dayOfMonthLabel": "每月日期（1–31）",
         "lastSent": "上次发送：{date}",
         "neverSent": "尚未发送。",
         "statusLabel": "状态",

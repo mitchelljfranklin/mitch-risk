@@ -34,5 +34,9 @@ export function isBoardPackDue(
   if (settings.frequency === "weekly") {
     return now.getUTCDay() === settings.dayOfWeek;
   }
-  return now.getUTCDate() === settings.dayOfMonth;
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const effectiveDay = Math.min(settings.dayOfMonth, daysInMonth);
+  return now.getUTCDate() === effectiveDay;
 }

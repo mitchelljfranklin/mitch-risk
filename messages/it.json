@@ -1824,7 +1824,7 @@
         "frequencyWeekly": "Settimanale",
         "frequencyMonthly": "Mensile",
         "dayOfWeekLabel": "Giorno della settimana",
-        "dayOfMonthLabel": "Giorno del mese (1–28)",
+        "dayOfMonthLabel": "Giorno del mese (1–31)",
         "lastSent": "Ultimo invio: {date}",
         "neverSent": "Non ancora inviato.",
         "statusLabel": "Stato",

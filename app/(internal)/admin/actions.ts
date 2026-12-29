@@ -1085,7 +1085,7 @@ export async function saveSchedulingSettings(
         field: "boardPackDayOfWeek",
       };
     }
-    if (Number.isNaN(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28) {
+    if (Number.isNaN(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 31) {
       return {
         ok: false,
         message: translations("errors.boardPackDayInvalid"),

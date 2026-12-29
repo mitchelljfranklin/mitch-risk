@@ -1824,7 +1824,7 @@
         "frequencyWeekly": "매주",
         "frequencyMonthly": "매월",
         "dayOfWeekLabel": "요일",
-        "dayOfMonthLabel": "월 중 일(1–28)",
+        "dayOfMonthLabel": "월 중 일(1–31)",
         "lastSent": "마지막 발송: {date}",
         "neverSent": "아직 발송되지 않았습니다.",
         "statusLabel": "상태",

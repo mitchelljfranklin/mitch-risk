@@ -301,7 +301,7 @@ export function SchedulingForm({
                       name="boardPackDayOfMonth"
                       type="number"
                       min={1}
-                      max={28}
+                      max={31}
                       defaultValue={boardPack.dayOfMonth}
                     />
                   </FormField>

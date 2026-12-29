@@ -306,6 +306,25 @@ describe("settings save isolation (integration)", () => {
       dayOfMonth: 15,
     });
 
+    const monthEnd = boardPackSchedulingFormData();
+    monthEnd.set("boardPackFrequency", "monthly");
+    monthEnd.set("boardPackDayOfMonth", "31");
+    const monthEndResult = await saveSchedulingSettings(undefined, monthEnd);
+    expect(monthEndResult?.ok).toBe(true);
+    expect((await getBoardPackSettings()).dayOfMonth).toBe(31);
+
+    const invalidDay = boardPackSchedulingFormData();
+    invalidDay.set("boardPackFrequency", "monthly");
+    invalidDay.set("boardPackDayOfMonth", "32");
+    const invalidDayResult = await saveSchedulingSettings(
+      undefined,
+      invalidDay,
+    );
+    expect(invalidDayResult).toMatchObject({
+      ok: false,
+      field: "boardPackDayOfMonth",
+    });
+
     const invalidRecipients = boardPackSchedulingFormData();
     invalidRecipients.set("boardPackRecipients", "not-an-email");
     const invalidResult = await saveSchedulingSettings(
