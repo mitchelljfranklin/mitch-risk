@@ -313,7 +313,6 @@ function AssessmentPdfDocument({
                       direction === "rtl" ? `3 solid ${accent}` : undefined,
                     paddingHorizontal: 8,
                   }}
-                  wrap={false}
                 >
                   <Text style={{ fontSize: 10, fontWeight: "bold" }}>
                     <Text

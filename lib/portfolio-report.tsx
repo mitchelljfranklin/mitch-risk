@@ -908,7 +908,7 @@ function RiskByTierCard({
             </Text>
           </View>
           {data.riskByTier.map((row) => (
-            <View key={row.tier} style={styles.tableRow} wrap={false}>
+            <View key={row.tier} style={styles.tableRow}>
               <Text style={styles.colTierName}>
                 {translateOrRaw(
                   translations,
@@ -1071,7 +1071,6 @@ function NeedsAttentionPageContents({
               <View
                 key={`${entry.vendorName}-${index}`}
                 style={styles.tableRow}
-                wrap={false}
               >
                 <Text style={styles.colOverdueVendor}>{entry.vendorName}</Text>
                 <Text style={styles.colOverdueCount}>{entry.overdueCount}</Text>
@@ -1118,7 +1117,6 @@ function NeedsAttentionPageContents({
               <View
                 key={`${entry.vendorName}-${index}`}
                 style={styles.tableRow}
-                wrap={false}
               >
                 <Text style={styles.colThresholdVendor}>
                   {entry.vendorName}
@@ -1173,7 +1171,7 @@ function NeedsAttentionPageContents({
               </Text>
             </View>
             {data.reassessments.map((reassessment) => (
-              <View key={reassessment.id} style={styles.tableRow} wrap={false}>
+              <View key={reassessment.id} style={styles.tableRow}>
                 <Text style={styles.colReassessmentVendor}>
                   {reassessment.vendorName}
                 </Text>
@@ -1272,7 +1270,7 @@ function VendorsTable({
         </Text>
       </View>
       {sortedVendors.map((vendor) => (
-        <View key={vendor.id} style={styles.tableRow} wrap={false}>
+        <View key={vendor.id} style={styles.tableRow}>
           <Text style={styles.colVendor}>{vendor.name}</Text>
           <Text style={[styles.colTier, styles.tableText]}>
             {vendor.tier
@@ -1357,7 +1355,7 @@ function VendorRegisterTable({
             </Text>
           </View>
           {sortedVendors.map((vendor) => (
-            <View key={vendor.id} style={styles.tableRow} wrap={false}>
+            <View key={vendor.id} style={styles.tableRow}>
               <Text style={styles.colRegisterVendor}>{vendor.name}</Text>
               <Text style={[styles.colRegisterTier, styles.tableText]}>
                 {vendor.tier
@@ -1422,7 +1420,6 @@ function TopControlsCard({
             <View
               key={`${control.code}-${control.frameworkName ?? ""}-${control.domain ?? ""}-${control.title}`}
               style={styles.tableRow}
-              wrap={false}
             >
               <Text style={styles.colControlCode}>{control.code}</Text>
               <Text style={styles.colControlTitle}>{control.title}</Text>
@@ -1506,7 +1503,6 @@ function ObligationsCard({
               <View
                 key={`${obligation.type}-${obligation.id}`}
                 style={styles.tableRow}
-                wrap={false}
               >
                 <Text style={styles.colObligationItem}>{title}</Text>
                 <Text style={styles.colObligationVendor}>

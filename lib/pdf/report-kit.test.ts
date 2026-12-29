@@ -12,7 +12,9 @@ import {
   relativeDueColor,
   relativeDueLabel,
   renderPdfToBuffer,
+  ReportTable,
   reportDocumentMetadata,
+  reportStyles,
   resolvePdfTextStyle,
   resolvePdfViewStyle,
   scoreColor,
@@ -137,6 +139,47 @@ describe("report kit helpers", () => {
     expect(buffer.subarray(0, 4).toString()).toBe("%PDF");
     expect(seenDirection).toBe("rtl");
     expect(getCurrentPdfDirection()).toBe("ltr");
+  });
+
+  it("lets long table cells flow across pages instead of clipping the row", async () => {
+    const longAnswer = Array.from(
+      { length: 350 },
+      (_, index) => `Line ${index}: ${"long answer text ".repeat(10)}`,
+    ).join("\n");
+    const buffer = await renderPdfToBuffer(
+      createElement(
+        Document,
+        null,
+        createElement(
+          Page,
+          { size: "A4", style: reportStyles.page },
+          createElement(ReportTable<{ answer: string }>, {
+            columns: [
+              {
+                key: "answer",
+                header: "Answer",
+                width: "100%",
+                render: (row) =>
+                  createElement(
+                    PdfText,
+                    { style: reportStyles.tableText },
+                    row.answer,
+                  ),
+              },
+            ],
+            rows: [{ answer: longAnswer }],
+            getRowKey: () => "row-1",
+            emptyText: "None",
+          }),
+        ),
+      ),
+      "ltr",
+    );
+
+    const pageCount = (
+      buffer.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []
+    ).length;
+    expect(pageCount).toBeGreaterThan(1);
   });
 
   it("brands PDF metadata with the organization name", () => {

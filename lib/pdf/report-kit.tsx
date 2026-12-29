@@ -519,7 +519,7 @@ export function ReportTable<Row>({
         ))}
       </View>
       {rows.map((row) => (
-        <View key={getRowKey(row)} style={reportStyles.tableRow} wrap={false}>
+        <View key={getRowKey(row)} style={reportStyles.tableRow}>
           {columns.map((column) => (
             <View
               key={column.key}
