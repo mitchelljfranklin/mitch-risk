@@ -35,7 +35,7 @@ docker compose -f docker-compose.pull.yml up -d
 
 > **Portainer users:** A ready-to-customize template is available at
 > [`docker-compose.portainer.yml`](https://github.com/mitchelljfranklin/mitch-risk/blob/master/docker-compose.portainer.yml).
-> Paste it into Portainer's stack editor and replace the `CHANGE_ME` placeholders.
+> Paste it into Portainer's stack editor and set the required `POSTGRES_PASSWORD`, `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `CRON_SECRET`, and `APP_URL` environment variables.
 
 ### Build from source
 

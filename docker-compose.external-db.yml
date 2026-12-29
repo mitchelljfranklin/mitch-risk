@@ -4,18 +4,18 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL}
-      AUTH_SECRET: ${AUTH_SECRET}
-      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+      DATABASE_URL: "${DATABASE_URL:?Set DATABASE_URL in environment}"
+      AUTH_SECRET: "${AUTH_SECRET:?Set AUTH_SECRET in environment}"
+      APP_ENCRYPTION_KEY: "${APP_ENCRYPTION_KEY:?Set APP_ENCRYPTION_KEY in environment}"
       APP_URL: ${APP_URL:-http://localhost:3000}
-      CRON_SECRET: ${CRON_SECRET}
+      CRON_SECRET: "${CRON_SECRET:?Set CRON_SECRET in environment}"
       EVIDENCE_STORAGE_PATH: ${EVIDENCE_STORAGE_PATH:-/app/.storage/evidence}
       SKIP_SEED: ${SKIP_SEED:-}
       TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-0}
       CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
       AUTH_URL: ${AUTH_URL:-}
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     volumes:
       - evidence_data:/app/.storage
     healthcheck:

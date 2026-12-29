@@ -40,10 +40,11 @@ function withoutKeys(
   return updatedEnvironment;
 }
 
-function renderComposeEnvironment(
+function renderComposeConfig(
   composeFile: string,
   overrides: Record<string, string>,
-): Record<string, string | null> {
+  omittedKeys: string[] = [],
+) {
   const tempDirectory = mkdtempSync(join(tmpdir(), "mitch-risk-compose-"));
   tempDirectories.push(tempDirectory);
   const emptyEnvironmentFile = join(tempDirectory, "empty.env");
@@ -53,21 +54,25 @@ function renderComposeEnvironment(
     "SKIP_SEED",
     "CLIENT_IP_HEADER",
     "AUTH_URL",
+    ...omittedKeys,
   ]);
-  const environment = {
-    ...baseEnvironment,
-    POSTGRES_USER: "mitch",
-    POSTGRES_PASSWORD: "compose-test-password",
-    POSTGRES_DB: "mitch_risk",
-    DATABASE_URL:
-      "postgresql://mitch:compose-test-password@localhost:5432/mitch_risk?schema=public",
-    AUTH_SECRET: "a".repeat(32),
-    APP_ENCRYPTION_KEY: "b".repeat(32),
-    CRON_SECRET: "c".repeat(32),
-    ...overrides,
-  };
+  const environment = withoutKeys(
+    {
+      ...baseEnvironment,
+      POSTGRES_USER: "mitch",
+      POSTGRES_PASSWORD: "compose-test-password",
+      POSTGRES_DB: "mitch_risk",
+      DATABASE_URL:
+        "postgresql://mitch:compose-test-password@localhost:5432/mitch_risk?schema=public",
+      AUTH_SECRET: "a".repeat(32),
+      APP_ENCRYPTION_KEY: "b".repeat(32),
+      CRON_SECRET: "c".repeat(32),
+      ...overrides,
+    },
+    omittedKeys,
+  );
 
-  const result = spawnSync(
+  return spawnSync(
     "docker",
     [
       "compose",
@@ -85,6 +90,13 @@ function renderComposeEnvironment(
       env: environment,
     },
   );
+}
+
+function renderComposeEnvironment(
+  composeFile: string,
+  overrides: Record<string, string>,
+): Record<string, string | null> {
+  const result = renderComposeConfig(composeFile, overrides);
 
   expect(result.status, `${composeFile}: ${result.stderr}`).toBe(0);
   const rendered = JSON.parse(result.stdout) as {
@@ -122,6 +134,67 @@ describe("Docker Compose app environment passthrough", () => {
         expect(appEnvironment.CLIENT_IP_HEADER).toBe("");
         expect(appEnvironment.AUTH_URL).toBe("");
       }
+    },
+  );
+
+  testWithDockerCompose("binds the app port to loopback only", () => {
+    for (const composeFile of composeFiles) {
+      const result = renderComposeConfig(composeFile, { APP_PORT: "4100" });
+      expect(result.status, `${composeFile}: ${result.stderr}`).toBe(0);
+      const rendered = JSON.parse(result.stdout) as {
+        services?: {
+          app?: { ports?: { host_ip?: string; published?: string }[] };
+        };
+      };
+      const ports = rendered.services?.app?.ports ?? [];
+      expect(ports.length, composeFile).toBeGreaterThan(0);
+      for (const port of ports) {
+        expect(port.host_ip, composeFile).toBe("127.0.0.1");
+      }
+      if (
+        composeFile === "docker-compose.pull.yml" ||
+        composeFile === "docker-compose.external-db.yml"
+      ) {
+        expect(ports[0]?.published, composeFile).toBe("4100");
+      }
+    }
+  });
+
+  testWithDockerCompose(
+    "refuses to render when required secrets are missing",
+    () => {
+      const secretKeys = ["AUTH_SECRET", "APP_ENCRYPTION_KEY", "CRON_SECRET"];
+      for (const composeFile of composeFiles) {
+        for (const secretKey of secretKeys) {
+          const result = renderComposeConfig(composeFile, {}, [secretKey]);
+          expect(result.status, `${composeFile} without ${secretKey}`).not.toBe(
+            0,
+          );
+        }
+      }
+      for (const composeFile of composeFiles.filter(
+        (file) => file !== "docker-compose.external-db.yml",
+      )) {
+        const result = renderComposeConfig(composeFile, {}, [
+          "POSTGRES_PASSWORD",
+        ]);
+        expect(
+          result.status,
+          `${composeFile} without POSTGRES_PASSWORD`,
+        ).not.toBe(0);
+      }
+      const missingDatabaseUrl = renderComposeConfig(
+        "docker-compose.external-db.yml",
+        {},
+        ["DATABASE_URL"],
+      );
+      expect(missingDatabaseUrl.status).not.toBe(0);
+      const missingAppUrl = renderComposeConfig(
+        "docker-compose.portainer.yml",
+        {},
+        ["APP_URL"],
+      );
+      expect(missingAppUrl.status).not.toBe(0);
     },
   );
 });

@@ -56,9 +56,10 @@ docker compose up -d
 # Open http://localhost:3000/setup to create your admin account
 ```
 
-> The Compose stack requires `POSTGRES_PASSWORD`, `AUTH_SECRET`, and
-> `APP_ENCRYPTION_KEY` to be set in `.env`; it no longer ships default database
-> or signing secrets. The database port is bound to localhost only.
+> The Compose stack requires `POSTGRES_PASSWORD`, `AUTH_SECRET`,
+> `APP_ENCRYPTION_KEY`, and `CRON_SECRET` to be set in `.env`; it no longer ships
+> default database or signing secrets. The app and database ports are bound to
+> localhost only.
 
 ---
 

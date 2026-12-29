@@ -50,13 +50,12 @@ services:
       TRUSTED_PROXY_COUNT: "${TRUSTED_PROXY_COUNT:-0}"
       CLIENT_IP_HEADER: "${CLIENT_IP_HEADER:-}"
       AUTH_URL: "${AUTH_URL:-}"
-    # For local development the app port is exposed to the host. For
-    # production behind a reverse proxy (Caddy/nginx), either remove this
-    # port mapping or switch to an internal-only network so the app port
-    # is reachable only by the proxy. A directly reachable app port lets
-    # clients spoof X-Forwarded-For.
+    # The app port is bound to loopback only so it is reachable locally for
+    # setup and by a host-installed reverse proxy (Caddy/nginx), not directly
+    # from the network. Remove this mapping if a containerised proxy shares
+    # the Compose network.
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - evidence_data:/app/.storage
     healthcheck:

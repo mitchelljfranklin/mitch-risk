@@ -1,14 +1,14 @@
 # Template for Portainer / Docker Compose v3.
-# Replace every CHANGE_ME value before deploying.
+# Set these required environment variables in Portainer before deploying
+# (generate secrets with: openssl rand -hex 32):
+#   POSTGRES_PASSWORD   — PostgreSQL password
+#   AUTH_SECRET         — JWT signing key
+#   APP_ENCRYPTION_KEY  — AES-256-GCM key (>= 32 chars)
+#   CRON_SECRET         — cron endpoint secret
+#   APP_URL             — public base URL (e.g. https://risk.example.com)
 #
-# Required secrets (generate with: openssl rand -hex 32):
-#   CHANGE_ME_DB_PASSWORD           — PostgreSQL password
-#   CHANGE_ME_GENERATE_A_RANDOM     — AUTH_SECRET (JWT signing key)
-#   CHANGE_ME_GENERATE_A_KEY       — APP_ENCRYPTION_KEY (AES-256-GCM, >= 32 chars)
-#   CHANGE_ME_GENERATE_CRON        — CRON_SECRET (cron endpoint)
-#
-# Security: Set TRUSTED_PROXY_COUNT to "1" if behind a reverse proxy
-# (Caddy/nginx/Traefik). Leave at "0" if exposing port 3000 directly.
+# Security: the app port is bound to 127.0.0.1 only. Put a reverse proxy in
+# front and set TRUSTED_PROXY_COUNT to match the number of proxy hops.
 
 services:
   db:
@@ -16,7 +16,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: mitch
-      POSTGRES_PASSWORD: CHANGE_ME_DB_PASSWORD
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
       POSTGRES_DB: mitch_risk
     ports:
       - "127.0.0.1:5432:5432"
@@ -41,18 +41,18 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: "postgresql://mitch:CHANGE_ME_DB_PASSWORD@db:5432/mitch_risk?schema=public"
-      AUTH_SECRET: CHANGE_ME_GENERATE_A_RANDOM
-      APP_ENCRYPTION_KEY: CHANGE_ME_GENERATE_A_KEY
-      APP_URL: https://risk.example.com
-      CRON_SECRET: CHANGE_ME_GENERATE_CRON
+      DATABASE_URL: "postgresql://mitch:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/mitch_risk?schema=public"
+      AUTH_SECRET: "${AUTH_SECRET:?Set AUTH_SECRET}"
+      APP_ENCRYPTION_KEY: "${APP_ENCRYPTION_KEY:?Set APP_ENCRYPTION_KEY}"
+      APP_URL: "${APP_URL:?Set APP_URL}"
+      CRON_SECRET: "${CRON_SECRET:?Set CRON_SECRET}"
       EVIDENCE_STORAGE_PATH: /app/.storage/evidence
       SKIP_SEED: "${SKIP_SEED:-}"
-      TRUSTED_PROXY_COUNT: "0"
+      TRUSTED_PROXY_COUNT: "${TRUSTED_PROXY_COUNT:-0}"
       CLIENT_IP_HEADER: "${CLIENT_IP_HEADER:-}"
       AUTH_URL: "${AUTH_URL:-}"
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - evidence_data:/app/.storage
     healthcheck:

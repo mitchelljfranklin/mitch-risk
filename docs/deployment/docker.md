@@ -26,7 +26,7 @@ docker compose -f docker-compose.pull.yml up -d
 ```
 
 The stack includes two containers:
-- **app** — Next.js application server (port 3000)
+- **app** — Next.js application server (bound to `127.0.0.1:3000`; put a reverse proxy in front for external access)
 - **db** — PostgreSQL database (internal network, port 5432)
 
 ### Portainer
@@ -37,7 +37,7 @@ A ready-to-customize template is available for Portainer's stack deployment:
 curl -O https://raw.githubusercontent.com/mitchelljfranklin/mitch-risk/master/docker-compose.portainer.yml
 ```
 
-Paste the contents into Portainer's stack editor, replace the `CHANGE_ME` placeholders with your own secrets, and deploy.
+Paste the contents into Portainer's stack editor, set the required `POSTGRES_PASSWORD`, `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `CRON_SECRET`, and `APP_URL` environment variables (set `TRUSTED_PROXY_COUNT` to match your proxy hops), and deploy.
 
 ## Quick Deploy (build from source)
 
