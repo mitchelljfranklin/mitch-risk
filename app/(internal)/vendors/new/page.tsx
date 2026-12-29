@@ -9,7 +9,7 @@ import { VendorForm } from "@/components/vendor-form";
 import { createVendorAction } from "@/lib/actions/vendors";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
-import { listUsers } from "@/lib/db/users";
+import { listAssignableUsers } from "@/lib/db/users";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function NewVendorPage() {
   await requirePermission(PERMISSIONS.VENDORS_CREATE);
-  const owners = await listUsers();
+  const owners = await listAssignableUsers();
   const translations = await getTranslations("Vendors");
 
   return (

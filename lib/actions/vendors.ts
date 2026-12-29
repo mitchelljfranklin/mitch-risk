@@ -163,10 +163,15 @@ export async function updateVendorAction(
   if (!parsed.success) {
     return { error: translations("invalidInput") };
   }
-  if (!(await hasAssignableOwner(parsed.data.ownerId))) {
+  const before = await getVendorAuditSnapshot(vendorId);
+  const ownerChanged = parsed.data.ownerId !== (before?.ownerId ?? "");
+  if (
+    parsed.data.ownerId &&
+    ownerChanged &&
+    !(await hasAssignableOwner(parsed.data.ownerId))
+  ) {
     return { error: translations("invalidInput") };
   }
-  const before = await getVendorAuditSnapshot(vendorId);
   try {
     await updateVendor(vendorId, parsed.data);
   } catch (error: unknown) {

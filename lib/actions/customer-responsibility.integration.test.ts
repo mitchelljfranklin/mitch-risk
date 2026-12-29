@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import {
   afterAll,
   beforeAll,
@@ -63,6 +65,7 @@ async function createAction(overrides: {
   status?: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "NOT_APPLICABLE";
   completedAt?: Date | null;
   notes?: string | null;
+  assignedToId?: string | null;
 }) {
   return prisma.customerResponsibilityAction.create({
     data: {
@@ -73,6 +76,7 @@ async function createAction(overrides: {
       status: overrides.status ?? "PENDING",
       completedAt: overrides.completedAt ?? null,
       notes: overrides.notes ?? null,
+      assignedToId: overrides.assignedToId ?? null,
     },
   });
 }
@@ -274,6 +278,46 @@ describe("customer responsibility actions", () => {
     expect(attachments[0]?.storageKey).toMatch(
       /^mitch-risk\/responsibility-[0-9a-f]+\.pdf$/,
     );
+  });
+
+  it("allows editing an action that remains assigned to a disabled user", async () => {
+    const role = await prisma.role.findFirstOrThrow({ select: { id: true } });
+    const disabledUser = await prisma.user.create({
+      data: {
+        name: "Disabled Assignee",
+        email: `${PREFIX}-disabled-${randomUUID()}@example.test`,
+        passwordHash: "",
+        roleId: role.id,
+        disabled: true,
+      },
+      select: { id: true },
+    });
+    try {
+      const action = await createAction({
+        vendorId,
+        assignedToId: disabledUser.id,
+      });
+      const result = await updateResponsibilityAction(
+        undefined,
+        formDataWith({
+          actionId: action.id,
+          vendorId,
+          status: "COMPLETED",
+          assignedToId: disabledUser.id,
+          notes: "Still assigned to the disabled owner",
+        }),
+      );
+      expect(result).toEqual({ ok: true, message: "errors.saved" });
+      const updated =
+        await prisma.customerResponsibilityAction.findUniqueOrThrow({
+          where: { id: action.id },
+        });
+      expect(updated.status).toBe("COMPLETED");
+      expect(updated.assignedToId).toBe(disabledUser.id);
+      expect(updated.notes).toBe("Still assigned to the disabled owner");
+    } finally {
+      await prisma.user.deleteMany({ where: { id: disabledUser.id } });
+    }
   });
 
   it("returns an error for an invalid attachment without mutating the action", async () => {

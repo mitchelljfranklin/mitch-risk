@@ -11,7 +11,7 @@ import { updateVendorAction } from "@/lib/actions/vendors";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getVendor } from "@/lib/db/vendors";
-import { listUsers } from "@/lib/db/users";
+import { listAssignableUsers } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +28,9 @@ type EditVendorPageProps = {
 export default async function EditVendorPage({ params }: EditVendorPageProps) {
   await requirePermission(PERMISSIONS.VENDORS_EDIT);
   const { vendorId } = await params;
-  const [vendor, owners, attachmentRows] = await Promise.all([
+  const [vendor, assignableOwners, attachmentRows] = await Promise.all([
     getVendor(vendorId),
-    listUsers(),
+    listAssignableUsers(),
     prisma.attachment.findMany({
       where: { entityType: "Vendor", entityId: vendorId },
       orderBy: { createdAt: "desc" },
@@ -39,6 +39,11 @@ export default async function EditVendorPage({ params }: EditVendorPageProps) {
   if (!vendor) {
     notFound();
   }
+  const owners =
+    vendor.owner &&
+    !assignableOwners.some((owner) => owner.id === vendor.ownerId)
+      ? [...assignableOwners, vendor.owner]
+      : assignableOwners;
 
   const attachments = attachmentRows.map((attachment) => ({
     id: attachment.id,

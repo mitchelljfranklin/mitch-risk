@@ -10,7 +10,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { defaultDueDateInput } from "@/lib/calendar-dates";
 import { listPublishedTemplates } from "@/lib/db/templates";
-import { listUsers } from "@/lib/db/users";
+import { listAssignableUsers } from "@/lib/db/users";
 import { getVendor } from "@/lib/db/vendors";
 import { getAssessmentSettings } from "@/lib/settings";
 
@@ -40,7 +40,7 @@ export default async function NewAssessmentPage({
 
   const [templates, users, assessmentSettings] = await Promise.all([
     listPublishedTemplates(),
-    listUsers(),
+    listAssignableUsers(),
     getAssessmentSettings(),
   ]);
   const defaultDueDate = defaultDueDateInput(

@@ -69,7 +69,7 @@ export async function updateResponsibilityAction(
   }
 
   if (formData.has("assignedToId")) {
-    if (assignedToId) {
+    if (assignedToId && assignedToId !== existing.assignedToId) {
       const assignee = await getAssignableUser(assignedToId);
       if (!assignee) {
         return { ok: false, message: translations("errors.invalidAssignee") };

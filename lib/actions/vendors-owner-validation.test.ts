@@ -86,6 +86,27 @@ describe("vendor owner validation", () => {
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
+  it("allows keeping an existing disabled owner but rejects assigning another disabled user", async () => {
+    mocks.getVendorAuditSnapshot.mockResolvedValue({
+      ownerId: "disabled-owner",
+    });
+
+    const unchanged = await updateVendorAction(
+      undefined,
+      vendorForm({ vendorId: "vendor-1", ownerId: "disabled-owner" }),
+    );
+    expect(unchanged).toEqual({ ok: true, message: "vendorUpdated" });
+    expect(mocks.getAssignableUser).not.toHaveBeenCalled();
+
+    mocks.getAssignableUser.mockResolvedValueOnce(null);
+    const rejected = await updateVendorAction(
+      undefined,
+      vendorForm({ vendorId: "vendor-1", ownerId: "another-disabled" }),
+    );
+    expect(rejected).toEqual({ error: "invalidInput" });
+    expect(mocks.updateVendor).toHaveBeenCalledTimes(1);
+  });
+
   it("maps the unassigned sentinel to an empty owner", async () => {
     mocks.getVendorAuditSnapshot.mockResolvedValue(null);
     const result = await updateVendorAction(
