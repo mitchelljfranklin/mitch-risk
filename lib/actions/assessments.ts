@@ -163,7 +163,7 @@ export async function sendAssessmentAction(formData: FormData) {
 }
 
 export async function generateLinkAction(formData: FormData) {
-  await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const assessmentId = getField(formData, "assessmentId");
   const portalPassword = getField(formData, "portalPassword") || undefined;
   await sendAssessment(assessmentId, portalPassword);

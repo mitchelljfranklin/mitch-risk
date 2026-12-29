@@ -117,6 +117,10 @@ export default async function AssessmentDetailPage({
     user.permissions,
     PERMISSIONS.VENDORS_EDIT,
   );
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
   const { assessmentId } = await params;
   const [assessment, scoringSettings] = await Promise.all([
     getAssessment(assessmentId),
@@ -335,11 +339,13 @@ export default async function AssessmentDetailPage({
             : [
                 {
                   label: translations("breadcrumbs.vendors"),
-                  href: "/vendors",
+                  href: canViewVendors ? "/vendors" : undefined,
                 },
                 {
                   label: assessment.vendor.name,
-                  href: `/vendors/${assessment.vendorId}`,
+                  href: canViewVendors
+                    ? `/vendors/${assessment.vendorId}`
+                    : undefined,
                 },
                 { label: assessment.title },
               ]
@@ -355,12 +361,16 @@ export default async function AssessmentDetailPage({
         }
         description={
           <>
-            <Link
-              href={`/vendors/${assessment.vendorId}`}
-              className="hover:underline"
-            >
-              {assessment.vendor.name}
-            </Link>
+            {canViewVendors ? (
+              <Link
+                href={`/vendors/${assessment.vendorId}`}
+                className="hover:underline"
+              >
+                {assessment.vendor.name}
+              </Link>
+            ) : (
+              <span dir="auto">{assessment.vendor.name}</span>
+            )}
             {assessment.template
               ? ` · ${assessment.template.name} v${assessment.template.version}`
               : ""}
@@ -564,7 +574,7 @@ export default async function AssessmentDetailPage({
               title={translations("vendorAccess.title")}
               description={translations("vendorAccess.draftDescription")}
             >
-              <SendForms assessmentId={assessment.id} />
+              <SendForms assessmentId={assessment.id} canEdit={canEdit} />
             </SectionCard>
           ) : null}
         </div>
@@ -757,12 +767,14 @@ export default async function AssessmentDetailPage({
                   open: openFindings,
                 })}
                 actions={
-                  <Link
-                    href={`/risk-register?vendorId=${assessment.vendorId}`}
-                    className="text-primary-text text-xs font-medium hover:underline"
-                  >
-                    {translations("findings.viewInRegister")}
-                  </Link>
+                  canViewVendors ? (
+                    <Link
+                      href={`/risk-register?vendorId=${assessment.vendorId}`}
+                      className="text-primary-text text-xs font-medium hover:underline"
+                    >
+                      {translations("findings.viewInRegister")}
+                    </Link>
+                  ) : null
                 }
               >
                 <div className="flex flex-col gap-3">

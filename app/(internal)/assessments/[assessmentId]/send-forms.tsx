@@ -14,9 +14,10 @@ import {
 
 type SendFormsProps = {
   assessmentId: string;
+  canEdit: boolean;
 };
 
-export function SendForms({ assessmentId }: SendFormsProps) {
+export function SendForms({ assessmentId, canEdit }: SendFormsProps) {
   const translations = useTranslations("Assessments.detail.sender");
   const [password, setPassword] = useState("");
 
@@ -45,13 +46,15 @@ export function SendForms({ assessmentId }: SendFormsProps) {
           </SubmitButton>
         </form>
 
-        <form action={generateLinkAction} className="flex items-center gap-2">
-          <input type="hidden" name="assessmentId" value={assessmentId} />
-          <input type="hidden" name="portalPassword" value={password} />
-          <SubmitButton type="submit" variant="outline" size="sm">
-            {translations("generateOnly")}
-          </SubmitButton>
-        </form>
+        {canEdit ? (
+          <form action={generateLinkAction} className="flex items-center gap-2">
+            <input type="hidden" name="assessmentId" value={assessmentId} />
+            <input type="hidden" name="portalPassword" value={password} />
+            <SubmitButton type="submit" variant="outline" size="sm">
+              {translations("generateOnly")}
+            </SubmitButton>
+          </form>
+        ) : null}
 
         <form
           action={sendToCustomEmailAction}

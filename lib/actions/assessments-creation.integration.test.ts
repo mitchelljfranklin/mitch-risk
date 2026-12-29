@@ -48,8 +48,10 @@ vi.mock("next-intl/server", () => ({
 import {
   createAndStartSelfAssessmentAction,
   createAssessmentAction,
+  generateLinkAction,
   sendBulkAssessmentsAction,
 } from "@/lib/actions/assessments";
+import { createAssessment, sendAssessment } from "@/lib/db/assessments";
 import {
   addQuestion,
   addSection,
@@ -147,9 +149,8 @@ beforeAll(async () => {
     },
   });
   vendorId = vendor.id;
-  const internal = await prisma.vendor.findFirst({
-    where: { name: "My Organization" },
-    orderBy: { createdAt: "asc" },
+  const internal = await prisma.vendor.findUnique({
+    where: { internalKey: "internal" },
     select: { id: true },
   });
   internalVendorExisted = Boolean(internal);
@@ -321,5 +322,149 @@ describe("assessment creation validation", () => {
       }),
     );
     expect(result).toEqual({ error: "invalidInput" });
+  });
+
+  it("does not reuse a customer vendor named My Organization as the internal vendor", async () => {
+    const template = await createPublishedTemplate(
+      `${PREFIX} Identity Template`,
+    );
+    const decoy = await prisma.vendor.create({
+      data: {
+        name: "My Organization",
+        contactEmail: `${EMAIL_PREFIX}-decoy@example.test`,
+      },
+    });
+    const title = `${PREFIX} Identity Self ${Date.now()}`;
+    try {
+      const result = await createAndStartSelfAssessmentAction(
+        formDataWith({
+          vendorId: decoy.id,
+          title,
+          templateId: template.id,
+          dueDate: "",
+        }),
+      );
+      expect(result?.ok).toBe(true);
+      const created = await prisma.assessment.findFirst({
+        where: { title },
+        select: { vendorId: true, vendor: { select: { internalKey: true } } },
+      });
+      expect(created?.vendorId).not.toBe(decoy.id);
+      expect(created?.vendor.internalKey).toBe("internal");
+      const untouchedDecoy = await prisma.vendor.findUnique({
+        where: { id: decoy.id },
+        select: { ownerId: true, contactEmail: true, internalKey: true },
+      });
+      expect(untouchedDecoy).toEqual({
+        ownerId: null,
+        contactEmail: `${EMAIL_PREFIX}-decoy@example.test`,
+        internalKey: null,
+      });
+    } finally {
+      await prisma.assessment.deleteMany({ where: { title } });
+      await prisma.vendor.delete({ where: { id: decoy.id } });
+    }
+  });
+
+  it("requires assessments:edit to generate a link-only portal token", async () => {
+    const template = await createPublishedTemplate(
+      `${PREFIX} Generate Link Template`,
+    );
+    const title = `${PREFIX} Generate Link Assessment`;
+    const assessment = await createAssessment(vendorId, {
+      title,
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    authState.actor = {
+      id: actorUserId,
+      roleId: actorRoleId,
+      permissions: [PERMISSIONS.ASSESSMENTS_CREATE],
+    };
+    await expect(
+      generateLinkAction(formDataWith({ assessmentId: assessment.id })),
+    ).rejects.toThrow("forbidden:assessments:edit");
+    const unchanged = await prisma.assessment.findUnique({
+      where: { id: assessment.id },
+      select: { status: true, accessToken: true },
+    });
+    expect(unchanged).toEqual({ status: "DRAFT", accessToken: null });
+
+    authState.actor = {
+      id: actorUserId,
+      roleId: actorRoleId,
+      permissions: [
+        PERMISSIONS.ASSESSMENTS_CREATE,
+        PERMISSIONS.ASSESSMENTS_EDIT,
+      ],
+    };
+    await generateLinkAction(formDataWith({ assessmentId: assessment.id }));
+    const generated = await prisma.assessment.findUnique({
+      where: { id: assessment.id },
+      select: { status: true, accessToken: true },
+    });
+    expect(generated?.status).toBe("SENT");
+    expect(generated?.accessToken).toBeTruthy();
+  });
+
+  it("refuses to send an assessment created from an unpublished template", async () => {
+    const draft = await createTemplate({
+      name: `${PREFIX} Unpublished Send`,
+      description: "",
+    });
+    const title = `${PREFIX} Unpublished Send Assessment`;
+    const assessment = await createAssessment(vendorId, {
+      title,
+      templateId: draft.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    await expect(sendAssessment(assessment.id)).rejects.toThrow(
+      "Template is not published",
+    );
+    const unchanged = await prisma.assessment.findUnique({
+      where: { id: assessment.id },
+      select: { status: true, accessToken: true },
+    });
+    expect(unchanged).toEqual({ status: "DRAFT", accessToken: null });
+  });
+
+  it("concurrent self-assessment starts share one internal vendor", async () => {
+    const template = await createPublishedTemplate(
+      `${PREFIX} Concurrent Template`,
+    );
+    const suffix = Date.now();
+    const titles = [
+      `${PREFIX} Concurrent Self A ${suffix}`,
+      `${PREFIX} Concurrent Self B ${suffix}`,
+    ];
+    try {
+      const results = await Promise.all(
+        titles.map((title) =>
+          createAndStartSelfAssessmentAction(
+            formDataWith({
+              title,
+              templateId: template.id,
+              dueDate: "",
+            }),
+          ),
+        ),
+      );
+      expect(results.every((result) => result?.ok)).toBe(true);
+      const created = await prisma.assessment.findMany({
+        where: { title: { in: titles } },
+        select: { vendorId: true },
+      });
+      expect(created).toHaveLength(2);
+      expect(new Set(created.map((row) => row.vendorId)).size).toBe(1);
+      expect(
+        await prisma.vendor.count({ where: { internalKey: "internal" } }),
+      ).toBe(1);
+    } finally {
+      await prisma.assessment.deleteMany({
+        where: { title: { in: titles } },
+      });
+    }
   });
 });
