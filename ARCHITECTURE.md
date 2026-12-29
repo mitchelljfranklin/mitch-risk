@@ -1229,7 +1229,7 @@ modified; the footer is injected after token replacement. See §18a.3.
 - Every sent email creates a `NotificationLog` row (type, recipient, subject, status)
 - Failed sends record `errorMessage`
 - Cron job prunes logs older than `emailLogRetentionDays` (default 14 days, configurable)
-- Idempotency: reminder/escalation checks for existing SENT log before re-sending
+- Idempotency: reminders check for an existing SENT log per offset; escalations check for an existing attempt (successful or failed) before re-sending
 
 ---
 
@@ -1610,8 +1610,8 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  │  ─────────────────                                         │ │
 │  │  • Find SENT/IN_PROGRESS overdue > escalationAfterDays     │ │
 │  │  • Send escalation email to reviewer                       │ │
-│  │  • Idempotent: checks existing ESCALATION log              │ │
-│  │  • Dispatch ASSESSMENT_OVERDUE webhook (status unchanged)    │ │
+│  │  • Idempotent: checks existing ESCALATION attempt log      │ │
+│  │  • Dispatch ASSESSMENT_OVERDUE webhook (status unchanged)  │ │
 │  └─────────────────────────────────────────────────────────┘    │
 │       │                                                          │
 │       ▼                                                          │

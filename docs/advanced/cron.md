@@ -37,7 +37,7 @@ Run scheduled jobs from exactly one instance. If you scale horizontally, leave t
 
 ## Idempotency
 
-All notification jobs (reminders, escalations, expiry notices, scheduled board pack) check for existing sent logs before re-sending. The board pack retries only recipients not yet delivered on the scheduled UTC day. A job can run multiple times without duplicate emails.
+All notification jobs (reminders, escalations, expiry notices, scheduled board pack) check for existing logs before re-sending. Reminder dedupe is per configured offset; escalations record one attempt per assessment/reviewer (a failed escalation is not retried every tick and can be retried manually from Email tracking). The board pack retries only recipients not yet delivered on the scheduled UTC day. A job can run multiple times without duplicate emails.
 
 ## Log retention
 

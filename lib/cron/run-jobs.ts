@@ -347,7 +347,6 @@ export async function runScheduledJobs(
       assessmentId: assessment.id,
       type: "ESCALATION",
       sentTo: reviewer.email,
-      status: "SENT",
     }));
     const sentEscalationKeys = await findSentNotificationKeys(escalationKeys);
 
@@ -356,7 +355,7 @@ export async function runScheduledJobs(
         continue;
       }
 
-      await sendEmail(
+      const sent = await sendEmail(
         reviewer.email,
         "escalation",
         {
@@ -367,12 +366,20 @@ export async function runScheduledJobs(
         },
         { assessmentId: assessment.id },
       );
+      if (!sent.ok) {
+        continue;
+      }
       result.escalations++;
-      dispatchWebhook("ASSESSMENT_OVERDUE", {
+      void dispatchWebhook("ASSESSMENT_OVERDUE", {
         assessmentId: assessment.id,
         assessmentTitle: assessment.title,
         vendorName: assessment.vendor.name,
         dueDate: assessment.dueDate ? assessment.dueDate.toISOString() : null,
+      }).catch((error: unknown) => {
+        console.error(
+          "Failed to dispatch assessment-overdue webhook:",
+          error instanceof Error ? error.message : String(error),
+        );
       });
     }
 

@@ -113,6 +113,41 @@ describe("findSentNotificationKeys (integration)", () => {
     expect(otherWindow).toBeUndefined();
   });
 
+  it("suppresses retries of escalation attempts including failed sends", async () => {
+    const escalationRecipient = "escalation-failed@dedupe.test";
+    await prisma.notificationLog.create({
+      data: {
+        assessmentId,
+        type: "ESCALATION",
+        sentTo: escalationRecipient,
+        subject: "Overdue: Some Assessment",
+        status: "FAILED",
+      },
+    });
+
+    const sent = await findSentNotificationKeys([
+      {
+        assessmentId,
+        type: "ESCALATION",
+        sentTo: escalationRecipient,
+      },
+    ]);
+
+    expect(sent.size).toBe(1);
+    expect(
+      sent.has(
+        JSON.stringify([
+          assessmentId,
+          "ESCALATION",
+          escalationRecipient,
+          null,
+          null,
+          null,
+        ]),
+      ),
+    ).toBe(true);
+  });
+
   it("matches reminder keys by their offset dedupeKey", async () => {
     await prisma.notificationLog.create({
       data: {
