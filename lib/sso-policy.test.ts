@@ -25,6 +25,7 @@ const completeConfig = {
   oidcEnabled: false,
   oidcClientId: "",
   oidcIssuer: "",
+  allowedDomain: "example.test",
   disableLocalAuth: false,
 };
 
@@ -73,6 +74,18 @@ describe("countConfiguredSsoProviders", () => {
           entraIdClientId: "entra-client",
         },
         allSecrets,
+      ),
+    ).toBe(0);
+    expect(
+      countConfiguredSsoProviders(
+        {
+          ...completeConfig,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+          allowedDomain: "",
+        },
+        allSecrets,
+        entraPinned,
       ),
     ).toBe(0);
     expect(
@@ -135,6 +148,30 @@ describe("countConfiguredSsoProviders", () => {
           ...completeConfig,
           entraIdEnabled: true,
           entraIdClientId: "   ",
+        },
+        allSecrets,
+        entraPinned,
+      ),
+    ).toBe(false);
+    expect(
+      isEntraIdConfigured(
+        {
+          ...completeConfig,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+          allowedDomain: "",
+        },
+        allSecrets,
+        entraPinned,
+      ),
+    ).toBe(false);
+    expect(
+      isEntraIdConfigured(
+        {
+          ...completeConfig,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+          allowedDomain: "@",
         },
         allSecrets,
         entraPinned,
@@ -213,6 +250,32 @@ describe("isLocalAuthDisabled", () => {
           disableLocalAuth: false,
           entraIdEnabled: true,
           entraIdClientId: "entra-client",
+        },
+        allSecrets,
+        entraPinned,
+      ),
+    ).toBe(false);
+    expect(
+      isLocalAuthDisabled(
+        {
+          ...completeConfig,
+          disableLocalAuth: true,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+          allowedDomain: "",
+        },
+        allSecrets,
+        entraPinned,
+      ),
+    ).toBe(false);
+    expect(
+      isLocalAuthDisabled(
+        {
+          ...completeConfig,
+          disableLocalAuth: true,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+          allowedDomain: "@",
         },
         allSecrets,
         entraPinned,

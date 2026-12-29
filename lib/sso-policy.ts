@@ -38,6 +38,7 @@ export type SsoProviderConfig = Pick<
   | "oidcEnabled"
   | "oidcClientId"
   | "oidcIssuer"
+  | "allowedDomain"
 >;
 
 export type SsoProviderSecretStatus = {
@@ -55,7 +56,8 @@ export function isEntraIdConfigured(
     settings.entraIdEnabled &&
     settings.entraIdClientId.trim().length > 0 &&
     secrets.entraId &&
-    options.entraIdTenantPinned === true
+    options.entraIdTenantPinned === true &&
+    isValidSsoAllowedDomain(settings.allowedDomain)
   );
 }
 

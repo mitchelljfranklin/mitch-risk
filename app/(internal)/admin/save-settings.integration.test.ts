@@ -1192,7 +1192,7 @@ describe("settings save isolation (integration)", () => {
     }
   });
 
-  it("allows disabling local auth when a usable provider secret is submitted", async () => {
+  it("rejects Entra-only SSO mode without a valid allowed domain", async () => {
     await prisma.appSetting.deleteMany({
       where: { key: "sso.entraIdClientSecret" },
     });
@@ -1214,6 +1214,56 @@ describe("settings save isolation (integration)", () => {
     formData.set("entraIdClientId", "entra-client");
     formData.set("entraIdClientSecret", "fresh-entra-secret");
     formData.set("autoProvisionRoleId", "__none__");
+    formData.set("allowedDomain", "");
+    formData.set("disableLocalAuth", "on");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    try {
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result).toMatchObject({
+        ok: false,
+        field: "disableLocalAuth",
+        message: "errors.disableLocalAuthRequiresSso",
+      });
+      const sso = await getSsoSettings();
+      expect(sso.disableLocalAuth).toBe(false);
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: {
+          userId: settingsTestUserId,
+          action: "UPDATE_SETTINGS",
+          entityId: "sso",
+        },
+      });
+    }
+  });
+
+  it("allows disabling local auth when a usable provider secret is submitted", async () => {
+    await prisma.appSetting.deleteMany({
+      where: { key: "sso.entraIdClientSecret" },
+    });
+    await updateSsoSettings({
+      entraIdEnabled: true,
+      entraIdClientId: "entra-client",
+      googleEnabled: false,
+      googleClientId: "",
+      oidcEnabled: false,
+      oidcName: "",
+      oidcIssuer: "",
+      oidcClientId: "",
+      autoProvisionRoleId: "",
+      allowedDomain: "example.test",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("entraIdEnabled", "on");
+    formData.set("entraIdClientId", "entra-client");
+    formData.set("entraIdClientSecret", "fresh-entra-secret");
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("allowedDomain", "example.test");
     formData.set("disableLocalAuth", "on");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
