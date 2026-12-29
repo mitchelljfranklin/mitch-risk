@@ -602,7 +602,8 @@
         "invalidStatus": "Ungültiger Status.",
         "noChanges": "Keine Änderungen vorgesehen.",
         "saved": "Gespeichert.",
-        "invalidAssignee": "Der ausgewählte Benutzer ist nicht verfügbar."
+        "invalidAssignee": "Der ausgewählte Benutzer ist nicht verfügbar.",
+        "uploadFailed": "Der Anhang konnte nicht hochgeladen werden. Prüfen Sie Typ und Größe."
       },
       "overviewTitle": "Übersicht der Zuständigkeiten",
       "overviewSubtitle": "Fortschritt der kundenverantworteten Kontrollen.",

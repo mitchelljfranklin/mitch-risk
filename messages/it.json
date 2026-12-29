@@ -602,7 +602,8 @@
         "invalidStatus": "Stato non valido.",
         "noChanges": "Nessuna modifica prevista.",
         "saved": "Salvato.",
-        "invalidAssignee": "L'utente selezionato non è disponibile."
+        "invalidAssignee": "L'utente selezionato non è disponibile.",
+        "uploadFailed": "Impossibile caricare l'allegato. Controlla tipo e dimensione."
       },
       "overviewTitle": "Panoramica delle responsabilità",
       "overviewSubtitle": "Avanzamento dei controlli del cliente.",

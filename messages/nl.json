@@ -602,7 +602,8 @@
         "invalidStatus": "Ongeldige status.",
         "noChanges": "Geen wijzigingen opgegeven.",
         "saved": "Opgeslagen.",
-        "invalidAssignee": "De geselecteerde gebruiker is niet beschikbaar."
+        "invalidAssignee": "De geselecteerde gebruiker is niet beschikbaar.",
+        "uploadFailed": "De bijlage kon niet worden geüpload. Controleer het type en de grootte."
       },
       "overviewTitle": "Overzicht verantwoordelijkheden",
       "overviewSubtitle": "Voortgang van klantverantwoordelijke controles.",

@@ -602,7 +602,8 @@
         "invalidStatus": "상태가 잘못되었습니다.",
         "noChanges": "제공된 변경사항이 없습니다.",
         "saved": "저장되었습니다.",
-        "invalidAssignee": "선택한 사용자를 사용할 수 없습니다."
+        "invalidAssignee": "선택한 사용자를 사용할 수 없습니다.",
+        "uploadFailed": "첨부 파일을 업로드할 수 없습니다. 파일 형식과 크기를 확인하세요."
       },
       "overviewTitle": "책임 개요",
       "overviewSubtitle": "고객 소유 제어의 진행 상황.",

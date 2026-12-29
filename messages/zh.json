@@ -602,7 +602,8 @@
         "invalidStatus": "无效状态。",
         "noChanges": "没有提供任何更改。",
         "saved": "已保存。",
-        "invalidAssignee": "所选用户不可用。"
+        "invalidAssignee": "所选用户不可用。",
+        "uploadFailed": "无法上传附件。请检查文件类型和大小。"
       },
       "overviewTitle": "责任概览",
       "overviewSubtitle": "客户负责控制项的进度。",

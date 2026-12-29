@@ -602,7 +602,8 @@
         "invalidStatus": "Invalid status.",
         "noChanges": "No changes provided.",
         "saved": "Saved.",
-        "invalidAssignee": "Selected user is not available."
+        "invalidAssignee": "Selected user is not available.",
+        "uploadFailed": "The attachment could not be uploaded. Check its type and size."
       },
       "overviewTitle": "Responsibility overview",
       "overviewSubtitle": "Progress across customer-owned controls.",

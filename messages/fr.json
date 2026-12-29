@@ -602,7 +602,8 @@
         "invalidStatus": "Statut invalide.",
         "noChanges": "Aucun changement fourni.",
         "saved": "Enregistré.",
-        "invalidAssignee": "L'utilisateur sélectionné n'est pas disponible."
+        "invalidAssignee": "L'utilisateur sélectionné n'est pas disponible.",
+        "uploadFailed": "La pièce jointe n'a pas pu être téléversée. Vérifiez son type et sa taille."
       },
       "overviewTitle": "Vue d'ensemble des responsabilités",
       "overviewSubtitle": "Progression des contrôles du client.",

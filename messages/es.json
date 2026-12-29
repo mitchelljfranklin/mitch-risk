@@ -602,7 +602,8 @@
         "invalidStatus": "Estado no válido.",
         "noChanges": "No se han proporcionado cambios.",
         "saved": "Guardado.",
-        "invalidAssignee": "El usuario seleccionado no está disponible."
+        "invalidAssignee": "El usuario seleccionado no está disponible.",
+        "uploadFailed": "No se pudo cargar el archivo adjunto. Compruebe su tipo y tamaño."
       },
       "overviewTitle": "Resumen de responsabilidades",
       "overviewSubtitle": "Progreso de los controles del cliente.",

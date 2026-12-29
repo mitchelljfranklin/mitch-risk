@@ -264,11 +264,12 @@ export type UpdateActionInput = {
 export async function updateAction(
   actionId: string,
   data: UpdateActionInput,
+  tx: ResponsibilityTx = prisma,
 ): Promise<void> {
-  await prisma.customerResponsibilityAction.update({
+  await tx.customerResponsibilityAction.update({
     where: { id: actionId },
     data: data as Parameters<
-      typeof prisma.customerResponsibilityAction.update
+      typeof tx.customerResponsibilityAction.update
     >[0]["data"],
   });
 }
@@ -277,9 +278,11 @@ export function getActionForAudit(id: string) {
   return prisma.customerResponsibilityAction.findUnique({
     where: { id },
     select: {
+      vendorId: true,
       status: true,
       assignedToId: true,
       notes: true,
+      completedAt: true,
     },
   });
 }

@@ -24,6 +24,7 @@ import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
+  isDangerousUploadMime,
   validateMagicBytes,
 } from "@/lib/upload-validation";
 
@@ -46,6 +47,11 @@ export async function updateResponsibilityAction(
     return { ok: false, message: translations("errors.missingFields") };
   }
 
+  const existing = await getActionForAudit(actionId);
+  if (!existing || existing.vendorId !== vendorId) {
+    return { ok: false, message: translations("errors.missingFields") };
+  }
+
   const data: Record<string, unknown> = {};
 
   if (status) {
@@ -57,7 +63,9 @@ export async function updateResponsibilityAction(
       return { ok: false, message: translations("errors.invalidStatus") };
     }
     data.status = status;
-    data.completedAt = status === "COMPLETED" ? new Date() : null;
+    if (status !== existing.status) {
+      data.completedAt = status === "COMPLETED" ? new Date() : null;
+    }
   }
 
   if (formData.has("assignedToId")) {
@@ -74,19 +82,19 @@ export async function updateResponsibilityAction(
     data.notes = notes || null;
   }
 
-  const existing = await getActionForAudit(actionId);
-  if (!existing) {
-    return { ok: false, message: translations("errors.missingFields") };
+  const preparedAttachment = await prepareAttachmentUpload(formData);
+  if (!preparedAttachment.ok) {
+    return { ok: false, message: translations("errors.uploadFailed") };
   }
 
   const after: Record<string, unknown> = {};
   if ("status" in data) after.status = data.status;
+  if ("completedAt" in data) after.completedAt = data.completedAt;
   if ("assignedToId" in data) after.assignedToId = data.assignedToId;
   if ("notes" in data) after.notes = data.notes;
   const beforeValues = existing as unknown as Record<string, unknown>;
   const changes = changedAuditFields(beforeValues, after, Object.keys(after));
-  const attachment = formData.get("attachmentFile");
-  if (attachment instanceof File && attachment.size > 0) {
+  if (preparedAttachment.attachment) {
     changes.push("attachment");
   }
 
@@ -94,25 +102,56 @@ export async function updateResponsibilityAction(
     return { ok: false, message: translations("errors.noChanges") };
   }
 
-  if (Object.keys(data).length > 0) {
-    await updateAction(actionId, data);
+  const attachment = preparedAttachment.attachment;
+  if (attachment) {
+    try {
+      await storage.save(attachment.storageKey, attachment.buffer);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to store responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return { ok: false, message: translations("errors.uploadFailed") };
+    }
   }
 
-  const uploaded = await handleAttachmentUpload(
-    formData,
-    "CustomerResponsibilityAction",
-    actionId,
-  );
-  if (!uploaded) {
-    const attachmentIndex = changes.indexOf("attachment");
-    if (attachmentIndex !== -1) {
-      changes.splice(attachmentIndex, 1);
-    }
-  } else {
-    await prisma.customerResponsibilityAction.updateMany({
-      where: { id: actionId },
-      data: { updatedAt: new Date() },
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (Object.keys(data).length > 0) {
+        await updateAction(actionId, data, tx);
+      }
+      if (attachment) {
+        await tx.attachment.create({
+          data: {
+            entityType: "CustomerResponsibilityAction",
+            entityId: actionId,
+            fileName: attachment.file.name,
+            displayName: attachment.file.name,
+            storageKey: attachment.storageKey,
+            mimeType: attachment.file.type || "application/octet-stream",
+            sizeBytes: attachment.file.size,
+          },
+        });
+        await tx.customerResponsibilityAction.updateMany({
+          where: { id: actionId },
+          data: { updatedAt: new Date() },
+        });
+      }
     });
+  } catch (error: unknown) {
+    if (attachment) {
+      console.error(
+        "Failed to save responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+      try {
+        await storage.delete(attachment.storageKey);
+      } catch {
+        // storage cleanup failed - orphaned file will be swept by cron
+      }
+      return { ok: false, message: translations("errors.uploadFailed") };
+    }
+    throw error;
   }
 
   const user = await getCurrentUser();
@@ -135,53 +174,43 @@ export async function updateResponsibilityAction(
   return { ok: true, message: translations("errors.saved") };
 }
 
-async function handleAttachmentUpload(
+type PreparedAttachment = {
+  file: File;
+  buffer: Buffer;
+  storageKey: string;
+};
+
+type PreparedAttachmentResult =
+  { ok: true; attachment: PreparedAttachment | null } | { ok: false };
+
+async function prepareAttachmentUpload(
   formData: FormData,
-  entityType: string,
-  entityId: string,
-): Promise<boolean> {
-  const file = formData.get("attachmentFile") as File | null;
-  if (!file || !(file instanceof File) || file.size === 0) return false;
+): Promise<PreparedAttachmentResult> {
+  const file = formData.get("attachmentFile");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: true, attachment: null };
+  }
 
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) return false;
+  if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) return { ok: false };
 
-  if (file.size > MAX_ATTACHMENT_BYTES) return false;
+  if (isDangerousUploadMime(file.type)) return { ok: false };
+
+  if (file.size > MAX_ATTACHMENT_BYTES) return { ok: false };
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  if (!validateMagicBytes(ext, buffer)) return false;
+  if (!validateMagicBytes(ext, buffer)) return { ok: false };
 
-  const storageKey = toManagedStorageKey(
-    `responsibility-${randomBytes(12).toString("hex")}.${ext}`,
-  );
-
-  await storage.save(storageKey, buffer);
-
-  try {
-    await prisma.attachment.create({
-      data: {
-        entityType,
-        entityId,
-        fileName: file.name,
-        displayName: file.name,
-        storageKey,
-        mimeType: file.type || "application/octet-stream",
-        sizeBytes: file.size,
-      },
-    });
-    return true;
-  } catch (error: unknown) {
-    console.error(
-      "Failed to create responsibility attachment:",
-      error instanceof Error ? error.message : String(error),
-    );
-    try {
-      await storage.delete(storageKey);
-    } catch {
-      // storage cleanup failed — orphaned file will be swept by cron
-    }
-    return false;
-  }
+  return {
+    ok: true,
+    attachment: {
+      file,
+      buffer,
+      storageKey: toManagedStorageKey(
+        `responsibility-${randomBytes(12).toString("hex")}.${ext}`,
+      ),
+    },
+  };
 }
 
 export async function removeResponsibilityAttachment(formData: FormData) {
@@ -198,13 +227,19 @@ export async function removeResponsibilityAttachment(formData: FormData) {
 
   if (attachment.entityType !== "CustomerResponsibilityAction") return;
 
+  const action = await prisma.customerResponsibilityAction.findUnique({
+    where: { id: attachment.entityId },
+    select: { vendorId: true },
+  });
+  if (!action || action.vendorId !== vendorId) return;
+
+  await prisma.attachment.delete({ where: { id: attachmentId } });
   try {
     await storage.delete(attachment.storageKey);
   } catch {
     // file already gone
   }
 
-  await prisma.attachment.delete({ where: { id: attachmentId } });
   await prisma.customerResponsibilityAction.updateMany({
     where: { id: attachment.entityId },
     data: { updatedAt: new Date() },

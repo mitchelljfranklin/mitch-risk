@@ -602,7 +602,8 @@
         "invalidStatus": "Estado inválido.",
         "noChanges": "Nenhuma alteração fornecida.",
         "saved": "Salvo.",
-        "invalidAssignee": "O usuário selecionado não está disponível."
+        "invalidAssignee": "O usuário selecionado não está disponível.",
+        "uploadFailed": "Não foi possível enviar o anexo. Verifique o tipo e o tamanho."
       },
       "overviewTitle": "Visão geral das responsabilidades",
       "overviewSubtitle": "Progresso dos controles de responsabilidade do cliente.",
