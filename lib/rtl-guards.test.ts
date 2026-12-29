@@ -16,9 +16,11 @@ describe("RTL and label typography guards", () => {
       expect(source, path).toContain("sm:text-start");
       expect(source, path).not.toContain("sm:text-left");
     }
-    expect(readSource("components/ui/stepper.tsx")).not.toMatch(
-      /\btext-left\b/,
-    );
+    const stepper = readSource("components/ui/stepper.tsx");
+    expect(stepper).not.toMatch(/\btext-left\b/);
+    expect(stepper).not.toMatch(/\b(?:left|right)-\[/);
+    expect(stepper).toContain("after:origin-left");
+    expect(stepper).toContain("rtl:after:origin-right");
   });
 
   it("uses logical sidebar and sheet positioning with active link semantics", () => {

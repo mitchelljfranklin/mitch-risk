@@ -782,7 +782,7 @@ export function UsersManager({
         }}
       >
         {editing === "new" ? (
-          <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+          <SheetContent className="w-full overflow-y-auto sm:max-w-md">
             <SheetHeader>
               <SheetTitle>{translations("addTitle")}</SheetTitle>
               <SheetDescription>
@@ -794,7 +794,7 @@ export function UsersManager({
         ) : editingUser ? (
           <SheetContent
             key={editingUser.id}
-            className="w-full overflow-y-auto sm:max-w-lg"
+            className="w-full overflow-y-auto sm:max-w-md"
           >
             <SheetHeader>
               <SheetTitle>{editingUser.name}</SheetTitle>

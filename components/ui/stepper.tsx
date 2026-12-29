@@ -2,8 +2,10 @@
 
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
+import { localeDirection } from "@/lib/i18n/config";
+import { getKeyboardNavigationStepValue } from "@/lib/stepper-navigation";
 import { cn } from "@/lib/utils";
 
 // ----------------------------------------------------------------------------
@@ -241,50 +243,6 @@ function getPreviousEnabledStep<TValue extends StepperValue>(
     .slice(0, currentIndex)
     .reverse()
     .find((step) => !step.disabled);
-}
-
-function getKeyboardNavigationStepValue<TValue extends StepperValue>({
-  key,
-  orientation,
-  steps,
-  value,
-}: {
-  key: string;
-  orientation: StepperOrientation;
-  steps: readonly StepperStep<TValue>[];
-  value: TValue;
-}) {
-  const enabledSteps = steps.filter((step) => !step.disabled);
-  const currentIndex = enabledSteps.findIndex((step) => step.value === value);
-
-  if (currentIndex < 0) {
-    return undefined;
-  }
-
-  if (key === "Home") {
-    return enabledSteps.at(0)?.value;
-  }
-
-  if (key === "End") {
-    return enabledSteps.at(-1)?.value;
-  }
-
-  if (
-    (orientation === "horizontal" && key === "ArrowRight") ||
-    (orientation === "vertical" && key === "ArrowDown")
-  ) {
-    return enabledSteps[Math.min(currentIndex + 1, enabledSteps.length - 1)]
-      ?.value;
-  }
-
-  if (
-    (orientation === "horizontal" && key === "ArrowLeft") ||
-    (orientation === "vertical" && key === "ArrowUp")
-  ) {
-    return enabledSteps[Math.max(currentIndex - 1, 0)]?.value;
-  }
-
-  return undefined;
 }
 
 async function resolveNavigationGuard(
@@ -989,6 +947,8 @@ function StepperTrigger({
     contentId,
   } = useStepperItemContext("StepperTrigger");
   const { steps, getTriggerId } = useStepperContext("StepperTrigger");
+  const locale = useLocale();
+  const direction = localeDirection(locale);
   const isDisabled = itemDisabled || disabled;
   const Comp = asChild ? Slot : "button";
 
@@ -1040,6 +1000,7 @@ function StepperTrigger({
         const targetStepValue = getKeyboardNavigationStepValue({
           key: event.key,
           orientation,
+          direction,
           steps,
           value,
         });
@@ -1156,9 +1117,9 @@ function StepperSeparator({ className, ...props }: StepperSeparatorProps) {
         "bg-muted-foreground/25 after:bg-primary overflow-hidden after:absolute after:inset-0 after:content-['']",
         "after:transition-transform after:[transition-delay:var(--stepper-separator-delay)] after:duration-[220ms] after:ease-out motion-reduce:after:transition-none motion-reduce:after:[transition-delay:0ms]",
         orientation === "horizontal" &&
-          "absolute top-(--stepper-separator-y) right-[calc(-50%_+_var(--stepper-separator-offset))] left-[calc(50%_+_var(--stepper-separator-offset))] h-px after:origin-left after:scale-x-0 group-data-[completed]/stepper-item:after:scale-x-100 group-data-[position=previous]/stepper-item:after:scale-x-100 group-data-[state=completed]/stepper-item:after:scale-x-100",
+          "absolute start-[calc(50%_+_var(--stepper-separator-offset))] end-[calc(-50%_+_var(--stepper-separator-offset))] top-(--stepper-separator-y) h-px after:origin-left after:scale-x-0 group-data-[completed]/stepper-item:after:scale-x-100 group-data-[position=previous]/stepper-item:after:scale-x-100 group-data-[state=completed]/stepper-item:after:scale-x-100 rtl:after:origin-right",
         orientation === "vertical" &&
-          "absolute top-[calc(var(--stepper-indicator-size)_+_0.5rem)] left-[calc(var(--stepper-indicator-size)_/_2)] h-[calc(100%_-_var(--stepper-indicator-size)_+_0.75rem)] w-px after:origin-top after:scale-y-0 group-data-[completed]/stepper-item:after:scale-y-100 group-data-[position=previous]/stepper-item:after:scale-y-100 group-data-[state=completed]/stepper-item:after:scale-y-100",
+          "absolute start-[calc(var(--stepper-indicator-size)_/_2)] top-[calc(var(--stepper-indicator-size)_+_0.5rem)] h-[calc(100%_-_var(--stepper-indicator-size)_+_0.75rem)] w-px after:origin-top after:scale-y-0 group-data-[completed]/stepper-item:after:scale-y-100 group-data-[position=previous]/stepper-item:after:scale-y-100 group-data-[state=completed]/stepper-item:after:scale-y-100",
         className,
       )}
       {...props}
@@ -1235,13 +1196,15 @@ function StepperContent<TValue extends StepperValue = StepperValue>({
 function StepperPrevious({
   asChild = false,
   className,
-  children = "Previous",
+  children,
   disabled,
   onBeforePrevious,
   onClick,
   tabIndex,
   ...props
 }: StepperPreviousProps) {
+  const translations = useTranslations("Common");
+  const content = children ?? translations("pagination.previous");
   const { canGoPrevious, goPrevious } = useStepperContext("StepperPrevious");
   const { handleClick, isDisabled } = useNavigationButton({
     canNavigate: canGoPrevious,
@@ -1277,7 +1240,7 @@ function StepperPrevious({
       }
       {...props}
     >
-      {children}
+      {content}
     </Comp>
   );
 }
@@ -1285,13 +1248,15 @@ function StepperPrevious({
 function StepperNext({
   asChild = false,
   className,
-  children = "Next",
+  children,
   disabled,
   onBeforeNext,
   onClick,
   tabIndex,
   ...props
 }: StepperNextProps) {
+  const translations = useTranslations("Common");
+  const content = children ?? translations("pagination.next");
   const { canGoNext, goNext } = useStepperContext("StepperNext");
   const { handleClick, isDisabled } = useNavigationButton({
     canNavigate: canGoNext,
@@ -1327,7 +1292,7 @@ function StepperNext({
       }
       {...props}
     >
-      {children}
+      {content}
     </Comp>
   );
 }

@@ -238,6 +238,12 @@ test.describe("visual regression guards", () => {
     }
   });
 
+  test("not-found page exposes the main-content landmark", async ({ page }) => {
+    const response = await page.goto("/this-route-does-not-exist");
+    expect(response?.status()).toBe(404);
+    await expect(page.locator("main#main-content")).toHaveCount(1);
+  });
+
   test("internal shell renders a single main landmark", async ({ page }) => {
     await signInAsAdmin(page);
     await page.goto("/dashboard");
