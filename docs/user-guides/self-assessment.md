@@ -4,7 +4,7 @@ Mitch‑Risk includes a self-assessment mode that lets you evaluate your own org
 
 ## How It Works
 
-Self-assessment uses a built-in internal vendor record called **"My Organization"**. This vendor is created automatically the first time you visit the self-assessment page — no manual setup required.
+Self-assessment uses a built-in internal vendor record called **"My Organization"**. This vendor is created automatically the first time you start a self-assessment (requires both `assessments:create` and `assessments:edit`) — no manual setup required.
 
 1. Go to **Self-Assessment** from the sidebar
 2. Click **Start new assessment**

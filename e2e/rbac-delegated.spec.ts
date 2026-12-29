@@ -241,6 +241,11 @@ test("an assessments-create role without vendors:view cannot open vendor catalog
   const page = await context.newPage();
   try {
     await signIn(page, actor.email, "**/self-assessment");
+    await expect(
+      page.getByRole("link", { name: "Start new assessment" }),
+    ).toHaveCount(0);
+    await page.goto("/self-assessment/new");
+    await expect(page).toHaveURL(/\/self-assessment$/);
     await page.goto("/assessments/new");
     await expect(page).toHaveURL(/\/self-assessment$/);
     await page.goto("/vendors/bulk-send");

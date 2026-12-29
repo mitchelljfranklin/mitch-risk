@@ -18,14 +18,12 @@ import { useFormToast } from "@/hooks/use-form-toast";
 type Option = { id: string; label: string };
 
 type NewSelfAssessmentFormProps = {
-  vendorId: string;
   templates: Option[];
 };
 
 const initialState: AssessmentFormState = undefined;
 
 export function NewSelfAssessmentForm({
-  vendorId,
   templates,
 }: NewSelfAssessmentFormProps) {
   const translations = useTranslations("SelfAssessment.new.form");
@@ -44,7 +42,6 @@ export function NewSelfAssessmentForm({
 
   return (
     <form action={formAction} className="grid gap-4 sm:grid-cols-2">
-      <input type="hidden" name="vendorId" value={vendorId} />
       <FormField
         label={translations("title")}
         htmlFor="title"

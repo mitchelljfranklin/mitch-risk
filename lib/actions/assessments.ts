@@ -35,8 +35,11 @@ import {
 import {
   assessmentSchema,
   assessmentValidationErrorKey,
+  selfAssessmentSchema,
   updateAssessmentSchema,
 } from "@/lib/schemas/assessment";
+import { getTemplateStatus } from "@/lib/db/templates";
+import { findOrCreateInternalVendor, getVendorName } from "@/lib/db/vendors";
 import { buildAssessmentFilters } from "@/lib/assessment-filters";
 import {
   buildAssessmentCsv,
@@ -50,7 +53,7 @@ export async function createAssessmentAction(
   previousState: AssessmentFormState,
   formData: FormData,
 ): Promise<AssessmentFormState> {
-  await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  const actor = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("Assessments.errors");
   const parsed = assessmentSchema.safeParse({
@@ -66,16 +69,23 @@ export async function createAssessmentAction(
     };
   }
   const { vendorId, ...input } = parsed.data;
-  const assessment = await createAssessment(vendorId, input);
-  const user = await getCurrentUser();
-  if (user) {
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.CREATE_ASSESSMENT,
-      "Assessment",
-      assessment.id,
-    );
+  const [vendor, template] = await Promise.all([
+    getVendorName(vendorId),
+    getTemplateStatus(input.templateId),
+  ]);
+  if (!vendor) {
+    return { error: translations("vendorRequired") };
   }
+  if (!template || template.status !== "PUBLISHED") {
+    return { error: translations("invalidInput") };
+  }
+  const assessment = await createAssessment(vendorId, input);
+  await logAudit(
+    actor.id,
+    AUDIT_ACTIONS.CREATE_ASSESSMENT,
+    "Assessment",
+    assessment.id,
+  );
   redirect(`/assessments/${assessment.id}`);
 }
 
@@ -438,6 +448,10 @@ export async function sendBulkAssessmentsAction(
   if (!templateId) {
     return { ok: false, message: translations("errors.noTemplate") };
   }
+  const template = await getTemplateStatus(templateId);
+  if (!template || template.status !== "PUBLISHED") {
+    return { ok: false, message: translations("errors.noTemplate") };
+  }
   if (vendorIds.length === 0) {
     return { ok: false, message: translations("errors.noVendors") };
   }
@@ -497,15 +511,14 @@ export async function sendBulkAssessmentsAction(
 export async function createAndStartSelfAssessmentAction(
   formData: FormData,
 ): Promise<AssessmentFormState & { portalUrl?: string }> {
-  await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  const actor = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const translations = await getTranslations("Assessments.errors");
 
-  const parsed = assessmentSchema.safeParse({
-    vendorId: getField(formData, "vendorId"),
+  const parsed = selfAssessmentSchema.safeParse({
     title: getField(formData, "title"),
     templateId: getField(formData, "templateId"),
     dueDate: getField(formData, "dueDate"),
-    reviewerId: "",
   });
   if (!parsed.success) {
     return {
@@ -513,19 +526,24 @@ export async function createAndStartSelfAssessmentAction(
     };
   }
 
-  const { vendorId, ...input } = parsed.data;
-  const assessment = await createAssessment(vendorId, input);
+  const template = await getTemplateStatus(parsed.data.templateId);
+  if (!template || template.status !== "PUBLISHED") {
+    return { error: translations("invalidInput") };
+  }
+
+  const vendor = await findOrCreateInternalVendor(actor.id);
+  const assessment = await createAssessment(vendor.id, {
+    ...parsed.data,
+    reviewerId: "",
+  });
   await sendAssessment(assessment.id);
 
-  const user = await getCurrentUser();
-  if (user) {
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.SEND_ASSESSMENT,
-      "Assessment",
-      assessment.id,
-    );
-  }
+  await logAudit(
+    actor.id,
+    AUDIT_ACTIONS.SEND_ASSESSMENT,
+    "Assessment",
+    assessment.id,
+  );
 
   const sent = await getAssessmentForPortalToken(assessment.id);
   const portalUrl = sent ? `${env.APP_URL}/portal/${sent}` : null;

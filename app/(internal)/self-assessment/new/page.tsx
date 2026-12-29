@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listPublishedTemplates } from "@/lib/db/templates";
-import { findOrCreateInternalVendor } from "@/lib/db/vendors";
 
 import { NewSelfAssessmentForm } from "./new-self-assessment-form";
 
@@ -23,10 +22,9 @@ export async function generateMetadata() {
 
 export default async function NewSelfAssessmentPage() {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const translations = await getTranslations("SelfAssessment.new");
   const listTranslations = await getTranslations("SelfAssessment");
-
-  const vendor = await findOrCreateInternalVendor(user.id, "My Organization");
 
   const templates = await listPublishedTemplates();
   const canViewTemplates = hasPermission(
@@ -86,7 +84,6 @@ export default async function NewSelfAssessmentPage() {
           title={translations("cardTitle")}
         >
           <NewSelfAssessmentForm
-            vendorId={vendor.id}
             templates={templates.map((template) => ({
               id: template.id,
               label: `${template.name} v${template.version}`,

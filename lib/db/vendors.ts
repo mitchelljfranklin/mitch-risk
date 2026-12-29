@@ -492,18 +492,28 @@ export function getVendorForExport(id: string) {
   });
 }
 
+export const INTERNAL_VENDOR_NAME = "My Organization";
+
+export function findInternalVendor(): Promise<{ id: string } | null> {
+  return prisma.vendor.findFirst({
+    where: { name: INTERNAL_VENDOR_NAME },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+}
+
 export async function findOrCreateInternalVendor(
   ownerId: string,
-  vendorName: string,
 ): Promise<{ id: string }> {
   let vendor = await prisma.vendor.findFirst({
-    where: { name: vendorName },
+    where: { name: INTERNAL_VENDOR_NAME },
+    orderBy: { createdAt: "asc" },
   });
 
   if (!vendor) {
     vendor = await prisma.vendor.create({
       data: {
-        name: vendorName,
+        name: INTERNAL_VENDOR_NAME,
         contactEmail: "internal@local",
         tier: null,
         ownerId,

@@ -26,6 +26,12 @@ export const assessmentSchema = z.object({
   reviewerId: z.string().optional().default(""),
 });
 
+export const selfAssessmentSchema = assessmentSchema.pick({
+  title: true,
+  templateId: true,
+  dueDate: true,
+});
+
 export type AssessmentInput = Omit<
   z.infer<typeof assessmentSchema>,
   "vendorId"
