@@ -2650,6 +2650,7 @@
       "notAuthenticated": "Not authenticated.",
       "accountNotFound": "Account not found.",
       "currentPasswordIncorrect": "Current password is incorrect.",
+      "tooManyAttempts": "Too many password attempts. Please wait a minute and try again.",
       "emailTaken": "This email is already taken.",
       "nameRequired": "Name is required.",
       "emailInvalid": "Enter a valid email address.",

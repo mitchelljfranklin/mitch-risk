@@ -2650,6 +2650,7 @@
       "notAuthenticated": "認証されていません。",
       "accountNotFound": "アカウントが見つかりません。",
       "currentPasswordIncorrect": "現在のパスワードが間違っています。",
+      "tooManyAttempts": "パスワードの試行回数が多すぎます。1 分待ってからもう一度お試しください。",
       "emailTaken": "このメールはすでに受信されています。",
       "nameRequired": "名前は必須です。",
       "emailInvalid": "有効な電子メール アドレスを入力してください。",

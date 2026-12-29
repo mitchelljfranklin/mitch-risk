@@ -2650,6 +2650,7 @@
       "notAuthenticated": "Non authentifié.",
       "accountNotFound": "Compte introuvable.",
       "currentPasswordIncorrect": "Le mot de passe actuel est incorrect.",
+      "tooManyAttempts": "Trop de tentatives de mot de passe. Veuillez patienter une minute et réessayer.",
       "emailTaken": "Cet email est déjà pris.",
       "nameRequired": "Le nom est requis.",
       "emailInvalid": "Entrez une adresse e-mail valide.",

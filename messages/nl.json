@@ -2650,6 +2650,7 @@
       "notAuthenticated": "Niet geauthenticeerd.",
       "accountNotFound": "Account niet gevonden.",
       "currentPasswordIncorrect": "Het huidige wachtwoord is onjuist.",
+      "tooManyAttempts": "Te veel wachtwoordpogingen. Wacht een minuut en probeer het opnieuw.",
       "emailTaken": "Deze e-mail is al in gebruik.",
       "nameRequired": "Naam is vereist.",
       "emailInvalid": "Voer een geldig e-mailadres in.",

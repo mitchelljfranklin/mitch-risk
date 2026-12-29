@@ -2650,6 +2650,7 @@
       "notAuthenticated": "प्रमाणित नहीं.",
       "accountNotFound": "खाता नहीं मिला।",
       "currentPasswordIncorrect": "मौजूदा पासवर्ड गलत है।",
+      "tooManyAttempts": "पासवर्ड के बहुत अधिक प्रयास। कृपया एक मिनट प्रतीक्षा करें और फिर प्रयास करें।",
       "emailTaken": "इस ई - मेल को पहले से ही लिया गया है।",
       "nameRequired": "नाम आवश्यक है।",
       "emailInvalid": "एक मान्य ईमेल पता दर्ज करें।",

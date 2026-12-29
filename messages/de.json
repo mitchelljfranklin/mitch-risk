@@ -2650,6 +2650,7 @@
       "notAuthenticated": "Nicht authentifiziert.",
       "accountNotFound": "Konto nicht gefunden.",
       "currentPasswordIncorrect": "Das aktuelle Passwort ist falsch.",
+      "tooManyAttempts": "Zu viele Passwortversuche. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
       "emailTaken": "Diese E-Mail ist bereits vergeben.",
       "nameRequired": "Name ist erforderlich.",
       "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein.",

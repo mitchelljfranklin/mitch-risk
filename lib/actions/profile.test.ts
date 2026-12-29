@@ -1,0 +1,141 @@
+import bcrypt from "bcryptjs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  requirePermission: vi.fn(),
+  getCurrentUser: vi.fn(),
+  signOut: vi.fn(),
+  findUserByEmail: vi.fn(),
+  updateUserProfileDetails: vi.fn(),
+  logAudit: vi.fn(),
+  findUnique: vi.fn(),
+  getAssessmentSettings: vi.fn(),
+  getTranslations: vi.fn(),
+}));
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: mocks.getTranslations,
+}));
+
+vi.mock("@/lib/auth", () => ({
+  requirePermission: mocks.requirePermission,
+  getCurrentUser: mocks.getCurrentUser,
+  signOut: mocks.signOut,
+}));
+
+vi.mock("@/lib/db/users", () => ({
+  findUserByEmail: mocks.findUserByEmail,
+  hasLocalPassword: (passwordHash: string) =>
+    (passwordHash ?? "").trim().length > 0,
+  updateUserProfileDetails: mocks.updateUserProfileDetails,
+}));
+
+vi.mock("@/lib/db/audit", () => ({
+  logAudit: mocks.logAudit,
+  AUDIT_ACTIONS: { UPDATE_PROFILE: "UPDATE_PROFILE" },
+}));
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    user: {
+      findUnique: mocks.findUnique,
+    },
+  },
+}));
+
+vi.mock("@/lib/settings", () => ({
+  getAssessmentSettings: mocks.getAssessmentSettings,
+}));
+
+import { updateProfileAction } from "@/lib/actions/profile";
+import { resetRateLimitStore } from "@/lib/rate-limit";
+
+const CURRENT_PASSWORD = "current-password-12345";
+const PASSWORD_HASH = bcrypt.hashSync(CURRENT_PASSWORD, 4);
+
+function profileForm(
+  currentPassword: string,
+  overrides: { name?: string; email?: string } = {},
+): FormData {
+  const formData = new FormData();
+  formData.set("name", overrides.name ?? "Test User");
+  formData.set("email", overrides.email ?? "test@example.test");
+  formData.set("currentPassword", currentPassword);
+  formData.set("newPassword", "");
+  formData.set("confirmNewPassword", "");
+  return formData;
+}
+
+beforeEach(() => {
+  resetRateLimitStore();
+  for (const mock of Object.values(mocks)) {
+    mock.mockReset();
+  }
+  mocks.requirePermission.mockResolvedValue({
+    id: "user-1",
+    permissions: ["profile:view"],
+  });
+  mocks.getCurrentUser.mockResolvedValue({
+    id: "user-1",
+    name: "Test User",
+    email: "test@example.test",
+  });
+  mocks.findUnique.mockResolvedValue({ passwordHash: PASSWORD_HASH });
+  mocks.getAssessmentSettings.mockResolvedValue({
+    loginRateLimitPerMin: 2,
+  });
+  mocks.getTranslations.mockResolvedValue((key: string) => key);
+  mocks.updateUserProfileDetails.mockResolvedValue(undefined);
+  mocks.logAudit.mockResolvedValue(undefined);
+  mocks.signOut.mockResolvedValue(undefined);
+});
+
+describe("updateProfileAction", () => {
+  it("rate-limits repeated current-password guesses", async () => {
+    const first = await updateProfileAction(
+      undefined,
+      profileForm("wrong-password-1"),
+    );
+    expect(first).toMatchObject({
+      ok: false,
+      field: "currentPassword",
+      message: "errors.currentPasswordIncorrect",
+    });
+
+    const second = await updateProfileAction(
+      undefined,
+      profileForm("wrong-password-2"),
+    );
+    expect(second).toMatchObject({
+      ok: false,
+      field: "currentPassword",
+      message: "errors.currentPasswordIncorrect",
+    });
+
+    const limited = await updateProfileAction(
+      undefined,
+      profileForm(CURRENT_PASSWORD),
+    );
+    expect(limited).toMatchObject({
+      ok: false,
+      field: "currentPassword",
+      message: "errors.tooManyAttempts",
+    });
+    expect(mocks.updateUserProfileDetails).not.toHaveBeenCalled();
+  });
+
+  it("updates the profile when the current password is correct", async () => {
+    const result = await updateProfileAction(
+      undefined,
+      profileForm(CURRENT_PASSWORD, { name: "Updated Name" }),
+    );
+
+    expect(result).toEqual({ ok: true, message: "errors.success" });
+    expect(mocks.updateUserProfileDetails).toHaveBeenCalledWith({
+      userId: "user-1",
+      name: "Updated Name",
+    });
+    expect(mocks.logAudit).toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+});

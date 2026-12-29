@@ -2650,6 +2650,7 @@
       "notAuthenticated": "未经过验证。",
       "accountNotFound": "未找到帐户。",
       "currentPasswordIncorrect": "当前密码不正确。",
+      "tooManyAttempts": "密码尝试次数过多。请等待一分钟后再试。",
       "emailTaken": "该电子邮件已被占用。",
       "nameRequired": "姓名为必填项。",
       "emailInvalid": "输入有效的电子邮件地址。",

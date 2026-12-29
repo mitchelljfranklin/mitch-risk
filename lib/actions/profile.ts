@@ -14,7 +14,9 @@ import {
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { auditChangesMeta, auditChangeValues } from "@/lib/audit-changes";
 import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rate-limit";
 import { profileNameSchema, profileUpdateSchema } from "@/lib/schemas/auth";
+import { getAssessmentSettings } from "@/lib/settings";
 
 export type ProfileState =
   { ok: boolean; message: string; field?: string } | undefined;
@@ -118,6 +120,15 @@ export async function updateProfileAction(
   }
 
   const { name, email, currentPassword, newPassword } = parsed.data;
+
+  const { loginRateLimitPerMin } = await getAssessmentSettings();
+  if (!rateLimit("profile-password", user.id, loginRateLimitPerMin)) {
+    return {
+      ok: false,
+      message: translations("errors.tooManyAttempts"),
+      field: "currentPassword",
+    };
+  }
 
   // Verify current password.
   if (!(await bcrypt.compare(currentPassword, existing.passwordHash))) {
