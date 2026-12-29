@@ -43,6 +43,7 @@ users.
 | SMTP credentials (encrypted) | Email delivery |
 | OIDC/OAuth client secrets (encrypted) | SSO authentication |
 | Storage backend credentials (encrypted) | Evidence file storage |
+| Webhook signing secrets (encrypted) | Generic webhook HMAC signing |
 | Branding (logo, name, colour tokens) | White‑labeling |
 | Scoring weights, RAG thresholds | Risk calculation |
 
@@ -54,8 +55,9 @@ users.
   infrastructure.
 - **Evidence files** are stored on a local disk volume, AWS S3, or
   Azure Blob — configured in‑app.
-- **Secrets** (SMTP password, OIDC secrets, storage credentials) are
-  encrypted at rest with **AES‑256‑GCM** using your `APP_ENCRYPTION_KEY`.
+- **Secrets** (SMTP password, OIDC secrets, storage credentials, webhook
+  signing secrets) are encrypted at rest with **AES‑256‑GCM** using your
+  `APP_ENCRYPTION_KEY`.
   The key is never stored in the database.
 - **Passwords** are hashed with bcryptjs (12 rounds). Plaintext
   passwords are never stored.
@@ -159,6 +161,12 @@ configures, with one documented operator feature:
   and used only for token exchange.
 - **S3 / Azure Blob:** optional evidence storage backends. The
   deployer's access credentials are encrypted at rest.
+- **Webhooks (optional, deployer-configured):** outbound HTTPS POST requests to
+  endpoints the deployer configures under Admin → Webhooks, carrying event
+  payloads (vendor and assessment metadata, finding details, or certification
+  and expiry details). Generic endpoints receive HMAC-signed JSON; Slack,
+  Microsoft Teams, and Discord presets post platform-formatted messages to the
+  configured incoming-webhook URL.
 - **GitHub release check (Admin → Health):** when enabled (the default;
   opt-out in Admin → Health), the app fetches the latest stable release
   metadata from the fixed public GitHub API at most once per day to show

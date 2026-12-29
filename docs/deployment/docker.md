@@ -243,18 +243,18 @@ If you prefer external scheduling, disable the built-in scheduler in Admin → S
 */5 * * * * curl -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/run
 ```
 
-This triggers: vendor reminders, overdue escalations, certification/contract expiry notices, scheduled board pack delivery, audit log pruning, email log pruning, orphaned file sweep, and the daily update check (when automatic checks are enabled).
+This triggers, in order: assessment-overdue webhooks, vendor reminders, overdue escalations, certification-expiring webhooks and certification/contract expiry notices, scheduled board pack delivery, audit log pruning, email log pruning, orphaned file sweep, and the daily update check (when automatic checks are enabled).
 
 ## Rotating Encryption Keys
 
-`APP_ENCRYPTION_KEY` is used to encrypt secrets stored in the database (SMTP password, SSO client secrets, cloud storage credentials, and the portal token re-display copy). **Changing this key is destructive** - all encrypted secrets become permanently unreadable. There is no key versioning or re-encryption mechanism. Vendor portal links keep working through the SHA-256 token hash; regenerate the link to refresh the encrypted copy. Reminder emails need that encrypted copy to build the vendor portal URL, so reminders are skipped for assessments whose link was encrypted with the old key until staff regenerate the link.
+`APP_ENCRYPTION_KEY` is used to encrypt secrets stored in the database (SMTP password, SSO client secrets, cloud storage credentials, Generic webhook signing secrets, and the portal token re-display copy). **Changing this key is destructive** - all encrypted secrets become permanently unreadable. There is no key versioning or re-encryption mechanism. Vendor portal links keep working through the SHA-256 token hash; regenerate the link to refresh the encrypted copy. Reminder emails need that encrypted copy to build the vendor portal URL, so reminders are skipped for assessments whose link was encrypted with the old key until staff regenerate the link.
 
 **To rotate safely:**
 
 1. Before changing `APP_ENCRYPTION_KEY`, confirm you have the current plaintext values available from your secret store (SMTP password, SSO client secrets, cloud credentials). The Admin UI never returns stored secrets, so they cannot be read back from the app.
 2. Change the key in `.env` or `docker-compose.yml`.
 3. Restart the container.
-4. Re-enter all secrets in Admin. They will be encrypted with the new key. Regenerate active assessment portal links where reminder emails are needed.
+4. Re-enter the SMTP, SSO, and storage secrets in Admin; they will be encrypted with the new key. Delete and recreate any Generic webhook endpoints so they receive new signing secrets (deliveries are skipped while a secret is unreadable; Slack, Microsoft Teams, and Discord presets are unaffected). Regenerate active assessment portal links where reminder emails are needed.
 
 **To recover after an accidental key change:**
 

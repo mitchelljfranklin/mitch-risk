@@ -19,7 +19,7 @@ For Slack, Teams, and Discord, paste your platform's incoming webhook URL direct
 
 ## Event Types
 
-All five event types are wired end-to-end and fire automatically when their trigger conditions are met.
+All five event types are wired end-to-end and fire automatically when their trigger conditions are met. The cron-driven overdue and certification-expiring events are dispatched independently of SMTP configuration or email delivery.
 
 | Event | When It Fires |
 |---|---|

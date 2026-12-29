@@ -23,11 +23,13 @@ Run scheduled jobs from exactly one instance. If you scale horizontally, leave t
 
 ## Jobs (run in order)
 
+The scheduler first dispatches `ASSESSMENT_OVERDUE` webhooks for assessments at or past the escalation threshold, then runs the jobs below. `CERTIFICATION_EXPIRING` webhooks are dispatched within the expiry-notice job; both webhook types run independently of SMTP configuration or email delivery.
+
 | # | Job | Description |
 |---|---|---|
 | 1 | **Reminders** | Emails vendors when assessment is due in N days. Default offsets: 7 and 1 day before due. Configurable under Admin → Scheduling |
 | 2 | **Escalations** | Emails reviewer when assessment is overdue at or past the threshold. Default: 3 days past due. Configurable under Admin → Scheduling |
-| 3 | **Expiry notices** | Emails risk owner when certification or contract is expiring. 30-day and 7-day windows |
+| 3 | **Expiry notices** | Dispatches certification-expiring webhooks, and emails risk owner when certification or contract is expiring. 30-day and 7-day windows (webhooks are independent of SMTP) |
 | 4 | **Scheduled board pack** | Emails the full portfolio PDF report to configured recipients on the weekly/monthly UTC schedule configured under Admin → Scheduling. One send per scheduled day; requires SMTP |
 | 5 | **Recurring assessments (legacy)** | Existing stored recurrence schedules (`nextRunAt` due, non-draft with a template) are claimed atomically, cloned with a due date from `defaultDueInDays`, sent, and advanced in UTC with month-end clamping. Recurrence is not configurable from the UI/API in this release |
 | 6 | **Audit log pruning** | Deletes audit entries older than retention period (configurable) |
