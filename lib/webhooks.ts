@@ -8,6 +8,10 @@ import { prisma } from "@/lib/prisma";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { fetchPinnedHttps, resolvePublicHttpsTarget } from "@/lib/public-fetch";
 import { decryptWebhookSecret } from "@/lib/webhook-crypto";
+import {
+  redactWebhookUrl,
+  webhookEndpointDisplayName,
+} from "@/lib/webhook-redaction";
 
 type WebhookPayload = Record<string, unknown>;
 
@@ -195,7 +199,7 @@ async function deliverWebhook(
     readBody: false,
   });
   if (!result.ok) {
-    console.error(`Webhook dispatch to ${url} failed`);
+    console.error(`Webhook dispatch to ${redactWebhookUrl(url)} failed`);
     return false;
   }
   return result.status >= 200 && result.status < 300;
@@ -252,7 +256,7 @@ export async function dispatchWebhook(
 
     if (!delivered) {
       console.warn(
-        `Webhook delivery failed for ${endpoint.url} (event: ${event})`,
+        `Webhook delivery failed for ${webhookEndpointDisplayName(endpoint.name)} (${redactWebhookUrl(endpoint.url)}, event: ${event})`,
       );
     }
   }

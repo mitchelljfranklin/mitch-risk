@@ -3,6 +3,7 @@ import { type Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parseFilterDate } from "@/lib/filter-values";
 import { endOfUtcDay, utcDayStartOf } from "@/lib/calendar-dates";
+import { webhookEndpointDisplayName } from "@/lib/webhook-redaction";
 import {
   clampPageToTotal,
   normalisePage,
@@ -325,10 +326,10 @@ async function resolveEntityNames(
         } else if (type === "Webhook") {
           const endpoints = await prisma.webhookEndpoint.findMany({
             where: { id: { in: uniqueIds } },
-            select: { id: true, name: true, url: true },
+            select: { id: true, name: true },
           });
           for (const endpoint of endpoints) {
-            map.set(endpoint.id, endpoint.name || endpoint.url);
+            map.set(endpoint.id, webhookEndpointDisplayName(endpoint.name));
           }
         } else if (type === "NotificationLog") {
           const logs = await prisma.notificationLog.findMany({

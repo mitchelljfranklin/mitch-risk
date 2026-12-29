@@ -80,6 +80,7 @@ import {
   canManageWebhookData,
   validateWebhookTargetWithDns,
 } from "@/lib/webhooks";
+import { webhookEndpointDisplayName } from "@/lib/webhook-redaction";
 import {
   NO_AUTO_PROVISION_ROLE_VALUE,
   countConfiguredSsoProviders,
@@ -1851,7 +1852,7 @@ export async function createWebhookAction(
       "Webhook",
       created.id,
       undefined,
-      created.name || created.url,
+      webhookEndpointDisplayName(created.name),
     );
   }
 
@@ -1876,7 +1877,7 @@ export async function deleteWebhookAction(formData: FormData) {
       "Webhook",
       webhookId,
       undefined,
-      deleted.name || deleted.url,
+      webhookEndpointDisplayName(deleted.name),
     );
   }
 

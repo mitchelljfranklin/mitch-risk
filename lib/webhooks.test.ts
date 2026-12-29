@@ -250,6 +250,38 @@ describe("dispatchWebhook", () => {
     expect(discord.embeds[0].fields[0].name).toBe("Finding Title");
   });
 
+  it("redacts bearer tokens from webhook failure logs", async () => {
+    const secretToken = "super-secret-webhook-token";
+    enableEndpoints([
+      {
+        platform: "GENERIC",
+        url: `https://hooks.example.test/services/T000/B000/${secretToken}?token=${secretToken}`,
+      },
+    ]);
+    fetchPinnedHttpsMock.mockResolvedValue({ ok: false, reason: "network" });
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
+
+      const loggedMessages = [
+        ...consoleError.mock.calls.flat(),
+        ...consoleWarn.mock.calls.flat(),
+      ].map(String);
+      expect(loggedMessages.length).toBeGreaterThan(0);
+      for (const message of loggedMessages) {
+        expect(message).toContain("https://hooks.example.test");
+        expect(message).not.toContain(secretToken);
+        expect(message).not.toContain("/services/");
+      }
+    } finally {
+      consoleError.mockRestore();
+      consoleWarn.mockRestore();
+    }
+  });
+
   it("continues to later endpoints when an earlier delivery fails", async () => {
     enableEndpoints([
       { platform: "GENERIC", url: "https://first.example.test/hook" },
