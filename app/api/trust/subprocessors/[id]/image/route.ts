@@ -1,6 +1,8 @@
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { authResultHasPermission, type AuthResult } from "@/lib/api-auth";
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
+import { getClientIp } from "@/lib/client-ip";
+import { rateLimit } from "@/lib/rate-limit";
 import { storage } from "@/lib/storage";
 import {
   getPublishedTrustCenterSubprocessorLogo,
@@ -37,6 +39,12 @@ export async function GET(
   return runApiHandler(async () => {
     const { id } = await params;
     const settings = await getTrustCenterSettings();
+    if (settings.enabled) {
+      const clientIp = getClientIp(request.headers);
+      if (!rateLimit("trust-download", clientIp, settings.downloadsPerMin)) {
+        return apiError("Not found", 404);
+      }
+    }
 
     let logoKey = "";
     let isPublicResponse = false;
@@ -89,9 +97,7 @@ export async function GET(
       "Content-Type": mimeType,
       "Content-Length": String(file.length),
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": isPublicResponse
-        ? "public, max-age=3600"
-        : "private, no-store",
+      "Cache-Control": "private, no-store",
     };
     if (!isPublicResponse) {
       headers.Vary = "Cookie";

@@ -1,6 +1,8 @@
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { getClientIp } from "@/lib/client-ip";
 import { storage } from "@/lib/storage";
 import { getPublishedTrustCenterBadgeImage } from "@/lib/db/trust-center";
+import { rateLimit } from "@/lib/rate-limit";
 import { getTrustCenterSettings } from "@/lib/settings";
 
 // Raster-only MIME map: badge images are uploaded through the same
@@ -15,7 +17,7 @@ const IMAGE_MIME_BY_EXT: Record<string, string> = {
 };
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   return runApiHandler(async () => {
@@ -23,6 +25,10 @@ export async function GET(
 
     const settings = await getTrustCenterSettings();
     if (!settings.enabled) {
+      return apiError("Not found", 404);
+    }
+    const clientIp = getClientIp(request.headers);
+    if (!rateLimit("trust-download", clientIp, settings.downloadsPerMin)) {
       return apiError("Not found", 404);
     }
 
@@ -54,7 +60,7 @@ export async function GET(
         "Content-Type": mimeType,
         "Content-Length": String(file.length),
         "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "private, no-store",
       },
     });
   });

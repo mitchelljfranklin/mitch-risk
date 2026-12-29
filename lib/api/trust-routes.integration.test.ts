@@ -29,6 +29,7 @@ import {
   getTrustCenterSettings,
   updateTrustCenterSettings,
 } from "@/lib/settings";
+import { resetRateLimitStore } from "@/lib/rate-limit";
 import { PERMISSIONS } from "@/lib/permissions";
 import { GET as downloadDocument } from "@/app/api/trust/documents/[id]/route";
 import { GET as badgeImage } from "@/app/api/trust/badges/[id]/image/route";
@@ -223,7 +224,8 @@ describe("trust center public routes (integration)", () => {
     await updateTrustCenterSettings({ ...current, enabled: true });
   });
 
-  it("badge image serves published raster images with cache headers", async () => {
+  it("badge image serves published raster images without public caching", async () => {
+    resetRateLimitStore();
     const badge = await prisma.trustCenterBadge.findFirstOrThrow({
       where: { title: `${PREFIX} badge` },
     });
@@ -232,7 +234,25 @@ describe("trust center public routes (integration)", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(response.headers.get("cache-control")).toContain("public");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("badge image respects the public trust download rate limit", async () => {
+    const badge = await prisma.trustCenterBadge.findFirstOrThrow({
+      where: { title: `${PREFIX} badge` },
+    });
+    const current = await getTrustCenterSettings();
+    await updateTrustCenterSettings({ ...current, downloadsPerMin: 1 });
+    resetRateLimitStore();
+    try {
+      const first = await routeParams(badgeImage, badge.id);
+      expect(first.status).toBe(200);
+      const second = await routeParams(badgeImage, badge.id);
+      expect(second.status).toBe(404);
+    } finally {
+      resetRateLimitStore();
+      await updateTrustCenterSettings(current);
+    }
   });
 
   it("badge image 404s for a published badge without an image", async () => {
@@ -268,7 +288,7 @@ describe("trust center public routes (integration)", () => {
     const response = await routeParams(subprocessorImage, subprocessor.id);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
-    expect(response.headers.get("cache-control")).toContain("public");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
   it("draft subprocessor logo 404s for unauthenticated requests", async () => {
