@@ -21,29 +21,29 @@ export async function servePdfReport(
     generate: (auth: AuthResult) => Promise<Buffer | null>;
   },
 ): Promise<Response> {
-  const auth = await authenticateRequestSafe(request);
-  if (auth instanceof Response) return auth;
-
-  for (const permission of options.permissions) {
-    if (!authResultHasPermission(auth, permission)) {
-      return apiError("Forbidden", 403);
-    }
-  }
-
-  const rateLimitKey = auth.apiKeyId ?? auth.userId ?? "api";
-  const limit = rateLimitWithRetryAfter(
-    "pdf-report",
-    rateLimitKey,
-    PDF_REPORTS_PER_MIN,
-  );
-  if (!limit.allowed) {
-    return rateLimitedResponse(new RateLimitedError(limit.retryAfterSeconds));
-  }
-
-  const validationError = options.validate?.(request);
-  if (validationError) return validationError;
-
   try {
+    const auth = await authenticateRequestSafe(request);
+    if (auth instanceof Response) return auth;
+
+    for (const permission of options.permissions) {
+      if (!authResultHasPermission(auth, permission)) {
+        return apiError("Forbidden", 403);
+      }
+    }
+
+    const rateLimitKey = auth.apiKeyId ?? auth.userId ?? "api";
+    const limit = rateLimitWithRetryAfter(
+      "pdf-report",
+      rateLimitKey,
+      PDF_REPORTS_PER_MIN,
+    );
+    if (!limit.allowed) {
+      return rateLimitedResponse(new RateLimitedError(limit.retryAfterSeconds));
+    }
+
+    const validationError = options.validate?.(request);
+    if (validationError) return validationError;
+
     const pdfBuffer = await options.generate(auth);
     if (!pdfBuffer) {
       return apiError("Not found", 404);

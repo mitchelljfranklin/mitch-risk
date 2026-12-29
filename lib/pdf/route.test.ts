@@ -141,6 +141,47 @@ describe("servePdfReport", () => {
     errorSpy.mockRestore();
   });
 
+  it("wraps authentication and validation exceptions in the JSON error envelope", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      mocks.authenticateRequestSafe.mockRejectedValueOnce(
+        new Error("auth backend failed"),
+      );
+      const authFailed = await servePdfReport(request, {
+        permissions: [PERMISSIONS.VENDORS_VIEW],
+        filename: "test.pdf",
+        label: "Test",
+        generate: vi.fn(),
+      });
+      expect(authFailed.status).toBe(500);
+      expect(authFailed.headers.get("content-type")).toContain(
+        "application/json",
+      );
+      await expect(authFailed.json()).resolves.toEqual({
+        error: "Failed to generate report",
+      });
+
+      mocks.authenticateRequestSafe.mockResolvedValue(
+        auth([PERMISSIONS.VENDORS_VIEW]),
+      );
+      const validateFailed = await servePdfReport(request, {
+        permissions: [PERMISSIONS.VENDORS_VIEW],
+        filename: "test.pdf",
+        label: "Test",
+        validate: () => {
+          throw new Error("validation failed");
+        },
+        generate: vi.fn(),
+      });
+      expect(validateFailed.status).toBe(500);
+      await expect(validateFailed.json()).resolves.toEqual({
+        error: "Failed to generate report",
+      });
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("returns a non-cacheable PDF attachment on success", async () => {
     mocks.authenticateRequestSafe.mockResolvedValue(
       auth([PERMISSIONS.VENDORS_VIEW]),
