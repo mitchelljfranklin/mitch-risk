@@ -42,7 +42,7 @@ export default async function NewSelfAssessmentPage() {
   );
   const canImportTemplates = hasPermission(
     user.permissions,
-    PERMISSIONS.TEMPLATES_EDIT,
+    PERMISSIONS.TEMPLATES_CREATE,
   );
 
   return (
