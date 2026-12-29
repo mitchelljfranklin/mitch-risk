@@ -280,10 +280,19 @@ export default async function CompareVendorsPage({
                 : formatResponseValue(br?.value);
               const answersDiffer = aq && bq && aAnswer !== bAnswer;
 
-              const diff = compareResponses(
-                { value: ar?.value, isCompliant: ar?.isCompliant ?? null },
-                { value: br?.value, isCompliant: br?.isCompliant ?? null },
-              );
+              const diff =
+                aq && bq
+                  ? compareResponses(
+                      {
+                        value: ar?.value,
+                        isCompliant: ar?.isCompliant ?? null,
+                      },
+                      {
+                        value: br?.value,
+                        isCompliant: br?.isCompliant ?? null,
+                      },
+                    )
+                  : null;
 
               return (
                 <TableRow
@@ -320,7 +329,7 @@ export default async function CompareVendorsPage({
                         >
                           {aAnswer}
                         </span>
-                        {diff.complianceDegraded ? (
+                        {diff?.complianceDegraded ? (
                           <Badge
                             variant="secondary"
                             className="bg-destructive/10 text-destructive-text ms-1 text-xs"
@@ -330,7 +339,7 @@ export default async function CompareVendorsPage({
                               {translations("degraded")}
                             </span>
                           </Badge>
-                        ) : diff.complianceImproved ? (
+                        ) : diff?.complianceImproved ? (
                           <Badge
                             variant="secondary"
                             className="bg-success/10 text-success-text ms-1 text-xs"
@@ -361,7 +370,7 @@ export default async function CompareVendorsPage({
                         >
                           {bAnswer}
                         </span>
-                        {diff.complianceChanged ? (
+                        {diff?.complianceChanged ? (
                           <Badge variant="outline" className="ms-1 text-xs">
                             {translations("changed")}
                           </Badge>
