@@ -2,13 +2,14 @@ import { expect, test } from "@playwright/test";
 
 import { createUser } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
+import { looksLikeTestDatabase } from "@/lib/test-database-guard";
 
 import { signInAsAdmin } from "./helpers";
 
 // This spec mutates app_settings, so it refuses to run against anything but
 // a dedicated test database - same guard philosophy as vitest.setup.ts.
 const databaseUrl = process.env.DATABASE_URL ?? "";
-const IS_TEST_DB = /test/i.test(databaseUrl);
+const IS_TEST_DB = looksLikeTestDatabase(databaseUrl);
 test.skip(
   !IS_TEST_DB,
   "settings-hardening mutates app_settings; run it against a *test* database.",
