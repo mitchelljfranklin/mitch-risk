@@ -68,10 +68,15 @@ async function cleanup() {
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 2" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 3" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 4" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Empty" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Reopen" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 2" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 3" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 4" } });
+  await prisma.template.deleteMany({
+    where: { name: TEMPLATE_NAME + " Empty" },
+  });
   await prisma.user.deleteMany({
     where: { email: "p18-test-reviewer@example.test" },
   });
@@ -85,6 +90,112 @@ afterAll(async () => {
 });
 
 describe("collaboration finalize and reopen (integration)", () => {
+  it("rejects finalizing an unsent empty assessment", async () => {
+    const template = await createTemplate({
+      name: TEMPLATE_NAME + " Empty",
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Q1?", type: "YES_NO", expectedAnswer: "YES" }),
+    );
+    await publishTemplate(template.id);
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Empty",
+      contactName: "",
+      contactEmail: "collab-empty@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const draft = await createAssessment(vendor.id, {
+        title: "Empty draft",
+        templateId: template.id,
+        dueDate: "",
+        reviewerId: "",
+      });
+      expect(await finalizeAssessment(draft.id)).toEqual({
+        ok: false,
+        missing: 0,
+      });
+      expect(await reopenReview(draft.id)).toBe(false);
+      const unchanged = await prisma.assessment.findUniqueOrThrow({
+        where: { id: draft.id },
+      });
+      expect(unchanged.status).toBe("DRAFT");
+
+      await prisma.assessment.update({
+        where: { id: draft.id },
+        data: { status: "UNDER_REVIEW" },
+      });
+      expect(await finalizeAssessment(draft.id)).toEqual({
+        ok: false,
+        missing: 0,
+      });
+      const stillUnderReview = await prisma.assessment.findUniqueOrThrow({
+        where: { id: draft.id },
+      });
+      expect(stillUnderReview.status).toBe("UNDER_REVIEW");
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+      await prisma.template.deleteMany({ where: { id: template.id } });
+    }
+  });
+
+  it("only reopens completed assessments", async () => {
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Reopen",
+      contactName: "",
+      contactEmail: "collab-reopen@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      for (const status of [
+        "DRAFT",
+        "SENT",
+        "IN_PROGRESS",
+        "SUBMITTED",
+        "UNDER_REVIEW",
+      ] as const) {
+        const assessment = await prisma.assessment.create({
+          data: {
+            vendorId: vendor.id,
+            title: `Status ${status}`,
+            status,
+          },
+          select: { id: true },
+        });
+        expect(await reopenReview(assessment.id)).toBe(false);
+        const unchanged = await prisma.assessment.findUniqueOrThrow({
+          where: { id: assessment.id },
+        });
+        expect(unchanged.status).toBe(status);
+      }
+
+      const completed = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Completed assessment",
+          status: "COMPLETED",
+          completedAt: new Date(),
+        },
+        select: { id: true },
+      });
+      expect(await reopenReview(completed.id)).toBe(true);
+      const reopened = await prisma.assessment.findUniqueOrThrow({
+        where: { id: completed.id },
+      });
+      expect(reopened.status).toBe("UNDER_REVIEW");
+      expect(reopened.completedAt).toBeNull();
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
+  });
+
   it("blocks finalize when answers are unreviewed", async () => {
     const template = await createTemplate({
       name: TEMPLATE_NAME,
@@ -340,7 +451,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     await finalizeAssessment(assessment.id);
 
     // Reopen review returns COMPLETED -> UNDER_REVIEW without touching the portal.
-    await reopenReview(assessment.id);
+    expect(await reopenReview(assessment.id)).toBe(true);
     const reopened = await prisma.assessment.findUniqueOrThrow({
       where: { id: assessment.id },
     });

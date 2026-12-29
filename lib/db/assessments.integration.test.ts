@@ -59,14 +59,24 @@ async function cleanup() {
   await prisma.vendor.deleteMany({
     where: {
       name: {
-        in: [VENDOR_NAME, REVIEW_VENDOR_NAME, SCORE_VENDOR_NAME],
+        in: [
+          VENDOR_NAME,
+          `${VENDOR_NAME} Concurrent`,
+          REVIEW_VENDOR_NAME,
+          SCORE_VENDOR_NAME,
+        ],
       },
     },
   });
   await prisma.template.deleteMany({
     where: {
       name: {
-        in: [TEMPLATE_NAME, REVIEW_TEMPLATE_NAME, SCORE_TEMPLATE_NAME],
+        in: [
+          TEMPLATE_NAME,
+          `${TEMPLATE_NAME} Concurrent`,
+          REVIEW_TEMPLATE_NAME,
+          SCORE_TEMPLATE_NAME,
+        ],
       },
     },
   });
@@ -192,6 +202,66 @@ describe("assessment lifecycle (integration)", () => {
 
     await revokeAssessmentToken(assessment.id);
     expect(await getAssessmentByToken(token)).toBeNull();
+  });
+
+  it("issues only one token when sendAssessment is called concurrently", async () => {
+    const template = await createTemplate({
+      name: `${TEMPLATE_NAME} Concurrent`,
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Concurrent Q1?", type: "YES_NO" }),
+    );
+    await publishTemplate(template.id);
+    const vendor = await createVendor({
+      name: `${VENDOR_NAME} Concurrent`,
+      contactName: "",
+      contactEmail: "concurrent@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const assessment = await createAssessment(vendor.id, {
+        title: "Concurrent send assessment",
+        templateId: template.id,
+        dueDate: "",
+        reviewerId: "",
+      });
+      const results = await Promise.allSettled([
+        sendAssessment(assessment.id),
+        sendAssessment(assessment.id),
+      ]);
+      const fulfilled = results.filter(
+        (result): result is PromiseFulfilledResult<{ accessToken: string }> =>
+          result.status === "fulfilled",
+      );
+      const rejected = results.filter(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      );
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect(String(rejected[0]?.reason)).toContain(
+        "Assessment has already been sent",
+      );
+
+      const token = fulfilled[0]!.value.accessToken;
+      expect(await getAssessmentByToken(token)).not.toBeNull();
+      const questions = await prisma.assessmentQuestion.count({
+        where: { assessmentId: assessment.id },
+      });
+      expect(questions).toBe(1);
+      const stored = await prisma.assessment.findUniqueOrThrow({
+        where: { id: assessment.id },
+      });
+      expect(stored.status).toBe("SENT");
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+      await prisma.template.deleteMany({ where: { id: template.id } });
+    }
   });
 
   it("preserves reviews for answers the vendor did not change", async () => {
@@ -858,6 +928,26 @@ describe("assessment tracking queries (integration)", () => {
       dueDate: "",
       reviewerId: reviewerUserId,
     });
+    await sendAssessment(assessment.id);
+    const question = await prisma.assessmentQuestion.findFirstOrThrow({
+      where: { assessmentId: assessment.id },
+      select: { id: true },
+    });
+    const response = await prisma.response.create({
+      data: {
+        assessmentId: assessment.id,
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    });
+    await prisma.answerReview.create({
+      data: {
+        responseId: response.id,
+        reviewerId: reviewerUserId,
+        decision: "APPROVED",
+      },
+    });
     await prisma.assessment.update({
       where: { id: assessment.id },
       data: { status: "UNDER_REVIEW" },
@@ -872,13 +962,14 @@ describe("assessment tracking queries (integration)", () => {
     expect(completed?.status).toBe("COMPLETED");
     expect(completed?.completedAt).toBeInstanceOf(Date);
 
-    await reopenReview(assessment.id);
+    expect(await reopenReview(assessment.id)).toBe(true);
     const reopened = await prisma.assessment.findUnique({
       where: { id: assessment.id },
       select: { status: true, completedAt: true },
     });
     expect(reopened?.status).toBe("UNDER_REVIEW");
     expect(reopened?.completedAt).toBeNull();
+    expect(await reopenReview(assessment.id)).toBe(false);
 
     await prisma.assessment.update({
       where: { id: assessment.id },

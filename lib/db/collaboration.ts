@@ -100,16 +100,28 @@ export async function sendBackToVendor(
   });
 }
 
-export function reopenReview(assessmentId: string) {
-  return prisma.assessment.update({
-    where: { id: assessmentId },
+export async function reopenReview(assessmentId: string): Promise<boolean> {
+  const result = await prisma.assessment.updateMany({
+    where: { id: assessmentId, status: "COMPLETED" },
     data: { status: "UNDER_REVIEW", completedAt: null },
   });
+  return result.count > 0;
 }
 
 export async function finalizeAssessment(
   assessmentId: string,
 ): Promise<{ ok: boolean; missing: number }> {
+  const assessment = await prisma.assessment.findUnique({
+    where: { id: assessmentId },
+    select: { status: true },
+  });
+  if (
+    !assessment ||
+    (assessment.status !== "SUBMITTED" && assessment.status !== "UNDER_REVIEW")
+  ) {
+    return { ok: false, missing: 0 };
+  }
+
   const responses = await prisma.response.findMany({
     where: { assessmentId, isNotApplicable: false },
     include: { review: true },
@@ -118,6 +130,9 @@ export async function finalizeAssessment(
   const savedResponses = responses.filter((response) =>
     hasStoredAnswer(response.value),
   );
+  if (savedResponses.length === 0) {
+    return { ok: false, missing: 0 };
+  }
   const unreviewed = savedResponses.filter(
     (response) => !response.review || response.review.decision !== "APPROVED",
   ).length;

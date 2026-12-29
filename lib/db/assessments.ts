@@ -421,7 +421,7 @@ export function getAssessmentTitle(id: string) {
 export function getAssessmentAuditSnapshot(id: string) {
   return prisma.assessment.findUnique({
     where: { id },
-    select: { title: true, dueDate: true },
+    select: { title: true, dueDate: true, status: true },
   });
 }
 
@@ -442,8 +442,8 @@ export function updateAssessment(
   id: string,
   input: { title?: string; dueDate?: string },
 ) {
-  return prisma.assessment.update({
-    where: { id },
+  return prisma.assessment.updateMany({
+    where: { id, status: "DRAFT" },
     data: {
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.dueDate !== undefined
@@ -732,8 +732,24 @@ export async function sendAssessment(
   const passwordHash = portalPassword
     ? await bcrypt.hash(portalPassword, 12)
     : null;
+  const sentAt = new Date();
 
   await prisma.$transaction(async (tx) => {
+    const claimed = await tx.assessment.updateMany({
+      where: { id, status: "DRAFT" },
+      data: {
+        status: "SENT",
+        sentAt,
+        accessToken: encryptAccessToken(token),
+        tokenHash: hashToken(token),
+        tokenExpiresAt: expiryFromNow(),
+        portalPasswordHash: passwordHash,
+      },
+    });
+    if (claimed.count === 0) {
+      throw new Error("Assessment has already been sent");
+    }
+
     await tx.assessmentQuestion.deleteMany({ where: { assessmentId: id } });
 
     // Snapshot ids are generated client-side and passed explicitly, so the
@@ -786,18 +802,6 @@ export async function sendAssessment(
         }
       }
     }
-
-    await tx.assessment.update({
-      where: { id },
-      data: {
-        status: "SENT",
-        sentAt: new Date(),
-        accessToken: encryptAccessToken(token),
-        tokenHash: hashToken(token),
-        tokenExpiresAt: expiryFromNow(),
-        portalPasswordHash: passwordHash,
-      },
-    });
   });
 
   return { accessToken: token };

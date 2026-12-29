@@ -253,12 +253,19 @@ export async function updateAssessmentAction(
   }
 
   const before = await getAssessmentAuditSnapshot(assessmentId);
-  await updateAssessment(assessmentId, parsed.data);
-  const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+  if (!before || before.status !== "DRAFT") {
+    return { ok: false, message: translations("invalidInput") };
+  }
+  const updated = await updateAssessment(assessmentId, parsed.data);
+  if (updated.count === 0) {
+    return { ok: false, message: translations("invalidInput") };
+  }
+  const beforeValues = before as unknown as Record<string, unknown>;
   const afterValues = parsed.data as unknown as Record<string, unknown>;
-  const changes = before
-    ? changedAuditFields(beforeValues, afterValues, ["title", "dueDate"])
-    : ["title", "dueDate"];
+  const changes = changedAuditFields(beforeValues, afterValues, [
+    "title",
+    "dueDate",
+  ]);
   const meta = auditChangesMeta(
     changes,
     auditChangeValues(beforeValues, afterValues, changes),

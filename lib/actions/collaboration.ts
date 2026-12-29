@@ -45,6 +45,15 @@ export async function addCommentAction(formData: FormData) {
   if (!VALID_VISIBILITIES.includes(visibility)) {
     return;
   }
+  if (assessmentQuestionId) {
+    const question = await prisma.assessmentQuestion.findUnique({
+      where: { id: assessmentQuestionId },
+      select: { assessmentId: true },
+    });
+    if (!question || question.assessmentId !== assessmentId) {
+      return;
+    }
+  }
   // Replies must stay within the same assessment as their parent thread.
   if (parentId) {
     const parentComment = await prisma.comment.findUnique({
@@ -105,9 +114,15 @@ export async function reviewAction(formData: FormData) {
 
   const responseRecord = await prisma.response.findUnique({
     where: { id: responseId },
-    select: { assessmentId: true },
+    select: { assessmentId: true, assessment: { select: { status: true } } },
   });
   if (!responseRecord || responseRecord.assessmentId !== assessmentId) {
+    return;
+  }
+  if (
+    responseRecord.assessment.status !== "SUBMITTED" &&
+    responseRecord.assessment.status !== "UNDER_REVIEW"
+  ) {
     return;
   }
 
@@ -221,7 +236,10 @@ export async function sendBackToVendorAction(formData: FormData) {
 export async function reopenReviewAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_REVIEW);
   const assessmentId = getField(formData, "assessmentId");
-  await reopenReview(assessmentId);
+  const reopened = await reopenReview(assessmentId);
+  if (!reopened) {
+    return;
+  }
   const user = await getCurrentUser();
   if (user) {
     await logAudit(
@@ -247,7 +265,10 @@ export async function finalizeWithStateAction(
   if (!result.ok) {
     return {
       ok: false,
-      message: translations("missingReviews", { count: result.missing }),
+      message:
+        result.missing > 0
+          ? translations("missingReviews", { count: result.missing })
+          : translations("invalidInput"),
     };
   }
   const user = await getCurrentUser();
