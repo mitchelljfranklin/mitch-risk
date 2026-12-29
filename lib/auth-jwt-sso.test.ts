@@ -226,6 +226,57 @@ describe("auth callbacks and gates", () => {
     ).toBe(1);
   });
 
+  it("refuses to link an admin-configurable OIDC identity to an existing local account", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole(["settings:manage"]);
+    const email = `oidc-takeover-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    const user = await createUser({
+      name: "Privileged Local User",
+      email,
+      password: "valid-password-12345",
+      roleId,
+    });
+    vi.mocked(getSsoSettings).mockResolvedValue({
+      ...defaultSsoSettings,
+      allowedDomain: "example.test",
+      autoProvisionRoleId: roleId,
+    });
+    const config = await getConfig();
+    const providerId = `attacker-sub-${suffix}`;
+
+    const token = await config.callbacks.jwt({
+      token: {},
+      account: {
+        provider: "oidc",
+        providerAccountId: providerId,
+        type: "oidc",
+      },
+      user: { email, name: "Privileged Local User" },
+    });
+
+    expect(token).toBeNull();
+    expect(
+      await prisma.ssoIdentity.count({
+        where: { userId: user.id, provider: "oidc", providerId },
+      }),
+    ).toBe(0);
+
+    await prisma.ssoIdentity.create({
+      data: { userId: user.id, provider: "oidc", providerId },
+    });
+    const linkedLogin = await config.callbacks.jwt({
+      token: {},
+      account: {
+        provider: "oidc",
+        providerAccountId: providerId,
+        type: "oidc",
+      },
+      user: { email, name: "Privileged Local User" },
+    });
+    expect(linkedLogin).toMatchObject({ id: user.id });
+  });
+
   it("rotates the session generation on each SSO login", async () => {
     const suffix = Date.now();
     const roleId = await createTestRole(["vendors:view"]);

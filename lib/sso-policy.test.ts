@@ -357,10 +357,10 @@ describe("SSO provisioning policy", () => {
     );
   });
 
-  it("never links an Entra identity to an existing account by email", () => {
+  it("only links Google identities to existing accounts by email", () => {
     expect(canLinkSsoIdentityByEmail("microsoft-entra-id")).toBe(false);
+    expect(canLinkSsoIdentityByEmail("oidc")).toBe(false);
     expect(canLinkSsoIdentityByEmail("google")).toBe(true);
-    expect(canLinkSsoIdentityByEmail("oidc")).toBe(true);
   });
 
   it("matches domains case-insensitively and tolerates a leading @", () => {

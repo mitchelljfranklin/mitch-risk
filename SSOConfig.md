@@ -24,11 +24,12 @@ All three can be enabled at once; each appears as its own button on the login sc
 - **Standard OIDC / OAuth 2.0.** Mitch‑Risk is the *relying party*; your IdP is the
   *authorization server*. Sign-in uses the OpenID Connect Authorization Code flow.
 - **Just-in-time user provisioning.** Existing provider identities are matched first. A local
-  user is linked by email only for Google Workspace and Custom OIDC when the email is verified
-  and the account is not disabled; **Microsoft Entra ID never auto-links an existing local
-  account**. An unknown user is provisioned only when **Restrict to domain** and **Default role
-  for new SSO users** are both configured — there is no implicit fallback role. Change a user's
-  role afterwards under **Admin → Users**.
+  user is linked by email only for Google Workspace when the email is verified and the account is
+  not disabled; **Microsoft Entra ID and Custom OIDC never auto-link an existing local account**
+  (Custom OIDC's issuer is admin-configurable, so its email claims cannot prove control of an
+  existing account). An unknown user is provisioned only when **Restrict to domain** and
+  **Default role for new SSO users** are both configured — there is no implicit fallback role.
+  Change a user's role afterwards under **Admin → Users**.
 - **Email is the identity key.** Your IdP **must** return an `email` claim. It is used to
   provision/link the account and to enforce the domain restriction. Google and Custom OIDC must
   also return `email_verified: true`; Entra ID requires a configured **Restrict to domain**.
@@ -229,7 +230,7 @@ Once at least one provider works:
 | **`invalid_redirect_uri` and the redirect shows `localhost:3000`** | Auth.js is deriving the wrong host. Set `APP_URL` to your public HTTPS origin (in production it feeds `AUTH_URL` by default; in development `AUTH_URL` stays unset unless set explicitly so the dev server follows the host you open), and restart. Also configure your reverse proxy to preserve the original `Host` (or send `X-Forwarded-Host`). If auth must use a different origin than `APP_URL`, set `AUTH_URL` explicitly. |
 | **Button doesn't appear on login page** | Provider not *Enabled*, or a required field is blank (Custom OIDC needs **both** Issuer URL and Client ID). Re-save. |
 | **"Configuration" / discovery error (OIDC)** | Issuer URL wrong. Open `<ISSUER>/.well-known/openid-configuration` in a browser; use the exact `issuer` value it returns. |
-| **Login succeeds at IdP but bounces back / access denied** | *Restrict to domain* is set and the account's email domain doesn't match; the IdP didn't return an `email` claim; Google/Custom OIDC returned `email_verified` false or missing; Entra tried to auto-link an existing local account; or an unknown user has no configured *Default role for new SSO users* / *Restrict to domain*. |
+| **Login succeeds at IdP but bounces back / access denied** | *Restrict to domain* is set and the account's email domain doesn't match; the IdP didn't return an `email` claim; Google/Custom OIDC returned `email_verified` false or missing; Entra or Custom OIDC tried to auto-link an existing local account; or an unknown user has no configured *Default role for new SSO users* / *Restrict to domain*. |
 | **Cookies not set / stuck on login behind a proxy** | Your reverse proxy must forward `X-Forwarded-Proto: https` and the host header so auth issues secure cookies. See the README proxy section; optionally set `AUTH_URL`. |
 | **New SSO user has the wrong permissions** | They received the *Default role for new SSO users*. Adjust it, or change the user's role under **Admin → Users**. |
 | **Locked out after enabling SSO-only** | Use the break-glass URL to sign in locally, then fix the SSO config. |

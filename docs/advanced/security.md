@@ -14,7 +14,7 @@ Mitch‑Risk supports two authentication paths for internal staff:
 
 - **Microsoft Entra ID**, **Google Workspace**, **Custom OIDC** (Auth0, Keycloak, etc.)
 - Auto-provisioned users get no local password (prevents bypass)
-- Google/OIDC require `email_verified: true`; Entra requires **Restrict to domain** and never auto-links to an existing local account by email
+- Google/OIDC require `email_verified: true`; Entra requires **Restrict to domain**; only Google may link to an existing local account by verified email (Entra and Custom OIDC never auto-link)
 - See [SSO Configuration](../configuration/sso) for setup
 
 ## Break-glass access

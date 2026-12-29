@@ -139,7 +139,7 @@ export function canProvisionUnknownSsoUser(
 }
 
 export function canLinkSsoIdentityByEmail(provider: string): boolean {
-  return provider !== "microsoft-entra-id";
+  return provider === "google";
 }
 
 export function emailMatchesAllowedDomain(

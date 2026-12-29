@@ -10,7 +10,7 @@ All three providers can be enabled at once; each appears as its own button on th
 
 - **Standard OIDC / OAuth 2.0.** Mitch‑Risk is the relying party; your IdP is the authorization server. Uses the Authorization Code flow.
 - **Just-in-time provisioning.** First SSO login creates a local user linked to the IdP email, assigned the configured default role. Provisioning requires both a **Default role for new SSO users** and a **Restrict to domain** value; there is no implicit fallback role.
-- **Verified email is the identity key.** Google and Custom OIDC must return `email_verified: true` and an `email` claim. Entra ID does not emit `email_verified`, so it is accepted only when **Restrict to domain** is configured and it never auto-links to an existing local account; new users are provisioned only within the allowed domain.
+- **Verified email is the identity key.** Google and Custom OIDC must return `email_verified: true` and an `email` claim. Entra ID does not emit `email_verified`, so it is accepted only when **Restrict to domain** is configured. Entra ID and Custom OIDC never auto-link to an existing local account by email (Custom OIDC's issuer is admin-configurable, so a verified email from it cannot prove control of an existing account); only an existing linked SSO identity or a new user provisioned within the allowed domain can sign in.
 - **Domain restriction.** Optional for accounts that are already linked. Required before an unknown identity can be provisioned (e.g. `example.com`).
 - **No local password.** SSO-provisioned users have no password. Their profile page hides the password section and shows read-only email. Password reset flow skips SSO-only accounts.
 - **Secrets encrypted at rest.** Client secrets stored with AES-256-GCM via `APP_ENCRYPTION_KEY`, never shown again after saving.
@@ -70,6 +70,8 @@ Use for any OpenID Connect provider (Auth0, Keycloak, Authentik, Authelia, VoidA
 - **Provider display name**: login button text (e.g. "Company SSO")
 - **Issuer URL**: from discovery document
 - **Client ID / Client secret**: from your IdP's application/client
+
+Custom OIDC never links an identity to an existing local account by email. Existing local users keep using their password (or another linked SSO provider), and new users are provisioned only when **Restrict to domain** and **Default role for new SSO users** are configured.
 
 ### Provider-specific notes
 
