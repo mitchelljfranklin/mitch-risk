@@ -1148,9 +1148,12 @@ export default async function VendorDetailPage({
                         }
                       >
                         {formatDate(vendor.contractRenewalDate)}
-                        {vendor.contractRenewalDate < new Date()
-                          ? translations("overview.overdue")
-                          : ""}
+                        {vendor.contractRenewalDate < new Date() ? (
+                          <span className="ms-1.5">
+                            {" · "}
+                            {translations("overview.overdue")}
+                          </span>
+                        ) : null}
                       </span>
                     </ProfileField>
                   ) : null}
