@@ -209,6 +209,61 @@ describe("runScheduledJobs orchestration", () => {
     }
   });
 
+  it("stores expiry dedupe tags without overwriting the email subject", async () => {
+    mocks.emailSettings.smtpHost = "smtp.example.test";
+    const role = await prisma.role.findFirstOrThrow();
+    const ownerEmail = `cron-owner-${randomUUID()}@example.test`;
+    const owner = await prisma.user.create({
+      data: {
+        email: ownerEmail,
+        name: "Cron Owner",
+        passwordHash: "not-used",
+        roleId: role.id,
+      },
+    });
+    const log = await prisma.notificationLog.create({
+      data: {
+        type: "EXPIRY",
+        sentTo: ownerEmail,
+        subject: "Expiring soon: Cert ExpirySubject",
+        status: "SENT",
+      },
+    });
+    const fixtures = await createFixtures("ExpirySubject");
+    await prisma.vendor.update({
+      where: { id: fixtures.vendor.id },
+      data: { ownerId: owner.id },
+    });
+    mocks.sendEmail.mockResolvedValue({
+      ok: true,
+      subject: log.subject,
+      notificationLogId: log.id,
+    });
+
+    try {
+      const firstRun = await runScheduledJobs(NOW);
+      expect(firstRun.expiryNotices).toBe(1);
+      const updatedLog = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(updatedLog.subject).toBe("Expiring soon: Cert ExpirySubject");
+      expect(updatedLog.dedupeKey).toBe(
+        `cert:${fixtures.certification.id}:2030-07-15:30d`,
+      );
+
+      const secondRun = await runScheduledJobs(NOW);
+      expect(secondRun.expiryNotices).toBe(0);
+      expect(mocks.sendEmail).toHaveBeenCalledTimes(1);
+    } finally {
+      await prisma.notificationLog.deleteMany({ where: { id: log.id } });
+      await cleanupFixtures(
+        [fixtures.assessment.id, fixtures.certification.id],
+        fixtures.vendor.id,
+      );
+      await prisma.user.deleteMany({ where: { id: owner.id } });
+    }
+  });
+
   it("isolates failing maintenance jobs and still records cron.lastRun", async () => {
     mocks.storageList.mockRejectedValue(new Error("storage unavailable"));
     mocks.updateSettings.enabled = true;

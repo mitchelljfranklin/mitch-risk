@@ -79,7 +79,8 @@ describe("findSentNotificationKeys (integration)", () => {
         assessmentId: null,
         type: "EXPIRY",
         sentTo: RECIPIENT,
-        subject: `cert:${assessmentId}:2026-01-01:30d`,
+        subject: "Expiring soon: Cert for Vendor",
+        dedupeKey: `cert:${assessmentId}:2026-01-01:30d`,
         status: "SENT",
       },
     });
@@ -88,12 +89,12 @@ describe("findSentNotificationKeys (integration)", () => {
       {
         type: "EXPIRY",
         sentTo: RECIPIENT,
-        subject: `cert:${assessmentId}:2026-01-01:30d`,
+        dedupeKey: `cert:${assessmentId}:2026-01-01:30d`,
       },
       {
         type: "EXPIRY",
         sentTo: RECIPIENT,
-        subject: `cert:${assessmentId}:2026-01-01:7d`,
+        dedupeKey: `cert:${assessmentId}:2026-01-01:7d`,
       },
     ]);
 
@@ -105,8 +106,8 @@ describe("findSentNotificationKeys (integration)", () => {
         null,
         "EXPIRY",
         RECIPIENT,
-        `cert:${assessmentId}:2026-01-01:30d`,
         null,
+        `cert:${assessmentId}:2026-01-01:30d`,
         null,
       ]),
     );

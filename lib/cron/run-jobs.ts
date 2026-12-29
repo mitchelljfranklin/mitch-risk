@@ -126,9 +126,8 @@ function dispatchWebhookSafely(
 }
 
 // Base identity of a dedupe key: everything except the subject. Subject is
-// matched separately because cert/contract expiry keys carry one (their log
-// rows are tagged per expiry window) while escalation keys do not. Reminder
-// keys carry dedupeKey (the offset window) so each configured reminder fires.
+// matched separately only when a caller supplies one; reminder and expiry
+// window keys use dedupeKey so the stored email subject stays readable.
 function dedupeBaseKeyOf(key: NotificationDedupeKey): string {
   return JSON.stringify([
     key.assessmentId ?? null,
@@ -142,10 +141,10 @@ function dedupeBaseKeyOf(key: NotificationDedupeKey): string {
 // escalation, and expiry loops.
 //
 // A key counts as "already sent" when its base fields match a stored row AND:
-//   - the key carries no subject (reminders, escalations) -> any stored
-//     subject matches, or
-//   - the key carries a subject (expiry windows) -> only that exact subject
-//     matches.
+//   - the key carries no subject (reminders, escalations, expiry windows) ->
+//     any stored subject matches, or
+//   - the key carries a subject -> only that exact subject matches.
+// Windowed reminders and expiry notices distinguish windows via dedupeKey.
 // Both sides must be normalised through this same rule; comparing raw
 // serialisations silently fails whenever one side omits subject and the
 // other stores a real email subject line.
@@ -622,15 +621,18 @@ export async function runScheduledJobs(
       }
 
       const certCandidates = expiringCerts.filter((cert) => cert.ownerEmail);
-      const certKeys = certCandidates.map((cert) => ({
-        type: "EXPIRY",
-        sentTo: cert.ownerEmail!,
-        subject: `cert:${cert.id}:${cert.expiresDate.toISOString().slice(0, 10)}:${offsetDays}d`,
-      }));
+      const certKeys = certCandidates.map((cert) => {
+        const dedupeKey = `cert:${cert.id}:${cert.expiresDate.toISOString().slice(0, 10)}:${offsetDays}d`;
+        return {
+          type: "EXPIRY",
+          sentTo: cert.ownerEmail!,
+          dedupeKey,
+        };
+      });
       const sentCertKeys = await findSentNotificationKeys(certKeys);
 
       for (const [index, cert] of certCandidates.entries()) {
-        const logKey = certKeys[index]!.subject;
+        const dedupeKey = certKeys[index]!.dedupeKey;
         if (sentCertKeys.has(notificationKeyOf(certKeys[index]!))) {
           continue;
         }
@@ -644,7 +646,7 @@ export async function runScheduledJobs(
           await prisma.notificationLog
             .update({
               where: { id: sent.notificationLogId },
-              data: { subject: logKey },
+              data: { dedupeKey },
             })
             .catch((updateError: unknown) => {
               console.warn(
@@ -679,13 +681,16 @@ export async function runScheduledJobs(
           : [],
       );
       const contractKeys = contractCandidates.map(
-        ({ vendor, ownerEmail, renewalDate }) => ({
-          type: "EXPIRY",
-          sentTo: ownerEmail,
-          subject: `contract:${vendor.id}:${renewalDate
+        ({ vendor, ownerEmail, renewalDate }) => {
+          const dedupeKey = `contract:${vendor.id}:${renewalDate
             .toISOString()
-            .slice(0, 10)}:${offsetDays}d`,
-        }),
+            .slice(0, 10)}:${offsetDays}d`;
+          return {
+            type: "EXPIRY",
+            sentTo: ownerEmail,
+            dedupeKey,
+          };
+        },
       );
       const sentContractKeys = await findSentNotificationKeys(contractKeys);
 
@@ -693,7 +698,7 @@ export async function runScheduledJobs(
         index,
         { vendor, ownerEmail, renewalDate },
       ] of contractCandidates.entries()) {
-        const logKey = contractKeys[index]!.subject;
+        const dedupeKey = contractKeys[index]!.dedupeKey;
         if (sentContractKeys.has(notificationKeyOf(contractKeys[index]!))) {
           continue;
         }
@@ -707,7 +712,7 @@ export async function runScheduledJobs(
           await prisma.notificationLog
             .update({
               where: { id: sent.notificationLogId },
-              data: { subject: logKey },
+              data: { dedupeKey },
             })
             .catch((updateError: unknown) => {
               console.warn(
