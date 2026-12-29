@@ -10,6 +10,22 @@ export function portalAuthCookieName(token: string): string {
   return `${PORTAL_AUTH_COOKIE_PREFIX}-${hashWithSecret(token).slice(0, 16)}`;
 }
 
+export function shouldUseSecurePortalCookie(
+  originHeader: string | null | undefined,
+  appUrl: string,
+): boolean {
+  if (originHeader) {
+    try {
+      const originUrl = new URL(originHeader);
+      if (originUrl.protocol === "https:") return true;
+      if (originUrl.protocol === "http:") return false;
+    } catch {
+      // Fall back to APP_URL below when the header is malformed.
+    }
+  }
+  return appUrl.startsWith("https://");
+}
+
 type PortalAssessment = NonNullable<
   Awaited<ReturnType<typeof getAssessmentForToken>>
 >;

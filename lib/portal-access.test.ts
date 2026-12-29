@@ -4,6 +4,7 @@ import {
   isPortalGateSatisfied,
   portalAuthCookieName,
   portalGateCookieValue,
+  shouldUseSecurePortalCookie,
 } from "@/lib/portal-access";
 
 const TOKEN = "portal-token";
@@ -60,5 +61,21 @@ describe("portal access gate", () => {
     expect(first).not.toBe(other);
     expect(first).toMatch(/^portal-auth-[a-f0-9]{16}$/);
     expect(first).not.toContain(TOKEN);
+  });
+
+  it("sets the secure cookie flag only for HTTPS requests", () => {
+    expect(
+      shouldUseSecurePortalCookie("https://portal.example.test", "http://app"),
+    ).toBe(true);
+    expect(
+      shouldUseSecurePortalCookie("http://portal.example.test", "https://app"),
+    ).toBe(false);
+    expect(shouldUseSecurePortalCookie(null, "https://app.example.test")).toBe(
+      true,
+    );
+    expect(shouldUseSecurePortalCookie(null, "http://app.example.test")).toBe(
+      false,
+    );
+    expect(shouldUseSecurePortalCookie("not a url", "https://app")).toBe(true);
   });
 });

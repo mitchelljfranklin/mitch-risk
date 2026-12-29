@@ -1,14 +1,17 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
 import {
   portalAuthCookieName,
   portalGateCookieValue,
+  shouldUseSecurePortalCookie,
 } from "@/lib/portal-access";
-import { getAssessmentByToken } from "@/lib/db/assessments";
+import { getClientIp } from "@/lib/client-ip";
+import { getAssessmentByToken, isTokenExpired } from "@/lib/db/assessments";
+import { env } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
 import { getAssessmentSettings } from "@/lib/settings";
 
@@ -17,19 +20,33 @@ export async function validatePortalPassword(
   password: string,
 ): Promise<{ ok: boolean; message?: string }> {
   const translations = await getTranslations("Portal.password");
+  const portalTranslations = await getTranslations("Portal");
   const { portalPasswordAttemptsPerMin } = await getAssessmentSettings();
 
   const assessment = await getAssessmentByToken(token);
-  if (!assessment || !assessment.portalPasswordHash) {
+  if (!assessment) {
+    return { ok: false, message: translations("notSet") };
+  }
+  if (isTokenExpired(assessment.tokenExpiresAt)) {
+    return { ok: false, message: portalTranslations("linkExpiredTitle") };
+  }
+  if (!assessment.portalPasswordHash) {
     return { ok: false, message: translations("notSet") };
   }
 
-  const allowed = rateLimit(
+  const requestHeaders = await headers();
+  const clientIp = getClientIp(requestHeaders);
+  const allowedForAssessment = rateLimit(
     "portal-password",
     assessment.id,
     portalPasswordAttemptsPerMin,
   );
-  if (!allowed) {
+  const allowedForClient = rateLimit(
+    "portal-password-client",
+    clientIp,
+    portalPasswordAttemptsPerMin,
+  );
+  if (!allowedForAssessment || !allowedForClient) {
     return { ok: false, message: translations("tooMany") };
   }
 
@@ -54,7 +71,10 @@ export async function validatePortalPassword(
     portalGateCookieValue(token, assessment.portalPasswordHash),
     {
       httpOnly: true,
-      secure: true,
+      secure: shouldUseSecurePortalCookie(
+        requestHeaders.get("origin"),
+        env.APP_URL,
+      ),
       sameSite: "lax",
       path: "/",
       expires: assessment.tokenExpiresAt ?? undefined,
