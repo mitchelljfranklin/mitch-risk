@@ -17,7 +17,7 @@ import {
 import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField } from "@/lib/utils";
-import { userCreateSchema } from "@/lib/schemas/auth";
+import { isPasswordWithinMaxBytes, userCreateSchema } from "@/lib/schemas/auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "../../prisma/generated/prisma/client";
 
@@ -50,7 +50,10 @@ export async function addUserAction(
     if (issue?.path[0] === "name") messageKey = "errors.nameRequired";
     else if (issue?.path[0] === "email") messageKey = "errors.emailInvalid";
     else if (issue?.path[0] === "password") {
-      messageKey = "errors.passwordTooShort";
+      messageKey =
+        issue.message === "passwordTooLong"
+          ? "errors.invalidInput"
+          : "errors.passwordTooShort";
     } else if (issue?.path[0] === "roleId") {
       messageKey = "errors.roleRequired";
     }
@@ -219,7 +222,11 @@ export async function resetPasswordAction(formData: FormData) {
   const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const userId = getField(formData, "userId");
   const password = getField(formData, "password");
-  if (!password || password.length < 12) {
+  if (
+    !password ||
+    password.length < 12 ||
+    !isPasswordWithinMaxBytes(password)
+  ) {
     return;
   }
   const target = await getUserRoleSummary(userId);

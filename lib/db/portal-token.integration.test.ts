@@ -105,6 +105,12 @@ describe("portal token lifecycle (integration)", () => {
     expect(stored.tokenHash).toBe(hashToken(token));
   });
 
+  it("rejects a portal password longer than bcrypt's 72-byte limit", async () => {
+    await expect(createTokenizedAssessment("a".repeat(73))).rejects.toThrow(
+      "Portal password is too long",
+    );
+  });
+
   it("encrypts legacy plaintext tokens on boot", async () => {
     const { assessment, token } = await createTokenizedAssessment();
     await prisma.assessment.update({

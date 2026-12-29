@@ -99,10 +99,16 @@ export async function updateProfileAction(
       messageKey = "errors.emailInvalid";
       field = "email";
     } else if (issue?.path[0] === "currentPassword") {
-      messageKey = "errors.currentPasswordRequired";
+      messageKey =
+        issue.message === "passwordTooLong"
+          ? "errors.invalidInput"
+          : "errors.currentPasswordRequired";
       field = "currentPassword";
     } else if (issue?.path[0] === "newPassword") {
-      messageKey = "errors.passwordTooShort";
+      messageKey =
+        issue.message === "passwordTooLong"
+          ? "errors.invalidInput"
+          : "errors.passwordTooShort";
       field = "newPassword";
     } else if (issue?.path[0] === "confirmNewPassword") {
       messageKey = "errors.passwordMismatch";

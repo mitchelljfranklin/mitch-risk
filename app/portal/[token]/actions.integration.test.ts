@@ -168,6 +168,12 @@ describe("validatePortalPassword", () => {
     }
   });
 
+  it("rejects overlong passwords before bcrypt comparison", async () => {
+    const result = await validatePortalPassword(tokenA, "a".repeat(73));
+    expect(result).toEqual({ ok: false, message: "incorrect" });
+    expect(portalActionState.cookies).toHaveLength(0);
+  });
+
   it("rate-limits password attempts per client across assessments", async () => {
     expect(await validatePortalPassword(tokenA, "wrong-1")).toEqual({
       ok: false,

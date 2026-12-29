@@ -29,6 +29,7 @@ import {
   type AssessmentInput,
   type AssessmentSort,
 } from "@/lib/schemas/assessment";
+import { isPasswordWithinMaxBytes } from "@/lib/schemas/auth";
 import { type SaveProgressInput } from "@/lib/schemas/portal";
 import { isEncryptedPayload } from "@/lib/crypto";
 import {
@@ -734,6 +735,10 @@ export async function sendAssessment(
   }
   if (template.status !== "PUBLISHED") {
     throw new Error("Template is not published");
+  }
+
+  if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
+    throw new Error("Portal password is too long");
   }
 
   const token = generateAccessToken();
