@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { Prisma, type User } from "../../prisma/generated/prisma/client";
 
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { arePermissionsSubset } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { generateAccessToken } from "@/lib/tokens";
@@ -287,12 +288,15 @@ export async function deleteUserWithAdminGuard(params: {
   userId: string;
   actorPermissions: readonly string[];
   adminPermission: string;
+  audit?: { actorId: string };
 }): Promise<UserAdminMutationOutcome> {
   return prisma.$transaction(async (tx) => {
     await lockUserAdminMutations(tx);
     const target = await tx.user.findUnique({
       where: { id: params.userId },
       select: {
+        name: true,
+        email: true,
         disabled: true,
         role: { select: { permissions: true } },
       },
@@ -320,6 +324,18 @@ export async function deleteUserWithAdminGuard(params: {
       data: { disabled: true },
     });
     await tx.user.delete({ where: { id: params.userId } });
+    if (params.audit) {
+      await tx.auditLog.create({
+        data: {
+          userId: params.audit.actorId,
+          action: AUDIT_ACTIONS.DELETE_USER,
+          entityType: "User",
+          entityId: params.userId,
+          entityName: target.name || target.email,
+          meta: { email: target.email },
+        },
+      });
+    }
     return "updated";
   });
 }

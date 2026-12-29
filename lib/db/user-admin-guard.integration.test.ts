@@ -174,6 +174,37 @@ describe("last active admin guard", () => {
     expect(disabledKey?.disabled).toBe(true);
   });
 
+  it("writes the deletion audit entry in the same transaction", async () => {
+    const { viewerRole } = await createRoles();
+    const actor = await createMember("delete-actor", viewerRole.id);
+    const target = await createMember("delete-audited", viewerRole.id);
+    try {
+      expect(
+        await deleteUserWithAdminGuard({
+          userId: target.id,
+          actorPermissions: [ADMIN_PERMISSION],
+          adminPermission: ADMIN_PERMISSION,
+          audit: { actorId: actor.id },
+        }),
+      ).toBe("updated");
+      const entry = await prisma.auditLog.findFirst({
+        where: { action: "DELETE_USER", entityId: target.id },
+      });
+      expect(entry).toMatchObject({
+        userId: actor.id,
+        action: "DELETE_USER",
+        entityType: "User",
+        entityId: target.id,
+        entityName: target.name,
+        meta: { email: target.email },
+      });
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: { entityType: "User", entityId: target.id },
+      });
+    }
+  });
+
   it("disables a member's API keys before deleting the account", async () => {
     const { viewerRole } = await createRoles();
     const member = await createMember("delete-key-owner", viewerRole.id);

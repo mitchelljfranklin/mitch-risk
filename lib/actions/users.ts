@@ -175,36 +175,14 @@ export async function deleteUserAction(formData: FormData) {
     return;
   }
 
-  const target = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      name: true,
-      email: true,
-      role: { select: { permissions: true } },
-    },
-  });
-  if (
-    !target ||
-    !arePermissionsSubset(target.role.permissions, actor.permissions)
-  ) {
-    return;
-  }
-
   const outcome = await deleteUserWithAdminGuard({
     userId,
     actorPermissions: actor.permissions,
     adminPermission: PERMISSIONS.SETTINGS_MANAGE,
+    audit: { actorId: actor.id },
   });
   if (outcome !== "updated") return;
 
-  await logAudit(
-    actor.id,
-    AUDIT_ACTIONS.DELETE_USER,
-    "User",
-    userId,
-    { email: target.email },
-    target.name || target.email,
-  );
   revalidatePath("/admin/users");
 }
 
