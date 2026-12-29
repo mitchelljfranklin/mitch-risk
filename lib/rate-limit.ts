@@ -1,4 +1,7 @@
-const store = new Map<string, { count: number; resetAt: number }>();
+const store = new Map<
+  string,
+  { count: number; resetAt: number; lastSeenAt: number }
+>();
 
 const WINDOW_MS = 60_000;
 const MAX_TRACKED_KEYS = 100_000;
@@ -32,18 +35,21 @@ function namespaceCount(namespace: string): number {
   return count;
 }
 
-function evictOldest(namespace?: string): void {
-  if (namespace) {
-    const prefix = `${namespace}:`;
-    for (const key of store.keys()) {
-      if (key.startsWith(prefix)) {
-        store.delete(key);
-        return;
-      }
+function evictOldest(now: number, namespace?: string): void {
+  const prefix = namespace ? `${namespace}:` : null;
+  let oldestKey: string | null = null;
+  let oldestSeenAt = Number.POSITIVE_INFINITY;
+  for (const [key, entry] of store) {
+    if (prefix && !key.startsWith(prefix)) continue;
+    if (entry.resetAt <= now) {
+      store.delete(key);
+      return;
+    }
+    if (entry.lastSeenAt < oldestSeenAt) {
+      oldestSeenAt = entry.lastSeenAt;
+      oldestKey = key;
     }
   }
-
-  const oldestKey = store.keys().next().value;
   if (oldestKey) {
     store.delete(oldestKey);
   }
@@ -71,16 +77,17 @@ export function rateLimitWithRetryAfter(
   const entry = store.get(key);
   if (!entry || now >= entry.resetAt) {
     if (store.size >= MAX_TRACKED_KEYS) {
-      evictOldest();
+      evictOldest(now);
     }
     if (namespaceCount(namespace) >= MAX_PER_NAMESPACE) {
-      evictOldest(namespace);
+      evictOldest(now, namespace);
     }
     const resetAt = now + WINDOW_MS;
-    store.set(key, { count: 1, resetAt });
+    store.set(key, { count: 1, resetAt, lastSeenAt: now });
     return { allowed: true, retryAfterSeconds: secondsUntil(resetAt, now) };
   }
 
+  entry.lastSeenAt = now;
   if (entry.count < limit) {
     entry.count += 1;
     return {

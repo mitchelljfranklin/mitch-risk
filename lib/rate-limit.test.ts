@@ -75,6 +75,21 @@ describe("rate limiter", () => {
     expect(rateLimit("cap", "new-key", 1)).toBe(true);
   });
 
+  it("evicts the least recently used bucket rather than a recently touched lockout", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    for (let index = 0; index < 5000; index++) {
+      rateLimit("lru", `key-${index}`, 1);
+    }
+    vi.setSystemTime(new Date("2026-01-01T00:00:01Z"));
+    expect(rateLimit("lru", "key-0", 1)).toBe(false);
+    vi.setSystemTime(new Date("2026-01-01T00:00:02Z"));
+    expect(rateLimit("lru", "new-key", 1)).toBe(true);
+
+    expect(peekRateLimit("lru", "key-0", 1).allowed).toBe(false);
+    expect(peekRateLimit("lru", "key-1", 1).allowed).toBe(true);
+  });
+
   it("peeks at a bucket without consuming it", () => {
     expect(peekRateLimit("peek", "id", 1)).toMatchObject({ allowed: true });
     expect(rateLimitWithRetryAfter("peek", "id", 1)).toMatchObject({
