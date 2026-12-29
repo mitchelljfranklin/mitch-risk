@@ -760,7 +760,7 @@ export async function sendAssessment(
         required: question.required,
         expectedAnswer: copyJson(question.expectedAnswer),
         options: copyJson(question.options),
-        conditionalLogic: copyJson(question.conditionalLogic),
+        conditionalLogic: Prisma.DbNull,
         controlIds: question.controls.map((link) => link.controlId),
         order: index,
       };

@@ -27,6 +27,7 @@ import {
   getTemplateMetadata,
   getTemplateStatus,
   importTemplateFromJson,
+  listTemplateQuestions,
   moveQuestion,
   moveSection,
   publishTemplate,
@@ -281,6 +282,21 @@ export async function saveQuestionAction(
   });
   if (!parsed.success) {
     return { error: translations(templateValidationErrorKey(parsed.error)) };
+  }
+
+  if (parsed.data.conditionalLogic.rules.length > 0) {
+    const templateQuestions = await listTemplateQuestions(templateId);
+    const allowedControllerIds = new Set(
+      templateQuestions
+        .map((question) => question.id)
+        .filter((id) => id !== questionId),
+    );
+    const invalidRule = parsed.data.conditionalLogic.rules.some(
+      (rule) => !allowedControllerIds.has(rule.questionId),
+    );
+    if (invalidRule) {
+      return { error: translations("conditionalInvalid") };
+    }
   }
 
   if (questionId) {

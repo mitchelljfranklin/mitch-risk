@@ -7,7 +7,11 @@ import {
 
 import { copyJson } from "@/lib/json";
 import { prisma } from "@/lib/prisma";
-import { CONDITION_OPERATORS, remapConditionalLogic } from "@/lib/portal";
+import {
+  CONDITION_OPERATORS,
+  parseConditionalLogic,
+  remapConditionalLogic,
+} from "@/lib/portal";
 import {
   QUESTION_TYPES,
   expectedAnswerErrorKey,
@@ -201,8 +205,54 @@ export function updateSection(id: string, title: string) {
   return prisma.section.update({ where: { id }, data: { title } });
 }
 
-export function deleteSection(id: string) {
-  return prisma.section.delete({ where: { id } });
+async function pruneConditionalLogicReferences(
+  tx: Prisma.TransactionClient,
+  templateId: string,
+  removedQuestionIds: ReadonlySet<string>,
+): Promise<void> {
+  if (removedQuestionIds.size === 0) return;
+  const questions = await tx.question.findMany({
+    where: { section: { templateId } },
+    select: { id: true, conditionalLogic: true },
+  });
+  for (const question of questions) {
+    const logic = parseConditionalLogic(question.conditionalLogic);
+    if (!logic) continue;
+    const remainingRules = logic.rules.filter(
+      (rule) => !removedQuestionIds.has(rule.questionId),
+    );
+    if (remainingRules.length === logic.rules.length) continue;
+    await tx.question.update({
+      where: { id: question.id },
+      data: {
+        conditionalLogic:
+          remainingRules.length > 0
+            ? ({
+                match: logic.match,
+                rules: remainingRules,
+              } as unknown as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+      },
+    });
+  }
+}
+
+export async function deleteSection(id: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const section = await tx.section.findUnique({
+      where: { id },
+      select: {
+        templateId: true,
+        questions: { select: { id: true } },
+      },
+    });
+    if (!section) return;
+    const removedIds = new Set(
+      section.questions.map((question) => question.id),
+    );
+    await tx.section.delete({ where: { id } });
+    await pruneConditionalLogicReferences(tx, section.templateId, removedIds);
+  });
 }
 
 function computeExpectedAnswer(
@@ -287,8 +337,20 @@ export function updateQuestion(id: string, data: QuestionInput) {
   ]);
 }
 
-export function deleteQuestion(id: string) {
-  return prisma.question.delete({ where: { id } });
+export async function deleteQuestion(id: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const question = await tx.question.findUnique({
+      where: { id },
+      select: { section: { select: { templateId: true } } },
+    });
+    if (!question) return;
+    await tx.question.delete({ where: { id } });
+    await pruneConditionalLogicReferences(
+      tx,
+      question.section.templateId,
+      new Set([id]),
+    );
+  });
 }
 
 export function publishTemplate(id: string) {
@@ -344,7 +406,7 @@ export async function createNewVersion(templateId: string): Promise<string> {
             required: question.required,
             options: copyJson(question.options),
             expectedAnswer: copyJson(question.expectedAnswer),
-            conditionalLogic: copyJson(question.conditionalLogic),
+            conditionalLogic: Prisma.DbNull,
             order: question.order,
             controls: {
               create: question.controls.map((link) => ({
@@ -439,7 +501,7 @@ export async function duplicateTemplate(templateId: string): Promise<string> {
             required: question.required,
             options: copyJson(question.options),
             expectedAnswer: copyJson(question.expectedAnswer),
-            conditionalLogic: copyJson(question.conditionalLogic),
+            conditionalLogic: Prisma.DbNull,
             order: question.order,
             controls: {
               create: question.controls.map((link) => ({

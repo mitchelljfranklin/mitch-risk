@@ -174,4 +174,47 @@ describe("template child ownership", () => {
     });
     expect(question).not.toBeNull();
   });
+
+  it("rejects conditional logic that references another template's question", async () => {
+    const question = await addQuestion(sectionAId, {
+      text: "Question A",
+      helpText: "",
+      type: "FREE_TEXT",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: [],
+      expectedAnswer: "",
+      conditionalLogic: { match: "all", rules: [] },
+      controlIds: [],
+    });
+
+    const result = await saveQuestionAction(
+      undefined,
+      formDataWith({
+        templateId: templateAId,
+        sectionId: sectionAId,
+        questionId: question.id,
+        text: "Question A",
+        type: "FREE_TEXT",
+        riskWeight: "MEDIUM",
+        conditionalLogic: JSON.stringify({
+          match: "all",
+          rules: [
+            {
+              questionId: questionBId,
+              operator: "equals",
+              value: "YES",
+            },
+          ],
+        }),
+      }),
+    );
+
+    expect(result?.error).toBe("conditionalInvalid");
+    const unchanged = await prisma.question.findUniqueOrThrow({
+      where: { id: question.id },
+      select: { conditionalLogic: true },
+    });
+    expect(unchanged.conditionalLogic).toBeNull();
+  });
 });
