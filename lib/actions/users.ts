@@ -6,15 +6,13 @@ import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import {
-  changeUserRole,
-  countAdminsExcluding,
-  countUsersWithPermission,
+  changeUserRoleWithAdminGuard,
   createUser,
-  deleteUser,
+  deleteUserWithAdminGuard,
   getUserDeletionImpact,
   getUserRoleSummary,
   resetUserPassword,
-  toggleUserDisabled,
+  toggleUserDisabledWithAdminGuard,
 } from "@/lib/db/users";
 import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
@@ -106,39 +104,17 @@ export async function addUserAction(
   return { ok: true, message: translations("success") };
 }
 
-async function wouldRemoveLastAdmin(userId: string): Promise<boolean> {
-  const target = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      disabled: true,
-      role: { select: { permissions: true } },
-    },
-  });
-  if (!target || target.disabled) {
-    return false;
-  }
-  if (!target.role.permissions.includes(PERMISSIONS.SETTINGS_MANAGE)) {
-    return false;
-  }
-  const admins = await countUsersWithPermission(PERMISSIONS.SETTINGS_MANAGE);
-  return admins <= 1;
-}
-
 export async function toggleUserAction(formData: FormData) {
   const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const userId = getField(formData, "userId");
   const disabled = getField(formData, "disabled") === "true";
-  const target = await getUserRoleSummary(userId);
-  if (
-    !target ||
-    !arePermissionsSubset(target.role.permissions, actor.permissions)
-  ) {
-    return;
-  }
-  if (disabled && (await wouldRemoveLastAdmin(userId))) {
-    return;
-  }
-  await toggleUserDisabled(userId, disabled);
+  const outcome = await toggleUserDisabledWithAdminGuard({
+    userId,
+    disabled,
+    actorPermissions: actor.permissions,
+    adminPermission: PERMISSIONS.SETTINGS_MANAGE,
+  });
+  if (outcome !== "updated") return;
   await logAudit(
     actor.id,
     disabled ? AUDIT_ACTIONS.DISABLE_USER : AUDIT_ACTIONS.ENABLE_USER,
@@ -170,14 +146,14 @@ export async function changeRoleAction(formData: FormData) {
     return;
   }
 
-  if (
-    !role.permissions.includes(PERMISSIONS.SETTINGS_MANAGE) &&
-    (await wouldRemoveLastAdmin(userId))
-  ) {
-    return;
-  }
+  const outcome = await changeUserRoleWithAdminGuard({
+    userId,
+    roleId,
+    actorPermissions: actor.permissions,
+    adminPermission: PERMISSIONS.SETTINGS_MANAGE,
+  });
+  if (outcome !== "updated") return;
 
-  await changeUserRole(userId, roleId);
   await logAudit(actor.id, AUDIT_ACTIONS.CHANGE_ROLE, "User", userId, {
     newRoleId: roleId,
     newRole: role.name,
@@ -207,15 +183,12 @@ export async function deleteUserAction(formData: FormData) {
     return;
   }
 
-  if (target.role.permissions.includes(PERMISSIONS.SETTINGS_MANAGE)) {
-    const otherAdmins = await countAdminsExcluding(
-      userId,
-      PERMISSIONS.SETTINGS_MANAGE,
-    );
-    if (otherAdmins === 0) {
-      return;
-    }
-  }
+  const outcome = await deleteUserWithAdminGuard({
+    userId,
+    actorPermissions: actor.permissions,
+    adminPermission: PERMISSIONS.SETTINGS_MANAGE,
+  });
+  if (outcome !== "updated") return;
 
   await logAudit(
     actor.id,
@@ -225,7 +198,6 @@ export async function deleteUserAction(formData: FormData) {
     { email: target.email },
     target.name || target.email,
   );
-  await deleteUser(userId);
   revalidatePath("/admin/users");
 }
 

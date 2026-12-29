@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { Prisma, type User } from "../../prisma/generated/prisma/client";
 
+import { arePermissionsSubset } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { generateAccessToken } from "@/lib/tokens";
 
@@ -142,6 +143,169 @@ export function deleteUser(id: string) {
   return prisma.user.delete({ where: { id } });
 }
 
+export type UserAdminMutationOutcome =
+  "updated" | "notFound" | "forbidden" | "lastAdmin";
+
+async function lockUserAdminMutations(
+  tx: Prisma.TransactionClient,
+): Promise<void> {
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246437, 1)::text`;
+}
+
+async function countOtherActiveAdmins(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  permission: string,
+): Promise<number> {
+  return tx.user.count({
+    where: {
+      id: { not: userId },
+      disabled: false,
+      role: { permissions: { has: permission } },
+    },
+  });
+}
+
+export async function toggleUserDisabledWithAdminGuard(params: {
+  userId: string;
+  disabled: boolean;
+  actorPermissions: readonly string[];
+  adminPermission: string;
+}): Promise<UserAdminMutationOutcome> {
+  return prisma.$transaction(async (tx) => {
+    await lockUserAdminMutations(tx);
+    const target = await tx.user.findUnique({
+      where: { id: params.userId },
+      select: {
+        disabled: true,
+        role: { select: { permissions: true } },
+      },
+    });
+    if (!target) return "notFound";
+    if (
+      !arePermissionsSubset(target.role.permissions, params.actorPermissions)
+    ) {
+      return "forbidden";
+    }
+    if (
+      params.disabled &&
+      !target.disabled &&
+      target.role.permissions.includes(params.adminPermission)
+    ) {
+      const others = await countOtherActiveAdmins(
+        tx,
+        params.userId,
+        params.adminPermission,
+      );
+      if (others === 0) return "lastAdmin";
+    }
+
+    if (params.disabled) {
+      await tx.passwordResetToken.updateMany({
+        where: { userId: params.userId, used: false },
+        data: { used: true },
+      });
+      await tx.user.update({
+        where: { id: params.userId },
+        data: { disabled: true, sessionVersion: { increment: 1 } },
+      });
+    } else {
+      await tx.user.update({
+        where: { id: params.userId },
+        data: { disabled: false },
+      });
+    }
+    return "updated";
+  });
+}
+
+export async function changeUserRoleWithAdminGuard(params: {
+  userId: string;
+  roleId: string;
+  actorPermissions: readonly string[];
+  adminPermission: string;
+}): Promise<UserAdminMutationOutcome> {
+  return prisma.$transaction(async (tx) => {
+    await lockUserAdminMutations(tx);
+    const [target, role] = await Promise.all([
+      tx.user.findUnique({
+        where: { id: params.userId },
+        select: {
+          disabled: true,
+          role: { select: { permissions: true } },
+        },
+      }),
+      tx.role.findUnique({
+        where: { id: params.roleId },
+        select: { permissions: true },
+      }),
+    ]);
+    if (!target || !role) return "notFound";
+    if (
+      !arePermissionsSubset(target.role.permissions, params.actorPermissions) ||
+      !arePermissionsSubset(role.permissions, params.actorPermissions)
+    ) {
+      return "forbidden";
+    }
+
+    const currentlyActiveAdmin =
+      !target.disabled &&
+      target.role.permissions.includes(params.adminPermission);
+    const nextRoleIsAdmin = role.permissions.includes(params.adminPermission);
+    if (currentlyActiveAdmin && !nextRoleIsAdmin) {
+      const others = await countOtherActiveAdmins(
+        tx,
+        params.userId,
+        params.adminPermission,
+      );
+      if (others === 0) return "lastAdmin";
+    }
+
+    await tx.user.update({
+      where: { id: params.userId },
+      data: { roleId: params.roleId },
+    });
+    return "updated";
+  });
+}
+
+export async function deleteUserWithAdminGuard(params: {
+  userId: string;
+  actorPermissions: readonly string[];
+  adminPermission: string;
+}): Promise<UserAdminMutationOutcome> {
+  return prisma.$transaction(async (tx) => {
+    await lockUserAdminMutations(tx);
+    const target = await tx.user.findUnique({
+      where: { id: params.userId },
+      select: {
+        disabled: true,
+        role: { select: { permissions: true } },
+      },
+    });
+    if (!target) return "notFound";
+    if (
+      !arePermissionsSubset(target.role.permissions, params.actorPermissions)
+    ) {
+      return "forbidden";
+    }
+    if (
+      !target.disabled &&
+      target.role.permissions.includes(params.adminPermission)
+    ) {
+      const others = await countOtherActiveAdmins(
+        tx,
+        params.userId,
+        params.adminPermission,
+      );
+      if (others === 0) return "lastAdmin";
+    }
+
+    await tx.user.delete({ where: { id: params.userId } });
+    return "updated";
+  });
+}
+
 export type DeletionImpact = {
   ownedVendors: number;
   reviewingAssessments: number;
@@ -183,6 +347,7 @@ export function countAdminsExcluding(
   return prisma.user.count({
     where: {
       id: { not: userId },
+      disabled: false,
       role: { permissions: { has: permission } },
     },
   });
