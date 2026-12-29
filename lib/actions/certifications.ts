@@ -10,8 +10,6 @@ import {
   createCertification,
   deleteCertification,
   getCertification,
-  deleteAttachmentsForEntity,
-  listAttachments,
   updateCertification,
 } from "@/lib/db/certifications";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
@@ -171,31 +169,13 @@ export async function deleteCertificationAction(formData: FormData) {
     return;
   }
 
-  const attachments = await listAttachments(
-    "VendorCertification",
-    certificationId,
-  );
-  for (const attachment of attachments) {
-    try {
-      await storage.delete(attachment.storageKey);
-    } catch (error: unknown) {
-      console.error(
-        "Failed to delete certification attachment:",
-        error instanceof Error ? error.message : String(error),
-      );
-      // file already gone
-    }
-  }
-
-  await deleteAttachmentsForEntity("VendorCertification", certificationId);
-  const responsibilityAttachmentKeys =
-    await deleteCertification(certificationId);
-  for (const storageKey of responsibilityAttachmentKeys) {
+  const attachmentKeys = await deleteCertification(certificationId);
+  for (const storageKey of attachmentKeys) {
     try {
       await storage.delete(storageKey);
     } catch (error: unknown) {
       console.error(
-        "Failed to delete responsibility attachment:",
+        "Failed to delete certification attachment:",
         error instanceof Error ? error.message : String(error),
       );
       // file already gone; orphan sweep is the backstop
@@ -296,6 +276,7 @@ export async function removeAttachmentAction(formData: FormData) {
     return;
   }
 
+  await prisma.attachment.delete({ where: { id: attachmentId } });
   try {
     await storage.delete(attachment.storageKey);
   } catch (error: unknown) {
@@ -305,8 +286,6 @@ export async function removeAttachmentAction(formData: FormData) {
     );
     // file already gone
   }
-
-  await prisma.attachment.delete({ where: { id: attachmentId } });
   const user = await getCurrentUser();
   if (user) {
     await logAudit(

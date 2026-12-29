@@ -352,99 +352,95 @@ export function updateVendor(id: string, input: VendorInput) {
 }
 
 export async function deleteVendor(id: string): Promise<void> {
-  const evidence = await prisma.evidence.findMany({
-    where: { assessment: { vendorId: id } },
-    select: { storageKey: true },
+  const storageKeys = await prisma.$transaction(async (tx) => {
+    const keys: string[] = [];
+    const evidence = await tx.evidence.findMany({
+      where: { assessment: { vendorId: id } },
+      select: { storageKey: true },
+    });
+    for (const item of evidence) {
+      keys.push(item.storageKey);
+    }
+
+    const vendorAttachments = await tx.attachment.findMany({
+      where: { entityType: "Vendor", entityId: id },
+      select: { storageKey: true },
+    });
+    for (const attachment of vendorAttachments) {
+      keys.push(attachment.storageKey);
+    }
+    await tx.attachment.deleteMany({
+      where: { entityType: "Vendor", entityId: id },
+    });
+
+    const vendorCertifications = await tx.vendorCertification.findMany({
+      where: { vendorId: id },
+      select: { id: true },
+    });
+    const certificationIds = vendorCertifications.map(
+      (certification) => certification.id,
+    );
+    if (certificationIds.length > 0) {
+      const certificationAttachments = await tx.attachment.findMany({
+        where: {
+          entityType: "VendorCertification",
+          entityId: { in: certificationIds },
+        },
+        select: { storageKey: true },
+      });
+      for (const attachment of certificationAttachments) {
+        keys.push(attachment.storageKey);
+      }
+      await tx.attachment.deleteMany({
+        where: {
+          entityType: "VendorCertification",
+          entityId: { in: certificationIds },
+        },
+      });
+    }
+
+    // Responsibility actions cascade with the vendor, but their polymorphic
+    // attachments have no FK — without this bucket they would survive as
+    // unreclaimable rows and files (the orphan sweep treats every attachment
+    // row as referenced).
+    const responsibilityActions =
+      await tx.customerResponsibilityAction.findMany({
+        where: { vendorId: id },
+        select: { id: true },
+      });
+    const responsibilityActionIds = responsibilityActions.map(
+      (action) => action.id,
+    );
+    if (responsibilityActionIds.length > 0) {
+      const actionAttachments = await tx.attachment.findMany({
+        where: {
+          entityType: "CustomerResponsibilityAction",
+          entityId: { in: responsibilityActionIds },
+        },
+        select: { storageKey: true },
+      });
+      for (const attachment of actionAttachments) {
+        keys.push(attachment.storageKey);
+      }
+      await tx.attachment.deleteMany({
+        where: {
+          entityType: "CustomerResponsibilityAction",
+          entityId: { in: responsibilityActionIds },
+        },
+      });
+    }
+
+    await tx.vendor.delete({ where: { id } });
+    return keys;
   });
-  for (const item of evidence) {
+
+  for (const storageKey of storageKeys) {
     try {
-      await storage.delete(item.storageKey);
+      await storage.delete(storageKey);
     } catch {
       // Best-effort; orphan-sweep cron cleans any leftovers.
     }
   }
-
-  const vendorAttachments = await prisma.attachment.findMany({
-    where: { entityType: "Vendor", entityId: id },
-    select: { storageKey: true },
-  });
-  for (const attachment of vendorAttachments) {
-    try {
-      await storage.delete(attachment.storageKey);
-    } catch {
-      // Best-effort.
-    }
-  }
-  await prisma.attachment.deleteMany({
-    where: { entityType: "Vendor", entityId: id },
-  });
-
-  const vendorCertifications = await prisma.vendorCertification.findMany({
-    where: { vendorId: id },
-    select: { id: true },
-  });
-  const certificationIds = vendorCertifications.map(
-    (certification) => certification.id,
-  );
-  if (certificationIds.length > 0) {
-    const certificationAttachments = await prisma.attachment.findMany({
-      where: {
-        entityType: "VendorCertification",
-        entityId: { in: certificationIds },
-      },
-      select: { storageKey: true },
-    });
-    for (const attachment of certificationAttachments) {
-      try {
-        await storage.delete(attachment.storageKey);
-      } catch {
-        // Best-effort.
-      }
-    }
-    await prisma.attachment.deleteMany({
-      where: {
-        entityType: "VendorCertification",
-        entityId: { in: certificationIds },
-      },
-    });
-  }
-
-  // Responsibility actions cascade with the vendor, but their polymorphic
-  // attachments have no FK — without this bucket they would survive as
-  // unreclaimable rows and files (the orphan sweep treats every attachment
-  // row as referenced).
-  const responsibilityActions =
-    await prisma.customerResponsibilityAction.findMany({
-      where: { vendorId: id },
-      select: { id: true },
-    });
-  const responsibilityActionIds = responsibilityActions.map(
-    (action) => action.id,
-  );
-  if (responsibilityActionIds.length > 0) {
-    const actionAttachments = await prisma.attachment.findMany({
-      where: {
-        entityType: "CustomerResponsibilityAction",
-        entityId: { in: responsibilityActionIds },
-      },
-      select: { storageKey: true },
-    });
-    for (const attachment of actionAttachments) {
-      try {
-        await storage.delete(attachment.storageKey);
-      } catch {
-        // Best-effort.
-      }
-    }
-    await prisma.attachment.deleteMany({
-      where: {
-        entityType: "CustomerResponsibilityAction",
-        entityId: { in: responsibilityActionIds },
-      },
-    });
-  }
-
-  await prisma.vendor.delete({ where: { id } });
 }
 
 export function getVendorForExport(id: string) {

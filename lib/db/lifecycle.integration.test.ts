@@ -1,16 +1,31 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { deleteAssessment } from "@/lib/db/assessments";
+import {
+  deleteTrustBadge,
+  deleteTrustDocument,
+  deleteTrustSubprocessor,
+} from "@/lib/db/trust-center";
 import { deleteVendor } from "@/lib/db/vendors";
 import { deleteTemplate } from "@/lib/db/templates";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
 
 const PREFIX = "P48 Lifecycle";
 
 async function cleanup() {
   await prisma.vendor.deleteMany({ where: { name: { startsWith: PREFIX } } });
   await prisma.template.deleteMany({ where: { name: { startsWith: PREFIX } } });
+  await prisma.trustCenterBadge.deleteMany({
+    where: { title: { startsWith: PREFIX } },
+  });
+  await prisma.trustCenterSubprocessor.deleteMany({
+    where: { name: { startsWith: PREFIX } },
+  });
+  await prisma.trustCenterDocument.deleteMany({
+    where: { title: { startsWith: PREFIX } },
+  });
 }
 
 beforeAll(cleanup);
@@ -144,6 +159,136 @@ describe("delete lifecycle (integration)", () => {
       }),
     ).toBe(0);
     await expect(storage.read(certKey)).rejects.toThrow();
+  });
+
+  it("deleteVendor removes DB rows before storage files and leaves files if DB fails", async () => {
+    const { vendor, storageKey } = await createVendorWithEvidenceAssessment();
+    const deleteSpy = vi.spyOn(storage, "delete");
+    try {
+      deleteSpy.mockImplementationOnce(async () => {
+        expect(
+          await prisma.vendor.findUnique({ where: { id: vendor.id } }),
+        ).toBeNull();
+      });
+      await deleteVendor(vendor.id);
+      expect(deleteSpy).toHaveBeenCalledWith(storageKey);
+    } finally {
+      deleteSpy.mockRestore();
+    }
+
+    const second = await createVendorWithEvidenceAssessment();
+    const transactionSpy = vi
+      .spyOn(prisma, "$transaction")
+      .mockRejectedValueOnce(new Error("delete failed"));
+    const secondDeleteSpy = vi.spyOn(storage, "delete");
+    try {
+      await expect(deleteVendor(second.vendor.id)).rejects.toThrow(
+        "delete failed",
+      );
+      expect(secondDeleteSpy).not.toHaveBeenCalled();
+      expect(
+        await prisma.vendor.findUnique({ where: { id: second.vendor.id } }),
+      ).not.toBeNull();
+      await expect(storage.read(second.storageKey)).resolves.toBeTruthy();
+    } finally {
+      transactionSpy.mockRestore();
+      secondDeleteSpy.mockRestore();
+      await deleteVendor(second.vendor.id).catch(() => undefined);
+    }
+  });
+
+  it("trust-center deletes commit DB rows before removing stored files", async () => {
+    const imageKey = toManagedStorageKey("test-delete-order-badge.png");
+    await storage.save(imageKey, Buffer.from("badge"));
+    const badge = await prisma.trustCenterBadge.create({
+      data: {
+        title: `${PREFIX} Delete Order Badge`,
+        imageKey,
+        published: true,
+      },
+    });
+    const deleteSpy = vi.spyOn(storage, "delete");
+    try {
+      deleteSpy.mockImplementationOnce(async () => {
+        expect(
+          await prisma.trustCenterBadge.findUnique({ where: { id: badge.id } }),
+        ).toBeNull();
+      });
+      await deleteTrustBadge(badge.id);
+      expect(deleteSpy).toHaveBeenCalledWith(imageKey);
+    } finally {
+      deleteSpy.mockRestore();
+    }
+
+    const failureKey = toManagedStorageKey("test-delete-order-sub.png");
+    await storage.save(failureKey, Buffer.from("logo"));
+    const subprocessor = await prisma.trustCenterSubprocessor.create({
+      data: {
+        name: `${PREFIX} Delete Order Subprocessor`,
+        logoKey: failureKey,
+        published: true,
+      },
+    });
+    const rowDeleteSpy = vi
+      .spyOn(prisma.trustCenterSubprocessor, "delete")
+      .mockRejectedValueOnce(new Error("delete failed"));
+    const failureDeleteSpy = vi.spyOn(storage, "delete");
+    try {
+      await expect(deleteTrustSubprocessor(subprocessor.id)).rejects.toThrow(
+        "delete failed",
+      );
+      expect(failureDeleteSpy).not.toHaveBeenCalled();
+    } finally {
+      rowDeleteSpy.mockRestore();
+      failureDeleteSpy.mockRestore();
+      await prisma.trustCenterSubprocessor.deleteMany({
+        where: { id: subprocessor.id },
+      });
+      await storage.delete(failureKey).catch(() => undefined);
+    }
+
+    const document = await prisma.trustCenterDocument.create({
+      data: {
+        title: `${PREFIX} Delete Order Document`,
+        category: "POLICY",
+        published: true,
+      },
+    });
+    const documentKey = toManagedStorageKey("test-delete-order-doc.pdf");
+    await storage.save(documentKey, Buffer.from("%PDF-1.4"));
+    const attachment = await prisma.attachment.create({
+      data: {
+        entityType: "TrustCenterDocument",
+        entityId: document.id,
+        fileName: "doc.pdf",
+        storageKey: documentKey,
+        mimeType: "application/pdf",
+        sizeBytes: 8,
+      },
+    });
+    const transactionSpy = vi
+      .spyOn(prisma, "$transaction")
+      .mockRejectedValueOnce(new Error("delete failed"));
+    const documentDeleteSpy = vi.spyOn(storage, "delete");
+    try {
+      await expect(deleteTrustDocument(document.id)).rejects.toThrow(
+        "delete failed",
+      );
+      expect(documentDeleteSpy).not.toHaveBeenCalled();
+      expect(
+        await prisma.attachment.findUnique({ where: { id: attachment.id } }),
+      ).not.toBeNull();
+    } finally {
+      transactionSpy.mockRestore();
+      documentDeleteSpy.mockRestore();
+      await prisma.attachment.deleteMany({
+        where: { entityType: "TrustCenterDocument", entityId: document.id },
+      });
+      await prisma.trustCenterDocument.deleteMany({
+        where: { id: document.id },
+      });
+      await storage.delete(documentKey).catch(() => undefined);
+    }
   });
 
   it("deleteTemplate re-links child versions to the deleted template's parent", async () => {

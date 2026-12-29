@@ -674,13 +674,12 @@ export async function removeVendorAttachmentAction(formData: FormData) {
     return;
   }
 
+  await prisma.attachment.delete({ where: { id: attachmentId } });
   try {
     await storage.delete(attachment.storageKey);
   } catch {
     // file already gone
   }
-
-  await prisma.attachment.delete({ where: { id: attachmentId } });
   const user = await getCurrentUser();
   if (user) {
     await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {

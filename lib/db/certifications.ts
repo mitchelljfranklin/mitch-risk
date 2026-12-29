@@ -51,6 +51,13 @@ export async function deleteCertification(id: string): Promise<string[]> {
       select: { id: true },
     });
     const actionIds = actions.map((action) => action.id);
+    const certificationAttachments = await tx.attachment.findMany({
+      where: { entityType: "VendorCertification", entityId: id },
+      select: { storageKey: true },
+    });
+    await tx.attachment.deleteMany({
+      where: { entityType: "VendorCertification", entityId: id },
+    });
     const attachments =
       actionIds.length > 0
         ? await tx.attachment.findMany({
@@ -73,7 +80,9 @@ export async function deleteCertification(id: string): Promise<string[]> {
       });
     }
     await tx.vendorCertification.delete({ where: { id } });
-    return attachments.map((attachment) => attachment.storageKey);
+    return [...certificationAttachments, ...attachments].map(
+      (attachment) => attachment.storageKey,
+    );
   });
 }
 

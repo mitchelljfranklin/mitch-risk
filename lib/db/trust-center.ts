@@ -126,13 +126,13 @@ export function updateTrustBadge(
 export async function deleteTrustBadge(id: string): Promise<void> {
   const badge = await prisma.trustCenterBadge.findUnique({ where: { id } });
   if (!badge) return;
+  await prisma.trustCenterBadge.delete({ where: { id } });
   if (badge.imageKey) {
     // Best-effort; the orphan sweep is the backstop.
     await storage.delete(badge.imageKey).catch(() => {
       // file already gone
     });
   }
-  await prisma.trustCenterBadge.delete({ where: { id } });
 }
 
 export async function moveTrustBadge(
@@ -272,18 +272,19 @@ export function updateTrustDocument(
 export async function deleteTrustDocument(id: string): Promise<void> {
   const attachments = await prisma.attachment.findMany({
     where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: id },
+    select: { storageKey: true },
   });
-  for (const attachment of attachments) {
-    await storage.delete(attachment.storageKey).catch(() => {
-      // Best-effort; the orphan sweep is the backstop.
-    });
-  }
   await prisma.$transaction([
     prisma.attachment.deleteMany({
       where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: id },
     }),
     prisma.trustCenterDocument.delete({ where: { id } }),
   ]);
+  for (const attachment of attachments) {
+    await storage.delete(attachment.storageKey).catch(() => {
+      // Best-effort; the orphan sweep is the backstop.
+    });
+  }
 }
 
 // Updates document metadata and swaps the attachment row in one transaction.
@@ -387,12 +388,13 @@ export async function deleteTrustSubprocessor(id: string): Promise<void> {
   const subprocessor = await prisma.trustCenterSubprocessor.findUnique({
     where: { id },
   });
-  if (subprocessor?.logoKey) {
+  if (!subprocessor) return;
+  await prisma.trustCenterSubprocessor.delete({ where: { id } });
+  if (subprocessor.logoKey) {
     await storage.delete(subprocessor.logoKey).catch(() => {
       // Best-effort; the orphan sweep is the backstop.
     });
   }
-  await prisma.trustCenterSubprocessor.delete({ where: { id } });
 }
 
 export async function moveTrustSubprocessor(
