@@ -610,6 +610,18 @@ model WebhookEndpoint {
   @@map("webhook_endpoints")
 }
 
+model WebhookTrigger {
+  id        String       @id @default(cuid())
+  event     WebhookEvent
+  entityId  String
+  windowKey String       @default("")
+  createdAt DateTime     @default(now())
+
+  @@unique([event, entityId, windowKey])
+  @@index([createdAt])
+  @@map("webhook_triggers")
+}
+
 enum WebhookPlatform {
   GENERIC
   SLACK

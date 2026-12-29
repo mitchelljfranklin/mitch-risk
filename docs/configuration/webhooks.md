@@ -24,10 +24,10 @@ All five event types are wired end-to-end and fire automatically when their trig
 | Event | When It Fires |
 |---|---|
 | `ASSESSMENT_SUBMITTED` | A vendor submits their questionnaire |
-| `ASSESSMENT_OVERDUE` | Cron detects an assessment past its due date and an escalation email is sent |
+| `ASSESSMENT_OVERDUE` | Cron detects an assessment past the escalation threshold, independently of SMTP or escalation email delivery |
 | `FINDING_CREATED` | Auto-scoring generates a new finding from a non-compliant answer |
 | `FINDING_RESOLVED` | A finding's status changes from `OPEN` to `REMEDIATED` or `RISK_ACCEPTED` |
-| `CERTIFICATION_EXPIRING` | Cron detects a certification approaching expiry (30 or 7 day windows) |
+| `CERTIFICATION_EXPIRING` | Cron detects a certification in the 30 or 7 day expiry window, independently of SMTP or expiry email delivery |
 
 Each endpoint subscribes to the events you select — you can configure different endpoints for different event types.
 
@@ -70,6 +70,7 @@ Every **Generic** delivery includes an HMAC-SHA256 signature in the `X-MitchRisk
 
 ```
 X-MitchRisk-Signature: sha256=<hex-encoded-hmac>
+X-MitchRisk-Event: ASSESSMENT_SUBMITTED
 ```
 
 The platform signs Generic deliveries with the endpoint's server-side secret. The secret is stored server-side and is not retrievable through the UI/API or deployment configuration; the verification examples below apply only if the operator retrieves the endpoint secret directly from the database:

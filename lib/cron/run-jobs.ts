@@ -1,3 +1,7 @@
+import {
+  Prisma,
+  type WebhookEvent,
+} from "../../prisma/generated/prisma/client";
 import { sendBoardPackEmail, sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
@@ -68,6 +72,57 @@ function notificationKeyOf(key: NotificationDedupeKey): string {
     key.dedupeKey ?? null,
     key.status ?? null,
   ]);
+}
+
+async function runIsolatedJob(
+  label: string,
+  job: () => Promise<void>,
+): Promise<void> {
+  try {
+    await job();
+  } catch (error) {
+    console.error(
+      `[cron] ${label} job failed:`,
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
+async function claimWebhookTrigger(
+  event: WebhookEvent,
+  entityId: string,
+  windowKey: string,
+): Promise<boolean> {
+  try {
+    await prisma.webhookTrigger.create({
+      data: { event, entityId, windowKey },
+    });
+    return true;
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return false;
+    }
+    console.error(
+      `[cron] failed to record ${event} webhook trigger for ${entityId}:`,
+      error instanceof Error ? error.message : String(error),
+    );
+    return false;
+  }
+}
+
+function dispatchWebhookSafely(
+  event: WebhookEvent,
+  payload: Record<string, unknown>,
+): void {
+  void dispatchWebhook(event, payload).catch((error: unknown) => {
+    console.error(
+      `Failed to dispatch ${event} webhook:`,
+      error instanceof Error ? error.message : String(error),
+    );
+  });
 }
 
 // Base identity of a dedupe key: everything except the subject. Subject is
@@ -374,144 +429,164 @@ export async function runScheduledJobs(
     expiryNotices: 0,
   };
 
-  // Windows (days before expiry) for certification & contract renewal notices.
   const EXPIRY_OFFSET_DAYS = [30, 7];
+  const escalationDays = assessmentSettings.escalationAfterDays ?? 3;
+  const overdueSince = addUtcDays(today, -escalationDays);
 
-  if (smtpConfigured) {
-    // --- reminders ---
-    const offsets = assessmentSettings.reminderOffsetDays ?? [7, 1];
-    for (const offsetDays of offsets) {
-      const targetDay = addUtcDays(today, offsetDays);
-
-      const dueAssessments = await prisma.assessment.findMany({
-        where: {
-          status: { in: ["SENT", "IN_PROGRESS"] },
-          dueDate: {
-            gte: targetDay,
-            lte: endOfUtcDay(targetDay),
-          },
-        },
-        include: { vendor: { select: { name: true, contactEmail: true } } },
-      });
-
-      const offsetTag = `${offsetDays}d`;
-      const reminderKeys = dueAssessments.map((dueAssessment) => ({
-        assessmentId: dueAssessment.id,
-        type: "REMINDER",
-        sentTo: dueAssessment.vendor.contactEmail,
-        dedupeKey: offsetTag,
-        status: "SENT",
-      }));
-      const sentReminderKeys = await findSentNotificationKeys(reminderKeys);
-
-      for (const [index, dueAssessment] of dueAssessments.entries()) {
-        if (sentReminderKeys.has(notificationKeyOf(reminderKeys[index]!))) {
-          continue;
-        }
-
-        const portalToken = decryptAccessToken(dueAssessment.accessToken);
-        const portalUrl = portalToken
-          ? `${appUrl}/portal/${portalToken}`
-          : appUrl;
-        const sent = await sendEmail(
-          dueAssessment.vendor.contactEmail,
-          "reminder",
-          {
-            vendorName: dueAssessment.vendor.name,
-            assessmentTitle: dueAssessment.title,
-            portalUrl,
-            dueDate: dueAssessment.dueDate
-              ? dueAssessment.dueDate.toISOString().slice(0, 10)
-              : "",
-          },
-          { assessmentId: dueAssessment.id },
-        );
-        if (!sent.ok) {
-          continue;
-        }
-        await prisma.notificationLog
-          .update({
-            where: { id: sent.notificationLogId },
-            data: { dedupeKey: offsetTag },
-          })
-          .catch((updateError: unknown) => {
-            console.warn(
-              "Cron: failed to tag notification log (reminder):",
-              updateError instanceof Error
-                ? updateError.message
-                : String(updateError),
-            );
-          });
-        result.reminders++;
-      }
-    }
-
-    // --- overdue escalations ---
-    const escalationDays = assessmentSettings.escalationAfterDays ?? 3;
-    const overdueSince = addUtcDays(today, -escalationDays);
-
+  await runIsolatedJob("assessment overdue webhooks", async () => {
     const overdue = await prisma.assessment.findMany({
       where: {
         status: { in: ["SENT", "IN_PROGRESS"] },
         dueDate: { lt: overdueSince },
       },
-      include: {
-        vendor: { select: { name: true, contactEmail: true } },
-        reviewer: { select: { email: true, name: true } },
-      },
+      include: { vendor: { select: { name: true } } },
     });
-
-    const escalatable = overdue.flatMap((overdueAssessment) =>
-      overdueAssessment.reviewer?.email
-        ? [
-            {
-              assessment: overdueAssessment,
-              reviewer: overdueAssessment.reviewer,
-            },
-          ]
-        : [],
-    );
-    const escalationKeys = escalatable.map(({ assessment, reviewer }) => ({
-      assessmentId: assessment.id,
-      type: "ESCALATION",
-      sentTo: reviewer.email,
-    }));
-    const sentEscalationKeys = await findSentNotificationKeys(escalationKeys);
-
-    for (const [index, { assessment, reviewer }] of escalatable.entries()) {
-      if (sentEscalationKeys.has(notificationKeyOf(escalationKeys[index]!))) {
+    for (const assessment of overdue) {
+      const windowKey = assessment.dueDate
+        ? assessment.dueDate.toISOString().slice(0, 10)
+        : "";
+      if (
+        !(await claimWebhookTrigger(
+          "ASSESSMENT_OVERDUE",
+          assessment.id,
+          windowKey,
+        ))
+      ) {
         continue;
       }
-
-      const sent = await sendEmail(
-        reviewer.email,
-        "escalation",
-        {
-          reviewerName: reviewer.name ?? "Reviewer",
-          vendorName: assessment.vendor.name,
-          assessmentTitle: assessment.title,
-          assessmentUrl: `${appUrl}/assessments/${assessment.id}`,
-        },
-        { assessmentId: assessment.id },
-      );
-      if (!sent.ok) {
-        continue;
-      }
-      result.escalations++;
-      void dispatchWebhook("ASSESSMENT_OVERDUE", {
+      dispatchWebhookSafely("ASSESSMENT_OVERDUE", {
         assessmentId: assessment.id,
         assessmentTitle: assessment.title,
         vendorName: assessment.vendor.name,
         dueDate: assessment.dueDate ? assessment.dueDate.toISOString() : null,
-      }).catch((error: unknown) => {
-        console.error(
-          "Failed to dispatch assessment-overdue webhook:",
-          error instanceof Error ? error.message : String(error),
-        );
       });
     }
+  });
 
-    // --- certification & contract expiry notices (to the vendor's risk owner) ---
+  if (smtpConfigured) {
+    await runIsolatedJob("reminders", async () => {
+      const offsets = assessmentSettings.reminderOffsetDays ?? [7, 1];
+      for (const offsetDays of offsets) {
+        const targetDay = addUtcDays(today, offsetDays);
+
+        const dueAssessments = await prisma.assessment.findMany({
+          where: {
+            status: { in: ["SENT", "IN_PROGRESS"] },
+            dueDate: {
+              gte: targetDay,
+              lte: endOfUtcDay(targetDay),
+            },
+          },
+          include: { vendor: { select: { name: true, contactEmail: true } } },
+        });
+
+        const offsetTag = `${offsetDays}d`;
+        const reminderKeys = dueAssessments.map((dueAssessment) => ({
+          assessmentId: dueAssessment.id,
+          type: "REMINDER",
+          sentTo: dueAssessment.vendor.contactEmail,
+          dedupeKey: offsetTag,
+          status: "SENT",
+        }));
+        const sentReminderKeys = await findSentNotificationKeys(reminderKeys);
+
+        for (const [index, dueAssessment] of dueAssessments.entries()) {
+          if (sentReminderKeys.has(notificationKeyOf(reminderKeys[index]!))) {
+            continue;
+          }
+
+          const portalToken = decryptAccessToken(dueAssessment.accessToken);
+          const portalUrl = portalToken
+            ? `${appUrl}/portal/${portalToken}`
+            : appUrl;
+          const sent = await sendEmail(
+            dueAssessment.vendor.contactEmail,
+            "reminder",
+            {
+              vendorName: dueAssessment.vendor.name,
+              assessmentTitle: dueAssessment.title,
+              portalUrl,
+              dueDate: dueAssessment.dueDate
+                ? dueAssessment.dueDate.toISOString().slice(0, 10)
+                : "",
+            },
+            { assessmentId: dueAssessment.id },
+          );
+          if (!sent.ok) {
+            continue;
+          }
+          await prisma.notificationLog
+            .update({
+              where: { id: sent.notificationLogId },
+              data: { dedupeKey: offsetTag },
+            })
+            .catch((updateError: unknown) => {
+              console.warn(
+                "Cron: failed to tag notification log (reminder):",
+                updateError instanceof Error
+                  ? updateError.message
+                  : String(updateError),
+              );
+            });
+          result.reminders++;
+        }
+      }
+    });
+
+    await runIsolatedJob("escalations", async () => {
+      const overdue = await prisma.assessment.findMany({
+        where: {
+          status: { in: ["SENT", "IN_PROGRESS"] },
+          dueDate: { lt: overdueSince },
+        },
+        include: {
+          vendor: { select: { name: true, contactEmail: true } },
+          reviewer: { select: { email: true, name: true } },
+        },
+      });
+
+      const escalatable = overdue.flatMap((overdueAssessment) =>
+        overdueAssessment.reviewer?.email
+          ? [
+              {
+                assessment: overdueAssessment,
+                reviewer: overdueAssessment.reviewer,
+              },
+            ]
+          : [],
+      );
+      const escalationKeys = escalatable.map(({ assessment, reviewer }) => ({
+        assessmentId: assessment.id,
+        type: "ESCALATION",
+        sentTo: reviewer.email,
+      }));
+      const sentEscalationKeys = await findSentNotificationKeys(escalationKeys);
+
+      for (const [index, { assessment, reviewer }] of escalatable.entries()) {
+        if (sentEscalationKeys.has(notificationKeyOf(escalationKeys[index]!))) {
+          continue;
+        }
+
+        const sent = await sendEmail(
+          reviewer.email,
+          "escalation",
+          {
+            reviewerName: reviewer.name ?? "Reviewer",
+            vendorName: assessment.vendor.name,
+            assessmentTitle: assessment.title,
+            assessmentUrl: `${appUrl}/assessments/${assessment.id}`,
+          },
+          { assessmentId: assessment.id },
+        );
+        if (!sent.ok) {
+          continue;
+        }
+        result.escalations++;
+      }
+    });
+  }
+
+  await runIsolatedJob("expiry notices", async () => {
     for (const offsetDays of EXPIRY_OFFSET_DAYS) {
       const dayStart = addUtcDays(today, offsetDays);
       const dayEnd = endOfUtcDay(dayStart);
@@ -520,6 +595,32 @@ export async function runScheduledJobs(
         dayStart,
         dayEnd,
       );
+
+      for (const cert of expiringCerts) {
+        const windowKey = `${cert.expiresDate
+          .toISOString()
+          .slice(0, 10)}:${offsetDays}d`;
+        if (
+          !(await claimWebhookTrigger(
+            "CERTIFICATION_EXPIRING",
+            cert.id,
+            windowKey,
+          ))
+        ) {
+          continue;
+        }
+        dispatchWebhookSafely("CERTIFICATION_EXPIRING", {
+          vendorId: cert.vendorId,
+          vendorName: cert.vendorName,
+          certificationName: cert.name,
+          expiresDate: cert.expiresDate.toISOString(),
+        });
+      }
+
+      if (!smtpConfigured) {
+        continue;
+      }
+
       const certCandidates = expiringCerts.filter((cert) => cert.ownerEmail);
       const certKeys = certCandidates.map((cert) => ({
         type: "EXPIRY",
@@ -540,7 +641,6 @@ export async function runScheduledJobs(
           vendorUrl: `${appUrl}/vendors/${cert.vendorId}`,
         });
         if (sent.ok) {
-          // Tag the log so we don't re-notify for this cert on this run window.
           await prisma.notificationLog
             .update({
               where: { id: sent.notificationLogId },
@@ -555,12 +655,6 @@ export async function runScheduledJobs(
               );
             });
           result.expiryNotices++;
-          dispatchWebhook("CERTIFICATION_EXPIRING", {
-            vendorId: cert.vendorId,
-            vendorName: cert.vendorName,
-            certificationName: cert.name,
-            expiresDate: cert.expiresDate.toISOString(),
-          });
         }
       }
 
@@ -627,121 +721,120 @@ export async function runScheduledJobs(
         }
       }
     }
+  });
 
-    // --- scheduled board pack ---
+  await runIsolatedJob("board pack", async () => {
     const boardPackSent = await runBoardPackJob(now);
     if (boardPackSent !== null) {
       result.boardPacks = boardPackSent;
     }
-  }
-
-  result.recurrences += await runRecurringAssessments({
-    now,
-    defaultDueInDays: assessmentSettings.defaultDueInDays,
-    appUrl,
-    smtpConfigured,
   });
 
-  // --- audit log pruning ---
-  const retentionDays = await getAuditRetention();
-  if (retentionDays > 0) {
-    const cutoff = new Date(now);
-    cutoff.setDate(cutoff.getDate() - retentionDays);
-    const { count } = await prisma.auditLog.deleteMany({
-      where: { createdAt: { lt: cutoff } },
+  await runIsolatedJob("recurring assessments", async () => {
+    result.recurrences += await runRecurringAssessments({
+      now,
+      defaultDueInDays: assessmentSettings.defaultDueInDays,
+      appUrl,
+      smtpConfigured,
     });
-    if (count > 0) {
-      result.pruned = count;
-    }
-  }
-
-  // --- email log pruning ---
-  const emailLogRetentionDays = await getEmailLogRetention();
-  if (emailLogRetentionDays > 0) {
-    const emailCutoff = new Date(now);
-    emailCutoff.setDate(emailCutoff.getDate() - emailLogRetentionDays);
-    const { count } = await prisma.notificationLog.deleteMany({
-      where: { sentAt: { lt: emailCutoff } },
-    });
-    if (count > 0) {
-      result.prunedEmails = count;
-    }
-  }
-
-  // --- orphaned file sweep ---
-  // Every storage writer must be reflected here: evidence, attachments
-  // (vendor + certification + responsibility actions + trust center
-  // documents), the brand logo, and trust center badge + subprocessor logo
-  // images.
-  const [
-    storedFiles,
-    evidenceRows,
-    attachmentRows,
-    appearance,
-    badgeImageKeys,
-    subprocessorLogoKeys,
-  ] = await Promise.all([
-    storage.list(MANAGED_STORAGE_PREFIX),
-    prisma.evidence.findMany({ select: { storageKey: true } }),
-    prisma.attachment.findMany({ select: { storageKey: true } }),
-    getAppearanceSettings(),
-    // Badge and subprocessor logo images live outside the Attachment table
-    // (imageKey/logoKey on the model), so they must be referenced explicitly
-    // or the sweep deletes them (AGENTS.md storage-writer rule).
-    prisma.trustCenterBadge.findMany({
-      where: { imageKey: { not: "" } },
-      select: { imageKey: true },
-    }),
-    prisma.trustCenterSubprocessor.findMany({
-      where: { logoKey: { not: "" } },
-      select: { logoKey: true },
-    }),
-  ]);
-  const referencedKeys = new Set([
-    ...evidenceRows.map((row) => row.storageKey),
-    ...attachmentRows.map((row) => row.storageKey),
-    ...badgeImageKeys.map((row) => row.imageKey),
-    ...subprocessorLogoKeys.map((row) => row.logoKey),
-  ]);
-  if (appearance.logoKey) {
-    referencedKeys.add(appearance.logoKey);
-  }
-  const orphanKeys = findOrphanFileKeys({
-    storedFiles: storedFiles.filter((file) => isManagedStorageKey(file.key)),
-    referencedKeys,
-    now,
   });
-  const deletedFileKeys: string[] = [];
-  for (const key of orphanKeys) {
-    try {
-      await storage.delete(key);
-      deletedFileKeys.push(key);
-    } catch {
-      // Best-effort; will be retried on the next run.
-    }
-  }
-  if (deletedFileKeys.length > 0) {
-    result.prunedFiles = deletedFileKeys.length;
-    result.prunedFileKeys = deletedFileKeys;
-    // Attributability: log every removal with its key so incidents can be
-    // reconstructed from server logs alone.
-    console.log(
-      `[cron] orphan sweep removed ${deletedFileKeys.length} file(s): ${deletedFileKeys.join(", ")}`,
-    );
-  }
 
-  const updateSettings = await getUpdateSettings();
-  const lastUpdateCheck = updateSettings.checkedAt
-    ? Date.parse(updateSettings.checkedAt)
-    : 0;
-  if (
-    updateSettings.enabled &&
-    (!Number.isFinite(lastUpdateCheck) ||
-      now.getTime() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL_MS)
-  ) {
-    await runUpdateCheck();
-    result.updateChecked = true;
-  }
+  await runIsolatedJob("audit log pruning", async () => {
+    const retentionDays = await getAuditRetention();
+    if (retentionDays > 0) {
+      const cutoff = new Date(now);
+      cutoff.setDate(cutoff.getDate() - retentionDays);
+      const { count } = await prisma.auditLog.deleteMany({
+        where: { createdAt: { lt: cutoff } },
+      });
+      if (count > 0) {
+        result.pruned = count;
+      }
+    }
+  });
+
+  await runIsolatedJob("email log pruning", async () => {
+    const emailLogRetentionDays = await getEmailLogRetention();
+    if (emailLogRetentionDays > 0) {
+      const emailCutoff = new Date(now);
+      emailCutoff.setDate(emailCutoff.getDate() - emailLogRetentionDays);
+      const { count } = await prisma.notificationLog.deleteMany({
+        where: { sentAt: { lt: emailCutoff } },
+      });
+      if (count > 0) {
+        result.prunedEmails = count;
+      }
+    }
+  });
+
+  await runIsolatedJob("orphan file sweep", async () => {
+    const [
+      storedFiles,
+      evidenceRows,
+      attachmentRows,
+      appearance,
+      badgeImageKeys,
+      subprocessorLogoKeys,
+    ] = await Promise.all([
+      storage.list(MANAGED_STORAGE_PREFIX),
+      prisma.evidence.findMany({ select: { storageKey: true } }),
+      prisma.attachment.findMany({ select: { storageKey: true } }),
+      getAppearanceSettings(),
+      prisma.trustCenterBadge.findMany({
+        where: { imageKey: { not: "" } },
+        select: { imageKey: true },
+      }),
+      prisma.trustCenterSubprocessor.findMany({
+        where: { logoKey: { not: "" } },
+        select: { logoKey: true },
+      }),
+    ]);
+    const referencedKeys = new Set([
+      ...evidenceRows.map((row) => row.storageKey),
+      ...attachmentRows.map((row) => row.storageKey),
+      ...badgeImageKeys.map((row) => row.imageKey),
+      ...subprocessorLogoKeys.map((row) => row.logoKey),
+    ]);
+    if (appearance.logoKey) {
+      referencedKeys.add(appearance.logoKey);
+    }
+    const orphanKeys = findOrphanFileKeys({
+      storedFiles: storedFiles.filter((file) => isManagedStorageKey(file.key)),
+      referencedKeys,
+      now,
+    });
+    const deletedFileKeys: string[] = [];
+    for (const key of orphanKeys) {
+      try {
+        await storage.delete(key);
+        deletedFileKeys.push(key);
+      } catch {
+        // Best-effort; will be retried on the next run.
+      }
+    }
+    if (deletedFileKeys.length > 0) {
+      result.prunedFiles = deletedFileKeys.length;
+      result.prunedFileKeys = deletedFileKeys;
+      console.log(
+        `[cron] orphan sweep removed ${deletedFileKeys.length} file(s): ${deletedFileKeys.join(", ")}`,
+      );
+    }
+  });
+
+  await runIsolatedJob("update check", async () => {
+    const updateSettings = await getUpdateSettings();
+    const lastUpdateCheck = updateSettings.checkedAt
+      ? Date.parse(updateSettings.checkedAt)
+      : 0;
+    if (
+      updateSettings.enabled &&
+      (!Number.isFinite(lastUpdateCheck) ||
+        now.getTime() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL_MS)
+    ) {
+      await runUpdateCheck();
+      result.updateChecked = true;
+    }
+  });
 
   await prisma.appSetting.upsert({
     where: { key: "cron.lastRun" },

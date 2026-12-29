@@ -247,12 +247,17 @@ export async function submitPortalAction(token: string): Promise<{
   });
 
   if (submitted) {
-    dispatchWebhook("ASSESSMENT_SUBMITTED", {
+    void dispatchWebhook("ASSESSMENT_SUBMITTED", {
       assessmentId: submitted.id,
       assessmentTitle: submitted.title,
       vendorName: submitted.vendor.name,
       score: submitted.score,
       submittedAt: new Date().toISOString(),
+    }).catch((error: unknown) => {
+      console.error(
+        "Failed to dispatch assessment-submitted webhook:",
+        error instanceof Error ? error.message : String(error),
+      );
     });
   }
 

@@ -167,6 +167,7 @@ async function deliverWebhook(
   secret: string,
   body: string,
   platform: WebhookPlatform,
+  event: WebhookEvent,
 ): Promise<boolean> {
   const target = await resolvePublicHttpsTarget(url);
   if (!target.ok) {
@@ -181,7 +182,7 @@ async function deliverWebhook(
 
   if (isGeneric) {
     headers["X-MitchRisk-Signature"] = `sha256=${signPayload(secret, body)}`;
-    headers["X-MitchRisk-Event"] = "webhook";
+    headers["X-MitchRisk-Event"] = event;
   }
 
   const result = await fetchPinnedHttps(target, {
@@ -233,6 +234,7 @@ export async function dispatchWebhook(
       endpoint.secret,
       body,
       endpoint.platform,
+      event,
     );
 
     if (!delivered) {

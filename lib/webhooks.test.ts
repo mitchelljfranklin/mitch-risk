@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const findManyMock = vi.fn();
+const fetchPinnedHttpsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -10,6 +11,14 @@ vi.mock("@/lib/prisma", () => ({
     },
   },
 }));
+
+vi.mock("@/lib/public-fetch", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/public-fetch")>();
+  return {
+    ...actual,
+    fetchPinnedHttps: fetchPinnedHttpsMock,
+  };
+});
 
 import {
   canManageWebhookData,
@@ -26,24 +35,33 @@ type CapturedRequest = {
 };
 
 let fetchCalls: CapturedRequest[];
-let fetchImpl: (url: string, init: RequestInit) => Promise<Response>;
 
 beforeEach(() => {
   fetchCalls = [];
-  fetchImpl = async (url, init) => {
-    fetchCalls.push({
-      url,
-      headers: (init.headers ?? {}) as Record<string, string>,
-      body: String(init.body ?? ""),
-    });
-    return { ok: true } as Response;
-  };
-  vi.stubGlobal("fetch", vi.fn(fetchImpl as never));
+  fetchPinnedHttpsMock.mockReset();
+  fetchPinnedHttpsMock.mockImplementation(
+    async (
+      target: { url: URL },
+      options: {
+        method?: string;
+        headers?: Record<string, string>;
+        body?: string;
+      },
+    ) => {
+      fetchCalls.push({
+        url: target.url.href,
+        headers: options.headers ?? {},
+        body: String(options.body ?? ""),
+      });
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body: Buffer.alloc(0),
+      };
+    },
+  );
   findManyMock.mockReset();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 function enableEndpoints(
@@ -138,6 +156,7 @@ describe("dispatchWebhook", () => {
     expect(request.headers["X-MitchRisk-Signature"]).toBe(
       `sha256=${expectedDigest}`,
     );
+    expect(request.headers["X-MitchRisk-Event"]).toBe("ASSESSMENT_SUBMITTED");
 
     const body = JSON.parse(request.body) as {
       event: string;
@@ -184,20 +203,22 @@ describe("dispatchWebhook", () => {
       { platform: "GENERIC", url: "https://second.example.test/hook" },
     ]);
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string | URL | RequestInfo) => {
-        if (String(url).includes("first")) {
-          throw new Error("connection refused");
-        }
-        fetchCalls.push({
-          url: String(url),
-          headers: {},
-          body: "",
-        });
-        return { ok: true } as Response;
-      }) as never,
-    );
+    fetchPinnedHttpsMock.mockImplementation(async (target: { url: URL }) => {
+      if (target.url.href.includes("first")) {
+        return { ok: false, reason: "network" };
+      }
+      fetchCalls.push({
+        url: target.url.href,
+        headers: {},
+        body: "",
+      });
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body: Buffer.alloc(0),
+      };
+    });
 
     await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
 
