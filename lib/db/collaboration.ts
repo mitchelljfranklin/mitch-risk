@@ -6,7 +6,7 @@ import {
   toPortalAnswerValue,
   type PortalAnswers,
 } from "@/lib/portal";
-import { expiryFromNow } from "@/lib/tokens";
+import { decryptAccessToken, expiryFromNow } from "@/lib/tokens";
 import { refreshVendorScore } from "@/lib/db/scoring";
 
 export function listComments(
@@ -157,16 +157,29 @@ export async function applyReviewDecision(params: {
 export async function sendBackToVendor(
   assessmentId: string,
   tokenDays = 30,
+  options: { requireUsableToken?: boolean } = {},
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "assessments" WHERE id = ${assessmentId} FOR UPDATE
+    `;
+    if (locked.length === 0) {
+      return false;
+    }
     const assessment = await tx.assessment.findFirst({
       where: {
         id: assessmentId,
         status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
       },
-      select: { vendorId: true },
+      select: { vendorId: true, accessToken: true },
     });
     if (!assessment) {
+      return false;
+    }
+    if (
+      options.requireUsableToken &&
+      decryptAccessToken(assessment.accessToken) === null
+    ) {
       return false;
     }
     const updated = await tx.assessment.updateMany({

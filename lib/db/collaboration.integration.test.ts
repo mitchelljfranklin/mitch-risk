@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createAssessment,
   getAssessmentByToken,
+  revokeAssessmentToken,
   saveResponses,
   sendAssessment,
   submitAssessment,
@@ -718,6 +719,20 @@ describe("collaboration finalize and reopen (integration)", () => {
 
     // Sending back an assessment that is no longer submitted is a no-op.
     expect(await sendBackToVendor(assessment.id)).toBe(false);
+
+    await prisma.assessment.update({
+      where: { id: assessment.id },
+      data: { status: "SUBMITTED" },
+    });
+    await revokeAssessmentToken(assessment.id);
+    expect(
+      await sendBackToVendor(assessment.id, 30, { requireUsableToken: true }),
+    ).toBe(false);
+    const notSentBack = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+      select: { status: true },
+    });
+    expect(notSentBack.status).toBe("SUBMITTED");
 
     await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 3" } });
     await prisma.template.deleteMany({

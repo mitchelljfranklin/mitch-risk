@@ -157,49 +157,51 @@ export async function sendBackToVendorAction(formData: FormData) {
     return;
   }
 
-  const sentBack = await sendBackToVendor(assessmentId);
+  const sentBack = await sendBackToVendor(assessmentId, 30, {
+    requireUsableToken: true,
+  });
   if (!sentBack) {
     return;
   }
 
   const details = await getAssessmentRecipients(assessmentId);
-  if (details) {
-    const translations = await getTranslations("Assessments.detail.sendBack");
-    const recipients =
-      details.portalRecipients.length > 0
-        ? details.portalRecipients
-        : [details.vendor.contactEmail];
-    const user = await getCurrentUser();
-    const portalUrl = details.accessToken
-      ? `${env.APP_URL}/portal/${details.accessToken}`
-      : env.APP_URL;
+  if (!details?.accessToken) {
+    revalidatePath(`/assessments/${assessmentId}`);
+    return;
+  }
+  const translations = await getTranslations("Assessments.detail.sendBack");
+  const recipients =
+    details.portalRecipients.length > 0
+      ? details.portalRecipients
+      : [details.vendor.contactEmail];
+  const user = await getCurrentUser();
+  const portalUrl = `${env.APP_URL}/portal/${details.accessToken}`;
 
-    for (const recipient of recipients) {
-      if (!recipient) continue;
-      await sendEmail(
-        recipient,
-        "clarification",
-        {
-          vendorName: details.vendor.name,
-          assessmentTitle: details.title,
-          portalUrl,
-          dueDate: details.dueDate
-            ? details.dueDate.toISOString().slice(0, 10)
-            : "",
-          message: message || translations("emailFallback"),
-        },
-        { assessmentId, sentById: user?.id },
-      );
-    }
+  for (const recipient of recipients) {
+    if (!recipient) continue;
+    await sendEmail(
+      recipient,
+      "clarification",
+      {
+        vendorName: details.vendor.name,
+        assessmentTitle: details.title,
+        portalUrl,
+        dueDate: details.dueDate
+          ? details.dueDate.toISOString().slice(0, 10)
+          : "",
+        message: message || translations("emailFallback"),
+      },
+      { assessmentId, sentById: user?.id },
+    );
+  }
 
-    if (user) {
-      await logAudit(
-        user.id,
-        AUDIT_ACTIONS.SEND_BACK_TO_VENDOR,
-        "Assessment",
-        assessmentId,
-      );
-    }
+  if (user) {
+    await logAudit(
+      user.id,
+      AUDIT_ACTIONS.SEND_BACK_TO_VENDOR,
+      "Assessment",
+      assessmentId,
+    );
   }
   revalidatePath(`/assessments/${assessmentId}`);
 }
