@@ -22,6 +22,7 @@ import {
 } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { roleSchema } from "@/lib/schemas/role";
+import { createRoleErrorRedirect } from "@/lib/role-error-redirect";
 
 export type RoleActionState =
   { ok: boolean; message: string; field?: string } | undefined;
@@ -196,18 +197,10 @@ export async function duplicateRoleAction(formData: FormData): Promise<void> {
 
   const sourceRole = await getRole(roleId);
   if (!sourceRole) {
-    redirect(
-      `/admin/roles?roleError=${encodeURIComponent(
-        translations("errors.notFound"),
-      )}`,
-    );
+    redirect(createRoleErrorRedirect(translations("errors.notFound")));
   }
   if (!arePermissionsSubset(sourceRole.permissions, actor.permissions)) {
-    redirect(
-      `/admin/roles?roleError=${encodeURIComponent(
-        translations("errors.invalidInput"),
-      )}`,
-    );
+    redirect(createRoleErrorRedirect(translations("errors.invalidInput")));
   }
 
   try {
@@ -232,9 +225,9 @@ export async function duplicateRoleAction(formData: FormData): Promise<void> {
       reason = translations("errors.invalidInput");
     }
     redirect(
-      `/admin/roles?roleError=${encodeURIComponent(
+      createRoleErrorRedirect(
         translations("errors.duplicateFailed", { reason }),
-      )}`,
+      ),
     );
   }
 }
@@ -250,21 +243,13 @@ export async function deleteRoleAction(formData: FormData): Promise<void> {
 
   const role = await getRole(roleId);
   if (!role) {
-    redirect(
-      `/admin/roles?roleError=${encodeURIComponent(
-        translations("errors.notFound"),
-      )}`,
-    );
+    redirect(createRoleErrorRedirect(translations("errors.notFound")));
   }
   if (
     roleId === actor.roleId ||
     !arePermissionsSubset(role.permissions, actor.permissions)
   ) {
-    redirect(
-      `/admin/roles?roleError=${encodeURIComponent(
-        translations("errors.invalidInput"),
-      )}`,
-    );
+    redirect(createRoleErrorRedirect(translations("errors.invalidInput")));
   }
 
   try {
@@ -293,9 +278,7 @@ export async function deleteRoleAction(formData: FormData): Promise<void> {
       reason = translations("errors.invalidInput");
     }
     redirect(
-      `/admin/roles?roleError=${encodeURIComponent(
-        translations("errors.deleteFailed", { reason }),
-      )}`,
+      createRoleErrorRedirect(translations("errors.deleteFailed", { reason })),
     );
   }
 }

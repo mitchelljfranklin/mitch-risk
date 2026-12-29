@@ -42,7 +42,12 @@ export default async function AdminRolesPage({
       />
 
       {sp.roleError ? (
-        <FlashToast variant="error" message={sp.roleError} />
+        <FlashToast
+          key={sp.roleErrorId ?? sp.roleError}
+          variant="error"
+          message={sp.roleError}
+          clearQueryParams={["roleError", "roleErrorId"]}
+        />
       ) : null}
       <SettingsSection
         icon={ShieldCheck}

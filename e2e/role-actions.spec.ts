@@ -151,3 +151,68 @@ test("system roles offer duplicate but not delete", async ({ page }) => {
   await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
 });
+
+test("role error toast clears its query parameter and shows repeated errors", async ({
+  page,
+}) => {
+  const suffix = Date.now();
+  const blockedRoleName = `${ROLE_PREFIX} Blocked ${suffix}`;
+  const blockedEmail = `e2e-role-flash-${suffix}@example.test`;
+  let blockedRoleId: string | undefined;
+
+  try {
+    const blockedRole = await prisma.role.create({
+      data: {
+        name: blockedRoleName,
+        description: "Assigned role that cannot be deleted.",
+        permissions: ["vendors:view"],
+      },
+    });
+    blockedRoleId = blockedRole.id;
+    await prisma.user.create({
+      data: {
+        email: blockedEmail,
+        name: "Blocked Role User",
+        passwordHash: "not-used",
+        roleId: blockedRole.id,
+      },
+    });
+
+    await signInAsAdmin(page);
+    await page.goto("/admin/roles?roleError=First%20role%20error");
+
+    await expect(page.getByText("First role error")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page).not.toHaveURL(/roleError=/);
+
+    const row = page
+      .locator("tbody tr")
+      .filter({ hasText: blockedRoleName })
+      .first();
+    await expect(row).toBeVisible({ timeout: 15_000 });
+
+    async function attemptBlockedDelete() {
+      await row.getByRole("button", { name: "More actions" }).click();
+      await page.getByRole("menuitem", { name: "Delete" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+      await expect(page.getByText(/Could not delete the role/)).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(page).not.toHaveURL(/roleError=/);
+    }
+
+    await attemptBlockedDelete();
+    await expect(page.getByText(/Could not delete the role/)).toBeHidden({
+      timeout: 15_000,
+    });
+    await attemptBlockedDelete();
+  } finally {
+    await prisma.user.deleteMany({ where: { email: blockedEmail } });
+    if (blockedRoleId) {
+      await prisma.role.deleteMany({ where: { id: blockedRoleId } });
+    }
+  }
+});
