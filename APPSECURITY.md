@@ -61,9 +61,9 @@ Key SSO security features:
 - Only the **secret is bcrypt-hashed (12 rounds)** before storage; lookup uses the indexed id, then a constant-time hash comparison
 - **1-hour expiry**, single-use (atomically consumed in a transaction)
 - Issuing a new token retires every earlier outstanding token, and completing a password change (self-service, admin reset, or reset link) retires every outstanding token and session
-- `sendResetEmailAction` returns the same generic message for known and unknown emails (no account enumeration)
+- `sendResetEmailAction` returns the same generic message for known and unknown emails and schedules token issuance and email delivery with Next.js `after()` after the response, so response timing does not await bcrypt or SMTP
 - SSO-only accounts (empty `passwordHash`) are skipped for reset issuance
-- Rate-limited to `passwordResetPerMin` per email + IP (default 1/min) plus a fixed 10/min per-IP guard
+- Rate-limited to `passwordResetPerMin` per email + IP, per target email across rotating IPs (default 1/min each), plus a fixed 10/min per-IP guard
 
 ### 2.4 Strengths & Considerations
 
@@ -422,7 +422,7 @@ Configurable via DB-backed settings across Admin → Rate limits, Admin → Sign
 | `portalUploadsPerMin` | 10/min | Portal file uploads per IP; Admin → Rate limits |
 | `portalSubmitPerMin` | 5/min | Portal submissions per assessment/link; Admin → Rate limits |
 | `portalPasswordAttemptsPerMin` | 5/min | Portal password attempts per token; Admin → Rate limits |
-| `passwordResetPerMin` | 1/min | Password reset requests per email + IP (plus a fixed 10/min per-IP guard); Admin → Rate limits |
+| `passwordResetPerMin` | 1/min | Password reset requests per email + IP and per target email across IPs (plus a fixed 10/min per-IP guard); Admin → Rate limits |
 | `breakGlassPerMin` | 10/min | Break-glass login attempts per IP; Admin → Rate limits |
 | `api.defaultRateLimitPerMin` | 30/min | Authenticated API key requests per key ID and browser-session API requests per user (binary evidence/attachment media downloads are exempt from the session limiter); per-key override `rateLimitPerMin` is set at creation in Admin → API. Failed API-key authentication attempts use a separate per-IP bucket at the same default limit. |
 
@@ -839,7 +839,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-30 | 2026-12 | 2026-12 | Strix source | Attachment endpoints resolved files without checking the owning entity type | Viewers could read trust-center drafts through the vendor attachment route | Fixed | Entity-type and permission checks in the attachment route |
 | M-31 | 2026-12 | 2026-12 | Strix source | Template child objects were mutated by ID without ownership binding | A user could edit another template's sections or questions | Fixed | Child IDs are checked against the named template |
 | M-32 | 2026-12 | 2026-12 | Strix source | `webhooks:manage` alone could exfiltrate vendor and assessment data | A low-privileged role could receive sensitive payloads | Fixed | Webhook management also requires vendor and assessment read permissions |
-| M-33 | 2026-12 | 2026-12 | Strix live | Forgot-password response time revealed whether an account existed | Account enumeration and targeted phishing | Fixed | Dummy bcrypt work for unknown addresses plus per-client-IP throttling |
+| M-33 | 2026-12 | 2026-12 | Strix live | Forgot-password response time revealed whether an account existed | Account enumeration and targeted phishing | Fixed | Token issuance and SMTP delivery deferred with `after()`; identical responses; per-email and per-IP throttling |
 | M-34 | 2026-12 | 2026-12 | Strix source | API-key prefix rate limiting was charged before key verification | An attacker knowing a prefix could exhaust the key's budget | Fixed | Per-key limits run only after bcrypt verification and are keyed on the verified key |
 | M-35 | 2026-12 | 2026-12 | Strix source | Namespace caps could be filled before validation, locking out all clients | Unauthenticated denial of portal, login, and API | Fixed | Oldest-key eviction replaces fail-closed namespace caps; portal limits run after token resolution |
 | M-36 | 2026-12 | 2026-12 | Strix source | Repository-known `AUTH_SECRET` placeholder passed production validation | Session-cookie forgery if the example was deployed unchanged | Fixed | Compose requires a real secret; `.env.example` ships empty required values |

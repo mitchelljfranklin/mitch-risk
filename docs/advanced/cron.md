@@ -62,7 +62,7 @@ Abuse-protection limits are configured across three Admin pages:
 | Portal submissions | 5/min | Admin → Rate limits; per link (assessment ID), prevents rapid resubmission |
 | Portal comments | 10/min | Admin → Rate limits; per link (assessment ID), limits vendor comments |
 | Portal password attempts | 5/min | Admin → Rate limits; per link password attempt limit |
-| Password resets | 1/min | Admin → Rate limits; per email + IP (plus a fixed 10/min per IP guard) |
+| Password resets | 1/min | Admin → Rate limits; per email + IP and per target email across IPs (plus a fixed 10/min per IP guard) |
 | Break-glass attempts | 10/min | Admin → Rate limits; per IP |
 | API key rate limit | 30/min default | Admin → API; per key ID (key-specific limit set at creation), with failed authentication attempts limited separately per IP |
 | API session rate limit | 30/min default | Per authenticated browser user for API routes (binary media downloads exempt); PDF report endpoints also enforce 10/min per user or key |

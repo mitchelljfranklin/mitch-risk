@@ -1,7 +1,7 @@
 "use server";
 
-import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/lib/auth";
 import {
@@ -17,7 +17,6 @@ import { env } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
 import { forgotPasswordSchema, resetPasswordSchema } from "@/lib/schemas/auth";
 import { getAssessmentSettings, getOrganizationSettings } from "@/lib/settings";
-import { generateAccessToken } from "@/lib/tokens";
 import { redirect } from "next/navigation";
 
 export async function signOutAction() {
@@ -53,12 +52,14 @@ export async function sendResetEmailAction(
   }
 
   const { passwordResetPerMin } = await getAssessmentSettings();
+  const normalizedEmail = email.toLowerCase();
   if (
     !rateLimit(
       "resetPassword",
-      `${email.toLowerCase()}:${clientIp}`,
+      `${normalizedEmail}:${clientIp}`,
       passwordResetPerMin,
-    )
+    ) ||
+    !rateLimit("resetPasswordTarget", normalizedEmail, passwordResetPerMin)
   ) {
     return {
       ok: true,
@@ -67,25 +68,26 @@ export async function sendResetEmailAction(
   }
 
   const user = await findUserByEmail(email);
-  if (!user || !hasLocalPassword(user.passwordHash)) {
-    await bcrypt.hash(generateAccessToken(), 12);
-    // Silent — don't leak account existence or whether it is SSO-managed.
-    // SSO-only accounts have no local password to reset; that is the IdP's role.
-    return {
-      ok: true,
-      message: translations("sent"),
-    };
+  if (user && hasLocalPassword(user.passwordHash)) {
+    const userId = user.id;
+    after(async () => {
+      try {
+        const token = await createPasswordResetToken(userId);
+        const organization = await getOrganizationSettings();
+        const resetUrl = `${env.APP_URL}/reset-password?token=${token}`;
+        await sendEmail(email, "reset", {
+          appName: organization.name,
+          resetUrl,
+          expiresIn: "1 hour",
+        });
+      } catch (error: unknown) {
+        console.error(
+          "Failed to issue password reset email:",
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+    });
   }
-
-  const token = await createPasswordResetToken(user.id);
-  const organization = await getOrganizationSettings();
-  const resetUrl = `${env.APP_URL}/reset-password?token=${token}`;
-
-  await sendEmail(email, "reset", {
-    appName: organization.name,
-    resetUrl,
-    expiresIn: "1 hour",
-  });
 
   return {
     ok: true,
