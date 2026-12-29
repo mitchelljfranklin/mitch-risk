@@ -29,6 +29,13 @@ export function ragBand(
   return "red";
 }
 
+export function ragBandPercent(
+  scorePercent: number | null,
+  thresholds: RagThresholds = DEFAULT_RAG_THRESHOLDS,
+): RagBand {
+  return ragBand(scorePercent === null ? null : scorePercent / 100, thresholds);
+}
+
 export type TierScoreInput = {
   tier: string | null;
   overallScore: number | null;
@@ -117,7 +124,7 @@ export function computeDomainCompliance(
 ): DomainCompliance[] {
   const byDomain = new Map<
     string,
-    { weighted: number; max: number; count: number }
+    { weighted: number; max: number; controlIds: Set<string> }
   >();
 
   for (const question of questions) {
@@ -125,16 +132,28 @@ export function computeDomainCompliance(
       continue;
     }
     const weight = riskWeights[question.riskWeight] ?? 0;
+    const controlIdsByDomain = new Map<string, string[]>();
     for (const controlId of question.controlIds) {
       const domain = controlDomainMap.get(controlId);
       if (!domain) {
         continue;
       }
-      const entry = byDomain.get(domain) ?? { weighted: 0, max: 0, count: 0 };
+      const domainControlIds = controlIdsByDomain.get(domain) ?? [];
+      domainControlIds.push(controlId);
+      controlIdsByDomain.set(domain, domainControlIds);
+    }
+    for (const [domain, domainControlIds] of controlIdsByDomain) {
+      const entry = byDomain.get(domain) ?? {
+        weighted: 0,
+        max: 0,
+        controlIds: new Set<string>(),
+      };
       entry.max += weight;
-      entry.count += 1;
       if (question.isCompliant) {
         entry.weighted += weight;
+      }
+      for (const controlId of domainControlIds) {
+        entry.controlIds.add(controlId);
       }
       byDomain.set(domain, entry);
     }
@@ -145,7 +164,7 @@ export function computeDomainCompliance(
     .map(([domain, entry]) => ({
       domain,
       ratio: entry.weighted / entry.max,
-      controlCount: entry.count,
+      controlCount: entry.controlIds.size,
     }))
     .sort((a, b) => a.domain.localeCompare(b.domain));
 }

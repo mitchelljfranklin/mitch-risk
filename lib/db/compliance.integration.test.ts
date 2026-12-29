@@ -21,6 +21,10 @@ import {
   publishTemplate,
 } from "@/lib/db/templates";
 import { createVendor } from "@/lib/db/vendors";
+import {
+  computeLatestCompletedScoreTrend,
+  lastTwelveUtcMonthStarts,
+} from "@/lib/dashboard-overview";
 import { prisma } from "@/lib/prisma";
 import { buildPortfolioPdfData } from "@/lib/portfolio-report";
 import { type QuestionInput } from "@/lib/schemas/template";
@@ -941,5 +945,213 @@ describe("dashboard latest assessment selection (integration)", () => {
     } finally {
       await prisma.vendor.deleteMany({ where: { id: vendor.id } });
     }
+  });
+});
+
+describe("dashboard trend calculations (integration)", () => {
+  const TREND_VENDOR_PREFIX = "P18 Trend Vendor";
+  const TREND_NOW = new Date("2050-06-15T12:00:00.000Z");
+
+  async function cleanupTrendVendors() {
+    await prisma.vendor.deleteMany({
+      where: { name: { startsWith: TREND_VENDOR_PREFIX } },
+    });
+  }
+
+  async function createTrendVendor(nameSuffix: string, createdAt: Date) {
+    return prisma.vendor.create({
+      data: {
+        name: `${TREND_VENDOR_PREFIX} ${nameSuffix}`,
+        contactEmail: `${nameSuffix.replaceAll(" ", ".").toLowerCase()}@example.test`,
+        createdAt,
+        updatedAt: createdAt,
+      },
+      select: { id: true },
+    });
+  }
+
+  beforeAll(cleanupTrendVendors);
+
+  afterAll(async () => {
+    await cleanupTrendVendors();
+  });
+
+  it("compares vendors added in the current six months against the prior six months", async () => {
+    await cleanupTrendVendors();
+    await createTrendVendor("Current A", new Date("2050-01-10T00:00:00Z"));
+    await createTrendVendor("Current B", new Date("2050-04-10T00:00:00Z"));
+    await createTrendVendor("Prior A", new Date("2049-08-10T00:00:00Z"));
+
+    const growing = await getDashboardData({
+      now: TREND_NOW,
+      includeFailedEmails: false,
+      includeAssessmentAttentionLists: false,
+    });
+    expect(growing.vendorTrend).toBe("up");
+
+    await cleanupTrendVendors();
+    await createTrendVendor("Current C", new Date("2050-02-10T00:00:00Z"));
+    await createTrendVendor("Prior B", new Date("2049-08-10T00:00:00Z"));
+    await createTrendVendor("Prior C", new Date("2049-09-10T00:00:00Z"));
+
+    const shrinking = await getDashboardData({
+      now: TREND_NOW,
+      includeFailedEmails: false,
+      includeAssessmentAttentionLists: false,
+    });
+    expect(shrinking.vendorTrend).toBe("down");
+
+    await cleanupTrendVendors();
+    await createTrendVendor("Current D", new Date("2050-02-10T00:00:00Z"));
+    await createTrendVendor("Prior D", new Date("2049-09-10T00:00:00Z"));
+
+    const steady = await getDashboardData({
+      now: TREND_NOW,
+      includeFailedEmails: false,
+      includeAssessmentAttentionLists: false,
+    });
+    expect(steady.vendorTrend).toBe("stable");
+    await cleanupTrendVendors();
+  });
+
+  it("compares open findings now against open findings six months earlier", async () => {
+    await cleanupTrendVendors();
+    const vendor = await createTrendVendor(
+      "Findings",
+      new Date("2020-01-01T00:00:00Z"),
+    );
+    const assessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Trend findings assessment",
+        status: "COMPLETED",
+        createdAt: new Date("2020-01-01T00:00:00Z"),
+        updatedAt: new Date("2020-01-01T00:00:00Z"),
+      },
+      select: { id: true },
+    });
+
+    await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "MEDIUM",
+        status: "REMEDIATED",
+        title: "Resolved after cutoff",
+        description: "Was open six months ago and is closed now",
+        createdAt: new Date("2049-08-01T00:00:00Z"),
+        resolvedAt: new Date("2050-01-01T00:00:00Z"),
+      },
+    });
+    const improving = await getDashboardData({
+      now: TREND_NOW,
+      includeFailedEmails: false,
+      includeAssessmentAttentionLists: false,
+    });
+    expect(improving.findingTrend).toBe("down");
+
+    for (const suffix of ["A", "B"]) {
+      await prisma.finding.create({
+        data: {
+          assessmentId: assessment.id,
+          severity: "HIGH",
+          status: "OPEN",
+          title: `New open finding ${suffix}`,
+          description: "Created within the current window",
+          createdAt: new Date("2050-03-01T00:00:00Z"),
+        },
+      });
+    }
+    const worsening = await getDashboardData({
+      now: TREND_NOW,
+      includeFailedEmails: false,
+      includeAssessmentAttentionLists: false,
+    });
+    expect(worsening.findingTrend).toBe("up");
+    await cleanupTrendVendors();
+  });
+
+  it("uses the latest completed score per vendor over a trailing twelve-month window", async () => {
+    await cleanupTrendVendors();
+    for (let index = 0; index < 10; index++) {
+      const vendor = await createTrendVendor(
+        `Score Up ${index}`,
+        new Date("2020-01-01T00:00:00Z"),
+      );
+      await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Older score",
+          status: "COMPLETED",
+          score: 0,
+          createdAt: new Date("2050-03-01T00:00:00Z"),
+          updatedAt: new Date("2050-03-01T00:00:00Z"),
+          submittedAt: new Date("2050-03-01T00:00:00Z"),
+          completedAt: new Date("2050-03-01T00:00:00Z"),
+        },
+      });
+      await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Newer score",
+          status: "COMPLETED",
+          score: 1,
+          createdAt: new Date("2050-06-05T00:00:00Z"),
+          updatedAt: new Date("2050-06-05T00:00:00Z"),
+          submittedAt: new Date("2050-06-05T00:00:00Z"),
+          completedAt: new Date("2050-06-05T00:00:00Z"),
+        },
+      });
+    }
+
+    const dashboard = await getDashboardData({
+      now: TREND_NOW,
+      includeFailedEmails: false,
+      includeAssessmentAttentionLists: false,
+    });
+    const scoredAssessments = await prisma.assessment.findMany({
+      where: {
+        status: { notIn: ["DRAFT", "SENT", "IN_PROGRESS"] },
+        score: { not: null },
+      },
+      select: {
+        id: true,
+        vendorId: true,
+        score: true,
+        createdAt: true,
+        submittedAt: true,
+        completedAt: true,
+      },
+    });
+    const expectedSamples = scoredAssessments
+      .filter(
+        (assessment) =>
+          assessment.score !== null &&
+          new Date(
+            assessment.submittedAt ??
+              assessment.completedAt ??
+              assessment.createdAt,
+          ).getTime() <= TREND_NOW.getTime(),
+      )
+      .map((assessment) => ({
+        assessmentId: assessment.id,
+        vendorId: assessment.vendorId,
+        score: assessment.score as number,
+        completedAt: new Date(
+          assessment.submittedAt ??
+            assessment.completedAt ??
+            assessment.createdAt,
+        ),
+      }));
+    const expectedTrend = computeLatestCompletedScoreTrend(
+      expectedSamples,
+      lastTwelveUtcMonthStarts(TREND_NOW),
+    )
+      .map((point) => point.averageScore)
+      .filter((averageScore): averageScore is number => averageScore !== null);
+
+    expect(dashboard.portfolioScoreTrend).toEqual(expectedTrend);
+    expect(dashboard.portfolioScoreTrend.length).toBeLessThanOrEqual(12);
+    expect(dashboard.scoreTrend).toBe("up");
+    await cleanupTrendVendors();
   });
 });

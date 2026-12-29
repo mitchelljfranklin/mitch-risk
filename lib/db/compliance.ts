@@ -13,7 +13,12 @@ import {
   computeScoreTrend,
   ragBand,
 } from "@/lib/dashboard-insights";
-import { subtractUtcMonthsClamped } from "@/lib/dashboard-overview";
+import {
+  computeLatestCompletedScoreTrend,
+  lastTwelveUtcMonthStarts,
+  subtractUtcMonthsClamped,
+  type CompletedScoreSample,
+} from "@/lib/dashboard-overview";
 
 export type DomainScore = {
   domain: string;
@@ -618,11 +623,7 @@ export async function getDashboardData(
           : "Unspecified";
       vendorsByTier[tier] += 1;
     }
-    const sixMonthsAgo = subtractUtcMonthsClamped(now, 6);
-    const vendorTrend = computeTrendDirection(
-      vendorRows.length,
-      vendorRows.filter((vendor) => vendor.createdAt > sixMonthsAgo).length,
-    );
+    const vendorTrend = computeVendorTrend(vendorRows, now);
     const failedEmailSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     const failedEmails = includeFailedEmails
       ? await prisma.notificationLog.findMany({
@@ -736,16 +737,27 @@ export async function getDashboardData(
     vendor.assessments.sort(compareAssessmentsByLatest);
   }
 
-  const [openFindings, statusGroups, overdueCount] = await Promise.all([
-    prisma.finding.count({ where: { status: "OPEN" } }),
-    prisma.assessment.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.assessment.count({
-      where: {
-        status: { in: ["SENT", "IN_PROGRESS"] },
-        dueDate: { lt: now },
-      },
-    }),
-  ]);
+  const findingTrendCutoff = subtractUtcMonthsClamped(now, 6);
+  const [openFindings, priorOpenFindings, statusGroups, overdueCount] =
+    await Promise.all([
+      prisma.finding.count({ where: { status: "OPEN" } }),
+      prisma.finding.count({
+        where: {
+          createdAt: { lte: findingTrendCutoff },
+          OR: [
+            { resolvedAt: { gt: findingTrendCutoff } },
+            { resolvedAt: null, status: "OPEN" },
+          ],
+        },
+      }),
+      prisma.assessment.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.assessment.count({
+        where: {
+          status: { in: ["SENT", "IN_PROGRESS"] },
+          dueDate: { lt: now },
+        },
+      }),
+    ]);
 
   const assessmentStatusCounts: Record<string, number> = {
     DRAFT: 0,
@@ -848,32 +860,33 @@ export async function getDashboardData(
     ragThresholds,
   );
 
-  const sixMonthsAgo = subtractUtcMonthsClamped(now, 6);
-  const completedScores = allVendors.flatMap((vendor) =>
-    vendor.assessments
-      .filter((assessment) => assessment.score !== null)
-      .map((assessment) => ({
-        score: assessment.score as number,
-        month: new Date(assessmentTimestamp(assessment))
-          .toISOString()
-          .slice(0, 7),
-      })),
-  );
-
-  const scoresByMonth = new Map<string, number[]>();
-  for (const entry of completedScores) {
-    if (!scoresByMonth.has(entry.month)) {
-      scoresByMonth.set(entry.month, []);
+  const completedSamples: CompletedScoreSample[] = [];
+  for (const vendor of allVendors) {
+    for (const assessment of vendor.assessments) {
+      if (assessment.score === null) {
+        continue;
+      }
+      const completedAt = new Date(assessmentTimestamp(assessment));
+      if (completedAt.getTime() > now.getTime()) {
+        continue;
+      }
+      completedSamples.push({
+        assessmentId: assessment.id,
+        vendorId: vendor.id,
+        score: assessment.score,
+        completedAt,
+      });
     }
-    scoresByMonth.get(entry.month)!.push(entry.score);
   }
-
-  const sortedMonths = Array.from(scoresByMonth.keys()).sort();
+  const monthlyScoreTrend = computeLatestCompletedScoreTrend(
+    completedSamples,
+    lastTwelveUtcMonthStarts(now),
+  );
   const portfolioScoreTrend: number[] = [];
-  for (const month of sortedMonths) {
-    const values = scoresByMonth.get(month)!;
-    const avg = values.reduce((sum, v) => sum + v, 0) / values.length;
-    portfolioScoreTrend.push(Math.round(avg * 100));
+  for (const point of monthlyScoreTrend) {
+    if (point.averageScore !== null) {
+      portfolioScoreTrend.push(point.averageScore);
+    }
   }
   if (portfolioScoreTrend.length === 0 && allVendors.length > 0) {
     const fallbackAverage = scoredCount > 0 ? totalScore / scoredCount : null;
@@ -882,15 +895,8 @@ export async function getDashboardData(
     portfolioScoreTrend.push(currentAverage);
   }
 
-  const vendorTrend = computeTrendDirection(
-    allVendors.length,
-    allVendors.filter((vendor) => vendor.createdAt > sixMonthsAgo).length,
-  );
-
-  const findingTrend = computeTrendDirection(
-    allVendors.length > 0 ? openFindings : 0,
-    openFindings,
-  );
+  const vendorTrend = computeVendorTrend(allVendors, now);
+  const findingTrend = computeTrendDirection(openFindings, priorOpenFindings);
 
   const recentMonths = portfolioScoreTrend.slice(-4);
   const scoreTrend: "up" | "down" | "stable" =
@@ -1052,4 +1058,25 @@ function computeTrendDirection(
   if (current > previous) return "up";
   if (current < previous) return "down";
   return "stable";
+}
+
+function computeVendorTrend(
+  vendors: Array<{ createdAt: Date }>,
+  now: Date,
+): "up" | "down" | "stable" {
+  const currentWindowStart = subtractUtcMonthsClamped(now, 6);
+  const previousWindowStart = subtractUtcMonthsClamped(now, 12);
+  let currentCount = 0;
+  let previousCount = 0;
+  for (const vendor of vendors) {
+    if (vendor.createdAt.getTime() > now.getTime()) {
+      continue;
+    }
+    if (vendor.createdAt.getTime() > currentWindowStart.getTime()) {
+      currentCount++;
+    } else if (vendor.createdAt.getTime() > previousWindowStart.getTime()) {
+      previousCount++;
+    }
+  }
+  return computeTrendDirection(currentCount, previousCount);
 }
