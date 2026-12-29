@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 const VENDOR = "P71 Upcoming Vendor";
 
 async function cleanup() {
-  await prisma.vendor.deleteMany({ where: { name: VENDOR } });
+  await prisma.vendor.deleteMany({ where: { name: { startsWith: VENDOR } } });
 }
 
 beforeAll(cleanup);
@@ -118,5 +118,39 @@ describe("listUpcomingKeyDates (integration)", () => {
       .map((item) => item.label);
     expect(allReassessmentLabels).toHaveLength(12);
     expect(allReassessmentLabels).not.toContain("Draft reassessment");
+  });
+
+  it("includes overdue certifications, contracts, and reassessments", async () => {
+    const vendor = await createVendor({
+      name: `${VENDOR} Overdue`,
+      contactName: "",
+      contactEmail: "p71-overdue@example.test",
+      tier: "HIGH",
+      website: "",
+      notes: "",
+      contractRenewalDate: isoInDays(-5),
+    });
+    await createCertification(vendor.id, {
+      name: "Overdue cert",
+      expiresDate: isoInDays(-10),
+    });
+    await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Overdue reassessment",
+        status: "SENT",
+        recurrence: "ANNUAL",
+        nextRunAt: new Date(isoInDays(-2)),
+      },
+    });
+
+    const items = await listUpcomingKeyDates(60, null);
+    const overdue = items.filter((item) => item.vendorId === vendor.id);
+    expect(overdue.map((item) => item.type).sort()).toEqual([
+      "Certification",
+      "Contract",
+      "Reassessment",
+    ]);
+    expect(overdue.every((item) => item.daysUntil < 0)).toBe(true);
   });
 });
