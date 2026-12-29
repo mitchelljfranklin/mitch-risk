@@ -8,6 +8,7 @@ export type CustomerResponsibilityActionView = {
   id: string;
   vendorId: string;
   certificationId: string | null;
+  certificationName: string | null;
   controlCode: string;
   frameworkName: string;
   controlTitle: string;
@@ -29,6 +30,7 @@ export async function listActionsByVendor(
       id: true,
       vendorId: true,
       certificationId: true,
+      certification: { select: { name: true } },
       controlCode: true,
       frameworkName: true,
       controlTitle: true,
@@ -44,6 +46,7 @@ export async function listActionsByVendor(
     id: row.id,
     vendorId: row.vendorId,
     certificationId: row.certificationId,
+    certificationName: row.certification?.name ?? null,
     controlCode: row.controlCode,
     frameworkName: row.frameworkName,
     controlTitle: row.controlTitle,

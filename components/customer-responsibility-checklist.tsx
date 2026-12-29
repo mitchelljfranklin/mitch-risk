@@ -39,6 +39,7 @@ const STATUS_OPTIONS = [
 
 type ActionView = {
   id: string;
+  frameworkName: string;
   controlCode: string;
   controlTitle: string;
   status: string;
@@ -54,6 +55,7 @@ type AssignableUser = {
 };
 
 type CertGroup = {
+  key: string;
   certificationName: string;
   certificationId: string | null;
   actions: ActionView[];
@@ -82,7 +84,7 @@ export function CustomerResponsibilityChecklist({
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
         <ChecklistCard
-          key={group.certificationId ?? "unlinked"}
+          key={group.key}
           group={group}
           vendorId={vendorId}
           canEdit={canEdit}
@@ -223,7 +225,7 @@ function ActionRow({
   );
   useActionFeedback(state);
 
-  const metaParts: string[] = [];
+  const metaParts: string[] = [action.frameworkName];
   if (action.assignedToName) {
     metaParts.push(translations("assignedTo", { name: action.assignedToName }));
   }
