@@ -255,6 +255,40 @@ test.describe("visual regression guards", () => {
       .toBe("DIV");
   });
 
+  test("sidebar shortcut ignores editable targets and persists collapsed state", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/admin/general");
+
+    const sidebar = page.locator('[data-slot="sidebar"][data-state]');
+    await expect(sidebar).toHaveAttribute("data-state", "expanded");
+
+    const orgName = page.locator("#org-name");
+    await orgName.focus();
+    await page.keyboard.press("Control+b");
+    await expect(sidebar).toHaveAttribute("data-state", "expanded");
+
+    await orgName.evaluate((element) => {
+      if (element instanceof HTMLElement) {
+        element.blur();
+      }
+    });
+    await page.keyboard.press("Control+b");
+    await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+
+    await page.reload();
+    await expect(
+      page.locator('[data-slot="sidebar"][data-state]'),
+    ).toHaveAttribute("data-state", "collapsed");
+
+    await page.keyboard.press("Control+b");
+    await expect(
+      page.locator('[data-slot="sidebar"][data-state]'),
+    ).toHaveAttribute("data-state", "expanded");
+  });
+
   test("mobile sidebar is modal and closes after navigation", async ({
     page,
   }) => {

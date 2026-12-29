@@ -14,9 +14,14 @@ import { ScrollLockFix } from "@/components/scroll-lock-fix";
 import { Toaster } from "@/components/ui/sonner";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { IdleTimer } from "@/components/idle-timer";
+import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth";
 import { canAccessAdminArea } from "@/lib/admin-nav";
+import {
+  SIDEBAR_COOKIE_NAME,
+  parseSidebarOpenCookie,
+} from "@/lib/sidebar-state";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getUpdateState } from "@/lib/updates";
 import {
@@ -30,6 +35,10 @@ export default async function InternalLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const user = await requireUser();
   const translations = await getTranslations("Shell");
+  const cookieStore = await cookies();
+  const defaultSidebarOpen = parseSidebarOpenCookie(
+    cookieStore.get(SIDEBAR_COOKIE_NAME)?.value,
+  );
   const [organization, appearance, assessment] = await Promise.all([
     getOrganizationSettings(),
     getAppearanceSettings(),
@@ -47,7 +56,7 @@ export default async function InternalLayout({
       <ScrollLockFix />
       <IdleTimer timeoutMinutes={assessment.sessionTimeoutMinutes} />
       <KeyboardShortcuts permissions={user.permissions} />
-      <SidebarProvider>
+      <SidebarProvider defaultOpen={defaultSidebarOpen}>
         <AppSidebar
           orgName={organization.name}
           permissions={user.permissions}
