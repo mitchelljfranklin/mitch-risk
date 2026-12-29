@@ -11,6 +11,7 @@ import {
 } from "@/lib/permissions";
 import {
   normalizeApiKeyAllowedIps,
+  parseApiKeyExpiry,
   parseApiKeyRateLimit,
   resolveApiKeyPermissions,
 } from "@/lib/api-key-policy";
@@ -821,7 +822,17 @@ export async function createApiKeyAction(
     };
   }
 
-  const expiresIn = (formData.get("expiresIn") as string) || "";
+  const rawExpiresIn = formData.get("expiresIn");
+  const expiryResult = parseApiKeyExpiry(
+    typeof rawExpiresIn === "string" ? rawExpiresIn : "",
+  );
+  if (!expiryResult.ok) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "expiresIn",
+    };
+  }
   const rawAllowedIps = formData.get("allowedIps");
   const allowedIpsResult = normalizeApiKeyAllowedIps(
     typeof rawAllowedIps === "string" ? rawAllowedIps : "",
@@ -873,12 +884,9 @@ export async function createApiKeyAction(
   const { fullKey, keyPrefix, displayPrefix } = generateApiKey();
 
   let expiresAt: Date | null = null;
-  if (expiresIn && expiresIn !== "permanent") {
-    const days = parseInt(expiresIn, 10);
-    if (days > 0) {
-      expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + days);
-    }
+  if (expiryResult.days !== null) {
+    expiresAt = new Date();
+    expiresAt.setUTCDate(expiresAt.getUTCDate() + expiryResult.days);
   }
 
   const created = await db.apiKey.create({

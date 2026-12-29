@@ -14,6 +14,24 @@ export function normalizeApiKeyAllowedIps(
   return { ok: true, allowedIps: entries.join("\n") };
 }
 
+const API_KEY_EXPIRY_DAYS = new Set(["30", "90", "180", "365"]);
+
+export function parseApiKeyExpiry(
+  input: unknown,
+): { ok: true; days: number | null } | { ok: false } {
+  if (typeof input !== "string") {
+    return { ok: false };
+  }
+  const trimmed = input.trim();
+  if (trimmed === "permanent") {
+    return { ok: true, days: null };
+  }
+  if (!API_KEY_EXPIRY_DAYS.has(trimmed)) {
+    return { ok: false };
+  }
+  return { ok: true, days: Number(trimmed) };
+}
+
 export function parseApiKeyRateLimit(
   input: string,
 ): { ok: true; rateLimitPerMin: number | null } | { ok: false } {

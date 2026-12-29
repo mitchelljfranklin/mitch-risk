@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   normalizeApiKeyAllowedIps,
+  parseApiKeyExpiry,
   parseApiKeyRateLimit,
   resolveApiKeyPermissions,
 } from "@/lib/api-key-policy";
@@ -90,6 +91,17 @@ describe("API key option validation", () => {
     });
     for (const invalid of ["0", "-5", "1.5", "abc", "01"]) {
       expect(parseApiKeyRateLimit(invalid)).toEqual({ ok: false });
+    }
+  });
+
+  it("accepts only the offered expiry choices", () => {
+    expect(parseApiKeyExpiry("30")).toEqual({ ok: true, days: 30 });
+    expect(parseApiKeyExpiry("90")).toEqual({ ok: true, days: 90 });
+    expect(parseApiKeyExpiry("180")).toEqual({ ok: true, days: 180 });
+    expect(parseApiKeyExpiry("365")).toEqual({ ok: true, days: 365 });
+    expect(parseApiKeyExpiry("permanent")).toEqual({ ok: true, days: null });
+    for (const invalid of ["", "0", "-30", "999999999", "45", "30d", "abc"]) {
+      expect(parseApiKeyExpiry(invalid)).toEqual({ ok: false });
     }
   });
 });

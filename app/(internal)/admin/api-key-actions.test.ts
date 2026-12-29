@@ -39,6 +39,7 @@ vi.mock("@/lib/db/audit", () => ({
 }));
 
 import {
+  createApiKeyAction,
   deleteApiKeyAction,
   toggleApiKeyAction,
 } from "@/app/(internal)/admin/actions";
@@ -76,6 +77,18 @@ describe("API key management actions", () => {
     expect(mocks.deleteMany).not.toHaveBeenCalled();
     expect(mocks.logAudit).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("rejects unsupported API key expiry values before creating a key", async () => {
+    for (const expiresIn of ["", "-30", "999999999", "45", "abc"]) {
+      await expect(
+        createApiKeyAction(undefined, keyForm({ name: "CI Key", expiresIn })),
+      ).resolves.toEqual({
+        ok: false,
+        message: "errors.invalidInput",
+        field: "expiresIn",
+      });
+    }
   });
 
   it("updates and deletes existing API keys with audit", async () => {
