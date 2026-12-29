@@ -345,15 +345,25 @@ Optional API-key checks: set `SMOKE_API_KEY` (valid key), `SMOKE_BLOCKED_API_KEY
 
 ### Backup
 
+The database backup scripts require an explicit password via `PGPASSWORD` (or a libpq `PGPASSFILE`); there is no default password. `DB_USER`, `DB_NAME`, `DB_HOST`, `DB_PORT`, and `BACKUP_DIR` can be overridden and default to the Compose values.
+
 ```bash
-# Database
-./scripts/backup.sh    # bash
-.\scripts\backup.ps1   # PowerShell
+# Database (bash)
+PGPASSWORD='<db-password>' ./scripts/backup.sh
+
+# Database (PowerShell)
+$env:PGPASSWORD = '<db-password>'
+.\scripts\backup.ps1
+
+# Optional overrides (environment variables for both scripts; PowerShell also accepts -DbUser/-DbName/-DbHost/-DbPort/-BackupDir):
+# DB_USER=... DB_NAME=... DB_HOST=... DB_PORT=... BACKUP_DIR=... ./scripts/backup.sh
 
 # Evidence files
 docker run --rm -v mitch-risk_evidence_data:/data -v "$PWD":/backup alpine \
   tar czf /backup/evidence-$(date +%F).tar.gz -C /data .
 ```
+
+Both scripts check `pg_dump`'s exit status, write to a temporary file and move it into place only after a successful non-empty dump, and remove partial files on failure. They keep the 7 most recent backups.
 
 > Do not run `docker compose down -v` unless you intend to wipe data.
 

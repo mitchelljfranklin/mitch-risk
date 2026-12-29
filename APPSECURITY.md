@@ -670,7 +670,7 @@ External input is validated comprehensively via **zod** schemas at every boundar
 
 ### 12.4 Backup Guidance
 
-Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg_dump` operations. The scripts create timestamped `.sql.gz` files and auto-rotate keeping the last 7 backups. Evidence files should be backed up separately from the `EVIDENCE_STORAGE_PATH` volume.
+Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg_dump` operations. Both require an explicit database password (`PGPASSWORD` or `PGPASSFILE`) with no hardcoded fallback, check `pg_dump` exit status, write atomically via a temporary file, remove failed partial backups, and auto-rotate keeping the last 7 backups. Evidence files should be backed up separately from the `EVIDENCE_STORAGE_PATH` volume.
 
 ### 12.5 Strengths & Considerations
 

@@ -55,7 +55,7 @@ The scheduler (built in by default, or the secured `GET /api/cron/run` endpoint)
 ## How do I back up?
 
 Back up two things together:
-1. **Database** — use `scripts/backup.sh` or `scripts/backup.ps1` (creates timestamped `pg_dump` file, auto-rotates last 7).
+1. **Database** — use `scripts/backup.sh` or `scripts/backup.ps1` with an explicit `PGPASSWORD` or `PGPASSFILE` (creates a timestamped `pg_dump` file atomically, verifies `pg_dump` succeeded, and auto-rotates the last 7).
 2. **Files** — back up the `evidence_data` volume or cloud bucket (evidence, logos, attachments).
 
 A database-only backup leaves files orphaned; a files-only backup loses the links. Always capture both.
