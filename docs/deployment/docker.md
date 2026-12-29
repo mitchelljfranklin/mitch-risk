@@ -247,14 +247,14 @@ This triggers: vendor reminders, overdue escalations, certification/contract exp
 
 ## Rotating Encryption Keys
 
-`APP_ENCRYPTION_KEY` is used to encrypt secrets stored in the database (SMTP password, SSO client secrets, cloud storage credentials, and the portal token re-display copy). **Changing this key is destructive** - all encrypted secrets become permanently unreadable. There is no key versioning or re-encryption mechanism. Vendor portal links keep working through the SHA-256 token hash; regenerate the link to refresh the encrypted copy.
+`APP_ENCRYPTION_KEY` is used to encrypt secrets stored in the database (SMTP password, SSO client secrets, cloud storage credentials, and the portal token re-display copy). **Changing this key is destructive** - all encrypted secrets become permanently unreadable. There is no key versioning or re-encryption mechanism. Vendor portal links keep working through the SHA-256 token hash; regenerate the link to refresh the encrypted copy. Reminder emails need that encrypted copy to build the vendor portal URL, so reminders are skipped for assessments whose link was encrypted with the old key until staff regenerate the link.
 
 **To rotate safely:**
 
-1. Before changing `APP_ENCRYPTION_KEY`, open the Admin area and note down every encrypted value (SMTP password, SSO client secrets, cloud credentials). They will be blanked when the new key is applied.
+1. Before changing `APP_ENCRYPTION_KEY`, confirm you have the current plaintext values available from your secret store (SMTP password, SSO client secrets, cloud credentials). The Admin UI never returns stored secrets, so they cannot be read back from the app.
 2. Change the key in `.env` or `docker-compose.yml`.
 3. Restart the container.
-4. Re-enter all secrets in Admin. They will be encrypted with the new key.
+4. Re-enter all secrets in Admin. They will be encrypted with the new key. Regenerate active assessment portal links where reminder emails are needed.
 
 **To recover after an accidental key change:**
 

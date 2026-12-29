@@ -264,6 +264,74 @@ describe("runScheduledJobs orchestration", () => {
     }
   });
 
+  it("skips reminders when the portal link cannot be decrypted", async () => {
+    mocks.emailSettings.smtpHost = "smtp.example.test";
+    const fixtures = await createFixtures("ReminderNoToken");
+    await prisma.assessment.update({
+      where: { id: fixtures.assessment.id },
+      data: {
+        dueDate: new Date("2030-06-22T00:00:00.000Z"),
+        accessToken: null,
+      },
+    });
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const result = await runScheduledJobs(NOW);
+      expect(result.reminders).toBe(0);
+      expect(mocks.sendEmail).not.toHaveBeenCalled();
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining("skipping reminder"),
+      );
+    } finally {
+      consoleWarn.mockRestore();
+      await cleanupFixtures(
+        [fixtures.assessment.id, fixtures.certification.id],
+        fixtures.vendor.id,
+      );
+    }
+  });
+
+  it("escalates an assessment exactly on the threshold day", async () => {
+    mocks.emailSettings.smtpHost = "smtp.example.test";
+    const role = await prisma.role.findFirstOrThrow();
+    const reviewerEmail = `cron-reviewer-${randomUUID()}@example.test`;
+    const reviewer = await prisma.user.create({
+      data: {
+        email: reviewerEmail,
+        name: "Cron Reviewer",
+        passwordHash: "not-used",
+        roleId: role.id,
+      },
+    });
+    const fixtures = await createFixtures("EscalationBoundary");
+    await prisma.assessment.update({
+      where: { id: fixtures.assessment.id },
+      data: {
+        dueDate: new Date("2030-06-12T00:00:00.000Z"),
+        reviewerId: reviewer.id,
+      },
+    });
+
+    try {
+      const result = await runScheduledJobs(NOW);
+      expect(result.escalations).toBe(1);
+      expect(mocks.sendEmail).toHaveBeenCalledWith(
+        reviewerEmail,
+        "escalation",
+        expect.objectContaining({
+          assessmentTitle: expect.stringContaining("EscalationBoundary"),
+        }),
+        expect.objectContaining({ assessmentId: fixtures.assessment.id }),
+      );
+    } finally {
+      await cleanupFixtures(
+        [fixtures.assessment.id, fixtures.certification.id],
+        fixtures.vendor.id,
+      );
+      await prisma.user.deleteMany({ where: { id: reviewer.id } });
+    }
+  });
+
   it("isolates failing maintenance jobs and still records cron.lastRun", async () => {
     mocks.storageList.mockRejectedValue(new Error("storage unavailable"));
     mocks.updateSettings.enabled = true;

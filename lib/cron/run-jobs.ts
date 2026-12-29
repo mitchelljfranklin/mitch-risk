@@ -436,7 +436,7 @@ export async function runScheduledJobs(
     const overdue = await prisma.assessment.findMany({
       where: {
         status: { in: ["SENT", "IN_PROGRESS"] },
-        dueDate: { lt: overdueSince },
+        dueDate: { lte: overdueSince },
       },
       include: { vendor: { select: { name: true } } },
     });
@@ -495,9 +495,13 @@ export async function runScheduledJobs(
           }
 
           const portalToken = decryptAccessToken(dueAssessment.accessToken);
-          const portalUrl = portalToken
-            ? `${appUrl}/portal/${portalToken}`
-            : appUrl;
+          if (!portalToken) {
+            console.warn(
+              `[cron] skipping reminder for assessment ${dueAssessment.id}: the portal link could not be decrypted; regenerate the portal link.`,
+            );
+            continue;
+          }
+          const portalUrl = `${appUrl}/portal/${portalToken}`;
           const sent = await sendEmail(
             dueAssessment.vendor.contactEmail,
             "reminder",
@@ -536,7 +540,7 @@ export async function runScheduledJobs(
       const overdue = await prisma.assessment.findMany({
         where: {
           status: { in: ["SENT", "IN_PROGRESS"] },
-          dueDate: { lt: overdueSince },
+          dueDate: { lte: overdueSince },
         },
         include: {
           vendor: { select: { name: true, contactEmail: true } },
