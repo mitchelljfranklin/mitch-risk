@@ -152,8 +152,9 @@ Vendor portal tokens are generated with `crypto.randomBytes` (Node.js
 CSPRNG). The database stores a SHA‑256 `tokenHash` for lookup plus an
 AES‑256‑GCM-encrypted `accessToken` copy so staff can re-display or
 regenerate the link; the raw token is emailed to the vendor. The
-password-gate `portal-auth` cookie is compared in constant time
-(`timingSafeEqual`).
+password-gate `portal-auth-<hash>` cookie is compared in constant time
+(`timingSafeEqual`). The cookie is assessment-scoped and path `/`, with a
+keyed HMAC value bound to the token and password hash.
 
 ### Cron endpoint
 

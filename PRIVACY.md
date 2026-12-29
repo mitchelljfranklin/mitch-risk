@@ -92,8 +92,8 @@ Vendors interact with Mitch‑Risk through a secure, no‑login portal:
 
 - **No account creation.** The portal uses an opaque, expiring,
   revocable token in the URL. No staff login session is created; the
-  only functional cookies are the path-scoped `portal-auth` cookie for
-  password-protected links and the `NEXT_LOCALE` language preference.
+  only functional cookies are the assessment-scoped `portal-auth-<hash>`
+  cookie for password-protected links and the `NEXT_LOCALE` language preference.
 - **Token in URL.** The assessment invitation email contains a link
   with the token. Deployers should warn vendors that anyone with the
   link can access the questionnaire for its lifetime.
@@ -139,7 +139,7 @@ If you deploy Mitch‑Risk, you should inform your vendors:
 
 | Cookie | Purpose | Type |
 |--------|---------|------|
-| `portal-auth` | Password gate for password-protected assessment links | Path-scoped session/functional cookie |
+| `portal-auth-<hash>` | Password gate for password-protected assessment links | Assessment-scoped (`Path=/`), HTTP-only, Secure, SameSite=Lax short-lived functional cookie (capped at 24 hours) |
 | `NEXT_LOCALE` | Language selector preference | Persistent, functional only |
 
 No tracking scripts, analytics, or telemetry are included in either interface.

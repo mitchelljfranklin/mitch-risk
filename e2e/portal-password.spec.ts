@@ -36,6 +36,7 @@ function buildQuestion(
 
 let vendorId = "";
 let templateId = "";
+let openAssessmentId = "";
 let openToken = "";
 let submittedToken = "";
 
@@ -77,6 +78,14 @@ async function createPasswordFixture(): Promise<{
     section.id,
     buildQuestion({ text: "Describe your access policy", type: "FREE_TEXT" }),
   );
+  await addQuestion(
+    section.id,
+    buildQuestion({
+      text: "Upload a supporting policy",
+      type: "FILE_UPLOAD",
+      required: false,
+    }),
+  );
   await publishTemplate(template.id);
 
   const vendor = await createVendor({
@@ -95,6 +104,7 @@ async function createPasswordFixture(): Promise<{
     dueDate: "",
     reviewerId: "",
   });
+  openAssessmentId = openAssessment.id;
   const { accessToken: openToken } = await sendAssessment(
     openAssessment.id,
     PORTAL_PASSWORD,
@@ -148,6 +158,40 @@ test.describe("portal password gate", () => {
     });
   });
 
+  test("allows evidence upload and file access after unlocking", async ({
+    page,
+  }) => {
+    const fileName = `portal-password-evidence-${Date.now()}.pdf`;
+    await page.goto(`/portal/${openToken}`);
+    await page.getByLabel("Password").fill(PORTAL_PASSWORD);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByText("Do you enforce MFA?")).toBeVisible({
+      timeout: 15_000,
+    });
+
+    const fileInput = page.locator('input[type="file"]');
+    await fileInput.setInputFiles({
+      name: fileName,
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\nportal password evidence\n"),
+    });
+    await expect(page.getByText(`Uploaded: ${fileName}`)).toBeVisible({
+      timeout: 15_000,
+    });
+
+    const evidence = await prisma.evidence.findFirst({
+      where: { assessmentId: openAssessmentId, fileName },
+      select: { id: true },
+    });
+    expect(evidence).not.toBeNull();
+
+    const fileStatus = await page.evaluate(async (url) => {
+      const response = await fetch(url);
+      return response.status;
+    }, `/api/portal/${openToken}/files/${evidence!.id}?inline=true`);
+    expect(fileStatus).toBe(200);
+  });
+
   test("requires the password before showing a submitted assessment", async ({
     page,
   }) => {
@@ -162,6 +206,6 @@ test.describe("portal password gate", () => {
     await expect(
       page.getByText("Your responses have been submitted."),
     ).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("E2E submitted answer")).toBeVisible();
+    await expect(page.getByText("E2E submitted answer").first()).toBeVisible();
   });
 });

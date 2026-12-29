@@ -4,7 +4,11 @@ import { hashWithSecret } from "@/lib/crypto";
 import { getAssessmentForToken, isTokenExpired } from "@/lib/db/assessments";
 import { timingSafeEqualString } from "@/lib/timing-safe";
 
-export const PORTAL_AUTH_COOKIE = "portal-auth";
+export const PORTAL_AUTH_COOKIE_PREFIX = "portal-auth";
+
+export function portalAuthCookieName(token: string): string {
+  return `${PORTAL_AUTH_COOKIE_PREFIX}-${hashWithSecret(token).slice(0, 16)}`;
+}
 
 type PortalAssessment = NonNullable<
   Awaited<ReturnType<typeof getAssessmentForToken>>
@@ -63,6 +67,6 @@ export async function authorizePortalAccess(
   const cookieStore = await cookies();
   return getPortalAccessFromCookie(
     token,
-    cookieStore.get(PORTAL_AUTH_COOKIE)?.value,
+    cookieStore.get(portalAuthCookieName(token))?.value,
   );
 }

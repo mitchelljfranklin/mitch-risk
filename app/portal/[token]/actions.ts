@@ -4,7 +4,10 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
-import { PORTAL_AUTH_COOKIE, portalGateCookieValue } from "@/lib/portal-access";
+import {
+  portalAuthCookieName,
+  portalGateCookieValue,
+} from "@/lib/portal-access";
 import { getAssessmentByToken } from "@/lib/db/assessments";
 import { rateLimit } from "@/lib/rate-limit";
 import { getAssessmentSettings } from "@/lib/settings";
@@ -47,13 +50,13 @@ export async function validatePortalPassword(
   // Never let the auth cookie outlive the token; cap at the 24h fallback.
   const maxAge = Math.max(0, Math.min(remainingSeconds, FALLBACK_MAX_AGE));
   cookieStore.set(
-    PORTAL_AUTH_COOKIE,
+    portalAuthCookieName(token),
     portalGateCookieValue(token, assessment.portalPasswordHash),
     {
       httpOnly: true,
       secure: true,
       sameSite: "lax",
-      path: `/portal/${token}`,
+      path: "/",
       expires: assessment.tokenExpiresAt ?? undefined,
       maxAge,
     },

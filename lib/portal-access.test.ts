@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   isPortalGateSatisfied,
+  portalAuthCookieName,
   portalGateCookieValue,
 } from "@/lib/portal-access";
 
@@ -47,6 +48,17 @@ describe("portal access gate", () => {
     const second = portalGateCookieValue(TOKEN, PASSWORD_HASH);
     expect(first).toBe(second);
     expect(first).not.toBe(TOKEN);
+    expect(first).not.toContain(TOKEN);
+  });
+
+  it("derives a stable, assessment-scoped cookie name", () => {
+    const first = portalAuthCookieName(TOKEN);
+    const second = portalAuthCookieName(TOKEN);
+    const other = portalAuthCookieName("other-token");
+
+    expect(first).toBe(second);
+    expect(first).not.toBe(other);
+    expect(first).toMatch(/^portal-auth-[a-f0-9]{16}$/);
     expect(first).not.toContain(TOKEN);
   });
 });

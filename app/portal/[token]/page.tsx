@@ -4,7 +4,10 @@ import { CircleCheck } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getAssessmentByToken, isTokenExpired } from "@/lib/db/assessments";
 import { getClientIp } from "@/lib/client-ip";
-import { PORTAL_AUTH_COOKIE, isPortalGateSatisfied } from "@/lib/portal-access";
+import {
+  isPortalGateSatisfied,
+  portalAuthCookieName,
+} from "@/lib/portal-access";
 import { rateLimit } from "@/lib/rate-limit";
 import { isNoteVisibleToVendor } from "@/lib/portal";
 import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
@@ -186,7 +189,7 @@ export default async function PortalPage({ params }: PortalPageProps) {
 
   if (assessment.portalPasswordHash) {
     const cookieStore = await cookies();
-    const portalAuthCookie = cookieStore.get(PORTAL_AUTH_COOKIE);
+    const portalAuthCookie = cookieStore.get(portalAuthCookieName(token));
     if (
       !isPortalGateSatisfied(
         token,

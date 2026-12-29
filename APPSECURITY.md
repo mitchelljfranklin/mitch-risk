@@ -216,15 +216,15 @@ Vendors access questionnaires via opaque, expiring tokens — no login or accoun
 3. **Token expiry:** Default 30 days, configurable via `tokenValidityDays` setting
 4. **Token revocation:** Sets both `accessToken` and `tokenHash` to null. Immediately blocks access
 5. **Token regeneration:** Generates new token + hash, invalidates old. Extended expiry keeps the same token
-6. **Portal auth cookie:** After password-gate validation, a `portal-auth` cookie is set: `httpOnly`, `secure`, `sameSite: "lax"`, path-scoped to `/portal/<token>`
+6. **Portal auth cookie:** After password-gate validation, an assessment-scoped `portal-auth-<16-hex-token-hmac>` cookie is set: `httpOnly`, `secure`, `sameSite: "lax"`, `path: "/"`. The name and value are keyed HMACs derived from `AUTH_SECRET`; the value is bound to the token and current password hash
 
 ### 5.2 Portal Password Gate
 
 An optional password can be set on assessments for an additional layer of access control:
 - Password is bcrypt-hashed (12 rounds) as `portalPasswordHash`
 - Validation is rate-limited per token (default 5/min, configurable via `portalPasswordAttemptsPerMin`)
-- On success, a `portal-auth` cookie is set allowing password-free return visits
-- The cookie is compared server-side against the token parameter
+- On success, an assessment-scoped `portal-auth-<hash>` cookie is set allowing password-free return visits, including portal evidence file routes
+- The cookie value is compared server-side in constant time against a keyed HMAC of the token and current password hash
 
 ### 5.3 Portal State Machine
 
@@ -255,11 +255,11 @@ SENT → IN_PROGRESS (first save) → SUBMITTED (vendor submits)
 - Immediate revocation (nullifies both the encrypted token and the hash)
 - Portal password gate with bcrypt + rate limiting
 - Read-only enforcement after submission
-- Cookie attributes: httpOnly, secure, sameSite=lax, path-scoped
+- Cookie attributes: httpOnly, secure, sameSite=lax, `Path=/` with an assessment-scoped cookie name
 
 **Considerations:**
 - `accessToken` is encrypted at rest (AES-256-GCM) and decrypted only server-side when building a portal URL or email. A DB copy yields ciphertext, not usable links; token lookups (`getAssessmentByToken`, `getAssessmentForToken`) use `tokenHash` only. Legacy plaintext values are encrypted on boot
-- The `portal-auth` cookie value is the token itself (used for comparison). While httpOnly protects from XSS, the token still appears in the cookie store
+- The `portal-auth-<hash>` cookie value is a keyed HMAC bound to the token and current password hash, not the raw token. While httpOnly protects from XSS, changing the password invalidates existing gate cookies
 
 ---
 
