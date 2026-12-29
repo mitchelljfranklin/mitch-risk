@@ -240,19 +240,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
             user.name ?? user.email ?? "",
           );
 
-          if (localUser) {
-            token.id = localUser.id;
-            token.roleId = localUser.roleId;
-            token.sessionVersion = localUser.sessionVersion;
-            await markUserActive(localUser.id);
-            await logAudit(
-              localUser.id,
-              AUDIT_ACTIONS.LOGIN,
-              "User",
-              localUser.id,
-              await getLoginAuditMeta(account.provider),
-            );
+          if (!localUser) {
+            return null;
           }
+          token.id = localUser.id;
+          token.roleId = localUser.roleId;
+          token.sessionVersion = localUser.sessionVersion;
+          await markUserActive(localUser.id);
+          await logAudit(
+            localUser.id,
+            AUDIT_ACTIONS.LOGIN,
+            "User",
+            localUser.id,
+            await getLoginAuditMeta(account.provider),
+          );
           return token;
         }
 
