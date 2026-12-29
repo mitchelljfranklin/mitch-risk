@@ -1,6 +1,6 @@
 import { marked } from "marked";
 
-const SAFE_URL_PATTERN = /^(https?:|mailto:|\/|#|\.{1,2}\/)/i;
+const SAFE_URL_PATTERN = /^(https?:|mailto:|#|\.{1,2}\/|\/(?!\/))/i;
 
 export function isSafeMarkdownUrl(value: string): boolean {
   const trimmed = value.trim();
