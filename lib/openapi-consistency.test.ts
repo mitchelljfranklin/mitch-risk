@@ -106,5 +106,23 @@ describe("OpenAPI specification consistency", () => {
         (parameter: { name: string }) => parameter.name === "query",
       ).description,
     ).toContain("exact tag match");
+    expect(
+      spec.components.schemas.VendorUpdate.properties.notes.maxLength,
+    ).toBe(5000);
+    expect(spec.components.schemas.VendorUpdate.properties.tags.maxItems).toBe(
+      50,
+    );
+    expect(
+      spec.components.schemas.VendorImport.properties.tags.items.maxLength,
+    ).toBe(100);
+    expect(
+      spec.components.schemas.FindingStatusUpdate.properties.resolutionNote
+        .maxLength,
+    ).toBe(2000);
+    expect(
+      spec.paths["/v1/frameworks/{frameworkId}"].get.parameters.find(
+        (parameter: { name: string }) => parameter.name === "search",
+      ).schema.maxLength,
+    ).toBe(200);
   });
 });

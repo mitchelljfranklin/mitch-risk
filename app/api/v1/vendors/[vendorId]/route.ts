@@ -1,6 +1,7 @@
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { logApiAudit } from "@/lib/api-audit";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { readJsonBodyWithinLimit } from "@/lib/request-body";
 import { PERMISSIONS } from "@/lib/permissions";
 import { Prisma } from "../../../../../prisma/generated/prisma/client";
 import {
@@ -73,12 +74,11 @@ export async function PUT(
     const existing = await getVendor(vendorId);
     if (!existing) return apiError("Not found", 404);
 
-    let data: unknown;
-    try {
-      data = await request.json();
-    } catch {
+    const body = await readJsonBodyWithinLimit(request, 64 * 1024);
+    if (!body.ok) {
       return apiError("Invalid JSON body.", 400);
     }
+    const data = body.data;
     if (!data || typeof data !== "object" || Array.isArray(data))
       return apiError("Invalid vendor structure.", 400);
 

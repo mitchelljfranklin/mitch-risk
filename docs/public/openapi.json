@@ -1433,7 +1433,8 @@
             "in": "query",
             "description": "Search controls by text (code, title, domain, guidance)",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200
             }
           }
         ],
@@ -2798,27 +2799,32 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "description": "Vendor name (required)"
+            "description": "Vendor name (required)",
+            "maxLength": 200
           },
           "externalId": {
             "type": "string",
             "description": "Optional reference ID from an external system",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 100
           },
           "contactName": {
             "type": "string",
             "description": "Primary contact person's full name",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 200
           },
           "contactEmail": {
             "type": "string",
             "format": "email",
-            "description": "Valid contact email address (required)"
+            "description": "Valid contact email address (required)",
+            "maxLength": 320
           },
           "ownerId": {
             "type": "string",
             "description": "Optional internal user ID for the vendor risk owner",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 100
           },
           "tier": {
             "type": "string",
@@ -2829,17 +2835,20 @@
           "website": {
             "type": "string",
             "description": "Vendor website URL",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 500
           },
           "notes": {
             "type": "string",
             "description": "Free-text notes about the vendor",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 5000
           },
           "serviceDescription": {
             "type": "string",
             "description": "What the vendor provides (e.g. cloud email hosting)",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 5000
           },
           "dataSensitivity": {
             "type": "string",
@@ -2868,10 +2877,12 @@
           "tags": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100
             },
             "description": "User-defined labels for grouping and filtering",
-            "nullable": true
+            "nullable": true,
+            "maxItems": 50
           }
         }
       },
@@ -3074,15 +3085,18 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "contactName": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 200
           },
           "contactEmail": {
             "type": "string",
-            "format": "email"
+            "format": "email",
+            "maxLength": 320
           },
           "tier": {
             "type": "string",
@@ -3091,15 +3105,18 @@
           },
           "website": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 500
           },
           "notes": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 5000
           },
           "serviceDescription": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 5000
           },
           "dataSensitivity": {
             "type": "string",
@@ -3126,18 +3143,22 @@
           "tags": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100
             },
-            "description": "User-defined labels"
+            "description": "User-defined labels",
+            "maxItems": 50
           },
           "ownerId": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 100
           },
           "externalId": {
             "type": "string",
             "nullable": true,
-            "description": "External system identifier (unique when set)"
+            "description": "External system identifier (unique when set)",
+            "maxLength": 100
           }
         }
       },
@@ -3884,7 +3905,8 @@
           },
           "resolutionNote": {
             "type": "string",
-            "description": "Explanation for the status change"
+            "description": "Explanation for the status change",
+            "maxLength": 2000
           }
         }
       },

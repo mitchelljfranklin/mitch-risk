@@ -105,5 +105,38 @@ describe("email preview API", () => {
     await expect(invalidTokens.json()).resolves.toEqual({
       error: "Invalid tokens",
     });
+
+    const tooManyTokens = await POST(
+      new Request("http://localhost/api/settings/email-preview", {
+        method: "POST",
+        body: JSON.stringify({
+          templateType: "invite",
+          tokens: Object.fromEntries(
+            Array.from({ length: 51 }, (_, index) => [
+              `token${index}`,
+              "value",
+            ]),
+          ),
+        }),
+      }),
+    );
+    expect(tooManyTokens.status).toBe(400);
+    await expect(tooManyTokens.json()).resolves.toEqual({
+      error: "Invalid tokens",
+    });
+
+    const oversizedToken = await POST(
+      new Request("http://localhost/api/settings/email-preview", {
+        method: "POST",
+        body: JSON.stringify({
+          templateType: "invite",
+          tokens: { vendorName: "x".repeat(5001) },
+        }),
+      }),
+    );
+    expect(oversizedToken.status).toBe(400);
+    await expect(oversizedToken.json()).resolves.toEqual({
+      error: "Invalid tokens",
+    });
   });
 });

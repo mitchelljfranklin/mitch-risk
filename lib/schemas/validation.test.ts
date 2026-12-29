@@ -8,6 +8,7 @@ import {
   templateSchema,
 } from "@/lib/schemas/template";
 import { vendorSchema } from "@/lib/schemas/vendor";
+import { findingStatusUpdateSchema } from "@/lib/schemas/findings";
 
 describe("input bounds and trimming", () => {
   it("bounds portal answer strings, arrays, and payload count", () => {
@@ -43,6 +44,48 @@ describe("input bounds and trimming", () => {
         })),
       }).success,
     ).toBe(false);
+  });
+
+  it("bounds vendor fields, tags, and finding resolution notes", () => {
+    expect(
+      vendorSchema.safeParse({
+        name: "A".repeat(201),
+        contactEmail: "vendor@example.test",
+      }).success,
+    ).toBe(false);
+    expect(
+      vendorSchema.safeParse({
+        name: "Acme",
+        contactEmail: "vendor@example.test",
+        notes: "n".repeat(5001),
+      }).success,
+    ).toBe(false);
+    expect(
+      vendorSchema.safeParse({
+        name: "Acme",
+        contactEmail: "vendor@example.test",
+        tags: Array.from({ length: 51 }, () => "tag"),
+      }).success,
+    ).toBe(false);
+    expect(
+      vendorSchema.safeParse({
+        name: "Acme",
+        contactEmail: "vendor@example.test",
+        tags: ["x".repeat(101)],
+      }).success,
+    ).toBe(false);
+    expect(
+      findingStatusUpdateSchema.safeParse({
+        status: "REMEDIATED",
+        resolutionNote: "n".repeat(2001),
+      }).success,
+    ).toBe(false);
+    expect(
+      findingStatusUpdateSchema.safeParse({
+        status: "REMEDIATED",
+        resolutionNote: "n".repeat(2000),
+      }).success,
+    ).toBe(true);
   });
 
   it("rejects whitespace-only and trims names and question fields", () => {

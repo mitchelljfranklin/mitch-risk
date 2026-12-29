@@ -1,6 +1,7 @@
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { logApiAudit } from "@/lib/api-audit";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { readJsonBodyWithinLimit } from "@/lib/request-body";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { createVendor } from "@/lib/db/vendors";
@@ -17,12 +18,11 @@ export async function POST(request: Request) {
       return apiError("Forbidden", 403);
     }
 
-    let data: unknown;
-    try {
-      data = await request.json();
-    } catch {
+    const body = await readJsonBodyWithinLimit(request, 256 * 1024);
+    if (!body.ok) {
       return apiError("Invalid JSON body.", 400);
     }
+    const data = body.data;
 
     if (!data || typeof data !== "object" || Array.isArray(data)) {
       return apiError("Invalid vendor structure.", 400);

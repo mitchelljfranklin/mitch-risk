@@ -4,6 +4,7 @@ import { marked } from "marked";
 import { authResultHasPermission } from "@/lib/api-auth";
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { readJsonBodyWithinLimit } from "@/lib/request-body";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   getEmailTemplateSettings,
@@ -128,19 +129,22 @@ export async function POST(request: Request) {
       return apiError("Forbidden", 403);
     }
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const bodyResult = await readJsonBodyWithinLimit(request, 64 * 1024);
+    if (!bodyResult.ok) {
       return apiError("Invalid JSON", 400);
     }
+    const body = bodyResult.data;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return apiError("Invalid request body", 400);
     }
 
     const record = body as Record<string, unknown>;
     const templateType = record.templateType;
-    if (typeof templateType !== "string" || templateType.length === 0) {
+    if (
+      typeof templateType !== "string" ||
+      templateType.length === 0 ||
+      templateType.length > 100
+    ) {
       return apiError("templateType is required", 400);
     }
 
@@ -153,12 +157,22 @@ export async function POST(request: Request) {
       ) {
         return apiError("Invalid tokens", 400);
       }
-      for (const [key, value] of Object.entries(
+      const tokenEntries = Object.entries(
         record.tokens as Record<string, unknown>,
-      )) {
-        if (typeof value === "string") {
-          overrides[key] = value;
-        }
+      );
+      if (
+        tokenEntries.length > 50 ||
+        tokenEntries.some(
+          ([key, value]) =>
+            key.length > 100 ||
+            typeof value !== "string" ||
+            value.length > 5000,
+        )
+      ) {
+        return apiError("Invalid tokens", 400);
+      }
+      for (const [key, value] of tokenEntries) {
+        overrides[key] = value as string;
       }
     }
 

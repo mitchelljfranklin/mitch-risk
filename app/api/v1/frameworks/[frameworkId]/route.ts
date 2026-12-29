@@ -25,10 +25,11 @@ export async function GET(
     if (!framework) return apiError("Not found", 404);
 
     const { searchParams } = new URL(request.url);
-    const controls = await listControls(
-      frameworkId,
-      searchParams.get("search") ?? undefined,
-    );
+    const search = searchParams.get("search");
+    if (search && search.length > 200) {
+      return apiError("Invalid search query", 400);
+    }
+    const controls = await listControls(frameworkId, search ?? undefined);
 
     return Response.json({
       id: framework.id,

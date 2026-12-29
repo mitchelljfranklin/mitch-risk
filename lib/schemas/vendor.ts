@@ -36,8 +36,18 @@ export const DATA_SENSITIVITY_LABELS: Record<
   RESTRICTED: "Restricted",
 };
 
-const vendorNameSchema = z.string().trim().min(1, "Vendor name is required");
-const vendorContactEmailSchema = z.email("Enter a valid contact email");
+const vendorNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Vendor name is required")
+  .max(200, "Vendor name is too long");
+const vendorContactEmailSchema = z
+  .email("Enter a valid contact email")
+  .max(320);
+const vendorExternalIdSchema = z.string().trim().max(100).optional();
+const vendorShortTextSchema = z.string().max(500);
+const vendorLongTextSchema = z.string().max(5000);
+const vendorTagsSchema = z.array(z.string().trim().min(1).max(100)).max(50);
 const vendorTierSchema = z.union([z.literal(""), z.enum(VENDOR_TIERS)]);
 const vendorDataSensitivitySchema = z.union([
   z.literal(""),
@@ -57,36 +67,36 @@ const vendorContractRenewalDateSchema = z
 
 export const vendorSchema = z.object({
   name: vendorNameSchema,
-  externalId: z.string().trim().optional(),
-  contactName: z.string().optional().default(""),
+  externalId: vendorExternalIdSchema,
+  contactName: z.string().max(200).optional().default(""),
   contactEmail: vendorContactEmailSchema,
   tier: vendorTierSchema.optional().default(""),
-  website: z.string().optional().default(""),
-  notes: z.string().optional().default(""),
-  serviceDescription: z.string().optional(),
+  website: vendorShortTextSchema.optional().default(""),
+  notes: vendorLongTextSchema.optional().default(""),
+  serviceDescription: vendorLongTextSchema.optional(),
   dataSensitivity: vendorDataSensitivitySchema.optional(),
   contractRenewalDate: vendorContractRenewalDateSchema,
   contractValue: vendorRiskLevelSchema.optional(),
   geographicRisk: vendorRiskLevelSchema.optional(),
-  tags: z.array(z.string()).optional(),
-  ownerId: z.string().optional(),
+  tags: vendorTagsSchema.optional(),
+  ownerId: z.string().max(100).optional(),
 });
 
 export const vendorUpdateSchema = z.object({
   name: vendorNameSchema.optional(),
-  externalId: z.string().trim().optional(),
-  contactName: z.string().optional(),
+  externalId: vendorExternalIdSchema,
+  contactName: z.string().max(200).optional(),
   contactEmail: vendorContactEmailSchema.optional(),
   tier: vendorTierSchema.optional(),
-  website: z.string().optional(),
-  notes: z.string().optional(),
-  serviceDescription: z.string().optional(),
+  website: vendorShortTextSchema.optional(),
+  notes: vendorLongTextSchema.optional(),
+  serviceDescription: vendorLongTextSchema.optional(),
   dataSensitivity: vendorDataSensitivitySchema.optional(),
   contractRenewalDate: vendorContractRenewalDateSchema,
   contractValue: vendorRiskLevelSchema.optional(),
   geographicRisk: vendorRiskLevelSchema.optional(),
-  tags: z.array(z.string()).optional(),
-  ownerId: z.string().optional(),
+  tags: vendorTagsSchema.optional(),
+  ownerId: z.string().max(100).optional(),
 });
 
 export type VendorInput = z.infer<typeof vendorSchema>;

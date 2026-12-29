@@ -2,6 +2,7 @@ import { type FindingStatus } from "../../../../../prisma/generated/prisma/clien
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { logApiAudit } from "@/lib/api-audit";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { readJsonBodyWithinLimit } from "@/lib/request-body";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { findingStatusUpdateSchema } from "@/lib/schemas/findings";
@@ -29,14 +30,12 @@ export async function PATCH(
     if (finding.status !== "OPEN")
       return apiError("Invalid status transition.", 400);
 
-    let data: unknown;
-    try {
-      data = await request.json();
-    } catch {
+    const body = await readJsonBodyWithinLimit(request, 16 * 1024);
+    if (!body.ok) {
       return apiError("Invalid JSON body.", 400);
     }
 
-    const parsed = findingStatusUpdateSchema.safeParse(data);
+    const parsed = findingStatusUpdateSchema.safeParse(body.data);
     if (!parsed.success) {
       const statusInvalid = parsed.error.issues.some(
         (issue) => issue.path[0] === "status",
