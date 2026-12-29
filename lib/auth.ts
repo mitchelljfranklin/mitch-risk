@@ -276,6 +276,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
       session: async ({ session, token }) => {
         const clearSession = () => {
           session.user.id = "";
+          session.user.name = "";
+          session.user.email = "";
           session.user.roleId = "";
           session.user.roleName = "";
           session.user.permissions = [];
@@ -292,6 +294,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
               roleId: true,
               sessionVersion: true,
               lastActiveAt: true,
+              name: true,
+              email: true,
             },
           });
 
@@ -304,6 +308,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
           ) {
             return clearSession();
           }
+
+          session.user.name = dbUser.name;
+          session.user.email = dbUser.email;
 
           const { sessionTimeoutMinutes } = await getAssessmentSettings();
           if (
