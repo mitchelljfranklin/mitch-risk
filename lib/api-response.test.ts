@@ -12,12 +12,32 @@ describe("apiError", () => {
 });
 
 describe("runApiHandler", () => {
-  it("passes through the handler's response", async () => {
+  it("passes through the handler's response with private no-store caching", async () => {
     const response = await runApiHandler(async () =>
       Response.json({ ok: true }, { status: 200 }),
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("Vary")).toBe("Authorization, Cookie");
     await expect(response.json()).resolves.toEqual({ ok: true });
+  });
+
+  it("adds private no-store caching to CSV and error responses", async () => {
+    const csvResponse = await runApiHandler(
+      async () =>
+        new Response("id,name\n", {
+          headers: { "Content-Type": "text/csv" },
+        }),
+    );
+    expect(csvResponse.headers.get("Cache-Control")).toBe("private, no-store");
+    await expect(csvResponse.text()).resolves.toBe("id,name\n");
+
+    const errorResponse = await runApiHandler(async () =>
+      apiError("Forbidden", 403),
+    );
+    expect(errorResponse.headers.get("Cache-Control")).toBe(
+      "private, no-store",
+    );
   });
 
   it("returns a generic 500 and hides internals when the handler throws", async () => {
