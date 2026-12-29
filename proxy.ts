@@ -97,6 +97,12 @@ export function proxy(request: NextRequest) {
 
   response.headers.set("content-security-policy", contentSecurityPolicy);
   applySecurityHeaders(response.headers);
+  if (
+    request.nextUrl.pathname === "/login" ||
+    request.nextUrl.pathname === "/reset-password"
+  ) {
+    response.headers.set("referrer-policy", "no-referrer");
+  }
 
   return response;
 }
