@@ -272,7 +272,6 @@ export async function toggleSharedResponsibilityAction(formData: FormData) {
 
   const controlId = getField(formData, "controlId");
   const value = getField(formData, "isShared");
-  const frameworkId = getField(formData, "frameworkId");
 
   if (!controlId) {
     return;
@@ -291,7 +290,6 @@ export async function toggleSharedResponsibilityAction(formData: FormData) {
     { code: control.code, framework: control.frameworkId },
   );
 
-  if (frameworkId) {
-    revalidatePath(`/frameworks/${frameworkId}`);
-  }
+  revalidatePath(`/frameworks/${control.frameworkId}`);
+  revalidatePath(`/frameworks/${control.frameworkId}/controls/${controlId}`);
 }

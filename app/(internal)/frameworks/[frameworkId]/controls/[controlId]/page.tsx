@@ -124,7 +124,6 @@ export default async function ControlDetailPage({
             {canEdit ? (
               <SharedResponsibilityToggle
                 controlId={control.id}
-                frameworkId={frameworkId}
                 defaultValue={control.isSharedResponsibility}
                 controlLabel={`${control.code} ${control.title}`}
               />
