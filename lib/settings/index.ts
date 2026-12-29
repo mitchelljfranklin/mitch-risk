@@ -357,7 +357,11 @@ export async function consumeBreakGlassToken(
   const claimed = await prisma.appSetting.updateMany({
     where: {
       key: BREAK_GLASS_KEY,
-      value: { path: ["consumed"], equals: false },
+      AND: [
+        { value: { path: ["consumed"], equals: false } },
+        { value: { path: ["hash"], equals: hash } },
+        { value: { path: ["expiresAt"], equals: expiresAt } },
+      ],
     },
     data: { value: { ...value, consumed: true } },
   });
