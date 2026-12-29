@@ -932,6 +932,16 @@ export function getAssessmentByToken(token: string) {
   });
 }
 
+export async function getAssessmentPortalToken(
+  id: string,
+): Promise<string | null> {
+  const assessment = await prisma.assessment.findUnique({
+    where: { id },
+    select: { accessToken: true },
+  });
+  return decryptAccessToken(assessment?.accessToken);
+}
+
 export function getAssessmentForToken(token: string) {
   const tokenHash = hashToken(token);
   return prisma.assessment.findFirst({

@@ -8,7 +8,6 @@ import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
-import { decryptAccessToken } from "@/lib/tokens";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import {
   auditChangesMeta,
@@ -16,6 +15,7 @@ import {
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
+import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
 import { prisma } from "@/lib/prisma";
 import {
   createAssessment,
@@ -23,6 +23,7 @@ import {
   extendAssessmentToken,
   getAssessmentAuditSnapshot,
   getAssessmentForEmail,
+  getAssessmentPortalToken,
   getAssessmentProgressByIds,
   getAssessmentTitle,
   listAssessmentsForExport,
@@ -180,12 +181,23 @@ export async function generateLinkAction(formData: FormData) {
   }
 }
 
+const MAX_CUSTOM_EMAIL_RECIPIENTS = 20;
+
 export async function sendToCustomEmailAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
   const assessmentId = getField(formData, "assessmentId");
   const customEmail = getField(formData, "customEmail").trim();
 
   if (!customEmail) return;
+
+  const emails = parseEmailList(customEmail);
+  if (
+    emails.length === 0 ||
+    emails.length > MAX_CUSTOM_EMAIL_RECIPIENTS ||
+    invalidEmailList(emails).length > 0
+  ) {
+    return;
+  }
 
   const portalPassword = getField(formData, "portalPassword") || undefined;
   await sendAssessment(assessmentId, portalPassword);
@@ -204,13 +216,10 @@ export async function sendToCustomEmailAction(formData: FormData) {
   const sent = await getAssessmentForEmail(assessmentId);
   if (sent && sent.accessToken) {
     const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
-    const emails = customEmail
-      .split(",")
-      .map((email) => email.trim())
-      .filter(Boolean);
     const templateType = portalPassword ? "invite-password" : "invite";
+    const delivered: string[] = [];
     for (const email of emails) {
-      await sendEmail(
+      const result = await sendEmail(
         email,
         templateType,
         {
@@ -222,9 +231,12 @@ export async function sendToCustomEmailAction(formData: FormData) {
         },
         { assessmentId, sentById: user?.id },
       );
+      if (result.ok) {
+        delivered.push(email);
+      }
     }
-    if (emails.length > 0) {
-      await setAssessmentRecipients(assessmentId, emails);
+    if (delivered.length > 0) {
+      await setAssessmentRecipients(assessmentId, delivered);
     }
   }
 }
@@ -593,8 +605,13 @@ export async function createAndStartSelfAssessmentAction(
     ...parsed.data,
     reviewerId: "",
   });
+  await logAudit(
+    actor.id,
+    AUDIT_ACTIONS.CREATE_ASSESSMENT,
+    "Assessment",
+    assessment.id,
+  );
   await sendAssessment(assessment.id);
-
   await logAudit(
     actor.id,
     AUDIT_ACTIONS.SEND_ASSESSMENT,
@@ -602,7 +619,7 @@ export async function createAndStartSelfAssessmentAction(
     assessment.id,
   );
 
-  const sent = await getAssessmentForPortalToken(assessment.id);
+  const sent = await getAssessmentPortalToken(assessment.id);
   const portalUrl = sent ? `${env.APP_URL}/portal/${sent}` : null;
 
   if (!portalUrl) {
@@ -616,14 +633,4 @@ export async function createAndStartSelfAssessmentAction(
     message: translations("started"),
     portalUrl,
   };
-}
-
-async function getAssessmentForPortalToken(
-  assessmentId: string,
-): Promise<string | null> {
-  const assessment = await prisma.assessment.findUnique({
-    where: { id: assessmentId },
-    select: { accessToken: true },
-  });
-  return decryptAccessToken(assessment?.accessToken);
 }

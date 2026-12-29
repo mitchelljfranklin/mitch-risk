@@ -306,6 +306,23 @@ describe("assessment creation validation", () => {
     } else {
       createdInternalVendorId = created!.vendorId;
     }
+
+    const createdAssessment = await prisma.assessment.findFirstOrThrow({
+      where: { title },
+      select: { id: true },
+    });
+    const auditActions = await prisma.auditLog.findMany({
+      where: {
+        entityType: "Assessment",
+        entityId: createdAssessment.id,
+        action: { in: ["CREATE_ASSESSMENT", "SEND_ASSESSMENT"] },
+      },
+      select: { action: true },
+    });
+    expect(auditActions.map((row) => row.action).sort()).toEqual([
+      "CREATE_ASSESSMENT",
+      "SEND_ASSESSMENT",
+    ]);
   });
 
   it("rejects draft templates for self-assessment", async () => {
