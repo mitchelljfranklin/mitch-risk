@@ -442,7 +442,11 @@ export async function deleteTrustBadgeAction(
   if (!id) return;
   const badge = await getTrustBadge(id);
   await deleteTrustBadge(id);
-  await recordAudit(id, badge?.title, AUDIT_ACTIONS.DELETE_TRUST_CENTER);
+  await recordAuditBestEffort(
+    id,
+    badge?.title,
+    AUDIT_ACTIONS.DELETE_TRUST_CENTER,
+  );
   refreshTrustPaths();
 }
 
@@ -452,7 +456,7 @@ export async function moveTrustBadgeAction(formData: FormData): Promise<void> {
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
   await moveTrustBadge(id, direction);
-  await recordAudit(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
+  await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }
 
@@ -620,7 +624,11 @@ export async function deleteTrustDocumentAction(
   if (!id) return;
   const document = await getTrustDocument(id);
   await deleteTrustDocument(id);
-  await recordAudit(id, document?.title, AUDIT_ACTIONS.DELETE_TRUST_CENTER);
+  await recordAuditBestEffort(
+    id,
+    document?.title,
+    AUDIT_ACTIONS.DELETE_TRUST_CENTER,
+  );
   refreshTrustPaths();
 }
 
@@ -632,7 +640,7 @@ export async function moveTrustDocumentAction(
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
   await moveTrustDocument(id, direction);
-  await recordAudit(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
+  await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }
 
@@ -751,7 +759,11 @@ export async function deleteTrustSubprocessorAction(
   if (!id) return;
   const subprocessor = await getTrustSubprocessor(id);
   await deleteTrustSubprocessor(id);
-  await recordAudit(id, subprocessor?.name, AUDIT_ACTIONS.DELETE_TRUST_CENTER);
+  await recordAuditBestEffort(
+    id,
+    subprocessor?.name,
+    AUDIT_ACTIONS.DELETE_TRUST_CENTER,
+  );
   refreshTrustPaths();
 }
 
@@ -763,7 +775,7 @@ export async function moveTrustSubprocessorAction(
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
   await moveTrustSubprocessor(id, direction);
-  await recordAudit(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
+  await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }
 
@@ -795,13 +807,13 @@ export async function saveTrustSectionAction(
       const created = await createTrustSection(parsed.data);
       entityId = created.id;
     }
-    await recordAudit(entityId);
   } catch {
     return {
       ok: false,
       message: translations("errors.saveFailed"),
     };
   }
+  await recordAuditBestEffort(entityId);
 
   // useActionState-consumed save: no revalidatePath (Node streaming bug +
   // toast race) — useActionFeedback refreshes the manager lists instead.
@@ -816,7 +828,11 @@ export async function deleteTrustSectionAction(
   if (!id) return;
   const section = await getTrustSection(id);
   await deleteTrustSection(id);
-  await recordAudit(id, section?.title, AUDIT_ACTIONS.DELETE_TRUST_CENTER);
+  await recordAuditBestEffort(
+    id,
+    section?.title,
+    AUDIT_ACTIONS.DELETE_TRUST_CENTER,
+  );
   refreshTrustPaths();
 }
 
@@ -828,6 +844,6 @@ export async function moveTrustSectionAction(
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
   await moveTrustSection(id, direction);
-  await recordAudit(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
+  await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }

@@ -11,6 +11,13 @@ const mocks = vi.hoisted(() => ({
   getTrustSubprocessor: vi.fn(),
   createTrustSubprocessor: vi.fn(),
   updateTrustSubprocessor: vi.fn(),
+  getTrustSection: vi.fn(),
+  createTrustSection: vi.fn(),
+  updateTrustSection: vi.fn(),
+  deleteTrustSection: vi.fn(),
+  moveTrustSection: vi.fn(),
+  deleteTrustBadge: vi.fn(),
+  moveTrustBadge: vi.fn(),
   storageSave: vi.fn(),
   storageDelete: vi.fn(),
   getCurrentUser: vi.fn(),
@@ -53,6 +60,13 @@ vi.mock("@/lib/db/trust-center", async (importOriginal) => {
     getTrustSubprocessor: mocks.getTrustSubprocessor,
     createTrustSubprocessor: mocks.createTrustSubprocessor,
     updateTrustSubprocessor: mocks.updateTrustSubprocessor,
+    getTrustSection: mocks.getTrustSection,
+    createTrustSection: mocks.createTrustSection,
+    updateTrustSection: mocks.updateTrustSection,
+    deleteTrustSection: mocks.deleteTrustSection,
+    moveTrustSection: mocks.moveTrustSection,
+    deleteTrustBadge: mocks.deleteTrustBadge,
+    moveTrustBadge: mocks.moveTrustBadge,
   };
 });
 
@@ -66,8 +80,13 @@ vi.mock("@/lib/storage", () => ({
 }));
 
 import {
+  deleteTrustBadgeAction,
+  deleteTrustSectionAction,
+  moveTrustBadgeAction,
+  moveTrustSectionAction,
   saveTrustBadgeAction,
   saveTrustDocumentAction,
+  saveTrustSectionAction,
   saveTrustSubprocessorAction,
 } from "@/lib/actions/trust-center";
 
@@ -273,6 +292,64 @@ describe("trust center save lifecycle", () => {
     const newKey = lastSavedKey();
     expect(mocks.storageDelete).toHaveBeenCalledTimes(1);
     expect(mocks.storageDelete).toHaveBeenCalledWith(newKey);
+  });
+
+  it("returns section save success when audit logging fails", async () => {
+    mocks.updateTrustSection.mockResolvedValue({ id: "section-1" });
+    mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
+    mocks.logAudit.mockRejectedValue(new Error("audit failed"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const result = await saveTrustSectionAction(
+        undefined,
+        formDataWith({ id: "section-1", title: "Policies" }),
+      );
+      expect(result).toMatchObject({
+        ok: true,
+        message: "errors.sectionSaved",
+      });
+      expect(mocks.updateTrustSection).toHaveBeenCalledTimes(1);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("completes section and badge delete/move actions when audit logging fails", async () => {
+    mocks.getTrustSection.mockResolvedValue({ id: "section-1", title: "X" });
+    mocks.deleteTrustSection.mockResolvedValue(undefined);
+    mocks.moveTrustSection.mockResolvedValue(undefined);
+    mocks.getTrustBadge.mockResolvedValue({ id: "badge-1", title: "Badge" });
+    mocks.deleteTrustBadge.mockResolvedValue(undefined);
+    mocks.moveTrustBadge.mockResolvedValue(undefined);
+    mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
+    mocks.logAudit.mockRejectedValue(new Error("audit failed"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(
+        deleteTrustSectionAction(formDataWith({ id: "section-1" })),
+      ).resolves.toBeUndefined();
+      await expect(
+        moveTrustSectionAction(
+          formDataWith({ id: "section-1", direction: "up" }),
+        ),
+      ).resolves.toBeUndefined();
+      await expect(
+        deleteTrustBadgeAction(formDataWith({ id: "badge-1" })),
+      ).resolves.toBeUndefined();
+      await expect(
+        moveTrustBadgeAction(
+          formDataWith({ id: "badge-1", direction: "down" }),
+        ),
+      ).resolves.toBeUndefined();
+      expect(mocks.deleteTrustSection).toHaveBeenCalledTimes(1);
+      expect(mocks.moveTrustSection).toHaveBeenCalledTimes(1);
+      expect(mocks.deleteTrustBadge).toHaveBeenCalledTimes(1);
+      expect(mocks.moveTrustBadge).toHaveBeenCalledTimes(1);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it("keeps the committed document file when audit logging fails", async () => {
