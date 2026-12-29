@@ -244,6 +244,12 @@ test("command palette lists admin sections", async ({ page }) => {
   // the entries are generated from ADMIN_SECTION_GROUPS.
   await search.fill("Webhooks");
   await expect(page.getByText("Webhooks", { exact: true })).toBeVisible();
+
+  await page.keyboard.press("Control+k");
+  await expect(search).toBeHidden();
+  await page.keyboard.press("Control+k");
+  await expect(search).toBeVisible();
+  await expect(search).toHaveValue("");
 });
 
 test("a role without profile:view does not see the profile link", async ({

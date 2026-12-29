@@ -206,13 +206,21 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
 
       if (meta && event.key === "k") {
         event.preventDefault();
-        setOpen((prev) => !prev);
+        if (open) {
+          close();
+        } else {
+          setOpen(true);
+        }
         return;
       }
 
       if (event.key === "?" && !isInput) {
         event.preventDefault();
-        setOpen((prev) => !prev);
+        if (open) {
+          close();
+        } else {
+          setOpen(true);
+        }
         return;
       }
 
