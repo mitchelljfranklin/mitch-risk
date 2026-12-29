@@ -29,10 +29,15 @@ describe("proxy referrer policy", () => {
 });
 
 describe("proxy matcher", () => {
-  it("excludes the CSP report route so its streaming 16 KB cap runs before any proxy body buffering", () => {
+  it("excludes API routes so route-level body caps run before any proxy body buffering", () => {
     const matcher = Array.isArray(config.matcher) ? config.matcher[0] : null;
-    expect(matcher && "source" in matcher ? matcher.source : "").toContain(
-      "api/csp-report",
-    );
+    const source = matcher && "source" in matcher ? matcher.source : "";
+    expect(source).toContain("api/");
+    const pattern = new RegExp(`^${source}$`);
+    expect(pattern.test("/api/v1/vendors")).toBe(false);
+    expect(pattern.test("/api/csp-report")).toBe(false);
+    expect(pattern.test("/api/auth/callback/credentials")).toBe(false);
+    expect(pattern.test("/dashboard")).toBe(true);
+    expect(pattern.test("/admin/roles")).toBe(true);
   });
 });

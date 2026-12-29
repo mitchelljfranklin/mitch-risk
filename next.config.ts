@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+import { securityHeaderConfigEntries } from "./lib/security-headers";
 import { MAX_UPLOAD_MB } from "./lib/upload-limits";
 
 function resolveAllowedDevOrigins(): string[] {
@@ -24,6 +25,14 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: resolveAllowedDevOrigins(),
   outputFileTracingIncludes: {
     "/api/**/*": ["./lib/pdf/fonts/**/*"],
+  },
+  async headers() {
+    return [
+      {
+        source: "/api/:path*",
+        headers: securityHeaderConfigEntries(),
+      },
+    ];
   },
   experimental: {
     serverActions: {
