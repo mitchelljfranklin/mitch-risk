@@ -2572,7 +2572,8 @@
       "updated": "{count} 更新されました",
       "skipped": "{count,plural,one{# 行がスキップされました} other{# スキップされた行}}",
       "rowInvalidField": "{row} 行目: {field} が無効です。",
-      "rowOwnerNotFound": "{row} 行目: リスク責任者のメールアドレス「{email}」が見つかりません。"
+      "rowOwnerNotFound": "{row} 行目: リスク責任者のメールアドレス「{email}」が見つかりません。",
+      "createRequiresCreate": "このインポートでは新しいベンダーが作成されます。作成にはベンダー作成権限が必要です。"
     }
   },
   "CompareVendors": {

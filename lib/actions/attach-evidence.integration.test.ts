@@ -24,7 +24,10 @@ vi.mock("@/lib/db/audit", async (importOriginal) => {
 
 import { revalidatePath } from "next/cache";
 
-import { attachEvidenceToCertificationAction } from "@/lib/actions/vendors";
+import {
+  addVendorAttachmentAction,
+  attachEvidenceToCertificationAction,
+} from "@/lib/actions/vendors";
 import { logAudit } from "@/lib/db/audit";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
 import { prisma } from "@/lib/prisma";
@@ -204,6 +207,68 @@ describe("attachEvidenceToCertificationAction", () => {
         }),
       ).toBe(1);
     } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("rejects vendor attachments for missing vendors and dangerous MIME types before storage", async () => {
+    const saveSpy = vi.spyOn(storage, "save");
+    try {
+      const pdfBytes = Buffer.from("%PDF-1.4\n");
+      const missingVendorForm = new FormData();
+      missingVendorForm.set("vendorId", "missing-vendor");
+      missingVendorForm.set(
+        "attachmentFile",
+        new File([pdfBytes], "missing.pdf", { type: "application/pdf" }),
+      );
+      const missingVendor = await addVendorAttachmentAction(missingVendorForm);
+      expect(missingVendor).toEqual({ ok: false, message: "invalidInput" });
+
+      const dangerousForm = new FormData();
+      dangerousForm.set("vendorId", vendorId);
+      dangerousForm.set(
+        "attachmentFile",
+        new File([pdfBytes], "dangerous.pdf", { type: "text/html" }),
+      );
+      const dangerous = await addVendorAttachmentAction(dangerousForm);
+      expect(dangerous).toEqual({
+        ok: false,
+        message: "fileTypeNotAllowed",
+      });
+      expect(saveSpy).not.toHaveBeenCalled();
+    } finally {
+      saveSpy.mockRestore();
+    }
+  });
+
+  it("cleans up a stored vendor attachment when the database write fails", async () => {
+    const saveSpy = vi.spyOn(storage, "save");
+    const deleteSpy = vi.spyOn(storage, "delete");
+    const createSpy = vi
+      .spyOn(prisma.attachment, "create")
+      .mockRejectedValueOnce(new Error("db failed"));
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      const formData = new FormData();
+      formData.set("vendorId", vendorId);
+      formData.set(
+        "attachmentFile",
+        new File([Buffer.from("%PDF-1.4\n")], "cleanup.pdf", {
+          type: "application/pdf",
+        }),
+      );
+      const result = await addVendorAttachmentAction(formData);
+      expect(result).toEqual({ ok: false, message: "invalidInput" });
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      const savedKey = saveSpy.mock.calls[0]?.[0];
+      expect(savedKey).toMatch(/^mitch-risk\/attachment-.*\.pdf$/);
+      expect(deleteSpy).toHaveBeenCalledWith(savedKey);
+    } finally {
+      saveSpy.mockRestore();
+      createSpy.mockRestore();
+      deleteSpy.mockRestore();
       consoleError.mockRestore();
     }
   });

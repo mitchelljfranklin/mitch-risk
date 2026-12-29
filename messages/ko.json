@@ -2572,7 +2572,8 @@
       "updated": "{count} 업데이트됨",
       "skipped": "{count,plural,one{# 행을 건너뛰었습니다.} other{# 건너뛴 행}}",
       "rowInvalidField": "{row}행: {field}이(가) 잘못되었습니다.",
-      "rowOwnerNotFound": "{row}행: 위험 책임자 이메일 \"{email}\"을(를) 찾을 수 없습니다."
+      "rowOwnerNotFound": "{row}행: 위험 책임자 이메일 \"{email}\"을(를) 찾을 수 없습니다.",
+      "createRequiresCreate": "이 가져오기는 새 공급업체를 생성합니다. 생성하려면 공급업체 생성 권한이 필요합니다."
     }
   },
   "CompareVendors": {

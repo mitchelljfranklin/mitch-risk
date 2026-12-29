@@ -2572,7 +2572,8 @@
       "updated": "{count} mis à jour",
       "skipped": "{count,plural,one{# ligne ignorée} other{# lignes ignorées}}",
       "rowInvalidField": "Ligne {row} : {field} est invalide.",
-      "rowOwnerNotFound": "Ligne {row} : l'e-mail du responsable \"{email}\" est introuvable."
+      "rowOwnerNotFound": "Ligne {row} : l'e-mail du responsable \"{email}\" est introuvable.",
+      "createRequiresCreate": "Cet import créerait de nouveaux fournisseurs. La création nécessite l'autorisation de création de fournisseurs."
     }
   },
   "CompareVendors": {

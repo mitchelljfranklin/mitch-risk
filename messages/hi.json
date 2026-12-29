@@ -2572,7 +2572,8 @@
       "updated": "{count} अद्यतन",
       "skipped": "{count,plural,one{# पंक्ति छोड़ दी गई} other{# पंक्तियाँ छोड़ दी गईं}}",
       "rowInvalidField": "पंक्ति {row}: {field} अमान्य है।",
-      "rowOwnerNotFound": "पंक्ति {row}: जोखिम स्वामी ईमेल \"{email}\" नहीं मिला।"
+      "rowOwnerNotFound": "पंक्ति {row}: जोखिम स्वामी ईमेल \"{email}\" नहीं मिला।",
+      "createRequiresCreate": "यह आयात नए विक्रेता बनाएगा। बनाने के लिए विक्रेता बनाने की अनुमति आवश्यक है।"
     }
   },
   "CompareVendors": {

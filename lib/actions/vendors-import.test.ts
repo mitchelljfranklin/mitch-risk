@@ -7,9 +7,14 @@ const mocks = vi.hoisted(() => ({
   logAudit: vi.fn(),
   vendorFindMany: vi.fn(),
   findAssignableUsersByEmails: vi.fn(),
+  actorPermissions: ["vendors:create", "vendors:edit"],
   requirePermission: vi.fn(async () => ({
     id: "user-1",
     permissions: ["vendors:create", "vendors:edit"],
+  })),
+  requireAnyPermission: vi.fn(async () => ({
+    id: "user-1",
+    permissions: mocks.actorPermissions,
   })),
   getCurrentUser: vi.fn(async () => ({ id: "user-1" })),
   translator: Object.assign(
@@ -24,6 +29,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/auth", () => ({
   requirePermission: mocks.requirePermission,
+  requireAnyPermission: mocks.requireAnyPermission,
   getCurrentUser: mocks.getCurrentUser,
 }));
 vi.mock("@/lib/db/audit", () => ({
@@ -77,6 +83,7 @@ const existingSnapshot = {
 
 describe("importVendorsAction", () => {
   beforeEach(() => {
+    mocks.actorPermissions = ["vendors:create", "vendors:edit"];
     mocks.createVendor.mockReset();
     mocks.updateVendor.mockReset();
     mocks.getVendorAuditSnapshot.mockReset();
@@ -151,6 +158,34 @@ describe("importVendorsAction", () => {
 
     expect(result?.ok).toBe(false);
     expect(result?.errors?.[0]).toContain("rowOwnerNotFound");
+    expect(mocks.createVendor).not.toHaveBeenCalled();
+  });
+
+  it("allows edit-only users to import updates but not new vendors", async () => {
+    mocks.actorPermissions = ["vendors:edit"];
+    mocks.vendorFindMany.mockResolvedValueOnce([{ id: "v1" }]);
+    mocks.getVendorAuditSnapshot.mockResolvedValue(existingSnapshot);
+    const updateResult = await importVendorsAction(
+      undefined,
+      formForCsv(
+        "id,name,contactemail\nv1,Existing Updated,existing@example.test\n",
+      ),
+    );
+    expect(updateResult?.ok).toBe(true);
+    expect(mocks.updateVendor).toHaveBeenCalledWith(
+      "v1",
+      expect.objectContaining({ name: "Existing Updated" }),
+    );
+
+    mocks.createVendor.mockClear();
+    const createResult = await importVendorsAction(
+      undefined,
+      formForCsv("name,contactemail\nNew Vendor,new@example.test\n"),
+    );
+    expect(createResult).toEqual({
+      ok: false,
+      error: "errors.createRequiresCreate",
+    });
     expect(mocks.createVendor).not.toHaveBeenCalled();
   });
 

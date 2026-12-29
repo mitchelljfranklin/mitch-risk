@@ -182,6 +182,17 @@ describe("delegated administration containment", () => {
     expect(user.roleId).toBe(delegatedRoleId);
   });
 
+  it("prevents a manager from disabling their own account", async () => {
+    await toggleUserAction(
+      formDataWith({ userId: delegatedUserId, disabled: "true" }),
+    );
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { id: delegatedUserId },
+      select: { disabled: true },
+    });
+    expect(user.disabled).toBe(false);
+  });
+
   it("prevents creating a user with a more privileged role", async () => {
     const result = await addUserAction(
       undefined,

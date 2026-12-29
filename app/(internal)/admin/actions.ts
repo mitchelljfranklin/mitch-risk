@@ -915,8 +915,13 @@ export async function toggleApiKeyAction(formData: FormData): Promise<void> {
 
   const keyId = formData.get("keyId") as string;
   const disabled = formData.get("disabled") === "true";
+  if (!keyId) return;
 
-  await db.apiKey.update({ where: { id: keyId }, data: { disabled } });
+  const updated = await db.apiKey.updateMany({
+    where: { id: keyId },
+    data: { disabled },
+  });
+  if (updated.count === 0) return;
 
   const user = await getCurrentUser();
   if (user) {
@@ -938,7 +943,14 @@ export async function deleteApiKeyAction(formData: FormData): Promise<void> {
   const { logAudit } = await import("@/lib/db/audit");
 
   const keyId = formData.get("keyId") as string;
-  const deleted = await db.apiKey.delete({ where: { id: keyId } });
+  if (!keyId) return;
+  const existing = await db.apiKey.findUnique({
+    where: { id: keyId },
+    select: { name: true },
+  });
+  if (!existing) return;
+  const deleted = await db.apiKey.deleteMany({ where: { id: keyId } });
+  if (deleted.count === 0) return;
 
   const user = await getCurrentUser();
   if (user) {
@@ -948,7 +960,7 @@ export async function deleteApiKeyAction(formData: FormData): Promise<void> {
       "ApiKey",
       keyId,
       undefined,
-      deleted.name || keyId,
+      existing.name || keyId,
     );
   }
 

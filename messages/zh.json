@@ -2572,7 +2572,8 @@
       "updated": "{count} 已更新",
       "skipped": "{count,plural,one{# 跳过行} other{# 跳过的行}}",
       "rowInvalidField": "第 {row} 行：{field} 无效。",
-      "rowOwnerNotFound": "第 {row} 行：未找到风险负责人邮箱“{email}”。"
+      "rowOwnerNotFound": "第 {row} 行：未找到风险负责人邮箱“{email}”。",
+      "createRequiresCreate": "此导入将创建新的供应商。创建需要供应商创建权限。"
     }
   },
   "CompareVendors": {

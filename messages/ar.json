@@ -2572,7 +2572,8 @@
       "updated": "{count} محدث",
       "skipped": "{count,plural,one{# تم تخطي الصف} other{# تم تخطي الصفوف}}",
       "rowInvalidField": "الصف {row}: {field} غير صالح.",
-      "rowOwnerNotFound": "الصف {row}: لم يتم العثور على بريد مسؤول المخاطر \"{email}\"."
+      "rowOwnerNotFound": "الصف {row}: لم يتم العثور على بريد مسؤول المخاطر \"{email}\".",
+      "createRequiresCreate": "سيؤدي هذا الاستيراد إلى إنشاء موردين جدد. يتطلب الإنشاء إذن إنشاء الموردين."
     }
   },
   "CompareVendors": {

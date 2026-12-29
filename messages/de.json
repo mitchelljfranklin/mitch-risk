@@ -2572,7 +2572,8 @@
       "updated": "{count} aktualisiert",
       "skipped": "{count,plural,one{# Zeile übersprungen} other{# Zeilen übersprungen}}",
       "rowInvalidField": "Zeile {row}: {field} ist ungültig.",
-      "rowOwnerNotFound": "Zeile {row}: E-Mail des Risikoverantwortlichen \"{email}\" wurde nicht gefunden."
+      "rowOwnerNotFound": "Zeile {row}: E-Mail des Risikoverantwortlichen \"{email}\" wurde nicht gefunden.",
+      "createRequiresCreate": "Dieser Import würde neue Anbieter erstellen. Zum Erstellen ist die Berechtigung zum Erstellen von Anbietern erforderlich."
     }
   },
   "CompareVendors": {

@@ -110,6 +110,9 @@ export async function addUserAction(
 export async function toggleUserAction(formData: FormData) {
   const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const userId = getField(formData, "userId");
+  if (!userId || userId === actor.id) {
+    return;
+  }
   const disabled = getField(formData, "disabled") === "true";
   const outcome = await toggleUserDisabledWithAdminGuard({
     userId,

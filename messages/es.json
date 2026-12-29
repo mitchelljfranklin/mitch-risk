@@ -2572,7 +2572,8 @@
       "updated": "{count} actualizados",
       "skipped": "{count, plural, one {# fila omitida} other {# filas omitidas}}",
       "rowInvalidField": "Fila {row}: {field} no es válido.",
-      "rowOwnerNotFound": "Fila {row}: no se encontró el correo del responsable \"{email}\"."
+      "rowOwnerNotFound": "Fila {row}: no se encontró el correo del responsable \"{email}\".",
+      "createRequiresCreate": "Esta importación crearía nuevos proveedores. Crear requiere permiso para crear proveedores."
     }
   },
   "CompareVendors": {

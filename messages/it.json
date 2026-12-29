@@ -2572,7 +2572,8 @@
       "updated": "{count} aggiornato",
       "skipped": "{count,plural,one{# riga saltata} other{# righe saltate}}",
       "rowInvalidField": "Riga {row}: {field} non è valido.",
-      "rowOwnerNotFound": "Riga {row}: l'email del responsabile \"{email}\" non è stata trovata."
+      "rowOwnerNotFound": "Riga {row}: l'email del responsabile \"{email}\" non è stata trovata.",
+      "createRequiresCreate": "Questa importazione creerebbe nuovi fornitori. La creazione richiede l'autorizzazione a creare fornitori."
     }
   },
   "CompareVendors": {

@@ -7,7 +7,11 @@ import { getTranslations } from "next-intl/server";
 
 import { Prisma } from "../../prisma/generated/prisma/client";
 
-import { requirePermission, getCurrentUser } from "@/lib/auth";
+import {
+  requirePermission,
+  requireAnyPermission,
+  getCurrentUser,
+} from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   createVendor,
@@ -33,6 +37,7 @@ import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
+  isDangerousUploadMime,
   validateMagicBytes,
 } from "@/lib/upload-validation";
 import { parseCsvWithHeaders } from "@/lib/csv-parser";
@@ -326,7 +331,10 @@ export async function importVendorsAction(
   previousState: VendorsImportState,
   formData: FormData,
 ): Promise<VendorsImportState> {
-  const actor = await requirePermission(PERMISSIONS.VENDORS_CREATE);
+  const actor = await requireAnyPermission([
+    PERMISSIONS.VENDORS_CREATE,
+    PERMISSIONS.VENDORS_EDIT,
+  ]);
   const translations = await getTranslations("VendorImport");
 
   const file = formData.get("file");
@@ -501,14 +509,30 @@ export async function importVendorsAction(
     externalIdCandidates.some((externalId) =>
       vendorIdsByExternalId.has(externalId),
     );
-  if (touchesExistingVendors) {
-    const canEdit = actor.permissions.includes(PERMISSIONS.VENDORS_EDIT);
-    if (!canEdit) {
-      return {
-        ok: false,
-        error: translations("errors.updateRequiresEdit"),
-      };
-    }
+  const hasEdit = hasPermission(actor.permissions, PERMISSIONS.VENDORS_EDIT);
+  if (touchesExistingVendors && !hasEdit) {
+    return {
+      ok: false,
+      error: translations("errors.updateRequiresEdit"),
+    };
+  }
+  const hasCreate = hasPermission(
+    actor.permissions,
+    PERMISSIONS.VENDORS_CREATE,
+  );
+  const createsVendors = vendorRows.some((row) => {
+    const matchesExisting =
+      Boolean(row.id && vendorsById.has(row.id)) ||
+      Boolean(
+        row.data.externalId && vendorIdsByExternalId.has(row.data.externalId),
+      );
+    return !matchesExisting;
+  });
+  if (createsVendors && !hasCreate) {
+    return {
+      ok: false,
+      error: translations("errors.createRequiresCreate"),
+    };
   }
 
   let createdCount = 0;
@@ -635,9 +659,16 @@ export async function addVendorAttachmentAction(
   if (!vendorId || !file || !(file instanceof File) || file.size === 0) {
     return { ok: false, message: translations("noFile") };
   }
+  const vendor = await getVendorName(vendorId);
+  if (!vendor) {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!ALLOWED_ATTACHMENT_EXTS.includes(extension)) {
+  if (
+    !ALLOWED_ATTACHMENT_EXTS.includes(extension) ||
+    isDangerousUploadMime(file.type)
+  ) {
     return { ok: false, message: translations("fileTypeNotAllowed") };
   }
 
@@ -658,24 +689,48 @@ export async function addVendorAttachmentAction(
     `attachment-${randomBytes(12).toString("hex")}.${extension}`,
   );
 
-  await storage.save(storageKey, buffer);
+  try {
+    await storage.save(storageKey, buffer);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to store vendor attachment:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: translations("invalidInput") };
+  }
 
-  await prisma.attachment.create({
-    data: {
-      entityType: "Vendor",
-      entityId: vendorId,
-      fileName: file.name,
-      storageKey,
-      mimeType: file.type || "application/octet-stream",
-      sizeBytes: file.size,
-    },
-  });
+  try {
+    await prisma.attachment.create({
+      data: {
+        entityType: "Vendor",
+        entityId: vendorId,
+        fileName: file.name,
+        storageKey,
+        mimeType: file.type || "application/octet-stream",
+        sizeBytes: file.size,
+      },
+    });
+  } catch (error: unknown) {
+    await storage.delete(storageKey).catch(() => undefined);
+    console.error(
+      "Failed to save vendor attachment:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
-      changes: ["attachment"],
-      fileName: file.name,
-    });
+    try {
+      await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
+        changes: ["attachment"],
+        fileName: file.name,
+      });
+    } catch (error: unknown) {
+      console.error(
+        "Failed to audit vendor attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 
   revalidatePath(`/vendors/${vendorId}`);

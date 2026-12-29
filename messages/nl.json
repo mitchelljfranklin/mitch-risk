@@ -2572,7 +2572,8 @@
       "updated": "{count} bijgewerkt",
       "skipped": "{count,plural,one{# rij overgeslagen} other{# rijen overgeslagen}}",
       "rowInvalidField": "Rij {row}: {field} is ongeldig.",
-      "rowOwnerNotFound": "Rij {row}: e-mailadres van risicobeheerder \"{email}\" is niet gevonden."
+      "rowOwnerNotFound": "Rij {row}: e-mailadres van risicobeheerder \"{email}\" is niet gevonden.",
+      "createRequiresCreate": "Deze import zou nieuwe leveranciers aanmaken. Voor aanmaken is toestemming voor leveranciers aanmaken vereist."
     }
   },
   "CompareVendors": {

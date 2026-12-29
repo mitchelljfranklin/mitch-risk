@@ -2572,7 +2572,8 @@
       "updated": "{count} updated",
       "skipped": "{count, plural, one {# row skipped} other {# rows skipped}}",
       "rowInvalidField": "Row {row}: invalid {field}.",
-      "rowOwnerNotFound": "Row {row}: risk owner email \"{email}\" was not found."
+      "rowOwnerNotFound": "Row {row}: risk owner email \"{email}\" was not found.",
+      "createRequiresCreate": "This import would create new vendors. Creating requires vendor create permission."
     }
   },
   "CompareVendors": {
