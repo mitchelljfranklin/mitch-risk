@@ -591,10 +591,7 @@ export async function saveSsoSettings(
     oidc: Boolean(oidcClientSecret) || beforeSecrets.oidc,
   };
 
-  if (
-    parsed.data.autoProvisionRoleId &&
-    parsed.data.autoProvisionRoleId !== before.autoProvisionRoleId
-  ) {
+  if (parsed.data.autoProvisionRoleId) {
     const provisionRole = await getRole(parsed.data.autoProvisionRoleId);
     if (
       !provisionRole ||

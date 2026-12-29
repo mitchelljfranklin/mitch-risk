@@ -934,6 +934,53 @@ describe("settings save isolation (integration)", () => {
     }
   });
 
+  it("rejects preserving an out-of-scope SSO auto-provision role", async () => {
+    const broadRole = await prisma.role.create({
+      data: {
+        name: `Out of scope SSO role ${Date.now()}`,
+        permissions: ["users:manage"],
+      },
+    });
+    try {
+      await updateSsoSettings({
+        entraIdEnabled: false,
+        entraIdClientId: "",
+        googleEnabled: false,
+        googleClientId: "",
+        oidcEnabled: false,
+        oidcName: "",
+        oidcIssuer: "",
+        oidcClientId: "",
+        autoProvisionRoleId: broadRole.id,
+        allowedDomain: "",
+        disableLocalAuth: false,
+      });
+      const formData = new FormData();
+      formData.set("autoProvisionRoleId", broadRole.id);
+      formData.set("allowedDomain", "");
+      const rejected = await saveSsoSettings(undefined, formData);
+      expect(rejected).toEqual({
+        ok: false,
+        message: "errors.invalidInput",
+        field: "autoProvisionRoleId",
+      });
+      expect((await getSsoSettings()).autoProvisionRoleId).toBe(broadRole.id);
+
+      const clearForm = new FormData();
+      clearForm.set("autoProvisionRoleId", "__none__");
+      clearForm.set("allowedDomain", "");
+      vi.mocked(requirePermission).mockResolvedValueOnce({
+        id: settingsTestUserId,
+        permissions: ["settings:manage"],
+      } as never);
+      const cleared = await saveSsoSettings(undefined, clearForm);
+      expect(cleared?.ok).toBe(true);
+      expect((await getSsoSettings()).autoProvisionRoleId).toBe("");
+    } finally {
+      await prisma.role.deleteMany({ where: { id: broadRole.id } });
+    }
+  });
+
   it("rejects malformed allowedDomain values when saving SSO settings", async () => {
     const formData = new FormData();
     formData.set("autoProvisionRoleId", "__none__");
