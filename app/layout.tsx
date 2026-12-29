@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Poppins } from "next/font/google";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { Direction } from "radix-ui";
 import { localeDirection } from "@/lib/i18n/config";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -58,34 +59,37 @@ export default async function RootLayout({
 }>) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const locale = await getLocale();
+  const direction = localeDirection(locale);
   const messages = await getMessages();
   const translations = await getTranslations("Common");
 
   return (
     <html
       lang={locale}
-      dir={localeDirection(locale)}
+      dir={direction}
       suppressHydrationWarning
       className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable}`}
     >
       <body className="min-h-svh antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <a
-            href="#main-content"
-            className="bg-primary text-primary-foreground sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-md focus:px-4 focus:py-2"
-          >
-            {translations("skipToContent")}
-          </a>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-            nonce={nonce}
-          >
-            <ThemeTokens />
-            {children}
-          </ThemeProvider>
+          <Direction.DirectionProvider dir={direction}>
+            <a
+              href="#main-content"
+              className="bg-primary text-primary-foreground sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-md focus:px-4 focus:py-2"
+            >
+              {translations("skipToContent")}
+            </a>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              disableTransitionOnChange
+              nonce={nonce}
+            >
+              <ThemeTokens />
+              {children}
+            </ThemeProvider>
+          </Direction.DirectionProvider>
         </NextIntlClientProvider>
       </body>
     </html>
