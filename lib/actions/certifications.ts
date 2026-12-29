@@ -188,7 +188,19 @@ export async function deleteCertificationAction(formData: FormData) {
   }
 
   await deleteAttachmentsForEntity("VendorCertification", certificationId);
-  await deleteCertification(certificationId);
+  const responsibilityAttachmentKeys =
+    await deleteCertification(certificationId);
+  for (const storageKey of responsibilityAttachmentKeys) {
+    try {
+      await storage.delete(storageKey);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to delete responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+      // file already gone; orphan sweep is the backstop
+    }
+  }
   const user = await getCurrentUser();
   if (user) {
     await logAudit(

@@ -175,19 +175,71 @@ export async function upsertActionsForCertification(
   let created = 0;
 
   for (const action of actions) {
-    await tx.customerResponsibilityAction.upsert({
-      where: {
-        vendorId_certificationId_controlCode: {
+    const [certScopedAction, orphanedAction] = await Promise.all([
+      tx.customerResponsibilityAction.findUnique({
+        where: {
+          vendorId_certificationId_controlCode: {
+            vendorId,
+            certificationId,
+            controlCode: action.controlCode,
+          },
+        },
+        select: { id: true, notes: true },
+      }),
+      tx.customerResponsibilityAction.findFirst({
+        where: {
           vendorId,
-          certificationId,
+          certificationId: null,
+          frameworkName: action.frameworkName,
           controlCode: action.controlCode,
         },
-      },
-      update: {
-        frameworkName: action.frameworkName,
-        controlTitle: action.controlTitle,
-      },
-      create: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, notes: true },
+      }),
+    ]);
+
+    if (certScopedAction) {
+      await tx.customerResponsibilityAction.update({
+        where: { id: certScopedAction.id },
+        data: {
+          frameworkName: action.frameworkName,
+          controlTitle: action.controlTitle,
+          ...(!certScopedAction.notes && orphanedAction?.notes
+            ? { notes: orphanedAction.notes }
+            : {}),
+        },
+      });
+      if (orphanedAction) {
+        await tx.attachment.updateMany({
+          where: {
+            entityType: "CustomerResponsibilityAction",
+            entityId: orphanedAction.id,
+          },
+          data: { entityId: certScopedAction.id },
+        });
+        await tx.customerResponsibilityAction.delete({
+          where: { id: orphanedAction.id },
+        });
+      }
+      created++;
+      continue;
+    }
+
+    if (orphanedAction) {
+      await tx.customerResponsibilityAction.update({
+        where: { id: orphanedAction.id },
+        data: {
+          certificationId,
+          frameworkName: action.frameworkName,
+          controlTitle: action.controlTitle,
+        },
+      });
+      created++;
+      continue;
+    }
+
+    await tx.customerResponsibilityAction.create({
+      data: {
         vendorId,
         certificationId,
         controlCode: action.controlCode,

@@ -39,8 +39,42 @@ export function updateCertification(id: string, input: CertificationInput) {
   });
 }
 
-export function deleteCertification(id: string) {
-  return prisma.vendorCertification.delete({ where: { id } });
+export async function deleteCertification(id: string): Promise<string[]> {
+  return prisma.$transaction(async (tx) => {
+    const certification = await tx.vendorCertification.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!certification) return [];
+    const actions = await tx.customerResponsibilityAction.findMany({
+      where: { certificationId: id },
+      select: { id: true },
+    });
+    const actionIds = actions.map((action) => action.id);
+    const attachments =
+      actionIds.length > 0
+        ? await tx.attachment.findMany({
+            where: {
+              entityType: "CustomerResponsibilityAction",
+              entityId: { in: actionIds },
+            },
+            select: { storageKey: true },
+          })
+        : [];
+    if (actionIds.length > 0) {
+      await tx.attachment.deleteMany({
+        where: {
+          entityType: "CustomerResponsibilityAction",
+          entityId: { in: actionIds },
+        },
+      });
+      await tx.customerResponsibilityAction.deleteMany({
+        where: { id: { in: actionIds } },
+      });
+    }
+    await tx.vendorCertification.delete({ where: { id } });
+    return attachments.map((attachment) => attachment.storageKey);
+  });
 }
 
 export function getAttachment(id: string) {
