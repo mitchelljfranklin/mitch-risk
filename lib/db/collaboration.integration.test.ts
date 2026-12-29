@@ -68,6 +68,7 @@ async function cleanup() {
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 2" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 3" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 4" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Hidden" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Empty" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Reopen" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " N/A" } });
@@ -76,6 +77,9 @@ async function cleanup() {
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 2" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 3" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 4" } });
+  await prisma.template.deleteMany({
+    where: { name: TEMPLATE_NAME + " Hidden" },
+  });
   await prisma.template.deleteMany({
     where: { name: TEMPLATE_NAME + " Empty" },
   });
@@ -247,6 +251,89 @@ describe("collaboration finalize and reopen (integration)", () => {
     const result = await finalizeAssessment(assessment.id);
     expect(result.ok).toBe(false);
     expect(result.missing).toBeGreaterThan(0);
+  });
+
+  it("ignores unreviewed hidden conditional responses when finalizing", async () => {
+    const template = await createTemplate({
+      name: TEMPLATE_NAME + " Hidden",
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    const gateQuestion = await addQuestion(
+      section.id,
+      buildQuestion({ text: "Gate?", type: "YES_NO", expectedAnswer: "YES" }),
+    );
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Hidden follow-up?",
+        type: "FREE_TEXT",
+        required: false,
+        conditionalLogic: {
+          match: "all",
+          rules: [
+            { questionId: gateQuestion.id, operator: "equals", value: "YES" },
+          ],
+        },
+      }),
+    );
+    await publishTemplate(template.id);
+
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Hidden",
+      contactName: "",
+      contactEmail: "collab-hidden@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await createAssessment(vendor.id, {
+      title: "Collab assessment hidden",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal not found");
+    const gate = portal.questions.find((question) => question.text === "Gate?");
+    const hidden = portal.questions.find(
+      (question) => question.text === "Hidden follow-up?",
+    );
+    if (!gate || !hidden) throw new Error("questions not found");
+
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: gate.id,
+        value: "NO",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: hidden.id,
+        value: "Stale answer",
+        isNotApplicable: false,
+      },
+    ]);
+    expect((await submitAssessment(token)).ok).toBe(true);
+
+    const gateResponse = await prisma.response.findUniqueOrThrow({
+      where: { assessmentQuestionId: gate.id },
+    });
+    const reviewerId = await getOrCreateReviewer();
+    await setReviewDecision({
+      responseId: gateResponse.id,
+      reviewerId,
+      decision: "APPROVED",
+    });
+
+    expect(await finalizeAssessment(assessment.id)).toEqual({
+      ok: true,
+      missing: 0,
+    });
+    const finalized = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+    });
+    expect(finalized.status).toBe("COMPLETED");
   });
 
   it("finalizes successfully when all answers are approved", async () => {

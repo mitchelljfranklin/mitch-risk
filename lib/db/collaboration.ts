@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { hasStoredAnswer } from "@/lib/assessment-review";
+import {
+  computeQuestionVisibility,
+  toPortalAnswerValue,
+  type PortalAnswers,
+} from "@/lib/portal";
 import { expiryFromNow } from "@/lib/tokens";
 import { refreshVendorScore } from "@/lib/db/scoring";
 
@@ -122,18 +127,35 @@ export async function finalizeAssessment(
     return { ok: false, missing: 0 };
   }
 
-  const responses = await prisma.response.findMany({
-    where: { assessmentId },
-    include: { review: true },
-  });
+  const [questions, responses] = await Promise.all([
+    prisma.assessmentQuestion.findMany({
+      where: { assessmentId },
+      select: { id: true, conditionalLogic: true },
+    }),
+    prisma.response.findMany({
+      where: { assessmentId },
+      include: { review: true },
+    }),
+  ]);
+  const answers: PortalAnswers = {};
+  for (const response of responses) {
+    answers[response.assessmentQuestionId] = {
+      value: toPortalAnswerValue(response.value),
+      isNotApplicable: response.isNotApplicable,
+    };
+  }
+  const visibility = computeQuestionVisibility(questions, answers);
+  const visibleResponses = responses.filter(
+    (response) => visibility.get(response.assessmentQuestionId) !== false,
+  );
 
-  const savedResponses = responses.filter(
+  const savedResponses = visibleResponses.filter(
     (response) => !response.isNotApplicable && hasStoredAnswer(response.value),
   );
   if (
-    responses.length === 0 ||
+    visibleResponses.length === 0 ||
     (savedResponses.length === 0 &&
-      responses.some((response) => !response.isNotApplicable))
+      visibleResponses.some((response) => !response.isNotApplicable))
   ) {
     return { ok: false, missing: 0 };
   }

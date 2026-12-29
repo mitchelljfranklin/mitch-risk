@@ -161,12 +161,17 @@ function evaluateRule(
   }
 }
 
+type QuestionVisibilityInput = {
+  id: string;
+  conditionalLogic?: unknown;
+};
+
 const CURRENT_QUESTION_VISIBILITY_ID = "__current_question__";
 
 export function isQuestionVisible(
   conditionalLogic: unknown,
   answers: PortalAnswers,
-  questions?: Pick<PortalQuestionSummary, "id" | "conditionalLogic">[],
+  questions?: readonly QuestionVisibilityInput[],
 ): boolean {
   const logic = parseConditionalLogic(conditionalLogic);
   if (!logic || logic.rules.length === 0) {
@@ -232,7 +237,7 @@ function findCyclicQuestionIds(
 }
 
 export function computeQuestionVisibility(
-  questions: Pick<PortalQuestionSummary, "id" | "conditionalLogic">[],
+  questions: readonly QuestionVisibilityInput[],
   answers: PortalAnswers,
 ): Map<string, boolean> {
   const questionsById = new Map(

@@ -58,6 +58,11 @@ import {
   computeSectionScores,
   isReviewFilter,
 } from "@/lib/assessment-review";
+import {
+  computeQuestionVisibility,
+  toPortalAnswerValue,
+  type PortalAnswers,
+} from "@/lib/portal";
 import { cn, formatResponseValue, ragProgressClass } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -153,6 +158,20 @@ export default async function AssessmentDetailPage({
       response,
     ]),
   );
+  const reviewAnswers: PortalAnswers = {};
+  for (const response of assessment.responses) {
+    reviewAnswers[response.assessmentQuestionId] = {
+      value: toPortalAnswerValue(response.value),
+      isNotApplicable: response.isNotApplicable,
+    };
+  }
+  const questionVisibility = computeQuestionVisibility(
+    assessment.questions,
+    reviewAnswers,
+  );
+  const visibleQuestions = assessment.questions.filter(
+    (question) => questionVisibility.get(question.id) !== false,
+  );
   const evidenceByQuestion = new Map<string, typeof assessment.evidence>();
   for (const item of assessment.evidence) {
     if (!item.assessmentQuestionId) continue;
@@ -191,7 +210,7 @@ export default async function AssessmentDetailPage({
     };
   }
 
-  const workspaceQuestions: WorkspaceQuestion[] = assessment.questions
+  const workspaceQuestions: WorkspaceQuestion[] = visibleQuestions
     .map((question) => {
       const response = responseByQuestion.get(question.id);
       const topLevelComments = assessment.comments.filter(
