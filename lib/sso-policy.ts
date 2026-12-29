@@ -1,3 +1,7 @@
+import {
+  isBlockedHostname,
+  resolvePublicHttpsTarget,
+} from "@/lib/public-fetch";
 import type { SsoSettings } from "@/lib/settings/schema";
 
 export const NO_AUTO_PROVISION_ROLE_VALUE = "__none__";
@@ -72,6 +76,50 @@ export function isGoogleConfigured(
   );
 }
 
+export function isValidOidcIssuer(value: string | null | undefined): boolean {
+  const trimmed = value?.trim() ?? "";
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > 2048 ||
+    /[\s\u0000-\u001f\u007f]/.test(trimmed) ||
+    trimmed.includes("?") ||
+    trimmed.includes("#")
+  ) {
+    return false;
+  }
+
+  let issuerUrl: URL;
+  try {
+    issuerUrl = new URL(trimmed);
+  } catch {
+    return false;
+  }
+
+  if (issuerUrl.protocol !== "https:" || !issuerUrl.hostname) {
+    return false;
+  }
+  if (
+    issuerUrl.username ||
+    issuerUrl.password ||
+    issuerUrl.search ||
+    issuerUrl.hash
+  ) {
+    return false;
+  }
+
+  return !isBlockedHostname(issuerUrl.hostname);
+}
+
+export async function validateOidcIssuerWithDns(
+  value: string,
+): Promise<boolean> {
+  if (!isValidOidcIssuer(value)) {
+    return false;
+  }
+  const target = await resolvePublicHttpsTarget(value.trim());
+  return target.ok;
+}
+
 export function isOidcConfigured(
   settings: SsoProviderConfig,
   secrets: SsoProviderSecretStatus,
@@ -79,7 +127,7 @@ export function isOidcConfigured(
   return (
     settings.oidcEnabled &&
     settings.oidcClientId.trim().length > 0 &&
-    settings.oidcIssuer.trim().length > 0 &&
+    isValidOidcIssuer(settings.oidcIssuer) &&
     secrets.oidc
   );
 }

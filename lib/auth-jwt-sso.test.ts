@@ -14,6 +14,7 @@ type CapturedConfig = {
   };
   providers: {
     id?: string;
+    issuer?: string;
     options?: {
       authorize?: (
         credentials: Record<string, unknown>,
@@ -502,6 +503,41 @@ describe("auth callbacks and gates", () => {
         process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER = originalIssuer;
       }
     }
+  });
+
+  it("registers custom OIDC only with a valid public HTTPS issuer", async () => {
+    vi.mocked(getSsoSecretConfigured).mockResolvedValue({
+      entraId: false,
+      google: false,
+      oidc: true,
+    });
+    vi.mocked(getSsoSecrets).mockResolvedValue({
+      entraId: null,
+      google: null,
+      oidc: "oidc-secret",
+    });
+    vi.mocked(getSsoSettings).mockResolvedValue({
+      ...defaultSsoSettings,
+      oidcEnabled: true,
+      oidcClientId: "oidc-client",
+      oidcIssuer: "https://idp.example.test/realms/main",
+      oidcName: "Custom SSO",
+    });
+    const valid = await getConfig();
+    expect(
+      valid.providers.find((provider) => provider.id === "oidc")?.issuer,
+    ).toBe("https://idp.example.test/realms/main");
+
+    vi.mocked(getSsoSettings).mockResolvedValue({
+      ...defaultSsoSettings,
+      oidcEnabled: true,
+      oidcClientId: "oidc-client",
+      oidcIssuer: "http://127.0.0.1/realms/main",
+    });
+    const invalid = await getConfig();
+    expect(invalid.providers.some((provider) => provider.id === "oidc")).toBe(
+      false,
+    );
   });
 
   it("requires a valid single-use break-glass token when local auth is disabled", async () => {

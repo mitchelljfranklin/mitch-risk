@@ -282,10 +282,14 @@ function publicTargetError(): ResolvedPublicHttpsTarget {
 }
 
 function normalizeHostname(hostname: string): string {
-  return hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  return hostname
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.+$/, "");
 }
 
-function isBlockedHostname(hostname: string): boolean {
+export function isBlockedHostname(rawHostname: string): boolean {
+  const hostname = normalizeHostname(rawHostname);
   if (
     hostname === "localhost" ||
     hostname.endsWith(".localhost") ||

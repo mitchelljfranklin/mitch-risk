@@ -9,6 +9,7 @@ import {
   isGoogleConfigured,
   isLocalAuthDisabled,
   isOidcConfigured,
+  isValidOidcIssuer,
   isVerifiedSsoEmail,
   isValidSsoAllowedDomain,
   normalizeAllowedDomain,
@@ -281,6 +282,52 @@ describe("isLocalAuthDisabled", () => {
         entraPinned,
       ),
     ).toBe(false);
+  });
+});
+
+describe("Custom OIDC issuer validation", () => {
+  it("accepts absolute public HTTPS issuer URLs", () => {
+    expect(isValidOidcIssuer("https://idp.example.test")).toBe(true);
+    expect(isValidOidcIssuer(" https://idp.example.test/realms/main/ ")).toBe(
+      true,
+    );
+    expect(isValidOidcIssuer("https://8.8.8.8/oidc")).toBe(true);
+  });
+
+  it.each([
+    "",
+    "   ",
+    "not-a-url",
+    "http://idp.example.test",
+    "ftp://idp.example.test",
+    "https://user:pass@idp.example.test",
+    "https://idp.example.test/?foo=bar",
+    "https://idp.example.test/?",
+    "https://idp.example.test/#fragment",
+    "https://idp.example.test/#",
+    "https://localhost/realms/main",
+    "https://localhost./realms/main",
+    "https://127.0.0.1/realms/main",
+    "https://169.254.169.254/latest/meta-data",
+    "https://[::1]/realms/main",
+    "https://keycloak.internal/realms/main",
+    "https://idp.example.test/path with space",
+    `https://idp.example.test/${"a".repeat(2048)}`,
+  ])("rejects invalid issuer %s", (issuer) => {
+    expect(isValidOidcIssuer(issuer)).toBe(false);
+  });
+
+  it("does not count invalid issuers as configured or disable local auth", () => {
+    const invalidOidc = {
+      ...completeConfig,
+      oidcEnabled: true,
+      oidcClientId: "oidc-client",
+      oidcIssuer: "http://127.0.0.1/realms/main",
+      disableLocalAuth: true,
+    };
+    expect(isOidcConfigured(invalidOidc, allSecrets)).toBe(false);
+    expect(countConfiguredSsoProviders(invalidOidc, allSecrets)).toBe(0);
+    expect(isLocalAuthDisabled(invalidOidc, allSecrets)).toBe(false);
   });
 });
 

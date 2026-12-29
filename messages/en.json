@@ -1950,7 +1950,8 @@
         "loginRateInvalid": "Login rate limit must be at least 1 per minute.",
         "autoLogoutInvalid": "Auto-logout must be 0 (disabled) or at least 5 minutes.",
         "disableLocalAuthRequiresSso": "Configure at least one SSO provider with a usable client secret before disabling email/password sign-in.",
-        "entraTenantIssuerRequired": "Microsoft Entra ID requires a pinned tenant issuer. Set AUTH_MICROSOFT_ENTRA_ID_ISSUER to https://login.microsoftonline.com/<tenant-id>/v2.0 before enabling it."
+        "entraTenantIssuerRequired": "Microsoft Entra ID requires a pinned tenant issuer. Set AUTH_MICROSOFT_ENTRA_ID_ISSUER to https://login.microsoftonline.com/<tenant-id>/v2.0 before enabling it.",
+        "oidcIssuerInvalid": "Enter a valid public HTTPS issuer URL without credentials, query parameters, or a fragment."
       }
     },
     "rateLimits": {

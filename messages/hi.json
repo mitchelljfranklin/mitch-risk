@@ -1950,7 +1950,8 @@
         "loginRateInvalid": "लॉगिन दर सीमा कम से कम 1 प्रति मिनट होनी चाहिए.",
         "autoLogoutInvalid": "ऑटो-लॉगआउट 0 (अक्षम) या कम से कम 5 मिनट का होना चाहिए।",
         "disableLocalAuthRequiresSso": "ईमेल/पासवर्ड साइन-इन अक्षम करने से पहले कम से कम एक SSO प्रदाता को मान्य क्लाइंट सीक्रेट के साथ कॉन्फ़िगर करें।",
-        "entraTenantIssuerRequired": "Microsoft Entra ID को सक्षम करने से पहले पिन किया गया टेनेंट इश्यूअर आवश्यक है। AUTH_MICROSOFT_ENTRA_ID_ISSUER को https://login.microsoftonline.com/<tenant-id>/v2.0 पर सेट करें।"
+        "entraTenantIssuerRequired": "Microsoft Entra ID को सक्षम करने से पहले पिन किया गया टेनेंट इश्यूअर आवश्यक है। AUTH_MICROSOFT_ENTRA_ID_ISSUER को https://login.microsoftonline.com/<tenant-id>/v2.0 पर सेट करें।",
+        "oidcIssuerInvalid": "बिना क्रेडेंशियल, क्वेरी पैरामीटर या फ़्रैगमेंट के एक मान्य सार्वजनिक HTTPS जारीकर्ता URL दर्ज करें।"
       }
     },
     "rateLimits": {

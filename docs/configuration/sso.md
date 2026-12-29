@@ -14,7 +14,7 @@ All three providers can be enabled at once; each appears as its own button on th
 - **Domain restriction.** Optional for accounts that are already linked. Required before an unknown identity can be provisioned (e.g. `example.com`).
 - **No local password.** SSO-provisioned users have no password. Their profile page hides the password section and shows read-only email. Password reset flow skips SSO-only accounts.
 - **Secrets encrypted at rest.** Client secrets stored with AES-256-GCM via `APP_ENCRYPTION_KEY`, never shown again after saving.
-- **SSO-only mode + break-glass.** You can disable email/password sign-in (must have at least one enabled SSO provider with a usable client secret). Providers without a stored, decryptable secret are not registered and their buttons are not shown; if no usable provider remains, local sign-in stays available. The credentials callback enforces the setting, not just the login screen. Generate a break-glass URL first — it re-reveals the local login form for one emergency sign-in.
+- **SSO-only mode + break-glass.** You can disable email/password sign-in (must have at least one enabled SSO provider with a usable client secret). Providers without a stored, decryptable secret, or with an invalid Custom OIDC issuer, are not registered and their buttons are not shown; if no usable provider remains, local sign-in stays available. The credentials callback enforces the setting, not just the login screen. Generate a break-glass URL first - it re-reveals the local login form for one emergency sign-in.
 
 ## Prerequisites
 
@@ -68,7 +68,7 @@ Use for any OpenID Connect provider (Auth0, Keycloak, Authentik, Authelia, VoidA
 **In-app fields:**
 - **Enabled**: ticked
 - **Provider display name**: login button text (e.g. "Company SSO")
-- **Issuer URL**: from discovery document
+- **Issuer URL**: from discovery document. Must be a public `https://` URL without username/password, query string, or fragment; loopback, private, link-local, and internal hostnames are rejected when saving and when resolving DNS.
 - **Client ID / Client secret**: from your IdP's application/client
 
 Custom OIDC never links an identity to an existing local account by email. Existing local users keep using their password (or another linked SSO provider), and new users are provisioned only when **Restrict to domain** and **Default role for new SSO users** are configured.
@@ -103,7 +103,7 @@ Once at least one provider works:
 |---|---|
 | `redirect_uri mismatch` | URI at IdP must exactly match `https://YOUR_DOMAIN/api/auth/callback/<provider>` — check https, host, no trailing slash. Confirm `APP_URL` |
 | Redirect shows `localhost:3000` | In production, Auth.js is deriving the wrong host. Set `APP_URL` to your public HTTPS origin (it feeds `AUTH_URL`), or set `AUTH_URL` explicitly. In development, set `AUTH_URL` explicitly only if you need to pin the origin |
-| Button doesn't appear | Provider not enabled, or required field blank (Custom OIDC needs both Issuer URL and Client ID) |
+| Button doesn't appear | Provider not enabled, a required field is blank (Custom OIDC needs both Issuer URL and Client ID), or the Custom OIDC issuer is not a public HTTPS URL |
 | Discovery error (OIDC) | Issuer URL wrong. Verify `.well-known/openid-configuration` returns valid JSON |
 | Login succeeds at IdP but bounces back | Domain restriction mismatch, unverified email (`email_verified` is false or missing for Google/OIDC), no `email` claim, or an unknown user when **Restrict to domain** or the default role is unset |
 | Cookies not set behind proxy | Reverse proxy must forward `X-Forwarded-Proto: https`. See Deployment → Reverse Proxy |

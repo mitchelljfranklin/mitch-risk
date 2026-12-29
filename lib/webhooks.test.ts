@@ -106,6 +106,7 @@ describe("validateWebhookTarget", () => {
 
   it.each([
     "https://localhost/hook",
+    "https://localhost./hook",
     "https://127.0.0.1/hook",
     "http://10.1.2.3/hook",
     "https://192.168.0.5/hook",

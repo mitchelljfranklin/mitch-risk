@@ -136,8 +136,8 @@ async function buildSsoProviders(): Promise<Provider[]> {
       id: "oidc",
       name: ssoSettings.oidcName || "SSO",
       type: "oidc",
-      issuer: ssoSettings.oidcIssuer,
-      clientId: ssoSettings.oidcClientId,
+      issuer: ssoSettings.oidcIssuer.trim(),
+      clientId: ssoSettings.oidcClientId.trim(),
       clientSecret: ssoSecrets.oidc,
       profile: (profile: Record<string, unknown>) => ({
         id: String(profile.sub ?? ""),

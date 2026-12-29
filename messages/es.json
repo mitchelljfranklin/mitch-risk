@@ -1950,7 +1950,8 @@
         "loginRateInvalid": "El límite de intentos de inicio de sesión debe ser al menos 1 por minuto.",
         "autoLogoutInvalid": "El cierre automático debe ser 0 (desactivado) o al menos 5 minutos.",
         "disableLocalAuthRequiresSso": "Configura al menos un proveedor de SSO con un secreto de cliente válido antes de desactivar el inicio de sesión con correo electrónico/contraseña.",
-        "entraTenantIssuerRequired": "Microsoft Entra ID requiere un emisor de inquilino fijado. Configura AUTH_MICROSOFT_ENTRA_ID_ISSUER en https://login.microsoftonline.com/<tenant-id>/v2.0 antes de activarlo."
+        "entraTenantIssuerRequired": "Microsoft Entra ID requiere un emisor de inquilino fijado. Configura AUTH_MICROSOFT_ENTRA_ID_ISSUER en https://login.microsoftonline.com/<tenant-id>/v2.0 antes de activarlo.",
+        "oidcIssuerInvalid": "Introduce una URL de emisor HTTPS pública válida sin credenciales, parámetros de consulta ni fragmento."
       }
     },
     "rateLimits": {

@@ -908,6 +908,91 @@ describe("settings save isolation (integration)", () => {
     }
   });
 
+  it("rejects enabling custom OIDC with an invalid or non-public issuer", async () => {
+    await updateSsoSettings({
+      entraIdEnabled: false,
+      entraIdClientId: "",
+      googleEnabled: false,
+      googleClientId: "",
+      oidcEnabled: false,
+      oidcName: "",
+      oidcIssuer: "",
+      oidcClientId: "",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("oidcEnabled", "on");
+    formData.set("oidcName", "Unsafe OIDC");
+    formData.set("oidcIssuer", "http://127.0.0.1:8080/realms/main");
+    formData.set("oidcClientId", "oidc-client");
+    formData.set("oidcClientSecret", "oidc-secret");
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("allowedDomain", "");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    const result = await saveSsoSettings(undefined, formData);
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.oidcIssuerInvalid",
+      field: "oidcIssuer",
+    });
+    const sso = await getSsoSettings();
+    expect(sso.oidcEnabled).toBe(false);
+    expect(sso.oidcIssuer).toBe("");
+    expect((await getSsoSecretConfigured()).oidc).toBe(false);
+  });
+
+  it("saves custom OIDC with a trimmed public HTTPS issuer", async () => {
+    await updateSsoSettings({
+      entraIdEnabled: false,
+      entraIdClientId: "",
+      googleEnabled: false,
+      googleClientId: "",
+      oidcEnabled: false,
+      oidcName: "",
+      oidcIssuer: "",
+      oidcClientId: "",
+      autoProvisionRoleId: "",
+      allowedDomain: "",
+      disableLocalAuth: false,
+    });
+    const formData = new FormData();
+    formData.set("oidcEnabled", "on");
+    formData.set("oidcName", "Company OIDC");
+    formData.set("oidcIssuer", " https://issuer.example.test/realms/main ");
+    formData.set("oidcClientId", "oidc-client");
+    formData.set("oidcClientSecret", "oidc-secret");
+    formData.set("autoProvisionRoleId", "__none__");
+    formData.set("allowedDomain", "");
+    vi.mocked(requirePermission).mockResolvedValueOnce({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+
+    try {
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result?.ok).toBe(true);
+      const sso = await getSsoSettings();
+      expect(sso.oidcEnabled).toBe(true);
+      expect(sso.oidcIssuer).toBe("https://issuer.example.test/realms/main");
+      expect(sso.oidcClientId).toBe("oidc-client");
+      expect((await getSsoSecretConfigured()).oidc).toBe(true);
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: {
+          userId: settingsTestUserId,
+          action: "UPDATE_SETTINGS",
+          entityId: "sso",
+        },
+      });
+    }
+  });
+
   it("rejects enabling Microsoft Entra ID without a pinned tenant issuer", async () => {
     const previousIssuer = process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
     delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;

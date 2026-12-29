@@ -45,9 +45,9 @@ All three can be enabled at once; each appears as its own button on the login sc
   `APP_ENCRYPTION_KEY`) and never shown again after saving.
 - **SSO-only mode + break-glass.** You can *Disable email/password sign-in* so only SSO
   buttons show - provided at least one SSO provider is enabled with a usable client secret
-  (a safety guard prevents lock-out). Providers without a stored/decryptable secret are not
-  registered or shown. Generate a **break-glass URL** first; it re-reveals the local login form
-  for emergency admin access if SSO is unavailable.
+  (a safety guard prevents lock-out). Providers without a stored/decryptable secret, or with
+  an invalid Custom OIDC issuer, are not registered or shown. Generate a **break-glass URL**
+  first; it re-reveals the local login form for emergency admin access if SSO is unavailable.
 
 ---
 
@@ -149,7 +149,9 @@ enter (including/excluding a trailing slash as the provider specifies).
 
 - **Enabled**: ticked.
 - **Provider display name**: what the login button says, e.g. "Company SSO", "Keycloak".
-- **Issuer URL**: from 6.1.
+- **Issuer URL**: from 6.1. It must be a public `https://` URL with no username/password,
+  query string, or fragment; loopback, private, link-local, and internal hostnames are rejected
+  (both when saving and when resolving DNS).
 - **Client ID** / **Client secret**: from your IdP's application/client.
 
 ### 6.3 Provider-specific notes
@@ -228,7 +230,7 @@ Once at least one provider works:
 |---|---|
 | **redirect_uri mismatch / invalid redirect** | The URI at the IdP must exactly equal `https://YOUR_DOMAIN/api/auth/callback/<provider>` — check scheme (`https`), host, and no trailing slash. Confirm `APP_URL` matches your public host. |
 | **`invalid_redirect_uri` and the redirect shows `localhost:3000`** | Auth.js is deriving the wrong host. Set `APP_URL` to your public HTTPS origin (in production it feeds `AUTH_URL` by default; in development `AUTH_URL` stays unset unless set explicitly so the dev server follows the host you open), and restart. Also configure your reverse proxy to preserve the original `Host` (or send `X-Forwarded-Host`). If auth must use a different origin than `APP_URL`, set `AUTH_URL` explicitly. |
-| **Button doesn't appear on login page** | Provider not *Enabled*, or a required field is blank (Custom OIDC needs **both** Issuer URL and Client ID). Re-save. |
+| **Button doesn't appear on login page** | Provider not *Enabled*, a required field is blank (Custom OIDC needs **both** Issuer URL and Client ID), or the Custom OIDC issuer is not a public HTTPS URL. Re-save. |
 | **"Configuration" / discovery error (OIDC)** | Issuer URL wrong. Open `<ISSUER>/.well-known/openid-configuration` in a browser; use the exact `issuer` value it returns. |
 | **Login succeeds at IdP but bounces back / access denied** | *Restrict to domain* is set and the account's email domain doesn't match; the IdP didn't return an `email` claim; Google/Custom OIDC returned `email_verified` false or missing; Entra or Custom OIDC tried to auto-link an existing local account; or an unknown user has no configured *Default role for new SSO users* / *Restrict to domain*. |
 | **Cookies not set / stuck on login behind a proxy** | Your reverse proxy must forward `X-Forwarded-Proto: https` and the host header so auth issues secure cookies. See the README proxy section; optionally set `AUTH_URL`. |
@@ -238,5 +240,8 @@ Once at least one provider works:
 ### Security notes
 - Client secrets are encrypted at rest and never returned to the browser; re-enter a secret
   only when rotating it (leaving it blank keeps the current one).
+- Custom OIDC issuers must be public HTTPS URLs. The issuer is validated when saved (including
+  DNS resolution) and must pass the same public-target rules as outbound webhooks; internal IdP
+  hostnames must be exposed through a public HTTPS hostname instead.
 - Break-glass tokens are bcrypt-hashed and stored as a JSON object with expiry and consumed flag. Tokens expire 24 hours after generation and are single-use (consumed on first successful verification). Regenerate to issue a new URL.
 - SSO users authenticate against your IdP — Mitch‑Risk never sees their IdP password.

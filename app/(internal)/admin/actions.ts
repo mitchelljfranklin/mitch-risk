@@ -83,7 +83,9 @@ import {
   NO_AUTO_PROVISION_ROLE_VALUE,
   countConfiguredSsoProviders,
   getEntraIdTenantIssuerFromEnv,
+  isValidOidcIssuer,
   isValidSsoAllowedDomain,
+  validateOidcIssuerWithDns,
 } from "@/lib/sso-policy";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
@@ -562,6 +564,25 @@ export async function saveSsoSettings(
     };
   }
 
+  const oidcIssuer = parsed.data.oidcIssuer.trim();
+  if (parsed.data.oidcEnabled) {
+    if (!isValidOidcIssuer(oidcIssuer)) {
+      return {
+        ok: false,
+        message: translations("errors.oidcIssuerInvalid"),
+        field: "oidcIssuer",
+      };
+    }
+    if (!(await validateOidcIssuerWithDns(oidcIssuer))) {
+      return {
+        ok: false,
+        message: translations("errors.oidcIssuerInvalid"),
+        field: "oidcIssuer",
+      };
+    }
+  }
+  const nextSsoSettings = { ...parsed.data, oidcIssuer };
+
   const entraIdIssuer = getEntraIdTenantIssuerFromEnv();
   if (parsed.data.entraIdEnabled && !entraIdIssuer) {
     return {
@@ -606,8 +627,8 @@ export async function saveSsoSettings(
   }
 
   if (
-    parsed.data.disableLocalAuth &&
-    countConfiguredSsoProviders(parsed.data, nextSecretStatus, {
+    nextSsoSettings.disableLocalAuth &&
+    countConfiguredSsoProviders(nextSsoSettings, nextSecretStatus, {
       entraIdTenantPinned: Boolean(entraIdIssuer),
     }) === 0
   ) {
@@ -618,7 +639,7 @@ export async function saveSsoSettings(
     };
   }
 
-  await updateSsoSettingsWithSecrets(parsed.data, {
+  await updateSsoSettingsWithSecrets(nextSsoSettings, {
     entraIdClientSecret: entraIdClientSecret || undefined,
     googleClientSecret: googleClientSecret || undefined,
     oidcClientSecret: oidcClientSecret || undefined,
@@ -633,8 +654,8 @@ export async function saveSsoSettings(
     user.id,
     "sso",
     before,
-    parsed.data,
-    Object.keys(parsed.data),
+    nextSsoSettings,
+    Object.keys(nextSsoSettings),
     extraChangedFields,
   );
   return { ok: true, message: translations("success") };

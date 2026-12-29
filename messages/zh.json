@@ -1950,7 +1950,8 @@
         "loginRateInvalid": "登录速率限制必须至少为每分钟 1 次。",
         "autoLogoutInvalid": "自动注销必须为 0（禁用）或至少 5 分钟。",
         "disableLocalAuthRequiresSso": "在禁用电子邮件/密码登录之前，请至少配置一个具有有效客户端密钥的 SSO 提供商。",
-        "entraTenantIssuerRequired": "Microsoft Entra ID 需要固定租户签发者。启用前请将 AUTH_MICROSOFT_ENTRA_ID_ISSUER 设置为 https://login.microsoftonline.com/<tenant-id>/v2.0。"
+        "entraTenantIssuerRequired": "Microsoft Entra ID 需要固定租户签发者。启用前请将 AUTH_MICROSOFT_ENTRA_ID_ISSUER 设置为 https://login.microsoftonline.com/<tenant-id>/v2.0。",
+        "oidcIssuerInvalid": "请输入有效的公共 HTTPS 签发者 URL，且不包含凭据、查询参数或片段。"
       }
     },
     "rateLimits": {
