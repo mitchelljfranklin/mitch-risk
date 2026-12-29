@@ -268,6 +268,17 @@ export async function updateScoringSettings(
   );
 }
 
+export async function getScoringRescorePending(): Promise<boolean> {
+  const record = await readCategoryRecord("scoring");
+  return record.rescorePending === true;
+}
+
+export async function setScoringRescorePending(
+  pending: boolean,
+): Promise<void> {
+  await persistCategory("scoring", { rescorePending: pending }, NO_SECRETS);
+}
+
 export async function getAssessmentSettings(): Promise<AssessmentSettings> {
   const record = await readCategoryRecord("assessments");
   return assessmentSettingsSchema.parse(record);

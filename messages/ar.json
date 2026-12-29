@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}: يجب أن يكون الحقل \"expectedAnswer\" مصفوفة من السلاسل.",
           "choiceStringOrArray": "{where}: يجب أن يكون الحقل \"expectedAnswer\" سلسلة أو مصفوفة من السلاسل.",
           "numeric": "{where}: يجب أن يكون الحقل \"expectedAnswer\" رقمًا.",
-          "yesNoCheckboxString": "{where}: يجب أن يكون الحقل \"expectedAnswer\" سلسلة."
+          "yesNoCheckboxString": "{where}: يجب أن يكون الحقل \"expectedAnswer\" سلسلة.",
+          "optionMissing": "{where}: يجب أن يطابق expectedAnswer أحد الخيارات المكوّنة."
         },
         "controlAmbiguous": "رموز التحكم {codes} غامضة - نفس الكود موجود في أطر عمل متعددة. قم بإزالة التكرار أو إعادة تسمية أحد عناصر التحكم.",
         "controlNotFound": "لم يتم العثور على رمز التحكم: {code}",
@@ -1767,7 +1768,8 @@
       "success": "تم حفظ إعدادات التسجيل.",
       "errors": {
         "invalidInput": "إدخال غير صالح.",
-        "thresholdOrder": "يجب أن تكون العتبة الكهرمانية أقل من العتبة الخضراء."
+        "thresholdOrder": "يجب أن تكون العتبة الكهرمانية أقل من العتبة الخضراء.",
+        "rescoreFailed": "تم حفظ أوزان المخاطر، لكن فشلت إعادة تقييم التقييمات الحالية. احفظ مرة أخرى لإعادة المحاولة."
       },
       "riskWeightsHint": "الأوزان الأعلى تمنح الإجابات المطابقة تأثيرًا أكبر في الدرجات؛ وتتبع شدة الملاحظات مستوى مخاطر السؤال.",
       "amberHint": "يجب أن يكون أقل من العتبة الخضراء.",
@@ -1943,7 +1945,8 @@
         "invalidInput": "إدخال غير صالح.",
         "loginRateInvalid": "يجب أن يكون حد معدل تسجيل الدخول 1 على الأقل في الدقيقة.",
         "autoLogoutInvalid": "يجب أن يكون تسجيل الخروج التلقائي 0 (معطل) أو 5 دقائق على الأقل.",
-        "disableLocalAuthRequiresSso": "قم بتكوين مزود SSO واحد على الأقل بمفتاح عميل صالح قبل تعطيل تسجيل الدخول بالبريد الإلكتروني/كلمة المرور."
+        "disableLocalAuthRequiresSso": "قم بتكوين مزود SSO واحد على الأقل بمفتاح عميل صالح قبل تعطيل تسجيل الدخول بالبريد الإلكتروني/كلمة المرور.",
+        "entraTenantIssuerRequired": "يتطلب Microsoft Entra ID مثبتًا لمُصدر المستأجر. عيّن AUTH_MICROSOFT_ENTRA_ID_ISSUER إلى https://login.microsoftonline.com/<tenant-id>/v2.0 قبل تمكينه."
       }
     },
     "rateLimits": {

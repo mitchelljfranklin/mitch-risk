@@ -990,10 +990,13 @@ export async function saveResponses(
 
   const validQuestions = await prisma.assessmentQuestion.findMany({
     where: { assessmentId: assessment.id },
-    select: { id: true },
+    select: { id: true, type: true },
   });
   const validQuestionIds = new Set(
     validQuestions.map((question) => question.id),
+  );
+  const questionTypeById = new Map(
+    validQuestions.map((question) => [question.id, question.type]),
   );
 
   try {
@@ -1015,6 +1018,42 @@ export async function saveResponses(
       const answersToSave = answers.filter((answer) =>
         validQuestionIds.has(answer.assessmentQuestionId),
       );
+      const fileUploadQuestionIds = answersToSave
+        .filter(
+          (answer) =>
+            questionTypeById.get(answer.assessmentQuestionId) === "FILE_UPLOAD",
+        )
+        .map((answer) => answer.assessmentQuestionId);
+      const evidenceByQuestionId = new Map<string, string[]>();
+      if (fileUploadQuestionIds.length > 0) {
+        const evidenceRows = await tx.evidence.findMany({
+          where: {
+            assessmentId: assessment.id,
+            assessmentQuestionId: { in: fileUploadQuestionIds },
+          },
+          select: { assessmentQuestionId: true, fileName: true },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        });
+        for (const row of evidenceRows) {
+          if (!row.assessmentQuestionId) continue;
+          const fileNames =
+            evidenceByQuestionId.get(row.assessmentQuestionId) ?? [];
+          fileNames.push(row.fileName);
+          evidenceByQuestionId.set(row.assessmentQuestionId, fileNames);
+        }
+      }
+      const normalizedAnswers = answersToSave.map((answer) => {
+        if (
+          questionTypeById.get(answer.assessmentQuestionId) !== "FILE_UPLOAD"
+        ) {
+          return answer;
+        }
+        const fileNames = evidenceByQuestionId.get(answer.assessmentQuestionId);
+        return {
+          ...answer,
+          value: fileNames && fileNames.length > 0 ? fileNames : null,
+        };
+      });
       const existingResponses = await tx.response.findMany({
         where: { assessmentId: assessment.id },
         select: {
@@ -1030,7 +1069,7 @@ export async function saveResponses(
         ]),
       );
       const changedQuestionIds = new Set<string>();
-      for (const answer of answersToSave) {
+      for (const answer of normalizedAnswers) {
         const existing = existingResponseByQuestionId.get(
           answer.assessmentQuestionId,
         );
@@ -1043,7 +1082,7 @@ export async function saveResponses(
         }
       }
 
-      const operations = answersToSave.map((answer) => {
+      const operations = normalizedAnswers.map((answer) => {
         const value = answer.value === null ? Prisma.DbNull : answer.value;
         return tx.response.upsert({
           where: { assessmentQuestionId: answer.assessmentQuestionId },
@@ -1110,7 +1149,12 @@ export async function submitAssessment(token: string): Promise<{
       where: { id: initial.id },
       include: {
         questions: {
-          select: { id: true, required: true, conditionalLogic: true },
+          select: {
+            id: true,
+            type: true,
+            required: true,
+            conditionalLogic: true,
+          },
         },
         responses: {
           select: {
@@ -1130,10 +1174,31 @@ export async function submitAssessment(token: string): Promise<{
       return { ok: false as const, missing: -1, missingQuestionIds: [] };
     }
 
+    const evidenceRows = await tx.evidence.findMany({
+      where: { assessmentId: assessment.id },
+      select: { assessmentQuestionId: true },
+    });
+    const questionsWithEvidence = new Set(
+      evidenceRows
+        .map((row) => row.assessmentQuestionId)
+        .filter((questionId): questionId is string => Boolean(questionId)),
+    );
+    const questionTypeById = new Map(
+      assessment.questions.map((question) => [question.id, question.type]),
+    );
+
     const answers: PortalAnswers = {};
     for (const response of assessment.responses) {
+      const isFileUpload =
+        questionTypeById.get(response.assessmentQuestionId) === "FILE_UPLOAD";
+      const hasEvidence = questionsWithEvidence.has(
+        response.assessmentQuestionId,
+      );
       answers[response.assessmentQuestionId] = {
-        value: toPortalAnswerValue(response.value),
+        value:
+          isFileUpload && !hasEvidence
+            ? null
+            : toPortalAnswerValue(response.value),
         isNotApplicable: response.isNotApplicable,
       };
     }

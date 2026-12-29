@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}: Das Feld „expectedAnswer“ muss ein Array von Zeichenfolgen sein.",
           "choiceStringOrArray": "{where}: Das Feld „expectedAnswer“ muss eine Zeichenfolge oder ein Array von Zeichenfolgen sein.",
           "numeric": "{where}: Das Feld „expectedAnswer“ muss eine Zahl sein.",
-          "yesNoCheckboxString": "{where}: Das Feld „expectedAnswer“ muss eine Zeichenfolge sein."
+          "yesNoCheckboxString": "{where}: Das Feld „expectedAnswer“ muss eine Zeichenfolge sein.",
+          "optionMissing": "{where}: expectedAnswer muss einer der konfigurierten Optionen entsprechen."
         },
         "controlAmbiguous": "Steuercodes {codes} sind mehrdeutig – derselbe Code existiert in mehreren Frameworks. Entfernen Sie das Duplikat oder benennen Sie eines der Steuerelemente um.",
         "controlNotFound": "Steuercode nicht gefunden: {code}",
@@ -1767,7 +1768,8 @@
       "success": "Bewertungseinstellungen gespeichert.",
       "errors": {
         "invalidInput": "Ungültige Eingabe.",
-        "thresholdOrder": "Der gelbe Schwellenwert muss unter dem grünen Schwellenwert liegen."
+        "thresholdOrder": "Der gelbe Schwellenwert muss unter dem grünen Schwellenwert liegen.",
+        "rescoreFailed": "Die Risikogewichte wurden gespeichert, aber die Neubewertung bestehender Bewertungen ist fehlgeschlagen. Speichere erneut, um die Neubewertung zu wiederholen."
       },
       "riskWeightsHint": "Höhere Gewichte geben konformen Antworten mehr Einfluss auf die Bewertung; die Schwere von Feststellungen folgt der Risikostufe der Frage.",
       "amberHint": "Muss unter dem grünen Schwellenwert liegen.",
@@ -1943,7 +1945,8 @@
         "invalidInput": "Ungültige Eingabe.",
         "loginRateInvalid": "Das Limit für die Anmelderate muss mindestens 1 pro Minute betragen.",
         "autoLogoutInvalid": "Die automatische Abmeldung muss 0 (deaktiviert) oder mindestens 5 Minuten betragen.",
-        "disableLocalAuthRequiresSso": "Konfigurieren Sie mindestens einen SSO-Anbieter mit einem gültigen Client-Secret, bevor Sie die Anmeldung mit E-Mail/Passwort deaktivieren."
+        "disableLocalAuthRequiresSso": "Konfigurieren Sie mindestens einen SSO-Anbieter mit einem gültigen Client-Secret, bevor Sie die Anmeldung mit E-Mail/Passwort deaktivieren.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID erfordert einen festgelegten Mandanten-Aussteller. Setze AUTH_MICROSOFT_ENTRA_ID_ISSUER vor dem Aktivieren auf https://login.microsoftonline.com/<tenant-id>/v2.0."
       }
     },
     "rateLimits": {

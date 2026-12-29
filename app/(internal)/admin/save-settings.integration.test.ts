@@ -46,6 +46,7 @@ import {
   getCronSettings,
   getEmailLogRetention,
   getFileSettings,
+  getScoringRescorePending,
   getScoringSettings,
   getSsoSecretConfigured,
   getSsoSettings,
@@ -109,7 +110,12 @@ async function restoreSettingsFromSnapshot(): Promise<void> {
   ]);
 }
 
+const PINNED_ENTRA_ISSUER =
+  "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0";
+const originalEntraIssuer = process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+
 beforeAll(async () => {
+  process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER = PINNED_ENTRA_ISSUER;
   settingsSnapshot = await prisma.appSetting.findMany({
     select: {
       id: true,
@@ -146,6 +152,11 @@ afterAll(async () => {
   await prisma.user.deleteMany({
     where: { email: SETTINGS_TEST_USER_EMAIL },
   });
+  if (originalEntraIssuer === undefined) {
+    delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+  } else {
+    process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER = originalEntraIssuer;
+  }
   await prisma.$disconnect();
 });
 
@@ -617,7 +628,7 @@ describe("settings save isolation (integration)", () => {
     expect(await getAuditRetention()).toBe(45);
   });
 
-  it("rescores existing assessments only when risk weights change", async () => {
+  it("rescores existing assessments only when risk weights change or a rescore is pending", async () => {
     await updateScoringSettings({
       riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
       ragThresholds: { amber: 0.6, green: 0.85 },
@@ -654,7 +665,7 @@ describe("settings save isolation (integration)", () => {
     expect(rescoreScoredAssessments).not.toHaveBeenCalled();
   });
 
-  it("persists new risk weights before rescoring and keeps them if rescoring fails", async () => {
+  it("keeps new risk weights on rescore failure and retries on the next save", async () => {
     await updateScoringSettings({
       riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
       ragThresholds: { amber: 0.6, green: 0.85 },
@@ -683,6 +694,7 @@ describe("settings save isolation (integration)", () => {
     const result = await saveScoringSettings(undefined, formData);
     expect(result?.ok).toBe(true);
     expect((await getScoringSettings()).riskWeights).toEqual(changedWeights);
+    expect(await getScoringRescorePending()).toBe(false);
 
     vi.mocked(rescoreScoredAssessments).mockRejectedValueOnce(
       new Error("rescore failed"),
@@ -694,15 +706,30 @@ describe("settings save isolation (integration)", () => {
     failedFormData.set("lowWeight", "10");
     failedFormData.set("ragAmber", "0.6");
     failedFormData.set("ragGreen", "0.85");
-    await expect(
-      saveScoringSettings(undefined, failedFormData),
-    ).rejects.toThrow("rescore failed");
+    const failedResult = await saveScoringSettings(undefined, failedFormData);
+    expect(failedResult).toEqual({
+      ok: false,
+      message: "errors.rescoreFailed",
+    });
     expect((await getScoringSettings()).riskWeights).toEqual({
       CRITICAL: 10,
       HIGH: 3,
       MEDIUM: 3,
       LOW: 10,
     });
+    expect(await getScoringRescorePending()).toBe(true);
+
+    vi.mocked(rescoreScoredAssessments).mockClear();
+    vi.mocked(rescoreScoredAssessments).mockResolvedValueOnce(0);
+    const retryResult = await saveScoringSettings(undefined, failedFormData);
+    expect(retryResult?.ok).toBe(true);
+    expect(rescoreScoredAssessments).toHaveBeenCalledWith({
+      CRITICAL: 10,
+      HIGH: 3,
+      MEDIUM: 3,
+      LOW: 10,
+    });
+    expect(await getScoringRescorePending()).toBe(false);
   });
 
   it("writes scheduling, assessment, and board pack settings atomically", async () => {
@@ -878,6 +905,32 @@ describe("settings save isolation (integration)", () => {
           entityId: "sso",
         },
       });
+    }
+  });
+
+  it("rejects enabling Microsoft Entra ID without a pinned tenant issuer", async () => {
+    const previousIssuer = process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+    delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+    try {
+      const formData = new FormData();
+      formData.set("entraIdEnabled", "on");
+      formData.set("entraIdClientId", "entra-client");
+      formData.set("entraIdClientSecret", "entra-secret");
+      formData.set("autoProvisionRoleId", "__none__");
+      formData.set("allowedDomain", "example.test");
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result).toEqual({
+        ok: false,
+        message: "errors.entraTenantIssuerRequired",
+        field: "entraIdClientId",
+      });
+      expect((await getSsoSettings()).entraIdEnabled).toBe(false);
+    } finally {
+      if (previousIssuer === undefined) {
+        delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+      } else {
+        process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER = previousIssuer;
+      }
     }
   });
 

@@ -18,6 +18,10 @@ import {
 } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { FINDING_STATUSES } from "@/lib/schemas/assessment";
+import {
+  findingBulkIdsSchema,
+  findingResolutionNoteSchema,
+} from "@/lib/schemas/findings";
 import { dispatchWebhook } from "@/lib/webhooks";
 
 export type FindingStatusResult = { ok: boolean; message: string } | undefined;
@@ -39,6 +43,12 @@ export async function updateFindingStatusAction(
     : undefined;
 
   if (!findingId || !FINDING_STATUSES.includes(status as FindingStatus)) {
+    return { ok: false, message: translations("invalid") };
+  }
+  if (
+    resolutionNote !== undefined &&
+    !findingResolutionNoteSchema.safeParse(resolutionNote).success
+  ) {
     return { ok: false, message: translations("invalid") };
   }
 
@@ -117,19 +127,27 @@ export async function bulkUpdateFindingStatusesAction(
   if (!FINDING_STATUSES.includes(status as FindingStatus)) {
     return { ok: false, message: translations("errors.invalidStatus") };
   }
-
-  let findingIds: string[] = [];
-  try {
-    findingIds = JSON.parse(rawIds);
-  } catch {
+  if (
+    resolutionNote !== undefined &&
+    !findingResolutionNoteSchema.safeParse(resolutionNote).success
+  ) {
     return { ok: false, message: translations("errors.invalidSelection") };
   }
 
-  if (!Array.isArray(findingIds) || findingIds.length === 0) {
+  let parsedFindingIds: unknown;
+  try {
+    parsedFindingIds = JSON.parse(rawIds);
+  } catch {
+    return { ok: false, message: translations("errors.invalidSelection") };
+  }
+  if (Array.isArray(parsedFindingIds) && parsedFindingIds.length === 0) {
     return { ok: false, message: translations("errors.noFindings") };
   }
-
-  const uniqueFindingIds = [...new Set(findingIds)];
+  const idsResult = findingBulkIdsSchema.safeParse(parsedFindingIds);
+  if (!idsResult.success) {
+    return { ok: false, message: translations("errors.invalidSelection") };
+  }
+  const uniqueFindingIds = [...new Set(idsResult.data)];
   const outcomes = await updateFindingStatuses(
     uniqueFindingIds.map((findingId) => ({
       findingId,

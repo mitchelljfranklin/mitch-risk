@@ -70,6 +70,8 @@ async function cleanup() {
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 4" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Empty" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Reopen" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " N/A" } });
+  await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " N/A" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 2" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 3" } });
@@ -388,6 +390,79 @@ describe("collaboration finalize and reopen (integration)", () => {
 
     const result = await finalizeAssessment(assessment.id);
     expect(result).toEqual({ ok: true, missing: 0 });
+  });
+
+  it("finalizes an assessment whose answers are all not applicable", async () => {
+    const template = await createTemplate({
+      name: TEMPLATE_NAME + " N/A",
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Q1?",
+        type: "YES_NO",
+        riskWeight: "MEDIUM",
+        required: false,
+        expectedAnswer: "YES",
+      }),
+    );
+    await publishTemplate(template.id);
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " N/A",
+      contactName: "",
+      contactEmail: "collab-na@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await createAssessment(vendor.id, {
+      title: "Collab assessment N/A",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal not found");
+
+    await saveResponses(token, [
+      {
+        assessmentQuestionId: portal.questions[0].id,
+        value: null,
+        isNotApplicable: true,
+      },
+    ]);
+    const submitted = await submitAssessment(token);
+    expect(submitted.ok).toBe(true);
+
+    const result = await finalizeAssessment(assessment.id);
+    expect(result).toEqual({ ok: true, missing: 0 });
+
+    const blankAssessment = await createAssessment(vendor.id, {
+      title: "Collab assessment blank",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: blankToken } = await sendAssessment(
+      blankAssessment.id,
+    );
+    const blankPortal = await getAssessmentByToken(blankToken);
+    if (!blankPortal) throw new Error("portal not found");
+    await saveResponses(blankToken, [
+      {
+        assessmentQuestionId: blankPortal.questions[0].id,
+        value: null,
+        isNotApplicable: false,
+      },
+    ]);
+    expect(await submitAssessment(blankToken)).toMatchObject({ ok: true });
+    expect(await finalizeAssessment(blankAssessment.id)).toEqual({
+      ok: false,
+      missing: 0,
+    });
   });
 
   it("send back to vendor and reopen review transition correctly", async () => {

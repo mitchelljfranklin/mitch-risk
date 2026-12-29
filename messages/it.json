@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}: il campo \"expectedAnswer\" deve essere un array di stringhe.",
           "choiceStringOrArray": "{where}: il campo \"expectedAnswer\" deve essere una stringa o un array di stringhe.",
           "numeric": "{where}: il campo \"expectedAnswer\" deve essere un numero.",
-          "yesNoCheckboxString": "{where}: il campo \"expectedAnswer\" deve essere una stringa."
+          "yesNoCheckboxString": "{where}: il campo \"expectedAnswer\" deve essere una stringa.",
+          "optionMissing": "{where}: expectedAnswer deve corrispondere a una delle opzioni configurate."
         },
         "controlAmbiguous": "Codici di controllo {codes} sono ambigui: lo stesso codice esiste in più framework. Rimuovi il duplicato o rinomina uno dei controlli.",
         "controlNotFound": "Codice di controllo non trovato: {code}",
@@ -1767,7 +1768,8 @@
       "success": "Impostazioni del punteggio salvate.",
       "errors": {
         "invalidInput": "Immissione non valida.",
-        "thresholdOrder": "La soglia ambra deve essere inferiore alla soglia verde."
+        "thresholdOrder": "La soglia ambra deve essere inferiore alla soglia verde.",
+        "rescoreFailed": "I pesi di rischio sono stati salvati, ma il ricalcolo delle valutazioni esistenti non è riuscito. Salva di nuovo per riprovare."
       },
       "riskWeightsHint": "Pesi più alti danno maggiore influenza alle risposte conformi sui punteggi; la gravità dei rilievi segue il livello di rischio della domanda.",
       "amberHint": "Deve essere inferiore alla soglia verde.",
@@ -1943,7 +1945,8 @@
         "invalidInput": "Immissione non valida.",
         "loginRateInvalid": "Il limite della velocità di accesso deve essere almeno 1 al minuto.",
         "autoLogoutInvalid": "Il logout automatico deve essere 0 (disabilitato) o almeno 5 minuti.",
-        "disableLocalAuthRequiresSso": "Configura almeno un provider SSO con un client secret valido prima di disabilitare l'accesso con email/password."
+        "disableLocalAuthRequiresSso": "Configura almeno un provider SSO con un client secret valido prima di disabilitare l'accesso con email/password.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID richiede un issuer tenant fissato. Imposta AUTH_MICROSOFT_ENTRA_ID_ISSUER su https://login.microsoftonline.com/<tenant-id>/v2.0 prima di abilitarlo."
       }
     },
     "rateLimits": {

@@ -421,6 +421,31 @@ describe("template import (integration)", () => {
     expect(result.error).toMatch(/array of strings/);
   });
 
+  it("rejects a choice expectedAnswer that is not among the options", async () => {
+    const result = await importTemplateFromJson({
+      name: IMPORT_TEMPLATE_NAME,
+      sections: [
+        {
+          title: "Section",
+          questions: [
+            {
+              text: "Cloud provider?",
+              type: "COMBOBOX",
+              riskWeight: "MEDIUM",
+              required: true,
+              options: ["AWS", "GCP"],
+              expectedAnswer: "Azure",
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("expected import to fail");
+    expect(result.error).toMatch(/configured options/);
+  });
+
   it("rejects a NUMERIC expectedAnswer that is not a number", async () => {
     const result = await importTemplateFromJson({
       name: IMPORT_TEMPLATE_NAME,

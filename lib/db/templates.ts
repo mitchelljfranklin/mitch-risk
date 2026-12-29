@@ -15,6 +15,7 @@ import {
 import {
   QUESTION_TYPES,
   expectedAnswerErrorKey,
+  expectedAnswerOptionErrorKey,
   type QuestionInput,
   type TemplateInput,
   validateExpectedAnswer,
@@ -931,6 +932,17 @@ function validateTemplateQuestions(
           question.type as QuestionType,
           question.expectedAnswer,
         )}`;
+      }
+      if (
+        expectedAnswerOptionErrorKey(
+          question.type as QuestionType,
+          isStringArray(question.options) ? question.options : [],
+          question.expectedAnswer,
+        )
+      ) {
+        return translate
+          ? translate("expectedAnswer.optionMissing", { where })
+          : `${where}: expectedAnswer must match one of the configured options.`;
       }
       if (
         question.controlCodes !== undefined &&

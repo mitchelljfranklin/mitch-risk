@@ -20,6 +20,7 @@ import {
   getSsoSettings,
 } from "@/lib/settings";
 import {
+  getEntraIdTenantIssuerFromEnv,
   isEntraIdConfigured,
   isGoogleConfigured,
   isOidcConfigured,
@@ -53,7 +54,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     getSsoSecretConfigured(),
   ]);
   const ssoProviders: { id: string; label: string }[] = [];
-  if (isEntraIdConfigured(ssoSettings, ssoSecrets)) {
+  if (
+    isEntraIdConfigured(ssoSettings, ssoSecrets, {
+      entraIdTenantPinned: getEntraIdTenantIssuerFromEnv() !== null,
+    })
+  ) {
     ssoProviders.push({
       id: "microsoft-entra-id",
       label: "Microsoft Entra ID",

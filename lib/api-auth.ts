@@ -8,6 +8,11 @@ import { type Permission, hasPermission } from "@/lib/permissions";
 
 const DEFAULT_API_RATE_LIMIT_PER_MIN = 30;
 const MAX_API_KEY_LENGTH = 256;
+const keyRateLimitByPrefix = new Map<string, number>();
+
+export function resetApiKeyRateLimitCache(): void {
+  keyRateLimitByPrefix.clear();
+}
 
 async function isApiEnabled(): Promise<boolean> {
   const row = await prisma.appSetting.findUnique({
@@ -86,11 +91,8 @@ export async function authenticateRequest(
     };
   }
 
-  const enabled = await isApiEnabled();
-  if (!enabled) return null;
-
   const header = request.headers.get("authorization");
-  if (!header?.startsWith("Bearer ")) return null;
+  if (!header) return null;
 
   const defaultRate = await getDefaultRateLimitPerMin();
   const ip = getClientIp(request.headers);
@@ -99,12 +101,7 @@ export async function authenticateRequest(
     throw new RateLimitedError(failedPrecheck.retryAfterSeconds);
   }
 
-  const key = header.slice(7).trim();
-  const keyPrefix =
-    key.length >= 20 && key.length <= MAX_API_KEY_LENGTH
-      ? extractKeyPrefix(key)
-      : null;
-  if (!keyPrefix) {
+  const recordFailedAttempt = () => {
     const failedLimit = rateLimitWithRetryAfter(
       "apikey-failed-ip",
       ip,
@@ -113,8 +110,33 @@ export async function authenticateRequest(
     if (!failedLimit.allowed) {
       throw new RateLimitedError(failedLimit.retryAfterSeconds);
     }
+  };
+
+  if (!header.startsWith("Bearer ")) {
+    recordFailedAttempt();
     return null;
   }
+
+  const key = header.slice(7).trim();
+  const keyPrefix =
+    key.length >= 20 && key.length <= MAX_API_KEY_LENGTH
+      ? extractKeyPrefix(key)
+      : null;
+  if (!keyPrefix) {
+    recordFailedAttempt();
+    return null;
+  }
+
+  const cachedKeyLimit = keyRateLimitByPrefix.get(keyPrefix);
+  if (cachedKeyLimit !== undefined) {
+    const cachedPrecheck = peekRateLimit("apikey", keyPrefix, cachedKeyLimit);
+    if (!cachedPrecheck.allowed) {
+      throw new RateLimitedError(cachedPrecheck.retryAfterSeconds);
+    }
+  }
+
+  const enabled = await isApiEnabled();
+  if (!enabled) return null;
 
   const candidates = await prisma.apiKey.findMany({
     where: { keyPrefix, disabled: false },
@@ -129,8 +151,15 @@ export async function authenticateRequest(
     },
   });
 
+  let rateLimitedRetryAfter: number | null = null;
   for (const apiKey of candidates) {
     if (apiKey.expiresAt && apiKey.expiresAt < new Date()) continue;
+    const keyLimit = resolveKeyRateLimit(apiKey.rateLimitPerMin, defaultRate);
+    const keyPrecheck = peekRateLimit("apikey", keyPrefix, keyLimit);
+    if (!keyPrecheck.allowed) {
+      rateLimitedRetryAfter ??= keyPrecheck.retryAfterSeconds;
+      continue;
+    }
     if (!(await verifyApiKey(key, apiKey.keyHash))) continue;
     if (!isIpAllowed(apiKey.allowedIps, ip)) continue;
     if (!apiKey.creator || apiKey.creator.disabled) continue;
@@ -140,15 +169,15 @@ export async function authenticateRequest(
       creatorPermissions.has(permission),
     );
 
-    const keyLimit = resolveKeyRateLimit(apiKey.rateLimitPerMin, defaultRate);
     const keyLimitResult = rateLimitWithRetryAfter(
       "apikey",
-      apiKey.id,
+      keyPrefix,
       keyLimit,
     );
     if (!keyLimitResult.allowed) {
       throw new RateLimitedError(keyLimitResult.retryAfterSeconds);
     }
+    keyRateLimitByPrefix.set(keyPrefix, keyLimit);
 
     await prisma.apiKey.update({
       where: { id: apiKey.id },
@@ -164,14 +193,10 @@ export async function authenticateRequest(
     };
   }
 
-  const failedLimit = rateLimitWithRetryAfter(
-    "apikey-failed-ip",
-    ip,
-    defaultRate,
-  );
-  if (!failedLimit.allowed) {
-    throw new RateLimitedError(failedLimit.retryAfterSeconds);
+  if (rateLimitedRetryAfter !== null) {
+    throw new RateLimitedError(rateLimitedRetryAfter);
   }
 
+  recordFailedAttempt();
   return null;
 }

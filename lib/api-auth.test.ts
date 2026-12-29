@@ -24,7 +24,8 @@ vi.mock("@/lib/api-keys", async (importOriginal) => {
   };
 });
 
-import { authenticateRequest } from "@/lib/api-auth";
+import { authenticateRequest, resetApiKeyRateLimitCache } from "@/lib/api-auth";
+import { verifyApiKey } from "@/lib/api-keys";
 import { RateLimitedError } from "@/lib/api-errors";
 import { resetRateLimitStore } from "@/lib/rate-limit";
 
@@ -64,6 +65,7 @@ function bearerRequest(key = FULL_KEY): Request {
 describe("authenticateRequest", () => {
   beforeEach(() => {
     resetRateLimitStore();
+    resetApiKeyRateLimitCache();
     mocks.auth.mockReset();
     mocks.getClientIp.mockReset();
     mocks.appSettingFindUnique.mockReset();
@@ -81,6 +83,7 @@ describe("authenticateRequest", () => {
 
   afterEach(() => {
     resetRateLimitStore();
+    resetApiKeyRateLimitCache();
   });
 
   it("rate-limits browser-session API calls per user", async () => {
@@ -126,17 +129,23 @@ describe("authenticateRequest", () => {
     }
   });
 
-  it("applies a custom per-key rate limit rather than the global default", async () => {
+  it("applies a custom per-key rate limit before bcrypt work", async () => {
     mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 2 })]);
+    const verifyMock = vi.mocked(verifyApiKey);
+    verifyMock.mockClear();
 
     await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
       method: "apikey",
       apiKeyId: "key-1",
     });
     await expect(authenticateRequest(bearerRequest())).resolves.not.toBeNull();
+    expect(verifyMock).toHaveBeenCalledTimes(2);
+    expect(mocks.apiKeyFindMany).toHaveBeenCalledTimes(2);
     await expect(authenticateRequest(bearerRequest())).rejects.toBeInstanceOf(
       RateLimitedError,
     );
+    expect(mocks.apiKeyFindMany).toHaveBeenCalledTimes(2);
+    expect(verifyMock).toHaveBeenCalledTimes(2);
   });
 
   it("skips disabled and expired keys and rejects disallowed IPs", async () => {
@@ -236,6 +245,28 @@ describe("authenticateRequest", () => {
       authenticateRequest(bearerRequest(oversized)),
     ).resolves.toBeNull();
     expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
+  });
+
+  it("counts malformed non-Bearer authorization headers without API lookups", async () => {
+    const malformedRequest = () =>
+      new Request("http://localhost/api/v1/vendors", {
+        headers: { authorization: "Basic dXNlcjpwYXNz" },
+      });
+    mocks.appSettingFindUnique.mockClear();
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await expect(authenticateRequest(malformedRequest())).resolves.toBeNull();
+    }
+    await expect(
+      authenticateRequest(malformedRequest()),
+    ).rejects.toBeInstanceOf(RateLimitedError);
+    expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
+    expect(
+      mocks.appSettingFindUnique.mock.calls.some(
+        (call) =>
+          (call[0] as { where?: { key?: string } } | undefined)?.where?.key ===
+          "api.enabled",
+      ),
+    ).toBe(false);
   });
 
   it("omits a global IP cap so one valid key's custom limit is not reduced", async () => {

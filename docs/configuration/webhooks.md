@@ -43,7 +43,7 @@ Each endpoint subscribes to the events you select — you can configure differen
 
 A 32-byte hex signing secret is generated automatically for each endpoint and stored encrypted at rest (AES-256-GCM using `APP_ENCRYPTION_KEY`) for signing Generic deliveries. Legacy plaintext secrets are encrypted automatically on startup. The secret is not shown in the UI or returned by the API. Slack, Microsoft Teams, and Discord presets use the platform URL's own authentication and do not send an HMAC header.
 
-Webhook URLs must use HTTPS and resolve to a public address: loopback, private, link-local, and internal hosts are rejected at creation and delivery, DNS is re-checked before each delivery, and HTTP redirects are not followed. DNS rebinding between validation and the outbound connection remains a documented residual risk.
+Webhook URLs must use HTTPS and resolve to a public address: loopback, private, link-local, and internal hosts are rejected at creation and delivery, DNS is re-checked before each delivery, HTTP redirects are not followed, and the connection uses the validated resolved address with the original Host/SNI so DNS cannot be rebound between validation and connect.
 
 ## Payload Format
 
@@ -134,6 +134,6 @@ Alternatively, choose the **Slack** platform preset and paste the Slack incoming
 ## Security
 
 - **Signing secret is generated server-side** — each endpoint has a random 32-byte hex secret used to sign Generic payloads, encrypted at rest with `APP_ENCRYPTION_KEY`; it is not displayed in the UI or returned by the API
-- **Use HTTPS / public targets only** — URLs must use HTTPS and resolve to public addresses; internal, loopback, and link-local destinations are rejected, redirects are refused, and DNS rebinding between validation and connection remains a documented residual risk
+- **Use HTTPS / public targets only** — URLs must use HTTPS and resolve to public addresses; internal, loopback, and link-local destinations are rejected, redirects are refused, and outbound connections use the validated resolved address with Host/SNI pinning
 - **No retries / 10s timeout** — failed deliveries are logged server-side and not retried; the request aborts after 10 seconds
 - **Payload verification** — Generic deliveries include the `X-MitchRisk-Signature` header; the current UI/API does not expose the secret for client-side verification

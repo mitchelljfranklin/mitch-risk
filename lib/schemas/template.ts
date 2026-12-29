@@ -87,20 +87,35 @@ export const conditionalLogicSchema = z.object({
 });
 export type ConditionalLogicInput = z.infer<typeof conditionalLogicSchema>;
 
-export const questionSchema = z.object({
-  text: z.string().trim().min(1, "Question text is required"),
-  helpText: z.string().optional().default(""),
-  type: z.enum(QUESTION_TYPES),
-  riskWeight: z.enum(RISK_WEIGHTS).default("MEDIUM"),
-  required: z.boolean().default(true),
-  options: z.array(z.string().trim().min(1)).default([]),
-  expectedAnswer: z
-    .union([z.string(), z.number(), z.array(z.string())])
-    .optional()
-    .default(""),
-  conditionalLogic: conditionalLogicSchema.default({ match: "all", rules: [] }),
-  controlIds: z.array(z.string()).default([]),
-});
+export const questionSchema = z
+  .object({
+    text: z.string().trim().min(1, "Question text is required"),
+    helpText: z.string().optional().default(""),
+    type: z.enum(QUESTION_TYPES),
+    riskWeight: z.enum(RISK_WEIGHTS).default("MEDIUM"),
+    required: z.boolean().default(true),
+    options: z.array(z.string().trim().min(1)).default([]),
+    expectedAnswer: z
+      .union([z.string(), z.number(), z.array(z.string())])
+      .optional()
+      .default(""),
+    conditionalLogic: conditionalLogicSchema.default({
+      match: "all",
+      rules: [],
+    }),
+    controlIds: z.array(z.string()).default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      expectedAnswerOptionErrorKey(data.type, data.options, data.expectedAnswer)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["expectedAnswer"],
+        message: "Expected answer must match one of the configured options.",
+      });
+    }
+  });
 export type QuestionInput = z.infer<typeof questionSchema>;
 
 export type QuestionType = (typeof QUESTION_TYPES)[number];
@@ -147,6 +162,43 @@ export function expectedAnswerErrorKey(
   }
   if (type === "YES_NO" || type === "CHECKBOX") {
     return typeof value === "string" ? null : "yesNoCheckboxString";
+  }
+  return null;
+}
+
+export function expectedAnswerOptionErrorKey(
+  type: QuestionType,
+  options: readonly string[],
+  value: unknown,
+): "optionMissing" | null {
+  if (
+    type !== "MULTI_SELECT" &&
+    type !== "MULTIPLE_CHOICE" &&
+    type !== "COMBOBOX"
+  ) {
+    return null;
+  }
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+  const answers =
+    typeof value === "string"
+      ? [value]
+      : Array.isArray(value)
+        ? value.filter((entry): entry is string => typeof entry === "string")
+        : [];
+  if (answers.length === 0) {
+    return null;
+  }
+  const trimmedOptions = new Set(options.map((option) => option.trim()));
+  for (const answer of answers) {
+    const trimmedAnswer = answer.trim();
+    if (trimmedAnswer.length === 0) {
+      continue;
+    }
+    if (!trimmedOptions.has(trimmedAnswer)) {
+      return "optionMissing";
+    }
   }
   return null;
 }

@@ -65,7 +65,7 @@ Abuse-protection limits are configured across three Admin pages:
 | Portal uploads | 10/min | Admin → Rate limits; per visitor file upload limit |
 | Portal submissions | 5/min | Admin → Rate limits; per link (assessment ID), prevents rapid resubmission |
 | Portal comments | 10/min | Admin → Rate limits; per link (assessment ID), limits vendor comments |
-| Portal password attempts | 5/min | Admin → Rate limits; per link password attempt limit |
+| Portal password attempts | 5/min | Admin → Rate limits; per link and per client IP password attempt limits |
 | Password resets | 1/min | Admin → Rate limits; per email + IP and per target email across IPs (plus a fixed 10/min per IP guard) |
 | Break-glass attempts | 10/min | Admin → Rate limits; per IP |
 | API key rate limit | 30/min default | Admin → API; per key ID (key-specific limit set at creation), with failed authentication attempts limited separately per IP |

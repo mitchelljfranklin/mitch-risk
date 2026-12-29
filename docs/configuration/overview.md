@@ -152,7 +152,7 @@ Abuse protection for the public vendor portal and account recovery.
 | **Portal uploads** | 10/min | Maximum file uploads per IP per minute on the portal |
 | **Portal submissions** | 5/min | Maximum questionnaire submissions per assessment/link per minute |
 | **Portal comments** | 10/min | Maximum comments a vendor can post per link per minute |
-| **Password attempts** | 5/min | Maximum portal password attempts per token per minute |
+| **Password attempts** | 5/min | Maximum portal password attempts per token and per client IP per minute |
 | **Password resets** | 1/min | Maximum password reset requests per email + IP and per target email across IPs per minute (plus a fixed 10/min per-IP guard) |
 | **Break-glass attempts** | 10/min | Maximum break-glass login attempts per IP per minute |
 

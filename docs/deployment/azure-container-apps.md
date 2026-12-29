@@ -603,6 +603,7 @@ Under **Environment variables → + Add**, set each variable:
 | `APP_URL` | `https://mitch-risk.<region>.azurecontainerapps.io` (update after deployment with the exact URL) |
 | `EVIDENCE_STORAGE_PATH` | `/app/.storage/evidence` |
 | `TRUSTED_PROXY_COUNT` | `1` |
+| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | Optional: required to enable built-in Microsoft Entra ID sign-in (`https://login.microsoftonline.com/<tenant-id>/v2.0`) |
 
 > Generate secrets with `openssl rand -hex 32` (or use the [Docker guide](./docker#generate-strong-secrets)).
 

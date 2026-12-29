@@ -12,7 +12,10 @@ import {
   isVerifiedSsoEmail,
   isValidSsoAllowedDomain,
   normalizeAllowedDomain,
+  normalizeEntraIdIssuer,
 } from "@/lib/sso-policy";
+
+const entraPinned = { entraIdTenantPinned: true };
 
 const completeConfig = {
   entraIdEnabled: false,
@@ -59,8 +62,19 @@ describe("countConfiguredSsoProviders", () => {
           googleClientId: "google-client",
         },
         allSecrets,
+        entraPinned,
       ),
     ).toBe(2);
+    expect(
+      countConfiguredSsoProviders(
+        {
+          ...completeConfig,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+        },
+        allSecrets,
+      ),
+    ).toBe(0);
     expect(
       countConfiguredSsoProviders(
         {
@@ -95,14 +109,22 @@ describe("countConfiguredSsoProviders", () => {
       oidcClientId: "oidc-client",
       oidcIssuer: "https://idp.example.test",
     };
-    expect(countConfiguredSsoProviders(configured, noSecrets)).toBe(0);
-    expect(countConfiguredSsoProviders(configured, allSecrets)).toBe(3);
     expect(
-      countConfiguredSsoProviders(configured, {
-        entraId: true,
-        google: false,
-        oidc: false,
-      }),
+      countConfiguredSsoProviders(configured, noSecrets, entraPinned),
+    ).toBe(0);
+    expect(
+      countConfiguredSsoProviders(configured, allSecrets, entraPinned),
+    ).toBe(3);
+    expect(
+      countConfiguredSsoProviders(
+        configured,
+        {
+          entraId: true,
+          google: false,
+          oidc: false,
+        },
+        entraPinned,
+      ),
     ).toBe(1);
   });
 
@@ -115,6 +137,7 @@ describe("countConfiguredSsoProviders", () => {
           entraIdClientId: "   ",
         },
         allSecrets,
+        entraPinned,
       ),
     ).toBe(false);
     expect(
@@ -169,8 +192,20 @@ describe("isLocalAuthDisabled", () => {
           entraIdClientId: "entra-client",
         },
         allSecrets,
+        entraPinned,
       ),
     ).toBe(true);
+    expect(
+      isLocalAuthDisabled(
+        {
+          ...completeConfig,
+          disableLocalAuth: true,
+          entraIdEnabled: true,
+          entraIdClientId: "entra-client",
+        },
+        allSecrets,
+      ),
+    ).toBe(false);
     expect(
       isLocalAuthDisabled(
         {
@@ -180,8 +215,40 @@ describe("isLocalAuthDisabled", () => {
           entraIdClientId: "entra-client",
         },
         allSecrets,
+        entraPinned,
       ),
     ).toBe(false);
+  });
+});
+
+describe("Entra ID tenant pinning", () => {
+  it("accepts tenant-specific v2.0 issuers and normalizes trailing slashes", () => {
+    expect(
+      normalizeEntraIdIssuer(
+        "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0/",
+      ),
+    ).toBe(
+      "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0",
+    );
+    expect(
+      normalizeEntraIdIssuer(
+        "https://login.microsoftonline.com/contoso.onmicrosoft.com/v2.0",
+      ),
+    ).toBe("https://login.microsoftonline.com/contoso.onmicrosoft.com/v2.0");
+  });
+
+  it("rejects shared tenants, wrong hosts, and malformed issuers", () => {
+    for (const invalid of [
+      "",
+      "https://login.microsoftonline.com/common/v2.0",
+      "https://login.microsoftonline.com/organizations/v2.0",
+      "https://login.microsoftonline.com/consumers/v2.0",
+      "http://login.microsoftonline.com/tenant-id/v2.0",
+      "https://evil.example/tenant-id/v2.0",
+      "https://login.microsoftonline.com/tenant-id/v1.0",
+    ]) {
+      expect(normalizeEntraIdIssuer(invalid)).toBeNull();
+    }
   });
 });
 

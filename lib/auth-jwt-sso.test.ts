@@ -19,6 +19,7 @@ type CapturedConfig = {
         credentials: Record<string, unknown>,
         request?: unknown,
       ) => Promise<unknown>;
+      issuer?: string;
     };
   }[];
 };
@@ -87,10 +88,22 @@ vi.mock("@/lib/settings", () => ({
 }));
 
 import "@/lib/auth";
-import { getCurrentUser, requirePermission, requireUser } from "@/lib/auth";
+import {
+  getCurrentUser,
+  requireAnyPermission,
+  requirePermission,
+  requireUser,
+} from "@/lib/auth";
 import { createUser } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
-import { getSsoSecretConfigured, getSsoSettings } from "@/lib/settings";
+import { resetRateLimitStore } from "@/lib/rate-limit";
+import {
+  consumeBreakGlassToken,
+  getAssessmentSettings,
+  getSsoSecretConfigured,
+  getSsoSecrets,
+  getSsoSettings,
+} from "@/lib/settings";
 
 const createdUserEmails: string[] = [];
 const createdRoleIds: string[] = [];
@@ -108,11 +121,22 @@ async function createTestRole(permissions: string[]): Promise<string> {
 }
 
 beforeEach(() => {
+  resetRateLimitStore();
   captured.auth.mockReset();
   captured.auth.mockResolvedValue(null);
   captured.redirect.mockClear();
   vi.mocked(getSsoSettings).mockResolvedValue(defaultSsoSettings);
   vi.mocked(getSsoSecretConfigured).mockResolvedValue(defaultSecretStatus);
+  vi.mocked(getSsoSecrets).mockResolvedValue({
+    entraId: null,
+    google: null,
+    oidc: null,
+  });
+  vi.mocked(consumeBreakGlassToken).mockReset();
+  vi.mocked(getAssessmentSettings).mockResolvedValue({
+    loginRateLimitPerMin: 10,
+    sessionTimeoutMinutes: 30,
+  } as never);
 });
 
 afterAll(async () => {
@@ -283,6 +307,156 @@ describe("auth callbacks and gates", () => {
     });
   });
 
+  it("registers Microsoft Entra ID only with a pinned tenant issuer", async () => {
+    const originalIssuer = process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+    try {
+      vi.mocked(getSsoSettings).mockResolvedValue({
+        ...defaultSsoSettings,
+        entraIdEnabled: true,
+        entraIdClientId: "entra-client",
+        allowedDomain: "example.test",
+      });
+      vi.mocked(getSsoSecretConfigured).mockResolvedValue({
+        ...defaultSecretStatus,
+        entraId: true,
+      });
+      vi.mocked(getSsoSecrets).mockResolvedValue({
+        entraId: "entra-secret",
+        google: null,
+        oidc: null,
+      });
+
+      process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER =
+        "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0";
+      const pinned = await getConfig();
+      expect(
+        pinned.providers.find(
+          (provider) => provider.id === "microsoft-entra-id",
+        )?.options?.issuer,
+      ).toBe(
+        "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0",
+      );
+
+      process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER =
+        "https://login.microsoftonline.com/common/v2.0";
+      const shared = await getConfig();
+      expect(
+        shared.providers.some(
+          (provider) => provider.id === "microsoft-entra-id",
+        ),
+      ).toBe(false);
+
+      delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+      const missing = await getConfig();
+      expect(
+        missing.providers.some(
+          (provider) => provider.id === "microsoft-entra-id",
+        ),
+      ).toBe(false);
+    } finally {
+      if (originalIssuer === undefined) {
+        delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+      } else {
+        process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER = originalIssuer;
+      }
+    }
+  });
+
+  it("requires a valid single-use break-glass token when local auth is disabled", async () => {
+    const originalIssuer = process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+    process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER =
+      "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0";
+    try {
+      const suffix = Date.now();
+      const roleId = await createTestRole(["vendors:view"]);
+      const email = `break-glass-${suffix}@example.test`;
+      createdUserEmails.push(email);
+      const user = await createUser({
+        name: "Break Glass User",
+        email,
+        password: "valid-password-12345",
+        roleId,
+      });
+      vi.mocked(getSsoSettings).mockResolvedValue({
+        ...defaultSsoSettings,
+        entraIdEnabled: true,
+        entraIdClientId: "entra-client",
+        allowedDomain: "example.test",
+        disableLocalAuth: true,
+      });
+      vi.mocked(getSsoSecretConfigured).mockResolvedValue({
+        ...defaultSecretStatus,
+        entraId: true,
+      });
+      const config = await getConfig();
+      const authorize = config.providers.find(
+        (provider) => provider.id === "credentials",
+      )?.options?.authorize;
+      if (!authorize) throw new Error("Credentials authorize missing.");
+
+      await expect(
+        authorize({ email, password: "valid-password-12345" }, undefined),
+      ).resolves.toBeNull();
+      vi.mocked(consumeBreakGlassToken).mockResolvedValueOnce(false);
+      await expect(
+        authorize(
+          {
+            email,
+            password: "valid-password-12345",
+            breakGlassToken: "bad-token",
+          },
+          undefined,
+        ),
+      ).resolves.toBeNull();
+      vi.mocked(consumeBreakGlassToken).mockResolvedValueOnce(true);
+      await expect(
+        authorize(
+          {
+            email,
+            password: "valid-password-12345",
+            breakGlassToken: "good-token",
+          },
+          undefined,
+        ),
+      ).resolves.toMatchObject({ id: user.id, email });
+    } finally {
+      if (originalIssuer === undefined) {
+        delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+      } else {
+        process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER = originalIssuer;
+      }
+    }
+  });
+
+  it("rate-limits credentials callback requests per client IP", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole(["vendors:view"]);
+    const email = `callback-limit-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    await createUser({
+      name: "Callback Limit User",
+      email,
+      password: "valid-password-12345",
+      roleId,
+    });
+    vi.mocked(getAssessmentSettings).mockResolvedValue({
+      loginRateLimitPerMin: 1,
+      sessionTimeoutMinutes: 30,
+    } as never);
+    const config = await getConfig();
+    const authorize = config.providers.find(
+      (provider) => provider.id === "credentials",
+    )?.options?.authorize;
+    if (!authorize) throw new Error("Credentials authorize missing.");
+
+    await expect(
+      authorize({ email, password: "valid-password-12345" }, undefined),
+    ).resolves.toMatchObject({ email });
+    await expect(
+      authorize({ email, password: "valid-password-12345" }, undefined),
+    ).resolves.toBeNull();
+  });
+
   it("gates routes by session permissions and redirects to the landing page", async () => {
     captured.auth.mockResolvedValueOnce(null);
     await expect(getCurrentUser()).resolves.toBeNull();
@@ -304,6 +478,15 @@ describe("auth callbacks and gates", () => {
     });
     captured.auth.mockResolvedValueOnce(session);
     await expect(requirePermission("settings:manage")).rejects.toThrow(
+      "REDIRECT:/dashboard",
+    );
+
+    captured.auth.mockResolvedValueOnce(session);
+    await expect(
+      requireAnyPermission(["vendors:view", "settings:manage"]),
+    ).resolves.toMatchObject({ id: "user-1" });
+    captured.auth.mockResolvedValueOnce(session);
+    await expect(requireAnyPermission(["settings:manage"])).rejects.toThrow(
       "REDIRECT:/dashboard",
     );
   });

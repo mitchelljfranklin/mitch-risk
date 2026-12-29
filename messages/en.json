@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}: expectedAnswer must be an array of strings.",
           "choiceStringOrArray": "{where}: expectedAnswer must be a string or an array of strings.",
           "numeric": "{where}: expectedAnswer must be a number.",
-          "yesNoCheckboxString": "{where}: expectedAnswer must be a string."
+          "yesNoCheckboxString": "{where}: expectedAnswer must be a string.",
+          "optionMissing": "{where}: expectedAnswer must match one of the configured options."
         },
         "controlAmbiguous": "Control codes {codes} are ambiguous — the same code exists in multiple frameworks. Remove the duplicate or rename one of the controls.",
         "controlNotFound": "Control code not found: {code}",
@@ -1767,7 +1768,8 @@
       "success": "Scoring settings saved.",
       "errors": {
         "invalidInput": "Invalid input.",
-        "thresholdOrder": "Amber threshold must be lower than the green threshold."
+        "thresholdOrder": "Amber threshold must be lower than the green threshold.",
+        "rescoreFailed": "Risk weights were saved, but rescoring existing assessments failed. Save again to retry rescoring."
       },
       "riskWeightsHint": "Higher weights give compliant answers more influence on scores; finding severity follows the question's risk tier.",
       "amberHint": "Must be lower than the green threshold.",
@@ -1943,7 +1945,8 @@
         "invalidInput": "Invalid input.",
         "loginRateInvalid": "Login rate limit must be at least 1 per minute.",
         "autoLogoutInvalid": "Auto-logout must be 0 (disabled) or at least 5 minutes.",
-        "disableLocalAuthRequiresSso": "Configure at least one SSO provider with a usable client secret before disabling email/password sign-in."
+        "disableLocalAuthRequiresSso": "Configure at least one SSO provider with a usable client secret before disabling email/password sign-in.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID requires a pinned tenant issuer. Set AUTH_MICROSOFT_ENTRA_ID_ISSUER to https://login.microsoftonline.com/<tenant-id>/v2.0 before enabling it."
       }
     },
     "rateLimits": {

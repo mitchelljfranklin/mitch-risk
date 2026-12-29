@@ -2,6 +2,33 @@ import type { SsoSettings } from "@/lib/settings/schema";
 
 export const NO_AUTO_PROVISION_ROLE_VALUE = "__none__";
 
+const ENTRA_ISSUER_PATTERN =
+  /^https:\/\/login\.microsoftonline\.com\/([A-Za-z0-9.-]+)\/v2\.0\/?$/i;
+const ENTRA_SHARED_TENANTS = new Set(["common", "organizations", "consumers"]);
+
+export function normalizeEntraIdIssuer(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = value?.trim() ?? "";
+  const match = ENTRA_ISSUER_PATTERN.exec(trimmed);
+  if (!match) {
+    return null;
+  }
+  const tenant = match[1].toLowerCase();
+  if (ENTRA_SHARED_TENANTS.has(tenant)) {
+    return null;
+  }
+  return `https://login.microsoftonline.com/${match[1]}/v2.0`;
+}
+
+export function getEntraIdTenantIssuerFromEnv(): string | null {
+  return normalizeEntraIdIssuer(process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER);
+}
+
+export type SsoProviderOptions = {
+  entraIdTenantPinned?: boolean;
+};
+
 export type SsoProviderConfig = Pick<
   SsoSettings,
   | "entraIdEnabled"
@@ -22,11 +49,13 @@ export type SsoProviderSecretStatus = {
 export function isEntraIdConfigured(
   settings: SsoProviderConfig,
   secrets: SsoProviderSecretStatus,
+  options: SsoProviderOptions = {},
 ): boolean {
   return (
     settings.entraIdEnabled &&
     settings.entraIdClientId.trim().length > 0 &&
-    secrets.entraId
+    secrets.entraId &&
+    options.entraIdTenantPinned === true
   );
 }
 
@@ -56,9 +85,10 @@ export function isOidcConfigured(
 export function countConfiguredSsoProviders(
   settings: SsoProviderConfig,
   secrets: SsoProviderSecretStatus,
+  options: SsoProviderOptions = {},
 ): number {
   let count = 0;
-  if (isEntraIdConfigured(settings, secrets)) count += 1;
+  if (isEntraIdConfigured(settings, secrets, options)) count += 1;
   if (isGoogleConfigured(settings, secrets)) count += 1;
   if (isOidcConfigured(settings, secrets)) count += 1;
   return count;
@@ -67,10 +97,11 @@ export function countConfiguredSsoProviders(
 export function isLocalAuthDisabled(
   settings: SsoProviderConfig & { disableLocalAuth: boolean },
   secrets: SsoProviderSecretStatus,
+  options: SsoProviderOptions = {},
 ): boolean {
   return (
     settings.disableLocalAuth &&
-    countConfiguredSsoProviders(settings, secrets) > 0
+    countConfiguredSsoProviders(settings, secrets, options) > 0
   );
 }
 

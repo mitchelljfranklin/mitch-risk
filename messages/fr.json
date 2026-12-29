@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where} : le champ \"expectedAnswer\" doit être un tableau de chaînes.",
           "choiceStringOrArray": "{where} : le champ \"expectedAnswer\" doit être une chaîne ou un tableau de chaînes.",
           "numeric": "{where} : le champ \"expectedAnswer\" doit être un nombre.",
-          "yesNoCheckboxString": "{where} : le champ \"expectedAnswer\" doit être une chaîne."
+          "yesNoCheckboxString": "{where} : le champ \"expectedAnswer\" doit être une chaîne.",
+          "optionMissing": "{where} : expectedAnswer doit correspondre à l’une des options configurées."
         },
         "controlAmbiguous": "Codes de contrôle {codes} sont ambigus : le même code existe dans plusieurs frameworks. Supprimez le doublon ou renommez l’un des contrôles.",
         "controlNotFound": "Code de contrôle introuvable : {code}",
@@ -1767,7 +1768,8 @@
       "success": "Paramètres de notation enregistrés.",
       "errors": {
         "invalidInput": "Entrée invalide.",
-        "thresholdOrder": "Le seuil ambre doit être inférieur au seuil vert."
+        "thresholdOrder": "Le seuil ambre doit être inférieur au seuil vert.",
+        "rescoreFailed": "Les pondérations de risque ont été enregistrées, mais le recalcul des évaluations existantes a échoué. Enregistrez à nouveau pour réessayer."
       },
       "riskWeightsHint": "Des poids plus élevés donnent davantage d'influence aux réponses conformes sur les scores ; la gravité des constats suit le niveau de risque de la question.",
       "amberHint": "Doit être inférieur au seuil vert.",
@@ -1943,7 +1945,8 @@
         "invalidInput": "Entrée invalide.",
         "loginRateInvalid": "La limite de taux de connexion doit être d’au moins 1 par minute.",
         "autoLogoutInvalid": "La déconnexion automatique doit être 0 (désactivée) ou au moins 5 minutes.",
-        "disableLocalAuthRequiresSso": "Configurez au moins un fournisseur SSO avec un secret client valide avant de désactiver la connexion par e-mail/mot de passe."
+        "disableLocalAuthRequiresSso": "Configurez au moins un fournisseur SSO avec un secret client valide avant de désactiver la connexion par e-mail/mot de passe.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID nécessite un émetteur de locataire épinglé. Définissez AUTH_MICROSOFT_ENTRA_ID_ISSUER sur https://login.microsoftonline.com/<tenant-id>/v2.0 avant de l’activer."
       }
     },
     "rateLimits": {

@@ -37,7 +37,10 @@ vi.mock("@/lib/db/audit", () => ({
   AUDIT_ACTIONS: { UPDATE_FINDING: "UPDATE_FINDING" },
 }));
 
-import { bulkUpdateFindingStatusesAction } from "@/lib/actions/findings";
+import {
+  bulkUpdateFindingStatusesAction,
+  updateFindingStatusAction,
+} from "@/lib/actions/findings";
 import { prisma } from "@/lib/prisma";
 
 const PREFIX = `Finding Status Actions ${randomUUID()}`;
@@ -164,5 +167,88 @@ describe("bulk finding status action", () => {
       "FINDING_RESOLVED",
       expect.objectContaining({ findingId: resolvedFinding.id }),
     );
+  });
+
+  it("rejects malformed, non-string, and oversized finding selections and notes", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} Validation Vendor`,
+        contactEmail: "finding-validation@example.test",
+      },
+    });
+    const assessment = await prisma.assessment.create({
+      data: { vendorId: vendor.id, title: `${PREFIX} Validation Assessment` },
+    });
+    const finding = await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "HIGH",
+        status: "OPEN",
+        title: "Validation finding",
+        description: "Fixture",
+        controlCodes: [],
+      },
+    });
+
+    for (const findingIds of ["{bad", JSON.stringify([]), "123"]) {
+      const result = await bulkUpdateFindingStatusesAction(
+        undefined,
+        formDataWith({ findingIds, status: "REMEDIATED" }),
+      );
+      expect(result?.ok).toBe(false);
+    }
+
+    const invalidIds = await bulkUpdateFindingStatusesAction(
+      undefined,
+      formDataWith({ findingIds: JSON.stringify([123]), status: "REMEDIATED" }),
+    );
+    expect(invalidIds).toEqual({
+      ok: false,
+      message: "errors.invalidSelection",
+    });
+
+    const oversizedIds = await bulkUpdateFindingStatusesAction(
+      undefined,
+      formDataWith({
+        findingIds: JSON.stringify(Array.from({ length: 501 }, () => "id")),
+        status: "REMEDIATED",
+      }),
+    );
+    expect(oversizedIds).toEqual({
+      ok: false,
+      message: "errors.invalidSelection",
+    });
+
+    const longNote = await bulkUpdateFindingStatusesAction(
+      undefined,
+      formDataWith({
+        findingIds: JSON.stringify([finding.id]),
+        status: "REMEDIATED",
+        resolutionNote: "a".repeat(2001),
+      }),
+    );
+    expect(longNote).toEqual({
+      ok: false,
+      message: "errors.invalidSelection",
+    });
+    expect(
+      await prisma.finding.findUniqueOrThrow({ where: { id: finding.id } }),
+    ).toMatchObject({ status: "OPEN" });
+
+    const singleLongNote = await updateFindingStatusAction(
+      undefined,
+      formDataWith({
+        findingId: finding.id,
+        status: "REMEDIATED",
+        resolutionNote: "a".repeat(2001),
+      }),
+    );
+    expect(singleLongNote).toEqual({
+      ok: false,
+      message: "invalid",
+    });
+    expect(
+      await prisma.finding.findUniqueOrThrow({ where: { id: finding.id } }),
+    ).toMatchObject({ status: "OPEN" });
   });
 });

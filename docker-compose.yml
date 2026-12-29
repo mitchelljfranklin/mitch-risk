@@ -50,6 +50,7 @@ services:
       TRUSTED_PROXY_COUNT: "${TRUSTED_PROXY_COUNT:-0}"
       CLIENT_IP_HEADER: "${CLIENT_IP_HEADER:-}"
       AUTH_URL: "${AUTH_URL:-}"
+      AUTH_MICROSOFT_ENTRA_ID_ISSUER: "${AUTH_MICROSOFT_ENTRA_ID_ISSUER:-}"
     # The app port is bound to loopback only so it is reachable locally for
     # setup and by a host-installed reverse proxy (Caddy/nginx), not directly
     # from the network. Remove this mapping if a containerised proxy shares

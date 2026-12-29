@@ -17,7 +17,7 @@ Mitch‑Risk is a white-label, lightweight third party vendor risk management so
 | Auth | Auth.js (NextAuth v5 beta) | JWT-based stateless sessions with credentials, SSO (Entra ID, Google, generic OIDC), and first-run admin setup |
 | File storage | Local disk (interface-abstracted) | Evidence file storage behind `FileStorage` interface (save/read/delete/list); swappable to AWS S3, Azure Blob |
 | Email | Nodemailer v10 over SMTP | Provider-agnostic email via React Email templates; supports any SMTP relay (SendGrid, Mailgun, etc.) |
-| Encryption | AES-256-GCM (Node `crypto`) | Encrypts SMTP password, SSO client secrets at rest in DB; key derived from `APP_ENCRYPTION_KEY` env var |
+| Encryption | AES-256-GCM (Node `crypto`) | Encrypts SMTP password, SSO client secrets, cloud storage credentials, webhook signing secrets, and portal token re-display copies at rest in DB; key derived from `APP_ENCRYPTION_KEY` env var |
 
 ---
 
@@ -269,7 +269,7 @@ SENT → IN_PROGRESS (first save) → SUBMITTED (vendor submits)
 
 ### 6.1 Secret Encryption at Rest
 
-Sensitive settings (SMTP password, SSO client secrets) are encrypted at rest using **AES-256-GCM**:
+Sensitive settings (SMTP password, SSO client secrets, cloud storage credentials, Generic webhook signing secrets, and portal token re-display copies) are encrypted at rest using **AES-256-GCM**:
 
 - **Algorithm:** AES-256-GCM (authenticated encryption with associated data)
 - **Key derivation:** `APP_ENCRYPTION_KEY` environment variable → SHA-256 hash → 32-byte AES key
@@ -669,7 +669,7 @@ External input is validated comprehensively via **zod** schemas at every boundar
 
 - Prisma migrations are applied on container start (`prisma migrate deploy`) — if a migration fails, the container enters a restart loop
 - Password hashes and API key hashes stored in the database — bcrypt provides protection against offline cracking
-- Encrypted secrets (SMTP password, SSO client secrets) use AES-256-GCM with the key stored outside the database in the `APP_ENCRYPTION_KEY` environment variable — a DB compromise alone cannot decrypt stored secrets
+- Encrypted secrets (SMTP password, SSO client secrets, cloud storage credentials, Generic webhook signing secrets, and portal token re-display copies) use AES-256-GCM with the key stored outside the database in the `APP_ENCRYPTION_KEY` environment variable — a DB compromise alone cannot decrypt stored secrets
 - Database credentials are passed via environment variables — not stored in application code
 
 ### 12.4 Backup Guidance
@@ -730,6 +730,8 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | API keys | `ApiKey.keyHash` (DB) | bcryptjs 12 rounds |
 | SMTP password | DB Settings | AES-256-GCM encrypted |
 | SSO client secrets | DB Settings | AES-256-GCM encrypted |
+| Storage credentials | DB Settings | AES-256-GCM encrypted |
+| Webhook signing secrets | DB Settings | AES-256-GCM encrypted |
 | Portal tokens | `Assessment.accessToken` (encrypted) + `tokenHash` (DB) | AES-256-GCM at rest; SHA-256 for lookup |
 | Password reset tokens | DB | bcrypt hashed (secret), random id indexed |
 | Break-glass tokens | DB Settings | bcryptjs 12 rounds |
@@ -837,12 +839,12 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-26 | 2026-12 | 2026-12 | Strix source + live | CSV exports did not neutralise formula prefixes or all CSV sinks used ad-hoc quoting | Spreadsheet formula injection from vendor-controlled values | Fixed | Every CSV sink uses the formula-safe `csvEscape` |
 | M-27 | 2026-12 | 2026-12 | Strix source + live | Client IP trusted an unconfigured `X-Real-IP` value | Rate-limit and API-key allowlist bypass | Fixed | Only configured proxy hops or a dedicated header are trusted |
 | M-28 | 2026-12 | - | Strix source | No trusted proxy configured means every client shares one `unknown` rate-limit bucket | Anonymous denial of login, portal, API, and trust-center traffic | Accepted | Production logs a warning; deploy behind a proxy and set `TRUSTED_PROXY_COUNT` or `CLIENT_IP_HEADER` |
-| M-29 | 2026-12 | 2026-12 | Strix source + live | SSRF allow-list missed mapped IPv6, private ranges, and redirects | Server-side requests could reach internal networks | Fixed | Canonicalisation, DNS resolution, private-range checks, and redirect refusal; DNS-rebinding residual remains Low |
+| M-29 | 2026-12 | 2026-12 | Strix source + live | SSRF allow-list missed mapped IPv6, private ranges, and redirects | Server-side requests could reach internal networks | Fixed | Canonicalisation, DNS resolution, private-range checks, redirect refusal, and pinned-IP connections with Host/SNI validation |
 | M-30 | 2026-12 | 2026-12 | Strix source | Attachment endpoints resolved files without checking the owning entity type | Viewers could read trust-center drafts through the vendor attachment route | Fixed | Entity-type and permission checks in the attachment route |
 | M-31 | 2026-12 | 2026-12 | Strix source | Template child objects were mutated by ID without ownership binding | A user could edit another template's sections or questions | Fixed | Child IDs are checked against the named template |
 | M-32 | 2026-12 | 2026-12 | Strix source | `webhooks:manage` alone could exfiltrate vendor and assessment data | A low-privileged role could receive sensitive payloads | Fixed | Webhook management also requires vendor and assessment read permissions |
 | M-33 | 2026-12 | 2026-12 | Strix live | Forgot-password response time revealed whether an account existed | Account enumeration and targeted phishing | Fixed | Token issuance and SMTP delivery deferred with `after()`; identical responses; per-email and per-IP throttling |
-| M-34 | 2026-12 | 2026-12 | Strix source | API-key prefix rate limiting was charged before key verification | An attacker knowing a prefix could exhaust the key's budget | Fixed | Per-key limits run only after bcrypt verification and are keyed on the verified key |
+| M-34 | 2026-12 | 2026-12 | Strix source | API-key prefix rate limiting was charged before key verification | An attacker knowing a prefix could exhaust the key's budget | Fixed | Per-key limits are cached by prefix after first successful verification and checked before database/bcrypt work; failed attempts use a separate per-IP bucket |
 | M-35 | 2026-12 | 2026-12 | Strix source | Namespace caps could be filled before validation, locking out all clients | Unauthenticated denial of portal, login, and API | Fixed | Oldest-key eviction replaces fail-closed namespace caps; portal limits run after token resolution |
 | M-36 | 2026-12 | 2026-12 | Strix source | Repository-known `AUTH_SECRET` placeholder passed production validation | Session-cookie forgery if the example was deployed unchanged | Fixed | Compose requires a real secret; `.env.example` ships empty required values |
 | M-37 | 2026-12 | 2026-12 | Strix live | `sendBackToVendorAction` lacked a state precondition | Clarification mail could be sent for a never-sent assessment | Fixed | Requires `SUBMITTED` or `UNDER_REVIEW` before reopening |
@@ -882,10 +884,10 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | L-24 | 2026-12 | 2026-12 | Strix source | Internal reviewer notes were republished as vendor-visible comments | Internal reasoning could leak to the vendor | Fixed | Only clarification-requested notes are republished |
 | L-25 | 2026-12 | 2026-12 | Strix source | Reviewer approvals survived a later vendor edit | Finalisation could accept an approval that predated the answer | Fixed | Saving answers invalidates prior approvals for those responses |
 | L-26 | 2026-12 | - | Strix source | Metadata titles were resolved before the page permission check | Gated record titles leaked to under-privileged sessions | Deferred | Low-value metadata; fix when touching the detail routes |
-| L-27 | 2026-12 | - | Strix source | Last-administrator protection could be raced | Two concurrent removals could leave no administrator | Deferred | Low-likelihood administrative race; revisit with a serializable admin mutation |
+| L-27 | 2026-12 | 2026-12 | Strix source | Last-administrator protection could be raced | Two concurrent removals could leave no administrator | Fixed | Administrative mutations guard the last active admin transactionally and concurrent-removal behavior is tested |
 | L-28 | 2026-12 | - | Strix live | A copied JWT remains valid after normal sign-out | A stolen token stays usable until idle expiry or revocation | Accepted | Stateless JWT limitation; use password change, disable, or delete to revoke |
-| L-29 | 2026-12 | - | Strix source | DNS rebinding between SSRF validation and connection | A controlled DNS name could resolve to an internal address after validation | Accepted | Residual risk after canonicalisation, DNS checks, and redirect refusal |
-| L-30 | 2026-12 | - | Strix source | Assessment creation accepts unpublished templates | A draft questionnaire can be instantiated and read through the portal | Deferred | Product decision; require published templates if this becomes a compliance concern |
+| L-29 | 2026-12 | 2026-12 | Strix source | DNS rebinding between SSRF validation and connection | A controlled DNS name could resolve to an internal address after validation | Fixed | Outbound fetches resolve once and connect to the validated IP with Host/SNI pinning; redirects refused and response bodies capped |
+| L-30 | 2026-12 | 2026-12 | Strix source | Assessment creation accepted unpublished templates | A draft questionnaire could be instantiated and read through the portal | Fixed | Assessment creation, bulk send, and self-assessment creation require PUBLISHED templates; sending an assessment also re-checks template status |
 | L-31 | 2026-12 | 2026-12 | Internal review | Risk-register finding cards show vendor names to callers without `vendors:view` | Vendor identity is part of assessment-derived finding context | Accepted | Finding vendor name and API `vendorId` filtering are treated as assessment-derived context available with `assessments:view`; UI vendor links, filter dropdowns, vendor catalogues and responsibility mode still require `vendors:view`, and without it vendor names render as plain text |
 | L-32 | 2026-12 | 2026-12 | Internal review | Vendor profile/framework views show assessment-derived compliance summaries and heatmap to callers with `vendors:view` only | A custom vendor-reader role can see vendor-level compliance metrics but not individual assessment detail/findings | Accepted | Vendor-level compliance summaries are treated as vendor profile data available with `vendors:view` (covered by vendor-framework e2e); assessment list/detail, findings, trends and report/export assessment sections remain gated on `assessments:view` |
 

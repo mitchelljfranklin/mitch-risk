@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   appendPortalEvidence,
   removePortalEvidence,
+  saveResponses,
+  submitAssessment,
 } from "@/lib/db/assessments";
 import { hasAnswer, MAX_EVIDENCE_FILES_PER_QUESTION } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
@@ -362,5 +364,39 @@ describe("portal evidence mutations", () => {
       sizeBytes: 32,
     });
     expect(result).toEqual({ ok: false, reason: "notFound" });
+  });
+
+  it("rejects forged file-upload answers without stored evidence", async () => {
+    const fixture = await createFixture();
+    const saved = await saveResponses(fixture.token, [
+      {
+        assessmentQuestionId: fixture.question.id,
+        value: "forged-policy.pdf",
+        isNotApplicable: false,
+      },
+    ]);
+    expect(saved).toEqual({ ok: true });
+    const response = await prisma.response.findUnique({
+      where: { assessmentQuestionId: fixture.question.id },
+    });
+    expect(response?.value).toBeNull();
+
+    const submitted = await submitAssessment(fixture.token);
+    expect(submitted).toMatchObject({
+      ok: false,
+      missing: 1,
+      missingQuestionIds: [fixture.question.id],
+    });
+
+    await prisma.response.update({
+      where: { assessmentQuestionId: fixture.question.id },
+      data: { value: ["forged-policy.pdf"] },
+    });
+    const forgedSubmit = await submitAssessment(fixture.token);
+    expect(forgedSubmit).toMatchObject({
+      ok: false,
+      missing: 1,
+      missingQuestionIds: [fixture.question.id],
+    });
   });
 });

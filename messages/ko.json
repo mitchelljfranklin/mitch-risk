@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}: expectedAnswer는 문자열 배열이어야 합니다.",
           "choiceStringOrArray": "{where}: expectedAnswer는 문자열 또는 문자열 배열이어야 합니다.",
           "numeric": "{where}: expectedAnswer는 숫자여야 합니다.",
-          "yesNoCheckboxString": "{where}: expectedAnswer는 문자열이어야 합니다."
+          "yesNoCheckboxString": "{where}: expectedAnswer는 문자열이어야 합니다.",
+          "optionMissing": "{where}: expectedAnswer는 구성된 옵션 중 하나와 일치해야 합니다."
         },
         "controlAmbiguous": "제어 코드 {codes} 모호합니다. 동일한 코드가 여러 프레임워크에 존재합니다. 중복된 항목을 제거하거나 컨트롤 중 하나의 이름을 바꾸십시오.",
         "controlNotFound": "제어 코드를 찾을 수 없습니다: {code}",
@@ -1767,7 +1768,8 @@
       "success": "점수 설정이 저장되었습니다.",
       "errors": {
         "invalidInput": "입력이 잘못되었습니다.",
-        "thresholdOrder": "황색 임계값은 녹색 임계값보다 낮아야 합니다."
+        "thresholdOrder": "황색 임계값은 녹색 임계값보다 낮아야 합니다.",
+        "rescoreFailed": "위험 가중치는 저장되었지만 기존 평가의 재점수 계산에 실패했습니다. 다시 저장하여 재시도하세요."
       },
       "riskWeightsHint": "가중치가 높을수록 적합 응답이 점수에 더 큰 영향을 줍니다. 발견 사항의 심각도는 질문의 위험 등급을 따릅니다.",
       "amberHint": "녹색 임계값보다 낮아야 합니다.",
@@ -1943,7 +1945,8 @@
         "invalidInput": "입력이 잘못되었습니다.",
         "loginRateInvalid": "로그인 속도 제한은 분당 1회 이상이어야 합니다.",
         "autoLogoutInvalid": "자동 로그아웃은 0(비활성화)이거나 최소 5분 이상이어야 합니다.",
-        "disableLocalAuthRequiresSso": "이메일/비밀번호 로그인을 비활성화하기 전에 유효한 클라이언트 암호가 있는 SSO 공급자를 하나 이상 구성하세요."
+        "disableLocalAuthRequiresSso": "이메일/비밀번호 로그인을 비활성화하기 전에 유효한 클라이언트 암호가 있는 SSO 공급자를 하나 이상 구성하세요.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID를 활성화하기 전에 테넌트 발급자를 고정해야 합니다. AUTH_MICROSOFT_ENTRA_ID_ISSUER를 https://login.microsoftonline.com/<tenant-id>/v2.0으로 설정하세요."
       }
     },
     "rateLimits": {

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 
 function documentRequest(pathname: string): NextRequest {
   return new NextRequest(`http://localhost${pathname}`, {
@@ -24,6 +24,15 @@ describe("proxy referrer policy", () => {
     const response = proxy(documentRequest("/dashboard"));
     expect(response.headers.get("referrer-policy")).toBe(
       "strict-origin-when-cross-origin",
+    );
+  });
+});
+
+describe("proxy matcher", () => {
+  it("excludes the CSP report route so its streaming 16 KB cap runs before any proxy body buffering", () => {
+    const matcher = Array.isArray(config.matcher) ? config.matcher[0] : null;
+    expect(matcher && "source" in matcher ? matcher.source : "").toContain(
+      "api/csp-report",
     );
   });
 });

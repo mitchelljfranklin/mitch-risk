@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}: \"expectedAnswer\" स्ट्रिंग्स की एक सरणी होनी चाहिए।",
           "choiceStringOrArray": "{where}: \"expectedAnswer\" एक स्ट्रिंग या स्ट्रिंग्स की एक सरणी होनी चाहिए।",
           "numeric": "{where}: \"expectedAnswer\" एक संख्या होनी चाहिए।",
-          "yesNoCheckboxString": "{where}: \"expectedAnswer\" एक स्ट्रिंग होना चाहिए।"
+          "yesNoCheckboxString": "{where}: \"expectedAnswer\" एक स्ट्रिंग होना चाहिए।",
+          "optionMissing": "{where}: expectedAnswer को कॉन्फ़िगर किए गए विकल्पों में से एक से मेल खाना चाहिए।"
         },
         "controlAmbiguous": "नियंत्रण कोड {codes} अस्पष्ट हैं - एक ही कोड कई ढाँचों में मौजूद है। डुप्लिकेट हटाएं या नियंत्रणों में से किसी एक का नाम बदलें।",
         "controlNotFound": "नियंत्रण कोड नहीं मिला: {code}",
@@ -1767,7 +1768,8 @@
       "success": "स्कोरिंग सेटिंग सहेजी गईं.",
       "errors": {
         "invalidInput": "अमान्य निवेश।",
-        "thresholdOrder": "एम्बर सीमा हरे सीमा से कम होनी चाहिए।"
+        "thresholdOrder": "एम्बर सीमा हरे सीमा से कम होनी चाहिए।",
+        "rescoreFailed": "जोखिम भार सहेजे गए, लेकिन मौजूदा मूल्यांकन का पुनः स्कोरिंग विफल रहा। पुनः प्रयास के लिए फिर से सहेजें।"
       },
       "riskWeightsHint": "अधिक भार अनुपालन करने वाले उत्तरों को स्कोर पर अधिक प्रभाव देते हैं; निष्कर्षों की गंभीरता प्रश्न के जोखिम स्तर का अनुसरण करती है।",
       "amberHint": "हरा सीमा मान से कम होना चाहिए।",
@@ -1943,7 +1945,8 @@
         "invalidInput": "अमान्य निवेश।",
         "loginRateInvalid": "लॉगिन दर सीमा कम से कम 1 प्रति मिनट होनी चाहिए.",
         "autoLogoutInvalid": "ऑटो-लॉगआउट 0 (अक्षम) या कम से कम 5 मिनट का होना चाहिए।",
-        "disableLocalAuthRequiresSso": "ईमेल/पासवर्ड साइन-इन अक्षम करने से पहले कम से कम एक SSO प्रदाता को मान्य क्लाइंट सीक्रेट के साथ कॉन्फ़िगर करें।"
+        "disableLocalAuthRequiresSso": "ईमेल/पासवर्ड साइन-इन अक्षम करने से पहले कम से कम एक SSO प्रदाता को मान्य क्लाइंट सीक्रेट के साथ कॉन्फ़िगर करें।",
+        "entraTenantIssuerRequired": "Microsoft Entra ID को सक्षम करने से पहले पिन किया गया टेनेंट इश्यूअर आवश्यक है। AUTH_MICROSOFT_ENTRA_ID_ISSUER को https://login.microsoftonline.com/<tenant-id>/v2.0 पर सेट करें।"
       }
     },
     "rateLimits": {

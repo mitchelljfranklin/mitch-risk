@@ -16,6 +16,7 @@ import {
   refreshSessionActivityAction,
   signOutAction,
 } from "@/lib/actions/auth";
+import { isIdleWarningDue } from "@/lib/session";
 
 type IdleTimerProps = {
   timeoutMinutes: number;
@@ -69,11 +70,13 @@ export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
     const interval = setInterval(() => {
       if (countdownRef.current > 0) return;
 
-      const idleMs = Date.now() - lastServerPingRef.current;
-      const timeoutMs = timeoutMinutes * 60 * 1000;
-      const warningMs = Math.max(0, timeoutMs - COUNTDOWN_SECONDS * 1000);
-
-      if (idleMs >= warningMs) {
+      if (
+        isIdleWarningDue({
+          lastServerPingAt: new Date(lastServerPingRef.current),
+          timeoutMinutes,
+          countdownSeconds: COUNTDOWN_SECONDS,
+        })
+      ) {
         countdownRef.current = COUNTDOWN_SECONDS;
         setCountdown(COUNTDOWN_SECONDS);
       }

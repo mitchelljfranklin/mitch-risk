@@ -32,6 +32,7 @@ import {
   canLinkSsoIdentityByEmail,
   canProvisionUnknownSsoUser,
   emailMatchesAllowedDomain,
+  getEntraIdTenantIssuerFromEnv,
   isEntraIdConfigured,
   isGoogleConfigured,
   isLocalAuthDisabled,
@@ -99,12 +100,20 @@ async function buildSsoProviders(): Promise<Provider[]> {
     oidc: Boolean(ssoSecrets.oidc),
   };
   const providers: Provider[] = [];
+  const entraIdIssuer = getEntraIdTenantIssuerFromEnv();
 
-  if (ssoSecrets.entraId && isEntraIdConfigured(ssoSettings, secretStatus)) {
+  if (
+    entraIdIssuer &&
+    ssoSecrets.entraId &&
+    isEntraIdConfigured(ssoSettings, secretStatus, {
+      entraIdTenantPinned: true,
+    })
+  ) {
     providers.push(
       MicrosoftEntraId({
         clientId: ssoSettings.entraIdClientId,
         clientSecret: ssoSecrets.entraId,
+        issuer: entraIdIssuer,
       }),
     );
   }
@@ -181,7 +190,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
 
           const ssoSettings = await getSsoSettings();
           const ssoSecrets = await getSsoSecretConfigured();
-          if (isLocalAuthDisabled(ssoSettings, ssoSecrets)) {
+          if (
+            isLocalAuthDisabled(ssoSettings, ssoSecrets, {
+              entraIdTenantPinned: getEntraIdTenantIssuerFromEnv() !== null,
+            })
+          ) {
             const breakGlassToken =
               typeof rawCredentials?.breakGlassToken === "string"
                 ? rawCredentials.breakGlassToken
@@ -388,6 +401,12 @@ async function resolveSsoUser(
   if (!localUser) {
     const ssoSettings = await getSsoSettings();
     if (!canProvisionUnknownSsoUser(ssoSettings)) {
+      return null;
+    }
+    if (
+      provider === "microsoft-entra-id" &&
+      getEntraIdTenantIssuerFromEnv() === null
+    ) {
       return null;
     }
 

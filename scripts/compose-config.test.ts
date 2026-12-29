@@ -116,11 +116,16 @@ describe("Docker Compose app environment passthrough", () => {
           SKIP_SEED: "true",
           CLIENT_IP_HEADER: "cf-connecting-ip",
           AUTH_URL: "https://auth.example.test",
+          AUTH_MICROSOFT_ENTRA_ID_ISSUER:
+            "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0",
         });
 
         expect(appEnvironment.SKIP_SEED).toBe("true");
         expect(appEnvironment.CLIENT_IP_HEADER).toBe("cf-connecting-ip");
         expect(appEnvironment.AUTH_URL).toBe("https://auth.example.test");
+        expect(appEnvironment.AUTH_MICROSOFT_ENTRA_ID_ISSUER).toBe(
+          "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0",
+        );
       },
     );
   }
@@ -133,6 +138,7 @@ describe("Docker Compose app environment passthrough", () => {
         expect(appEnvironment.SKIP_SEED).toBe("");
         expect(appEnvironment.CLIENT_IP_HEADER).toBe("");
         expect(appEnvironment.AUTH_URL).toBe("");
+        expect(appEnvironment.AUTH_MICROSOFT_ENTRA_ID_ISSUER).toBe("");
       }
     },
   );

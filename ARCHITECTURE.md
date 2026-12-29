@@ -2060,7 +2060,7 @@ emails at send time. Stored templates are never modified.
 
 - **Operational agility:** Change SMTP, scoring weights, RAG thresholds without restart
 - **Multi-tenancy ready:** Per-org settings in interest
-- **Encrypted secrets:** SMTP password, SSO secrets, cloud storage credentials — encrypted at rest
+- **Encrypted secrets:** SMTP password, SSO secrets, cloud storage credentials, webhook signing secrets — encrypted at rest
 - **Versioned:** Settings changes are auditable (AuditLog)
 
 ### 19.6 Why CSP Nonce with Strict-Dynamic (not hash-based)?

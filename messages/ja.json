@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}: expectedAnswer は文字列の配列である必要があります。",
           "choiceStringOrArray": "{where}: expectedAnswer は文字列または文字列の配列である必要があります。",
           "numeric": "{where}: expectedAnswer は数値である必要があります。",
-          "yesNoCheckboxString": "{where}: expectedAnswer は文字列である必要があります。"
+          "yesNoCheckboxString": "{where}: expectedAnswer は文字列である必要があります。",
+          "optionMissing": "{where}: expectedAnswer は設定された選択肢のいずれかと一致する必要があります。"
         },
         "controlAmbiguous": "制御コード {codes} あいまいです - 同じコードが複数のフレームワークに存在します。重複を削除するか、いずれかのコントロールの名前を変更します。",
         "controlNotFound": "制御コードが見つかりません: {code}",
@@ -1767,7 +1768,8 @@
       "success": "スコア設定が保存されました。",
       "errors": {
         "invalidInput": "無効な入力です。",
-        "thresholdOrder": "黄のしきい値は緑のしきい値より低くする必要があります。"
+        "thresholdOrder": "黄のしきい値は緑のしきい値より低くする必要があります。",
+        "rescoreFailed": "リスクウェイトは保存されましたが、既存の評価の再採点に失敗しました。もう一度保存して再採点を再試行してください。"
       },
       "riskWeightsHint": "重みが高いほど適合回答のスコアへの影響が大きくなります。所見の重大度は質問のリスクレベルに従います。",
       "amberHint": "緑のしきい値より低くする必要があります。",
@@ -1943,7 +1945,8 @@
         "invalidInput": "無効な入力です。",
         "loginRateInvalid": "ログイン速度制限は 1 分あたり 1 回以上にする必要があります。",
         "autoLogoutInvalid": "自動ログアウトは 0 (無効) または少なくとも 5 分にする必要があります。",
-        "disableLocalAuthRequiresSso": "メール/パスワードのサインインを無効にする前に、有効なクライアントシークレットを持つ SSO プロバイダーを少なくとも 1 つ設定してください。"
+        "disableLocalAuthRequiresSso": "メール/パスワードのサインインを無効にする前に、有効なクライアントシークレットを持つ SSO プロバイダーを少なくとも 1 つ設定してください。",
+        "entraTenantIssuerRequired": "Microsoft Entra ID を有効にするには、テナント発行者を固定する必要があります。有効にする前に AUTH_MICROSOFT_ENTRA_ID_ISSUER を https://login.microsoftonline.com/<tenant-id>/v2.0 に設定してください。"
       }
     },
     "rateLimits": {

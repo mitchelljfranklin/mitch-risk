@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}: het veld \"expectedAnswer\" moet een array van tekenreeksen zijn.",
           "choiceStringOrArray": "{where}: het veld \"expectedAnswer\" moet een tekenreeks of een array van tekenreeksen zijn.",
           "numeric": "{where}: het veld \"expectedAnswer\" moet een getal zijn.",
-          "yesNoCheckboxString": "{where}: het veld \"expectedAnswer\" moet een tekenreeks zijn."
+          "yesNoCheckboxString": "{where}: het veld \"expectedAnswer\" moet een tekenreeks zijn.",
+          "optionMissing": "{where}: expectedAnswer moet overeenkomen met een van de geconfigureerde opties."
         },
         "controlAmbiguous": "Controlecodes {codes} zijn dubbelzinnig: dezelfde code bestaat in meerdere raamwerken. Verwijder het duplicaat of hernoem een ​​van de besturingselementen.",
         "controlNotFound": "Controlecode niet gevonden: {code}",
@@ -1767,7 +1768,8 @@
       "success": "Score-instellingen opgeslagen.",
       "errors": {
         "invalidInput": "Ongeldige invoer.",
-        "thresholdOrder": "De amberdrempel moet lager zijn dan de groene drempel."
+        "thresholdOrder": "De amberdrempel moet lager zijn dan de groene drempel.",
+        "rescoreFailed": "De risicogewichten zijn opgeslagen, maar het herberekenen van bestaande beoordelingen is mislukt. Sla opnieuw op om het opnieuw te proberen."
       },
       "riskWeightsHint": "Hogere gewichten geven conforme antwoorden meer invloed op scores; de ernst van bevindingen volgt het risiconiveau van de vraag.",
       "amberHint": "Moet lager zijn dan de groene drempel.",
@@ -1943,7 +1945,8 @@
         "invalidInput": "Ongeldige invoer.",
         "loginRateInvalid": "De inlogsnelheidslimiet moet minimaal 1 per minuut zijn.",
         "autoLogoutInvalid": "Automatisch uitloggen moet 0 zijn (uitgeschakeld) of minimaal 5 minuten duren.",
-        "disableLocalAuthRequiresSso": "Configureer ten minste één SSO-provider met een geldig clientgeheim voordat u aanmelden met e-mail/wachtwoord uitschakelt."
+        "disableLocalAuthRequiresSso": "Configureer ten minste één SSO-provider met een geldig clientgeheim voordat u aanmelden met e-mail/wachtwoord uitschakelt.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID vereist een vastgezette tenant-issuer. Stel AUTH_MICROSOFT_ENTRA_ID_ISSUER in op https://login.microsoftonline.com/<tenant-id>/v2.0 voordat je het inschakelt."
       }
     },
     "rateLimits": {

@@ -30,6 +30,7 @@ import {
   type FindingStatusResult,
 } from "@/lib/actions/findings";
 import { FINDING_STATUSES, SEVERITY_STYLES } from "@/lib/schemas/assessment";
+import { FINDING_RESOLUTION_NOTE_MAX_LENGTH } from "@/lib/schemas/findings";
 
 const initialState: FindingStatusResult = undefined;
 
@@ -156,6 +157,7 @@ export function FindingStatusSheet({
                 name="resolutionNote"
                 defaultValue={currentNote}
                 rows={4}
+                maxLength={FINDING_RESOLUTION_NOTE_MAX_LENGTH}
                 placeholder={translations("resolutionNotePlaceholder")}
               />
             </FormField>

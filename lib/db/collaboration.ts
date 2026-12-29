@@ -123,14 +123,18 @@ export async function finalizeAssessment(
   }
 
   const responses = await prisma.response.findMany({
-    where: { assessmentId, isNotApplicable: false },
+    where: { assessmentId },
     include: { review: true },
   });
 
-  const savedResponses = responses.filter((response) =>
-    hasStoredAnswer(response.value),
+  const savedResponses = responses.filter(
+    (response) => !response.isNotApplicable && hasStoredAnswer(response.value),
   );
-  if (savedResponses.length === 0) {
+  if (
+    responses.length === 0 ||
+    (savedResponses.length === 0 &&
+      responses.some((response) => !response.isNotApplicable))
+  ) {
     return { ok: false, missing: 0 };
   }
   const unreviewed = savedResponses.filter(

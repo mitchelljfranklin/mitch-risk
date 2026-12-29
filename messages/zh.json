@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}：expectedAnswer 必须是字符串数组。",
           "choiceStringOrArray": "{where}：expectedAnswer 必须是字符串或字符串数组。",
           "numeric": "{where}：expectedAnswer 必须是数字。",
-          "yesNoCheckboxString": "{where}：expectedAnswer 必须是字符串。"
+          "yesNoCheckboxString": "{where}：expectedAnswer 必须是字符串。",
+          "optionMissing": "{where}: expectedAnswer 必须与已配置的选项之一匹配。"
         },
         "controlAmbiguous": "控制代码 {codes} 不明确——相同的代码存在于多个框架中。删除重复项或重命名其中一个控件。",
         "controlNotFound": "未找到控制代码： {code}",
@@ -1767,7 +1768,8 @@
       "success": "已保存评分设置。",
       "errors": {
         "invalidInput": "输入无效。",
-        "thresholdOrder": "琥珀色阈值必须低于绿色阈值。"
+        "thresholdOrder": "琥珀色阈值必须低于绿色阈值。",
+        "rescoreFailed": "风险权重已保存，但重新评分现有评估失败。请再次保存以重试。"
       },
       "riskWeightsHint": "权重越高，符合的回答对分数的影响越大；发现事项的严重程度取决于问题的风险等级。",
       "amberHint": "必须低于绿色阈值。",
@@ -1943,7 +1945,8 @@
         "invalidInput": "输入无效。",
         "loginRateInvalid": "登录速率限制必须至少为每分钟 1 次。",
         "autoLogoutInvalid": "自动注销必须为 0（禁用）或至少 5 分钟。",
-        "disableLocalAuthRequiresSso": "在禁用电子邮件/密码登录之前，请至少配置一个具有有效客户端密钥的 SSO 提供商。"
+        "disableLocalAuthRequiresSso": "在禁用电子邮件/密码登录之前，请至少配置一个具有有效客户端密钥的 SSO 提供商。",
+        "entraTenantIssuerRequired": "Microsoft Entra ID 需要固定租户签发者。启用前请将 AUTH_MICROSOFT_ENTRA_ID_ISSUER 设置为 https://login.microsoftonline.com/<tenant-id>/v2.0。"
       }
     },
     "rateLimits": {

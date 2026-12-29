@@ -103,8 +103,9 @@ subset of permissions.
 ### Encryption at rest
 
 Secrets stored in the database (SMTP password, SSO/OIDC client secrets,
-S3 secret access key, Azure Blob connection string, and the portal token
-re-display copy) are encrypted with **AES‑256‑GCM**:
+S3 secret access key, Azure Blob connection string, Generic webhook signing
+secrets, and the portal token re-display copy) are encrypted with
+**AES‑256‑GCM**:
 - The key is derived from `APP_ENCRYPTION_KEY` via SHA‑256.
 - Each encryption uses a random 12‑byte IV.
 - The auth tag is verified on decryption — tampered ciphertext is

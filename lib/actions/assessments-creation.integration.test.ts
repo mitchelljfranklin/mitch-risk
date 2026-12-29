@@ -229,6 +229,68 @@ describe("assessment creation validation", () => {
     ).toBe(0);
   });
 
+  it("rejects missing or disabled reviewers on create", async () => {
+    const template = await createPublishedTemplate(
+      `${PREFIX} Reviewer Validation Template`,
+    );
+    const title = `${PREFIX} Reviewer Validation`;
+    const missingReviewer = await createAssessmentAction(
+      undefined,
+      formDataWith({
+        vendorId,
+        title,
+        templateId: template.id,
+        dueDate: "",
+        reviewerId: "missing-reviewer",
+      }),
+    );
+    expect(missingReviewer).toEqual({ error: "invalidInput" });
+
+    const disabledReviewer = await prisma.user.create({
+      data: {
+        name: `${PREFIX} Disabled Reviewer`,
+        email: `${EMAIL_PREFIX}-disabled-reviewer@example.test`,
+        passwordHash: "not-used-in-this-test",
+        roleId: actorRoleId,
+        disabled: true,
+      },
+    });
+    const disabledResult = await createAssessmentAction(
+      undefined,
+      formDataWith({
+        vendorId,
+        title,
+        templateId: template.id,
+        dueDate: "",
+        reviewerId: disabledReviewer.id,
+      }),
+    );
+    expect(disabledResult).toEqual({ error: "invalidInput" });
+    expect(await prisma.assessment.count({ where: { title } })).toBe(0);
+
+    const assignable = await prisma.user.create({
+      data: {
+        name: `${PREFIX} Assignable Reviewer`,
+        email: `${EMAIL_PREFIX}-assignable-reviewer@example.test`,
+        passwordHash: "not-used-in-this-test",
+        roleId: actorRoleId,
+      },
+    });
+    await expect(
+      createAssessmentAction(
+        undefined,
+        formDataWith({
+          vendorId,
+          title,
+          templateId: template.id,
+          dueDate: "",
+          reviewerId: assignable.id,
+        }),
+      ),
+    ).rejects.toThrow(/^REDIRECT:\/assessments\//);
+    expect(await prisma.assessment.count({ where: { title } })).toBe(1);
+  });
+
   it("rejects draft templates for bulk send", async () => {
     const draft = await createTemplate({
       name: `${PREFIX} Bulk Draft`,

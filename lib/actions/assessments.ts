@@ -81,6 +81,12 @@ export async function createAssessmentAction(
   if (!template || template.status !== "PUBLISHED") {
     return { error: translations("invalidInput") };
   }
+  if (input.reviewerId) {
+    const reviewer = await getAssignableUser(input.reviewerId);
+    if (!reviewer) {
+      return { error: translations("invalidInput") };
+    }
+  }
   const assessment = await createAssessment(vendorId, input);
   await logAudit(
     actor.id,

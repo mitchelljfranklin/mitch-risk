@@ -119,13 +119,16 @@ TRUSTED_PROXY_COUNT=1
 # SKIP_SEED=true
 # CLIENT_IP_HEADER=cf-connecting-ip
 # AUTH_URL=https://risk.example.com
+# AUTH_MICROSOFT_ENTRA_ID_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0
 ```
 
 All app service templates (`docker-compose.yml`, `docker-compose.pull.yml`,
 `docker-compose.external-db.yml`, and `docker-compose.portainer.yml`) pass
-`SKIP_SEED`, `CLIENT_IP_HEADER`, and `AUTH_URL` through to the container. Leave
-`SKIP_SEED` and `CLIENT_IP_HEADER` unset unless needed; in production `AUTH_URL`
-defaults to `APP_URL`.
+`SKIP_SEED`, `CLIENT_IP_HEADER`, `AUTH_URL`, and `AUTH_MICROSOFT_ENTRA_ID_ISSUER`
+through to the container. Leave `SKIP_SEED`, `CLIENT_IP_HEADER`, and
+`AUTH_MICROSOFT_ENTRA_ID_ISSUER` unset unless needed; in production `AUTH_URL`
+defaults to `APP_URL`. `AUTH_MICROSOFT_ENTRA_ID_ISSUER` must be a tenant-specific
+issuer URL to enable built-in Microsoft Entra ID sign-in.
 
 ## External Database
 

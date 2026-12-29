@@ -82,6 +82,7 @@ import {
 import {
   NO_AUTO_PROVISION_ROLE_VALUE,
   countConfiguredSsoProviders,
+  getEntraIdTenantIssuerFromEnv,
   isValidSsoAllowedDomain,
 } from "@/lib/sso-policy";
 import { storage } from "@/lib/storage";
@@ -435,11 +436,17 @@ export async function saveScoringSettings(
     };
   }
 
+  const { getScoringRescorePending, setScoringRescorePending } =
+    await import("@/lib/settings");
   const before = await getScoringSettings();
   const weightsChanged = (["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const).some(
     (weight) => before.riskWeights[weight] !== parsed.data.riskWeights[weight],
   );
+  const needsRescore = weightsChanged || (await getScoringRescorePending());
   await updateScoringSettings(parsed.data);
+  if (needsRescore) {
+    await setScoringRescorePending(true);
+  }
   const user = await getCurrentUser();
   if (user) {
     const beforeFields = {
@@ -466,9 +473,22 @@ export async function saveScoringSettings(
       Object.keys(afterFields),
     );
   }
-  if (weightsChanged) {
-    const { rescoreScoredAssessments } = await import("@/lib/db/scoring");
-    await rescoreScoredAssessments(parsed.data.riskWeights);
+  if (needsRescore) {
+    try {
+      const { rescoreScoredAssessments } = await import("@/lib/db/scoring");
+      await rescoreScoredAssessments(parsed.data.riskWeights);
+      await setScoringRescorePending(false);
+    } catch (error: unknown) {
+      await setScoringRescorePending(true).catch(() => undefined);
+      console.error(
+        "[scoring] failed to rescore assessments after weight change:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return {
+        ok: false,
+        message: translations("errors.rescoreFailed"),
+      };
+    }
   }
   return { ok: true, message: translations("success") };
 }
@@ -542,6 +562,15 @@ export async function saveSsoSettings(
     };
   }
 
+  const entraIdIssuer = getEntraIdTenantIssuerFromEnv();
+  if (parsed.data.entraIdEnabled && !entraIdIssuer) {
+    return {
+      ok: false,
+      message: translations("errors.entraTenantIssuerRequired"),
+      field: "entraIdClientId",
+    };
+  }
+
   const readSubmittedSecret = (name: string, enabled: boolean): string => {
     if (!enabled) return "";
     const rawValue = formData.get(name);
@@ -581,7 +610,9 @@ export async function saveSsoSettings(
 
   if (
     parsed.data.disableLocalAuth &&
-    countConfiguredSsoProviders(parsed.data, nextSecretStatus) === 0
+    countConfiguredSsoProviders(parsed.data, nextSecretStatus, {
+      entraIdTenantPinned: Boolean(entraIdIssuer),
+    }) === 0
   ) {
     return {
       ok: false,

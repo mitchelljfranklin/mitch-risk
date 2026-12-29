@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   expectedAnswerErrorKey,
+  expectedAnswerOptionErrorKey,
   normalizeExpectedAnswerForEditor,
   questionSchema,
   templateSchema,
@@ -22,6 +23,59 @@ describe("expectedAnswerErrorKey", () => {
     expect(expectedAnswerErrorKey("RATING", "   ")).toBeNull();
     expect(expectedAnswerErrorKey("YES_NO", true)).toBe("yesNoCheckboxString");
     expect(expectedAnswerErrorKey("YES_NO", "YES")).toBeNull();
+  });
+});
+
+describe("expectedAnswerOptionErrorKey", () => {
+  it("requires choice expected answers to exist in the configured options", () => {
+    expect(
+      expectedAnswerOptionErrorKey("COMBOBOX", ["AWS", "GCP"], "AWS"),
+    ).toBeNull();
+    expect(
+      expectedAnswerOptionErrorKey(
+        "MULTI_SELECT",
+        ["SOC2", "ISO27001"],
+        ["SOC2", "ISO27001"],
+      ),
+    ).toBeNull();
+    expect(
+      expectedAnswerOptionErrorKey(
+        "MULTIPLE_CHOICE",
+        ["A", "B"],
+        ["A", "Missing"],
+      ),
+    ).toBe("optionMissing");
+    expect(expectedAnswerOptionErrorKey("COMBOBOX", ["AWS"], "Azure")).toBe(
+      "optionMissing",
+    );
+  });
+
+  it("ignores non-choice question types and blank expected answers", () => {
+    expect(expectedAnswerOptionErrorKey("YES_NO", [], "YES")).toBeNull();
+    expect(expectedAnswerOptionErrorKey("COMBOBOX", ["AWS"], "")).toBeNull();
+    expect(expectedAnswerOptionErrorKey("COMBOBOX", [], null)).toBeNull();
+  });
+
+  it("rejects mismatched expected answers through questionSchema", () => {
+    const rejected = questionSchema.safeParse({
+      text: "Cloud provider?",
+      type: "COMBOBOX",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: ["AWS", "GCP"],
+      expectedAnswer: "Azure",
+    });
+    expect(rejected.success).toBe(false);
+
+    const accepted = questionSchema.safeParse({
+      text: "Cloud provider?",
+      type: "COMBOBOX",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: ["AWS", "GCP"],
+      expectedAnswer: "AWS",
+    });
+    expect(accepted.success).toBe(true);
   });
 });
 

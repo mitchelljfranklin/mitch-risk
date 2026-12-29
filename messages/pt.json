@@ -1174,7 +1174,8 @@
           "multiSelectArray": "{where}: o campo \"expectedAnswer\" deve ser uma matriz de strings.",
           "choiceStringOrArray": "{where}: o campo \"expectedAnswer\" deve ser uma string ou uma matriz de strings.",
           "numeric": "{where}: o campo \"expectedAnswer\" deve ser um número.",
-          "yesNoCheckboxString": "{where}: o campo \"expectedAnswer\" deve ser uma string."
+          "yesNoCheckboxString": "{where}: o campo \"expectedAnswer\" deve ser uma string.",
+          "optionMissing": "{where}: expectedAnswer deve corresponder a uma das opções configuradas."
         },
         "controlAmbiguous": "Códigos de controle {codes} são ambíguos — o mesmo código existe em vários frameworks. Remova a duplicata ou renomeie um dos controles.",
         "controlNotFound": "Código de controle não encontrado: {code}",
@@ -1767,7 +1768,8 @@
       "success": "Configurações de pontuação salvas.",
       "errors": {
         "invalidInput": "Entrada inválida.",
-        "thresholdOrder": "O limite âmbar deve ser menor que o limite verde."
+        "thresholdOrder": "O limite âmbar deve ser menor que o limite verde.",
+        "rescoreFailed": "Os pesos de risco foram salvos, mas o recálculo das avaliações existentes falhou. Salve novamente para tentar recalcular."
       },
       "riskWeightsHint": "Pesos maiores dão mais influência às respostas conformes nas pontuações; a severidade dos achados segue o nível de risco da pergunta.",
       "amberHint": "Deve ser menor que o limite verde.",
@@ -1943,7 +1945,8 @@
         "invalidInput": "Entrada inválida.",
         "loginRateInvalid": "O limite de taxa de login deve ser de pelo menos 1 por minuto.",
         "autoLogoutInvalid": "O logout automático deve ser 0 (desativado) ou pelo menos 5 minutos.",
-        "disableLocalAuthRequiresSso": "Configure pelo menos um provedor SSO com um segredo de cliente válido antes de desativar o login por e-mail/senha."
+        "disableLocalAuthRequiresSso": "Configure pelo menos um provedor SSO com um segredo de cliente válido antes de desativar o login por e-mail/senha.",
+        "entraTenantIssuerRequired": "O Microsoft Entra ID exige um emissor de tenant fixado. Defina AUTH_MICROSOFT_ENTRA_ID_ISSUER como https://login.microsoftonline.com/<tenant-id>/v2.0 antes de ativá-lo."
       }
     },
     "rateLimits": {
