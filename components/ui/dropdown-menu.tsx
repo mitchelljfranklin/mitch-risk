@@ -217,7 +217,10 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon aria-hidden="true" className="ms-auto size-4" />
+      <ChevronRightIcon
+        aria-hidden="true"
+        className="ms-auto size-4 rtl:rotate-180"
+      />
     </DropdownMenuPrimitive.SubTrigger>
   );
 }
