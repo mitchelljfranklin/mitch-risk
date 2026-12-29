@@ -33,12 +33,13 @@ afterEach(() => {
 describe("POST /api/csp-report", () => {
   it("sanitizes and truncates logged violation fields", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const longDirective = `script-src ${"a".repeat(600)}`;
     const longValue = `https://example.test/${"a".repeat(600)}`;
     const response = await POST(
       reportRequest({
         "csp-report": {
           "document-uri": `https://example.test/\nforged line`,
-          "violated-directive": "script-src\t-eval",
+          "violated-directive": `script-src\t-eval ${longDirective}`,
           "blocked-uri": longValue,
         },
       }),
@@ -50,7 +51,90 @@ describe("POST /api/csp-report", () => {
     expect(logged).not.toContain("\n");
     expect(logged).not.toContain("\t");
     expect(logged.length).toBeLessThan(900);
-    expect(logged).toContain("blocked: https://example.test/");
+    expect(logged).toContain("blocked: https://example.test/[redacted]");
+    expect(logged).not.toContain("a".repeat(300));
+  });
+
+  it("strips Unicode line separators and C1 controls from logged fields", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const response = await POST(
+      reportRequest({
+        "csp-report": {
+          "document-uri": "https://example.test/ok",
+          "violated-directive": "script-src\u2028-eval\u2029\u0085\u009b",
+          "blocked-uri": "https://example.test/a\u2028b",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(204);
+    const logged = String(warn.mock.calls[0]?.[1]);
+    expect(logged).not.toMatch(/[\u2028\u2029\u0080-\u009f]/);
+    expect(logged).toContain("script-src -eval");
+  });
+
+  it("redacts token-bearing URLs and query strings from logs", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const portalToken = "A".repeat(43);
+    const resetToken = "reset-secret-token";
+    const response = await POST(
+      reportRequest({
+        "csp-report": {
+          "document-uri": `https://user:credential-secret@app.example.test/portal/${portalToken}?token=${portalToken}#fragment`,
+          "violated-directive": "script-src",
+          "blocked-uri": `https://app.example.test/reset-password?token=${resetToken}`,
+        },
+      }),
+    );
+
+    expect(response.status).toBe(204);
+    const logged = String(warn.mock.calls[0]?.[1]);
+    expect(logged).toContain("https://app.example.test/portal/[redacted]");
+    expect(logged).toContain("https://app.example.test/reset-password");
+    expect(logged).not.toContain(portalToken);
+    expect(logged).not.toContain(resetToken);
+    expect(logged).not.toContain("credential-secret");
+    expect(logged).not.toContain("user:");
+    expect(logged).not.toContain("?");
+    expect(logged).not.toContain("#fragment");
+  });
+
+  it("redacts relative, non-http, and malformed token URLs", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const relativeToken = "A".repeat(43);
+    const response = await POST(
+      reportRequest({
+        "csp-report": {
+          "document-uri": `portal/${relativeToken}?token=${relativeToken}`,
+          "violated-directive": "script-src",
+          "blocked-uri": `https://user:credential-secret@app.example.test:99999/portal/${relativeToken}`,
+        },
+      }),
+    );
+
+    expect(response.status).toBe(204);
+    const logged = String(warn.mock.calls[0]?.[1]);
+    expect(logged).toContain("portal/[redacted]");
+    expect(logged).not.toContain(relativeToken);
+    expect(logged).not.toContain("credential-secret");
+    expect(logged).not.toContain("user:");
+
+    warn.mockClear();
+    const nonHttp = await POST(
+      reportRequest({
+        "csp-report": {
+          "document-uri": "data:text/html,<script>secret()</script>",
+          "violated-directive": "script-src",
+          "blocked-uri": "blob:https://app.example.test/secret",
+        },
+      }),
+    );
+    expect(nonHttp.status).toBe(204);
+    const nonHttpLogged = String(warn.mock.calls[0]?.[1]);
+    expect(nonHttpLogged).toContain("data:[redacted]");
+    expect(nonHttpLogged).toContain("blob:[redacted]");
+    expect(nonHttpLogged).not.toContain("secret()");
+    expect(nonHttpLogged).not.toContain("blob:https://");
   });
 
   it("discards oversized and malformed bodies without logging", async () => {
