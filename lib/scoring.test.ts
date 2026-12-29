@@ -214,6 +214,26 @@ describe("scoring engine", () => {
     ).toBe(false);
   });
 
+  it("normalizes surrounding whitespace for choice and multi-select comparisons", () => {
+    expect(isCompliant("MULTIPLE_CHOICE", " TOTP ", "TOTP")).toBe(true);
+    expect(isCompliant("MULTIPLE_CHOICE", "TOTP", " TOTP ")).toBe(true);
+    expect(
+      isCompliant("MULTIPLE_CHOICE", "Optimized", [
+        " Implemented ",
+        "Optimized",
+      ]),
+    ).toBe(true);
+    expect(isCompliant("COMBOBOX", " AWS ", "AWS")).toBe(true);
+    expect(
+      isCompliant(
+        "MULTI_SELECT",
+        [" SOC2 ", "ISO27001"],
+        ["SOC2", " ISO27001 "],
+      ),
+    ).toBe(true);
+    expect(isCompliant("MULTI_SELECT", [" SOC2 "], ["ISO27001"])).toBe(false);
+  });
+
   it("MULTIPLE_CHOICE and COMBOBOX accept any of a list of accepted answers", () => {
     expect(
       isCompliant("MULTIPLE_CHOICE", "Optimized", ["Implemented", "Optimized"]),

@@ -985,6 +985,38 @@ function validateTemplateQuestions(
   return null;
 }
 
+function normalizeImportedOptions(type: string, options: unknown): string[] {
+  if (!CHOICE_QUESTION_TYPES.has(type) || !isStringArray(options)) {
+    return [];
+  }
+  return options
+    .map((option) => option.trim())
+    .filter((option) => option !== "");
+}
+
+function normalizeImportedExpectedAnswer(
+  expectedAnswer: unknown,
+): Prisma.JsonValue | null {
+  if (expectedAnswer === null || expectedAnswer === undefined) {
+    return null;
+  }
+  if (typeof expectedAnswer === "string") {
+    const trimmed = expectedAnswer.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+  if (typeof expectedAnswer === "number") {
+    return expectedAnswer;
+  }
+  if (Array.isArray(expectedAnswer)) {
+    const trimmed = expectedAnswer
+      .filter((entry): entry is string => typeof entry === "string")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry !== "");
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  return null;
+}
+
 export async function importTemplateFromJson(
   data: TemplateImportJson,
   translate?: TemplateImportTranslator,
@@ -1108,12 +1140,13 @@ export async function importTemplateFromJson(
             riskWeight: question.riskWeight as RiskWeight,
             required: question.required ?? true,
             expectedAnswer: copyJson(
-              (question.expectedAnswer ?? null) as Prisma.JsonValue | null,
+              normalizeImportedExpectedAnswer(question.expectedAnswer),
             ),
             options: copyJson(
-              (CHOICE_QUESTION_TYPES.has(question.type)
-                ? (question.options ?? [])
-                : []) as unknown[] as Prisma.JsonValue | null,
+              normalizeImportedOptions(
+                question.type,
+                question.options,
+              ) as Prisma.JsonValue | null,
             ),
             controls: {
               create: [...new Set(controlIds)].map((controlId) => ({

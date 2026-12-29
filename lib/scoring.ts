@@ -93,26 +93,31 @@ export function isCompliant(
 
   if (type === "MULTI_SELECT") {
     const selected = Array.isArray(value)
-      ? (value as unknown[]).map(String).sort()
+      ? (value as unknown[]).map((entry) => String(entry).trim()).sort()
       : [];
     const expected = Array.isArray(expectedAnswer)
-      ? (expectedAnswer as unknown[]).map(String).sort()
+      ? (expectedAnswer as unknown[])
+          .map((entry) => String(entry).trim())
+          .sort()
       : [];
     if (selected.length === 0 || expected.length === 0) {
       return false;
     }
     return (
       selected.length === expected.length &&
-      selected.every((value, i) => value === expected[i])
+      selected.every((entry, index) => entry === expected[index])
     );
   }
 
   if (type === "MULTIPLE_CHOICE" || type === "COMBOBOX") {
+    const normalizedValue = String(value).trim();
     if (Array.isArray(expectedAnswer)) {
-      const acceptedAnswers = expectedAnswer.map(String);
-      return acceptedAnswers.includes(String(value));
+      const acceptedAnswers = expectedAnswer.map((entry) =>
+        String(entry).trim(),
+      );
+      return acceptedAnswers.includes(normalizedValue);
     }
-    return String(value) === String(expectedAnswer);
+    return normalizedValue === String(expectedAnswer).trim();
   }
 
   if (type === "CHECKBOX") {

@@ -699,6 +699,53 @@ describe("template import (integration)", () => {
     await prisma.template.deleteMany({ where: { name } });
   });
 
+  it("normalizes whitespace in imported choice options and expected answers", async () => {
+    const name = "Import Whitespace Choice Integration";
+    await prisma.template.deleteMany({ where: { name } });
+    const result = await importTemplateFromJson({
+      name,
+      description: null,
+      sections: [
+        {
+          title: "Access",
+          questions: [
+            {
+              id: "old-choice",
+              text: "Which method?",
+              type: "MULTIPLE_CHOICE",
+              riskWeight: "MEDIUM",
+              required: true,
+              options: ["  TOTP  ", " SMS "],
+              expectedAnswer: " TOTP ",
+              controlCodes: [],
+            },
+            {
+              id: "old-multi",
+              text: "Which tools?",
+              type: "MULTI_SELECT",
+              riskWeight: "LOW",
+              required: true,
+              options: [" AWS ", "GCP"],
+              expectedAnswer: [" AWS "],
+              controlCodes: [],
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.error);
+    const saved = await getTemplateForBuilder(result.templateId);
+    if (!saved) throw new Error("template not found");
+    const [choice, multi] = saved.sections[0].questions;
+    expect(choice.options).toEqual(["TOTP", "SMS"]);
+    expect(choice.expectedAnswer).toBe("TOTP");
+    expect(multi.options).toEqual(["AWS", "GCP"]);
+    expect(multi.expectedAnswer).toEqual(["AWS"]);
+    await prisma.template.deleteMany({ where: { name } });
+  });
+
   it("returns a validation error instead of throwing for malformed structures", async () => {
     const result = await importTemplateFromJson(
       null as unknown as TemplateImportJson,
