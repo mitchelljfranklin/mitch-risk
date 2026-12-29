@@ -4,7 +4,7 @@ Mitch-Risk handles scheduled maintenance automatically. By default the applicati
 
 ## Built-in scheduler (default)
 
-The scheduler starts with the application. You can verify its status under **Admin → Health** (the Scheduler card and the Scheduled jobs card) or **Admin → Scheduling**, which shows the scheduler health badge and when jobs last ran beside the card title. To turn it off, untick **Built-in scheduler** on the Scheduling page and save - the change takes effect within five minutes, no restart required.
+The scheduler starts with the application unless the instance sets `SCHEDULER_ENABLED=false`. You can verify its status under **Admin → Health** (the Scheduler card and the Scheduled jobs card) or **Admin → Scheduling**, which shows the scheduler health badge and when jobs last ran beside the card title. To turn it off, untick **Built-in scheduler** on the Scheduling page and save - the change takes effect within five minutes, no restart required.
 
 ## External scheduling (optional)
 
@@ -19,7 +19,7 @@ If you prefer to drive scheduling yourself (for example from a system crontab or
 
 ## Multi-instance deployments
 
-A database-backed scheduler lease ensures only one run executes at a time across processes, bundles, instances, and the external trigger; the lease is renewed while a run is active and expires after a crash so the next tick can take over. Repeated ticks remain idempotent. If you prefer a single source of scheduling, leave the built-in scheduler enabled on one instance only (or disable it everywhere and use external scheduling).
+A database-backed scheduler lease ensures only one run executes at a time across processes, bundles, instances, and the external trigger; the lease is renewed while a run is active and expires after a crash so the next tick can take over. Repeated ticks remain idempotent. If you prefer a single source of scheduling, set `SCHEDULER_ENABLED=false` on independently configured instances that should not run the internal scheduler (or set it to `false` everywhere and use external scheduling). Note that replicas of one scaled container/Compose service share their environment variables, so isolating the scheduler requires separate independently configured deployments or a separate scheduling deployment backed by the same database.
 
 ## Jobs (run in order)
 

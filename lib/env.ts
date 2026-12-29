@@ -23,6 +23,22 @@ export const environmentSchema = z
       const trimmed = value.trim();
       return trimmed.length > 0 ? trimmed : undefined;
     }, z.string().min(1).optional()),
+    SCHEDULER_ENABLED: z.preprocess((value) => {
+      if (typeof value !== "string") {
+        return value;
+      }
+      const normalized = value.trim().toLowerCase();
+      if (normalized.length === 0) {
+        return undefined;
+      }
+      if (["true", "1", "yes", "on"].includes(normalized)) {
+        return true;
+      }
+      if (["false", "0", "no", "off"].includes(normalized)) {
+        return false;
+      }
+      return value;
+    }, z.boolean().default(true)),
   })
   .superRefine((values, context) => {
     const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";

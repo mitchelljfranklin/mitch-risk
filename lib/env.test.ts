@@ -104,6 +104,51 @@ describe("environmentSchema", () => {
     }
   });
 
+  it("defaults SCHEDULER_ENABLED to true and parses explicit false values", () => {
+    const defaulted = environmentSchema.safeParse(baseEnvironment);
+    expect(defaulted.success).toBe(true);
+    if (defaulted.success) {
+      expect(defaulted.data.SCHEDULER_ENABLED).toBe(true);
+    }
+
+    const blank = environmentSchema.safeParse({
+      ...baseEnvironment,
+      SCHEDULER_ENABLED: "",
+    });
+    expect(blank.success).toBe(true);
+    if (blank.success) {
+      expect(blank.data.SCHEDULER_ENABLED).toBe(true);
+    }
+
+    for (const disabledValue of ["false", " FALSE ", "0", "no", "off"]) {
+      const parsed = environmentSchema.safeParse({
+        ...baseEnvironment,
+        SCHEDULER_ENABLED: disabledValue,
+      });
+      expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(parsed.data.SCHEDULER_ENABLED).toBe(false);
+      }
+    }
+
+    for (const enabledValue of ["true", " TRUE ", "1", "yes", "on"]) {
+      const parsed = environmentSchema.safeParse({
+        ...baseEnvironment,
+        SCHEDULER_ENABLED: enabledValue,
+      });
+      expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(parsed.data.SCHEDULER_ENABLED).toBe(true);
+      }
+    }
+
+    const invalid = environmentSchema.safeParse({
+      ...baseEnvironment,
+      SCHEDULER_ENABLED: "maybe",
+    });
+    expect(invalid.success).toBe(false);
+  });
+
   it("treats a whitespace-only CLIENT_IP_HEADER as unset and trims a value", () => {
     const blank = environmentSchema.safeParse({
       ...baseEnvironment,

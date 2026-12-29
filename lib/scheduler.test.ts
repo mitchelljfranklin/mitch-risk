@@ -5,6 +5,9 @@ const getCronSettingsMock = vi.fn();
 const tryAcquireSchedulerLeaseMock = vi.fn();
 const renewSchedulerLeaseMock = vi.fn();
 const releaseSchedulerLeaseMock = vi.fn();
+const mockEnv = vi.hoisted(() => ({ SCHEDULER_ENABLED: true }));
+
+vi.mock("@/lib/env", () => ({ env: mockEnv }));
 
 vi.mock("@/lib/cron/run-jobs", () => ({
   runScheduledJobs: (...args: unknown[]) => runScheduledJobsMock(...args),
@@ -154,6 +157,7 @@ describe("scheduler lifecycle", () => {
     runScheduledJobsMock.mockReset();
     getCronSettingsMock.mockReset();
     resetLeaseMock();
+    mockEnv.SCHEDULER_ENABLED = true;
     vi.useFakeTimers();
     logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -184,6 +188,19 @@ describe("scheduler lifecycle", () => {
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(getCronSettingsMock).toHaveBeenCalled();
+    expect(runScheduledJobsMock).not.toHaveBeenCalled();
+  });
+
+  it("does not start on an instance with SCHEDULER_ENABLED=false", async () => {
+    mockEnv.SCHEDULER_ENABLED = false;
+    getCronSettingsMock.mockResolvedValue({ internalSchedulerEnabled: true });
+    runScheduledJobsMock.mockResolvedValue(SAMPLE_RESULT);
+
+    startScheduler({ tickMs: 1000 });
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(globalThis.__mitchRiskSchedulerTimer).toBeUndefined();
+    expect(getCronSettingsMock).not.toHaveBeenCalled();
     expect(runScheduledJobsMock).not.toHaveBeenCalled();
   });
 

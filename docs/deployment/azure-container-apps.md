@@ -156,7 +156,7 @@ az containerapp create \
 
 ## 6. Scheduled tasks
 
-Scheduled jobs run inside the app by default — no Azure Function or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run).
+Scheduled jobs run inside the app by default — no Azure Function or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run). Environment variables in Azure Container Apps apply to every replica of a revision, so the database-backed lease prevents overlapping runs when all replicas keep the internal scheduler enabled. If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling (or set `SCHEDULER_ENABLED=false` on the app) and use an Azure Function or another service. To isolate the internal scheduler from a scaled web app, deploy a separate Container App with `SCHEDULER_ENABLED=true` sharing the same database and set `SCHEDULER_ENABLED=false` on the web app.
 
 If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling and call the cron endpoint every 5 minutes from an Azure Function (timer trigger) or a separate lightweight service:
 
@@ -604,6 +604,7 @@ Under **Environment variables → + Add**, set each variable:
 | `EVIDENCE_STORAGE_PATH` | `/app/.storage/evidence` |
 | `TRUSTED_PROXY_COUNT` | `1` |
 | `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | Optional: required to enable built-in Microsoft Entra ID sign-in (`https://login.microsoftonline.com/<tenant-id>/v2.0`) |
+| `SCHEDULER_ENABLED` | Optional: defaults to `true`; set to `false` to disable the internal scheduler timer for this Container App revision (applies to all its replicas) |
 
 > Generate secrets with `openssl rand -hex 32` (or use the [Docker guide](./docker#generate-strong-secrets)).
 

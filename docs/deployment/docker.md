@@ -120,15 +120,17 @@ TRUSTED_PROXY_COUNT=1
 # CLIENT_IP_HEADER=cf-connecting-ip
 # AUTH_URL=https://risk.example.com
 # AUTH_MICROSOFT_ENTRA_ID_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0
+# SCHEDULER_ENABLED=false
 ```
 
 All app service templates (`docker-compose.yml`, `docker-compose.pull.yml`,
 `docker-compose.external-db.yml`, and `docker-compose.portainer.yml`) pass
-`SKIP_SEED`, `CLIENT_IP_HEADER`, `AUTH_URL`, and `AUTH_MICROSOFT_ENTRA_ID_ISSUER`
-through to the container. Leave `SKIP_SEED`, `CLIENT_IP_HEADER`, and
-`AUTH_MICROSOFT_ENTRA_ID_ISSUER` unset unless needed; in production `AUTH_URL`
-defaults to `APP_URL`. `AUTH_MICROSOFT_ENTRA_ID_ISSUER` must be a tenant-specific
-issuer URL to enable built-in Microsoft Entra ID sign-in.
+`SKIP_SEED`, `CLIENT_IP_HEADER`, `AUTH_URL`, `AUTH_MICROSOFT_ENTRA_ID_ISSUER`, and
+`SCHEDULER_ENABLED` through to the container. Leave `SKIP_SEED`, `CLIENT_IP_HEADER`,
+`AUTH_MICROSOFT_ENTRA_ID_ISSUER`, and `SCHEDULER_ENABLED` unset unless needed
+(`SCHEDULER_ENABLED` defaults to enabled); in production `AUTH_URL` defaults to
+`APP_URL`. `AUTH_MICROSOFT_ENTRA_ID_ISSUER` must be a tenant-specific issuer URL to
+enable built-in Microsoft Entra ID sign-in.
 
 ## External Database
 
@@ -233,11 +235,11 @@ Migrations run automatically on container start (`prisma migrate deploy`).
 The in-memory rate limiter is per-process — correct for single-container deployment. If you scale the app horizontally:
 - Add a shared Redis instance for rate limiting
 - Set `TRUSTED_PROXY_COUNT` correctly for all proxy hops
-- Scheduled jobs are serialized across instances by a database-backed lease, so the built-in scheduler can safely run on every instance; for a single deterministic schedule, enable it on one instance only or disable it everywhere and use external scheduling
+- Scheduled jobs are serialized across instances by a database-backed lease, so the built-in scheduler can safely run on every instance. A scaled Compose service (`--scale app=N`) passes the same environment to every replica. To run the internal scheduler on only one independently configured instance, set `SCHEDULER_ENABLED=false` on every other instance (or set it to `false` everywhere and use external scheduling); separate independent deployments, not replicas of one scaled service, are required for different environment values. This switch is separate from the shared **Admin → Scheduling** toggle.
 
 ## Scheduled Tasks
 
-Scheduled jobs run **inside the app by default** — every five minutes the application checks for due work itself; no host crontab or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run), where you can also disable the built-in scheduler.
+Scheduled jobs run **inside the app by default** (unless the instance sets `SCHEDULER_ENABLED=false`) — every five minutes the application checks for due work itself; no host crontab or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run), where you can also disable the built-in scheduler across all instances.
 
 If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling and point a system cron at the secured endpoint:
 

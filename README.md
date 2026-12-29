@@ -301,7 +301,7 @@ server {
 
 ### Scheduled jobs
 
-Jobs run inside the app by default — every five minutes, no external scheduler needed. Check **Admin → Scheduling** for the last run time; disable the built-in scheduler there if you'd rather trigger externally:
+Jobs run inside the app by default — every five minutes, no external scheduler needed. Check **Admin → Scheduling** for the last run time; disable the built-in scheduler there if you'd rather trigger externally. In a multi-instance deployment, the database-backed lease prevents overlapping runs when all instances keep the scheduler enabled; to use a single scheduler, set `SCHEDULER_ENABLED=false` on independently configured instances that should not run it (or on all instances when using external triggers):
 
 ```bash
 curl -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/run

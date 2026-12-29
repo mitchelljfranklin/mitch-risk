@@ -52,6 +52,7 @@ services:
       CLIENT_IP_HEADER: "${CLIENT_IP_HEADER:-}"
       AUTH_URL: "${AUTH_URL:-}"
       AUTH_MICROSOFT_ENTRA_ID_ISSUER: "${AUTH_MICROSOFT_ENTRA_ID_ISSUER:-}"
+      SCHEDULER_ENABLED: "${SCHEDULER_ENABLED:-true}"
     ports:
       - "127.0.0.1:3000:3000"
     volumes:

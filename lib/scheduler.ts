@@ -8,6 +8,7 @@ import {
   SCHEDULER_LEASE_RENEW_MS,
   tryAcquireSchedulerLease,
 } from "@/lib/cron/scheduler-lock";
+import { env } from "@/lib/env";
 import { getCronSettings } from "@/lib/settings";
 
 // How often the internal scheduler fires. Matches the documented external
@@ -101,6 +102,7 @@ declare global {
 }
 
 export function startScheduler(options?: { tickMs?: number }): void {
+  if (!env.SCHEDULER_ENABLED) return;
   if (globalThis.__mitchRiskSchedulerTimer) return;
   globalThis.__mitchRiskSchedulerTimer = setInterval(
     () => void tick(),
