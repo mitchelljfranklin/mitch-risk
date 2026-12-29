@@ -181,7 +181,22 @@ test.describe("visual regression guards", () => {
       await removeButton.click();
       const confirmDialog = page.getByRole("alertdialog");
       await expect(confirmDialog).toBeVisible();
+      await expect
+        .poll(() =>
+          page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+        )
+        .toBe(true);
+      await expect
+        .poll(() =>
+          page.evaluate(() => getComputedStyle(document.body).overflow),
+        )
+        .toBe("hidden");
       await confirmDialog.getByRole("button", { name: "Cancel" }).click();
+      await expect
+        .poll(() =>
+          page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+        )
+        .toBe(false);
       await expect(confirmDialog).toBeHidden();
       await expect(currentLogo).toBeVisible();
 
