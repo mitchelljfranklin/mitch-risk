@@ -3,7 +3,7 @@
   "info": {
     "title": "mitch-risk API",
     "version": "1.0.0",
-    "description": "REST API for mitch-risk — a white-label, lightweight third party vendor risk management solution. Supports two authentication methods: browser session cookies (log in via the web app) and API keys (generated in Admin → API). API keys use Bearer token authentication and must be enabled by an admin before they can be used. API keys carry a scoped subset of the creating user's permissions and remain valid independently of the account that created them. Keys can be IP-restricted and have configurable expiry.\n\nNon-REST infrastructure endpoints (interactive Swagger at /api/docs, brand logo, health probe, CSP report sink and the settings email preview) are intentionally undocumented here.",
+    "description": "REST API for mitch-risk — a white-label, lightweight third party vendor risk management solution. Supports two authentication methods: browser session cookies (log in via the web app) and API keys (generated in Admin → API). API keys use Bearer token authentication and must be enabled by an admin before they can be used. API keys carry a scoped subset of the creating user's permissions, are intersected with the creator's current role permissions on every request, and are rejected while the creator is disabled or missing (disabling/deleting a user also disables their keys). Keys can be IP-restricted and have configurable expiry.\n\nNon-REST infrastructure endpoints (interactive Swagger at /api/docs, brand logo, health probe, CSP report sink and the settings email preview) are intentionally undocumented here.",
     "contact": {
       "name": "mitch-risk",
       "url": "https://github.com/mitchelljfranklin/mitch-risk"
@@ -2196,7 +2196,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "API key authentication. Generate keys in Admin → API. Keys have the form `mrk_<prefix>.<secret>`; use the full value in the `Authorization` header as `Bearer mrk_<prefix>.<secret>`. Each key carries a scoped subset of its creator's permissions (and may only be granted permissions the creator holds) and remains valid independently of the account that created it. Keys can be IP-restricted and have configurable expiry. API key auth must be enabled by an admin first."
+        "description": "API key authentication. Generate keys in Admin → API. Keys have the form `mrk_<prefix>.<secret>`; use the full value in the `Authorization` header as `Bearer mrk_<prefix>.<secret>`. Each key carries a scoped subset of its creator's permissions (and may only be granted permissions the creator holds), is bounded by the creator's current role permissions, and is rejected while the creator is disabled or missing. Keys can be IP-restricted and have configurable expiry. API key auth must be enabled by an admin first."
       }
     },
     "responses": {

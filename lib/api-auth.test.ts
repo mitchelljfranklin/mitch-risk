@@ -46,6 +46,11 @@ function apiKey(overrides: Record<string, unknown> = {}) {
     rateLimitPerMin: null,
     permissions: ["vendors:view"],
     createdAt: new Date("2026-01-01T00:00:00Z"),
+    creator: {
+      id: "user-1",
+      disabled: false,
+      role: { permissions: ["vendors:view"] },
+    },
     ...overrides,
   };
 }
@@ -152,6 +157,45 @@ describe("authenticateRequest", () => {
 
     await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
     expect(mocks.apiKeyUpdate).not.toHaveBeenCalled();
+  });
+
+  it("rejects keys whose creator is missing or disabled", async () => {
+    mocks.apiKeyFindMany.mockResolvedValue([
+      apiKey({ id: "missing-creator", creator: null }),
+    ]);
+    await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
+
+    mocks.apiKeyFindMany.mockResolvedValue([
+      apiKey({
+        id: "disabled-creator",
+        creator: {
+          id: "user-1",
+          disabled: true,
+          role: { permissions: ["vendors:view"] },
+        },
+      }),
+    ]);
+    await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
+    expect(mocks.apiKeyUpdate).not.toHaveBeenCalled();
+  });
+
+  it("intersects stored permissions with the creator's current role", async () => {
+    mocks.apiKeyFindMany.mockResolvedValue([
+      apiKey({
+        permissions: ["vendors:view", "vendors:create", "api:manage"],
+        creator: {
+          id: "user-1",
+          disabled: false,
+          role: { permissions: ["vendors:view", "assessments:view"] },
+        },
+      }),
+    ]);
+
+    await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
+      userId: "user-1",
+      permissions: ["vendors:view"],
+      method: "apikey",
+    });
   });
 
   it("tracks failed authentication attempts in a separate per-IP bucket", async () => {

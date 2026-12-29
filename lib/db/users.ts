@@ -128,6 +128,10 @@ export async function toggleUserDisabled(id: string, disabled: boolean) {
       where: { userId: id, used: false },
       data: { used: true },
     });
+    await tx.apiKey.updateMany({
+      where: { createdBy: id, disabled: false },
+      data: { disabled: true },
+    });
     return tx.user.update({
       where: { id },
       data: { disabled, sessionVersion: { increment: 1 } },
@@ -140,7 +144,13 @@ export function changeUserRole(id: string, roleId: string) {
 }
 
 export function deleteUser(id: string) {
-  return prisma.user.delete({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    await tx.apiKey.updateMany({
+      where: { createdBy: id, disabled: false },
+      data: { disabled: true },
+    });
+    return tx.user.delete({ where: { id } });
+  });
 }
 
 export type UserAdminMutationOutcome =
@@ -204,6 +214,10 @@ export async function toggleUserDisabledWithAdminGuard(params: {
       await tx.passwordResetToken.updateMany({
         where: { userId: params.userId, used: false },
         data: { used: true },
+      });
+      await tx.apiKey.updateMany({
+        where: { createdBy: params.userId, disabled: false },
+        data: { disabled: true },
       });
       await tx.user.update({
         where: { id: params.userId },
@@ -301,6 +315,10 @@ export async function deleteUserWithAdminGuard(params: {
       if (others === 0) return "lastAdmin";
     }
 
+    await tx.apiKey.updateMany({
+      where: { createdBy: params.userId, disabled: false },
+      data: { disabled: true },
+    });
     await tx.user.delete({ where: { id: params.userId } });
     return "updated";
   });

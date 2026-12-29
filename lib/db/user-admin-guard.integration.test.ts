@@ -15,6 +15,7 @@ const EMAIL_PREFIX = `admin-guard-${randomUUID()}`;
 const ADMIN_PERMISSION = `test:last-admin-${randomUUID()}`;
 
 async function cleanup() {
+  await prisma.apiKey.deleteMany({ where: { name: { startsWith: PREFIX } } });
   await prisma.user.deleteMany({
     where: { email: { startsWith: EMAIL_PREFIX } },
   });
@@ -143,6 +144,62 @@ describe("last active admin guard", () => {
         },
       }),
     ).toBe(1);
+  });
+
+  it("disables a member's API keys when the account is disabled", async () => {
+    const { viewerRole } = await createRoles();
+    const member = await createMember("disable-key-owner", viewerRole.id);
+    const apiKey = await prisma.apiKey.create({
+      data: {
+        name: `${PREFIX} disable key`,
+        keyHash: randomUUID(),
+        prefix: PREFIX,
+        createdBy: member.id,
+        permissions: [ADMIN_PERMISSION],
+      },
+    });
+
+    expect(
+      await toggleUserDisabledWithAdminGuard({
+        userId: member.id,
+        disabled: true,
+        actorPermissions: [ADMIN_PERMISSION],
+        adminPermission: ADMIN_PERMISSION,
+      }),
+    ).toBe("updated");
+
+    const disabledKey = await prisma.apiKey.findUnique({
+      where: { id: apiKey.id },
+    });
+    expect(disabledKey?.disabled).toBe(true);
+  });
+
+  it("disables a member's API keys before deleting the account", async () => {
+    const { viewerRole } = await createRoles();
+    const member = await createMember("delete-key-owner", viewerRole.id);
+    const apiKey = await prisma.apiKey.create({
+      data: {
+        name: `${PREFIX} delete key`,
+        keyHash: randomUUID(),
+        prefix: PREFIX,
+        createdBy: member.id,
+        permissions: [ADMIN_PERMISSION],
+      },
+    });
+
+    expect(
+      await deleteUserWithAdminGuard({
+        userId: member.id,
+        actorPermissions: [ADMIN_PERMISSION],
+        adminPermission: ADMIN_PERMISSION,
+      }),
+    ).toBe("updated");
+
+    const orphanedKey = await prisma.apiKey.findUnique({
+      where: { id: apiKey.id },
+    });
+    expect(orphanedKey?.createdBy).toBeNull();
+    expect(orphanedKey?.disabled).toBe(true);
   });
 
   it("rejects mutations outside the actor's permissions", async () => {

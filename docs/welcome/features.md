@@ -126,7 +126,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 
 - **REST v1** under `/api/v1/` — vendors, assessments, findings, frameworks, dashboard, audit
 - **Session cookie auth** (web login) + **API key auth** (Bearer tokens)
-- **Permission-scoped API keys** — limited to the creator's permissions at creation, and survive user deletion
+- **Permission-scoped API keys** — limited to the creator's permissions at creation and intersected with their current role on every request; disabled when the creator is disabled or deleted
 - **Per-key permission scoping** with 24 resource:action permissions
 - **IP allowlisting** with IPv4/IPv6 CIDR support
 - **Configurable API key expiry** (30/90/180/365 days or permanent)
@@ -178,7 +178,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **AES-256-GCM** encryption for SMTP credentials, SSO secrets, cloud storage keys, and the portal token re-display copy at rest
 - **Nonce-based strict-dynamic Content Security Policy**
 - **Server-enforced idle timeout** through `users.lastActiveAt`, with a configurable window and server-side session generation revocation
-- **Permission-contained API keys** — keys can only carry permissions their creator holds
+- **Permission-contained API keys** — keys can only carry permissions their creator holds, are bounded by the creator's current role, and are disabled when the creator is disabled or deleted
 - **Non-root container** (`USER node`) with resource limits in Docker Compose
 - **Break-glass emergency access** with 24-hour expiry and single-use consumption
 - **Magic-byte file signature validation** on all uploads

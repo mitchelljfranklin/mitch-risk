@@ -186,7 +186,7 @@ Manage API keys for programmatic access.
 | **Revoke** | Instantly disable a key without deleting it |
 | **Audit** | All key lifecycle events (`API_KEY_CREATED`, `API_KEY_REVOKED`, `API_KEY_ENABLED`, `API_KEY_DELETED`) are logged |
 
-Keys can never carry permissions the creator does not hold. Created keys remain valid until revoked, deleted, or expired, and survive deletion of the creating user. API authentication supports Bearer tokens and session cookies; each key has its own per-minute rate limit (blank uses the 30/min built-in default), and failed authentication attempts are tracked in a separate per-IP bucket. Full interactive documentation is available at `/docs`.
+Keys can never carry permissions the creator does not hold; effective permissions are intersected with the creator's current role on each request. Disabling or deleting a user disables their keys, and keys with a disabled or missing creator are rejected. API authentication supports Bearer tokens and session cookies; each key has its own per-minute rate limit (blank uses the 30/min built-in default), and failed authentication attempts are tracked in a separate per-IP bucket. Full interactive documentation is available at `/docs`.
 
 ---
 

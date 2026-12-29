@@ -117,14 +117,14 @@ Permission definitions, default role mappings, and helpers live in `lib/permissi
 1. **Server-side guard:** Every page, Server Action, and API route calls `requirePermission("<key>")` before executing. Unauthorized access returns a redirect to `/dashboard` (pages) or 403 (API routes).
 2. **UI gating:** Controls that trigger gated actions are **hidden** (not greyed-out) via server-rendered conditionals. A Viewer sees a clean read-only screen — no write buttons, no redirect-on-click traps.
 3. **Navigation + sections:** Sidebar items the user lacks permission for are not rendered. Admin sections and their route/tab parameters are sanitized against the user's allowed permission set.
-4. **API key auth:** Programmatic access via API keys grants **scoped permissions** configured at key creation. A key can only be created with permissions the creator already holds; “full access” means the creator’s current permission set, and an empty stored scope grants no permissions. Keys are independent of the creator - deleting or disabling the creating user does not revoke the key.
+4. **API key auth:** Programmatic access via API keys grants **scoped permissions** configured at key creation. A key can only be created with permissions the creator already holds, effective permissions are intersected with the creator's current role permissions on every request, and an empty stored scope grants no permissions. Keys are rejected while their creator is disabled or deleted; disabling or deleting a user also disables their API keys.
 
 ### 3.4 Strengths & Considerations
 
 **Strengths:**
 - Granular 24-key catalog — no blanket "is authenticated" gating
 - UI controls hidden, not greyed-out — clean least-privilege experience
-- API key independence from creator account
+- API key containment: permissions are bounded by the creator's current role, and disabling/deleting a user disables their keys
 - Last-admin protection prevents admin lockout (cannot delete, demote, or disable the last remaining admin)
 
 **Considerations:**
@@ -153,6 +153,8 @@ API keys use a **prefix-based lookup + bcrypt verification** pattern:
 | Enable | Re-enables a previously revoked key |
 | Delete | Permanently removes the key record |
 | Expiry | Optional expiry date (30/90/180/365 days or "Permanent"). Expired keys are rejected |
+| Creator disabled/deleted | All of the creator's active keys are disabled in the same transaction; keys with a disabled or missing creator are also rejected at authentication. Keys stay disabled if the account is re-enabled until individually re-enabled |
+| Creator role changed | Effective permissions are intersected with the creator's current role permissions on each request |
 
 Key lifecycle events (create, revoke, enable, delete) are audited.
 
@@ -161,8 +163,8 @@ Key lifecycle events (create, revoke, enable, delete) are audited.
 `authenticateRequest()` (`lib/api-auth.ts`) handles all API authentication:
 
 1. **Session first:** Tries Auth.js session cookie. If valid, applies the per-user session API rate limit and returns user identity + role permissions. A present session cookie takes precedence over a Bearer token.
-2. **API key fallback:** If `api.enabled` is true, extracts the Bearer token → prefix lookup → bcrypt verify → checks expiry → checks IP allowlist → applies the per-key rate limit (`rateLimitPerMin` or the default) → updates `lastUsedAt` and increments `requestCount`. Failed authentication attempts are recorded in a separate per-IP failure bucket so they cannot consume a valid key's quota or block keys behind the same NAT.
-3. **Authorization:** API keys use their scoped `permissions[]` array - a subset of the creator’s permissions at creation time. “Full access” expands to exactly the creator’s permission set, and an empty stored array grants no permissions. Keys are independent of the creator afterwards - deleting or disabling the creating user does not revoke the key
+2. **API key fallback:** If `api.enabled` is true, extracts the Bearer token → prefix lookup → bcrypt verify → checks expiry → checks IP allowlist → requires an existing, active creator → intersects the key's stored permissions with the creator's current role permissions → applies the per-key rate limit (`rateLimitPerMin` or the default) → updates `lastUsedAt` and increments `requestCount`. Failed authentication attempts are recorded in a separate per-IP failure bucket so they cannot consume a valid key's quota or block keys behind the same NAT. Disabling or deleting a user also disables their keys in the same transaction.
+3. **Authorization:** API keys use their scoped `permissions[]` array intersected with the creator's current role permissions on every request. “Full access” expands to exactly the creator’s permission set at creation, and an empty stored array grants no permissions. Keys stop authenticating if the creator is disabled or deleted.
 
 ### 4.4 IP Allowlisting
 
@@ -196,7 +198,7 @@ All REST v1 endpoints go through `runApiHandler()` (`lib/api-response.ts`):
 - bcrypt-hashed API key storage (12 rounds) — no plaintext keys in DB
 - Prefix-based lookup avoids iterating all keys on every request
 - Full key shown only once; immediate key rotation after compromise is possible
-- Multi-layer API auth: sessions work transparently, keys work independently
+- Multi-layer API auth: sessions work transparently, keys use Bearer tokens with creator-contained permissions
 - IP allowlisting with CIDR support
 - Generic 500 on errors — no data leakage
 

@@ -99,12 +99,27 @@ export async function authenticateRequest(
   const ip = getClientIp(request.headers);
   const candidates = await prisma.apiKey.findMany({
     where: { keyPrefix, disabled: false },
+    include: {
+      creator: {
+        select: {
+          id: true,
+          disabled: true,
+          role: { select: { permissions: true } },
+        },
+      },
+    },
   });
 
   for (const apiKey of candidates) {
     if (apiKey.expiresAt && apiKey.expiresAt < new Date()) continue;
     if (!(await verifyApiKey(key, apiKey.keyHash))) continue;
     if (!isIpAllowed(apiKey.allowedIps, ip)) continue;
+    if (!apiKey.creator || apiKey.creator.disabled) continue;
+
+    const creatorPermissions = new Set(apiKey.creator.role.permissions);
+    const effectivePermissions = apiKey.permissions.filter((permission) =>
+      creatorPermissions.has(permission),
+    );
 
     const keyLimit = resolveKeyRateLimit(apiKey.rateLimitPerMin, defaultRate);
     const keyLimitResult = rateLimitWithRetryAfter(
@@ -121,15 +136,10 @@ export async function authenticateRequest(
       data: { lastUsedAt: new Date(), requestCount: { increment: 1 } },
     });
 
-    const permissions =
-      apiKey.permissions && apiKey.permissions.length > 0
-        ? apiKey.permissions
-        : [];
-
     return {
-      userId: apiKey.createdBy,
+      userId: apiKey.creator.id,
       roleId: null,
-      permissions,
+      permissions: effectivePermissions,
       method: "apikey",
       apiKeyId: apiKey.id,
     };
