@@ -16,6 +16,7 @@ import { getField } from "@/lib/utils";
 import {
   addQuestion,
   addSection,
+  countExistingControls,
   createNewVersion,
   createTemplate,
   deleteQuestion,
@@ -269,6 +270,14 @@ export async function saveQuestionAction(
     }
   }
 
+  const controlIds = [
+    ...new Set(
+      formData
+        .getAll("controlIds")
+        .map((value) => String(value).trim())
+        .filter(Boolean),
+    ),
+  ];
   const parsed = questionSchema.safeParse({
     text: getField(formData, "text"),
     helpText: getField(formData, "helpText"),
@@ -278,10 +287,16 @@ export async function saveQuestionAction(
     options,
     expectedAnswer,
     conditionalLogic,
-    controlIds: formData.getAll("controlIds").map(String),
+    controlIds,
   });
   if (!parsed.success) {
     return { error: translations(templateValidationErrorKey(parsed.error)) };
+  }
+  if (
+    controlIds.length > 0 &&
+    (await countExistingControls(controlIds)) !== controlIds.length
+  ) {
+    return { error: translations("invalidInput") };
   }
 
   if (parsed.data.conditionalLogic.rules.length > 0) {

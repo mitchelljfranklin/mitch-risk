@@ -345,6 +345,16 @@ export function updateQuestion(id: string, data: QuestionInput) {
   ]);
 }
 
+export function countExistingControls(
+  controlIds: readonly string[],
+): Promise<number> {
+  const uniqueIds = [...new Set(controlIds)];
+  if (uniqueIds.length === 0) {
+    return Promise.resolve(0);
+  }
+  return prisma.control.count({ where: { id: { in: uniqueIds } } });
+}
+
 export async function deleteQuestion(id: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const question = await tx.question.findUnique({

@@ -175,6 +175,25 @@ describe("template child ownership", () => {
     expect(question).not.toBeNull();
   });
 
+  it("rejects unknown control IDs instead of throwing a foreign-key error", async () => {
+    const result = await saveQuestionAction(
+      undefined,
+      formDataWith({
+        templateId: templateAId,
+        sectionId: sectionAId,
+        text: "Question with bad control",
+        type: "FREE_TEXT",
+        riskWeight: "MEDIUM",
+        controlIds: "missing-control-id",
+      }),
+    );
+    expect(result).toEqual({ error: "invalidInput" });
+    const created = await prisma.question.findFirst({
+      where: { text: "Question with bad control" },
+    });
+    expect(created).toBeNull();
+  });
+
   it("rejects conditional logic that references another template's question", async () => {
     const question = await addQuestion(sectionAId, {
       text: "Question A",
