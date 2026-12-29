@@ -134,7 +134,7 @@ docker compose up -d
 ### Webhooks
 - Outbound event notifications for assessments submitted, findings changed, certifications expiring
 - HMAC-SHA256 signed Generic payloads with per-endpoint server-side secrets (Slack, Teams, and Discord use platform URL auth)
-- Configured in Admin → Webhooks (Admin only)
+- Configured in Admin → Webhooks (Admin by default; requires webhooks:manage plus vendor and assessment view permissions)
 - 5 event types: ASSESSMENT_SUBMITTED, ASSESSMENT_OVERDUE, FINDING_CREATED, FINDING_RESOLVED, CERTIFICATION_EXPIRING
 
 ### Inherent Risk

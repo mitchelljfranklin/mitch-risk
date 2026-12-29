@@ -1,8 +1,8 @@
 # Webhooks
 
-Webhooks let your external systems receive real-time event notifications from Mitch‑Risk. When an assessment is submitted, a finding is created, or a certification is about to expire, a JSON payload is POSTed to your configured HTTPS endpoint (Generic deliveries include an HMAC-SHA256 signature).
+Webhooks let your external systems receive real-time event notifications from Mitch‑Risk. When an assessment is submitted, a finding is created, or a certification is about to expire, an HTTP POST is sent to your configured HTTPS endpoint (Generic deliveries send a JSON body with an HMAC-SHA256 signature; platform presets send their own message formats).
 
-Configuration is under **Admin → Webhooks** (requires **Webhooks: manage** permission — Admin by default).
+Configuration is under **Admin → Webhooks** and requires **Webhooks: manage** plus **Vendors: view** and **Assessments: view** permissions (Admin has all three by default) because webhook payloads contain vendor and assessment data.
 
 ## Platform Presets
 
@@ -43,11 +43,11 @@ Each endpoint subscribes to the events you select — you can configure differen
 
 A 32-byte hex signing secret is generated automatically for each endpoint and stored encrypted at rest (AES-256-GCM using `APP_ENCRYPTION_KEY`) for signing Generic deliveries. Legacy plaintext secrets are encrypted automatically on startup. The secret is not shown in the UI or returned by the API. Slack, Microsoft Teams, and Discord presets use the platform URL's own authentication and do not send an HMAC header.
 
-Webhook URLs must use HTTPS and resolve to a public address: loopback, private, link-local, and internal hosts are rejected at creation and delivery, DNS is re-checked before each delivery, and HTTP redirects are not followed.
+Webhook URLs must use HTTPS and resolve to a public address: loopback, private, link-local, and internal hosts are rejected at creation and delivery, DNS is re-checked before each delivery, and HTTP redirects are not followed. DNS rebinding between validation and the outbound connection remains a documented residual risk.
 
 ## Payload Format
 
-Every webhook delivery is an `HTTP POST` with a JSON body:
+Every webhook delivery is an `HTTP POST`. **Generic** deliveries send a JSON body with the following envelope; Slack, Microsoft Teams, and Discord presets send the platform-specific message structures described in Platform Presets instead.
 
 ```json
 {
@@ -134,6 +134,6 @@ Alternatively, choose the **Slack** platform preset and paste the Slack incoming
 ## Security
 
 - **Signing secret is generated server-side** — each endpoint has a random 32-byte hex secret used to sign Generic payloads, encrypted at rest with `APP_ENCRYPTION_KEY`; it is not displayed in the UI or returned by the API
-- **Use HTTPS / public targets only** — URLs must use HTTPS and resolve to public addresses; internal, loopback, and link-local destinations are rejected, and redirects are refused
+- **Use HTTPS / public targets only** — URLs must use HTTPS and resolve to public addresses; internal, loopback, and link-local destinations are rejected, redirects are refused, and DNS rebinding between validation and connection remains a documented residual risk
 - **No retries / 10s timeout** — failed deliveries are logged server-side and not retried; the request aborts after 10 seconds
 - **Payload verification** — Generic deliveries include the `X-MitchRisk-Signature` header; the current UI/API does not expose the secret for client-side verification

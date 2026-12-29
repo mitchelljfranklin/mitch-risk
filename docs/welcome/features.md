@@ -138,7 +138,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **5 event types** — ASSESSMENT_SUBMITTED, ASSESSMENT_OVERDUE, FINDING_CREATED, FINDING_RESOLVED, CERTIFICATION_EXPIRING
 - **HMAC-SHA256 signed** Generic payloads with per-endpoint server-side signing secrets (`X-MitchRisk-Signature`); Slack, Teams, and Discord presets use their own URL auth
 - **Platform presets** — Generic JSON, Slack Block Kit, Microsoft Teams Adaptive Card, Discord Embed
-- **Configurable** in Admin → Webhooks (Admin only)
+- **Configurable** in Admin → Webhooks (Admin by default; requires webhooks:manage plus vendor and assessment view permissions)
 
 ## Access Control
 

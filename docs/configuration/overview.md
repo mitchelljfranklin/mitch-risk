@@ -208,7 +208,7 @@ Configure outbound HTTP callbacks that fire when key events occur. Each endpoint
 | **Enable/Disable** | Toggle endpoints on or off without deleting |
 | **Secret** | Randomly generated per-endpoint signing secret (server-only, not displayed or returned) |
 
-Requires **Webhooks: manage** permission (Admin by default).
+Requires **Webhooks: manage**, **Vendors: view**, and **Assessments: view** permissions (Admin has all three by default).
 
 ---
 

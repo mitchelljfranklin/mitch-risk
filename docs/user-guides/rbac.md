@@ -60,6 +60,8 @@ Finding cards in the risk register display the vendor name as part of assessment
 |---------------|-------------|
 | `webhooks:manage` | Create, enable, disable, delete webhook endpoints |
 
+Webhook management also requires `vendors:view` and `assessments:view` because webhook payloads contain vendor and assessment data.
+
 ### Trust Center (1)
 
 | Permission Key | Description |
