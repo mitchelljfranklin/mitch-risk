@@ -2916,7 +2916,7 @@
     },
     "idle": {
       "title": "セッションが期限切れになります",
-      "description": "サインアウトされます {countdown,plural,one{# 2番} other{# 秒}} 活動がないため。サインインした状態を維持するには、マウスを動かすか任意のキーを押します。",
+      "description": "非アクティブのため {countdown,plural,one{# 秒} other{# 秒}} 後にサインアウトされます。セッションを維持するには「サインインしたままにする」を選択してください。",
       "staySignedIn": "サインインしたままにする"
     },
     "scrollToTop": "一番上までスクロール",

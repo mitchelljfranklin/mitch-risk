@@ -2916,7 +2916,7 @@
     },
     "idle": {
       "title": "Session expirant",
-      "description": "Vous serez déconnecté dans {countdown,plural,one{# deuxième} other{# secondes}} en raison de l'inactivité. Déplacez votre souris ou appuyez sur n'importe quelle touche pour rester connecté.",
+      "description": "Vous serez déconnecté dans {countdown,plural,one{# seconde} other{# secondes}} en raison de l'inactivité. Sélectionnez Restez connecté pour garder votre session active.",
       "staySignedIn": "Restez connecté"
     },
     "scrollToTop": "Faire défiler vers le haut",

@@ -2916,7 +2916,7 @@
     },
     "idle": {
       "title": "Sessione in scadenza",
-      "description": "Verrai disconnesso {countdown,plural,one{# secondo} other{# secondi}} per inattività. Muovi il mouse o premi un tasto qualsiasi per rimanere connesso.",
+      "description": "Verrai disconnesso tra {countdown,plural,one{# secondo} other{# secondi}} per inattività. Seleziona Rimani connesso per mantenere attiva la sessione.",
       "staySignedIn": "Rimani connesso"
     },
     "scrollToTop": "Scorri verso l'alto",

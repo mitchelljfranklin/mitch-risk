@@ -2916,7 +2916,7 @@
     },
     "idle": {
       "title": "Session expiring",
-      "description": "You will be signed out in {countdown, plural, one {# second} other {# seconds}} due to inactivity. Move your mouse or press any key to stay signed in.",
+      "description": "You will be signed out in {countdown, plural, one {# second} other {# seconds}} due to inactivity. Select Stay signed in to keep your session active.",
       "staySignedIn": "Stay signed in"
     },
     "scrollToTop": "Scroll to top",

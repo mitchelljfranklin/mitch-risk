@@ -2916,7 +2916,7 @@
     },
     "idle": {
       "title": "세션 만료",
-      "description": "다음 시간에 로그아웃됩니다. {countdown,plural,one{# 두번째} other{# 초}} 활동이 없어서. 로그인 상태를 유지하려면 마우스를 움직이거나 아무 키나 누르세요.",
+      "description": "비활성 상태로 인해 {countdown,plural,one{#초} other{#초}} 후에 로그아웃됩니다. 세션을 유지하려면 '로그인 상태 유지'를 선택하세요.",
       "staySignedIn": "로그인 상태 유지"
     },
     "scrollToTop": "맨 위로 스크롤",

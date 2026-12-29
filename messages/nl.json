@@ -2916,7 +2916,7 @@
     },
     "idle": {
       "title": "Sessie verloopt",
-      "description": "U wordt afgemeld {countdown,plural,one{# seconde} other{# seconden}} wegens inactiviteit. Beweeg uw muis of druk op een willekeurige toets om aangemeld te blijven.",
+      "description": "U wordt over {countdown,plural,one{# seconde} other{# seconden}} afgemeld wegens inactiviteit. Selecteer Blijf ingelogd om uw sessie actief te houden.",
       "staySignedIn": "Blijf ingelogd"
     },
     "scrollToTop": "Scroll naar boven",

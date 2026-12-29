@@ -2916,7 +2916,7 @@
     },
     "idle": {
       "title": "Sitzung läuft ab",
-      "description": "Sie werden abgemeldet {countdown,plural,one{# zweite} other{# Sekunden}} wegen Inaktivität. Bewegen Sie Ihre Maus oder drücken Sie eine beliebige Taste, um angemeldet zu bleiben.",
+      "description": "Sie werden wegen Inaktivität in {countdown,plural,one{# Sekunde} other{# Sekunden}} abgemeldet. Wählen Sie Bleiben Sie angemeldet, um Ihre Sitzung aktiv zu halten.",
       "staySignedIn": "Bleiben Sie angemeldet"
     },
     "scrollToTop": "Scrollen Sie nach oben",

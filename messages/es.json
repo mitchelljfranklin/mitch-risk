@@ -2916,7 +2916,7 @@
     },
     "idle": {
       "title": "La sesión caducará",
-      "description": "Se cerrará la sesión en {countdown, plural, one {# segundo} other {# segundos}} por inactividad. Mueve el ratón o pulsa cualquier tecla para seguir conectado.",
+      "description": "Se cerrará la sesión en {countdown, plural, one {# segundo} other {# segundos}} por inactividad. Selecciona Seguir conectado para mantener la sesión activa.",
       "staySignedIn": "Seguir conectado"
     },
     "scrollToTop": "Desplazarse arriba",

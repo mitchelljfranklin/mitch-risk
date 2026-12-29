@@ -2916,7 +2916,7 @@
     },
     "idle": {
       "title": "会话即将过期",
-      "description": "您将退出登录 {countdown,plural,one{# 第二} other{# 秒}} 由于不活动。移动鼠标或按任意键以保持登录状态。",
+      "description": "由于不活动，您将在 {countdown,plural,one{# 秒} other{# 秒}} 后退出登录。选择“保持登录状态”以保持会话活动。",
       "staySignedIn": "保持登录状态"
     },
     "scrollToTop": "滚动到顶部",
