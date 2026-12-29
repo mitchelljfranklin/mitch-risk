@@ -493,6 +493,8 @@ export function getVendorForExport(id: string) {
 }
 
 export const INTERNAL_VENDOR_NAME = "My Organization";
+export const INTERNAL_VENDOR_CONTACT_EMAIL = "internal@local.invalid";
+const LEGACY_INTERNAL_VENDOR_CONTACT_EMAIL = "internal@local";
 
 export function findInternalVendor(): Promise<{ id: string } | null> {
   return prisma.vendor.findFirst({
@@ -514,16 +516,26 @@ export async function findOrCreateInternalVendor(
     vendor = await prisma.vendor.create({
       data: {
         name: INTERNAL_VENDOR_NAME,
-        contactEmail: "internal@local",
+        contactEmail: INTERNAL_VENDOR_CONTACT_EMAIL,
         tier: null,
         ownerId,
       },
     });
-  } else if (!vendor.ownerId) {
-    await prisma.vendor.update({
-      where: { id: vendor.id },
-      data: { ownerId },
-    });
+  } else {
+    const needsOwner = !vendor.ownerId;
+    const needsEmailRepair =
+      vendor.contactEmail === LEGACY_INTERNAL_VENDOR_CONTACT_EMAIL;
+    if (needsOwner || needsEmailRepair) {
+      await prisma.vendor.update({
+        where: { id: vendor.id },
+        data: {
+          ...(needsOwner ? { ownerId } : {}),
+          ...(needsEmailRepair
+            ? { contactEmail: INTERNAL_VENDOR_CONTACT_EMAIL }
+            : {}),
+        },
+      });
+    }
   }
 
   return { id: vendor.id };

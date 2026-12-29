@@ -263,6 +263,55 @@ describe("PUT /v1/vendors/{vendorId}", () => {
     expect(response.status).toBe(400);
   });
 
+  it("allows partial updates to the internal vendor with a legacy contact email", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
+    mockedGetVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      name: "My Organization",
+      contactEmail: "internal@local",
+    } as any);
+    mockedGetVendorAuditSnapshot.mockResolvedValueOnce({
+      name: "My Organization",
+      externalId: null,
+      contactName: "Jane",
+      contactEmail: "internal@local",
+      tier: "MEDIUM",
+      website: "",
+      notes: "",
+      serviceDescription: "",
+      dataSensitivity: "",
+      contractRenewalDate: null,
+      contractValue: "",
+      geographicRisk: "",
+      ownerId: "",
+      tags: [],
+    } as any);
+    mockedUpdateVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      name: "My Organization Updated",
+      contactEmail: "internal@local",
+    } as any);
+
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({ name: "My Organization Updated" }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockedUpdateVendor).toHaveBeenCalledWith(
+      "v1",
+      expect.objectContaining({
+        name: "My Organization Updated",
+        contactEmail: "internal@local",
+        contactName: "Jane",
+        tier: "MEDIUM",
+      }),
+    );
+  });
+
   it("passes the externalId through on update", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
     mockedGetVendor.mockResolvedValueOnce(mockVendor as any);

@@ -36,33 +36,55 @@ export const DATA_SENSITIVITY_LABELS: Record<
   RESTRICTED: "Restricted",
 };
 
+const vendorNameSchema = z.string().min(1, "Vendor name is required");
+const vendorContactEmailSchema = z.email("Enter a valid contact email");
+const vendorTierSchema = z.union([z.literal(""), z.enum(VENDOR_TIERS)]);
+const vendorDataSensitivitySchema = z.union([
+  z.literal(""),
+  z.enum(DATA_SENSITIVITIES),
+]);
+const vendorRiskLevelSchema = z.union([z.literal(""), z.enum(RISK_LEVELS)]);
+const vendorContractRenewalDateSchema = z
+  .string()
+  .optional()
+  .refine(
+    (value) =>
+      value === undefined || value === "" || isValidIsoDateString(value),
+    {
+      message: "Enter a valid date (YYYY-MM-DD)",
+    },
+  );
+
 export const vendorSchema = z.object({
-  name: z.string().min(1, "Vendor name is required"),
+  name: vendorNameSchema,
   externalId: z.string().trim().optional(),
   contactName: z.string().optional().default(""),
-  contactEmail: z.email("Enter a valid contact email"),
-  tier: z
-    .union([z.literal(""), z.enum(VENDOR_TIERS)])
-    .optional()
-    .default(""),
+  contactEmail: vendorContactEmailSchema,
+  tier: vendorTierSchema.optional().default(""),
   website: z.string().optional().default(""),
   notes: z.string().optional().default(""),
   serviceDescription: z.string().optional(),
-  dataSensitivity: z
-    .union([z.literal(""), z.enum(DATA_SENSITIVITIES)])
-    .optional(),
-  contractRenewalDate: z
-    .string()
-    .optional()
-    .refine(
-      (value) =>
-        value === undefined || value === "" || isValidIsoDateString(value),
-      {
-        message: "Enter a valid date (YYYY-MM-DD)",
-      },
-    ),
-  contractValue: z.union([z.literal(""), z.enum(RISK_LEVELS)]).optional(),
-  geographicRisk: z.union([z.literal(""), z.enum(RISK_LEVELS)]).optional(),
+  dataSensitivity: vendorDataSensitivitySchema.optional(),
+  contractRenewalDate: vendorContractRenewalDateSchema,
+  contractValue: vendorRiskLevelSchema.optional(),
+  geographicRisk: vendorRiskLevelSchema.optional(),
+  tags: z.array(z.string()).optional(),
+  ownerId: z.string().optional(),
+});
+
+export const vendorUpdateSchema = z.object({
+  name: vendorNameSchema.optional(),
+  externalId: z.string().trim().optional(),
+  contactName: z.string().optional(),
+  contactEmail: vendorContactEmailSchema.optional(),
+  tier: vendorTierSchema.optional(),
+  website: z.string().optional(),
+  notes: z.string().optional(),
+  serviceDescription: z.string().optional(),
+  dataSensitivity: vendorDataSensitivitySchema.optional(),
+  contractRenewalDate: vendorContractRenewalDateSchema,
+  contractValue: vendorRiskLevelSchema.optional(),
+  geographicRisk: vendorRiskLevelSchema.optional(),
   tags: z.array(z.string()).optional(),
   ownerId: z.string().optional(),
 });
