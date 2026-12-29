@@ -378,6 +378,7 @@ export type BulkSendState =
       sent?: number;
       skipped?: number;
       emailFailed?: number;
+      sentVendorIds?: string[];
     }
   | undefined;
 
@@ -535,6 +536,7 @@ export async function sendBulkAssessmentsAction(
   let sentCount = 0;
   let skippedCount = 0;
   let emailFailedCount = 0;
+  const sentVendorIds: string[] = [];
 
   for (const vendorId of vendorIds) {
     try {
@@ -549,6 +551,7 @@ export async function sendBulkAssessmentsAction(
 
       if (result.status === "sent") {
         sentCount++;
+        sentVendorIds.push(vendorId);
         if (result.emailFailed) {
           emailFailedCount++;
         }
@@ -580,6 +583,7 @@ export async function sendBulkAssessmentsAction(
     sent: sentCount,
     skipped: skippedCount,
     emailFailed: emailFailedCount,
+    sentVendorIds,
   };
 }
 

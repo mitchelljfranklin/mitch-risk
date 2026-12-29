@@ -193,6 +193,25 @@ describe("sendBulkAssessmentsAction", () => {
     );
   });
 
+  it("returns the sent vendor ids for partial bulk sends", async () => {
+    const result = await sendBulkAssessmentsAction(
+      undefined,
+      formDataWith({
+        templateId,
+        dueDate: "",
+        reviewerId: "",
+        vendorIds: [vendorAId, "missing-vendor-id"],
+      }),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      sent: 1,
+      skipped: 1,
+      sentVendorIds: [vendorAId],
+    });
+  });
+
   it("rejects an invalid due date before creating anything", async () => {
     const result = await sendBulkAssessmentsAction(
       undefined,

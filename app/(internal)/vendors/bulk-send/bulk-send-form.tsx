@@ -52,6 +52,7 @@ type BulkSendState =
       sent?: number;
       skipped?: number;
       emailFailed?: number;
+      sentVendorIds?: string[];
     }
   | undefined;
 
@@ -77,8 +78,19 @@ export function BulkSendForm({
   const [search, setSearch] = useState("");
   useActionFeedback(
     state as { ok?: boolean; message?: string } | undefined,
-    () => {
-      setSelectedIds(new Set());
+    (successState) => {
+      const sentVendorIds = new Set(
+        (successState as BulkSendState)?.sentVendorIds ?? [],
+      );
+      if (sentVendorIds.size === 0) {
+        return;
+      }
+      setSelectedIds(
+        (previous) =>
+          new Set(
+            [...previous].filter((vendorId) => !sentVendorIds.has(vendorId)),
+          ),
+      );
     },
   );
 
@@ -117,6 +129,22 @@ export function BulkSendForm({
 
   const templateLabel =
     templates.find((template) => template.id === templateId)?.label ?? "";
+  const summaryParts: string[] = [];
+  if (dueDate) {
+    summaryParts.push(translations("due", { date: dueDate }));
+  }
+  if (reviewerId) {
+    summaryParts.push(
+      translations("reviewerLabel", {
+        name:
+          reviewers.find((reviewer) => reviewer.id === reviewerId)?.label ??
+          reviewerId,
+      }),
+    );
+  }
+  if (portalPassword) {
+    summaryParts.push(translations("portalPasswordSet"));
+  }
 
   return (
     <Stepper defaultValue="configure" className="flex flex-col gap-6">
@@ -304,17 +332,9 @@ export function BulkSendForm({
               count: selectedVendors.length,
             })}
           </p>
-          {dueDate ? (
+          {summaryParts.length > 0 ? (
             <p className="text-muted-foreground mt-1 text-xs">
-              {translations("due", { date: dueDate })}
-              {reviewerId
-                ? ` · ${translations("reviewerLabel", {
-                    name:
-                      reviewers.find((reviewer) => reviewer.id === reviewerId)
-                        ?.label ?? reviewerId,
-                  })}`
-                : ""}
-              {portalPassword ? ` · ${translations("portalPasswordSet")}` : ""}
+              {summaryParts.join(" · ")}
             </p>
           ) : null}
           <div className="mt-3 flex flex-wrap gap-1">

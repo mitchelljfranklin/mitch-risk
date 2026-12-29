@@ -15,7 +15,10 @@ type ActionState =
 // survive route refetches, so the double-refresh is harmless, just wasteful.
 // When an action is also called from non-useActionState contexts (API routes,
 // cron), calling revalidatePath in the action is fine.
-export function useActionFeedback(state: ActionState, onSuccess?: () => void) {
+export function useActionFeedback(
+  state: ActionState,
+  onSuccess?: (state: ActionState) => void,
+) {
   useFormToast(state);
   const router = useRouter();
   const onSuccessRef = useRef(onSuccess);
@@ -26,7 +29,7 @@ export function useActionFeedback(state: ActionState, onSuccess?: () => void) {
 
   useEffect(() => {
     if (state?.ok) {
-      onSuccessRef.current?.();
+      onSuccessRef.current?.(state);
       router.refresh();
     }
   }, [state, router]);
