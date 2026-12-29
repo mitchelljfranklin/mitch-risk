@@ -35,19 +35,49 @@ describe("GET /api/cron/run", () => {
     );
     expect(response.status).toBe(401);
     await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
+    expect(mocks.rateLimitWithRetryAfter).toHaveBeenCalledWith(
+      "cron-secret-failure",
+      "unknown",
+      10,
+    );
   });
 
-  it("returns JSON 429 with Retry-After when rate limited", async () => {
+  it("returns JSON 429 with Retry-After when failed attempts are rate limited", async () => {
     mocks.rateLimitWithRetryAfter.mockReturnValue({
       allowed: false,
       retryAfterSeconds: 23,
     });
-    const response = await GET(new Request("http://localhost/api/cron/run"));
+    const response = await GET(
+      new Request("http://localhost/api/cron/run", {
+        headers: { "x-cron-secret": "wrong" },
+      }),
+    );
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("23");
     await expect(response.json()).resolves.toEqual({
       error: "Too many requests",
     });
+  });
+
+  it("does not block a valid secret when the failed-attempt bucket is exhausted", async () => {
+    mocks.rateLimitWithRetryAfter.mockReturnValue({
+      allowed: false,
+      retryAfterSeconds: 23,
+    });
+    mocks.runScheduledJobsOnce.mockResolvedValueOnce({
+      reminders: 0,
+      escalations: 0,
+      recurrences: 0,
+      expiryNotices: 0,
+    });
+    const response = await GET(
+      new Request("http://localhost/api/cron/run", {
+        headers: { "x-cron-secret": "correct-cron-secret" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.rateLimitWithRetryAfter).not.toHaveBeenCalled();
+    expect(mocks.runScheduledJobsOnce).toHaveBeenCalledTimes(1);
   });
 
   it("returns JSON 409 when a run is already in progress", async () => {
