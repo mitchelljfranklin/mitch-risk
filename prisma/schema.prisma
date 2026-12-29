@@ -480,6 +480,7 @@ model NotificationLog {
   type         String
   sentTo       String
   subject      String
+  dedupeKey    String?
   status       String      @default("SENT")
   errorMessage String?
   sentById     String?

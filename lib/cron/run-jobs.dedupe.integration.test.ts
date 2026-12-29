@@ -107,8 +107,51 @@ describe("findSentNotificationKeys (integration)", () => {
         RECIPIENT,
         `cert:${assessmentId}:2026-01-01:30d`,
         null,
+        null,
       ]),
     );
     expect(otherWindow).toBeUndefined();
+  });
+
+  it("matches reminder keys by their offset dedupeKey", async () => {
+    await prisma.notificationLog.create({
+      data: {
+        assessmentId,
+        type: "REMINDER",
+        sentTo: RECIPIENT,
+        subject: "Reminder: Some Assessment",
+        dedupeKey: "7d",
+        status: "SENT",
+      },
+    });
+
+    const [sevenDay, oneDay, untagged] = await findSentNotificationKeys([
+      {
+        assessmentId,
+        type: "REMINDER",
+        sentTo: RECIPIENT,
+        dedupeKey: "7d",
+        status: "SENT",
+      },
+      {
+        assessmentId,
+        type: "REMINDER",
+        sentTo: RECIPIENT,
+        dedupeKey: "1d",
+        status: "SENT",
+      },
+      {
+        assessmentId,
+        type: "REMINDER",
+        sentTo: RECIPIENT,
+        status: "SENT",
+      },
+    ]);
+
+    expect(sevenDay).toBe(
+      JSON.stringify([assessmentId, "REMINDER", RECIPIENT, null, "7d", "SENT"]),
+    );
+    expect(oneDay).toBeUndefined();
+    expect(untagged).toBeUndefined();
   });
 });

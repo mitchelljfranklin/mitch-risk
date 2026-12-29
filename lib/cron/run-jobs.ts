@@ -44,6 +44,7 @@ type NotificationDedupeKey = {
   type: string;
   sentTo?: string;
   subject?: string;
+  dedupeKey?: string;
   status?: string;
 };
 
@@ -53,18 +54,21 @@ function notificationKeyOf(key: NotificationDedupeKey): string {
     key.type,
     key.sentTo ?? null,
     key.subject ?? null,
+    key.dedupeKey ?? null,
     key.status ?? null,
   ]);
 }
 
 // Base identity of a dedupe key: everything except the subject. Subject is
 // matched separately because cert/contract expiry keys carry one (their log
-// rows are tagged per expiry window) while reminder/escalation keys do not.
+// rows are tagged per expiry window) while escalation keys do not. Reminder
+// keys carry dedupeKey (the offset window) so each configured reminder fires.
 function dedupeBaseKeyOf(key: NotificationDedupeKey): string {
   return JSON.stringify([
     key.assessmentId ?? null,
     key.type,
     key.sentTo ?? null,
+    key.dedupeKey ?? null,
   ]);
 }
 
@@ -90,6 +94,7 @@ export async function findSentNotificationKeys(
         type: key.type,
         sentTo: key.sentTo,
         subject: key.subject,
+        dedupeKey: key.dedupeKey ?? null,
         ...(key.status ? { status: key.status } : {}),
       })),
     },
@@ -98,6 +103,7 @@ export async function findSentNotificationKeys(
       type: true,
       sentTo: true,
       subject: true,
+      dedupeKey: true,
       status: true,
     },
   });
@@ -111,6 +117,7 @@ export async function findSentNotificationKeys(
       assessmentId: row.assessmentId ?? undefined,
       type: row.type,
       sentTo: row.sentTo,
+      dedupeKey: row.dedupeKey ?? undefined,
     });
     let entry = storedByBaseKey.get(baseKey);
     if (!entry) {
@@ -259,10 +266,12 @@ export async function runScheduledJobs(
         include: { vendor: { select: { name: true, contactEmail: true } } },
       });
 
+      const offsetTag = `${offsetDays}d`;
       const reminderKeys = dueAssessments.map((dueAssessment) => ({
         assessmentId: dueAssessment.id,
         type: "REMINDER",
         sentTo: dueAssessment.vendor.contactEmail,
+        dedupeKey: offsetTag,
         status: "SENT",
       }));
       const sentReminderKeys = await findSentNotificationKeys(reminderKeys);
@@ -276,7 +285,7 @@ export async function runScheduledJobs(
         const portalUrl = portalToken
           ? `${appUrl}/portal/${portalToken}`
           : appUrl;
-        await sendEmail(
+        const sent = await sendEmail(
           dueAssessment.vendor.contactEmail,
           "reminder",
           {
@@ -289,6 +298,22 @@ export async function runScheduledJobs(
           },
           { assessmentId: dueAssessment.id },
         );
+        if (!sent.ok) {
+          continue;
+        }
+        await prisma.notificationLog
+          .update({
+            where: { id: sent.notificationLogId },
+            data: { dedupeKey: offsetTag },
+          })
+          .catch((updateError: unknown) => {
+            console.warn(
+              "Cron: failed to tag notification log (reminder):",
+              updateError instanceof Error
+                ? updateError.message
+                : String(updateError),
+            );
+          });
         result.reminders++;
       }
     }
