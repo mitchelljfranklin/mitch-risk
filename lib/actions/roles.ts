@@ -26,9 +26,9 @@ import { roleSchema } from "@/lib/schemas/role";
 export type RoleActionState =
   { ok: boolean; message: string; field?: string } | undefined;
 
-function parseRoleForm(formData: FormData) {
+function parseRoleForm(formData: FormData, overrideName?: string) {
   return roleSchema.safeParse({
-    name: getField(formData, "name"),
+    name: overrideName ?? getField(formData, "name"),
     description: getField(formData, "description"),
     permissions: formData.getAll("permissions").map(String),
   });
@@ -112,7 +112,15 @@ export async function updateRoleAction(
     return { ok: false, message: translations("errors.missingRole") };
   }
 
-  const parsed = parseRoleForm(formData);
+  const existing = await getRole(roleId);
+  if (!existing) {
+    return { ok: false, message: translations("errors.notFound") };
+  }
+
+  const parsed = parseRoleForm(
+    formData,
+    existing.isSystem ? existing.name : undefined,
+  );
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     let messageKey = "errors.invalidInput";
@@ -129,10 +137,6 @@ export async function updateRoleAction(
     };
   }
 
-  const existing = await getRole(roleId);
-  if (!existing) {
-    return { ok: false, message: translations("errors.notFound") };
-  }
   if (
     roleId === actor.roleId ||
     !arePermissionsSubset(existing.permissions, actor.permissions) ||

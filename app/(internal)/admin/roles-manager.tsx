@@ -306,6 +306,9 @@ function RoleEditorSheet({
             htmlFor="role-name"
             error={fieldError("name")}
           >
+            {nameLocked ? (
+              <input type="hidden" name="name" value={role?.name ?? ""} />
+            ) : null}
             <Input
               id="role-name"
               name="name"

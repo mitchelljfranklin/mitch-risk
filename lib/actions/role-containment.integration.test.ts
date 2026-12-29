@@ -26,6 +26,7 @@ vi.mock("next-intl/server", () => ({
 }));
 
 import { prisma } from "@/lib/prisma";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import {
   createRole,
   deleteRole,
@@ -273,6 +274,56 @@ describe("delegated administration containment", () => {
     );
     expect(result?.ok).toBe(false);
     expect(await getRoleByName(`${PREFIX} Escalated`)).toBeNull();
+  });
+
+  it("keeps system role names immutable while allowing other edits", async () => {
+    const reviewer = await getRoleByName(SYSTEM_ROLE_NAMES.REVIEWER);
+    const admin = await getRole(adminRoleId);
+    if (!reviewer || !admin) {
+      throw new Error("System roles missing.");
+    }
+    const previousDescription = reviewer.description;
+    const description = `${PREFIX} Reviewer updated ${Date.now()}`;
+    const previousActor = authState.actor;
+    authState.actor = {
+      id: adminUserId,
+      roleId: adminRoleId,
+      permissions: admin.permissions,
+    };
+
+    try {
+      const result = await updateRoleAction(
+        undefined,
+        formDataWith({
+          roleId: reviewer.id,
+          name: `${PREFIX} Tampered Reviewer`,
+          description,
+          permissions: reviewer.permissions,
+        }),
+      );
+      expect(result?.ok).toBe(true);
+
+      const updated = await getRole(reviewer.id);
+      expect(updated?.name).toBe(SYSTEM_ROLE_NAMES.REVIEWER);
+      expect(updated?.description).toBe(description);
+
+      const audit = await prisma.auditLog.findFirst({
+        where: {
+          action: AUDIT_ACTIONS.UPDATE_ROLE,
+          entityId: reviewer.id,
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      const changes = (audit?.meta as { changes?: string[] } | null)?.changes;
+      expect(changes).toContain("description");
+      expect(changes).not.toContain("name");
+    } finally {
+      authState.actor = previousActor;
+      await prisma.role.update({
+        where: { id: reviewer.id },
+        data: { description: previousDescription },
+      });
+    }
   });
 
   it("prevents a role manager from editing or deleting their own role", async () => {

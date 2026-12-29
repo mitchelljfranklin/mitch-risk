@@ -99,6 +99,44 @@ test("keyboard opens the custom role editor from a focused row", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("system role editor saves changes without changing its locked name", async ({
+  page,
+}) => {
+  const reviewer = await prisma.role.findUniqueOrThrow({
+    where: { name: "Reviewer" },
+  });
+  const originalDescription = reviewer.description;
+  const description = `Reviewer E2E ${Date.now()}`;
+
+  try {
+    await signInAsAdmin(page);
+    await page.goto("/admin/roles");
+
+    const reviewerRow = page
+      .locator("tbody tr")
+      .filter({ has: page.getByText("Reviewer", { exact: true }) })
+      .first();
+    await expect(reviewerRow).toBeVisible({ timeout: 15_000 });
+    await reviewerRow.getByText("Reviewer", { exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByLabel("Name")).toBeDisabled();
+    await page.getByLabel("Description").fill(description);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
+
+    const updated = await prisma.role.findUniqueOrThrow({
+      where: { id: reviewer.id },
+    });
+    expect(updated.name).toBe("Reviewer");
+    expect(updated.description).toBe(description);
+  } finally {
+    await prisma.role.update({
+      where: { id: reviewer.id },
+      data: { description: originalDescription },
+    });
+  }
+});
+
 test("system roles offer duplicate but not delete", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/admin/roles");
