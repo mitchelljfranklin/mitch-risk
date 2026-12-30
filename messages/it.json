@@ -2295,7 +2295,8 @@
         "duplicateFailed": "Impossibile duplicare il ruolo: {reason}",
         "deleteFailed": "Impossibile eliminare il ruolo: {reason}",
         "systemCannotDelete": "I ruoli di sistema non possono essere eliminati.",
-        "assignedUsers": "Questo ruolo è assegnato a uno o più utenti. Riassegnarli prima di eliminarli."
+        "assignedUsers": "Questo ruolo è assegnato a uno o più utenti. Riassegnarli prima di eliminarli.",
+        "genericFailure": "Si è verificato un errore imprevisto."
       }
     },
     "audit": {

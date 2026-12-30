@@ -51,6 +51,13 @@ function roleErrorKey(error: unknown): string | null {
   }
 }
 
+function roleFailureReason(
+  error: unknown,
+  translate: (key: string) => string,
+): string {
+  return translate(roleErrorKey(error) ?? "errors.genericFailure");
+}
+
 export async function createRoleAction(
   previousState: RoleActionState,
   formData: FormData,
@@ -215,15 +222,7 @@ export async function duplicateRoleAction(formData: FormData): Promise<void> {
       error instanceof Error ? error.message : String(error),
     );
     // Surface the failure - without this the admin sees a dead button.
-    const messageKey = roleErrorKey(error);
-    let reason: string;
-    if (messageKey) {
-      reason = translations(messageKey);
-    } else if (error instanceof Error) {
-      reason = error.message;
-    } else {
-      reason = translations("errors.invalidInput");
-    }
+    const reason = roleFailureReason(error, translations);
     redirect(
       createRoleErrorRedirect(
         translations("errors.duplicateFailed", { reason }),
@@ -268,15 +267,7 @@ export async function deleteRoleAction(formData: FormData): Promise<void> {
       `[roles] failed to delete role ${roleId}:`,
       error instanceof Error ? error.message : String(error),
     );
-    const messageKey = roleErrorKey(error);
-    let reason: string;
-    if (messageKey) {
-      reason = translations(messageKey);
-    } else if (error instanceof Error) {
-      reason = error.message;
-    } else {
-      reason = translations("errors.invalidInput");
-    }
+    const reason = roleFailureReason(error, translations);
     redirect(
       createRoleErrorRedirect(translations("errors.deleteFailed", { reason })),
     );

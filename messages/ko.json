@@ -2295,7 +2295,8 @@
         "duplicateFailed": "역할을 복제할 수 없습니다. {reason}",
         "deleteFailed": "역할을 삭제할 수 없습니다. {reason}",
         "systemCannotDelete": "시스템 역할은 삭제할 수 없습니다.",
-        "assignedUsers": "이 역할은 한 명 이상의 사용자에게 할당됩니다. 삭제하기 전에 다시 할당하세요."
+        "assignedUsers": "이 역할은 한 명 이상의 사용자에게 할당됩니다. 삭제하기 전에 다시 할당하세요.",
+        "genericFailure": "예기치 않은 오류가 발생했습니다."
       }
     },
     "audit": {

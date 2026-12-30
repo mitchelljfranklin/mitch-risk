@@ -2295,7 +2295,8 @@
         "duplicateFailed": "Could not duplicate the role: {reason}",
         "deleteFailed": "Could not delete the role: {reason}",
         "systemCannotDelete": "System roles cannot be deleted.",
-        "assignedUsers": "This role is assigned to one or more users. Reassign them before deleting."
+        "assignedUsers": "This role is assigned to one or more users. Reassign them before deleting.",
+        "genericFailure": "An unexpected error occurred."
       }
     },
     "audit": {

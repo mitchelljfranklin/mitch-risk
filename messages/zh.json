@@ -2295,7 +2295,8 @@
         "duplicateFailed": "无法复制角色： {reason}",
         "deleteFailed": "无法删除角色： {reason}",
         "systemCannotDelete": "系统角色无法删除。",
-        "assignedUsers": "该角色被分配给一个或多个用户。删除之前重新分配它们。"
+        "assignedUsers": "该角色被分配给一个或多个用户。删除之前重新分配它们。",
+        "genericFailure": "发生了意外错误。"
       }
     },
     "audit": {

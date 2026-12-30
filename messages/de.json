@@ -2295,7 +2295,8 @@
         "duplicateFailed": "Die Rolle konnte nicht dupliziert werden: {reason}",
         "deleteFailed": "Die Rolle konnte nicht gelöscht werden: {reason}",
         "systemCannotDelete": "Systemrollen können nicht gelöscht werden.",
-        "assignedUsers": "Diese Rolle wird einem oder mehreren Benutzern zugewiesen. Weisen Sie sie vor dem Löschen neu zu."
+        "assignedUsers": "Diese Rolle wird einem oder mehreren Benutzern zugewiesen. Weisen Sie sie vor dem Löschen neu zu.",
+        "genericFailure": "Ein unerwarteter Fehler ist aufgetreten."
       }
     },
     "audit": {

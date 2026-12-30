@@ -2295,7 +2295,8 @@
         "duplicateFailed": "No se pudo duplicar el rol: {reason}",
         "deleteFailed": "No se pudo eliminar el rol: {reason}",
         "systemCannotDelete": "Los roles del sistema no se pueden eliminar.",
-        "assignedUsers": "Este rol está asignado a uno o más usuarios. Reasígnalos antes de eliminarlo."
+        "assignedUsers": "Este rol está asignado a uno o más usuarios. Reasígnalos antes de eliminarlo.",
+        "genericFailure": "Se produjo un error inesperado."
       }
     },
     "audit": {

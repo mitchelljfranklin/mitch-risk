@@ -2295,7 +2295,8 @@
         "duplicateFailed": "Kan de rol niet dupliceren: {reason}",
         "deleteFailed": "Kan de rol niet verwijderen: {reason}",
         "systemCannotDelete": "Systeemrollen kunnen niet worden verwijderd.",
-        "assignedUsers": "Deze rol wordt toegewezen aan een of meer gebruikers. Wijs ze opnieuw toe voordat u ze verwijdert."
+        "assignedUsers": "Deze rol wordt toegewezen aan een of meer gebruikers. Wijs ze opnieuw toe voordat u ze verwijdert.",
+        "genericFailure": "Er is een onverwachte fout opgetreden."
       }
     },
     "audit": {

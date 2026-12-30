@@ -2295,7 +2295,8 @@
         "duplicateFailed": "Não foi possível duplicar a função: {reason}",
         "deleteFailed": "Não foi possível excluir a função: {reason}",
         "systemCannotDelete": "As funções do sistema não podem ser excluídas.",
-        "assignedUsers": "Esta função é atribuída a um ou mais usuários. Reatribua-os antes de excluí-los."
+        "assignedUsers": "Esta função é atribuída a um ou mais usuários. Reatribua-os antes de excluí-los.",
+        "genericFailure": "Ocorreu um erro inesperado."
       }
     },
     "audit": {

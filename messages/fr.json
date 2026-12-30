@@ -2295,7 +2295,8 @@
         "duplicateFailed": "Impossible de dupliquer le rôle : {reason}",
         "deleteFailed": "Impossible de supprimer le rôle : {reason}",
         "systemCannotDelete": "Les rôles système ne peuvent pas être supprimés.",
-        "assignedUsers": "Ce rôle est attribué à un ou plusieurs utilisateurs. Réaffectez-les avant de les supprimer."
+        "assignedUsers": "Ce rôle est attribué à un ou plusieurs utilisateurs. Réaffectez-les avant de les supprimer.",
+        "genericFailure": "Une erreur inattendue s'est produite."
       }
     },
     "audit": {

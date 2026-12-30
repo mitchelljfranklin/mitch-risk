@@ -2295,7 +2295,8 @@
         "duplicateFailed": "ロールを複製できませんでした: {reason}",
         "deleteFailed": "役割を削除できませんでした: {reason}",
         "systemCannotDelete": "システム役割は削除できません。",
-        "assignedUsers": "この役割は 1 人以上のユーザーに割り当てられます。削除する前に再割り当てしてください。"
+        "assignedUsers": "この役割は 1 人以上のユーザーに割り当てられます。削除する前に再割り当てしてください。",
+        "genericFailure": "予期しないエラーが発生しました。"
       }
     },
     "audit": {
