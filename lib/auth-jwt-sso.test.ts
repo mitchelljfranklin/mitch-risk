@@ -16,6 +16,11 @@ type CapturedConfig = {
       token: Record<string, unknown>;
     }) => Promise<CapturedSession>;
   };
+  events: {
+    signOut: (params: {
+      token: Record<string, unknown> | null;
+    }) => Promise<void>;
+  };
   providers: {
     id?: string;
     issuer?: string;
@@ -102,7 +107,7 @@ import {
   requirePermission,
   requireUser,
 } from "@/lib/auth";
-import { createUser } from "@/lib/db/users";
+import { createUser, rotateUserSessionVersion } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 import { resetRateLimitStore } from "@/lib/rate-limit";
 import {
@@ -618,6 +623,58 @@ describe("auth callbacks and gates", () => {
       },
     });
     expect(currentSession.user).toMatchObject({ id: user.id, email });
+  });
+
+  it("revokes the user's session when a JWT signs out", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole(["vendors:view"]);
+    const email = `signout-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    const user = await createUser({
+      name: "Sign Out User",
+      email,
+      password: "valid-password-12345",
+      roleId,
+    });
+    const config = await getConfig();
+    const before = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { sessionVersion: true },
+    });
+    const token = {
+      id: user.id,
+      roleId,
+      sessionVersion: before.sessionVersion,
+    };
+    const activeSession = await config.callbacks.session({
+      session: { user: {} },
+      token: { ...token },
+    });
+    expect(activeSession.user.id).toBe(user.id);
+
+    await config.events.signOut({ token });
+
+    const after = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { sessionVersion: true },
+    });
+    expect(after.sessionVersion).toBe(before.sessionVersion + 1);
+    const revokedSession = await config.callbacks.session({
+      session: { user: {} },
+      token: { ...token },
+    });
+    expect(revokedSession.user).toMatchObject({ id: "", permissions: [] });
+
+    const nextLoginVersion = await rotateUserSessionVersion(user.id);
+    await config.events.signOut({ token });
+    await config.events.signOut({ token: { id: user.id, roleId } });
+    await config.events.signOut({ token: {} });
+    await config.events.signOut({ token: null });
+    const unchanged = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { sessionVersion: true },
+    });
+    expect(unchanged.sessionVersion).toBe(nextLoginVersion);
   });
 
   it("authorizes valid credentials and rejects invalid or overlong passwords", async () => {

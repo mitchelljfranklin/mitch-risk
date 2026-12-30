@@ -588,6 +588,17 @@ export async function rotateUserSessionVersion(id: string): Promise<number> {
   return user.sessionVersion;
 }
 
+export async function revokeUserSession(
+  id: string,
+  sessionVersion: number,
+): Promise<boolean> {
+  const result = await prisma.user.updateMany({
+    where: { id, sessionVersion },
+    data: { sessionVersion: { increment: 1 } },
+  });
+  return result.count > 0;
+}
+
 export function hasLocalPassword(passwordHash: string): boolean {
   return (passwordHash ?? "").trim().length > 0;
 }

@@ -15,6 +15,7 @@ import { resolveLandingPath } from "@/lib/landing";
 import {
   getUserSessionState,
   markUserActive,
+  revokeUserSession,
   rotateUserSessionVersion,
   verifyUserCredentials,
 } from "@/lib/db/users";
@@ -221,6 +222,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
       }),
       ...ssoProviders,
     ],
+    events: {
+      signOut: async (event) => {
+        if (!("token" in event)) {
+          return;
+        }
+        const userId = event.token?.id;
+        const sessionVersion = event.token?.sessionVersion;
+        if (
+          typeof userId === "string" &&
+          userId.length > 0 &&
+          typeof sessionVersion === "number" &&
+          Number.isInteger(sessionVersion)
+        ) {
+          await revokeUserSession(userId, sessionVersion);
+        }
+      },
+    },
     callbacks: {
       signIn: async ({ account, profile }) => {
         if (!account || account.provider === "credentials") {
