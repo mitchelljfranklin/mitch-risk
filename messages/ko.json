@@ -2713,7 +2713,8 @@
       "expiresDate": "만료일",
       "issuedOn": "{date} 발급",
       "expiresOn": "{date} 만료",
-      "orderSummary": "/trust에 이 순서로 표시 · {total}개 중 {published}개 게시됨"
+      "orderSummary": "/trust에 이 순서로 표시 · {total}개 중 {published}개 게시됨",
+      "removeImage": "현재 이미지 제거"
     },
     "documents": {
       "cardTitle": "보안 문서",
@@ -2778,7 +2779,8 @@
       "logoUrl": "...또는 URL에서 로고를 가져옵니다.",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "이미지는 다른 신뢰 센터 파일과 함께 다운로드되고 저장됩니다. 공개 페이지는 외부 호스트를 로드하지 않습니다. 업로드된 파일은 URL보다 우선합니다.",
-      "save": "하위 프로세서 저장"
+      "save": "하위 프로세서 저장",
+      "removeLogo": "현재 로고 제거"
     },
     "errors": {
       "invalidInput": "입력이 잘못되었습니다.",

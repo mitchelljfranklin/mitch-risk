@@ -2713,7 +2713,8 @@
       "expiresDate": "Expiry date",
       "issuedOn": "Issued {date}",
       "expiresOn": "Expires {date}",
-      "orderSummary": "Shown in this order on /trust · {published} of {total} published"
+      "orderSummary": "Shown in this order on /trust · {published} of {total} published",
+      "removeImage": "Remove current image"
     },
     "documents": {
       "cardTitle": "Security documents",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…or fetch a logo from a URL",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "The image is downloaded and stored with the other trust center files — the public page never loads external hosts. An uploaded file takes priority over a URL.",
-      "save": "Save subprocessor"
+      "save": "Save subprocessor",
+      "removeLogo": "Remove current logo"
     },
     "errors": {
       "invalidInput": "Invalid input.",

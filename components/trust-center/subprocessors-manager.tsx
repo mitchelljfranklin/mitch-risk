@@ -337,6 +337,14 @@ function SubprocessorEditor({
             placeholder={translations("logoUrlPlaceholder")}
           />
         </FormField>
+        {subprocessor?.logoKey ? (
+          <div className="flex items-center gap-2">
+            <Checkbox id="subprocessor-removeLogo" name="removeLogo" />
+            <Label htmlFor="subprocessor-removeLogo">
+              {translations("removeLogo")}
+            </Label>
+          </div>
+        ) : null}
         <div className="flex items-center gap-2">
           <Checkbox
             id="subprocessor-published"

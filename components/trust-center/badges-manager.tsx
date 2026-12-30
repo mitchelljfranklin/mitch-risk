@@ -385,6 +385,14 @@ function BadgeEditor({
             accept=".png,.jpg,.jpeg,.gif,.webp"
           />
         </FormField>
+        {badge?.imageKey ? (
+          <div className="flex items-center gap-2">
+            <Checkbox id="badge-removeImage" name="removeImage" />
+            <Label htmlFor="badge-removeImage">
+              {translations("removeImage")}
+            </Label>
+          </div>
+        ) : null}
         <div className="flex items-center gap-2">
           <Checkbox
             id="badge-published"

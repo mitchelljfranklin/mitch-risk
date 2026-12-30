@@ -2713,7 +2713,8 @@
       "expiresDate": "Data de validade",
       "issuedOn": "Emitido em {date}",
       "expiresOn": "Expira em {date}",
-      "orderSummary": "Exibido nesta ordem em /trust · {published} de {total} publicados"
+      "orderSummary": "Exibido nesta ordem em /trust · {published} de {total} publicados",
+      "removeImage": "Remover imagem atual"
     },
     "documents": {
       "cardTitle": "Documentos de segurança",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…ou busque um logotipo de um URL",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "A imagem é baixada e armazenada com outros arquivos da central de confiança — a página pública nunca carrega hosts externos. Um arquivo enviado tem prioridade sobre um URL.",
-      "save": "Salvar subprocessador"
+      "save": "Salvar subprocessador",
+      "removeLogo": "Remover logotipo atual"
     },
     "errors": {
       "invalidInput": "Entrada inválida.",

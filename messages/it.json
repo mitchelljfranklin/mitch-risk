@@ -2713,7 +2713,8 @@
       "expiresDate": "Data di scadenza",
       "issuedOn": "Emesso il {date}",
       "expiresOn": "Scade il {date}",
-      "orderSummary": "Mostrato in questo ordine su /trust · {published} di {total} pubblicati"
+      "orderSummary": "Mostrato in questo ordine su /trust · {published} di {total} pubblicati",
+      "removeImage": "Rimuovi immagine attuale"
     },
     "documents": {
       "cardTitle": "Documenti di sicurezza",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…o recupera un logo da un URL",
       "logoUrlPlaceholder": "https://esempio.com/logo.png",
       "logoUrlHint": "L'immagine viene scaricata e archiviata con gli altri file del centro fiducia: la pagina pubblica non carica mai host esterni. Un file caricato ha la priorità su un URL.",
-      "save": "Salva subprocessore"
+      "save": "Salva subprocessore",
+      "removeLogo": "Rimuovi logo attuale"
     },
     "errors": {
       "invalidInput": "Immissione non valida.",

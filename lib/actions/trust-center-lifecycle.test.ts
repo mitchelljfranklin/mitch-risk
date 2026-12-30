@@ -286,6 +286,67 @@ describe("trust center save lifecycle", () => {
     expect(mocks.storageDelete).not.toHaveBeenCalledWith(newKey);
   });
 
+  it("clears an existing badge image and removes its stored file", async () => {
+    mocks.getTrustBadge.mockResolvedValue({
+      id: "badge-1",
+      imageKey: "mitch-risk/trust-badge-old.png",
+      issuedDate: null,
+      expiresDate: null,
+    });
+    mocks.updateTrustBadge.mockResolvedValue({ id: "badge-1" });
+
+    const result = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        id: "badge-1",
+        title: "Badge",
+        removeImage: "on",
+      }),
+    );
+
+    expect(result).toMatchObject({ ok: true, message: "errors.badgeSaved" });
+    expect(mocks.updateTrustBadge).toHaveBeenCalledWith(
+      "badge-1",
+      expect.objectContaining({ title: "Badge" }),
+      { imageKey: "" },
+    );
+    expect(mocks.storageDelete).toHaveBeenCalledTimes(1);
+    expect(mocks.storageDelete).toHaveBeenCalledWith(
+      "mitch-risk/trust-badge-old.png",
+    );
+  });
+
+  it("clears an existing subprocessor logo and removes its stored file", async () => {
+    mocks.getTrustSubprocessor.mockResolvedValue({
+      id: "sub-1",
+      logoKey: "mitch-risk/trust-subprocessor-old.png",
+    });
+    mocks.updateTrustSubprocessor.mockResolvedValue({ id: "sub-1" });
+
+    const result = await saveTrustSubprocessorAction(
+      undefined,
+      formDataWith({
+        id: "sub-1",
+        name: "Subprocessor",
+        removeLogo: "on",
+      }),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      message: "errors.subprocessorSaved",
+    });
+    expect(mocks.updateTrustSubprocessor).toHaveBeenCalledWith(
+      "sub-1",
+      expect.objectContaining({ name: "Subprocessor" }),
+      { logoKey: "" },
+    );
+    expect(mocks.storageDelete).toHaveBeenCalledTimes(1);
+    expect(mocks.storageDelete).toHaveBeenCalledWith(
+      "mitch-risk/trust-subprocessor-old.png",
+    );
+  });
+
   it("validates a replacement document file before updating metadata", async () => {
     mocks.getTrustDocument.mockResolvedValue({ title: "Document" });
 

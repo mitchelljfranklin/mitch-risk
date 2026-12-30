@@ -397,6 +397,10 @@ export async function saveTrustBadgeAction(
     return { ok: false, message: image.message, field: "imageFile" };
   }
 
+  const removeImageRequested = formData.get("removeImage") !== null;
+  const shouldRemoveImage =
+    Boolean(existingBadge?.imageKey) && removeImageRequested && !image.imageKey;
+
   let entityId = id;
   try {
     if (id && existingBadge) {
@@ -411,7 +415,11 @@ export async function saveTrustBadgeAction(
             ? parsed.data.expiresDate
             : trustCenterDateToInput(existingBadge.expiresDate),
         },
-        image.imageKey ? { imageKey: image.imageKey } : undefined,
+        image.imageKey
+          ? { imageKey: image.imageKey }
+          : shouldRemoveImage
+            ? { imageKey: "" }
+            : undefined,
       );
     } else {
       const badge = await createTrustBadge(
@@ -433,9 +441,9 @@ export async function saveTrustBadgeAction(
   }
 
   if (
-    image.imageKey &&
     existingBadge?.imageKey &&
-    existingBadge.imageKey !== image.imageKey
+    existingBadge.imageKey !== image.imageKey &&
+    (Boolean(image.imageKey) || shouldRemoveImage)
   ) {
     await storage.delete(existingBadge.imageKey).catch(() => {
       // Best-effort; the orphan sweep is the backstop.
@@ -727,13 +735,21 @@ export async function saveTrustSubprocessorAction(
     newLogoKey = fetched.imageKey;
   }
 
+  const removeLogoRequested = formData.get("removeLogo") !== null;
+  const shouldRemoveLogo =
+    Boolean(existing?.logoKey) && removeLogoRequested && !newLogoKey;
+
   let subprocessorId = id;
   try {
     if (id) {
       await updateTrustSubprocessor(
         id,
         parsed.data,
-        newLogoKey ? { logoKey: newLogoKey } : undefined,
+        newLogoKey
+          ? { logoKey: newLogoKey }
+          : shouldRemoveLogo
+            ? { logoKey: "" }
+            : undefined,
       );
     } else {
       const created = await createTrustSubprocessor(
@@ -754,7 +770,10 @@ export async function saveTrustSubprocessorAction(
     };
   }
 
-  if (newLogoKey && existing?.logoKey && existing.logoKey !== newLogoKey) {
+  if (
+    existing?.logoKey &&
+    (shouldRemoveLogo || (newLogoKey && existing.logoKey !== newLogoKey))
+  ) {
     await storage.delete(existing.logoKey).catch(() => {
       // Best-effort; the orphan sweep is the backstop.
     });

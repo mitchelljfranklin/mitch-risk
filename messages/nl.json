@@ -2713,7 +2713,8 @@
       "expiresDate": "Vervaldatum",
       "issuedOn": "Uitgegeven op {date}",
       "expiresOn": "Verloopt op {date}",
-      "orderSummary": "In deze volgorde getoond op /trust · {published} van {total} gepubliceerd"
+      "orderSummary": "In deze volgorde getoond op /trust · {published} van {total} gepubliceerd",
+      "removeImage": "Huidige afbeelding verwijderen"
     },
     "documents": {
       "cardTitle": "Beveiligingsdocumenten",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…of haal een logo op van een URL",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "De afbeelding wordt gedownload en opgeslagen met de andere bestanden van het vertrouwenscentrum; de openbare pagina laadt nooit externe hosts. Een geüpload bestand heeft voorrang op een URL.",
-      "save": "Subverwerker opslaan"
+      "save": "Subverwerker opslaan",
+      "removeLogo": "Huidig logo verwijderen"
     },
     "errors": {
       "invalidInput": "Ongeldige invoer.",

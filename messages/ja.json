@@ -2713,7 +2713,8 @@
       "expiresDate": "有効期限",
       "issuedOn": "{date} 発行",
       "expiresOn": "{date} 期限切れ",
-      "orderSummary": "/trust にこの順で表示 · {total} 件中 {published} 件が公開中"
+      "orderSummary": "/trust にこの順で表示 · {total} 件中 {published} 件が公開中",
+      "removeImage": "現在の画像を削除"
     },
     "documents": {
       "cardTitle": "セキュリティ文書",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…または URL からロゴを取得する",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "イメージはダウンロードされ、他のトラスト センター ファイルとともに保存されます。パブリック ページが外部ホストを読み込むことはありません。アップロードされたファイルは URL よりも優先されます。",
-      "save": "サブプロセッサーの保存"
+      "save": "サブプロセッサーの保存",
+      "removeLogo": "現在のロゴを削除"
     },
     "errors": {
       "invalidInput": "無効な入力です。",

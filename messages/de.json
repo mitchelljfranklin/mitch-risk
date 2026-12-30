@@ -2713,7 +2713,8 @@
       "expiresDate": "Ablaufdatum",
       "issuedOn": "Ausgestellt am {date}",
       "expiresOn": "Läuft ab am {date}",
-      "orderSummary": "In dieser Reihenfolge auf /trust angezeigt · {published} von {total} veröffentlicht"
+      "orderSummary": "In dieser Reihenfolge auf /trust angezeigt · {published} von {total} veröffentlicht",
+      "removeImage": "Aktuelles Bild entfernen"
     },
     "documents": {
       "cardTitle": "Sicherheitsdokumente",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…oder ein Logo von einer URL abrufen",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "Das Bild wird heruntergeladen und zusammen mit den anderen Trustcenter-Dateien gespeichert – die öffentliche Seite lädt niemals externe Hosts. Eine hochgeladene Datei hat Vorrang vor einer URL.",
-      "save": "Unterauftragsverarbeiter speichern"
+      "save": "Unterauftragsverarbeiter speichern",
+      "removeLogo": "Aktuelles Logo entfernen"
     },
     "errors": {
       "invalidInput": "Ungültige Eingabe.",

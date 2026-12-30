@@ -2713,7 +2713,8 @@
       "expiresDate": "تاريخ الانتهاء",
       "issuedOn": "صدر بتاريخ {date}",
       "expiresOn": "ينتهي بتاريخ {date}",
-      "orderSummary": "يُعرض بهذا الترتيب على /trust · {published} من {total} منشور"
+      "orderSummary": "يُعرض بهذا الترتيب على /trust · {published} من {total} منشور",
+      "removeImage": "إزالة الصورة الحالية"
     },
     "documents": {
       "cardTitle": "وثائق أمنية",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…أو جلب شعار من عنوان URL",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "يتم تنزيل الصورة وتخزينها مع ملفات مركز الثقة الأخرى — لا تقوم الصفحة العامة أبدًا بتحميل مضيفين خارجيين. الملف الذي تم تحميله له الأولوية على عنوان URL.",
-      "save": "حفظ المعالج الفرعي"
+      "save": "حفظ المعالج الفرعي",
+      "removeLogo": "إزالة الشعار الحالي"
     },
     "errors": {
       "invalidInput": "إدخال غير صالح.",

@@ -2713,7 +2713,8 @@
       "expiresDate": "समाप्ति तिथि",
       "issuedOn": "{date} को जारी",
       "expiresOn": "{date} को समाप्त",
-      "orderSummary": "/trust पर इस क्रम में दिखाया गया · {total} में से {published} प्रकाशित"
+      "orderSummary": "/trust पर इस क्रम में दिखाया गया · {total} में से {published} प्रकाशित",
+      "removeImage": "वर्तमान छवि हटाएँ"
     },
     "documents": {
       "cardTitle": "सुरक्षा दस्तावेज़",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…या किसी URL से लोगो प्राप्त करें",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "छवि को अन्य ट्रस्ट सेंटर फ़ाइलों के साथ डाउनलोड और संग्रहीत किया जाता है - सार्वजनिक पृष्ठ कभी भी बाहरी होस्ट लोड नहीं करता है। अपलोड की गई फ़ाइल को URL पर प्राथमिकता दी जाती है।",
-      "save": "सबप्रोसेसर सहेजें"
+      "save": "सबप्रोसेसर सहेजें",
+      "removeLogo": "वर्तमान लोगो हटाएँ"
     },
     "errors": {
       "invalidInput": "अमान्य निवेश।",

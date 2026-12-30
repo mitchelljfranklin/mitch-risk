@@ -2713,7 +2713,8 @@
       "expiresDate": "Date d'expiration",
       "issuedOn": "Émis le {date}",
       "expiresOn": "Expire le {date}",
-      "orderSummary": "Affiché dans cet ordre sur /trust · {published} sur {total} publiés"
+      "orderSummary": "Affiché dans cet ordre sur /trust · {published} sur {total} publiés",
+      "removeImage": "Supprimer l'image actuelle"
     },
     "documents": {
       "cardTitle": "Documents de sécurité",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…ou récupérer un logo à partir d’une URL",
       "logoUrlPlaceholder": "https://exemple.com/logo.png",
       "logoUrlHint": "L'image est téléchargée et stockée avec les autres fichiers du centre de confiance — la page publique ne charge jamais d'hôtes externes. Un fichier téléchargé est prioritaire sur une URL.",
-      "save": "Enregistrer le sous-traitant"
+      "save": "Enregistrer le sous-traitant",
+      "removeLogo": "Supprimer le logo actuel"
     },
     "errors": {
       "invalidInput": "Entrée invalide.",

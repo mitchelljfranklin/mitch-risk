@@ -2713,7 +2713,8 @@
       "expiresDate": "Fecha de caducidad",
       "issuedOn": "Emitido el {date}",
       "expiresOn": "Caduca el {date}",
-      "orderSummary": "Se muestra en este orden en /trust · {published} de {total} publicados"
+      "orderSummary": "Se muestra en este orden en /trust · {published} de {total} publicados",
+      "removeImage": "Quitar imagen actual"
     },
     "documents": {
       "cardTitle": "Documentos de seguridad",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…o descargar un logotipo desde una URL",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "La imagen se descarga y se almacena con el resto de archivos del Trust Center; la página pública nunca carga hosts externos. Un archivo subido tiene prioridad sobre una URL.",
-      "save": "Guardar subencargado"
+      "save": "Guardar subencargado",
+      "removeLogo": "Quitar logotipo actual"
     },
     "errors": {
       "invalidInput": "Entrada no válida.",

@@ -2713,7 +2713,8 @@
       "expiresDate": "到期日期",
       "issuedOn": "颁发于 {date}",
       "expiresOn": "到期于 {date}",
-      "orderSummary": "在 /trust 上按此顺序显示 · 已发布 {published}/{total}"
+      "orderSummary": "在 /trust 上按此顺序显示 · 已发布 {published}/{total}",
+      "removeImage": "移除当前图片"
     },
     "documents": {
       "cardTitle": "安全文件",
@@ -2778,7 +2779,8 @@
       "logoUrl": "…或者从 URL 获取徽标",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "该图像与其他信任中心文件一起下载并存储 - 公共页面永远不会加载外部主机。上传的文件优先于 URL。",
-      "save": "保存子处理器"
+      "save": "保存子处理器",
+      "removeLogo": "移除当前标志"
     },
     "errors": {
       "invalidInput": "输入无效。",
