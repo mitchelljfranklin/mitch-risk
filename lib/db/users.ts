@@ -13,6 +13,13 @@ const RESET_TOKEN_SEPARATOR = ".";
 const DUMMY_PASSWORD_HASH =
   "$2b$12$iCgwRcvPFnboGlA1vldRYO0AxVLDhbc41CKmH3oXGjZBQJ/OhRpYK";
 
+async function lockUserRow(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM "users" WHERE id = ${userId} FOR UPDATE`;
+}
+
 export function countUsers(): Promise<number> {
   return prisma.user.count();
 }
@@ -125,6 +132,7 @@ export async function toggleUserDisabled(id: string, disabled: boolean) {
   }
 
   return prisma.$transaction(async (tx) => {
+    await lockUserRow(tx, id);
     await tx.passwordResetToken.updateMany({
       where: { userId: id, used: false },
       data: { used: true },
@@ -185,6 +193,7 @@ export async function toggleUserDisabledWithAdminGuard(params: {
 }): Promise<UserAdminMutationOutcome> {
   return prisma.$transaction(async (tx) => {
     await lockUserAdminMutations(tx);
+    await lockUserRow(tx, params.userId);
     const target = await tx.user.findUnique({
       where: { id: params.userId },
       select: {
@@ -404,6 +413,7 @@ export async function resetUserPassword(
 ): Promise<void> {
   const passwordHash = await bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
   await prisma.$transaction(async (tx) => {
+    await lockUserRow(tx, id);
     await tx.passwordResetToken.updateMany({
       where: { userId: id, used: false },
       data: { used: true },
@@ -441,6 +451,7 @@ export async function updateUserProfileDetails(params: {
 
   const passwordHash = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
   await prisma.$transaction(async (tx) => {
+    await lockUserRow(tx, params.userId);
     await tx.passwordResetToken.updateMany({
       where: { userId: params.userId, used: false },
       data: { used: true },
@@ -596,6 +607,7 @@ export async function createPasswordResetToken(
   const expiresAt = new Date(Date.now() + RESET_TOKEN_HOURS * 60 * 60 * 1000);
   const tokenHash = await bcrypt.hash(secret, PASSWORD_SALT_ROUNDS);
   await prisma.$transaction(async (tx) => {
+    await lockUserRow(tx, userId);
     await tx.passwordResetToken.updateMany({
       where: { userId, used: false },
       data: { used: true },
@@ -624,6 +636,7 @@ export async function resetPasswordUsingToken(
 
   const passwordHash = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
   return prisma.$transaction(async (tx) => {
+    await lockUserRow(tx, record.userId);
     const claimed = await tx.passwordResetToken.updateMany({
       where: { id: record.id, used: false },
       data: { used: true },

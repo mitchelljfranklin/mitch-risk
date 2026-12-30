@@ -109,4 +109,26 @@ describe("password reset tokens (integration)", () => {
     expect(await findValidResetToken(secondToken)).not.toBeNull();
     expect(await consumeResetToken(secondToken)).toBe(testUserId);
   });
+
+  it("leaves only one usable token after concurrent issuance", async () => {
+    const issuedTokens = await Promise.all([
+      createPasswordResetToken(testUserId),
+      createPasswordResetToken(testUserId),
+      createPasswordResetToken(testUserId),
+    ]);
+
+    const validTokens: string[] = [];
+    for (const token of issuedTokens) {
+      if (await findValidResetToken(token)) {
+        validTokens.push(token);
+      }
+    }
+    expect(validTokens).toHaveLength(1);
+    expect(
+      await prisma.passwordResetToken.count({
+        where: { userId: testUserId, used: false },
+      }),
+    ).toBe(1);
+    expect(await consumeResetToken(validTokens[0]!)).toBe(testUserId);
+  });
 });
