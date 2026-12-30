@@ -19,6 +19,7 @@ function resolveAllowedDevOrigins(): string[] {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   // Dev-only: Next blocks HMR and dev resources from hostnames other than
   // localhost. Allow the configured APP_URL hostname so testing through a local
   // proxy or custom hostname works out of the box.

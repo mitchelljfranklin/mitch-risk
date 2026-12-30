@@ -874,7 +874,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | L-11 | 2026-07 | 2026-07 | Internal review | Azure connection-string suffix appeared in fingerprints | Partial credential material in logs | Fixed | Full connection string is SHA-256 hashed |
 | L-12 | 2026-07 | 2026-07 | Internal review | Wrong `entityId` in `removeAttachmentAction` revalidation | No-op cache invalidation | Fixed | Resolved with H-9 |
 | L-13 | 2026-07 | 2026-07 | Internal review | Missing `Cache-Control: no-store` on auth pages | Auth pages could be cached | Fixed | Auth layout is dynamic |
-| L-14 | 2026-07 | - | Internal review | `X-Powered-By` header leaks the framework | Reconnaissance aid | Deferred | Suppress at the reverse proxy |
+| L-14 | 2026-07 | 2026-12 | Internal review | `X-Powered-By` header leaks the framework | Reconnaissance aid | Fixed | Disabled in `next.config.ts` with `poweredByHeader: false` |
 | L-15 | 2026-07 | - | Internal review | `Server` header leaks version information | Reconnaissance aid | Deferred | Suppress at the reverse proxy |
 | L-16 | 2026-07 | 2026-07 | Internal review | No secret-rotation guidance for `APP_ENCRYPTION_KEY` | A key change can permanently destroy encrypted settings | Fixed | Rotation and recovery guidance in deployment docs |
 | L-17 | 2026-07 | 2026-07 | Internal review | No cron execution timestamp | Missed runs were invisible | Fixed | `cron.lastRun` setting and Admin display |
