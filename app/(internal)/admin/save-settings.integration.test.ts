@@ -24,7 +24,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/auth", () => ({
   requirePermission: vi.fn().mockResolvedValue({
     id: "test-admin",
-    permissions: ["settings:manage", "assessments:view", "vendors:view"],
+    permissions: [
+      "settings:manage",
+      "security:manage",
+      "assessments:view",
+      "vendors:view",
+    ],
   }),
   getCurrentUser: vi.fn().mockResolvedValue(null),
 }));
@@ -416,8 +421,8 @@ describe("settings save isolation (integration)", () => {
     expect(missingResult?.ok).toBe(false);
 
     vi.mocked(requirePermission).mockResolvedValueOnce({
-      id: "settings-only-admin",
-      permissions: ["settings:manage"],
+      id: "settings-admin-without-portfolio-view",
+      permissions: ["settings:manage", "security:manage"],
     } as never);
     const deniedResult = await saveSchedulingSettings(
       undefined,
@@ -1280,7 +1285,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("allowedDomain", "");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
     const transactionSpy = vi
       .spyOn(prisma, "$transaction")
@@ -1506,7 +1511,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("entraIdClientSecret", "draft-entra-secret");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     try {
@@ -1555,7 +1560,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("allowedDomain", "");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     const result = await saveSsoSettings(undefined, formData);
@@ -1594,7 +1599,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("allowedDomain", "");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     try {
@@ -1678,7 +1683,7 @@ describe("settings save isolation (integration)", () => {
       clearForm.set("allowedDomain", "");
       vi.mocked(requirePermission).mockResolvedValueOnce({
         id: settingsTestUserId,
-        permissions: ["settings:manage"],
+        permissions: ["settings:manage", "security:manage"],
       } as never);
       const cleared = await saveSsoSettings(undefined, clearForm);
       expect(cleared?.ok).toBe(true);
@@ -1714,7 +1719,7 @@ describe("settings save isolation (integration)", () => {
       formData.set("allowedDomain", "example.com");
       vi.mocked(requirePermission).mockResolvedValueOnce({
         id: settingsTestUserId,
-        permissions: ["settings:manage"],
+        permissions: ["settings:manage", "security:manage"],
       } as never);
 
       const result = await saveSsoSettings(undefined, formData);
@@ -1756,7 +1761,7 @@ describe("settings save isolation (integration)", () => {
       formData.set("allowedDomain", "example.com");
       vi.mocked(requirePermission).mockResolvedValueOnce({
         id: settingsTestUserId,
-        permissions: ["settings:manage"],
+        permissions: ["settings:manage", "security:manage"],
       } as never);
 
       const result = await saveSsoSettings(undefined, formData);
@@ -1779,7 +1784,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("allowedDomain", "@");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     const result = await saveSsoSettings(undefined, formData);
@@ -1809,7 +1814,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("allowedDomain", "example.com");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     try {
@@ -1853,7 +1858,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("disableLocalAuth", "on");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     try {
@@ -1901,7 +1906,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("disableLocalAuth", "on");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     try {
@@ -1960,7 +1965,7 @@ describe("settings save isolation (integration)", () => {
       .mockImplementation(() => {});
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     try {
@@ -2010,7 +2015,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("disableLocalAuth", "on");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     try {
@@ -2059,7 +2064,7 @@ describe("settings save isolation (integration)", () => {
     formData.set("disableLocalAuth", "on");
     vi.mocked(requirePermission).mockResolvedValueOnce({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
 
     try {
@@ -2083,7 +2088,7 @@ describe("settings save isolation (integration)", () => {
   it("rejects incomplete Entra enable settings with the relevant field", async () => {
     vi.mocked(requirePermission).mockResolvedValue({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
     const resetSso = async () => {
       await prisma.appSetting.deleteMany({
@@ -2172,7 +2177,7 @@ describe("settings save isolation (integration)", () => {
   it("rejects incomplete Google and OIDC enable settings with the relevant field", async () => {
     vi.mocked(requirePermission).mockResolvedValue({
       id: settingsTestUserId,
-      permissions: ["settings:manage"],
+      permissions: ["settings:manage", "security:manage"],
     } as never);
     const resetSso = async () => {
       await prisma.appSetting.deleteMany({

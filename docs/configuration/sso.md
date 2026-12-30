@@ -2,7 +2,7 @@
 
 > See also: [SSOConfig.md](https://github.com/mitchelljfranklin/mitch-risk/blob/master/SSOConfig.md) in the repo root for provider-specific setup guides (Auth0, Keycloak, Authentik, Authelia, VoidAuth, Okta).
 
-Mitch-Risk supports Single Sign-On for internal staff via **Microsoft Entra ID**, **Google Workspace**, and **Custom OIDC** (any generic OpenID Connect provider). All configuration is done in-app under **Admin → Sign-in** (requires the **Settings: manage** permission).
+Mitch-Risk supports Single Sign-On for internal staff via **Microsoft Entra ID**, **Google Workspace**, and **Custom OIDC** (any generic OpenID Connect provider). All configuration is done in-app under **Admin → Sign-in** (requires the **Security: manage** permission).
 
 All three providers can be enabled at once; each appears as its own button on the login screen. Provider credential fields appear when that provider is enabled, and existing saved credentials are preserved if it is disabled again.
 

@@ -92,11 +92,11 @@ Authorization is **permission-based**, not role-based. Three system roles are se
 
 | Role | Description | Permissions |
 |------|-------------|-------------|
-| **Admin** | Full access (locked, cannot be deleted or edited) | All 24 permissions |
-| **Reviewer** | Write + review access | All vendor, assessment, template, and framework CRUD plus `profile:view`. Cannot manage users, roles, settings, API, webhooks, or trust center content, or view audit |
+| **Admin** | Full access (locked, cannot be deleted or edited) | All 25 permissions |
+| **Reviewer** | Write + review access | All vendor, assessment, template, and framework CRUD plus `profile:view`. Cannot manage users, roles, settings, security settings, API, webhooks, or trust center content, or view audit |
 | **Viewer** | Read-only | `vendors:view`, `assessments:view`, `templates:view`, `frameworks:view`, `profile:view` |
 
-Admins can create custom roles with any subset of the 24 fine-grained `resource:action` permissions.
+Admins can create custom roles with any subset of the 25 fine-grained `resource:action` permissions.
 
 ### 3.2 Permission Catalog
 
@@ -107,7 +107,7 @@ Admins can create custom roles with any subset of the 24 fine-grained `resource:
 | `templates` | `view`, `create`, `edit`, `delete` |
 | `frameworks` | `view`, `edit`, `delete` |
 | `audit` | `view` |
-| `administration` | `users:manage`, `roles:manage`, `settings:manage`, `api:manage`, `webhooks:manage` |
+| `administration` | `users:manage`, `roles:manage`, `settings:manage`, `security:manage`, `api:manage`, `webhooks:manage` |
 | `trustcenter` | `manage` |
 | `profile` | `view` |
 
@@ -859,7 +859,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-36 | 2026-12 | 2026-12 | Strix source | Repository-known `AUTH_SECRET` placeholder passed production validation | Session-cookie forgery if the example was deployed unchanged | Fixed | Compose requires a real secret; `.env.example` ships empty required values |
 | M-37 | 2026-12 | 2026-12 | Strix live | `sendBackToVendorAction` lacked a state precondition | Clarification mail could be sent for a never-sent assessment | Fixed | Requires `SUBMITTED` or `UNDER_REVIEW` before reopening |
 | M-38 | 2026-12 | - | Strix source | Vendor `Not Applicable` answers remove questions from review and scoring | A vendor can bypass an unresolved clarification and inflate compliance | Accepted | Documented product decision; revisit if N/A must not close required questions |
-| M-39 | 2026-12 | - | Strix source | `settings:manage` can configure SSO/SMTP and take over accounts | The permission is effectively administrative | Accepted | Treat `settings:manage` as an admin-tier grant; a finer permission split is a future design change |
+| M-39 | 2026-12 | 2026-12 | Strix source | `settings:manage` can configure SSO/SMTP and take over accounts | The permission is effectively administrative | Fixed | Split account-takeover surfaces onto a new `security:manage` permission (Admin-only by default): SSO, SMTP/email templates, sign-in security, and break-glass now require `security:manage` in pages, navigation, and server actions, while `settings:manage` retains general operational settings; last-admin protection uses `security:manage`, and unit/integration/E2E coverage verifies separation |
 | M-40 | 2026-12 | 2026-12 | Internal review | Next buffered proxy request bodies up to 105 MB globally to support large uploads | Unauthenticated clients could force large memory allocations before route-level rate limits | Fixed | Portal evidence now uses the bounded `POST /api/portal/<token>/evidence` API route (excluded from proxy buffering, preflight rate-limit/access checks, bounded body read); Server Action/proxy caps lowered to 25 MB; reverse-proxy body limits and 300s timeouts documented in `docs/deployment/reverse-proxy.md` |
 | M-41 | 2026-12 | 2026-12 | Internal review | Admin log and risk-register list filters/actions accepted unvalidated dates, status/severity/sort, responsibility status, inherited object keys (e.g. `toString`), and unbounded page/page-size values | Malformed input could trigger Prisma validation errors (500) or bypass page-size allowlists | Fixed | Zod filter schemas and DB-loader guards validate dates, text and enums, reject inherited keys, restrict admin page sizes to the allowlist, and bound and clamp pages |
 | M-42 | 2026-12 | 2026-12 | Internal review | Assessment/vendor list and export server actions and assessment API routes accepted unvalidated filter inputs; email-log recipient truncation differed between client and server | Malformed status/date/page fields could reach Prisma or leave client state and URL out of sync with server filtering | Fixed | Shared Zod parsers validate and sanitise internal list/export and API filters (status/date/page/pageSize/query/vendorId/overdue); clients store and sync sanitised values; OpenAPI documents the vendor-assessment status enum |

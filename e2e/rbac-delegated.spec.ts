@@ -358,6 +358,54 @@ test("a settings-only role cannot see board-pack health or configuration", async
       page.getByRole("heading", { name: "Email tracking", level: 1 }),
     ).toBeVisible();
     await expect(page.locator('a[href^="/assessments/"]')).toHaveCount(0);
+
+    await expect(
+      page.getByRole("link", { name: "Email", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Sign-in", exact: true }),
+    ).toHaveCount(0);
+    await page.goto("/admin/email");
+    await page.waitForURL("**/admin/general");
+    await page.goto("/admin/sign-in");
+    await page.waitForURL("**/admin/general");
+    const previewResponse = await page.request.get(
+      "/api/settings/email-preview?templateType=invite",
+    );
+    expect(previewResponse.status()).toBe(403);
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});
+
+test("a security-only role can manage sign-in and email but not general settings", async ({
+  browser,
+}) => {
+  const actor = await createActor([PERMISSIONS.SECURITY_MANAGE]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/admin/email");
+    await expect(
+      page.getByRole("heading", { name: "Email", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "General", exact: true }),
+    ).toHaveCount(0);
+
+    await page.goto("/admin/sign-in");
+    await expect(
+      page.getByRole("heading", { name: "Sign-in", level: 1 }),
+    ).toBeVisible();
+
+    const previewResponse = await page.request.get(
+      "/api/settings/email-preview?templateType=invite",
+    );
+    expect(previewResponse.status()).toBe(200);
+
+    await page.goto("/admin/general");
+    await page.waitForURL("**/admin/email");
   } finally {
     await context.close();
     await removeActor(actor);

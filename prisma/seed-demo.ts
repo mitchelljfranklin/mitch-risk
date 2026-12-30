@@ -317,7 +317,7 @@ async function main() {
 
   // Find an admin user to own vendors and be the reviewer.
   const admin = await prisma.user.findFirst({
-    where: { role: { permissions: { has: "settings:manage" } } },
+    where: { role: { permissions: { has: "security:manage" } } },
     select: { id: true, name: true },
   });
   if (!admin) {

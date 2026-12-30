@@ -2201,6 +2201,7 @@
         "users_manage": "ユーザーを管理する",
         "roles_manage": "役割の管理",
         "settings_manage": "設定を管理する",
+        "security_manage": "セキュリティ設定を管理（SSO、SMTP）",
         "api_manage": "APIアクセスを管理する",
         "webhooks_manage": "Webhook の管理",
         "trustcenter_manage": "トラスト センターのコンテンツを管理する",

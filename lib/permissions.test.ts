@@ -31,7 +31,12 @@ describe("permission catalog", () => {
 
   it("validates known and unknown permission keys", () => {
     expect(isValidPermission(PERMISSIONS.VENDORS_VIEW)).toBe(true);
+    expect(isValidPermission(PERMISSIONS.SECURITY_MANAGE)).toBe(true);
     expect(isValidPermission("vendors:teleport")).toBe(false);
+  });
+
+  it("keeps security management distinct from general settings", () => {
+    expect(PERMISSIONS.SECURITY_MANAGE).not.toBe(PERMISSIONS.SETTINGS_MANAGE);
   });
 });
 
@@ -57,6 +62,7 @@ describe("system role defaults", () => {
       expect(permission.endsWith(":view")).toBe(true);
     }
     expect(viewer).not.toContain(PERMISSIONS.SETTINGS_MANAGE);
+    expect(viewer).not.toContain(PERMISSIONS.SECURITY_MANAGE);
   });
 
   it("grants Reviewer write and review but not administration", () => {
@@ -67,6 +73,7 @@ describe("system role defaults", () => {
     expect(reviewer).not.toContain(PERMISSIONS.USERS_MANAGE);
     expect(reviewer).not.toContain(PERMISSIONS.ROLES_MANAGE);
     expect(reviewer).not.toContain(PERMISSIONS.SETTINGS_MANAGE);
+    expect(reviewer).not.toContain(PERMISSIONS.SECURITY_MANAGE);
   });
 });
 

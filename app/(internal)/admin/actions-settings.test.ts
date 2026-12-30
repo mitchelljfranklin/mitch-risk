@@ -154,6 +154,8 @@ import {
   saveEmailSettings,
   saveEmailTemplateAction,
   saveOrganizationSettings,
+  saveSignInSecuritySettings,
+  saveSsoSettings,
   saveUpdateSettingsAction,
   sendSmtpTestAction,
   toggleWebhookAction,
@@ -186,6 +188,7 @@ beforeEach(() => {
     id: "user-1",
     permissions: [
       PERMISSIONS.SETTINGS_MANAGE,
+      PERMISSIONS.SECURITY_MANAGE,
       PERMISSIONS.API_MANAGE,
       PERMISSIONS.WEBHOOKS_MANAGE,
       PERMISSIONS.AUDIT_VIEW,
@@ -624,6 +627,27 @@ describe("update settings action", () => {
   });
 });
 
+describe("security settings authorization", () => {
+  it("requires security:manage for SSO, SMTP, email templates, sign-in, and break-glass actions", async () => {
+    const actions = [
+      () => saveSsoSettings(undefined, formDataWith({})),
+      () => saveSignInSecuritySettings(undefined, formDataWith({})),
+      () => saveEmailSettings(undefined, formDataWith({})),
+      () => sendSmtpTestAction(undefined, formDataWith({})),
+      () => saveEmailTemplateAction(undefined, formDataWith({})),
+      () => resetEmailTemplateAction(undefined, formDataWith({})),
+      () => generateBreakGlassUrlAction(undefined, formDataWith({})),
+    ];
+    for (const runAction of actions) {
+      mocks.requirePermission.mockRejectedValueOnce(new Error("forbidden"));
+      await expect(runAction()).rejects.toThrow("forbidden");
+      expect(mocks.requirePermission).toHaveBeenLastCalledWith(
+        PERMISSIONS.SECURITY_MANAGE,
+      );
+    }
+  });
+});
+
 describe("break-glass URL action", () => {
   it("stores the token hash, audits, and returns the fragment URL", async () => {
     mocks.generateBreakGlassToken.mockReturnValue("token-abc");
@@ -639,7 +663,7 @@ describe("break-glass URL action", () => {
     });
 
     expect(mocks.requirePermission).toHaveBeenCalledWith(
-      PERMISSIONS.SETTINGS_MANAGE,
+      PERMISSIONS.SECURITY_MANAGE,
     );
     expect(mocks.hashBreakGlassToken).toHaveBeenCalledWith("token-abc");
     expect(mocks.setBreakGlassHash).toHaveBeenCalledWith("hash-abc");

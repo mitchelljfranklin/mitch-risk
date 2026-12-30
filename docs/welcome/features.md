@@ -127,7 +127,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 - **REST v1** under `/api/v1/` — vendors, assessments, findings, frameworks, dashboard, audit
 - **Session cookie auth** (web login) + **API key auth** (Bearer tokens)
 - **Permission-scoped API keys** — limited to the creator's permissions at creation and intersected with their current role on every request; disabled when the creator is disabled or deleted
-- **Per-key permission scoping** with 24 resource:action permissions
+- **Per-key permission scoping** with 25 resource:action permissions
 - **IP allowlisting** with IPv4/IPv6 CIDR support
 - **Configurable API key expiry** (30/90/180/365 days or permanent)
 - **Rate limiting** per API key
@@ -143,7 +143,7 @@ Mitch‑Risk is a white-label, lightweight, self-hosted third party vendor risk 
 ## Access Control
 
 - **3 system roles** — Admin (all permissions, locked), Reviewer (write + review), Viewer (read-only)
-- **Custom roles** with any subset of 24 resource:action permissions
+- **Custom roles** with any subset of 25 resource:action permissions
 - **Permission enforcement** on every server action, API route, and page
 - **UI controls hidden** (not greyed) — Viewer sees a clean read-only screen
 - **Sidebar** and **admin sections** permission-filtered

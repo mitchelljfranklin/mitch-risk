@@ -2201,6 +2201,7 @@
         "users_manage": "Benutzer verwalten",
         "roles_manage": "Rollen verwalten",
         "settings_manage": "Einstellungen verwalten",
+        "security_manage": "Sicherheitseinstellungen verwalten (SSO, SMTP)",
         "api_manage": "API-Zugriff verwalten",
         "webhooks_manage": "Webhooks verwalten",
         "trustcenter_manage": "Verwalten Sie den Inhalt des Trust Centers",

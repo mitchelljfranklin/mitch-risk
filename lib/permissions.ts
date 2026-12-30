@@ -19,6 +19,7 @@ export const PERMISSIONS = {
   USERS_MANAGE: "users:manage",
   ROLES_MANAGE: "roles:manage",
   SETTINGS_MANAGE: "settings:manage",
+  SECURITY_MANAGE: "security:manage",
   API_MANAGE: "api:manage",
   WEBHOOKS_MANAGE: "webhooks:manage",
   TRUSTCENTER_MANAGE: "trustcenter:manage",
@@ -88,6 +89,10 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
       { key: PERMISSIONS.USERS_MANAGE, label: "Manage users" },
       { key: PERMISSIONS.ROLES_MANAGE, label: "Manage roles" },
       { key: PERMISSIONS.SETTINGS_MANAGE, label: "Manage settings" },
+      {
+        key: PERMISSIONS.SECURITY_MANAGE,
+        label: "Manage security settings (SSO, SMTP)",
+      },
       { key: PERMISSIONS.API_MANAGE, label: "Manage API access" },
     ],
   },

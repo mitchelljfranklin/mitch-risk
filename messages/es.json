@@ -2201,6 +2201,7 @@
         "users_manage": "Gestionar usuarios",
         "roles_manage": "Gestionar roles",
         "settings_manage": "Gestionar configuración",
+        "security_manage": "Gestionar configuración de seguridad (SSO, SMTP)",
         "api_manage": "Gestionar acceso a la API",
         "webhooks_manage": "Gestionar webhooks",
         "trustcenter_manage": "Gestionar contenido del Trust Center",

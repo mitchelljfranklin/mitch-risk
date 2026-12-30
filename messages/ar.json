@@ -2201,6 +2201,7 @@
         "users_manage": "إدارة المستخدمين",
         "roles_manage": "إدارة الأدوار",
         "settings_manage": "إدارة الإعدادات",
+        "security_manage": "إدارة إعدادات الأمان (SSO، SMTP)",
         "api_manage": "إدارة الوصول إلى واجهة برمجة التطبيقات",
         "webhooks_manage": "إدارة خطافات الويب",
         "trustcenter_manage": "إدارة محتوى مركز الثقة",

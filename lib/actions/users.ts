@@ -134,7 +134,7 @@ export async function toggleUserAction(formData: FormData) {
     userId,
     disabled,
     actorPermissions: actor.permissions,
-    adminPermission: PERMISSIONS.SETTINGS_MANAGE,
+    adminPermission: PERMISSIONS.SECURITY_MANAGE,
   });
   if (outcome !== "updated") {
     redirect(
@@ -177,7 +177,7 @@ export async function changeRoleAction(formData: FormData) {
     userId,
     roleId,
     actorPermissions: actor.permissions,
-    adminPermission: PERMISSIONS.SETTINGS_MANAGE,
+    adminPermission: PERMISSIONS.SECURITY_MANAGE,
   });
   if (outcome !== "updated") {
     redirect(
@@ -209,7 +209,7 @@ export async function deleteUserAction(formData: FormData) {
   const outcome = await deleteUserWithAdminGuard({
     userId,
     actorPermissions: actor.permissions,
-    adminPermission: PERMISSIONS.SETTINGS_MANAGE,
+    adminPermission: PERMISSIONS.SECURITY_MANAGE,
     audit: { actorId: actor.id },
   });
   if (outcome !== "updated") {

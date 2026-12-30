@@ -529,7 +529,7 @@ describe("auth callbacks and gates", () => {
 
   it("refuses to link an admin-configurable OIDC identity to an existing local account", async () => {
     const suffix = Date.now();
-    const roleId = await createTestRole(["settings:manage"]);
+    const roleId = await createTestRole(["security:manage"]);
     const email = `oidc-takeover-${suffix}@example.test`;
     createdUserEmails.push(email);
     const user = await createUser({

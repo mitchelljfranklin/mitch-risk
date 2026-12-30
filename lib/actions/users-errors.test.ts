@@ -4,7 +4,12 @@ const mocks = vi.hoisted(() => ({
   actor: {
     id: "actor-1",
     roleId: "actor-role",
-    permissions: ["users:manage", "settings:manage", "vendors:view"],
+    permissions: [
+      "users:manage",
+      "settings:manage",
+      "security:manage",
+      "vendors:view",
+    ],
   },
   toggleGuard: vi.fn(),
   changeRoleGuard: vi.fn(),
@@ -63,6 +68,7 @@ import {
   resetPasswordAction,
   toggleUserAction,
 } from "@/lib/actions/users";
+import { PERMISSIONS } from "@/lib/permissions";
 
 function formDataWith(fields: Record<string, string>): FormData {
   const formData = new FormData();
@@ -107,6 +113,14 @@ describe("user action failure feedback", () => {
       toggleUserAction(formDataWith({ userId: "target-1", disabled: "true" })),
     );
     expect(toggleUrl).toContain("userError=errors.lastAdmin");
+    expect(mocks.toggleGuard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "target-1",
+        disabled: true,
+        actorPermissions: mocks.actor.permissions,
+        adminPermission: PERMISSIONS.SECURITY_MANAGE,
+      }),
+    );
     expect(mocks.logAudit).not.toHaveBeenCalled();
 
     mocks.changeRoleGuard.mockResolvedValue("forbidden");
@@ -114,6 +128,14 @@ describe("user action failure feedback", () => {
       changeRoleAction(formDataWith({ userId: "target-1", roleId: "role-1" })),
     );
     expect(changeUrl).toContain("userError=errors.forbidden");
+    expect(mocks.changeRoleGuard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "target-1",
+        roleId: "role-1",
+        actorPermissions: mocks.actor.permissions,
+        adminPermission: PERMISSIONS.SECURITY_MANAGE,
+      }),
+    );
     expect(mocks.logAudit).not.toHaveBeenCalled();
 
     mocks.deleteGuard.mockResolvedValue("notFound");
@@ -121,6 +143,13 @@ describe("user action failure feedback", () => {
       deleteUserAction(formDataWith({ userId: "target-1" })),
     );
     expect(deleteUrl).toContain("userError=errors.userNotFound");
+    expect(mocks.deleteGuard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "target-1",
+        actorPermissions: mocks.actor.permissions,
+        adminPermission: PERMISSIONS.SECURITY_MANAGE,
+      }),
+    );
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 

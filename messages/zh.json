@@ -2201,6 +2201,7 @@
         "users_manage": "管理用户",
         "roles_manage": "管理角色",
         "settings_manage": "管理设置",
+        "security_manage": "管理安全设置（SSO、SMTP）",
         "api_manage": "管理 API 访问",
         "webhooks_manage": "管理网络钩子",
         "trustcenter_manage": "管理信任中心内容",

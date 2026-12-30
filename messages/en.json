@@ -2201,6 +2201,7 @@
         "users_manage": "Manage users",
         "roles_manage": "Manage roles",
         "settings_manage": "Manage settings",
+        "security_manage": "Manage security settings (SSO, SMTP)",
         "api_manage": "Manage API access",
         "webhooks_manage": "Manage webhooks",
         "trustcenter_manage": "Manage trust center content",

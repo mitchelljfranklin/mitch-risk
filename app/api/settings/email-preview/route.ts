@@ -111,7 +111,7 @@ export async function GET(request: Request) {
   return runApiHandler(async () => {
     const auth = await authenticateRequestSafe(request);
     if (auth instanceof Response) return auth;
-    if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
+    if (!authResultHasPermission(auth, PERMISSIONS.SECURITY_MANAGE)) {
       return apiError("Forbidden", 403);
     }
     // Read-only preview renders must not invalidate the settings page cache.
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
   return runApiHandler(async () => {
     const auth = await authenticateRequestSafe(request);
     if (auth instanceof Response) return auth;
-    if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
+    if (!authResultHasPermission(auth, PERMISSIONS.SECURITY_MANAGE)) {
       return apiError("Forbidden", 403);
     }
 

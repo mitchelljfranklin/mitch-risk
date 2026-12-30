@@ -240,7 +240,7 @@ export async function saveEmailSettings(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.email");
 
   const rawSmtpPassword = formData.get("smtpPassword");
@@ -303,7 +303,7 @@ export async function sendSmtpTestAction(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.email");
 
   const parsed = testRecipientSchema.safeParse(
@@ -356,7 +356,7 @@ export async function saveEmailTemplateAction(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.email");
 
   const type = getField(formData, "type") ?? "";
@@ -408,7 +408,7 @@ export async function resetEmailTemplateAction(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.email");
 
   const type = getField(formData, "type") ?? "";
@@ -595,7 +595,7 @@ export async function saveSsoSettings(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const user = await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.signIn");
 
   const before = await getSsoSettings();
@@ -858,7 +858,7 @@ export async function generateBreakGlassUrlAction(
   formData: FormData,
 ): Promise<{ ok: boolean; message: string; url?: string }> {
   void formData;
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.signIn");
 
   const { generateBreakGlassToken, hashBreakGlassToken } =
@@ -1480,7 +1480,7 @@ export async function saveSignInSecuritySettings(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.signIn");
 
   const loginRateLimit = parseInt(

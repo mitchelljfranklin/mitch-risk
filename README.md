@@ -169,7 +169,7 @@ docker compose up -d
 
 ### Access Control
 - 3 system roles (Admin, Reviewer, Viewer) + custom roles
-- 24 granular `resource:action` permissions
+- 25 granular `resource:action` permissions
 - UI controls hidden (not greyed) — Viewer sees a clean read-only screen
 - Sidebar navigation and admin sections permission-filtered
 

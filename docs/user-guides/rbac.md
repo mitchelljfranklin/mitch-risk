@@ -1,8 +1,8 @@
 # RBAC & Roles
 
-Mitch‑Risk uses **permission-based** access control, not "is authenticated" gating. Three system roles are built in, and admins can create custom roles with any combination of the 24 fine-grained permissions.
+Mitch‑Risk uses **permission-based** access control, not "is authenticated" gating. Three system roles are built in, and admins can create custom roles with any combination of the 25 fine-grained permissions.
 
-## Permission Catalog (24 Permissions)
+## Permission Catalog (25 Permissions)
 
 ### Vendors (4)
 
@@ -48,14 +48,15 @@ Question create/edit, duplicate, new version, and delete actions also require `t
 | `frameworks:edit` | Import and edit frameworks, including shared-responsibility flags |
 | `frameworks:delete` | Delete frameworks (when no control is mapped) and their controls |
 
-### Administration (5)
+### Administration (6)
 
 | Permission Key | Description |
 |---------------|-------------|
 | `audit:view` | View the audit log (email tracking requires `settings:manage`) |
 | `users:manage` | Create, disable, enable, delete users; change roles |
 | `roles:manage` | Create, edit, delete, duplicate roles |
-| `settings:manage` | Manage all in-app settings (email, email tracking, scoring, branding, storage, scheduling, sign-in, rate limits, health, etc.) |
+| `settings:manage` | Manage general in-app settings (general, appearance, email tracking, scoring, scheduling, storage, rate limits, health, updates, etc.) |
+| `security:manage` | Manage account-security settings: SSO, sign-in security and break-glass, SMTP delivery, and email templates |
 | `api:manage` | Enable API access and create, revoke, enable, delete API keys within your permission scope |
 
 ### Webhooks (1)
@@ -82,8 +83,8 @@ Webhook management also requires `vendors:view` and `assessments:view` because w
 
 | Role | Permissions | Who It's For |
 |------|:----------:|--------------|
-| **Admin** | 24 (all) | Full platform control. Locked — cannot be deleted or edited. |
-| **Reviewer** | 17 | Staff who manage vendors, assessments, templates, and frameworks and review responses, plus own profile. Cannot manage users, roles, settings, API, webhooks, or Trust Center content, or view the audit log. |
+| **Admin** | 25 (all) | Full platform control. Locked — cannot be deleted or edited. |
+| **Reviewer** | 17 | Staff who manage vendors, assessments, templates, and frameworks and review responses, plus own profile. Cannot manage users, roles, settings, security settings, API, webhooks, or Trust Center content, or view the audit log. |
 | **Viewer** | 5 | Read-only: `vendors:view`, `assessments:view`, `templates:view`, `frameworks:view`, `profile:view` |
 
 System roles are seeded on first run and cannot be deleted. The Admin role cannot be modified.
@@ -97,7 +98,7 @@ Admins can create custom roles in **Admin → Roles**:
 3. Select the permissions to grant.
 4. Assign the role to any user.
 
-Custom roles can have any subset of the 24 permissions. Use them to create role profiles like "Auditor" (audit + view only), "Vendor Manager" (vendors + assessments + templates), or "API-only" (just the relevant API permission set).
+Custom roles can have any subset of the 25 permissions. Use them to create role profiles like "Auditor" (audit + view only), "Vendor Manager" (vendors + assessments + templates), or "API-only" (just the relevant API permission set). Grant `security:manage` only to roles that should be able to reconfigure authentication or mail delivery.
 
 ## Enforcement
 
@@ -137,6 +138,7 @@ Access control is enforced at every layer:
 | Manage users | Yes | No | No |
 | Manage roles | Yes | No | No |
 | Manage settings | Yes | No | No |
+| Manage security settings (SSO, SMTP) | Yes | No | No |
 | Manage API keys | Yes | No | No |
 | Manage webhooks | Yes | No | No |
 | Manage Trust Center content/settings | Yes | No | No |

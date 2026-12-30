@@ -52,22 +52,39 @@ describe("email preview API", () => {
     vi.mocked(DynamicEmail).mockClear();
   });
 
-  it("returns JSON 403 without settings:manage", async () => {
-    mocks.authenticateRequestSafe.mockResolvedValueOnce(
-      auth([PERMISSIONS.VENDORS_VIEW]),
-    );
-    const response = await GET(
-      new Request(
-        "http://localhost/api/settings/email-preview?templateType=invite",
-      ),
-    );
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
+  it("returns JSON 403 for GET and POST without security:manage", async () => {
+    for (const permissions of [
+      [PERMISSIONS.VENDORS_VIEW],
+      [PERMISSIONS.SETTINGS_MANAGE],
+    ]) {
+      mocks.authenticateRequestSafe.mockResolvedValueOnce(auth(permissions));
+      const getResponse = await GET(
+        new Request(
+          "http://localhost/api/settings/email-preview?templateType=invite",
+        ),
+      );
+      expect(getResponse.status).toBe(403);
+      await expect(getResponse.json()).resolves.toEqual({
+        error: "Forbidden",
+      });
+
+      mocks.authenticateRequestSafe.mockResolvedValueOnce(auth(permissions));
+      const postResponse = await POST(
+        new Request("http://localhost/api/settings/email-preview", {
+          method: "POST",
+          body: JSON.stringify({ templateType: "invite" }),
+        }),
+      );
+      expect(postResponse.status).toBe(403);
+      await expect(postResponse.json()).resolves.toEqual({
+        error: "Forbidden",
+      });
+    }
   });
 
   it("returns JSON 400 for missing or unknown template types", async () => {
     mocks.authenticateRequestSafe.mockResolvedValue(
-      auth([PERMISSIONS.SETTINGS_MANAGE]),
+      auth([PERMISSIONS.SECURITY_MANAGE]),
     );
     const missing = await GET(
       new Request("http://localhost/api/settings/email-preview"),
@@ -91,7 +108,7 @@ describe("email preview API", () => {
 
   it("localizes unmodified defaults to the organization language while keeping custom templates", async () => {
     mocks.authenticateRequestSafe.mockResolvedValueOnce(
-      auth([PERMISSIONS.SETTINGS_MANAGE]),
+      auth([PERMISSIONS.SECURITY_MANAGE]),
     );
     mocks.getEmailTemplateDefinition.mockReturnValueOnce({
       type: "invite",
@@ -125,9 +142,39 @@ describe("email preview API", () => {
     );
   });
 
+  it("renders a POST preview for security:manage", async () => {
+    mocks.authenticateRequestSafe.mockResolvedValueOnce(
+      auth([PERMISSIONS.SECURITY_MANAGE]),
+    );
+    mocks.getEmailTemplateDefinition.mockReturnValueOnce({
+      type: "invite",
+      label: "Invite email",
+      description: "Invite description",
+      subjectField: "inviteSubject",
+      bodyField: "inviteBody",
+    });
+
+    const response = await POST(
+      new Request("http://localhost/api/settings/email-preview", {
+        method: "POST",
+        body: JSON.stringify({
+          templateType: "invite",
+          tokens: { vendorName: "Custom Vendor" },
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(DynamicEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.stringContaining("Custom Vendor"),
+      }),
+    );
+  });
+
   it("returns JSON 400 for malformed POST bodies", async () => {
     mocks.authenticateRequestSafe.mockResolvedValue(
-      auth([PERMISSIONS.SETTINGS_MANAGE]),
+      auth([PERMISSIONS.SECURITY_MANAGE]),
     );
     const invalidJson = await POST(
       new Request("http://localhost/api/settings/email-preview", {

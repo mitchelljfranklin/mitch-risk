@@ -566,7 +566,7 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 
 ### 5.4 Role-Based Access Control (RBAC)
 
-#### Permission Catalog (24 keys)
+#### Permission Catalog (25 keys)
 
 ```
 ┌─────────────────┬──────────────────────────────────────────────┐
@@ -588,8 +588,8 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 │ Audit           │ audit:view                                  │
 ├─────────────────┼──────────────────────────────────────────────┤
 │ Administration  │ users:manage, roles:manage,                  │
-│                 │ settings:manage, api:manage,                 │
-│                 │ webhooks:manage                              │
+│                 │ settings:manage, security:manage,            │
+│                 │ api:manage, webhooks:manage                  │
 ├─────────────────┼──────────────────────────────────────────────┤
 │ Trust Center    │ trustcenter:manage                           │
 ├─────────────────┼──────────────────────────────────────────────┤
@@ -601,8 +601,8 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 
 | Role | Permissions Count | Description |
 |---|---|---|
-| **Admin** | 24 (all) | Full system control (locked, cannot be deleted) |
-| **Reviewer** | 17 | Vendor/Assessment/Template/Framework CRUD plus `profile:view`. Cannot manage users, roles, settings, API, webhooks, or trust center content, or view audit |
+| **Admin** | 25 (all) | Full system control (locked, cannot be deleted) |
+| **Reviewer** | 17 | Vendor/Assessment/Template/Framework CRUD plus `profile:view`. Cannot manage users, roles, settings, security settings, API, webhooks, or trust center content, or view audit |
 | **Viewer** | 5 | Read-only: `vendors:view`, `assessments:view`, `templates:view`, `frameworks:view`, `profile:view` |
 
 #### Enforcement Layers

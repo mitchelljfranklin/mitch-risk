@@ -2201,6 +2201,7 @@
         "users_manage": "사용자 관리",
         "roles_manage": "역할 관리",
         "settings_manage": "설정 관리",
+        "security_manage": "보안 설정 관리(SSO, SMTP)",
         "api_manage": "API 액세스 관리",
         "webhooks_manage": "웹훅 관리",
         "trustcenter_manage": "신뢰 센터 콘텐츠 관리",

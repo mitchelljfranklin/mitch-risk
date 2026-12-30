@@ -2,7 +2,7 @@
 
 Mitch‑Risk sends email notifications (assessment invitations, reminders, escalations, password resets) via **Nodemailer over SMTP**. Any standard SMTP relay works — SendGrid, Mailgun, AWS SES, or your organisation's mail server.
 
-Configuration is in-app under **Admin → Email** (requires **Settings: manage** permission).
+Configuration is in-app under **Admin → Email** (requires **Security: manage** permission).
 
 ## Setup
 

@@ -61,7 +61,7 @@ See [Appearance](./appearance) for full details.
 
 ## Email
 
-Configure SMTP delivery and customise all email templates.
+Configure SMTP delivery and customise all email templates. Requires **Security: manage** permission.
 
 | Section | Description |
 |---------|-------------|
@@ -125,7 +125,7 @@ See [Cloud Storage](../deployment/cloud-storage) for detailed setup instructions
 
 ## Sign-in
 
-Configure how staff authenticate and how long they stay signed in.
+Configure how staff authenticate and how long they stay signed in. Requires **Security: manage** permission.
 
 | Setting | Description |
 |---------|-------------|
@@ -170,7 +170,7 @@ Manage staff accounts. Create users with email, password (minimum 12 characters,
 
 ## Roles
 
-Manage custom roles. Three system roles are built in. Create custom roles with any combination of the 24 fine-grained `resource:action` permissions. Roles can be duplicated, edited, and deleted. Requires **Roles: manage** permission.
+Manage custom roles. Three system roles are built in. Create custom roles with any combination of the 25 fine-grained `resource:action` permissions. Roles can be duplicated, edited, and deleted. Requires **Roles: manage** permission.
 
 See [RBAC & Roles](../user-guides/rbac) for the permission catalog and default role definitions.
 

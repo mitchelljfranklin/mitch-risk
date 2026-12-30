@@ -174,7 +174,7 @@ async function createCompletedAssessment(
 
 async function createDemoVendor(name: string, note: string): Promise<string> {
   const admin = await prisma.user.findFirst({
-    where: { role: { permissions: { has: "settings:manage" } } },
+    where: { role: { permissions: { has: "security:manage" } } },
     select: { id: true },
   });
 

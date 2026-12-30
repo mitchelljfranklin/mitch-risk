@@ -7,7 +7,7 @@ This guide explains how to connect **Mitch‑Risk** to a Single Sign-On (SSO) id
 email/password.
 
 Mitch‑Risk supports three sign-in integrations, all configured in-app under
-**Admin → Sign-in** (requires the **Settings: manage** permission):
+**Admin → Sign-in** (requires the **Security: manage** permission):
 
 | Integration | Use it for |
 |---|---|

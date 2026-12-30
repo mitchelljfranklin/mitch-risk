@@ -2201,6 +2201,7 @@
         "users_manage": "Beheer gebruikers",
         "roles_manage": "Beheer rollen",
         "settings_manage": "Beheer instellingen",
+        "security_manage": "Beveiligingsinstellingen beheren (SSO, SMTP)",
         "api_manage": "Beheer API-toegang",
         "webhooks_manage": "Beheer webhooks",
         "trustcenter_manage": "Beheer de inhoud van het vertrouwenscentrum",

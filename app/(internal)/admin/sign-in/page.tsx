@@ -22,7 +22,7 @@ export async function generateMetadata() {
 }
 
 export default async function AdminSignInPage() {
-  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const user = await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.signIn");
 
   const [sso, ssoSecrets, roles, assessment] = await Promise.all([
