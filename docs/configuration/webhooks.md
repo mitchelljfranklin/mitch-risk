@@ -56,14 +56,15 @@ Every webhook delivery is an `HTTP POST`. **Generic** deliveries send a JSON bod
   "timestamp": "2026-07-11T10:30:00.000Z",
   "data": {
     "assessmentId": "cmrfr...",
-    "vendorId": "cmrfr...",
+    "assessmentTitle": "Annual security review",
     "vendorName": "Acme Corp",
-    "score": 0.85
+    "score": 0.85,
+    "submittedAt": "2026-07-11T10:30:00.000Z"
   }
 }
 ```
 
-The `data` object varies by event type. Assessment events include the assessment ID, vendor information, and score when available. Finding events include the finding ID, severity, and assessment reference (with resolution `status` on `FINDING_RESOLVED` events). Certification events include the certification name, vendor, and expiry date.
+The `data` object varies by event type. Assessment submission events include the assessment ID, title, vendor name, score, and submission timestamp; overdue events include assessment ID, title, vendor name, and due date. Finding events include the finding ID, severity, and assessment reference (with resolution `status` on `FINDING_RESOLVED` events). Certification events include the certification name, vendor, and expiry date.
 
 ## Verifying Generic Payloads
 
@@ -74,16 +75,16 @@ X-MitchRisk-Signature: sha256=<hex-encoded-hmac>
 X-MitchRisk-Event: ASSESSMENT_SUBMITTED
 ```
 
-The platform signs Generic deliveries with the endpoint's server-side secret. The secret is stored encrypted at rest with `APP_ENCRYPTION_KEY`, shown once when the endpoint is created (or chosen by you at creation), and cannot be retrieved later through the UI/API; rotate it by deleting and recreating the endpoint if it leaks. The verification examples below use the secret you copied at creation:
+The platform signs Generic deliveries with the endpoint's server-side secret over the exact serialized request body bytes. The secret is stored encrypted at rest with `APP_ENCRYPTION_KEY`, shown once when the endpoint is created (or chosen by you at creation), and cannot be retrieved later through the UI/API; rotate it by deleting and recreating the endpoint if it leaks. Verify against the raw request body before JSON parsing/re-serialization using the secret you copied at creation:
 
 ```javascript
-// Node.js
+// Node.js (e.g. Express: app.use(express.raw({ type: "application/json" })))
 const crypto = require("crypto");
 
-function verifySignature(payload, signature, secret) {
+function verifySignature(rawBody, signature, secret) {
   const expected = crypto
     .createHmac("sha256", secret)
-    .update(JSON.stringify(payload))
+    .update(rawBody) // Buffer or exact body string received; do not re-stringify parsed JSON
     .digest("hex");
   return crypto.timingSafeEqual(
     Buffer.from(signature.replace("sha256=", "")),
@@ -97,13 +98,15 @@ function verifySignature(payload, signature, secret) {
 import hmac
 import hashlib
 
-def verify_signature(payload: bytes, signature: str, secret: str) -> bool:
+def verify_signature(raw_body: bytes, signature: str, secret: str) -> bool:
     expected = hmac.new(
-        secret.encode(), payload, hashlib.sha256
+        secret.encode(), raw_body, hashlib.sha256
     ).hexdigest()
     received = signature.replace("sha256=", "")
     return hmac.compare_digest(expected, received)
 ```
+
+Always verify the raw body bytes; parsing JSON and re-serializing it can change whitespace or key order and invalidate the signature.
 
 Always use constant-time comparison (`timingSafeEqual` / `compare_digest`) to prevent timing attacks.
 

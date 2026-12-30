@@ -520,7 +520,8 @@
       "riskAccepted": "接受风险",
       "certificationAdded": "添加认证",
       "certificationExpiring": "认证即将到期",
-      "certificationExpiringDescription": "{name} — 过期 {date}"
+      "certificationExpiringDescription": "{name} — 过期 {date}",
+      "upcoming": "即将"
     },
     "certifications": {
       "empty": "尚未跟踪任何认证。",
@@ -534,7 +535,7 @@
       "edit": "编辑",
       "delete": "删除",
       "deleteTitle": "删除认证？",
-      "deleteDescription": "\"{name}” 将被永久删除。",
+      "deleteDescription": "这将永久删除“{name}”，并删除其关联的责任行动和附加证据。此操作无法撤消。",
       "editor": {
         "addTitle": "添加认证",
         "description": "跟踪认证（SOC 2、ISO 27001……）及其到期时间。",
@@ -967,7 +968,9 @@
       "missingReviews": "{count,plural,one{# 回应仍需审查。} other{# 仍然需要审查答复。}}",
       "vendorRequired": "请选择供应商。",
       "passwordTooLong": "门户密码不得超过 72 字节。",
-      "emailFailed": "无法发送电子邮件。请查看邮件跟踪。"
+      "emailFailed": "无法发送电子邮件。请查看邮件跟踪。",
+      "noAnsweredResponses": "没有可供定稿的已回答响应。请等待供应商提交回答或审核评估。",
+      "emailFailedRetry": "评估已退回给供应商，但部分澄清邮件未能发送。重试时只会重新发送给发送失败的收件人。"
     }
   },
   "Templates": {
@@ -994,6 +997,7 @@
         "description": "描述",
         "creating": "创造……",
         "create": "创建模板",
+        "created": "模板已创建。",
         "cancel": "取消"
       }
     },
@@ -1008,7 +1012,8 @@
         "unpublish": "取消发布",
         "delete": "删除",
         "deleteTitle": "删除模板？",
-        "deleteDescription": "这将永久删除“{name}”及其所有部分和问题。使用此模板的评估将丢失模板链接。此操作无法撤消。",
+        "deleteDescription": "这将永久删除“{name}”及其所有部分和问题。评估正在使用的模板无法删除。此操作无法撤消。",
+        "deleteBlocked": "{count, plural, one {无法删除：# 个评估正在使用此模板。} other {无法删除：# 个评估正在使用此模板。}}",
         "menuAriaLabel": "模板操作",
         "preview": "预览",
         "duplicate": "复制",
@@ -1714,7 +1719,8 @@
       },
       "statuses": {
         "SENT": "发送",
-        "FAILED": "失败的"
+        "FAILED": "失败的",
+        "RETRYING": "重试中"
       },
       "types": {
         "INVITE": "邀请",
@@ -1756,7 +1762,8 @@
         "resendFailed": "重新发送电子邮件失败。检查跟踪选项卡了解详细信息。",
         "retentionInvalid": "电子邮件日志保留必须为 0 或正数。",
         "retentionSaved": "已保存电子邮件日志保留。",
-        "boardPackAutoRetry": "投资组合董事会报告的发送由调度程序自动重试，无法在此重新发送。"
+        "boardPackAutoRetry": "投资组合董事会报告的发送由调度程序自动重试，无法在此重新发送。",
+        "retryInProgress": "此邮件已在重试发送中。请等待当前尝试完成。"
       }
     },
     "scoring": {
@@ -1776,7 +1783,7 @@
       "errors": {
         "invalidInput": "输入无效。",
         "thresholdOrder": "琥珀色阈值必须低于绿色阈值。",
-        "rescoreFailed": "风险权重已保存，但重新评分现有评估失败。请再次保存以重试。"
+        "rescoreFailed": "风险权重已保存，但重新评分现有评估失败。请从此页面重试或等待调度器。"
       },
       "riskWeightsHint": "权重越高，符合的回答对分数的影响越大；发现事项的严重程度取决于问题的风险等级。",
       "amberHint": "必须低于绿色阈值。",
@@ -1786,7 +1793,13 @@
       "redBand": "红色 < {value}%",
       "amberBand": "琥珀色 {amber}–{green}%",
       "greenBand": "绿色 ≥ {value}%",
-      "appliesImmediately": "立即应用于现有分数；无需重新计算任务。"
+      "appliesImmediately": "立即应用于现有分数；失败的重新计算会自动重试。",
+      "rescorePendingTitle": "评分配置待重新计算",
+      "rescorePendingDescription": "风险权重已保存，但现有评估的分数和发现事项尚未全部重新计算。调度器每五分钟自动重试。",
+      "rescoreRetry": "重试重新计算",
+      "rescoreRetrySuccess": "现有评估的分数已重新计算。",
+      "rescoreRetryPending": "由于风险权重已更改，重新计算仍处于待处理状态。系统会自动重试。",
+      "rescoreRetryFailed": "重新计算再次失败。请检查服务器日志并重试。"
     },
     "scheduling": {
       "metaTitle": "管理——日程安排",
@@ -1816,13 +1829,13 @@
       "daysAgo": "{count} 几天前",
       "success": "配置已保存。",
       "errors": {
-        "escalationInvalid": "升级天数必须至少为 1。",
-        "defaultDueInvalid": "默认到期日必须至少为 1。",
+        "escalationInvalid": "升级天数必须介于 1 和 3650 之间。",
+        "defaultDueInvalid": "默认到期天数必须介于 1 和 3650 之间。",
         "boardPackRecipientsRequired": "启用董事会报告时，请至少输入一个收件人电子邮件地址。",
         "boardPackRecipientsInvalid": "收件人电子邮件地址无效：{emails}",
         "boardPackDayInvalid": "请选择有效的星期几以及 1 至 31 之间的日期。",
         "boardPackPermission": "配置投资组合董事会报告需要查看评估和供应商的权限。",
-        "remindersInvalid": "请以逗号分隔的非负整数天数输入提醒偏移。"
+        "remindersInvalid": "请以逗号分隔输入 0 到 3650 的整数天提醒偏移量。"
       },
       "boardPack": {
         "enabledLabel": "通过电子邮件发送定期投资组合董事会报告",
@@ -1921,7 +1934,7 @@
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "新 SSO 用户的默认角色",
         "noAutoProvision": "无（不自动配置）",
-        "allowedDomain": "限制域（可选）",
+        "allowedDomain": "限制域",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "禁用电子邮件/密码登录（仅限 SSO）",
         "disableLocalAuthHint": "隐藏本地登录表单并拒绝密码登录；至少需要一个完整的 SSO 提供商。如果之后 SSO 不可用，本地登录将保持禁用，需要使用应急访问 URL。",
@@ -2455,7 +2468,9 @@
       },
       "details": "详情",
       "client": "客户端",
-      "viaApi": "通过 API（密钥 {keyId}）"
+      "viaApi": "通过 API（密钥 {keyId}）",
+      "loginBreakGlass": "应急登录（Break-glass）",
+      "viaResetLink": "通过密码重置链接"
     },
     "health": {
       "metaTitle": "管理员 — 健康",
@@ -2511,7 +2526,9 @@
       "updatesOff": "关闭",
       "updatesCheckHint": "“立即检查”会立即联系 GitHub。结果会被缓存；绝不会下载或安装更新。",
       "healthy": "正常",
-      "needsAttention": "需要关注"
+      "needsAttention": "需要关注",
+      "jobFailuresTitle": "计划任务失败（{count}）",
+      "schedulerKpiFailures": "上次运行有任务失败"
     }
   },
   "NotFound": {
@@ -2645,7 +2662,8 @@
     "notEnoughAssessmentsForVendor": "此供应商至少需要两项评估才能并排比较。",
     "backToVendor": "返回供应商",
     "improved": "合规性改善",
-    "degraded": "合规性下降"
+    "degraded": "合规性下降",
+    "notInOtherAssessment": "不在另一份评估中"
   },
   "Profile": {
     "metaTitle": "轮廓",

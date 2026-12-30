@@ -10,23 +10,29 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { InfoCallout } from "@/components/info-callout";
 import { SectionCard } from "@/components/section-card";
 import { StatCard } from "@/components/stat-card";
 import { getBuildInfo } from "@/lib/build-info";
-import { prisma } from "@/lib/prisma";
+import { getAppSettingRow } from "@/lib/db/app-settings";
+import { pingDatabase } from "@/lib/db/health";
 import { parseEmailList } from "@/lib/report-schedule";
 import {
   formatSchedulerLastRun,
   isSchedulerHealthy,
+  parseSchedulerFailureSummary,
   parseSchedulerTimestamp,
+  schedulerFailuresForRun,
 } from "@/lib/scheduler-status";
 import {
   getBoardPackLastSentOn,
   getBoardPackSettings,
   getCronSettings,
+  getScoringRescorePending,
 } from "@/lib/settings";
 import { getUpdateState } from "@/lib/updates";
 import { checkForUpdateAction, saveUpdateSettingsAction } from "./actions";
+import { ScoringRescoreBanner } from "./scoring-rescore-banner";
 
 type KpiTone = "success" | "warning" | "danger" | "info" | "neutral";
 
@@ -36,7 +42,7 @@ const MUTED_BADGE_CLASS = "bg-muted text-muted-foreground";
 
 async function getDbStatus(): Promise<"ok" | "error"> {
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    await pingDatabase();
     return "ok";
   } catch {
     return "error";
@@ -59,20 +65,30 @@ export async function HealthTab({
     updateState,
     cronSettings,
     cronLastRunRow,
+    cronFailuresRow,
     boardPackSettings,
     boardPackLastSentOn,
+    rescorePending,
   ] = await Promise.all([
     getDbStatus(),
     getUpdateState(),
     getCronSettings(),
-    prisma.appSetting.findUnique({ where: { key: "cron.lastRun" } }),
+    getAppSettingRow("cron.lastRun"),
+    getAppSettingRow("cron.lastFailures"),
     canConfigureBoardPack ? getBoardPackSettings() : Promise.resolve(null),
     canConfigureBoardPack ? getBoardPackLastSentOn() : Promise.resolve(""),
+    getScoringRescorePending(),
   ]);
   const cronLastRun =
     cronLastRunRow && typeof cronLastRunRow.value === "string"
       ? cronLastRunRow.value
       : null;
+  const schedulerFailures = schedulerFailuresForRun(
+    cronFailuresRow
+      ? parseSchedulerFailureSummary(cronFailuresRow.value)
+      : null,
+    cronLastRun,
+  );
   const cronLastRunDate = parseSchedulerTimestamp(cronLastRun);
   const boardPackLastSentDate = boardPackLastSentOn
     ? parseSchedulerTimestamp(`${boardPackLastSentOn}T00:00:00Z`)
@@ -82,6 +98,7 @@ export async function HealthTab({
     schedulerEnabled,
     cronLastRun,
     nowMs,
+    schedulerFailures,
   );
   const lastRunLabel = formatSchedulerLastRun(
     cronLastRun,
@@ -132,9 +149,11 @@ export async function HealthTab({
     : schedulerHealthy
       ? CheckCircle2
       : TriangleAlert;
-  const schedulerKpiNote = schedulerEnabled
-    ? translations("schedulerKpiEnabled")
-    : translations("schedulerKpiDisabled");
+  const schedulerKpiNote = !schedulerEnabled
+    ? translations("schedulerKpiDisabled")
+    : schedulerFailures.length > 0
+      ? translations("schedulerKpiFailures")
+      : translations("schedulerKpiEnabled");
 
   let lastRunBadgeLabel = translations("needsAttention");
   let lastRunBadgeClass = WARNING_BADGE_CLASS;
@@ -199,6 +218,24 @@ export async function HealthTab({
 
   return (
     <div className="flex flex-col gap-6">
+      {rescorePending ? <ScoringRescoreBanner /> : null}
+      {schedulerFailures.length > 0 ? (
+        <InfoCallout
+          tone="warning"
+          title={translations("jobFailuresTitle", {
+            count: schedulerFailures.length,
+          })}
+        >
+          <ul className="flex flex-col gap-1">
+            {schedulerFailures.map((failure) => (
+              <li key={failure.job}>
+                <span className="font-medium">{failure.job}</span>:{" "}
+                <span dir="auto">{failure.message}</span>
+              </li>
+            ))}
+          </ul>
+        </InfoCallout>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={<CheckCircle2 aria-hidden="true" className="size-4" />}

@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   updateVendor: vi.fn(),
   getVendorAuditSnapshot: vi.fn(),
   logAudit: vi.fn(),
-  vendorFindMany: vi.fn(),
+  findExistingVendorMatches: vi.fn(),
   findAssignableUsersByEmails: vi.fn(),
   actorPermissions: ["vendors:create", "vendors:edit"],
   requirePermission: vi.fn(async () => ({
@@ -43,17 +43,13 @@ vi.mock("@/lib/db/vendors", () => ({
   createVendor: mocks.createVendor,
   updateVendor: mocks.updateVendor,
   exportAllVendors: vi.fn(),
+  findExistingVendorMatches: mocks.findExistingVendorMatches,
   getVendorAuditSnapshot: mocks.getVendorAuditSnapshot,
   getVendorName: vi.fn(),
   listVendors: vi.fn(),
 }));
 vi.mock("@/lib/db/users", () => ({
   findAssignableUsersByEmails: mocks.findAssignableUsersByEmails,
-}));
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
-    vendor: { findMany: mocks.vendorFindMany },
-  },
 }));
 
 import { importVendorsAction } from "@/lib/actions/vendors";
@@ -88,14 +84,15 @@ describe("importVendorsAction", () => {
     mocks.updateVendor.mockReset();
     mocks.getVendorAuditSnapshot.mockReset();
     mocks.logAudit.mockReset();
-    mocks.vendorFindMany.mockReset();
+    mocks.findExistingVendorMatches.mockReset();
     mocks.findAssignableUsersByEmails.mockReset();
     mocks.createVendor.mockResolvedValue({ id: "v-new" });
     mocks.findAssignableUsersByEmails.mockResolvedValue([]);
+    mocks.findExistingVendorMatches.mockResolvedValue([[], []]);
   });
 
   it("preserves omitted fields and owner when updating with a partial CSV", async () => {
-    mocks.vendorFindMany.mockResolvedValueOnce([{ id: "v1" }]);
+    mocks.findExistingVendorMatches.mockResolvedValueOnce([[{ id: "v1" }], []]);
     mocks.getVendorAuditSnapshot.mockResolvedValue(existingSnapshot);
 
     const result = await importVendorsAction(
@@ -163,7 +160,7 @@ describe("importVendorsAction", () => {
 
   it("allows edit-only users to import updates but not new vendors", async () => {
     mocks.actorPermissions = ["vendors:edit"];
-    mocks.vendorFindMany.mockResolvedValueOnce([{ id: "v1" }]);
+    mocks.findExistingVendorMatches.mockResolvedValueOnce([[{ id: "v1" }], []]);
     mocks.getVendorAuditSnapshot.mockResolvedValue(existingSnapshot);
     const updateResult = await importVendorsAction(
       undefined,
@@ -234,5 +231,26 @@ describe("importVendorsAction", () => {
     expect(result?.ok).toBe(false);
     expect(result?.errors).toHaveLength(2);
     expect(mocks.createVendor).not.toHaveBeenCalled();
+  });
+
+  it("completes the import and returns success when audit writes fail", async () => {
+    mocks.logAudit.mockRejectedValue(new Error("audit down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const result = await importVendorsAction(
+        undefined,
+        formForCsv(
+          "name,contactemail\nAcme,a@example.test\nBeta,b@example.test\n",
+        ),
+      );
+
+      expect(result).toMatchObject({ ok: true, count: 2 });
+      expect(mocks.createVendor).toHaveBeenCalledTimes(2);
+      expect(mocks.logAudit).toHaveBeenCalledTimes(2);
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

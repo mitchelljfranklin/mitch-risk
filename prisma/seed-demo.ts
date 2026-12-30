@@ -12,7 +12,7 @@ import { randomInt as cryptoRandomInt } from "node:crypto";
 import { prisma } from "../lib/prisma";
 import {
   createAssessment,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "../lib/db/assessments";
@@ -486,7 +486,7 @@ async function main() {
         });
       }
 
-      await saveResponses(accessToken, answers);
+      await saveResponsesForInternalUse(accessToken, answers);
       const submittedCheck = await submitAssessment(accessToken);
       if (submittedCheck.ok) {
         // Advance some beyond SUBMITTED.

@@ -1,4 +1,7 @@
 export const MAX_UPLOAD_MB = 100;
+export const MAX_ATTACHMENT_MB = 20;
+export const MULTIPART_OVERHEAD_MB = 5;
+export const MULTIPART_OVERHEAD_BYTES = MULTIPART_OVERHEAD_MB * 1024 * 1024;
 
 export const UPLOAD_EXTENSIONS = [
   "pdf",

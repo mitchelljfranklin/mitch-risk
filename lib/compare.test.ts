@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   alignComparisonQuestions,
+  comparePairedResponses,
   compareResponses,
   compareRowToneClassName,
   isComparisonRowChanged,
@@ -113,6 +114,34 @@ describe("compareResponses", () => {
     expect(compareResponses(left, right)).toEqual(expected);
   });
 
+  it("returns no diff for one-sided question alignments", () => {
+    const response = { value: "YES", isCompliant: true };
+    expect(
+      comparePairedResponses({
+        leftExists: true,
+        rightExists: false,
+        left: response,
+        right: response,
+      }),
+    ).toBeNull();
+    expect(
+      comparePairedResponses({
+        leftExists: false,
+        rightExists: true,
+        left: response,
+        right: response,
+      }),
+    ).toBeNull();
+    expect(
+      comparePairedResponses({
+        leftExists: true,
+        rightExists: true,
+        left: response,
+        right: response,
+      }),
+    ).toMatchObject({ answerChanged: false, complianceChanged: false });
+  });
+
   it("treats Not Applicable state as part of the compared answer", () => {
     expect(
       compareResponses(
@@ -138,6 +167,21 @@ describe("compareResponses", () => {
         { value: "YES", isCompliant: true, isNotApplicable: false },
       ).answerChanged,
     ).toBe(false);
+  });
+
+  it("treats string-array selections as order-insensitive sets", () => {
+    expect(
+      compareResponses(
+        { value: ["A", "B"], isCompliant: true },
+        { value: ["B", "A"], isCompliant: true },
+      ).answerChanged,
+    ).toBe(false);
+    expect(
+      compareResponses(
+        { value: ["A", "A"], isCompliant: true },
+        { value: ["A"], isCompliant: true },
+      ).answerChanged,
+    ).toBe(true);
   });
 
   it("distinguishes structured values that share a string form", () => {

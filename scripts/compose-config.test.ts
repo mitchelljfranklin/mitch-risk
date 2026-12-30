@@ -143,6 +143,44 @@ describe("Docker Compose app environment passthrough", () => {
     },
   );
 
+  testWithDockerCompose(
+    "supports an explicit DATABASE_URL override with percent-encoded credentials",
+    () => {
+      const explicitUrl =
+        "postgresql://mitch:p%40ss%3Aword@db:5432/mitch_risk?schema=public";
+      for (const composeFile of composeFiles) {
+        const appEnvironment = renderComposeEnvironment(composeFile, {
+          POSTGRES_PASSWORD: "p@ss:word",
+          DATABASE_URL: explicitUrl,
+        });
+        expect(appEnvironment.DATABASE_URL, composeFile).toBe(explicitUrl);
+      }
+    },
+  );
+
+  testWithDockerCompose(
+    "constructs the default DATABASE_URL when DATABASE_URL is unset",
+    () => {
+      for (const composeFile of composeFiles.filter(
+        (file) => file !== "docker-compose.external-db.yml",
+      )) {
+        const result = renderComposeConfig(composeFile, {}, ["DATABASE_URL"]);
+        expect(result.status, `${composeFile}: ${result.stderr}`).toBe(0);
+        const rendered = JSON.parse(result.stdout) as {
+          services?: {
+            app?: { environment?: Record<string, string | null> };
+          };
+        };
+        expect(
+          rendered.services?.app?.environment?.DATABASE_URL,
+          composeFile,
+        ).toBe(
+          "postgresql://mitch:compose-test-password@db:5432/mitch_risk?schema=public",
+        );
+      }
+    },
+  );
+
   testWithDockerCompose("binds the app port to loopback only", () => {
     for (const composeFile of composeFiles) {
       const result = renderComposeConfig(composeFile, { APP_PORT: "4100" });

@@ -22,12 +22,14 @@ curl -O https://raw.githubusercontent.com/mitchelljfranklin/mitch-risk/master/do
 Create a `.env` file with your secrets:
 
 ```env
-POSTGRES_PASSWORD=<a strong password>
+POSTGRES_PASSWORD=<a URL-safe strong password; use openssl rand -hex 32>
 AUTH_SECRET=<generate a strong random string>
 APP_ENCRYPTION_KEY=<at least 32 random characters>
 CRON_SECRET=<another strong random string>
 APP_URL=http://localhost:3000
 ```
+
+Compose builds `DATABASE_URL` from `POSTGRES_PASSWORD`, so use a URL-safe password (for example hex from `openssl rand -hex 32`), or set `DATABASE_URL` explicitly with the password percent-encoded.
 
 ```bash
 docker compose -f docker-compose.pull.yml up -d
@@ -48,7 +50,7 @@ cp .env.example .env
 Edit `.env` and set your own secrets:
 
 ```env
-POSTGRES_PASSWORD=<a strong password>
+POSTGRES_PASSWORD=<a URL-safe strong password; use openssl rand -hex 32>
 AUTH_SECRET=<generate a strong random string>
 APP_ENCRYPTION_KEY=<at least 32 random characters>
 CRON_SECRET=<another strong random string>
@@ -117,7 +119,8 @@ Open `http://localhost:3000`.
 | `TRUSTED_PROXY_COUNT` | No | `0` | Number of trusted reverse proxy hops for client IP resolution |
 | `CLIENT_IP_HEADER` | No | — | Optional dedicated header for client IP (e.g. `cf-connecting-ip`) |
 | `AUTH_URL` | No | `APP_URL` in production; unset in development | Override for auth callbacks if different from `APP_URL` |
-| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | For Entra SSO | - | Pinned tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`; required to enable built-in Microsoft Entra ID sign-in |
+| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | For Entra SSO | - | Pinned tenant issuer `https://login.microsoftonline.com/<tenant-guid>/v2.0` (GUID only, not a domain name); required to enable built-in Microsoft Entra ID sign-in |
 | `SKIP_SEED` | No | `false` | Set `true` to skip the idempotent seed that otherwise runs on every container startup |
+| `SCHEDULER_ENABLED` | No | `true` | Set `false` to disable the in-process scheduler and drive jobs externally via `/api/cron/run` |
 
 > **Important:** `CRON_SECRET` must be set in production. The app refuses to boot without it (except during `next build`). `TRUSTED_PROXY_COUNT` must match your actual proxy hop count — see [Reverse Proxy](./deployment/reverse-proxy) for details.

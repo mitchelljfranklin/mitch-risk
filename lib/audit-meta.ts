@@ -358,6 +358,16 @@ export function buildAuditMetaSections(
       ],
     });
   }
+  if (meta.via === "reset_link") {
+    details.push({
+      key: "via",
+      segments: [
+        {
+          text: translations("Admin.audit.viaResetLink"),
+        },
+      ],
+    });
+  }
   if (typeof meta.externalId === "string" && meta.externalId) {
     details.push({
       key: "externalId",
@@ -376,6 +386,16 @@ export function buildAuditMetaSections(
           text: translations("Admin.audit.loginProvider", {
             provider: meta.provider,
           }),
+        },
+      ],
+    });
+  }
+  if (meta.breakGlass === true) {
+    client.push({
+      key: "breakGlass",
+      segments: [
+        {
+          text: translations("Admin.audit.loginBreakGlass"),
         },
       ],
     });

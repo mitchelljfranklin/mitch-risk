@@ -17,7 +17,7 @@ The vendor risk management market is well-served by mature SaaS platforms — Up
 
 But that value comes at a cost — the subscription, the onboarding overhead, the learning curve that assumes you already know what a SOC 2 Type II report looks like. For a small IT team managing an aged care provider, a not-for-profit, or a growing startup, that barrier is real.
 
-Mitch‑Risk bridges that gap. It strips third party vendor risk management down to its essentials: build a questionnaire, send it, score the answers, track compliance over time. No AI risk scoring, no vendor universe crawling, no board reporting module. Just the core workflow, done well, running in Docker Compose.
+Mitch‑Risk bridges that gap. It strips third party vendor risk management down to its essentials: build a questionnaire, send it, score the answers, track compliance over time. No AI risk scoring, no vendor universe crawling. Just the core workflow, done well, running in Docker Compose.
 
 > **Security-hardened.**  Mitch-Risk undergoes continuous reviews and regular source and authenticated live penetration tests, the most recent of which took place in December 2026. All Critical and High findings from the latest scans have been remediated. Any unresolved Medium or Low items, or those accepted as risks, are documented in the [security report](APPSECURITY.md)
 
@@ -32,12 +32,16 @@ Mitch‑Risk bridges that gap. It strips third party vendor risk management down
 curl -O https://raw.githubusercontent.com/mitchelljfranklin/mitch-risk/master/docker-compose.pull.yml
 # Create a .env file with your secrets:
 cat > .env << 'EOF'
-POSTGRES_PASSWORD=<a-strong-db-password>
+POSTGRES_PASSWORD=<a-URL-safe-db-password-or-hex-from-openssl-rand>
 AUTH_SECRET=<your-secret>
 APP_ENCRYPTION_KEY=<your-key-min-32-chars>
 CRON_SECRET=<your-secret>
 APP_URL=http://localhost:3000
 EOF
+
+# Compose interpolates POSTGRES_PASSWORD into DATABASE_URL; use a URL-safe
+# password (e.g. openssl rand -hex 32) or set DATABASE_URL explicitly with the
+# password percent-encoded.
 
 docker compose -f docker-compose.pull.yml up -d
 # Open http://localhost:3000/setup to create your admin account
@@ -110,7 +114,7 @@ docker compose up -d
 
 ### Self-Assessment
 - Assess your own organization using built-in questionnaires
-- One-click "My Organization" vendor record with quick assessment creation
+- One-click fixed-name "My Organization" internal vendor record with quick assessment creation
 - Same question types and scoring engine — track your progress over time
 - Results appear alongside vendor scores on the dashboard
 
@@ -268,13 +272,35 @@ The app is designed to run behind a TLS-terminating reverse proxy (Caddy, nginx,
 **Required configuration:**
 - Set `APP_URL` to your public HTTPS URL (e.g. `https://risk.example.com`)
 - Set `TRUSTED_PROXY_COUNT` to the number of trusted proxies (defaults to `0`; set to `1` behind a single proxy like Caddy/nginx)
+- Cap request bodies at **25 MB** by default and allow **105 MB** only for `/api/portal/` when portal uploads can reach 100 MB (or `maxUploadMb + 5 MB` if you lower it); set request/read/send timeouts to at least **300 seconds** for large uploads
 - Do not expose port 3000 publicly — route only through the proxy
 - In production `AUTH_URL` defaults to `APP_URL`; in development it stays unset so Auth.js follows the request host/port. Set `AUTH_URL` explicitly only if auth must use a different origin
 
 **Caddy** (`Caddyfile`, `TRUSTED_PROXY_COUNT=1`):
 ```caddy
+{
+    servers {
+        timeouts {
+            read_body 300s
+            write 300s
+        }
+    }
+}
+
 risk.example.com {
-    reverse_proxy app:3000
+    @portal_uploads path /api/portal/*
+    handle @portal_uploads {
+        request_body {
+            max_size 105MB
+        }
+        reverse_proxy app:3000
+    }
+    handle {
+        request_body {
+            max_size 25MB
+        }
+        reverse_proxy app:3000
+    }
 }
 ```
 
@@ -283,12 +309,27 @@ risk.example.com {
 server {
     listen 443 ssl;
     server_name risk.example.com;
+
+    client_max_body_size 25m;
+    client_body_timeout 300s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+
+    ssl_certificate     /etc/ssl/certs/risk.example.com.pem;
+    ssl_certificate_key /etc/ssl/private/risk.example.com.key;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+    location /api/portal/ {
+        client_max_body_size 105m;
+        proxy_pass http://app:3000;
+    }
+
     location / {
         proxy_pass http://app:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
 ```
@@ -301,13 +342,13 @@ server {
 
 ### Scheduled jobs
 
-Jobs run inside the app by default — every five minutes, no external scheduler needed. Check **Admin → Scheduling** for the last run time; disable the built-in scheduler there if you'd rather trigger externally. In a multi-instance deployment, the database-backed lease prevents overlapping runs when all instances keep the scheduler enabled; to use a single scheduler, set `SCHEDULER_ENABLED=false` on independently configured instances that should not run it (or on all instances when using external triggers):
+Jobs run inside the app by default — every five minutes, no external scheduler needed. Check **Admin → Scheduling** for the last run time; disable the built-in scheduler there if you'd rather trigger externally. In a multi-instance deployment, the database-backed lease prevents overlapping runs under normal operation when all instances keep the scheduler enabled, and a run aborts remaining jobs if lease renewal is lost or the lease expires; lease timing uses the application clock, so keep hosts synchronized. To use a single scheduler, set `SCHEDULER_ENABLED=false` on independently configured instances that should not run it (or on all instances when using external triggers):
 
 ```bash
 curl -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/run
 ```
 
-Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, stored legacy recurring assessment schedules, audit log pruning, email log pruning, webhook trigger pruning, orphaned file sweep, and the daily GitHub release update check when enabled.
+Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, pending scoring recalculation retries, scheduled portfolio board pack delivery, stored legacy recurring assessment schedules, audit log pruning, email log pruning, webhook trigger pruning, orphaned file sweep, and the daily GitHub release update check when enabled.
 
 ### Testing
 

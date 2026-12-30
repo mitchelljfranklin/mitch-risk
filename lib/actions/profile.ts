@@ -2,18 +2,20 @@
 
 import bcrypt from "bcryptjs";
 import { getTranslations } from "next-intl/server";
-import { type Prisma } from "../../prisma/generated/prisma/client";
 
 import { getCurrentUser, requirePermission, signOut } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   findUserByEmail,
+  getUserPasswordHash,
   hasLocalPassword,
+  updateUserDisplayName,
   updateUserProfileDetails,
 } from "@/lib/db/users";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { auditChangesMeta, auditChangeValues } from "@/lib/audit-changes";
-import { prisma } from "@/lib/prisma";
+import { isPrismaUniqueConstraintError } from "@/lib/prisma-errors";
 import { rateLimit } from "@/lib/rate-limit";
 import { profileNameSchema, profileUpdateSchema } from "@/lib/schemas/auth";
 import { getAssessmentSettings } from "@/lib/settings";
@@ -32,13 +34,11 @@ export async function updateProfileAction(
     return { ok: false, message: translations("errors.notAuthenticated") };
   }
 
-  const existing = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { passwordHash: true },
-  });
-  if (!existing) {
+  const passwordHash = await getUserPasswordHash(user.id);
+  if (passwordHash === null) {
     return { ok: false, message: translations("errors.accountNotFound") };
   }
+  const existing = { passwordHash };
 
   // SSO-only accounts have no local password; their credentials (and email) are
   // managed by the identity provider. Allow updating the display name only.
@@ -59,11 +59,8 @@ export async function updateProfileAction(
     }
 
     if (parsedName.data.name !== user.name) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { name: parsedName.data.name },
-      });
-      await logAudit(
+      await updateUserDisplayName(user.id, parsedName.data.name);
+      await logAuditBestEffort(
         user.id,
         AUDIT_ACTIONS.UPDATE_PROFILE,
         "User",
@@ -153,12 +150,23 @@ export async function updateProfileAction(
     updates.email = email.toLowerCase();
   }
 
-  await updateUserProfileDetails({
-    userId: user.id,
-    ...(updates.name !== undefined ? { name: String(updates.name) } : {}),
-    ...(updates.email !== undefined ? { email: String(updates.email) } : {}),
-    ...(newPassword && newPassword.length > 0 ? { newPassword } : {}),
-  });
+  try {
+    await updateUserProfileDetails({
+      userId: user.id,
+      ...(updates.name !== undefined ? { name: String(updates.name) } : {}),
+      ...(updates.email !== undefined ? { email: String(updates.email) } : {}),
+      ...(newPassword && newPassword.length > 0 ? { newPassword } : {}),
+    });
+  } catch (error: unknown) {
+    if (updates.email !== undefined && isPrismaUniqueConstraintError(error)) {
+      return {
+        ok: false,
+        message: translations("errors.emailTaken"),
+        field: "email",
+      };
+    }
+    throw error;
+  }
 
   const changes: string[] = [];
   if (name !== user.name) changes.push("name");
@@ -173,7 +181,7 @@ export async function updateProfileAction(
     ),
   );
   if (meta) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_PROFILE,
       "User",

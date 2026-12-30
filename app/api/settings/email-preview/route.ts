@@ -44,7 +44,7 @@ function buildSampleTokens(
     portalPassword: "sample-password",
     message: "Please review these items and respond by the due date.",
     appName: "Mitch‑Risk",
-    resetUrl: "https://mitch-risk.local/reset-password?token=sample-token",
+    resetUrl: "https://mitch-risk.local/reset-password#token=sample-token",
     expiresIn: "24 hours",
     itemName: "SOC 2 Type II",
     expiresDate: new Date(Date.now() + 60 * 86400000)

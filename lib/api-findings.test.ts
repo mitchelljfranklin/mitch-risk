@@ -142,6 +142,24 @@ describe("PATCH /v1/findings/{findingId}", () => {
     expect(response.status).toBe(400);
   });
 
+  it("returns 404 when the finding disappears before the update commits", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_REVIEW]));
+    mockedGet.mockResolvedValueOnce({
+      id: "f1",
+      status: "OPEN",
+    } as any);
+    mockedUpdate.mockResolvedValueOnce(null);
+    const response = await PATCH(
+      new Request("http://localhost/api/v1/findings/f1", {
+        method: "PATCH",
+        body: JSON.stringify({ status: "REMEDIATED" }),
+      }),
+      { params: Promise.resolve({ findingId: "f1" }) },
+    );
+    expect(response.status).toBe(404);
+    expect(mockedLogApiAudit).not.toHaveBeenCalled();
+  });
+
   it("returns 400 when another request changed the status concurrently", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.ASSESSMENTS_REVIEW]));
     mockedGet.mockResolvedValueOnce({

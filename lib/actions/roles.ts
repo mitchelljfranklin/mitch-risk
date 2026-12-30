@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { Prisma } from "../../prisma/generated/prisma/client";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import {
@@ -14,7 +13,8 @@ import {
   getRole,
   updateRole,
 } from "@/lib/db/roles";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   auditChangesMeta,
   auditChangeValues,
@@ -23,6 +23,7 @@ import {
 import { getField } from "@/lib/utils";
 import { roleSchema } from "@/lib/schemas/role";
 import { createRoleErrorRedirect } from "@/lib/role-error-redirect";
+import { isPrismaUniqueConstraintError } from "@/lib/prisma-errors";
 
 export type RoleActionState =
   { ok: boolean; message: string; field?: string } | undefined;
@@ -33,6 +34,10 @@ function parseRoleForm(formData: FormData, overrideName?: string) {
     description: getField(formData, "description"),
     permissions: formData.getAll("permissions").map(String),
   });
+}
+
+function isUniqueConstraintError(error: unknown): boolean {
+  return isPrismaUniqueConstraintError(error);
 }
 
 function roleErrorKey(error: unknown): string | null {
@@ -85,14 +90,11 @@ export async function createRoleAction(
     return { ok: false, message: translations("errors.invalidInput") };
   }
 
+  let role: Awaited<ReturnType<typeof createRole>>;
   try {
-    const role = await createRole(parsed.data);
-    await logAudit(actor.id, AUDIT_ACTIONS.CREATE_ROLE, "Role", role.id);
+    role = await createRole(parsed.data);
   } catch (error: unknown) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (isUniqueConstraintError(error)) {
       return {
         ok: false,
         message: translations("errors.roleExists"),
@@ -101,6 +103,13 @@ export async function createRoleAction(
     }
     return { ok: false, message: translations("errors.createFailed") };
   }
+
+  await logAuditBestEffort(
+    actor.id,
+    AUDIT_ACTIONS.CREATE_ROLE,
+    "Role",
+    role.id,
+  );
 
   // No revalidatePath here: this result is consumed by useActionState in a modal.
   // Revalidating the current route re-renders the modal and drops the returned
@@ -153,33 +162,41 @@ export async function updateRoleAction(
     return { ok: false, message: translations("errors.invalidInput") };
   }
 
-  try {
-    await updateRole(roleId, parsed.data);
-    const beforeValues = existing as unknown as Record<string, unknown>;
-    const afterValues = parsed.data as unknown as Record<string, unknown>;
-    const changes = changedAuditFields(beforeValues, afterValues, [
-      "name",
-      "description",
-      "permissions",
-    ]);
-    const addedPermissions = parsed.data.permissions.filter(
-      (permission) => !existing.permissions.includes(permission),
-    );
-    const removedPermissions = existing.permissions.filter(
-      (permission) => !parsed.data.permissions.includes(permission),
-    );
-    const meta = auditChangesMeta(
-      changes,
-      auditChangeValues(beforeValues, afterValues, changes),
-    );
-    if (meta) {
-      await logAudit(actor.id, AUDIT_ACTIONS.UPDATE_ROLE, "Role", roleId, {
+  const beforeValues = existing as unknown as Record<string, unknown>;
+  const afterValues = parsed.data as unknown as Record<string, unknown>;
+  const changes = changedAuditFields(beforeValues, afterValues, [
+    "name",
+    "description",
+    "permissions",
+  ]);
+  const addedPermissions = parsed.data.permissions.filter(
+    (permission) => !existing.permissions.includes(permission),
+  );
+  const removedPermissions = existing.permissions.filter(
+    (permission) => !parsed.data.permissions.includes(permission),
+  );
+  const meta = auditChangesMeta(
+    changes,
+    auditChangeValues(beforeValues, afterValues, changes),
+  );
+  const auditMeta = meta
+    ? {
         ...meta,
         ...(addedPermissions.length > 0 ? { addedPermissions } : {}),
         ...(removedPermissions.length > 0 ? { removedPermissions } : {}),
-      });
-    }
+      }
+    : undefined;
+
+  try {
+    await updateRole(roleId, parsed.data);
   } catch (error: unknown) {
+    if (isUniqueConstraintError(error)) {
+      return {
+        ok: false,
+        message: translations("errors.roleExists"),
+        field: "name",
+      };
+    }
     const messageKey = roleErrorKey(error);
     return {
       ok: false,
@@ -187,6 +204,16 @@ export async function updateRoleAction(
         ? translations(messageKey)
         : translations("errors.updateFailed"),
     };
+  }
+
+  if (auditMeta) {
+    await logAuditBestEffort(
+      actor.id,
+      AUDIT_ACTIONS.UPDATE_ROLE,
+      "Role",
+      roleId,
+      auditMeta,
+    );
   }
 
   // See createRoleAction: the client refreshes after closing the modal.
@@ -210,12 +237,9 @@ export async function duplicateRoleAction(formData: FormData): Promise<void> {
     redirect(createRoleErrorRedirect(translations("errors.invalidInput")));
   }
 
+  let duplicatedRole: Awaited<ReturnType<typeof duplicateRole>>;
   try {
-    const role = await duplicateRole(roleId);
-    await logAudit(actor.id, AUDIT_ACTIONS.DUPLICATE_ROLE, "Role", role.id, {
-      sourceRoleId: roleId,
-    });
-    revalidatePath("/admin/roles");
+    duplicatedRole = await duplicateRole(roleId);
   } catch (error: unknown) {
     console.error(
       `[roles] failed to duplicate role ${roleId}:`,
@@ -229,6 +253,16 @@ export async function duplicateRoleAction(formData: FormData): Promise<void> {
       ),
     );
   }
+  await logAuditBestEffort(
+    actor.id,
+    AUDIT_ACTIONS.DUPLICATE_ROLE,
+    "Role",
+    duplicatedRole.id,
+    {
+      sourceRoleId: roleId,
+    },
+  );
+  revalidatePath("/admin/roles");
 }
 
 export async function deleteRoleAction(formData: FormData): Promise<void> {
@@ -253,15 +287,6 @@ export async function deleteRoleAction(formData: FormData): Promise<void> {
 
   try {
     await deleteRole(roleId);
-    await logAudit(
-      actor.id,
-      AUDIT_ACTIONS.DELETE_ROLE,
-      "Role",
-      roleId,
-      undefined,
-      role.name,
-    );
-    revalidatePath("/admin/roles");
   } catch (error: unknown) {
     console.error(
       `[roles] failed to delete role ${roleId}:`,
@@ -272,4 +297,13 @@ export async function deleteRoleAction(formData: FormData): Promise<void> {
       createRoleErrorRedirect(translations("errors.deleteFailed", { reason })),
     );
   }
+  await logAuditBestEffort(
+    actor.id,
+    AUDIT_ACTIONS.DELETE_ROLE,
+    "Role",
+    roleId,
+    undefined,
+    role.name,
+  );
+  revalidatePath("/admin/roles");
 }

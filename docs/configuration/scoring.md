@@ -28,6 +28,14 @@ The overall score maps to a red-amber-green band:
 
 Thresholds are configurable — e.g. if you want stricter scoring, raise the green threshold to 90%. The amber threshold must be lower than the green threshold, and the Scoring form shows a live preview of the resulting bands. Changes apply immediately to existing scores.
 
+If rescoring existing assessments fails after a weight change, the new weights stay saved and a pending-recalculation warning appears on **Admin → Scoring** and **Admin → Health**. Use its retry button or wait for the scheduler, which retries automatically every five minutes with the current weights.
+
+## Conditional (hidden) questions
+
+Responses to questions hidden by conditional logic are excluded from the score, compliance aggregates, and auto-findings. When a response becomes hidden, rescoring clears its stored compliance/score fields and removes any `OPEN` auto-finding. Closed auto-findings (`REMEDIATED` or `RISK_ACCEPTED`) are preserved as historical records, including their title and resolution note, so reviewer decisions are not destroyed; if the question later becomes visible and non-compliant again, a new `OPEN` finding is raised.
+
+Upgrading an instance that already has scored assessments marks a one-time scoring recalculation pending. The scheduler backfills stored scores, response compliance, compliance aggregates, and `OPEN` auto-findings automatically, or an administrator can use **Retry recalculation** on **Admin → Scoring** or **Admin → Health**. External schedulers trigger the same backfill through `GET /api/cron/run`.
+
 ## Formula
 
 ```

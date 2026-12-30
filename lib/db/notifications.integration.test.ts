@@ -62,6 +62,38 @@ describe("notification counts (integration)", () => {
     );
   });
 
+  it("counts stale RETRYING logs as failed attention items but not fresh retries", async () => {
+    const before = await getNotificationCounts();
+    const staleLog = await prisma.notificationLog.create({
+      data: {
+        type: "TEST",
+        sentTo: "attention-stale-retry@example.test",
+        subject: "Stale retry",
+        status: "RETRYING",
+        sentAt: new Date(Date.now() - 10 * 60 * 1000),
+      },
+      select: { id: true },
+    });
+    const freshLog = await prisma.notificationLog.create({
+      data: {
+        type: "TEST",
+        sentTo: "attention-fresh-retry@example.test",
+        subject: "Fresh retry",
+        status: "RETRYING",
+        sentAt: new Date(),
+      },
+      select: { id: true },
+    });
+    try {
+      const afterBoth = await getNotificationCounts();
+      expect(afterBoth.failedEmails).toBe(before.failedEmails + 1);
+    } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: { in: [staleLog.id, freshLog.id] } },
+      });
+    }
+  });
+
   it("counts only vendor-pending assessments as overdue", async () => {
     const vendor = await prisma.vendor.create({
       data: {

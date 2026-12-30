@@ -174,6 +174,27 @@ describe("validatePortalPassword", () => {
     expect(portalActionState.cookies).toHaveLength(0);
   });
 
+  it("does not let one client IP exhaust the shared assessment ceiling and lock out another IP", async () => {
+    expect(await validatePortalPassword(tokenA, "wrong-1")).toEqual({
+      ok: false,
+      message: "incorrect",
+    });
+    expect(await validatePortalPassword(tokenA, "wrong-2")).toEqual({
+      ok: false,
+      message: "incorrect",
+    });
+    expect(await validatePortalPassword(tokenA, "wrong-3")).toEqual({
+      ok: false,
+      message: "tooMany",
+    });
+
+    portalActionState.clientIp = "203.0.113.11";
+    expect(await validatePortalPassword(tokenA, PORTAL_PASSWORD)).toEqual({
+      ok: true,
+    });
+    expect(portalActionState.cookies).toHaveLength(1);
+  });
+
   it("rate-limits password attempts per client across assessments", async () => {
     expect(await validatePortalPassword(tokenA, "wrong-1")).toEqual({
       ok: false,

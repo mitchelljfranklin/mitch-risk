@@ -415,13 +415,34 @@ describe("trust center save lifecycle", () => {
     }
   });
 
+  it("skips mutations, audit, and revalidation for missing deletes or no-op moves", async () => {
+    mocks.getTrustSection.mockResolvedValue(null);
+    mocks.getTrustBadge.mockResolvedValue(null);
+    mocks.moveTrustSection.mockResolvedValue(false);
+    mocks.moveTrustBadge.mockResolvedValue(false);
+    mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
+
+    await deleteTrustSectionAction(formDataWith({ id: "missing" }));
+    await deleteTrustBadgeAction(formDataWith({ id: "missing" }));
+    await moveTrustSectionAction(
+      formDataWith({ id: "section-1", direction: "up" }),
+    );
+    await moveTrustBadgeAction(
+      formDataWith({ id: "badge-1", direction: "down" }),
+    );
+
+    expect(mocks.deleteTrustSection).not.toHaveBeenCalled();
+    expect(mocks.deleteTrustBadge).not.toHaveBeenCalled();
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+  });
+
   it("completes section and badge delete/move actions when audit logging fails", async () => {
     mocks.getTrustSection.mockResolvedValue({ id: "section-1", title: "X" });
     mocks.deleteTrustSection.mockResolvedValue(undefined);
-    mocks.moveTrustSection.mockResolvedValue(undefined);
+    mocks.moveTrustSection.mockResolvedValue(true);
     mocks.getTrustBadge.mockResolvedValue({ id: "badge-1", title: "Badge" });
     mocks.deleteTrustBadge.mockResolvedValue(undefined);
-    mocks.moveTrustBadge.mockResolvedValue(undefined);
+    mocks.moveTrustBadge.mockResolvedValue(true);
     mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
     mocks.logAudit.mockRejectedValue(new Error("audit failed"));
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});

@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 import { afterAll, describe, expect, it } from "vitest";
 
@@ -6,6 +6,10 @@ import { getRoleByName } from "@/lib/db/roles";
 import { PERMISSIONS, SYSTEM_ROLE_NAMES } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { starterTemplateDefinitions } from "../prisma/seed-data/starter-templates";
+import { essentialEightFullTemplate } from "../prisma/seed-data/templates/essential-eight";
+import { iso27001FullTemplate } from "../prisma/seed-data/templates/iso27001";
+import { nistCsfFullTemplate } from "../prisma/seed-data/templates/nist-csf";
+import { soc2FullTemplate } from "../prisma/seed-data/templates/soc2";
 
 function runSeed(): void {
   const result = spawnSync(process.execPath, ["prisma/seed-runner.cjs"], {
@@ -19,6 +23,26 @@ function runSeed(): void {
       `Seed failed (status ${result.status}):\n${result.stdout}\n${result.stderr}`,
     );
   }
+}
+
+function runSeedAsync(): Promise<{ status: number | null; output: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["prisma/seed-runner.cjs"], {
+      cwd: process.cwd(),
+      env: process.env,
+    });
+    let output = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      output += chunk;
+    });
+    child.stderr.on("data", (chunk: string) => {
+      output += chunk;
+    });
+    child.on("error", reject);
+    child.on("close", (status) => resolve({ status, output }));
+  });
 }
 
 afterAll(async () => {
@@ -190,4 +214,60 @@ describe("seed remediation (integration)", () => {
       });
     }
   }, 120_000);
+
+  it("serializes concurrent seed runs without duplicate template rows", async () => {
+    const starter = starterTemplateDefinitions.find(
+      (definition) => definition.id === "starter-nist-csf",
+    );
+    if (!starter) throw new Error("NIST starter definition missing");
+    await prisma.question.deleteMany({
+      where: { section: { templateId: starter.id } },
+    });
+    await prisma.section.deleteMany({
+      where: {
+        templateId: iso27001FullTemplate.id,
+        order: iso27001FullTemplate.sections.length - 1,
+      },
+    });
+
+    const results = await Promise.all([runSeedAsync(), runSeedAsync()]);
+    for (const result of results) {
+      if (result.status !== 0) {
+        throw new Error(
+          `Concurrent seed failed (status ${result.status}):\n${result.output}`,
+        );
+      }
+    }
+
+    expect(
+      await prisma.section.count({ where: { templateId: starter.id } }),
+    ).toBe(1);
+    expect(
+      await prisma.question.count({
+        where: { section: { templateId: starter.id } },
+      }),
+    ).toBe(starter.questions.length);
+
+    for (const templateSeed of [
+      iso27001FullTemplate,
+      soc2FullTemplate,
+      nistCsfFullTemplate,
+      essentialEightFullTemplate,
+    ]) {
+      const expectedQuestions = templateSeed.sections.reduce(
+        (count, section) => count + section.questions.length,
+        0,
+      );
+      expect(
+        await prisma.section.count({
+          where: { templateId: templateSeed.id },
+        }),
+      ).toBe(templateSeed.sections.length);
+      expect(
+        await prisma.question.count({
+          where: { section: { templateId: templateSeed.id } },
+        }),
+      ).toBe(expectedQuestions);
+    }
+  }, 240_000);
 });

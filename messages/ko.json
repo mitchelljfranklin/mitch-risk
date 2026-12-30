@@ -520,7 +520,8 @@
       "riskAccepted": "위험 감수",
       "certificationAdded": "인증이 추가되었습니다",
       "certificationExpiring": "인증 만료",
-      "certificationExpiringDescription": "{name} — 만료 {date}"
+      "certificationExpiringDescription": "{name} — 만료 {date}",
+      "upcoming": "예정"
     },
     "certifications": {
       "empty": "아직 추적된 인증이 없습니다.",
@@ -534,7 +535,7 @@
       "edit": "편집하다",
       "delete": "삭제",
       "deleteTitle": "인증을 삭제하시겠습니까?",
-      "deleteDescription": "\"{name}\"가 영구적으로 제거됩니다.",
+      "deleteDescription": "이 작업은 \"{name}\"을(를) 영구적으로 제거하고 연결된 책임 작업과 첨부된 증거를 삭제합니다. 이 작업은 취소할 수 없습니다.",
       "editor": {
         "addTitle": "인증 추가",
         "description": "증명(SOC 2, ISO 27001 등) 및 만료를 추적합니다.",
@@ -967,7 +968,9 @@
       "missingReviews": "{count,plural,one{# 응답을 아직 검토해야 합니다.} other{# 응답을 아직 검토해야 합니다.}}",
       "vendorRequired": "공급업체를 선택하세요.",
       "passwordTooLong": "포털 비밀번호는 72바이트 이하여야 합니다.",
-      "emailFailed": "이메일을 보내지 못했습니다. 이메일 추적을 확인하세요."
+      "emailFailed": "이메일을 보내지 못했습니다. 이메일 추적을 확인하세요.",
+      "noAnsweredResponses": "확정할 수 있는 답변된 응답이 없습니다. 공급업체가 답변을 제출할 때까지 기다리거나 평가를 검토하세요.",
+      "emailFailedRetry": "평가는 공급업체로 반송되었지만 일부 명확화 이메일을 보내지 못했습니다. 다시 시도하면 실패한 수신자에게만 재전송합니다."
     }
   },
   "Templates": {
@@ -994,6 +997,7 @@
         "description": "설명",
         "creating": "만드는 중…",
         "create": "템플릿 만들기",
+        "created": "템플릿이 생성되었습니다.",
         "cancel": "취소"
       }
     },
@@ -1008,7 +1012,8 @@
         "unpublish": "게시 취소",
         "delete": "삭제",
         "deleteTitle": "템플릿을 삭제하시겠습니까?",
-        "deleteDescription": "\"{name}\" 템플릿을 영구적으로 삭제합니다. 모든 섹션과 질문이 함께 삭제됩니다. 이 템플릿을 사용하는 평가에서는 템플릿 링크가 손실됩니다. 이 작업은 취소할 수 없습니다.",
+        "deleteDescription": "\"{name}\" 템플릿과 모든 섹션 및 질문이 영구적으로 삭제됩니다. 평가에서 사용 중인 템플릿은 삭제할 수 없습니다. 이 작업은 취소할 수 없습니다.",
+        "deleteBlocked": "{count, plural, one {삭제할 수 없음: #개의 평가에서 이 템플릿을 사용 중입니다.} other {삭제할 수 없음: #개의 평가에서 이 템플릿을 사용 중입니다.}}",
         "menuAriaLabel": "템플릿 작업",
         "preview": "시사",
         "duplicate": "복제하다",
@@ -1714,7 +1719,8 @@
       },
       "statuses": {
         "SENT": "전송된",
-        "FAILED": "실패한"
+        "FAILED": "실패한",
+        "RETRYING": "재시도 중"
       },
       "types": {
         "INVITE": "초대하다",
@@ -1756,7 +1762,8 @@
         "resendFailed": "이메일을 다시 보내지 못했습니다. 자세한 내용은 추적 탭을 확인하세요.",
         "retentionInvalid": "이메일 로그 보존은 0 또는 양수여야 합니다.",
         "retentionSaved": "이메일 로그 보관이 저장되었습니다.",
-        "boardPackAutoRetry": "포트폴리오 보드 팩 배송은 스케줄러가 자동으로 재시도하므로 여기서 다시 보낼 수 없습니다."
+        "boardPackAutoRetry": "포트폴리오 보드 팩 배송은 스케줄러가 자동으로 재시도하므로 여기서 다시 보낼 수 없습니다.",
+        "retryInProgress": "이 이메일은 이미 다시 보내는 중입니다. 현재 시도가 끝날 때까지 기다리세요."
       }
     },
     "scoring": {
@@ -1776,7 +1783,7 @@
       "errors": {
         "invalidInput": "입력이 잘못되었습니다.",
         "thresholdOrder": "황색 임계값은 녹색 임계값보다 낮아야 합니다.",
-        "rescoreFailed": "위험 가중치는 저장되었지만 기존 평가의 재점수 계산에 실패했습니다. 다시 저장하여 재시도하세요."
+        "rescoreFailed": "위험 가중치는 저장되었지만 기존 평가의 재점수 계산에 실패했습니다. 이 페이지에서 다시 시도하거나 스케줄러를 기다리세요."
       },
       "riskWeightsHint": "가중치가 높을수록 적합 응답이 점수에 더 큰 영향을 줍니다. 발견 사항의 심각도는 질문의 위험 등급을 따릅니다.",
       "amberHint": "녹색 임계값보다 낮아야 합니다.",
@@ -1786,7 +1793,13 @@
       "redBand": "빨강 < {value}%",
       "amberBand": "황색 {amber}–{green}%",
       "greenBand": "녹색 ≥ {value}%",
-      "appliesImmediately": "기존 점수에 즉시 적용되며 재계산 작업이 필요하지 않습니다."
+      "appliesImmediately": "기존 점수에 즉시 적용되며 실패한 재계산은 자동으로 다시 시도됩니다.",
+      "rescorePendingTitle": "채점 재계산 대기 중",
+      "rescorePendingDescription": "위험 가중치는 저장되었지만 기존 평가의 점수와 발견 사항이 아직 모두 재계산되지 않았습니다. 스케줄러가 5분마다 자동으로 다시 시도합니다.",
+      "rescoreRetry": "재계산 다시 시도",
+      "rescoreRetrySuccess": "기존 평가 점수가 재계산되었습니다.",
+      "rescoreRetryPending": "위험 가중치가 변경되어 재계산이 아직 대기 중입니다. 자동으로 다시 시도됩니다.",
+      "rescoreRetryFailed": "재계산이 다시 실패했습니다. 서버 로그를 확인한 후 다시 시도하세요."
     },
     "scheduling": {
       "metaTitle": "관리자 — 일정 예약",
@@ -1816,13 +1829,13 @@
       "daysAgo": "{count} 며칠 전",
       "success": "구성이 저장되었습니다.",
       "errors": {
-        "escalationInvalid": "에스컬레이션 일수는 1 이상이어야 합니다.",
-        "defaultDueInvalid": "기본 마감일은 1 이상이어야 합니다.",
+        "escalationInvalid": "에스컬레이션 일수는 1~3650 사이여야 합니다.",
+        "defaultDueInvalid": "기본 마감 일수는 1~3650 사이여야 합니다.",
         "boardPackRecipientsRequired": "보드 팩을 활성화하면 수신자 이메일을 하나 이상 입력하세요.",
         "boardPackRecipientsInvalid": "잘못된 수신자 이메일 주소: {emails}",
         "boardPackDayInvalid": "유효한 요일과 1~31 사이의 날짜를 선택하세요.",
         "boardPackPermission": "포트폴리오 보드 팩을 구성하려면 평가와 공급업체를 볼 권한이 필요합니다.",
-        "remindersInvalid": "알림 오프셋은 쉼표로 구분된 0 이상의 정수 일수로 입력하세요."
+        "remindersInvalid": "알림 오프셋은 0~3650 사이의 정수 일수를 쉼표로 구분해 입력하세요."
       },
       "boardPack": {
         "enabledLabel": "예약된 포트폴리오 보드 팩 이메일 발송",
@@ -1921,7 +1934,7 @@
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "새 SSO 사용자의 기본 역할",
         "noAutoProvision": "없음(자동 프로비저닝 없음)",
-        "allowedDomain": "도메인으로 제한(선택사항)",
+        "allowedDomain": "도메인으로 제한",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "이메일/비밀번호 로그인 비활성화(SSO에만 해당)",
         "disableLocalAuthHint": "로컬 로그인 양식을 숨기고 비밀번호 로그인을 거부합니다. 완전한 SSO 공급자가 하나 이상 필요합니다. 나중에 SSO를 사용할 수 없게 되면 로컬 로그인이 비활성 상태로 유지되며 비상 액세스 URL이 필요합니다.",
@@ -2455,7 +2468,9 @@
       },
       "details": "세부 정보",
       "client": "클라이언트",
-      "viaApi": "API 경유(키 {keyId})"
+      "viaApi": "API 경유(키 {keyId})",
+      "loginBreakGlass": "비상 로그인(브레이크글래스)",
+      "viaResetLink": "비밀번호 재설정 링크 경유"
     },
     "health": {
       "metaTitle": "관리자 — 건강",
@@ -2511,7 +2526,9 @@
       "updatesOff": "꺼짐",
       "updatesCheckHint": "‘지금 확인’은 GitHub에 즉시 연결합니다. 결과는 캐시되며 업데이트를 다운로드하거나 설치하지 않습니다.",
       "healthy": "정상",
-      "needsAttention": "주의 필요"
+      "needsAttention": "주의 필요",
+      "jobFailuresTitle": "예약된 작업 실패 ({count})",
+      "schedulerKpiFailures": "마지막 실행에서 작업 실패 발생"
     }
   },
   "NotFound": {
@@ -2645,7 +2662,8 @@
     "notEnoughAssessmentsForVendor": "나란히 비교하려면 이 벤더에 평가가 두 개 이상 필요합니다.",
     "backToVendor": "벤더로 돌아가기",
     "improved": "규정 준수 개선",
-    "degraded": "규정 준수 저하"
+    "degraded": "규정 준수 저하",
+    "notInOtherAssessment": "다른 평가에 없음"
   },
   "Profile": {
     "metaTitle": "윤곽",

@@ -460,6 +460,27 @@ describe("assessment creation validation", () => {
     }
   });
 
+  it("rejects published templates with no questions for self-assessment", async () => {
+    const emptyTemplate = await prisma.template.create({
+      data: {
+        name: `${PREFIX} Empty Self Template`,
+        description: "",
+        status: "PUBLISHED",
+      },
+      select: { id: true },
+    });
+    const title = `${PREFIX} Empty Self ${Date.now()}`;
+    const result = await createAndStartSelfAssessmentAction(
+      formDataWith({
+        title,
+        templateId: emptyTemplate.id,
+        dueDate: "",
+      }),
+    );
+    expect(result).toEqual({ error: "invalidInput" });
+    expect(await prisma.assessment.count({ where: { title } })).toBe(0);
+  });
+
   it("rejects draft templates for self-assessment", async () => {
     const draft = await createTemplate({
       name: `${PREFIX} Self Draft`,

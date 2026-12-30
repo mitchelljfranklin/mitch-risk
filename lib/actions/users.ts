@@ -17,18 +17,15 @@ import {
   type UserAdminMutationOutcome,
 } from "@/lib/db/users";
 import { getRole } from "@/lib/db/roles";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { getField } from "@/lib/utils";
 import { isPasswordWithinMaxBytes, userCreateSchema } from "@/lib/schemas/auth";
-import { prisma } from "@/lib/prisma";
 import { createUserErrorRedirect } from "@/lib/user-error-redirect";
-import { Prisma } from "../../prisma/generated/prisma/client";
+import { isPrismaUniqueConstraintError } from "@/lib/prisma-errors";
 
 function isUniqueConstraintError(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2002"
-  );
+  return isPrismaUniqueConstraintError(error);
 }
 
 export type UserActionState =
@@ -110,7 +107,7 @@ export async function addUserAction(
     return { ok: false, message: translations("errors.createFailed") };
   }
 
-  await logAudit(
+  await logAuditBestEffort(
     actor.id,
     AUDIT_ACTIONS.CREATE_USER,
     "User",
@@ -142,7 +139,7 @@ export async function toggleUserAction(formData: FormData) {
       createUserErrorRedirect(translations(userOutcomeErrorKey(outcome))),
     );
   }
-  await logAudit(
+  await logAuditBestEffort(
     actor.id,
     disabled ? AUDIT_ACTIONS.DISABLE_USER : AUDIT_ACTIONS.ENABLE_USER,
     "User",
@@ -186,10 +183,16 @@ export async function changeRoleAction(formData: FormData) {
     );
   }
 
-  await logAudit(actor.id, AUDIT_ACTIONS.CHANGE_ROLE, "User", userId, {
-    newRoleId: roleId,
-    newRole: role.name,
-  });
+  await logAuditBestEffort(
+    actor.id,
+    AUDIT_ACTIONS.CHANGE_ROLE,
+    "User",
+    userId,
+    {
+      newRoleId: roleId,
+      newRole: role.name,
+    },
+  );
   revalidatePath("/admin/users");
 }
 
@@ -264,6 +267,11 @@ export async function resetPasswordAction(formData: FormData) {
       createUserErrorRedirect(translations(userOutcomeErrorKey(outcome))),
     );
   }
-  await logAudit(actor.id, AUDIT_ACTIONS.RESET_PASSWORD, "User", userId);
+  await logAuditBestEffort(
+    actor.id,
+    AUDIT_ACTIONS.RESET_PASSWORD,
+    "User",
+    userId,
+  );
   revalidatePath("/admin/users");
 }

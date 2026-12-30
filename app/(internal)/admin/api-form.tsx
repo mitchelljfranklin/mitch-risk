@@ -168,6 +168,7 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
                 id="keyName"
                 name="name"
                 placeholder={translations("namePlaceholder")}
+                maxLength={100}
                 required
               />
             </FormField>

@@ -11,7 +11,7 @@ import {
   isTokenExpired,
   regenerateAssessmentToken,
   revokeAssessmentToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -177,7 +177,26 @@ describe("portal token lifecycle (integration)", () => {
   it("expired token returns null", async () => {
     expect(isTokenExpired(new Date(Date.now() - 1000))).toBe(true);
     expect(isTokenExpired(new Date(Date.now() + 86_400_000))).toBe(false);
-    expect(isTokenExpired(null)).toBe(false);
+    expect(isTokenExpired(null)).toBe(true);
+  });
+
+  it("treats legacy tokens with null expiry as expired", async () => {
+    const { assessment, token } = await createTokenizedAssessment();
+    await prisma.assessment.update({
+      where: { id: assessment.id },
+      data: { tokenExpiresAt: null },
+    });
+
+    const record = await getAssessmentForToken(token);
+    expect(record?.tokenExpiresAt).toBeNull();
+    expect(record).not.toBeNull();
+    expect(isPortalEditable(record!.status, record!.tokenExpiresAt)).toBe(
+      false,
+    );
+    expect(await getPortalAccessFromCookie(token, undefined)).toEqual({
+      ok: false,
+      reason: "expired",
+    });
   });
 
   it("invalid token returns null", async () => {
@@ -194,7 +213,7 @@ describe("portal token lifecycle (integration)", () => {
       where: { assessmentId: assessment.id },
       select: { id: true },
     });
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: question.id,
         value: "YES",

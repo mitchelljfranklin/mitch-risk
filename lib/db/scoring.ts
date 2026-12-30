@@ -76,6 +76,19 @@ async function scoreAssessmentInternal(
 ): Promise<boolean> {
   const newFindingIds: string[] = [];
   const scored = await prisma.$transaction(async (tx) => {
+    const initial = await tx.assessment.findUnique({
+      where: { id: assessmentId },
+      select: { vendorId: true },
+    });
+    if (!initial) {
+      throw new Error("Assessment not found");
+    }
+    const vendorLocked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "vendors" WHERE id = ${initial.vendorId} FOR UPDATE
+    `;
+    if (vendorLocked.length === 0) {
+      throw new Error("Assessment not found");
+    }
     const locked = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM "assessments" WHERE id = ${assessmentId} FOR UPDATE
     `;
@@ -223,11 +236,13 @@ async function scoreAssessmentInternal(
     });
 
     // Upsert OPEN auto-findings keyed by responseId so reviewer-set status/notes
-    // survive a rescore. Closed auto-findings remain as history; only a response
-    // that moves from compliant/hidden back to non-compliant gets a new OPEN
-    // finding, so rescoring does not re-raise a finding a reviewer resolved while
-    // the response was still non-compliant. Manual findings (responseId = null)
-    // are left untouched.
+    // survive a rescore. Closed auto-findings remain as history even when the
+    // question becomes hidden or the response becomes compliant; only OPEN
+    // auto-findings are removed for those responses. Only a response that moves
+    // from compliant/hidden back to non-compliant gets a new OPEN finding, so
+    // rescoring does not re-raise a finding a reviewer resolved while the
+    // response was still non-compliant. Manual findings (responseId = null) are
+    // left untouched.
     const nonCompliantResponseIds = visibleScored
       .filter((result) => result.isCompliant === false)
       .map((result) => result.id);
@@ -405,6 +420,7 @@ export async function rescoreScoredAssessments(
   options: {
     assessmentIds?: readonly string[];
     requireCurrentWeights?: boolean;
+    shouldContinue?: () => boolean;
   } = {},
 ): Promise<number> {
   const assessments = await prisma.assessment.findMany({
@@ -418,6 +434,9 @@ export async function rescoreScoredAssessments(
   });
   let scoredCount = 0;
   for (const assessment of assessments) {
+    if (options.shouldContinue && !options.shouldContinue()) {
+      break;
+    }
     const scored = await scoreAssessmentInternal(assessment.id, {
       riskWeights,
       ...(options.requireCurrentWeights === false

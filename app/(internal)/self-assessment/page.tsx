@@ -10,7 +10,7 @@ import { ScoreBadge } from "@/components/score-badge";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { findInternalVendor } from "@/lib/db/vendors";
-import { prisma } from "@/lib/prisma";
+import { listAssessmentsForVendor } from "@/lib/db/assessments";
 import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,7 @@ export async function generateMetadata() {
 
 export default async function SelfAssessmentPage() {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const translations = await getTranslations("SelfAssessment");
   const dateFormatter = await getFormatter();
   const canViewAssessments = hasPermission(
@@ -37,14 +38,7 @@ export default async function SelfAssessmentPage() {
   const internalVendor = canViewAssessments ? await findInternalVendor() : null;
   const assessments =
     canViewAssessments && internalVendor
-      ? await prisma.assessment.findMany({
-          where: { vendorId: internalVendor.id },
-          orderBy: { createdAt: "desc" },
-          include: {
-            template: { select: { name: true, version: true } },
-          },
-          take: 50,
-        })
+      ? await listAssessmentsForVendor(internalVendor.id, 50)
       : [];
 
   return (

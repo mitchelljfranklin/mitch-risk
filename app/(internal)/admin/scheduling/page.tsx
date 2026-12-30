@@ -4,12 +4,14 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
 import { Badge } from "@/components/ui/badge";
-import { prisma } from "@/lib/prisma";
+import { getAppSettingRow } from "@/lib/db/app-settings";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   formatSchedulerLastRun,
   isSchedulerHealthy,
+  parseSchedulerFailureSummary,
+  schedulerFailuresForRun,
 } from "@/lib/scheduler-status";
 import {
   getAssessmentSettings,
@@ -37,12 +39,14 @@ export default async function AdminSchedulingPage() {
   const [
     assessment,
     cronLastRunRow,
+    cronFailuresRow,
     cronSettings,
     boardPackSettings,
     boardPackLastSentOn,
   ] = await Promise.all([
     getAssessmentSettings(),
-    prisma.appSetting.findUnique({ where: { key: "cron.lastRun" } }),
+    getAppSettingRow("cron.lastRun"),
+    getAppSettingRow("cron.lastFailures"),
     getCronSettings(),
     canConfigureBoardPack ? getBoardPackSettings() : Promise.resolve(null),
     canConfigureBoardPack ? getBoardPackLastSentOn() : Promise.resolve(""),
@@ -51,11 +55,18 @@ export default async function AdminSchedulingPage() {
     cronLastRunRow && typeof cronLastRunRow.value === "string"
       ? cronLastRunRow.value
       : null;
+  const schedulerFailures = schedulerFailuresForRun(
+    cronFailuresRow
+      ? parseSchedulerFailureSummary(cronFailuresRow.value)
+      : null,
+    cronLastRun,
+  );
   const schedulerEnabled = cronSettings.internalSchedulerEnabled;
   const schedulerHealthy = isSchedulerHealthy(
     schedulerEnabled,
     cronLastRun,
     nowMs,
+    schedulerFailures,
   );
   const lastRunLabel = formatSchedulerLastRun(
     cronLastRun,

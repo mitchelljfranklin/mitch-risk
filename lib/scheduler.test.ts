@@ -20,6 +20,7 @@ vi.mock("@/lib/cron/scheduler-lock", () => ({
   releaseSchedulerLease: (...args: unknown[]) =>
     releaseSchedulerLeaseMock(...args),
   SCHEDULER_LEASE_RENEW_MS: 2 * 60 * 1000,
+  SCHEDULER_LEASE_TTL_MS: 10 * 60 * 1000,
 }));
 
 vi.mock("@/lib/settings", () => ({
@@ -41,6 +42,7 @@ const SAMPLE_RESULT = {
 
 let activeLeaseToken: string | null = null;
 let leaseSequence = 0;
+const LEASE_TTL_MS = 10 * 60 * 1000;
 
 function resetLeaseMock(): void {
   activeLeaseToken = null;
@@ -52,10 +54,13 @@ function resetLeaseMock(): void {
     if (activeLeaseToken) return null;
     leaseSequence += 1;
     activeLeaseToken = `lease-${leaseSequence}`;
-    return activeLeaseToken;
+    return {
+      ownerToken: activeLeaseToken,
+      expiresAt: new Date(Date.now() + LEASE_TTL_MS),
+    };
   });
-  renewSchedulerLeaseMock.mockImplementation(
-    async (token: string) => token === activeLeaseToken,
+  renewSchedulerLeaseMock.mockImplementation(async (token: string) =>
+    token === activeLeaseToken ? new Date(Date.now() + LEASE_TTL_MS) : null,
   );
   releaseSchedulerLeaseMock.mockImplementation(async (token: string) => {
     if (token === activeLeaseToken) {
@@ -148,25 +153,75 @@ describe("runScheduledJobsOnce", () => {
     }
   });
 
-  it("logs when lease renewal reports the lease was lost", async () => {
+  it("aborts remaining jobs when lease renewal reports the lease was lost", async () => {
     vi.useFakeTimers();
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       let finishRun: ((result: typeof SAMPLE_RESULT) => void) | undefined;
+      let shouldContinue: (() => boolean) | undefined;
       runScheduledJobsMock.mockImplementationOnce(
-        () =>
+        (_now: Date, options: { shouldContinue?: () => boolean }) =>
           new Promise((resolve) => {
+            shouldContinue = options.shouldContinue;
             finishRun = resolve;
           }),
       );
-      renewSchedulerLeaseMock.mockResolvedValueOnce(false);
+      renewSchedulerLeaseMock.mockResolvedValueOnce(null);
 
       const run = runScheduledJobsOnce();
       await vi.advanceTimersByTimeAsync(0);
+      expect(shouldContinue?.()).toBe(true);
       await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
 
       expect(errorSpy).toHaveBeenCalledWith(
-        "[scheduler] lease renewal lost; another run may have taken over",
+        "[scheduler] lease renewal lost; another run may have taken over; aborting remaining jobs",
+      );
+      expect(shouldContinue?.()).toBe(false);
+
+      finishRun!(SAMPLE_RESULT);
+      await expect(run).resolves.toEqual(SAMPLE_RESULT);
+    } finally {
+      errorSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("uses the exact renewed expiry and does not overlap renewals", async () => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      let finishRun: ((result: typeof SAMPLE_RESULT) => void) | undefined;
+      let shouldContinue: (() => boolean) | undefined;
+      let resolveRenewal: ((value: Date | null) => void) | undefined;
+      runScheduledJobsMock.mockImplementationOnce(
+        (_now: Date, options: { shouldContinue?: () => boolean }) =>
+          new Promise((resolve) => {
+            shouldContinue = options.shouldContinue;
+            finishRun = resolve;
+          }),
+      );
+      renewSchedulerLeaseMock.mockImplementationOnce(
+        () =>
+          new Promise<Date | null>((resolve) => {
+            resolveRenewal = resolve;
+          }),
+      );
+
+      const run = runScheduledJobsOnce();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(shouldContinue?.()).toBe(true);
+      await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+      expect(renewSchedulerLeaseMock).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+      expect(renewSchedulerLeaseMock).toHaveBeenCalledTimes(1);
+
+      const shortExpiry = new Date(Date.now() + 60 * 1000);
+      resolveRenewal?.(shortExpiry);
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(60 * 1000);
+      expect(shouldContinue?.()).toBe(false);
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[scheduler] lease expired; aborting remaining jobs",
       );
 
       finishRun!(SAMPLE_RESULT);
@@ -199,6 +254,44 @@ describe("runScheduledJobsOnce", () => {
       expect(errorSpy).toHaveBeenCalledWith(
         "[scheduler] lease renewal failed:",
         "db unreachable",
+      );
+
+      finishRun!(SAMPLE_RESULT);
+      await expect(run).resolves.toEqual(SAMPLE_RESULT);
+    } finally {
+      errorSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("aborts via the local lease deadline when renewals keep failing", async () => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      let finishRun: ((result: typeof SAMPLE_RESULT) => void) | undefined;
+      let shouldContinue: (() => boolean) | undefined;
+      runScheduledJobsMock.mockImplementationOnce(
+        (_now: Date, options: { shouldContinue?: () => boolean }) =>
+          new Promise((resolve) => {
+            shouldContinue = options.shouldContinue;
+            finishRun = resolve;
+          }),
+      );
+      renewSchedulerLeaseMock.mockRejectedValue(new Error("db unreachable"));
+
+      const run = runScheduledJobsOnce();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(shouldContinue?.()).toBe(true);
+      await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+      expect(shouldContinue?.()).toBe(true);
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[scheduler] lease renewal failed:",
+        "db unreachable",
+      );
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(shouldContinue?.()).toBe(false);
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("aborting remaining jobs"),
       );
 
       finishRun!(SAMPLE_RESULT);
@@ -324,6 +417,7 @@ describe("scheduler lifecycle", () => {
     runScheduledJobsMock.mockResolvedValue({
       ...SAMPLE_RESULT,
       boardPacks: 2,
+      rescoredAssessments: 3,
       pruned: 4,
       prunedEmails: 5,
       prunedFiles: 6,
@@ -334,7 +428,7 @@ describe("scheduler lifecycle", () => {
     await vi.advanceTimersByTimeAsync(1000);
 
     expect(logSpy).toHaveBeenCalledWith(
-      "[scheduler] run complete: reminders=2 escalations=1 recurrences=0 expiryNotices=3 boardPacks=2 auditPruned=4 emailsPruned=5 filesPruned=6 updatesChecked=1",
+      "[scheduler] run complete: reminders=2 escalations=1 recurrences=0 expiryNotices=3 boardPacks=2 rescoredAssessments=3 auditPruned=4 emailsPruned=5 filesPruned=6 updatesChecked=1",
     );
   });
 

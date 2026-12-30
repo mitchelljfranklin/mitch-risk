@@ -1,6 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { storageSettingsSchema } from "./schema";
+import { DEFAULT_UPLOAD_EXTENSIONS } from "@/lib/upload-limits";
+import { fileSettingsSchema, storageSettingsSchema } from "./schema";
+
+describe("fileSettingsSchema", () => {
+  it("falls back to default allowed extensions when stored empty or invalid", () => {
+    expect(
+      fileSettingsSchema.parse({ allowedExtensions: [] }).allowedExtensions,
+    ).toEqual([...DEFAULT_UPLOAD_EXTENSIONS]);
+    expect(
+      fileSettingsSchema.parse({ allowedExtensions: ["html"] })
+        .allowedExtensions,
+    ).toEqual([...DEFAULT_UPLOAD_EXTENSIONS]);
+    expect(
+      fileSettingsSchema.parse({ allowedExtensions: ["pdf", "png"] })
+        .allowedExtensions,
+    ).toEqual(["pdf", "png"]);
+  });
+});
 
 describe("storageSettingsSchema", () => {
   it("allows local storage without cloud fields", () => {

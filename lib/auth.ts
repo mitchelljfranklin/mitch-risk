@@ -9,18 +9,19 @@ import { cache } from "react";
 
 import "@/lib/env";
 import { getClientIp } from "@/lib/client-ip";
-import { AUDIT_ACTIONS, logAudit } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { resolveLandingPath } from "@/lib/landing";
 import {
-  lockUserEmail,
+  getUserSessionState,
   markUserActive,
   rotateUserSessionVersion,
   verifyUserCredentials,
 } from "@/lib/db/users";
-import { prisma } from "@/lib/prisma";
+import { getRole } from "@/lib/db/roles";
+import { resolveSsoUser } from "@/lib/db/sso";
 import { createPublicHttpsFetch } from "@/lib/public-fetch";
 import { rateLimit } from "@/lib/rate-limit";
-import { Prisma } from "../prisma/generated/prisma/client";
 import { credentialsSchema } from "@/lib/schemas/auth";
 import {
   type Permission,
@@ -35,8 +36,6 @@ import {
 } from "@/lib/settings";
 import { isSessionActive, isSessionIdle } from "@/lib/session";
 import {
-  canLinkSsoIdentityByEmail,
-  canProvisionUnknownSsoUser,
   emailMatchesAllowedDomain,
   getEntraIdTenantIssuerFromEnv,
   isEntraIdConfigured,
@@ -48,10 +47,7 @@ import {
 
 export const getRolePermissions = cache(
   async (roleId: string): Promise<{ name: string; permissions: string[] }> => {
-    const role = await prisma.role.findUnique({
-      where: { id: roleId },
-      select: { name: true, permissions: true },
-    });
+    const role = await getRole(roleId);
     return {
       name: role?.name ?? "",
       permissions: role?.permissions ?? [],
@@ -59,39 +55,35 @@ export const getRolePermissions = cache(
   },
 );
 
-async function resolveProvisionRoleId(): Promise<string | null> {
-  const ssoSettings = await getSsoSettings();
-  if (!ssoSettings.autoProvisionRoleId) {
-    return null;
-  }
-
-  const role = await prisma.role.findUnique({
-    where: { id: ssoSettings.autoProvisionRoleId },
-    select: { id: true },
-  });
-  return role?.id ?? null;
-}
-
 type LoginAuditMeta = {
   provider: string;
   ip: string;
   userAgent: string;
+  breakGlass?: true;
 };
 
-async function getLoginAuditMeta(provider: string): Promise<LoginAuditMeta> {
+async function getLoginAuditMeta(
+  provider: string,
+  options: { breakGlass?: boolean } = {},
+): Promise<LoginAuditMeta> {
+  const breakGlass = options.breakGlass === true;
   try {
     const requestHeaders = await headers();
-    return {
+    const metadata: LoginAuditMeta = {
       provider,
       ip: getClientIp(requestHeaders),
       userAgent: (requestHeaders.get("user-agent") ?? "").slice(0, 512),
     };
+    if (breakGlass) metadata.breakGlass = true;
+    return metadata;
   } catch (error: unknown) {
     console.error(
       "[auth] login audit metadata unavailable:",
       error instanceof Error ? error.message : String(error),
     );
-    return { provider, ip: "unknown", userAgent: "" };
+    return breakGlass
+      ? { provider, ip: "unknown", userAgent: "", breakGlass: true }
+      : { provider, ip: "unknown", userAgent: "" };
   }
 }
 
@@ -197,6 +189,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
 
           const ssoSettings = await getSsoSettings();
           const ssoSecrets = await getSsoSecretConfigured();
+          let breakGlassUsed = false;
           if (
             isLocalAuthDisabled(ssoSettings, ssoSecrets, {
               entraIdTenantPinned: getEntraIdTenantIssuerFromEnv() !== null,
@@ -212,6 +205,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
             ) {
               return null;
             }
+            breakGlassUsed = true;
           }
 
           const sessionVersion = await rotateUserSessionVersion(user.id);
@@ -221,6 +215,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
             name: user.name,
             roleId: user.roleId,
             sessionVersion,
+            breakGlass: breakGlassUsed,
           };
         },
       }),
@@ -254,6 +249,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
       },
 
       jwt: async ({ token, user, account }) => {
+        if (
+          !account &&
+          !user?.id &&
+          (!token.id || typeof token.id !== "string")
+        ) {
+          return null;
+        }
+
         if (account && account.provider !== "credentials") {
           const localUser = await resolveSsoUser(
             account.provider,
@@ -270,7 +273,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
           token.roleId = localUser.roleId;
           token.sessionVersion = sessionVersion;
           await markUserActive(localUser.id);
-          await logAudit(
+          await logAuditBestEffort(
             localUser.id,
             AUDIT_ACTIONS.LOGIN,
             "User",
@@ -285,12 +288,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
           token.roleId = user.roleId;
           token.sessionVersion = user.sessionVersion ?? 0;
           await markUserActive(user.id);
-          await logAudit(
+          await logAuditBestEffort(
             user.id,
             AUDIT_ACTIONS.LOGIN,
             "User",
             user.id,
-            await getLoginAuditMeta("credentials"),
+            await getLoginAuditMeta("credentials", {
+              breakGlass: user.breakGlass === true,
+            }),
           );
         }
 
@@ -302,26 +307,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
           session.user.id = "";
           session.user.name = "";
           session.user.email = "";
+          session.user.image = null;
           session.user.roleId = "";
           session.user.roleName = "";
           session.user.permissions = [];
+          delete token.id;
+          delete token.roleId;
+          delete token.sessionVersion;
+          delete token.name;
+          delete token.email;
+          delete token.picture;
+          delete token.sub;
           return session;
         };
 
         if (typeof token.id === "string") {
           session.user.id = token.id;
 
-          const dbUser = await prisma.user.findUnique({
-            where: { id: token.id },
-            select: {
-              disabled: true,
-              roleId: true,
-              sessionVersion: true,
-              lastActiveAt: true,
-              name: true,
-              email: true,
-            },
-          });
+          const dbUser = await getUserSessionState(token.id);
 
           if (
             !dbUser ||
@@ -372,159 +375,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
     },
   };
 });
-
-async function resolveSsoUser(
-  provider: string,
-  providerAccountId: string,
-  email: string,
-  name: string,
-): Promise<{ id: string; roleId: string; sessionVersion: number } | null> {
-  const normalizedEmail = email.trim().toLowerCase();
-  try {
-    return await prisma.$transaction(async (tx) => {
-      await lockUserEmail(tx, normalizedEmail);
-      const existing = await tx.ssoIdentity.findUnique({
-        where: {
-          provider_providerId: { provider, providerId: providerAccountId },
-        },
-        include: { user: true },
-      });
-
-      if (existing) {
-        if (existing.user.disabled) {
-          return null;
-        }
-        return {
-          id: existing.user.id,
-          roleId: existing.user.roleId,
-          sessionVersion: existing.user.sessionVersion,
-        };
-      }
-
-      let localUser = await tx.user.findUnique({
-        where: { email: normalizedEmail },
-      });
-      const localUserPreexisted = Boolean(localUser);
-
-      if (localUser?.disabled) {
-        return null;
-      }
-      if (localUser && !canLinkSsoIdentityByEmail(provider)) {
-        return null;
-      }
-
-      if (!localUser) {
-        const ssoSettings = await getSsoSettings();
-        if (!canProvisionUnknownSsoUser(ssoSettings)) {
-          return null;
-        }
-        if (
-          provider === "microsoft-entra-id" &&
-          getEntraIdTenantIssuerFromEnv() === null
-        ) {
-          return null;
-        }
-
-        const provisionRoleId = await resolveProvisionRoleId();
-        if (!provisionRoleId) {
-          return null;
-        }
-        localUser = await tx.user.create({
-          data: {
-            email: normalizedEmail,
-            name,
-            passwordHash: "",
-            roleId: provisionRoleId,
-          },
-        });
-      }
-
-      if (!localUser || localUser.disabled) {
-        return null;
-      }
-      if (localUserPreexisted && !canLinkSsoIdentityByEmail(provider)) {
-        return null;
-      }
-
-      await tx.ssoIdentity.create({
-        data: {
-          userId: localUser.id,
-          provider,
-          providerId: providerAccountId,
-        },
-      });
-
-      return {
-        id: localUser.id,
-        roleId: localUser.roleId,
-        sessionVersion: localUser.sessionVersion,
-      };
-    });
-  } catch (error: unknown) {
-    if (
-      !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-      error.code !== "P2002"
-    ) {
-      throw error;
-    }
-
-    const racedIdentity = await prisma.ssoIdentity.findUnique({
-      where: {
-        provider_providerId: { provider, providerId: providerAccountId },
-      },
-      include: { user: true },
-    });
-    if (racedIdentity) {
-      if (racedIdentity.user.disabled) return null;
-      return {
-        id: racedIdentity.user.id,
-        roleId: racedIdentity.user.roleId,
-        sessionVersion: racedIdentity.user.sessionVersion,
-      };
-    }
-
-    const racedUser = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
-    if (!racedUser || racedUser.disabled) return null;
-    if (!canLinkSsoIdentityByEmail(provider)) return null;
-
-    try {
-      await prisma.ssoIdentity.create({
-        data: {
-          userId: racedUser.id,
-          provider,
-          providerId: providerAccountId,
-        },
-      });
-    } catch (identityError: unknown) {
-      if (
-        !(identityError instanceof Prisma.PrismaClientKnownRequestError) ||
-        identityError.code !== "P2002"
-      ) {
-        throw identityError;
-      }
-      const identityAfterRace = await prisma.ssoIdentity.findUnique({
-        where: {
-          provider_providerId: { provider, providerId: providerAccountId },
-        },
-        include: { user: true },
-      });
-      if (!identityAfterRace || identityAfterRace.user.disabled) return null;
-      return {
-        id: identityAfterRace.user.id,
-        roleId: identityAfterRace.user.roleId,
-        sessionVersion: identityAfterRace.user.sessionVersion,
-      };
-    }
-
-    return {
-      id: racedUser.id,
-      roleId: racedUser.roleId,
-      sessionVersion: racedUser.sessionVersion,
-    };
-  }
-}
 
 export async function getCurrentUser() {
   const session = await auth();

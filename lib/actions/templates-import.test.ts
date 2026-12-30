@@ -80,4 +80,27 @@ describe("importTemplateAction", () => {
     expect(result).toEqual({ ok: false, error: "invalidJson" });
     expect(mocks.importTemplateFromJson).not.toHaveBeenCalled();
   });
+
+  it("returns success when post-import audit logging fails", async () => {
+    mocks.logAudit.mockRejectedValueOnce(new Error("audit down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const result = await importTemplateAction(
+        undefined,
+        formForJson('{"name":"Imported","sections":[]}'),
+      );
+
+      expect(result).toEqual({ ok: true, message: "success:Imported" });
+      expect(mocks.logAudit).toHaveBeenCalledWith(
+        "user-1",
+        "IMPORT_TEMPLATE",
+        "Template",
+        "t1",
+      );
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
 });

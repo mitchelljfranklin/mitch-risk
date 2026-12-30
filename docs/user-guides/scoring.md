@@ -245,12 +245,15 @@ When the scoring engine re-runs (on vendor submission or resubmission after a se
 |---|---|
 | Response was **non-compliant, still non-compliant** | Finding upserted — status/resolution note preserved; a resolved finding is not re-raised |
 | Response was **non-compliant, now compliant** | Finding deleted **only if** its status is `OPEN` |
+| Response is **hidden by conditional logic** | Stored compliance/score fields are cleared; `OPEN` auto-finding deleted; closed (`REMEDIATED`/`RISK_ACCEPTED`) finding preserved as history |
 | Response was **non-compliant, now compliant**, finding is `RISK_ACCEPTED` or `REMEDIATED` | Finding **preserved** — reviewer's decision stands |
 | Response is **newly non-compliant** (previously compliant, hidden, or not applicable) | New finding created with `OPEN` status |
 | Response becomes non-compliant again after becoming compliant and a previous finding was resolved | A new `OPEN` finding is created; the resolved finding and its note remain as history |
 | **Manual finding** (no responseId) | Never touched by reconciliation |
 
-> **Key design decision:** Once a reviewer accepts a risk or marks it as remediated, the engine will not re-open it or raise a duplicate while the answer remains non-compliant. Only `OPEN` findings are automatically cleaned up when the underlying answer becomes compliant. A fresh finding is created only when a compliant (or hidden/not-applicable) response later becomes non-compliant again. This prevents the system from undoing deliberate reviewer decisions.
+> **Key design decision:** Once a reviewer accepts a risk or marks it as remediated, the engine will not re-open it or raise a duplicate while the answer remains non-compliant. Only `OPEN` findings are automatically cleaned up when the underlying answer becomes compliant or hidden. A fresh finding is created only when a compliant (or hidden/not-applicable) response later becomes non-compliant again. Closed findings on responses that become hidden remain as historical records, including their title and resolution note. This prevents the system from undoing deliberate reviewer decisions.
+
+Hidden conditional responses are excluded from scores and compliance aggregates, and upgrading an instance with existing scored assessments marks a one-time recalculation pending; the scheduler or **Retry recalculation** on Admin → Scoring / Admin → Health backfills stored results.
 
 ### Manual Findings
 
@@ -317,7 +320,9 @@ All scoring parameters are managed in-app under **Admin → Scoring** (requires 
 | **Amber threshold** | 0.60 | 0–1 |
 
 "Not Applicable" answers are always excluded from scoring; there is no toggle. Changes to weights
-and thresholds apply immediately to existing scores; no recalculation job is needed.
+and thresholds apply immediately to existing scores. If rescoring fails, a pending-recalculation
+banner on **Admin → Scoring** and **Admin → Health** offers a retry action, and the scheduler also
+retries automatically every five minutes with the current weights.
 
 RAG visual colours are fixed design tokens. Only the thresholds and risk weights above are
 configurable.

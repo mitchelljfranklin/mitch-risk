@@ -35,11 +35,15 @@ export async function GET(
       auth.permissions,
       PERMISSIONS.VENDORS_VIEW,
     );
+    const canEditVendors = hasPermission(
+      auth.permissions,
+      PERMISSIONS.VENDORS_EDIT,
+    );
     const canManageTrustCenter = hasPermission(
       auth.permissions,
       PERMISSIONS.TRUSTCENTER_MANAGE,
     );
-    if (!canViewVendors && !canManageTrustCenter) {
+    if (!canViewVendors && !canEditVendors && !canManageTrustCenter) {
       return apiError("Forbidden", 403);
     }
 
@@ -51,7 +55,8 @@ export async function GET(
     const allowed =
       attachment.entityType === "TrustCenterDocument"
         ? canManageTrustCenter
-        : VENDOR_ENTITY_TYPES.has(attachment.entityType) && canViewVendors;
+        : VENDOR_ENTITY_TYPES.has(attachment.entityType) &&
+          (canViewVendors || canEditVendors);
     if (!allowed) {
       return apiError("Attachment not found", 404);
     }

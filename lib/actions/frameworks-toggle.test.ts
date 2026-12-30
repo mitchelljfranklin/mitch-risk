@@ -4,7 +4,8 @@ const mocks = vi.hoisted(() => ({
   logAudit: vi.fn(),
   revalidatePath: vi.fn(),
   requirePermission: vi.fn(async () => ({ id: "user-1" })),
-  updateControlSharedResponsibility: vi.fn(),
+  setControlSharedResponsibilityAndReconcile: vi.fn(),
+  storageDelete: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -25,9 +26,16 @@ vi.mock("@/lib/db/frameworks", () => ({
   deleteFrameworkIfUnmapped: vi.fn(),
   getFramework: vi.fn(),
   getMappedControlCountForFramework: vi.fn(),
-  updateControlSharedResponsibility: mocks.updateControlSharedResponsibility,
+}));
+vi.mock("@/lib/db/customer-responsibility", () => ({
+  setControlSharedResponsibilityAndReconcile:
+    mocks.setControlSharedResponsibilityAndReconcile,
+}));
+vi.mock("@/lib/storage", () => ({
+  storage: { delete: mocks.storageDelete },
 }));
 
+import { Prisma } from "../../prisma/generated/prisma/client";
 import { toggleSharedResponsibilityAction } from "@/lib/actions/frameworks";
 
 function toggleForm(fields: Record<string, string>): FormData {
@@ -42,11 +50,16 @@ describe("toggleSharedResponsibilityAction", () => {
   beforeEach(() => {
     mocks.logAudit.mockReset();
     mocks.revalidatePath.mockReset();
-    mocks.updateControlSharedResponsibility.mockReset();
-    mocks.updateControlSharedResponsibility.mockResolvedValue({
-      id: "control-1",
-      code: "AC-1",
-      frameworkId: "framework-real",
+    mocks.storageDelete.mockReset();
+    mocks.setControlSharedResponsibilityAndReconcile.mockReset();
+    mocks.setControlSharedResponsibilityAndReconcile.mockResolvedValue({
+      control: {
+        id: "control-1",
+        code: "AC-1",
+        frameworkId: "framework-real",
+      },
+      removedAttachmentKeys: [],
+      affectedVendorIds: [],
     });
   });
 
@@ -59,10 +72,9 @@ describe("toggleSharedResponsibilityAction", () => {
       }),
     );
 
-    expect(mocks.updateControlSharedResponsibility).toHaveBeenCalledWith(
-      "control-1",
-      true,
-    );
+    expect(
+      mocks.setControlSharedResponsibilityAndReconcile,
+    ).toHaveBeenCalledWith("control-1", true);
     expect(mocks.logAudit).toHaveBeenCalledWith(
       "user-1",
       "MARK_CONTROL_SHARED",
@@ -84,7 +96,66 @@ describe("toggleSharedResponsibilityAction", () => {
 
   it("does nothing when controlId is missing", async () => {
     await toggleSharedResponsibilityAction(toggleForm({ isShared: "true" }));
-    expect(mocks.updateControlSharedResponsibility).not.toHaveBeenCalled();
+    expect(
+      mocks.setControlSharedResponsibilityAndReconcile,
+    ).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("treats a missing control update as a no-op without audit or revalidation", async () => {
+    mocks.setControlSharedResponsibilityAndReconcile.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Record not found", {
+        code: "P2025",
+        clientVersion: "test",
+      }),
+    );
+
+    await expect(
+      toggleSharedResponsibilityAction(
+        toggleForm({ controlId: "missing-control", isShared: "true" }),
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("deletes stale responsibility evidence and revalidates affected vendors", async () => {
+    mocks.setControlSharedResponsibilityAndReconcile.mockResolvedValueOnce({
+      control: {
+        id: "control-1",
+        code: "AC-1",
+        frameworkId: "framework-real",
+      },
+      removedAttachmentKeys: ["mitch-risk/stale.pdf"],
+      affectedVendorIds: ["vendor-1"],
+    });
+    mocks.storageDelete.mockResolvedValueOnce(undefined);
+
+    await toggleSharedResponsibilityAction(
+      toggleForm({ controlId: "control-1", isShared: "false" }),
+    );
+
+    expect(mocks.storageDelete).toHaveBeenCalledWith("mitch-risk/stale.pdf");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/vendors/vendor-1");
+  });
+
+  it("keeps shared-responsibility toggles successful when audit logging fails", async () => {
+    mocks.logAudit.mockRejectedValueOnce(new Error("audit down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await toggleSharedResponsibilityAction(
+        toggleForm({ controlId: "control-1", isShared: "true" }),
+      );
+
+      expect(
+        mocks.setControlSharedResponsibilityAndReconcile,
+      ).toHaveBeenCalledWith("control-1", true);
+      expect(mocks.revalidatePath).toHaveBeenCalledTimes(2);
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

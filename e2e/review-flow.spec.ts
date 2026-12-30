@@ -3,7 +3,7 @@
 import {
   getAssessmentByToken,
   createAssessment,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -88,7 +88,7 @@ test.beforeAll(async () => {
   }));
   if (portalQuestions.length === 0) throw new Error("no questions");
   responseCount = portalQuestions.length;
-  await saveResponses(
+  await saveResponsesForInternalUse(
     token,
     portalQuestions.map((question) => ({
       assessmentQuestionId: question.id,

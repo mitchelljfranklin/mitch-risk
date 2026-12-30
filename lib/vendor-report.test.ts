@@ -1,24 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({
-  captured: { props: null as null | { data?: Record<string, unknown> } },
-  translate: Object.assign(
-    (key: string, values?: Record<string, string | number>) =>
-      values ? `${key}:${Object.keys(values).join(",")}` : key,
-    { has: () => false },
-  ),
-  getVendorReportBase: vi.fn(),
-  getVendorReportAssessments: vi.fn(),
-  listVendorCertifications: vi.fn(),
-  getOrganizationSettings: vi.fn(),
-  getScoringSettings: vi.fn(),
-  getVendorProfile: vi.fn(),
-  getVendorFrameworkSummaries: vi.fn(),
-  listAllFrameworks: vi.fn(),
-  listAllFindingsForReport: vi.fn(),
-  getCustomerResponsibilityCompliance: vi.fn(),
-  listActionsByVendor: vi.fn(),
-}));
+const mocks = vi.hoisted(() => {
+  const translateCalls: string[] = [];
+  return {
+    captured: { props: null as null | { data?: Record<string, unknown> } },
+    translateCalls,
+    translate: Object.assign(
+      (key: string, values?: Record<string, string | number>) => {
+        translateCalls.push(key);
+        return values ? `${key}:${Object.keys(values).join(",")}` : key;
+      },
+      { has: () => false },
+    ),
+    getVendorReportBase: vi.fn(),
+    getVendorReportAssessments: vi.fn(),
+    listVendorCertifications: vi.fn(),
+    getOrganizationSettings: vi.fn(),
+    getScoringSettings: vi.fn(),
+    getVendorProfile: vi.fn(),
+    getVendorFrameworkSummaries: vi.fn(),
+    listAllFrameworks: vi.fn(),
+    listAllFindingsForReport: vi.fn(),
+    getCustomerResponsibilityCompliance: vi.fn(),
+    listActionsByVendor: vi.fn(),
+  };
+});
 
 vi.mock("@react-pdf/renderer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@react-pdf/renderer")>();
@@ -106,6 +112,7 @@ function vendorFixture() {
 describe("generateVendorReportPdf", () => {
   beforeEach(() => {
     mocks.captured.props = null;
+    mocks.translateCalls.length = 0;
     mocks.getVendorReportBase.mockReset();
     mocks.getVendorReportAssessments.mockReset();
     mocks.listVendorCertifications.mockReset();
@@ -175,6 +182,30 @@ describe("generateVendorReportPdf", () => {
     expect(mocks.getVendorReportAssessments).not.toHaveBeenCalled();
     expect(mocks.listAllFindingsForReport).not.toHaveBeenCalled();
     expect(mocks.listVendorCertifications).toHaveBeenCalledWith("v1");
+
+    const data = mocks.captured.props?.data as {
+      overallScore: number | null;
+      lastAssessedAt: Date | null;
+      includeAssessmentData: boolean;
+      assessmentCount: number | null;
+      openFindings: number | null;
+      assessments: unknown[];
+      findings: unknown[];
+    };
+    expect(data.includeAssessmentData).toBe(false);
+    expect(data.overallScore).toBeNull();
+    expect(data.lastAssessedAt).toBeNull();
+    expect(data.assessmentCount).toBeNull();
+    expect(data.openFindings).toBeNull();
+    expect(data.assessments).toEqual([]);
+    expect(data.findings).toEqual([]);
+    expect(mocks.translateCalls).not.toContain("vendorReport.overallScore");
+    expect(mocks.translateCalls).not.toContain("portfolio.lastAssessed");
+    expect(mocks.translateCalls).not.toContain("vendorReport.riskSummary");
+    expect(mocks.translateCalls).not.toContain(
+      "vendorReport.assessmentHistory",
+    );
+    expect(mocks.translateCalls).toContain("vendorReport.restrictedNote");
   });
 
   it("includes assessment data when permitted", async () => {

@@ -25,7 +25,7 @@ import {
 } from "@/lib/schemas/vendor";
 import { isValidIsoDateString } from "@/lib/utils";
 
-export const EMAIL_LOG_STATUSES = ["SENT", "FAILED"] as const;
+export const EMAIL_LOG_STATUSES = ["SENT", "FAILED", "RETRYING"] as const;
 
 export const EMAIL_LOG_TYPES = [
   "INVITE",

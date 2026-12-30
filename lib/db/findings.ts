@@ -468,7 +468,7 @@ export async function updateFindingStatusWithOutcome(params: {
   resolutionNote?: string;
   resolvedById: string | null;
   expectedStatus?: FindingStatus;
-}): Promise<FindingStatusUpdateOutcome> {
+}): Promise<FindingStatusUpdateOutcome | null> {
   const maxAttempts = params.expectedStatus ? 1 : 3;
   let lastConflict: FindingStatusConflictError | null = null;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
@@ -477,7 +477,7 @@ export async function updateFindingStatusWithOutcome(params: {
         return updateFindingStatusInTransaction(tx, params);
       });
       if (!outcome) {
-        throw new Error("Finding not found");
+        return null;
       }
       return outcome;
     } catch (error: unknown) {
@@ -497,7 +497,7 @@ export function updateFindingStatus(params: {
   resolvedById: string | null;
 }) {
   return updateFindingStatusWithOutcome(params).then(
-    (outcome) => outcome.finding,
+    (outcome) => outcome?.finding ?? null,
   );
 }
 
@@ -654,7 +654,7 @@ export async function getOpenFindingsSummaryByVendor(
       severity: true,
       assessment: { select: { vendorId: true } },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 
   for (const finding of recentFindings) {

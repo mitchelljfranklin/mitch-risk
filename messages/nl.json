@@ -520,7 +520,8 @@
       "riskAccepted": "Risico geaccepteerd",
       "certificationAdded": "Certificering toegevoegd",
       "certificationExpiring": "Certificering verloopt",
-      "certificationExpiringDescription": "{name} - verloopt {date}"
+      "certificationExpiringDescription": "{name} - verloopt {date}",
+      "upcoming": "Gepland"
     },
     "certifications": {
       "empty": "Er zijn nog geen certificeringen bijgehouden.",
@@ -534,7 +535,7 @@
       "edit": "Bewerking",
       "delete": "Verwijderen",
       "deleteTitle": "Certificering verwijderen?",
-      "deleteDescription": "\"{name}\" wordt definitief verwijderd.",
+      "deleteDescription": "Hierdoor worden \"{name}\" en de gekoppelde verantwoordelijkheidsacties en bijgevoegd bewijs permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "editor": {
         "addTitle": "Certificering toevoegen",
         "description": "Volg een attest (SOC 2, ISO 27001, …) en de vervaldatum ervan.",
@@ -967,7 +968,9 @@
       "missingReviews": "{count,plural,one{# reactie moet nog worden beoordeeld.} other{# De reacties moeten nog worden beoordeeld.}}",
       "vendorRequired": "Selecteer een leverancier.",
       "passwordTooLong": "Het portaalwachtwoord mag maximaal 72 bytes zijn.",
-      "emailFailed": "E-mail kon niet worden verzonden. Controleer de e-mailtracering."
+      "emailFailed": "E-mail kon niet worden verzonden. Controleer de e-mailtracering.",
+      "noAnsweredResponses": "Er zijn geen beantwoorde reacties beschikbaar om af te ronden. Wacht tot de leverancier antwoorden indient of bekijk de beoordeling.",
+      "emailFailedRetry": "De beoordeling is teruggestuurd naar de leverancier, maar sommige verduidelijkings-e-mails konden niet worden verzonden. Probeer het opnieuw om alleen naar de mislukte ontvangers te verzenden."
     }
   },
   "Templates": {
@@ -994,6 +997,7 @@
         "description": "Beschrijving",
         "creating": "Creëren…",
         "create": "Sjabloon maken",
+        "created": "Sjabloon gemaakt.",
         "cancel": "Annuleren"
       }
     },
@@ -1008,7 +1012,8 @@
         "unpublish": "Publicatie ongedaan maken",
         "delete": "Verwijderen",
         "deleteTitle": "Sjabloon verwijderen?",
-        "deleteDescription": "Hierdoor wordt permanent verwijderd \"{name}\" en alle bijbehorende secties en vragen. Bij beoordelingen waarbij dit sjabloon wordt gebruikt, raakt de sjabloonlink verloren. Deze actie kan niet ongedaan worden gemaakt.",
+        "deleteDescription": "Hierdoor worden \"{name}\" en alle bijbehorende secties en vragen permanent verwijderd. Sjablonen die door beoordelingen worden gebruikt, kunnen niet worden verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
+        "deleteBlocked": "{count, plural, one {Kan niet verwijderen: # beoordeling gebruikt dit sjabloon.} other {Kan niet verwijderen: # beoordelingen gebruiken dit sjabloon.}}",
         "menuAriaLabel": "Sjabloonacties",
         "preview": "Voorbeeld",
         "duplicate": "Duplicaat",
@@ -1714,7 +1719,8 @@
       },
       "statuses": {
         "SENT": "Verstuurd",
-        "FAILED": "Mislukt"
+        "FAILED": "Mislukt",
+        "RETRYING": "Opnieuw proberen"
       },
       "types": {
         "INVITE": "Uitnodiging",
@@ -1756,7 +1762,8 @@
         "resendFailed": "Het opnieuw verzenden van e-mail is mislukt. Controleer het tabblad tracking voor meer informatie.",
         "retentionInvalid": "Het bewaren van e-maillogboeken moet 0 of een positief getal zijn.",
         "retentionSaved": "Het bewaren van e-maillogboeken is opgeslagen.",
-        "boardPackAutoRetry": "Bezorgingen van het portfoliopakket worden automatisch opnieuw geprobeerd door de scheduler en kunnen hier niet opnieuw worden verzonden."
+        "boardPackAutoRetry": "Bezorgingen van het portfoliopakket worden automatisch opnieuw geprobeerd door de scheduler en kunnen hier niet opnieuw worden verzonden.",
+        "retryInProgress": "Deze e-mail wordt al opnieuw verzonden. Wacht tot de huidige poging is voltooid."
       }
     },
     "scoring": {
@@ -1776,7 +1783,7 @@
       "errors": {
         "invalidInput": "Ongeldige invoer.",
         "thresholdOrder": "De amberdrempel moet lager zijn dan de groene drempel.",
-        "rescoreFailed": "De risicogewichten zijn opgeslagen, maar het herberekenen van bestaande beoordelingen is mislukt. Sla opnieuw op om het opnieuw te proberen."
+        "rescoreFailed": "De risicogewichten zijn opgeslagen, maar het herberekenen van bestaande beoordelingen is mislukt. Probeer het op deze pagina opnieuw of wacht op de planner."
       },
       "riskWeightsHint": "Hogere gewichten geven conforme antwoorden meer invloed op scores; de ernst van bevindingen volgt het risiconiveau van de vraag.",
       "amberHint": "Moet lager zijn dan de groene drempel.",
@@ -1786,7 +1793,13 @@
       "redBand": "Rood < {value}%",
       "amberBand": "Amberkleurig {amber}–{green}%",
       "greenBand": "Groen ≥ {value}%",
-      "appliesImmediately": "Geldt direct voor bestaande scores; er is geen herberekeningstaak nodig."
+      "appliesImmediately": "Geldt direct voor bestaande scores; mislukte herberekeningen worden automatisch opnieuw geprobeerd.",
+      "rescorePendingTitle": "Score-herberekening in behandeling",
+      "rescorePendingDescription": "De risicogewichten zijn opgeslagen, maar de scores en bevindingen van bestaande beoordelingen zijn nog niet allemaal herberekend. De planner probeert het elke vijf minuten automatisch opnieuw.",
+      "rescoreRetry": "Herberekening opnieuw proberen",
+      "rescoreRetrySuccess": "De scores van bestaande beoordelingen zijn herberekend.",
+      "rescoreRetryPending": "De herberekening is nog in behandeling omdat de risicogewichten zijn gewijzigd. Deze wordt automatisch opnieuw geprobeerd.",
+      "rescoreRetryFailed": "De herberekening is opnieuw mislukt. Controleer de serverlogboeken en probeer het opnieuw."
     },
     "scheduling": {
       "metaTitle": "Beheerder — Planning",
@@ -1816,13 +1829,13 @@
       "daysAgo": "{count} dagen geleden",
       "success": "Configuratie opgeslagen.",
       "errors": {
-        "escalationInvalid": "Escalatiedagen moeten minimaal 1 zijn.",
-        "defaultDueInvalid": "De standaard vervaldagen moeten minimaal 1 zijn.",
+        "escalationInvalid": "Escalatiedagen moeten tussen 1 en 3650 liggen.",
+        "defaultDueInvalid": "Standaard vervaldagen moeten tussen 1 en 3650 liggen.",
         "boardPackRecipientsRequired": "Voer ten minste één ontvanger in wanneer het portfoliopakket is ingeschakeld.",
         "boardPackRecipientsInvalid": "Ongeldig e-mailadres van ontvanger: {emails}",
         "boardPackDayInvalid": "Kies een geldige dag van de week en een dag van de maand van 1 tot 31.",
         "boardPackPermission": "U hebt toestemming nodig om beoordelingen en leveranciers te bekijken om het portfoliopakket te configureren.",
-        "remindersInvalid": "Voer herinneringsverschuivingen in als niet-negatieve hele dagen, gescheiden door komma's."
+        "remindersInvalid": "Voer herinneringsverschillen in als hele dagen van 0 tot 3650, gescheiden door komma's."
       },
       "boardPack": {
         "enabledLabel": "Gepland portfoliopakket per e-mail verzenden",
@@ -1921,7 +1934,7 @@
         "issuerPlaceholder": "https://voorbeeld.okta.com",
         "defaultRole": "Standaardrol voor nieuwe SSO-gebruikers",
         "noAutoProvision": "Geen (geen automatische inrichting)",
-        "allowedDomain": "Beperken tot domein (optioneel)",
+        "allowedDomain": "Beperken tot domein",
         "allowedDomainPlaceholder": "@bedrijf.com",
         "disableLocalAuth": "Aanmelden via e-mail/wachtwoord uitschakelen (alleen SSO)",
         "disableLocalAuthHint": "Verbergt het lokale inlogformulier en weigert wachtwoordaanmelding; vereist ten minste één volledige SSO-provider. Als SSO later niet beschikbaar is, blijft lokale aanmelding uitgeschakeld en is een break-glass-URL nodig.",
@@ -2455,7 +2468,9 @@
       },
       "details": "Details",
       "client": "Client",
-      "viaApi": "Via API (sleutel {keyId})"
+      "viaApi": "Via API (sleutel {keyId})",
+      "loginBreakGlass": "Break-glass-aanmelding",
+      "viaResetLink": "Via link voor wachtwoord opnieuw instellen"
     },
     "health": {
       "metaTitle": "Beheerder — Gezondheid",
@@ -2511,7 +2526,9 @@
       "updatesOff": "Uit",
       "updatesCheckHint": "‘Nu controleren’ neemt direct contact op met GitHub. Het resultaat wordt bewaard; er wordt nooit een update gedownload of geïnstalleerd.",
       "healthy": "Gezond",
-      "needsAttention": "Aandacht vereist"
+      "needsAttention": "Aandacht vereist",
+      "jobFailuresTitle": "Mislukte geplande taken ({count})",
+      "schedulerKpiFailures": "Laatste run had taakfouten"
     }
   },
   "NotFound": {
@@ -2645,7 +2662,8 @@
     "notEnoughAssessmentsForVendor": "Deze leverancier heeft minstens twee assessments nodig om ze naast elkaar te vergelijken.",
     "backToVendor": "Terug naar leverancier",
     "improved": "Naleving verbeterd",
-    "degraded": "Naleving verslechterd"
+    "degraded": "Naleving verslechterd",
+    "notInOtherAssessment": "Niet in de andere beoordeling"
   },
   "Profile": {
     "metaTitle": "Profiel",

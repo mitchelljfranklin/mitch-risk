@@ -824,7 +824,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Export assessment as CSV",
-        "description": "Downloads a CSV file containing all responses (with compliance status) and findings for an assessment. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
+        "description": "Downloads a CSV file containing visible responses (with compliance status) and findings for an assessment; responses for conditionally hidden questions are omitted. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "exportAssessmentCsv",
         "parameters": [
           {
@@ -878,7 +878,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Export assessment as PDF",
-        "description": "Generates and downloads a PDF report for submitted, under-review, or completed assessments (returns 404 for draft, sent, or in-progress assessments). Contains vendor details, responses with section titles, stored per-question score percentages, findings with status and resolution details, and the vendor-wide customer responsibility summary. Branded with the organisation name.",
+        "description": "Generates and downloads a PDF report for submitted, under-review, or completed assessments (returns 404 for draft, sent, or in-progress assessments). Contains vendor details, visible responses with section titles, stored per-question score percentages, findings with status and resolution details, and the vendor-wide customer responsibility summary; responses, evidence, and comments for conditionally hidden questions are omitted. Branded with the organisation name.",
         "operationId": "exportAssessmentPdf",
         "parameters": [
           {
@@ -1110,7 +1110,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Get assessment detail",
-        "description": "Returns full assessment detail: vendor info, template, questions with responses, review decisions, findings, and threaded comments.",
+        "description": "Returns full assessment detail: vendor info, template, questions with responses, review decisions, findings, and threaded comments. Responses, evidence, and comments for conditionally hidden questions are omitted.",
         "operationId": "getAssessment",
         "parameters": [
           {
@@ -1661,7 +1661,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Download audit evidence pack PDF",
-        "description": "Generates an audit-oriented PDF evidence pack for one assessment, including assessment details, response summary, responses and review decisions, findings, evidence file metadata (files are not embedded), comments, and methodology notes.",
+        "description": "Generates an audit-oriented PDF evidence pack for one assessment, including assessment details, response summary, responses and review decisions, findings, evidence file metadata (files are not embedded), comments, and methodology notes. Responses, evidence, and comments for conditionally hidden questions are omitted.",
         "operationId": "downloadAssessmentEvidencePack",
         "parameters": [
           {
@@ -1957,7 +1957,7 @@
       "get": {
         "tags": ["Automation"],
         "summary": "Trigger all scheduled jobs",
-        "description": "Runs vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, audit/email log pruning, the orphaned-file sweep, and (once per day, when automatic checks are enabled) the GitHub release update check. Intended for external schedulers when the built-in scheduler (default) is disabled in Admin → Scheduling. Safe to call more often than every five minutes: notification dedupe prevents duplicate emails.",
+        "description": "Runs assessment-overdue webhooks, vendor reminders, overdue escalations, certification-expiring webhooks and certification/contract expiry notices, pending scoring recalculation retries, scheduled portfolio board pack delivery, legacy recurring assessment creation, audit/email log pruning, webhook trigger pruning, the orphaned-file sweep, and (once per day, when automatic checks are enabled) the GitHub release update check. Isolated job failures are returned in the failures array and persisted for Admin Health. Intended for external schedulers when the built-in scheduler (default) is disabled in Admin → Scheduling. Safe to call more often than every five minutes: notification dedupe prevents duplicate emails.",
         "operationId": "runScheduledJobs",
         "parameters": [
           {
@@ -1972,7 +1972,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Jobs executed; per-job counters returned",
+            "description": "Jobs executed; per-job counters and any isolated job failures returned",
             "content": {
               "application/json": {
                 "schema": {
@@ -1989,6 +1989,10 @@
                     },
                     "expiryNotices": {
                       "type": "integer"
+                    },
+                    "rescoredAssessments": {
+                      "type": "integer",
+                      "description": "Assessments rescored while retrying a pending scoring recalculation (present when a pending rescore was retried)"
                     },
                     "boardPacks": {
                       "type": "integer",
@@ -2015,6 +2019,22 @@
                     "updateChecked": {
                       "type": "boolean",
                       "description": "True when the release update check ran during this invocation"
+                    },
+                    "failures": {
+                      "type": "array",
+                      "description": "Isolated jobs that failed during this run (present when > 0)",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "job": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["job", "message"]
+                      }
                     }
                   }
                 },
@@ -2048,7 +2068,7 @@
             }
           },
           "429": {
-            "description": "Rate limited: more than 10 attempts per minute from one IP",
+            "description": "Rate limited: more than 10 failed x-cron-secret attempts per minute from one IP",
             "content": {
               "application/json": {
                 "schema": {
@@ -2106,6 +2126,36 @@
                   "type": "string",
                   "format": "binary"
                 }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -2138,7 +2188,7 @@
       "get": {
         "tags": ["Files"],
         "summary": "Download an assessment evidence file",
-        "description": "Streams the evidence file uploaded against a questionnaire response. Requires ASSESSMENTS_VIEW.",
+        "description": "Streams the evidence file uploaded against a questionnaire response. Requires assessments:view. With ?inline=true, inline-safe types (PDF/PNG/JPEG/GIF/WebP) are served inline with their original content type; otherwise all files download as application/octet-stream. Evidence attached to conditionally hidden questions returns 404.",
         "operationId": "downloadEvidence",
         "security": [
           {
@@ -2157,6 +2207,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "inline",
+            "in": "query",
+            "required": false,
+            "description": "When true, inline-safe types (PDF/images) are served inline with their original content type; otherwise all files download as application/octet-stream",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -2164,6 +2224,36 @@
             "description": "Evidence file bytes",
             "content": {
               "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -2217,6 +2307,36 @@
             "description": "The published document file",
             "content": {
               "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -2291,7 +2411,15 @@
         "tags": ["Trust Center"],
         "summary": "Public trust-center subprocessor logo image",
         "description": "Public endpoint. Returns the image while the trust center is enabled and the item is published; otherwise 404. Trust-center managers authenticated with `trustcenter:manage` can also fetch drafts/unpublished logos for admin preview (private, no-store).",
-        "security": [],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
         "parameters": [
           {
             "name": "id",
@@ -3300,7 +3428,8 @@
           "overallScore": {
             "type": "number",
             "nullable": true,
-            "format": "float"
+            "format": "float",
+            "description": "Latest scored assessment compliance score (0-1); null without assessments:view."
           },
           "createdAt": {
             "type": "string",
@@ -3317,7 +3446,8 @@
           "lastAssessedAt": {
             "type": "string",
             "nullable": true,
-            "format": "date-time"
+            "format": "date-time",
+            "description": "When the vendor was last assessed; null without assessments:view."
           }
         }
       },
@@ -4421,7 +4551,7 @@
               },
               "failedEmails": {
                 "type": "array",
-                "description": "Failed email delivery attempts in the last 24 hours; empty unless the caller has settings:manage",
+                "description": "Failed or stale retrying email delivery attempts in the last 24 hours; empty unless the caller has settings:manage",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -4432,6 +4562,9 @@
                       "type": "string"
                     },
                     "subject": {
+                      "type": "string"
+                    },
+                    "status": {
                       "type": "string"
                     },
                     "sentAt": {

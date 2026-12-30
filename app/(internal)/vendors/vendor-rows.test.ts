@@ -48,4 +48,32 @@ describe("toVendorRows", () => {
       assessmentCount: 0,
     });
   });
+
+  it("hides assessment-derived fields when the caller cannot view assessments", () => {
+    const [row] = toVendorRows(
+      [
+        {
+          id: "vendor-1",
+          name: "Acme",
+          contactEmail: "security@acme.example",
+          tier: "HIGH",
+          overallScore: 71,
+          tags: ["cloud"],
+          lastAssessedAt: new Date("2026-02-03T00:00:00.000Z"),
+          _count: { assessments: 4 },
+        },
+      ],
+      false,
+    );
+    expect(row).toEqual({
+      id: "vendor-1",
+      name: "Acme",
+      contactEmail: "security@acme.example",
+      tier: "HIGH",
+      overallScore: null,
+      tags: ["cloud"],
+      lastAssessedAt: null,
+      assessmentCount: 0,
+    });
+  });
 });

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -127,7 +127,7 @@ test("vendor compliance tab and framework results use comparison-first views", a
     if (!firstQuestion || !secondQuestion) {
       throw new Error("questions not found");
     }
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: firstQuestion.id,
         value: "YES",

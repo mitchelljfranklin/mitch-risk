@@ -520,7 +520,8 @@
       "riskAccepted": "Risque accepté",
       "certificationAdded": "Certification ajoutée",
       "certificationExpiring": "Certification expirant",
-      "certificationExpiringDescription": "{name} — expire {date}"
+      "certificationExpiringDescription": "{name} — expire {date}",
+      "upcoming": "À venir"
     },
     "certifications": {
       "empty": "Aucune certification suivie pour l'instant.",
@@ -534,7 +535,7 @@
       "edit": "Modifier",
       "delete": "Supprimer",
       "deleteTitle": "Supprimer la certification ?",
-      "deleteDescription": "\"{name}\" sera définitivement supprimé.",
+      "deleteDescription": "Cela supprimera définitivement \"{name}\" et effacera les actions de responsabilité liées ainsi que les preuves jointes. Cette action ne peut pas être annulée.",
       "editor": {
         "addTitle": "Ajouter une certification",
         "description": "Suivre une attestation (SOC 2, ISO 27001, …) et son expiration.",
@@ -967,7 +968,9 @@
       "missingReviews": "{count,plural,one{# la réponse doit encore être revue.} other{# les réponses doivent encore être examinées.}}",
       "vendorRequired": "Sélectionnez un fournisseur.",
       "passwordTooLong": "Le mot de passe du portail ne doit pas dépasser 72 octets.",
-      "emailFailed": "Impossible d’envoyer l’e-mail. Consultez le suivi des e-mails."
+      "emailFailed": "Impossible d’envoyer l’e-mail. Consultez le suivi des e-mails.",
+      "noAnsweredResponses": "Aucune réponse renseignée n’est disponible pour finaliser. Attendez que le fournisseur soumette ses réponses ou consultez l’évaluation.",
+      "emailFailedRetry": "L’évaluation a été renvoyée au fournisseur, mais certains e-mails de clarification n’ont pas pu être envoyés. Réessayez pour ne renvoyer qu’aux destinataires en échec."
     }
   },
   "Templates": {
@@ -994,6 +997,7 @@
         "description": "Description",
         "creating": "Création…",
         "create": "Créer un modèle",
+        "created": "Modèle créé.",
         "cancel": "Annuler"
       }
     },
@@ -1008,7 +1012,8 @@
         "unpublish": "Annuler la publication",
         "delete": "Supprimer",
         "deleteTitle": "Supprimer le modèle ?",
-        "deleteDescription": "Cela supprimera définitivement \"{name}\" et toutes ses sections et questions. Les évaluations utilisant ce modèle perdront le lien du modèle. Cette action ne peut pas être annulée.",
+        "deleteDescription": "Cela supprimera définitivement \"{name}\" ainsi que toutes ses sections et questions. Les modèles utilisés par des évaluations ne peuvent pas être supprimés. Cette action ne peut pas être annulée.",
+        "deleteBlocked": "{count, plural, one {Impossible de supprimer : # évaluation utilise ce modèle.} other {Impossible de supprimer : # évaluations utilisent ce modèle.}}",
         "menuAriaLabel": "Actions du modèle",
         "preview": "Aperçu",
         "duplicate": "Double",
@@ -1714,7 +1719,8 @@
       },
       "statuses": {
         "SENT": "Envoyé",
-        "FAILED": "Échoué"
+        "FAILED": "Échoué",
+        "RETRYING": "Nouvel essai"
       },
       "types": {
         "INVITE": "Inviter",
@@ -1756,7 +1762,8 @@
         "resendFailed": "Échec du renvoi de l'e-mail. Consultez l'onglet de suivi pour plus de détails.",
         "retentionInvalid": "La rétention du journal des e-mails doit être égale à 0 ou à un nombre positif.",
         "retentionSaved": "Conservation du journal des e-mails enregistrée.",
-        "boardPackAutoRetry": "Les envois du dossier de portefeuille sont réessayés automatiquement par le planificateur et ne peuvent pas être renvoyés depuis ici."
+        "boardPackAutoRetry": "Les envois du dossier de portefeuille sont réessayés automatiquement par le planificateur et ne peuvent pas être renvoyés depuis ici.",
+        "retryInProgress": "Cet e-mail est déjà en cours de nouvel envoi. Attendez la fin de la tentative en cours."
       }
     },
     "scoring": {
@@ -1776,7 +1783,7 @@
       "errors": {
         "invalidInput": "Entrée invalide.",
         "thresholdOrder": "Le seuil ambre doit être inférieur au seuil vert.",
-        "rescoreFailed": "Les pondérations de risque ont été enregistrées, mais le recalcul des évaluations existantes a échoué. Enregistrez à nouveau pour réessayer."
+        "rescoreFailed": "Les pondérations de risque ont été enregistrées, mais le recalcul des évaluations existantes a échoué. Réessayez depuis cette page ou attendez le planificateur."
       },
       "riskWeightsHint": "Des poids plus élevés donnent davantage d'influence aux réponses conformes sur les scores ; la gravité des constats suit le niveau de risque de la question.",
       "amberHint": "Doit être inférieur au seuil vert.",
@@ -1786,7 +1793,13 @@
       "redBand": "Rouge < {value} %",
       "amberBand": "Ambre {amber}–{green} %",
       "greenBand": "Vert ≥ {value} %",
-      "appliesImmediately": "S'applique immédiatement aux scores existants ; aucune tâche de recalcul n'est nécessaire."
+      "appliesImmediately": "S'applique immédiatement aux scores existants ; les recalculs échoués sont réessayés automatiquement.",
+      "rescorePendingTitle": "Recalcul de notation en attente",
+      "rescorePendingDescription": "Les pondérations de risque ont été enregistrées, mais les scores et constats des évaluations existants n'ont pas tous été recalculés. Le planificateur réessaie automatiquement toutes les cinq minutes.",
+      "rescoreRetry": "Réessayer le recalcul",
+      "rescoreRetrySuccess": "Les scores des évaluations existantes ont été recalculés.",
+      "rescoreRetryPending": "Le recalcul est toujours en attente car les pondérations de risque ont changé. Il sera réessayé automatiquement.",
+      "rescoreRetryFailed": "Le recalcul a de nouveau échoué. Consultez les journaux du serveur et réessayez."
     },
     "scheduling": {
       "metaTitle": "Administrateur — Planification",
@@ -1816,13 +1829,13 @@
       "daysAgo": "{count} il y a quelques jours",
       "success": "Configuration enregistrée.",
       "errors": {
-        "escalationInvalid": "Les jours d’escalade doivent être d’au moins 1.",
-        "defaultDueInvalid": "Les jours d'échéance par défaut doivent être au moins 1.",
+        "escalationInvalid": "Les jours d’escalade doivent être compris entre 1 et 3650.",
+        "defaultDueInvalid": "Les jours d’échéance par défaut doivent être compris entre 1 et 3650.",
         "boardPackRecipientsRequired": "Saisissez au moins un destinataire lorsque le dossier de portefeuille est activé.",
         "boardPackRecipientsInvalid": "Adresse e-mail destinataire non valide : {emails}",
         "boardPackDayInvalid": "Choisissez un jour de la semaine valide et un jour du mois compris entre 1 et 31.",
         "boardPackPermission": "Vous avez besoin de l’autorisation de consulter les évaluations et les fournisseurs pour configurer le dossier de portefeuille.",
-        "remindersInvalid": "Saisissez les décalages de rappel sous forme de jours entiers non négatifs séparés par des virgules."
+        "remindersInvalid": "Saisissez les décalages de rappel en jours entiers de 0 à 3650 séparés par des virgules."
       },
       "boardPack": {
         "enabledLabel": "Envoyer le dossier de portefeuille planifié par e-mail",
@@ -1921,7 +1934,7 @@
         "issuerPlaceholder": "https://exemple.okta.com",
         "defaultRole": "Rôle par défaut pour les nouveaux utilisateurs SSO",
         "noAutoProvision": "Aucun (pas d'approvisionnement automatique)",
-        "allowedDomain": "Restreindre au domaine (facultatif)",
+        "allowedDomain": "Restreindre au domaine",
         "allowedDomainPlaceholder": "@entreprise.com",
         "disableLocalAuth": "Désactiver la connexion par e-mail/mot de passe (SSO uniquement)",
         "disableLocalAuthHint": "Masque le formulaire de connexion local et refuse la connexion par mot de passe ; exige au moins un fournisseur SSO complet. Si le SSO devient indisponible, la connexion locale reste désactivée et une URL de secours est requise.",
@@ -2455,7 +2468,9 @@
       },
       "details": "Détails",
       "client": "Client",
-      "viaApi": "Via API (clé {keyId})"
+      "viaApi": "Via API (clé {keyId})",
+      "loginBreakGlass": "Connexion de secours (break-glass)",
+      "viaResetLink": "Via le lien de réinitialisation du mot de passe"
     },
     "health": {
       "metaTitle": "Administrateur — Santé",
@@ -2511,7 +2526,9 @@
       "updatesOff": "Désactivées",
       "updatesCheckHint": "« Vérifier maintenant » contacte immédiatement GitHub. Le résultat est mis en cache ; aucune mise à jour n'est téléchargée ni installée.",
       "healthy": "Sain",
-      "needsAttention": "Attention requise"
+      "needsAttention": "Attention requise",
+      "jobFailuresTitle": "Échecs des tâches planifiées ({count})",
+      "schedulerKpiFailures": "La dernière exécution a échoué pour certaines tâches"
     }
   },
   "NotFound": {
@@ -2645,7 +2662,8 @@
     "notEnoughAssessmentsForVendor": "Ce fournisseur a besoin d’au moins deux évaluations pour les comparer côte à côte.",
     "backToVendor": "Retour au fournisseur",
     "improved": "Conformité améliorée",
-    "degraded": "Conformité dégradée"
+    "degraded": "Conformité dégradée",
+    "notInOtherAssessment": "Absent de l’autre évaluation"
   },
   "Profile": {
     "metaTitle": "Profil",

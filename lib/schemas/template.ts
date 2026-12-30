@@ -46,8 +46,17 @@ export const RISK_WEIGHT_LABELS: Record<(typeof RISK_WEIGHTS)[number], string> =
   };
 
 export const templateSchema = z.object({
-  name: z.string().trim().min(1, "Template name is required"),
-  description: z.string().optional().default(""),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Template name is required")
+    .max(200, "Template name is too long"),
+  description: z
+    .string()
+    .trim()
+    .max(10000, "Description is too long")
+    .optional()
+    .default(""),
 });
 export type TemplateInput = z.infer<typeof templateSchema>;
 
@@ -74,32 +83,57 @@ export function templateValidationErrorKey(
 }
 
 export const sectionSchema = z.object({
-  title: z.string().trim().min(1, "Section title is required"),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Section title is required")
+    .max(200, "Section title is too long"),
 });
 export type SectionInput = z.infer<typeof sectionSchema>;
 
 export const conditionRuleSchema = z.object({
   questionId: z.string().min(1),
   operator: z.enum(CONDITION_OPERATORS),
-  value: z.string().optional().default(""),
+  value: z
+    .string()
+    .trim()
+    .max(1000, "Condition value is too long")
+    .optional()
+    .default(""),
 });
 
 export const conditionalLogicSchema = z.object({
   match: z.enum(["all", "any"]).default("all"),
-  rules: z.array(conditionRuleSchema).default([]),
+  rules: z.array(conditionRuleSchema).max(50).default([]),
 });
 export type ConditionalLogicInput = z.infer<typeof conditionalLogicSchema>;
 
 export const questionSchema = z
   .object({
-    text: z.string().trim().min(1, "Question text is required"),
-    helpText: z.string().optional().default(""),
+    text: z
+      .string()
+      .trim()
+      .min(1, "Question text is required")
+      .max(2000, "Question text is too long"),
+    helpText: z
+      .string()
+      .trim()
+      .max(10000, "Help text is too long")
+      .optional()
+      .default(""),
     type: z.enum(QUESTION_TYPES),
     riskWeight: z.enum(RISK_WEIGHTS).default("MEDIUM"),
     required: z.boolean().default(true),
-    options: z.array(z.string().trim().min(1)).default([]),
+    options: z
+      .array(z.string().trim().min(1).max(500, "Option is too long"))
+      .max(100)
+      .default([]),
     expectedAnswer: z
-      .union([z.string(), z.number(), z.array(z.string())])
+      .union([
+        z.string().trim().max(2000, "Expected answer is too long"),
+        z.number(),
+        z.array(z.string().trim().max(500)).max(100),
+      ])
       .optional()
       .default(""),
     conditionalLogic: conditionalLogicSchema.default({
@@ -119,6 +153,13 @@ export const questionSchema = z
         code: "custom",
         path: ["options"],
         message: "Choice questions require at least one option.",
+      });
+    }
+    if (expectedAnswerErrorKey(data.type, data.expectedAnswer)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["expectedAnswer"],
+        message: "Expected answer has an invalid shape for this question type.",
       });
     }
     if (
@@ -149,6 +190,9 @@ export function expectedAnswerErrorKey(
     return null;
   }
   if (type === "MULTI_SELECT") {
+    if (typeof value === "string" && value.trim() === "") {
+      return null;
+    }
     if (
       !Array.isArray(value) ||
       value.some((entry) => typeof entry !== "string")

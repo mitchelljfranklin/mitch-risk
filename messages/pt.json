@@ -520,7 +520,8 @@
       "riskAccepted": "Risco aceito",
       "certificationAdded": "Certificação adicionada",
       "certificationExpiring": "Certificação expirando",
-      "certificationExpiringDescription": "{name} - expira {date}"
+      "certificationExpiringDescription": "{name} - expira {date}",
+      "upcoming": "Próximo"
     },
     "certifications": {
       "empty": "Nenhuma certificação rastreada ainda.",
@@ -534,7 +535,7 @@
       "edit": "Editar",
       "delete": "Excluir",
       "deleteTitle": "Excluir certificação?",
-      "deleteDescription": "\"{name}\"será removido permanentemente.",
+      "deleteDescription": "Isso removerá permanentemente \"{name}\" e excluirá as ações de responsabilidade vinculadas e as evidências anexadas. Esta ação não pode ser desfeita.",
       "editor": {
         "addTitle": "Adicionar certificação",
         "description": "Acompanhe um atestado (SOC 2, ISO 27001,…) e sua validade.",
@@ -967,7 +968,9 @@
       "missingReviews": "{count,plural,one{# a resposta ainda precisa ser revista.} other{# as respostas ainda precisam ser revisadas.}}",
       "vendorRequired": "Selecione um fornecedor.",
       "passwordTooLong": "A senha do portal deve ter no máximo 72 bytes.",
-      "emailFailed": "Não foi possível enviar o e-mail. Verifique o registro de e-mails."
+      "emailFailed": "Não foi possível enviar o e-mail. Verifique o registro de e-mails.",
+      "noAnsweredResponses": "Não há respostas respondidas disponíveis para finalizar. Aguarde o fornecedor enviar as respostas ou revise a avaliação.",
+      "emailFailedRetry": "A avaliação foi devolvida ao fornecedor, mas alguns e-mails de esclarecimento não puderam ser enviados. Tente novamente para reenviar apenas aos destinatários com falha."
     }
   },
   "Templates": {
@@ -994,6 +997,7 @@
         "description": "Descrição",
         "creating": "Criando…",
         "create": "Criar modelo",
+        "created": "Modelo criado.",
         "cancel": "Cancelar"
       }
     },
@@ -1008,7 +1012,8 @@
         "unpublish": "Cancelar publicação",
         "delete": "Excluir",
         "deleteTitle": "Excluir modelo?",
-        "deleteDescription": "Isso excluirá permanentemente \"{name}\" e todas as suas seções e perguntas. As avaliações que usam este modelo perderão o link do modelo. Esta ação não pode ser desfeita.",
+        "deleteDescription": "Isso excluirá permanentemente \"{name}\" e todas as suas seções e perguntas. Modelos usados por avaliações não podem ser excluídos. Esta ação não pode ser desfeita.",
+        "deleteBlocked": "{count, plural, one {Não é possível excluir: # avaliação usa este modelo.} other {Não é possível excluir: # avaliações usam este modelo.}}",
         "menuAriaLabel": "Ações de modelo",
         "preview": "Visualização",
         "duplicate": "Duplicado",
@@ -1714,7 +1719,8 @@
       },
       "statuses": {
         "SENT": "Enviado",
-        "FAILED": "Fracassado"
+        "FAILED": "Fracassado",
+        "RETRYING": "Tentando novamente"
       },
       "types": {
         "INVITE": "Convidar",
@@ -1756,7 +1762,8 @@
         "resendFailed": "Falha ao reenviar e-mail. Verifique a guia de rastreamento para obter detalhes.",
         "retentionInvalid": "A retenção do log de e-mail deve ser 0 ou um número positivo.",
         "retentionSaved": "Retenção de log de e-mail salva.",
-        "boardPackAutoRetry": "As entregas do pacote de portfólio são tentadas novamente automaticamente pelo agendador e não podem ser reenviadas daqui."
+        "boardPackAutoRetry": "As entregas do pacote de portfólio são tentadas novamente automaticamente pelo agendador e não podem ser reenviadas daqui.",
+        "retryInProgress": "Este e-mail já está sendo reenviado. Aguarde a conclusão da tentativa atual."
       }
     },
     "scoring": {
@@ -1776,7 +1783,7 @@
       "errors": {
         "invalidInput": "Entrada inválida.",
         "thresholdOrder": "O limite âmbar deve ser menor que o limite verde.",
-        "rescoreFailed": "Os pesos de risco foram salvos, mas o recálculo das avaliações existentes falhou. Salve novamente para tentar recalcular."
+        "rescoreFailed": "Os pesos de risco foram salvos, mas o recálculo das avaliações existentes falhou. Tente novamente nesta página ou aguarde o agendador."
       },
       "riskWeightsHint": "Pesos maiores dão mais influência às respostas conformes nas pontuações; a severidade dos achados segue o nível de risco da pergunta.",
       "amberHint": "Deve ser menor que o limite verde.",
@@ -1786,7 +1793,13 @@
       "redBand": "Vermelho < {value}%",
       "amberBand": "Âmbar {amber}–{green}%",
       "greenBand": "Verde ≥ {value}%",
-      "appliesImmediately": "Aplica-se imediatamente às pontuações existentes; nenhum trabalho de recálculo é necessário."
+      "appliesImmediately": "Aplica-se imediatamente às pontuações existentes; recálculos com falha são repetidos automaticamente.",
+      "rescorePendingTitle": "Recálculo da pontuação pendente",
+      "rescorePendingDescription": "Os pesos de risco foram salvos, mas as pontuações e achados das avaliações existentes ainda não foram todos recalculados. O agendador tenta novamente automaticamente a cada cinco minutos.",
+      "rescoreRetry": "Tentar recálculo novamente",
+      "rescoreRetrySuccess": "As pontuações das avaliações existentes foram recalculadas.",
+      "rescoreRetryPending": "O recálculo ainda está pendente porque os pesos de risco mudaram. Ele será repetido automaticamente.",
+      "rescoreRetryFailed": "O recálculo falhou novamente. Verifique os logs do servidor e tente novamente."
     },
     "scheduling": {
       "metaTitle": "Administrador – Agendamento",
@@ -1816,13 +1829,13 @@
       "daysAgo": "{count} dias atrás",
       "success": "Configuração salva.",
       "errors": {
-        "escalationInvalid": "Os dias de escalonamento devem ser pelo menos 1.",
-        "defaultDueInvalid": "Os dias de vencimento padrão devem ser pelo menos 1.",
+        "escalationInvalid": "Os dias de escalonamento devem estar entre 1 e 3650.",
+        "defaultDueInvalid": "Os dias de vencimento padrão devem estar entre 1 e 3650.",
         "boardPackRecipientsRequired": "Informe pelo menos um destinatário quando o pacote de portfólio estiver ativado.",
         "boardPackRecipientsInvalid": "Endereço de e-mail de destinatário inválido: {emails}",
         "boardPackDayInvalid": "Escolha um dia da semana válido e um dia do mês de 1 a 31.",
         "boardPackPermission": "Você precisa de permissão para visualizar avaliações e fornecedores para configurar o pacote de portfólio.",
-        "remindersInvalid": "Insira os deslocamentos de lembrete como dias inteiros não negativos separados por vírgulas."
+        "remindersInvalid": "Insira os deslocamentos de lembrete como dias inteiros de 0 a 3650 separados por vírgulas."
       },
       "boardPack": {
         "enabledLabel": "Enviar pacote de portfólio agendado por e-mail",
@@ -1921,7 +1934,7 @@
         "issuerPlaceholder": "https://exemplo.okta.com",
         "defaultRole": "Função padrão para novos usuários de SSO",
         "noAutoProvision": "Nenhuma (sem provisionamento automático)",
-        "allowedDomain": "Restringir ao domínio (opcional)",
+        "allowedDomain": "Restringir ao domínio",
         "allowedDomainPlaceholder": "@empresa.com",
         "disableLocalAuth": "Desativar login por e-mail/senha (somente SSO)",
         "disableLocalAuthHint": "Oculta o formulário de login local e recusa login por senha; exige pelo menos um provedor SSO completo. Se o SSO ficar indisponível depois, o login local permanece desativado e uma URL de emergência é necessária.",
@@ -2455,7 +2468,9 @@
       },
       "details": "Detalhes",
       "client": "Cliente",
-      "viaApi": "Via API (chave {keyId})"
+      "viaApi": "Via API (chave {keyId})",
+      "loginBreakGlass": "Início de sessão de emergência (break-glass)",
+      "viaResetLink": "Via link de redefinição de senha"
     },
     "health": {
       "metaTitle": "Administrador - Saúde",
@@ -2511,7 +2526,9 @@
       "updatesOff": "Desativadas",
       "updatesCheckHint": "“Verificar agora” contata o GitHub imediatamente. O resultado fica em cache; nunca baixa nem instala uma atualização.",
       "healthy": "Saudável",
-      "needsAttention": "Requer atenção"
+      "needsAttention": "Requer atenção",
+      "jobFailuresTitle": "Falhas em tarefas agendadas ({count})",
+      "schedulerKpiFailures": "A última execução teve falhas de tarefas"
     }
   },
   "NotFound": {
@@ -2645,7 +2662,8 @@
     "notEnoughAssessmentsForVendor": "Este fornecedor precisa de pelo menos duas avaliações para compará-las lado a lado.",
     "backToVendor": "Voltar ao fornecedor",
     "improved": "Conformidade melhorada",
-    "degraded": "Conformidade degradada"
+    "degraded": "Conformidade degradada",
+    "notInOtherAssessment": "Não está na outra avaliação"
   },
   "Profile": {
     "metaTitle": "Perfil",

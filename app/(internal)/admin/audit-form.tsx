@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { Download, SlidersHorizontal } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,7 @@ import {
   type AuditMetaRow,
 } from "@/lib/audit-meta";
 import { downloadCsv } from "@/lib/csv-download";
-import { replaceFilterQuery } from "@/lib/nav";
+import { filterQueryDiffers, replaceFilterQuery } from "@/lib/nav";
 import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
 import { parseAuditLogFilters } from "@/lib/schemas/list-filters";
 import { useErrorToast } from "@/hooks/use-error-toast";
@@ -126,6 +126,14 @@ export function AuditForm({
   const dateFormatter = useFormatter();
   const searchParams = useSearchParams();
   const [inputResetKey, setInputResetKey] = useState(0);
+  const rawInitialFilters = {
+    action: searchParams.get("action") ?? "",
+    userId: searchParams.get("userId") ?? "",
+    fromDate: searchParams.get("fromDate") ?? "",
+    toDate: searchParams.get("toDate") ?? "",
+    auditPageSize: searchParams.get("auditPageSize") ?? "",
+    auditPage: searchParams.get("auditPage") ?? "",
+  };
   const safeInitialFilters = parseAuditLogFilters({
     action: searchParams.get("action"),
     userId: searchParams.get("userId"),
@@ -141,6 +149,28 @@ export function AuditForm({
     toDate: safeInitialFilters.toDate,
     pageSize: safeInitialFilters.pageSize,
   };
+  const normalisedInitialFilters = {
+    action: initialFilters.action,
+    userId: initialFilters.userId,
+    fromDate: initialFilters.fromDate,
+    toDate: initialFilters.toDate,
+    auditPageSize: serialiseListPageSize(initialFilters.pageSize) ?? "",
+    auditPage: result.page > 1 ? String(result.page) : "",
+  };
+  const [initialUrlNormalization] = useState(() => ({
+    shouldNormalize: filterQueryDiffers(
+      rawInitialFilters,
+      normalisedInitialFilters,
+    ),
+    filters: {
+      action: initialFilters.action,
+      userId: initialFilters.userId,
+      fromDate: initialFilters.fromDate,
+      toDate: initialFilters.toDate,
+      auditPageSize: serialiseListPageSize(initialFilters.pageSize),
+    },
+    page: result.page,
+  }));
   const {
     result: current,
     filters,
@@ -200,6 +230,14 @@ export function AuditForm({
       { page: nextPage, pageParam: "auditPage" },
     );
   }
+
+  useEffect(() => {
+    if (!initialUrlNormalization.shouldNormalize) return;
+    replaceFilterQuery(initialUrlNormalization.filters, {
+      page: initialUrlNormalization.page,
+      pageParam: "auditPage",
+    });
+  }, [initialUrlNormalization]);
 
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

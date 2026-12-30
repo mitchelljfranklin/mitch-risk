@@ -70,6 +70,7 @@ type FailedEmailEntry = {
   id: string;
   sentTo: string;
   subject: string;
+  status: string;
   sentAt: Date | string;
 };
 
@@ -257,7 +258,7 @@ export function PortfolioNeedsAttention({
     sheetTitle = translations("attention.triage.failedEmailsTitle");
     sheetDescription = translations("attention.triage.failedEmailsDescription");
     sheetCount = failedEmails.length;
-    sheetHref = "/admin/email-tracking?status=FAILED";
+    sheetHref = "/admin/email-tracking";
     sheetFooter = adminEmailTranslations("title");
   }
 
@@ -409,7 +410,7 @@ export function PortfolioNeedsAttention({
     return failedEmails.map((entry) => (
       <Link
         key={entry.id}
-        href={`/admin/email-tracking?status=FAILED&recipient=${encodeURIComponent(entry.sentTo)}`}
+        href={`/admin/email-tracking?status=${entry.status}&recipient=${encodeURIComponent(entry.sentTo)}`}
         className={ROW_CLASSES}
       >
         <div className="min-w-0 flex-1">

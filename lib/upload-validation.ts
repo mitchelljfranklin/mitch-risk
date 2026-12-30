@@ -1,3 +1,5 @@
+import { MAX_ATTACHMENT_MB } from "@/lib/upload-limits";
+
 const DANGEROUS_UPLOAD_MIME_TYPES = new Set([
   "text/html",
   "application/xhtml+xml",
@@ -20,15 +22,44 @@ export const ALLOWED_ATTACHMENT_EXTS = [
   "xlsx",
 ];
 
-export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = MAX_ATTACHMENT_MB * 1024 * 1024;
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  zip: "application/zip",
+  csv: "text/csv",
+  txt: "text/plain",
+};
+
+export function mimeTypeForExtension(extension: string): string {
+  return (
+    MIME_BY_EXTENSION[extension.trim().toLowerCase()] ??
+    "application/octet-stream"
+  );
+}
 
 export function isDangerousUploadMime(mimeType: string): boolean {
-  return DANGEROUS_UPLOAD_MIME_TYPES.has(mimeType.trim().toLowerCase());
+  const normalized = mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+  return DANGEROUS_UPLOAD_MIME_TYPES.has(normalized);
 }
 
 const COMPACT_PDF = Buffer.from([0x25, 0x50, 0x44, 0x46]);
 
 const RIFF_HEADER = Buffer.from([0x52, 0x49, 0x46, 0x46]);
+
+const ZIP_SIGNATURES = [
+  Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+  Buffer.from([0x50, 0x4b, 0x05, 0x06]),
+  Buffer.from([0x50, 0x4b, 0x07, 0x08]),
+];
 
 const MAGIC_BYTES: Record<string, { bytes: Buffer; offset?: number }> = {
   pdf: { bytes: COMPACT_PDF },
@@ -44,9 +75,10 @@ const MAGIC_BYTES: Record<string, { bytes: Buffer; offset?: number }> = {
     bytes: RIFF_HEADER,
     offset: 8,
   },
-  docx: { bytes: Buffer.from([0x50, 0x4b, 0x03, 0x04]) },
-  xlsx: { bytes: Buffer.from([0x50, 0x4b, 0x03, 0x04]) },
 };
+
+const ZIP_BASED_EXTENSIONS = new Set(["docx", "xlsx", "pptx", "zip"]);
+const PLAIN_TEXT_EXTENSIONS = new Set(["txt", "csv"]);
 
 const WEBP_RIFF_SUBTYPE = Buffer.from("WEBP");
 
@@ -61,9 +93,28 @@ function compareMagic(
   return signature.every((byte, index) => buffer[offset + index] === byte);
 }
 
-export function validateMagicBytes(extension: string, buffer: Buffer): boolean {
-  const lowerExt = extension.toLowerCase();
+function isPlainTextBuffer(buffer: Buffer): boolean {
+  if (buffer.length === 0) return false;
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    return false;
+  }
+  return !text.includes("\u0000");
+}
 
+export function validateMagicBytes(extension: string, buffer: Buffer): boolean {
+  const lowerExt = extension.trim().toLowerCase();
+
+  if (ZIP_BASED_EXTENSIONS.has(lowerExt)) {
+    return ZIP_SIGNATURES.some((signature) =>
+      compareMagic(buffer, signature, 0),
+    );
+  }
+  if (PLAIN_TEXT_EXTENSIONS.has(lowerExt)) {
+    return isPlainTextBuffer(buffer);
+  }
   if (lowerExt === "webp") {
     return (
       compareMagic(buffer, RIFF_HEADER, 0) &&
@@ -73,7 +124,7 @@ export function validateMagicBytes(extension: string, buffer: Buffer): boolean {
 
   const signature = MAGIC_BYTES[lowerExt];
   if (!signature) {
-    return true;
+    return false;
   }
 
   return compareMagic(buffer, signature.bytes, signature.offset ?? 0);

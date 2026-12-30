@@ -2,36 +2,61 @@ import { type Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { type CertificationInput } from "@/lib/schemas/certification";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
+import { getLatestFrameworkWithSharedControls } from "@/lib/db/frameworks";
 import { lockVendorRow } from "@/lib/db/vendors";
 
-function toData(input: CertificationInput) {
+function toData(input: CertificationInput, frameworkName?: string | null) {
   return {
     name: input.name,
     issuer: input.issuer || null,
     issuedDate: input.issuedDate ? new Date(input.issuedDate) : null,
     expiresDate: new Date(input.expiresDate),
     notes: input.notes || null,
+    ...(frameworkName !== undefined ? { frameworkName } : {}),
   };
 }
 
 export function listVendorCertifications(vendorId: string) {
   return prisma.vendorCertification.findMany({
     where: { vendorId },
-    orderBy: { expiresDate: "asc" },
+    orderBy: [{ expiresDate: "asc" }, { id: "asc" }],
   });
 }
 
-export function getCertification(id: string) {
-  return prisma.vendorCertification.findUnique({ where: { id } });
+export async function getCertification(id: string) {
+  const certification = await prisma.vendorCertification.findUnique({
+    where: { id },
+    include: {
+      responsibilityActions: {
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        take: 1,
+        select: { frameworkName: true },
+      },
+    },
+  });
+  if (!certification) {
+    return null;
+  }
+  const { responsibilityActions, ...details } = certification;
+  return {
+    ...details,
+    frameworkName:
+      details.frameworkName ?? responsibilityActions[0]?.frameworkName ?? null,
+  };
 }
 
 export function createCertification(
   vendorId: string,
   input: CertificationInput,
   client: Prisma.TransactionClient = prisma,
+  frameworkName?: string | null,
 ) {
+  const resolvedFrameworkName =
+    frameworkName !== undefined
+      ? frameworkName
+      : input.frameworkName?.trim() || null;
   return client.vendorCertification.create({
-    data: { vendorId, ...toData(input) },
+    data: { vendorId, ...toData(input, resolvedFrameworkName) },
   });
 }
 
@@ -39,10 +64,17 @@ export function updateCertification(
   id: string,
   input: CertificationInput,
   client: Prisma.TransactionClient = prisma,
+  frameworkName?: string | null,
 ) {
+  const resolvedFrameworkName =
+    frameworkName !== undefined
+      ? frameworkName
+      : input.frameworkName !== undefined
+        ? input.frameworkName.trim() || null
+        : undefined;
   return client.vendorCertification.update({
     where: { id },
-    data: toData(input),
+    data: toData(input, resolvedFrameworkName),
   });
 }
 
@@ -63,20 +95,49 @@ export async function saveCertificationWithAttachment(params: {
   id: string;
   created: boolean;
   removedAttachmentKeys: string[];
+  frameworkName: string | null;
 }> {
   return prisma.$transaction(async (tx) => {
     if (!(await lockVendorRow(tx, params.vendorId))) {
       throw new Error("Vendor not found");
     }
+    const requestedFrameworkName = params.frameworkName?.trim() || null;
+    const selectedFramework = requestedFrameworkName
+      ? await getLatestFrameworkWithSharedControls(requestedFrameworkName, tx)
+      : null;
+    const selectedFrameworkName = selectedFramework
+      ? requestedFrameworkName
+      : null;
     let id = params.certificationId;
     let created = false;
     if (id) {
-      await updateCertification(id, params.input, tx);
+      const existing = await tx.vendorCertification.findUnique({
+        where: { id },
+        select: {
+          frameworkName: true,
+          responsibilityActions: {
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            take: 1,
+            select: { frameworkName: true },
+          },
+        },
+      });
+      const existingFrameworkName =
+        existing?.frameworkName ??
+        existing?.responsibilityActions[0]?.frameworkName ??
+        null;
+      await updateCertification(
+        id,
+        params.input,
+        tx,
+        selectedFrameworkName ?? existingFrameworkName,
+      );
     } else {
       const certification = await createCertification(
         params.vendorId,
         params.input,
         tx,
+        selectedFrameworkName,
       );
       id = certification.id;
       created = true;
@@ -84,7 +145,7 @@ export async function saveCertificationWithAttachment(params: {
     const removedAttachmentKeys = await applySharedResponsibilityActions(
       params.vendorId,
       id,
-      params.frameworkName,
+      selectedFrameworkName,
       tx,
     );
     if (params.attachment) {
@@ -96,23 +157,94 @@ export async function saveCertificationWithAttachment(params: {
         },
       });
     }
-    return { id, created, removedAttachmentKeys };
+    const savedCertification = await tx.vendorCertification.findUnique({
+      where: { id },
+      select: { frameworkName: true },
+    });
+    const frameworkAction = await tx.customerResponsibilityAction.findFirst({
+      where: { certificationId: id },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { frameworkName: true },
+    });
+    return {
+      id,
+      created,
+      removedAttachmentKeys,
+      frameworkName:
+        savedCertification?.frameworkName ??
+        frameworkAction?.frameworkName ??
+        null,
+    };
   });
 }
 
-export async function deleteCertification(id: string): Promise<string[]> {
+export async function createCertificationWithAttachmentAndLock(params: {
+  vendorId: string;
+  data: {
+    name: string;
+    issuer?: string;
+    expiresDate: Date;
+    notes?: string;
+    frameworkName?: string;
+  };
+  attachment: {
+    fileName: string;
+    storageKey: string;
+    mimeType: string;
+    sizeBytes: number;
+    displayName: string;
+  };
+}) {
+  return prisma.$transaction(async (tx) => {
+    if (!(await lockVendorRow(tx, params.vendorId))) {
+      throw new Error("Vendor not found");
+    }
+    const created = await tx.vendorCertification.create({
+      data: {
+        vendorId: params.vendorId,
+        name: params.data.name,
+        issuer: params.data.issuer,
+        expiresDate: params.data.expiresDate,
+        notes: params.data.notes,
+        frameworkName: params.data.frameworkName ?? null,
+      },
+    });
+    await applySharedResponsibilityActions(
+      params.vendorId,
+      created.id,
+      params.data.frameworkName,
+      tx,
+    );
+    await tx.attachment.create({
+      data: {
+        entityType: "VendorCertification",
+        entityId: created.id,
+        fileName: params.attachment.fileName,
+        storageKey: params.attachment.storageKey,
+        mimeType: params.attachment.mimeType,
+        sizeBytes: params.attachment.sizeBytes,
+        displayName: params.attachment.displayName,
+      },
+    });
+    return created;
+  });
+}
+
+export async function deleteCertification(
+  id: string,
+): Promise<string[] | null> {
   const initial = await prisma.vendorCertification.findUnique({
     where: { id },
     select: { vendorId: true },
   });
-  if (!initial) return [];
+  if (!initial) return null;
   return prisma.$transaction(async (tx) => {
-    if (!(await lockVendorRow(tx, initial.vendorId))) return [];
+    if (!(await lockVendorRow(tx, initial.vendorId))) return null;
     const certification = await tx.vendorCertification.findUnique({
       where: { id },
       select: { id: true },
     });
-    if (!certification) return [];
+    if (!certification) return null;
     const actions = await tx.customerResponsibilityAction.findMany({
       where: { certificationId: id },
       select: { id: true },
@@ -157,10 +289,14 @@ export function getAttachment(id: string) {
   return prisma.attachment.findUnique({ where: { id } });
 }
 
+export function deleteAttachment(id: string) {
+  return prisma.attachment.delete({ where: { id } });
+}
+
 export function listAttachments(entityType: string, entityId: string) {
   return prisma.attachment.findMany({
     where: { entityType, entityId },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
 }
 
@@ -171,7 +307,7 @@ export async function listAttachmentsForEntities(
   if (entityIds.length === 0) return [];
   return prisma.attachment.findMany({
     where: { entityType, entityId: { in: entityIds } },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
 }
 

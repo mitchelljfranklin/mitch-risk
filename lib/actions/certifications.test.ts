@@ -90,6 +90,7 @@ beforeEach(() => {
     id: "cert-1",
     created: true,
     removedAttachmentKeys: [],
+    frameworkName: null,
   });
 });
 
@@ -177,6 +178,7 @@ describe("certification attachment lifecycle", () => {
       id: "cert-1",
       created: false,
       removedAttachmentKeys: ["mitch-risk/stale-evidence.pdf"],
+      frameworkName: null,
     });
     const result = await saveCertificationAction(
       undefined,
@@ -186,6 +188,62 @@ describe("certification attachment lifecycle", () => {
     expect(mocks.storageDelete).toHaveBeenCalledWith(
       "mitch-risk/stale-evidence.pdf",
     );
+  });
+
+  it("records certification framework changes in the update audit", async () => {
+    mocks.getCertification.mockResolvedValue({
+      id: "cert-1",
+      vendorId: "vendor-1",
+      name: "SOC 2 Type II",
+      issuer: null,
+      issuedDate: null,
+      expiresDate: new Date("2030-01-01T00:00:00.000Z"),
+      notes: null,
+      frameworkName: "SOC 2",
+    });
+    mocks.saveCertificationWithAttachment.mockResolvedValue({
+      id: "cert-1",
+      created: false,
+      removedAttachmentKeys: [],
+      frameworkName: "ISO 27001",
+    });
+    mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
+    const formData = certificationForm();
+    formData.set("certificationId", "cert-1");
+    formData.set("frameworkName", "ISO 27001");
+
+    const result = await saveCertificationAction(undefined, formData);
+
+    expect(result).toEqual({ ok: true, message: "errors.saved" });
+    expect(mocks.logAudit).toHaveBeenCalledWith(
+      "user-1",
+      "UPDATE_CERTIFICATION",
+      "VendorCertification",
+      "cert-1",
+      expect.objectContaining({
+        changes: expect.arrayContaining(["frameworkName"]),
+        values: expect.objectContaining({
+          frameworkName: { from: "SOC 2", to: "ISO 27001" },
+        }),
+      }),
+    );
+  });
+
+  it("does not audit certification deletion when the row disappeared before delete", async () => {
+    mocks.getCertification.mockResolvedValue({
+      id: "cert-1",
+      vendorId: "vendor-1",
+      name: "SOC 2",
+    });
+    mocks.deleteCertification.mockResolvedValue(null);
+    mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
+    const formData = new FormData();
+    formData.set("certificationId", "cert-1");
+
+    await expect(deleteCertificationAction(formData)).resolves.toBeUndefined();
+
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("completes certification deletion when audit logging fails", async () => {

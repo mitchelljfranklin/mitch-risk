@@ -121,6 +121,24 @@ describe("user action failure feedback", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("keeps user mutations successful when post-commit audit logging fails", async () => {
+    mocks.toggleGuard.mockResolvedValue("updated");
+    mocks.logAudit.mockRejectedValueOnce(new Error("audit down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(
+        toggleUserAction(
+          formDataWith({ userId: "target-1", disabled: "true" }),
+        ),
+      ).resolves.toBeUndefined();
+      expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/users");
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("reports forbidden and invalid password resets instead of failing silently", async () => {
     mocks.resetPasswordGuard.mockResolvedValue("forbidden");
     const forbiddenUrl = await captureUserError(

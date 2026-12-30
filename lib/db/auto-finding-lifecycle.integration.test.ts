@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
 } from "@/lib/db/assessments";
 import { scoreAssessment } from "@/lib/db/scoring";
@@ -91,7 +91,7 @@ describe("auto-finding lifecycle (integration)", () => {
       LOW: 1,
     };
 
-    await saveResponses(accessToken, [
+    await saveResponsesForInternalUse(accessToken, [
       {
         assessmentQuestionId: question.id,
         value: "NO",
@@ -122,7 +122,7 @@ describe("auto-finding lifecycle (integration)", () => {
       resolutionNote: "Reviewer accepted the fix",
     });
 
-    await saveResponses(accessToken, [
+    await saveResponsesForInternalUse(accessToken, [
       {
         assessmentQuestionId: question.id,
         value: "YES",
@@ -140,7 +140,7 @@ describe("auto-finding lifecycle (integration)", () => {
       resolutionNote: "Reviewer accepted the fix",
     });
 
-    await saveResponses(accessToken, [
+    await saveResponsesForInternalUse(accessToken, [
       {
         assessmentQuestionId: question.id,
         value: "NO",
@@ -165,7 +165,7 @@ describe("auto-finding lifecycle (integration)", () => {
     expect(reopenedFinding?.status).toBe("OPEN");
     expect(reopenedFinding?.resolvedAt).toBeNull();
 
-    await saveResponses(accessToken, [
+    await saveResponsesForInternalUse(accessToken, [
       {
         assessmentQuestionId: question.id,
         value: "YES",
@@ -209,7 +209,7 @@ describe("auto-finding lifecycle (integration)", () => {
     const portal = await getAssessmentByToken(accessToken);
     const question = portal?.questions[0];
     if (!question) throw new Error("snapshot question missing");
-    await saveResponses(accessToken, [
+    await saveResponsesForInternalUse(accessToken, [
       {
         assessmentQuestionId: question.id,
         value: "NO",

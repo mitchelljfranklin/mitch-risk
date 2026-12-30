@@ -1,11 +1,28 @@
-import {
-  Prisma,
-  type WebhookEvent,
-} from "../../prisma/generated/prisma/client";
+import { type WebhookEvent } from "../../prisma/generated/prisma/client";
 import { sendBoardPackEmail, sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
-import { prisma } from "@/lib/prisma";
 import { createRecurringAssessmentInstance } from "@/lib/db/assessments";
+import {
+  listDeliveredBoardPackRecipientsSince,
+  upsertEscalationNotificationDedupe,
+} from "@/lib/db/notifications";
+import {
+  createWebhookTriggerRecord,
+  deleteAuditLogsBefore,
+  deleteNotificationLogsBefore,
+  deleteWebhookTriggersBefore,
+  findNotificationDedupeSourceRows,
+  listActiveAssessmentIds,
+  listDueAssessmentsForReminders,
+  listExpiringContracts,
+  listOrphanSweepReferences,
+  listOverdueAssessmentsForEscalations,
+  listOverdueAssessmentsForWebhooks,
+  listRecurringAssessmentsForRun,
+  persistSchedulerRunSummary,
+} from "@/lib/db/scheduler-jobs";
+import { getVendorContactDetails } from "@/lib/db/vendors";
+import { isPrismaUniqueConstraintError } from "@/lib/prisma-errors";
 import {
   addUtcDays,
   addUtcMonthsClamped,
@@ -14,6 +31,7 @@ import {
   utcDayStartOf,
 } from "@/lib/calendar-dates";
 import { listCertificationsExpiringOn } from "@/lib/db/certifications";
+import { retryPendingScoringRescore } from "@/lib/scoring-recovery";
 import { isBoardPackDue, parseEmailList } from "@/lib/report-schedule";
 import {
   getAppearanceSettings,
@@ -36,6 +54,7 @@ import { decryptAccessToken } from "@/lib/tokens";
 import { findOrphanFileKeys } from "@/lib/storage/orphan-sweep";
 import { runUpdateCheck, UPDATE_CHECK_INTERVAL_MS } from "@/lib/updates";
 import { dispatchWebhook } from "@/lib/webhooks";
+import { type SchedulerJobFailure } from "@/lib/scheduler-status";
 
 export type ScheduledJobsResult = {
   reminders: number;
@@ -43,11 +62,17 @@ export type ScheduledJobsResult = {
   recurrences: number;
   expiryNotices: number;
   boardPacks?: number;
+  rescoredAssessments?: number;
   pruned?: number;
   prunedEmails?: number;
   prunedFiles?: number;
   prunedFileKeys?: string[];
   updateChecked?: boolean;
+  failures?: SchedulerJobFailure[];
+};
+
+export type RunScheduledJobsOptions = {
+  shouldContinue?: () => boolean;
 };
 
 type NotificationDedupeKey = {
@@ -70,17 +95,23 @@ function notificationKeyOf(key: NotificationDedupeKey): string {
   ]);
 }
 
+const MAX_JOB_FAILURE_MESSAGE_LENGTH = 500;
+
 async function runIsolatedJob(
   label: string,
   job: () => Promise<void>,
-): Promise<void> {
+): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     await job();
+    return { ok: true };
   } catch (error) {
-    console.error(
-      `[cron] ${label} job failed:`,
-      error instanceof Error ? error.message : String(error),
-    );
+    const rawMessage = error instanceof Error ? error.message : String(error);
+    const message =
+      rawMessage.length > MAX_JOB_FAILURE_MESSAGE_LENGTH
+        ? `${rawMessage.slice(0, MAX_JOB_FAILURE_MESSAGE_LENGTH)}...`
+        : rawMessage;
+    console.error(`[cron] ${label} job failed:`, message);
+    return { ok: false, message };
   }
 }
 
@@ -91,15 +122,15 @@ async function claimWebhookTrigger(
   createdAt: Date,
 ): Promise<boolean> {
   try {
-    await prisma.webhookTrigger.create({
-      data: { event, entityId, windowKey, createdAt },
+    await createWebhookTriggerRecord({
+      event,
+      entityId,
+      windowKey,
+      createdAt,
     });
     return true;
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (isPrismaUniqueConstraintError(error)) {
       return false;
     }
     console.error(
@@ -110,16 +141,18 @@ async function claimWebhookTrigger(
   }
 }
 
-function dispatchWebhookSafely(
+async function dispatchWebhookSafely(
   event: WebhookEvent,
   payload: Record<string, unknown>,
-): void {
-  void dispatchWebhook(event, payload).catch((error: unknown) => {
-    console.error(
-      `Failed to dispatch ${event} webhook:`,
-      error instanceof Error ? error.message : String(error),
-    );
-  });
+): Promise<string | null> {
+  try {
+    await dispatchWebhook(event, payload);
+    return null;
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Failed to dispatch ${event} webhook:`, message);
+    return message;
+  }
 }
 
 // Base identity of a dedupe key: everything except the subject. Subject is
@@ -149,60 +182,13 @@ export async function findSentNotificationKeys(
   keys: NotificationDedupeKey[],
 ): Promise<Set<string>> {
   if (keys.length === 0) return new Set();
-  const dedupeKeys = keys.filter(
-    (key): key is NotificationDedupeKey & { assessmentId: string } =>
-      typeof key.assessmentId === "string" && key.assessmentId.length > 0,
-  );
-  const [rows, dedupeRows] = await Promise.all([
-    prisma.notificationLog.findMany({
-      where: {
-        OR: keys.map((key) => ({
-          assessmentId: key.assessmentId,
-          type: key.type,
-          sentTo: key.sentTo,
-          subject: key.subject,
-          dedupeKey: key.dedupeKey ?? null,
-          ...(key.status ? { status: key.status } : {}),
-        })),
-      },
-      select: {
-        assessmentId: true,
-        type: true,
-        sentTo: true,
-        subject: true,
-        dedupeKey: true,
-        status: true,
-      },
-    }),
-    dedupeKeys.length === 0
-      ? Promise.resolve([])
-      : prisma.notificationDedupe.findMany({
-          where: {
-            OR: dedupeKeys.map((key) => ({
-              assessmentId: key.assessmentId,
-              type: key.type,
-              sentTo: key.sentTo,
-              subject: key.subject,
-              dedupeKey: key.dedupeKey ?? "",
-              ...(key.status ? { status: key.status } : {}),
-            })),
-          },
-          select: {
-            assessmentId: true,
-            type: true,
-            sentTo: true,
-            subject: true,
-            dedupeKey: true,
-            status: true,
-          },
-        }),
-  ]);
+  const rows = await findNotificationDedupeSourceRows(keys);
 
   const storedByBaseKey = new Map<
     string,
     { statuses: Set<string>; subjects: Set<string> }
   >();
-  for (const row of [...rows, ...dedupeRows]) {
+  for (const row of rows) {
     const baseKey = dedupeBaseKeyOf({
       assessmentId: row.assessmentId ?? undefined,
       type: row.type,
@@ -240,36 +226,21 @@ export function retentionCutoff(now: Date, retentionDays: number): Date {
 export async function pruneNotificationLogsBefore(
   cutoff: Date,
 ): Promise<number> {
-  const { count } = await prisma.notificationLog.deleteMany({
-    where: { sentAt: { lt: cutoff } },
-  });
-  return count;
+  return deleteNotificationLogsBefore(cutoff);
 }
 
 const WEBHOOK_TRIGGER_RETENTION_DAYS = 90;
 
 export async function pruneWebhookTriggersBefore(
   cutoff: Date,
+  shouldContinue?: () => boolean,
 ): Promise<number> {
-  const activeAssessments = await prisma.assessment.findMany({
-    where: { status: { in: ["SENT", "IN_PROGRESS"] } },
-    select: { id: true },
-  });
+  const activeAssessments = await listActiveAssessmentIds();
+  if (shouldContinue && !shouldContinue()) return 0;
   const activeAssessmentIds = activeAssessments.map(
     (assessment) => assessment.id,
   );
-  const { count } = await prisma.webhookTrigger.deleteMany({
-    where: {
-      createdAt: { lt: cutoff },
-      OR: [
-        { event: { not: "ASSESSMENT_OVERDUE" } },
-        ...(activeAssessmentIds.length > 0
-          ? [{ entityId: { notIn: activeAssessmentIds } }]
-          : []),
-      ],
-    },
-  });
-  return count;
+  return deleteWebhookTriggersBefore(cutoff, activeAssessmentIds);
 }
 
 export { addUtcDays, endOfUtcDay, utcDayStartOf };
@@ -282,66 +253,67 @@ export { addUtcDays, endOfUtcDay, utcDayStartOf };
 
 export async function runBoardPackJob(
   now: Date,
-  options: { smtpConfigured?: boolean } = {},
+  options: {
+    smtpConfigured?: boolean;
+    shouldContinue?: () => boolean;
+  } = {},
 ): Promise<number | null> {
-  try {
-    const [boardPackSettings, boardPackLastSentOn] = await Promise.all([
-      getBoardPackSettings(),
-      getBoardPackLastSentOn(),
-    ]);
-    if (!isBoardPackDue(boardPackSettings, now, boardPackLastSentOn)) {
-      return null;
-    }
-    const recipients = parseEmailList(boardPackSettings.recipients);
-    if (recipients.length === 0) return null;
-    const smtpConfigured =
-      options.smtpConfigured ?? Boolean((await getEmailSettings()).smtpHost);
-    if (!smtpConfigured) return null;
-    const dateLabel = now.toISOString().slice(0, 10);
-    const deliveredToday = await prisma.notificationLog.findMany({
-      where: {
-        type: "BOARD_PACK",
-        status: "SENT",
-        sentAt: { gte: utcDayStartOf(now) },
-      },
-      select: { sentTo: true },
-    });
-    const deliveredRecipients = new Set(
-      deliveredToday.map((entry) => entry.sentTo.toLowerCase()),
-    );
-    const pendingRecipients = recipients.filter(
-      (recipient) => !deliveredRecipients.has(recipient.toLowerCase()),
-    );
-    if (pendingRecipients.length === 0) {
-      await setBoardPackLastSentOn(dateLabel);
-      return 0;
-    }
-    const organization = await getOrganizationSettings();
-    const { generatePortfolioPdfForLocale } =
-      await import("@/lib/portfolio-report");
-    const pdfBuffer = await generatePortfolioPdfForLocale(
-      organization.defaultLocale,
-      { includeAssessmentData: true, includeFailedEmails: false },
-    );
-    let sentCount = 0;
-    for (const recipient of pendingRecipients) {
-      const sent = await sendBoardPackEmail(recipient, pdfBuffer, {
-        filename: `portfolio-board-pack-${dateLabel}.pdf`,
-        date: dateLabel,
-      });
-      if (sent.ok) sentCount++;
-    }
-    if (sentCount === pendingRecipients.length) {
-      await setBoardPackLastSentOn(dateLabel);
-    }
-    return sentCount;
-  } catch (error) {
-    console.error(
-      "[cron] board pack job failed:",
-      error instanceof Error ? error.message : String(error),
-    );
+  const [boardPackSettings, boardPackLastSentOn] = await Promise.all([
+    getBoardPackSettings(),
+    getBoardPackLastSentOn(),
+  ]);
+  if (!isBoardPackDue(boardPackSettings, now, boardPackLastSentOn)) {
     return null;
   }
+  const recipients = parseEmailList(boardPackSettings.recipients);
+  if (recipients.length === 0) return null;
+  const smtpConfigured =
+    options.smtpConfigured ?? Boolean((await getEmailSettings()).smtpHost);
+  if (!smtpConfigured) return null;
+  const dateLabel = now.toISOString().slice(0, 10);
+  const deliveredToday = await listDeliveredBoardPackRecipientsSince(
+    utcDayStartOf(now),
+  );
+  const deliveredRecipients = new Set(
+    deliveredToday.map((entry) => entry.sentTo.toLowerCase()),
+  );
+  const pendingRecipients = recipients.filter(
+    (recipient) => !deliveredRecipients.has(recipient.toLowerCase()),
+  );
+  if (pendingRecipients.length === 0) {
+    await setBoardPackLastSentOn(dateLabel);
+    return 0;
+  }
+  const organization = await getOrganizationSettings();
+  const { generatePortfolioPdfForLocale } =
+    await import("@/lib/portfolio-report");
+  const pdfBuffer = await generatePortfolioPdfForLocale(
+    organization.defaultLocale,
+    { includeAssessmentData: true, includeFailedEmails: false },
+  );
+  let sentCount = 0;
+  let failedCount = 0;
+  for (const recipient of pendingRecipients) {
+    if (options.shouldContinue && !options.shouldContinue()) {
+      return sentCount;
+    }
+    const sent = await sendBoardPackEmail(recipient, pdfBuffer, {
+      filename: `portfolio-board-pack-${dateLabel}.pdf`,
+      date: dateLabel,
+    });
+    if (sent.ok) {
+      sentCount++;
+    } else {
+      failedCount++;
+    }
+  }
+  if (sentCount === pendingRecipients.length) {
+    await setBoardPackLastSentOn(dateLabel);
+  }
+  if (failedCount > 0) {
+    throw new Error(`${failedCount} board pack email(s) failed to send`);
+  }
+  return sentCount;
 }
 
 export async function runRecurringAssessments(options: {
@@ -349,20 +321,25 @@ export async function runRecurringAssessments(options: {
   defaultDueInDays: number;
   appUrl: string;
   smtpConfigured: boolean;
+  shouldContinue?: () => boolean;
+  onFailure?: (message: string) => void;
 }): Promise<number> {
-  const { now, defaultDueInDays, appUrl, smtpConfigured } = options;
-  const recurring = await prisma.assessment.findMany({
-    where: {
-      recurrence: { not: "NONE" },
-      nextRunAt: { lte: now },
-      status: { not: "DRAFT" },
-      templateId: { not: null },
-    },
-  });
+  const {
+    now,
+    defaultDueInDays,
+    appUrl,
+    smtpConfigured,
+    shouldContinue,
+    onFailure,
+  } = options;
+  const recurring = await listRecurringAssessmentsForRun(now);
   const dueDate = defaultDueDateInput(now, defaultDueInDays);
   let recurrenceCount = 0;
 
   for (const recurringAssessment of recurring) {
+    if (shouldContinue && !shouldContinue()) {
+      break;
+    }
     if (!recurringAssessment.nextRunAt) {
       continue;
     }
@@ -382,10 +359,15 @@ export async function runRecurringAssessments(options: {
         nextRunAt,
       });
     } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       console.error(
         "Cron: recurring assessment creation failed:",
         recurringAssessment.id,
-        error instanceof Error ? error.message : String(error),
+        errorMessage,
+      );
+      onFailure?.(
+        `creation failed for ${recurringAssessment.id}: ${errorMessage}`,
       );
       continue;
     }
@@ -396,13 +378,12 @@ export async function runRecurringAssessments(options: {
     recurrenceCount++;
 
     if (smtpConfigured) {
-      const vendor = await prisma.vendor.findUnique({
-        where: { id: recurringAssessment.vendorId },
-        select: { name: true, contactEmail: true },
-      });
+      const vendor = await getVendorContactDetails(
+        recurringAssessment.vendorId,
+      );
       if (vendor?.contactEmail) {
         const portalUrl = `${appUrl}/portal/${instance.accessToken}`;
-        await sendEmail(
+        const sent = await sendEmail(
           vendor.contactEmail,
           "invite",
           {
@@ -413,6 +394,14 @@ export async function runRecurringAssessments(options: {
           },
           { assessmentId: instance.assessmentId },
         );
+        if (!sent.ok) {
+          const errorMessage = `invite email failed for assessment ${instance.assessmentId}`;
+          console.error(
+            "Cron: recurring assessment invite failed:",
+            errorMessage,
+          );
+          onFailure?.(errorMessage);
+        }
       }
     }
   }
@@ -421,12 +410,29 @@ export async function runRecurringAssessments(options: {
 }
 
 // Runs every scheduled job once: reminders, escalations, expiry notices,
-// recurring assessments, log pruning, and the orphaned-file sweep.
+// pending scoring rescore, board pack, recurring assessments, log pruning,
+// and the orphaned-file sweep.
 // Jobs are idempotent (notification dedupe keys), so calling this more
 // often than needed never double-sends.
 export async function runScheduledJobs(
   clockNow: Date = new Date(),
+  options: RunScheduledJobsOptions = {},
 ): Promise<ScheduledJobsResult> {
+  const shouldContinue = options.shouldContinue ?? (() => true);
+  const failures: SchedulerJobFailure[] = [];
+  const runScheduledJob = async (
+    label: string,
+    job: () => Promise<void>,
+  ): Promise<void> => {
+    if (!shouldContinue()) return;
+    const outcome = await runIsolatedJob(label, async () => {
+      if (!shouldContinue()) return;
+      await job();
+    });
+    if (!outcome.ok) {
+      failures.push({ job: label, message: outcome.message });
+    }
+  };
   const [emailSettings, assessmentSettings] = await Promise.all([
     getEmailSettings(),
     getAssessmentSettings(),
@@ -448,15 +454,11 @@ export async function runScheduledJobs(
   const escalationDays = assessmentSettings.escalationAfterDays ?? 3;
   const overdueSince = addUtcDays(today, -escalationDays);
 
-  await runIsolatedJob("assessment overdue webhooks", async () => {
-    const overdue = await prisma.assessment.findMany({
-      where: {
-        status: { in: ["SENT", "IN_PROGRESS"] },
-        dueDate: { lte: overdueSince },
-      },
-      include: { vendor: { select: { name: true } } },
-    });
+  await runScheduledJob("assessment overdue webhooks", async () => {
+    const overdue = await listOverdueAssessmentsForWebhooks(overdueSince);
+    const dispatches: Promise<string | null>[] = [];
     for (const assessment of overdue) {
+      if (!shouldContinue()) return;
       const windowKey = assessment.dueDate
         ? assessment.dueDate.toISOString().slice(0, 10)
         : "";
@@ -470,31 +472,37 @@ export async function runScheduledJobs(
       ) {
         continue;
       }
-      dispatchWebhookSafely("ASSESSMENT_OVERDUE", {
-        assessmentId: assessment.id,
-        assessmentTitle: assessment.title,
-        vendorName: assessment.vendor.name,
-        dueDate: assessment.dueDate ? assessment.dueDate.toISOString() : null,
-      });
+      dispatches.push(
+        dispatchWebhookSafely("ASSESSMENT_OVERDUE", {
+          assessmentId: assessment.id,
+          assessmentTitle: assessment.title,
+          vendorName: assessment.vendor.name,
+          dueDate: assessment.dueDate ? assessment.dueDate.toISOString() : null,
+        }),
+      );
+    }
+    const dispatchErrors = (await Promise.all(dispatches)).filter(
+      (error): error is string => error !== null,
+    );
+    if (dispatchErrors.length > 0) {
+      throw new Error(
+        `${dispatchErrors.length} overdue webhook dispatch(es) failed: ${dispatchErrors[0]}`,
+      );
     }
   });
 
   if (smtpConfigured) {
-    await runIsolatedJob("reminders", async () => {
+    await runScheduledJob("reminders", async () => {
       const offsets = assessmentSettings.reminderOffsetDays ?? [7, 1];
+      let reminderFailures = 0;
       for (const offsetDays of offsets) {
+        if (!shouldContinue()) return;
         const targetDay = addUtcDays(today, offsetDays);
 
-        const dueAssessments = await prisma.assessment.findMany({
-          where: {
-            status: { in: ["SENT", "IN_PROGRESS"] },
-            dueDate: {
-              gte: targetDay,
-              lte: endOfUtcDay(targetDay),
-            },
-          },
-          include: { vendor: { select: { name: true, contactEmail: true } } },
-        });
+        const dueAssessments = await listDueAssessmentsForReminders(
+          targetDay,
+          endOfUtcDay(targetDay),
+        );
 
         const offsetTag = `${offsetDays}d`;
         const reminderKeys = dueAssessments.map((dueAssessment) => ({
@@ -507,6 +515,7 @@ export async function runScheduledJobs(
         const sentReminderKeys = await findSentNotificationKeys(reminderKeys);
 
         for (const [index, dueAssessment] of dueAssessments.entries()) {
+          if (!shouldContinue()) return;
           if (sentReminderKeys.has(notificationKeyOf(reminderKeys[index]!))) {
             continue;
           }
@@ -518,6 +527,7 @@ export async function runScheduledJobs(
             );
             continue;
           }
+          if (!shouldContinue()) return;
           const portalUrl = `${appUrl}/portal/${portalToken}`;
           const sent = await sendEmail(
             dueAssessment.vendor.contactEmail,
@@ -530,42 +540,22 @@ export async function runScheduledJobs(
                 ? dueAssessment.dueDate.toISOString().slice(0, 10)
                 : "",
             },
-            { assessmentId: dueAssessment.id },
+            { assessmentId: dueAssessment.id, dedupeKey: offsetTag },
           );
-          if (sent.notificationLogId) {
-            await prisma.notificationLog
-              .update({
-                where: { id: sent.notificationLogId },
-                data: { dedupeKey: offsetTag },
-              })
-              .catch((updateError: unknown) => {
-                console.warn(
-                  "Cron: failed to tag notification log (reminder):",
-                  updateError instanceof Error
-                    ? updateError.message
-                    : String(updateError),
-                );
-              });
-          }
           if (!sent.ok) {
+            reminderFailures++;
             continue;
           }
           result.reminders++;
         }
       }
+      if (reminderFailures > 0) {
+        throw new Error(`${reminderFailures} reminder email(s) failed to send`);
+      }
     });
 
-    await runIsolatedJob("escalations", async () => {
-      const overdue = await prisma.assessment.findMany({
-        where: {
-          status: { in: ["SENT", "IN_PROGRESS"] },
-          dueDate: { lte: overdueSince },
-        },
-        include: {
-          vendor: { select: { name: true, contactEmail: true } },
-          reviewer: { select: { email: true, name: true } },
-        },
-      });
+    await runScheduledJob("escalations", async () => {
+      const overdue = await listOverdueAssessmentsForEscalations(overdueSince);
 
       const escalatable = overdue.flatMap((overdueAssessment) =>
         overdueAssessment.reviewer?.email
@@ -583,11 +573,14 @@ export async function runScheduledJobs(
         sentTo: reviewer.email,
       }));
       const sentEscalationKeys = await findSentNotificationKeys(escalationKeys);
+      let escalationFailures = 0;
 
       for (const [index, { assessment, reviewer }] of escalatable.entries()) {
+        if (!shouldContinue()) return;
         if (sentEscalationKeys.has(notificationKeyOf(escalationKeys[index]!))) {
           continue;
         }
+        if (!shouldContinue()) return;
 
         const sent = await sendEmail(
           reviewer.email,
@@ -600,39 +593,31 @@ export async function runScheduledJobs(
           },
           { assessmentId: assessment.id },
         );
-        await prisma.notificationDedupe.upsert({
-          where: {
-            assessmentId_type_sentTo_dedupeKey: {
-              assessmentId: assessment.id,
-              type: "ESCALATION",
-              sentTo: reviewer.email,
-              dedupeKey: "",
-            },
-          },
-          update: {
-            status: sent.ok ? "SENT" : "FAILED",
-            sentAt: now,
-          },
-          create: {
-            assessmentId: assessment.id,
-            type: "ESCALATION",
-            sentTo: reviewer.email,
-            subject: null,
-            dedupeKey: "",
-            status: sent.ok ? "SENT" : "FAILED",
-            sentAt: now,
-          },
+        await upsertEscalationNotificationDedupe({
+          assessmentId: assessment.id,
+          sentTo: reviewer.email,
+          status: sent.ok ? "SENT" : "FAILED",
+          sentAt: now,
         });
         if (!sent.ok) {
+          escalationFailures++;
           continue;
         }
         result.escalations++;
       }
+      if (escalationFailures > 0) {
+        throw new Error(
+          `${escalationFailures} escalation email(s) failed to send`,
+        );
+      }
     });
   }
 
-  await runIsolatedJob("expiry notices", async () => {
+  await runScheduledJob("expiry notices", async () => {
+    const webhookDispatches: Promise<string | null>[] = [];
+    let expiryFailures = 0;
     for (const offsetDays of EXPIRY_OFFSET_DAYS) {
+      if (!shouldContinue()) return;
       const dayStart = addUtcDays(today, offsetDays);
       const dayEnd = endOfUtcDay(dayStart);
 
@@ -642,6 +627,7 @@ export async function runScheduledJobs(
       );
 
       for (const cert of expiringCerts) {
+        if (!shouldContinue()) return;
         const windowKey = `${cert.expiresDate
           .toISOString()
           .slice(0, 10)}:${offsetDays}d`;
@@ -655,12 +641,14 @@ export async function runScheduledJobs(
         ) {
           continue;
         }
-        dispatchWebhookSafely("CERTIFICATION_EXPIRING", {
-          vendorId: cert.vendorId,
-          vendorName: cert.vendorName,
-          certificationName: cert.name,
-          expiresDate: cert.expiresDate.toISOString(),
-        });
+        webhookDispatches.push(
+          dispatchWebhookSafely("CERTIFICATION_EXPIRING", {
+            vendorId: cert.vendorId,
+            vendorName: cert.vendorName,
+            certificationName: cert.name,
+            expiresDate: cert.expiresDate.toISOString(),
+          }),
+        );
       }
 
       if (!smtpConfigured) {
@@ -674,48 +662,37 @@ export async function runScheduledJobs(
           type: "EXPIRY",
           sentTo: cert.ownerEmail!,
           dedupeKey,
+          status: "SENT",
         };
       });
       const sentCertKeys = await findSentNotificationKeys(certKeys);
 
       for (const [index, cert] of certCandidates.entries()) {
+        if (!shouldContinue()) return;
         const dedupeKey = certKeys[index]!.dedupeKey;
         if (sentCertKeys.has(notificationKeyOf(certKeys[index]!))) {
           continue;
         }
-        const sent = await sendEmail(cert.ownerEmail!, "expiry", {
-          vendorName: cert.vendorName,
-          itemName: cert.name,
-          expiresDate: cert.expiresDate.toISOString().slice(0, 10),
-          vendorUrl: `${appUrl}/vendors/${cert.vendorId}`,
-        });
+        if (!shouldContinue()) return;
+        const sent = await sendEmail(
+          cert.ownerEmail!,
+          "expiry",
+          {
+            vendorName: cert.vendorName,
+            itemName: cert.name,
+            expiresDate: cert.expiresDate.toISOString().slice(0, 10),
+            vendorUrl: `${appUrl}/vendors/${cert.vendorId}`,
+          },
+          { dedupeKey },
+        );
         if (sent.ok) {
-          await prisma.notificationLog
-            .update({
-              where: { id: sent.notificationLogId },
-              data: { dedupeKey },
-            })
-            .catch((updateError: unknown) => {
-              console.warn(
-                "Cron: failed to tag notification log (cert expiry):",
-                updateError instanceof Error
-                  ? updateError.message
-                  : String(updateError),
-              );
-            });
           result.expiryNotices++;
+        } else {
+          expiryFailures++;
         }
       }
 
-      const expiringContracts = await prisma.vendor.findMany({
-        where: { contractRenewalDate: { gte: dayStart, lte: dayEnd } },
-        select: {
-          id: true,
-          name: true,
-          contractRenewalDate: true,
-          owner: { select: { email: true } },
-        },
-      });
+      const expiringContracts = await listExpiringContracts(dayStart, dayEnd);
       const contractCandidates = expiringContracts.flatMap((vendor) =>
         vendor.owner?.email && vendor.contractRenewalDate
           ? [
@@ -736,6 +713,7 @@ export async function runScheduledJobs(
             type: "EXPIRY",
             sentTo: ownerEmail,
             dedupeKey,
+            status: "SENT",
           };
         },
       );
@@ -745,68 +723,97 @@ export async function runScheduledJobs(
         index,
         { vendor, ownerEmail, renewalDate },
       ] of contractCandidates.entries()) {
+        if (!shouldContinue()) return;
         const dedupeKey = contractKeys[index]!.dedupeKey;
         if (sentContractKeys.has(notificationKeyOf(contractKeys[index]!))) {
           continue;
         }
-        const sent = await sendEmail(ownerEmail, "expiry", {
-          vendorName: vendor.name,
-          itemName: "Contract renewal",
-          expiresDate: renewalDate.toISOString().slice(0, 10),
-          vendorUrl: `${appUrl}/vendors/${vendor.id}`,
-        });
+        if (!shouldContinue()) return;
+        const sent = await sendEmail(
+          ownerEmail,
+          "expiry",
+          {
+            vendorName: vendor.name,
+            itemName: "Contract renewal",
+            expiresDate: renewalDate.toISOString().slice(0, 10),
+            vendorUrl: `${appUrl}/vendors/${vendor.id}`,
+          },
+          { dedupeKey },
+        );
         if (sent.ok) {
-          await prisma.notificationLog
-            .update({
-              where: { id: sent.notificationLogId },
-              data: { dedupeKey },
-            })
-            .catch((updateError: unknown) => {
-              console.warn(
-                "Cron: failed to tag notification log (contract expiry):",
-                updateError instanceof Error
-                  ? updateError.message
-                  : String(updateError),
-              );
-            });
           result.expiryNotices++;
+        } else {
+          expiryFailures++;
         }
       }
     }
+    const webhookErrors = (await Promise.all(webhookDispatches)).filter(
+      (error): error is string => error !== null,
+    );
+    const problems: string[] = [];
+    if (webhookErrors.length > 0) {
+      problems.push(
+        `${webhookErrors.length} certification webhook dispatch(es) failed: ${webhookErrors[0]}`,
+      );
+    }
+    if (expiryFailures > 0) {
+      problems.push(`${expiryFailures} expiry notice email(s) failed to send`);
+    }
+    if (problems.length > 0) {
+      throw new Error(problems.join("; "));
+    }
   });
 
-  await runIsolatedJob("board pack", async () => {
-    const boardPackSent = await runBoardPackJob(now, { smtpConfigured });
+  await runScheduledJob("pending scoring rescore", async () => {
+    const retry = await retryPendingScoringRescore({ shouldContinue });
+    if (retry.status === "retried") {
+      result.rescoredAssessments = retry.rescoredAssessments;
+    }
+  });
+
+  await runScheduledJob("board pack", async () => {
+    const boardPackSent = await runBoardPackJob(now, {
+      smtpConfigured,
+      shouldContinue,
+    });
     if (boardPackSent !== null) {
       result.boardPacks = boardPackSent;
     }
   });
 
-  await runIsolatedJob("recurring assessments", async () => {
+  await runScheduledJob("recurring assessments", async () => {
+    const recurringFailures: string[] = [];
     result.recurrences += await runRecurringAssessments({
       now,
       defaultDueInDays: assessmentSettings.defaultDueInDays,
       appUrl,
       smtpConfigured,
+      shouldContinue,
+      onFailure: (message) => recurringFailures.push(message),
     });
+    if (recurringFailures.length > 0) {
+      throw new Error(
+        `${recurringFailures.length} recurring assessment failure(s): ${recurringFailures[0]}`,
+      );
+    }
   });
 
-  await runIsolatedJob("audit log pruning", async () => {
+  await runScheduledJob("audit log pruning", async () => {
     const retentionDays = await getAuditRetention();
     if (retentionDays > 0) {
+      if (!shouldContinue()) return;
       const cutoff = retentionCutoff(now, retentionDays);
-      const { count } = await prisma.auditLog.deleteMany({
-        where: { createdAt: { lt: cutoff } },
-      });
+      const count = await deleteAuditLogsBefore(cutoff);
       if (count > 0) {
         result.pruned = count;
       }
     }
   });
 
-  await runIsolatedJob("email log pruning", async () => {
+  await runScheduledJob("email log pruning", async () => {
     const emailLogRetentionDays = await getEmailLogRetention();
     if (emailLogRetentionDays > 0) {
+      if (!shouldContinue()) return;
       const emailCutoff = retentionCutoff(now, emailLogRetentionDays);
       const count = await pruneNotificationLogsBefore(emailCutoff);
       if (count > 0) {
@@ -815,41 +822,26 @@ export async function runScheduledJobs(
     }
   });
 
-  await runIsolatedJob("webhook trigger pruning", async () => {
+  await runScheduledJob("webhook trigger pruning", async () => {
+    if (!shouldContinue()) return;
     const webhookTriggerCutoff = retentionCutoff(
       now,
       WEBHOOK_TRIGGER_RETENTION_DAYS,
     );
-    await pruneWebhookTriggersBefore(webhookTriggerCutoff);
+    await pruneWebhookTriggersBefore(webhookTriggerCutoff, shouldContinue);
   });
 
-  await runIsolatedJob("orphan file sweep", async () => {
-    const [
-      storedFiles,
-      evidenceRows,
-      attachmentRows,
-      appearance,
-      badgeImageKeys,
-      subprocessorLogoKeys,
-    ] = await Promise.all([
+  await runScheduledJob("orphan file sweep", async () => {
+    const [storedFiles, referenceRows, appearance] = await Promise.all([
       storage.list(MANAGED_STORAGE_PREFIX),
-      prisma.evidence.findMany({ select: { storageKey: true } }),
-      prisma.attachment.findMany({ select: { storageKey: true } }),
+      listOrphanSweepReferences(),
       getAppearanceSettings(),
-      prisma.trustCenterBadge.findMany({
-        where: { imageKey: { not: "" } },
-        select: { imageKey: true },
-      }),
-      prisma.trustCenterSubprocessor.findMany({
-        where: { logoKey: { not: "" } },
-        select: { logoKey: true },
-      }),
     ]);
     const referencedKeys = new Set([
-      ...evidenceRows.map((row) => row.storageKey),
-      ...attachmentRows.map((row) => row.storageKey),
-      ...badgeImageKeys.map((row) => row.imageKey),
-      ...subprocessorLogoKeys.map((row) => row.logoKey),
+      ...referenceRows.evidenceKeys,
+      ...referenceRows.attachmentKeys,
+      ...referenceRows.badgeImageKeys,
+      ...referenceRows.subprocessorLogoKeys,
     ]);
     if (appearance.logoKey) {
       referencedKeys.add(appearance.logoKey);
@@ -860,12 +852,19 @@ export async function runScheduledJobs(
       now,
     });
     const deletedFileKeys: string[] = [];
+    let deleteFailures = 0;
+    let firstDeleteError = "";
     for (const key of orphanKeys) {
+      if (!shouldContinue()) break;
       try {
         await storage.delete(key);
         deletedFileKeys.push(key);
-      } catch {
-        // Best-effort; will be retried on the next run.
+      } catch (error: unknown) {
+        deleteFailures++;
+        if (!firstDeleteError) {
+          firstDeleteError =
+            error instanceof Error ? error.message : String(error);
+        }
       }
     }
     if (deletedFileKeys.length > 0) {
@@ -875,9 +874,14 @@ export async function runScheduledJobs(
         `[cron] orphan sweep removed ${deletedFileKeys.length} file(s): ${deletedFileKeys.join(", ")}`,
       );
     }
+    if (deleteFailures > 0 && shouldContinue()) {
+      throw new Error(
+        `${deleteFailures} orphaned file(s) could not be deleted: ${firstDeleteError}`,
+      );
+    }
   });
 
-  await runIsolatedJob("update check", async () => {
+  await runScheduledJob("update check", async () => {
     const updateSettings = await getUpdateSettings();
     const lastUpdateCheck = updateSettings.checkedAt
       ? Date.parse(updateSettings.checkedAt)
@@ -887,16 +891,23 @@ export async function runScheduledJobs(
       (!Number.isFinite(lastUpdateCheck) ||
         now.getTime() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL_MS)
     ) {
-      await runUpdateCheck();
+      if (!shouldContinue()) return;
+      const updateState = await runUpdateCheck({ shouldContinue });
+      if (!shouldContinue()) return;
       result.updateChecked = true;
+      if (updateState.lastError) {
+        throw new Error(updateState.lastError);
+      }
     }
   });
 
-  await prisma.appSetting.upsert({
-    where: { key: "cron.lastRun" },
-    update: { value: now.toISOString() },
-    create: { key: "cron.lastRun", value: now.toISOString(), category: "cron" },
-  });
+  if (failures.length > 0) {
+    result.failures = failures;
+  }
+  if (shouldContinue()) {
+    const runAt = now.toISOString();
+    await persistSchedulerRunSummary({ runAt, failures });
+  }
 
   return result;
 }

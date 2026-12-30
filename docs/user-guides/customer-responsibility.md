@@ -38,6 +38,8 @@ Only users with the **Frameworks: edit** permission can mark controls:
 2. In the controls list, check the "Shared" checkbox next to any control
 3. The change saves immediately and is audit logged
 
+Toggling shared responsibility also reconciles existing certifications for that framework: marking a control shared adds the corresponding responsibility action, while unsharing it removes the action and deletes its attached evidence.
+
 You can also mark controls when importing a framework via CSV — include an optional `is_shared_responsibility` column with `true` or `false` values.
 
 ## Scoring
@@ -51,4 +53,4 @@ Both are shown as score cards with RAG colouring driven by the configured thresh
 
 ## Deleting a certification
 
-When you delete a certification, your responsibility actions are preserved (the certification link is set to null, but status and evidence remain). This ensures you don't lose implementation records if a certification needs to be re-entered.
+When you delete a certification, its linked responsibility actions and their attached evidence are permanently deleted. Responsibility actions that are not linked to a certification are kept and can be reused if you add a matching certification later.

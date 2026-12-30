@@ -95,8 +95,10 @@ describe("password reset tokens (integration)", () => {
     const newPassword = "new-correct-horse-battery-staple";
 
     expect(await verifyUserCredentials(TEST_EMAIL, newPassword)).toBeNull();
-    expect(await resetPasswordUsingToken(rawToken, newPassword)).toBe(true);
-    expect(await resetPasswordUsingToken(rawToken, newPassword)).toBe(false);
+    expect(await resetPasswordUsingToken(rawToken, newPassword)).toBe(
+      testUserId,
+    );
+    expect(await resetPasswordUsingToken(rawToken, newPassword)).toBeNull();
     expect(await verifyUserCredentials(TEST_EMAIL, newPassword)).not.toBeNull();
   });
 

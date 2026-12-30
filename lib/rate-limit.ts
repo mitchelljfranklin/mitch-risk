@@ -1,6 +1,6 @@
 const store = new Map<
   string,
-  { count: number; resetAt: number; lastSeenAt: number }
+  { count: number; limit: number; resetAt: number; lastSeenAt: number }
 >();
 
 const WINDOW_MS = 60_000;
@@ -37,6 +37,8 @@ function namespaceCount(namespace: string): number {
 
 function evictOldest(now: number, namespace?: string): void {
   const prefix = namespace ? `${namespace}:` : null;
+  let oldestNonBlockedKey: string | null = null;
+  let oldestNonBlockedSeenAt = Number.POSITIVE_INFINITY;
   let oldestKey: string | null = null;
   let oldestSeenAt = Number.POSITIVE_INFINITY;
   for (const [key, entry] of store) {
@@ -45,13 +47,21 @@ function evictOldest(now: number, namespace?: string): void {
       store.delete(key);
       return;
     }
+    if (
+      entry.count < entry.limit &&
+      entry.lastSeenAt < oldestNonBlockedSeenAt
+    ) {
+      oldestNonBlockedSeenAt = entry.lastSeenAt;
+      oldestNonBlockedKey = key;
+    }
     if (entry.lastSeenAt < oldestSeenAt) {
       oldestSeenAt = entry.lastSeenAt;
       oldestKey = key;
     }
   }
-  if (oldestKey) {
-    store.delete(oldestKey);
+  const keyToDelete = oldestNonBlockedKey ?? oldestKey;
+  if (keyToDelete) {
+    store.delete(keyToDelete);
   }
 }
 
@@ -83,10 +93,11 @@ export function rateLimitWithRetryAfter(
       evictOldest(now, namespace);
     }
     const resetAt = now + WINDOW_MS;
-    store.set(key, { count: 1, resetAt, lastSeenAt: now });
+    store.set(key, { count: 1, limit, resetAt, lastSeenAt: now });
     return { allowed: true, retryAfterSeconds: secondsUntil(resetAt, now) };
   }
 
+  entry.limit = limit;
   entry.lastSeenAt = now;
   if (entry.count < limit) {
     entry.count += 1;

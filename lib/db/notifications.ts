@@ -26,10 +26,31 @@ export type NotificationCounts = {
   total: number;
 };
 
+export const NOTIFICATION_RETRY_CLAIM_STALE_MS = 5 * 60 * 1000;
+
+export function failedEmailAttentionWhere(
+  now: Date = new Date(),
+): Prisma.NotificationLogWhereInput {
+  const failedSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const staleBefore = new Date(
+    now.getTime() - NOTIFICATION_RETRY_CLAIM_STALE_MS,
+  );
+  return {
+    AND: [
+      { sentAt: { gte: failedSince } },
+      {
+        OR: [
+          { status: "FAILED" },
+          { status: "RETRYING", sentAt: { lt: staleBefore } },
+        ],
+      },
+    ],
+  };
+}
+
 export const getNotificationCounts = cache(
   async (): Promise<NotificationCounts> => {
     const now = new Date();
-    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
     const [
       unreviewedSubmissions,
@@ -57,10 +78,7 @@ export const getNotificationCounts = cache(
         },
       }),
       prisma.notificationLog.count({
-        where: {
-          status: "FAILED",
-          sentAt: { gte: twentyFourHoursAgo },
-        },
+        where: failedEmailAttentionWhere(now),
       }),
     ]);
 
@@ -155,6 +173,120 @@ export async function listEmailLogs(
   }
 
   return { entries, totalCount, page, pageSize };
+}
+
+export async function claimNotificationLogRetry(
+  id: string,
+): Promise<Date | null> {
+  const now = new Date();
+  const staleBefore = new Date(
+    now.getTime() - NOTIFICATION_RETRY_CLAIM_STALE_MS,
+  );
+  const claimed = await prisma.notificationLog.updateMany({
+    where: {
+      id,
+      OR: [
+        { status: "FAILED" },
+        { status: "RETRYING", sentAt: { lt: staleBefore } },
+      ],
+    },
+    data: { status: "RETRYING", sentAt: now },
+  });
+  return claimed.count > 0 ? now : null;
+}
+
+export async function finishNotificationLogRetry(
+  id: string,
+  claimedAt: Date,
+  succeeded: boolean,
+): Promise<void> {
+  await prisma.notificationLog.updateMany({
+    where: { id, status: "RETRYING", sentAt: claimedAt },
+    data: succeeded
+      ? { status: "SENT", sentAt: new Date(), errorMessage: null }
+      : { status: "FAILED" },
+  });
+}
+
+export function createNotificationLogForMailer(
+  data: Prisma.NotificationLogCreateInput,
+): Promise<{ id: string }> {
+  return prisma.notificationLog.create({ data });
+}
+
+export function updateNotificationLogRecord(
+  id: string,
+  data: Prisma.NotificationLogUpdateInput,
+): Promise<unknown> {
+  return prisma.notificationLog.update({
+    where: { id },
+    data,
+  });
+}
+
+export async function updateClaimedNotificationLogRecord(
+  id: string,
+  claimedAt: Date,
+  data: Prisma.NotificationLogUpdateInput,
+): Promise<number> {
+  const updated = await prisma.notificationLog.updateMany({
+    where: {
+      id,
+      status: "RETRYING",
+      sentAt: claimedAt,
+    },
+    data,
+  });
+  return updated.count;
+}
+
+export async function upsertEscalationNotificationDedupe(params: {
+  assessmentId: string;
+  sentTo: string;
+  status: string;
+  sentAt: Date;
+}): Promise<void> {
+  await prisma.notificationDedupe.upsert({
+    where: {
+      assessmentId_type_sentTo_dedupeKey: {
+        assessmentId: params.assessmentId,
+        type: "ESCALATION",
+        sentTo: params.sentTo,
+        dedupeKey: "",
+      },
+    },
+    update: { status: params.status, sentAt: params.sentAt },
+    create: {
+      assessmentId: params.assessmentId,
+      type: "ESCALATION",
+      sentTo: params.sentTo,
+      subject: null,
+      dedupeKey: "",
+      status: params.status,
+      sentAt: params.sentAt,
+    },
+  });
+}
+
+export async function updateNotificationLogDedupeKey(
+  id: string,
+  dedupeKey: string,
+): Promise<void> {
+  await prisma.notificationLog.updateMany({
+    where: { id },
+    data: { dedupeKey },
+  });
+}
+
+export function listDeliveredBoardPackRecipientsSince(sentAt: Date) {
+  return prisma.notificationLog.findMany({
+    where: {
+      type: "BOARD_PACK",
+      status: "SENT",
+      sentAt: { gte: sentAt },
+    },
+    select: { sentTo: true },
+  });
 }
 
 export function getEmailLogById(id: string) {

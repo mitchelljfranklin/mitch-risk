@@ -1,8 +1,36 @@
 import { isValidIpOrCidr, parseAllowedIps } from "@/lib/ip-allowlist";
-import { arePermissionsSubset, isValidPermission } from "@/lib/permissions";
+import {
+  ALL_PERMISSIONS,
+  arePermissionsSubset,
+  isValidPermission,
+} from "@/lib/permissions";
 
 export type ApiKeyPermissionResult =
   { ok: true; permissions: string[] } | { ok: false };
+
+export type ApiKeyContainmentSubject = {
+  permissions: readonly string[];
+  creator: { role: { permissions: readonly string[] } } | null;
+};
+
+export function canManageApiKey(params: {
+  actorPermissions: readonly string[];
+  key: ApiKeyContainmentSubject;
+}): boolean {
+  if (arePermissionsSubset(ALL_PERMISSIONS, params.actorPermissions)) {
+    return true;
+  }
+  if (!params.key.creator) {
+    return false;
+  }
+  return (
+    arePermissionsSubset(params.key.permissions, params.actorPermissions) &&
+    arePermissionsSubset(
+      params.key.creator.role.permissions,
+      params.actorPermissions,
+    )
+  );
+}
 
 export function normalizeApiKeyAllowedIps(
   input: string,
@@ -32,6 +60,8 @@ export function parseApiKeyExpiry(
   return { ok: true, days: Number(trimmed) };
 }
 
+const MAX_API_KEY_RATE_LIMIT = 2_147_483_647;
+
 export function parseApiKeyRateLimit(
   input: string,
 ): { ok: true; rateLimitPerMin: number | null } | { ok: false } {
@@ -43,7 +73,7 @@ export function parseApiKeyRateLimit(
     return { ok: false };
   }
   const value = Number(trimmed);
-  if (!Number.isSafeInteger(value)) {
+  if (!Number.isSafeInteger(value) || value > MAX_API_KEY_RATE_LIMIT) {
     return { ok: false };
   }
   return { ok: true, rateLimitPerMin: value };

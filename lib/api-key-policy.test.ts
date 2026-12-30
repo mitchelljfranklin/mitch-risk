@@ -1,12 +1,83 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canManageApiKey,
   normalizeApiKeyAllowedIps,
   parseApiKeyExpiry,
   parseApiKeyRateLimit,
   resolveApiKeyPermissions,
 } from "@/lib/api-key-policy";
-import { PERMISSIONS } from "@/lib/permissions";
+import { ALL_PERMISSIONS, PERMISSIONS } from "@/lib/permissions";
+
+describe("canManageApiKey", () => {
+  it("allows keys whose stored permissions and creator role are within the actor's permissions", () => {
+    const actorPermissions = [PERMISSIONS.API_MANAGE, PERMISSIONS.VENDORS_VIEW];
+    expect(
+      canManageApiKey({
+        actorPermissions,
+        key: {
+          permissions: [PERMISSIONS.VENDORS_VIEW],
+          creator: { role: { permissions: actorPermissions } },
+        },
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects keys with stored permissions beyond the actor's permissions", () => {
+    expect(
+      canManageApiKey({
+        actorPermissions: [PERMISSIONS.API_MANAGE],
+        key: {
+          permissions: [PERMISSIONS.VENDORS_VIEW],
+          creator: { role: { permissions: [PERMISSIONS.API_MANAGE] } },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects keys created by a role with permissions beyond the actor's permissions", () => {
+    expect(
+      canManageApiKey({
+        actorPermissions: [PERMISSIONS.API_MANAGE],
+        key: {
+          permissions: [],
+          creator: {
+            role: {
+              permissions: [PERMISSIONS.API_MANAGE, PERMISSIONS.VENDORS_VIEW],
+            },
+          },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects keys with a deleted creator unless the actor holds the full permission catalog", () => {
+    expect(
+      canManageApiKey({
+        actorPermissions: [PERMISSIONS.API_MANAGE],
+        key: { permissions: [], creator: null },
+      }),
+    ).toBe(false);
+    expect(
+      canManageApiKey({
+        actorPermissions: ALL_PERMISSIONS,
+        key: { permissions: [], creator: null },
+      }),
+    ).toBe(true);
+  });
+
+  it("allows full-catalog actors to manage keys from any creator", () => {
+    expect(
+      canManageApiKey({
+        actorPermissions: ALL_PERMISSIONS,
+        key: {
+          permissions: [PERMISSIONS.AUDIT_VIEW],
+          creator: { role: { permissions: ALL_PERMISSIONS } },
+        },
+      }),
+    ).toBe(true);
+  });
+});
 
 describe("resolveApiKeyPermissions", () => {
   it("allows a requested subset of the actor's permissions", () => {
@@ -89,7 +160,11 @@ describe("API key option validation", () => {
       ok: true,
       rateLimitPerMin: 60,
     });
-    for (const invalid of ["0", "-5", "1.5", "abc", "01"]) {
+    expect(parseApiKeyRateLimit("2147483647")).toEqual({
+      ok: true,
+      rateLimitPerMin: 2_147_483_647,
+    });
+    for (const invalid of ["0", "-5", "1.5", "abc", "01", "2147483648"]) {
       expect(parseApiKeyRateLimit(invalid)).toEqual({ ok: false });
     }
   });

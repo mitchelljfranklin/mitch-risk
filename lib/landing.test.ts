@@ -17,8 +17,14 @@ describe("resolveLandingPath", () => {
     );
     expect(resolveLandingPath([PERMISSIONS.TEMPLATES_VIEW])).toBe("/templates");
     expect(resolveLandingPath([PERMISSIONS.ASSESSMENTS_CREATE])).toBe(
-      "/self-assessment",
+      "/no-access",
     );
+    expect(
+      resolveLandingPath([
+        PERMISSIONS.ASSESSMENTS_CREATE,
+        PERMISSIONS.ASSESSMENTS_EDIT,
+      ]),
+    ).toBe("/self-assessment");
   });
 
   it("sends admin-only roles to their first accessible admin section", () => {
@@ -76,8 +82,14 @@ describe("hasWorkspaceLandingPage", () => {
     expect(hasWorkspaceLandingPage([PERMISSIONS.VENDORS_VIEW])).toBe(true);
     expect(hasWorkspaceLandingPage([PERMISSIONS.ASSESSMENTS_VIEW])).toBe(true);
     expect(hasWorkspaceLandingPage([PERMISSIONS.ASSESSMENTS_CREATE])).toBe(
-      true,
+      false,
     );
+    expect(
+      hasWorkspaceLandingPage([
+        PERMISSIONS.ASSESSMENTS_CREATE,
+        PERMISSIONS.ASSESSMENTS_EDIT,
+      ]),
+    ).toBe(true);
     expect(
       hasWorkspaceLandingPage([
         PERMISSIONS.AUDIT_VIEW,

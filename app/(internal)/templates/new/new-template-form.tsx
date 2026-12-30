@@ -10,17 +10,19 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 
 import { createTemplateAction, type FormState } from "@/lib/actions/templates";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 const initialState: FormState = undefined;
 
-export function NewTemplateForm() {
+export function NewTemplateForm({ cancelHref }: { cancelHref: string }) {
   const translations = useTranslations("Templates.new.form");
   const [state, formAction, isPending] = useActionState(
     createTemplateAction,
     initialState,
   );
   const handleSubmit = usePreservedFormSubmit(formAction);
+  useActionFeedback(state);
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
@@ -30,7 +32,7 @@ export function NewTemplateForm() {
       <FormField label={translations("description")} htmlFor="description">
         <Input id="description" name="description" />
       </FormField>
-      {state?.error ? (
+      {state && "error" in state ? (
         <p className="text-destructive text-sm sm:col-span-2" role="alert">
           {state.error}
         </p>
@@ -41,7 +43,7 @@ export function NewTemplateForm() {
           {isPending ? translations("creating") : translations("create")}
         </Button>
         <Button asChild variant="outline">
-          <Link href="/templates">{translations("cancel")}</Link>
+          <Link href={cancelHref}>{translations("cancel")}</Link>
         </Button>
       </div>
     </form>

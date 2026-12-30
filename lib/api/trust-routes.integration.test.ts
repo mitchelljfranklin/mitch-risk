@@ -25,11 +25,19 @@ vi.mock("@/lib/auth", () => ({
 // outside RSC — no mock needed.
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
+import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
   getTrustCenterSettings,
   updateTrustCenterSettings,
 } from "@/lib/settings";
-import { resetRateLimitStore } from "@/lib/rate-limit";
+import { rateLimit, resetRateLimitStore } from "@/lib/rate-limit";
+import {
+  TRUST_BADGE_IMAGE_RATE_NAMESPACE,
+  TRUST_IMAGE_PREVIEW_RATE_LIMIT_PER_MIN,
+  TRUST_IMAGE_PREVIEW_RATE_NAMESPACE,
+  TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
+  TRUST_SUBPROCESSOR_IMAGE_RATE_NAMESPACE,
+} from "@/lib/trust-center-rate-limits";
 import { PERMISSIONS } from "@/lib/permissions";
 import { GET as downloadDocument } from "@/app/api/trust/documents/[id]/route";
 import { GET as badgeImage } from "@/app/api/trust/badges/[id]/image/route";
@@ -45,6 +53,7 @@ const minimalPng = Buffer.from([
 ]);
 
 const PREFIX = "TC-ROUTES";
+const STORAGE_PREFIX = toManagedStorageKey("trust-routes-test/");
 const settingsBackup: { key: string; value: unknown; isSecret: boolean }[] = [];
 
 async function routeParams(
@@ -72,6 +81,10 @@ async function cleanup(): Promise<void> {
   await prisma.trustCenterSubprocessor.deleteMany({
     where: { name: { startsWith: PREFIX } },
   });
+  const storedFiles = await storage.list(STORAGE_PREFIX);
+  for (const file of storedFiles) {
+    await storage.delete(file.key).catch(() => undefined);
+  }
 }
 
 beforeEach(() => {
@@ -101,7 +114,7 @@ beforeAll(async () => {
   const publishedDoc = await prisma.trustCenterDocument.create({
     data: { title: `${PREFIX} published`, category: "POLICY", published: true },
   });
-  const publishedKey = "attachment-route-test-published.pdf";
+  const publishedKey = `${STORAGE_PREFIX}published.pdf`;
   await storage.save(publishedKey, minimalPdf);
   await prisma.attachment.create({
     data: {
@@ -118,7 +131,7 @@ beforeAll(async () => {
   const draftDoc = await prisma.trustCenterDocument.create({
     data: { title: `${PREFIX} draft`, category: "POLICY", published: false },
   });
-  const draftKey = "attachment-route-test-draft.pdf";
+  const draftKey = `${STORAGE_PREFIX}draft.pdf`;
   await storage.save(draftKey, minimalPdf);
   await prisma.attachment.create({
     data: {
@@ -136,7 +149,7 @@ beforeAll(async () => {
     data: {
       title: `${PREFIX} badge`,
       published: true,
-      imageKey: "trust-badge-route-test.png",
+      imageKey: `${STORAGE_PREFIX}badge.png`,
     },
   });
   await storage.save(publishedBadge.imageKey, minimalPng);
@@ -150,7 +163,7 @@ beforeAll(async () => {
     data: {
       name: `${PREFIX} subprocessor published`,
       published: true,
-      logoKey: "trust-subprocessor-route-test-published.png",
+      logoKey: `${STORAGE_PREFIX}subprocessor-published.png`,
     },
   });
   await storage.save(publishedSubprocessor.logoKey, minimalPng);
@@ -159,7 +172,7 @@ beforeAll(async () => {
     data: {
       name: `${PREFIX} subprocessor draft`,
       published: false,
-      logoKey: "trust-subprocessor-route-test-draft.png",
+      logoKey: `${STORAGE_PREFIX}subprocessor-draft.png`,
     },
   });
   await storage.save(draftSubprocessor.logoKey, minimalPng);
@@ -224,7 +237,7 @@ describe("trust center public routes (integration)", () => {
     await updateTrustCenterSettings({ ...current, enabled: true });
   });
 
-  it("badge image serves published raster images with public caching", async () => {
+  it("badge image serves published raster images with no-store caching", async () => {
     resetRateLimitStore();
     const badge = await prisma.trustCenterBadge.findFirstOrThrow({
       where: { title: `${PREFIX} badge` },
@@ -234,37 +247,90 @@ describe("trust center public routes (integration)", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("vary")).toBe("Authorization, Cookie");
   });
 
-  it("image rate limiting is separate from document downloads", async () => {
+  it("document, badge, subprocessor, and manager preview image limits use separate buckets", async () => {
     const badge = await prisma.trustCenterBadge.findFirstOrThrow({
       where: { title: `${PREFIX} badge` },
     });
     const document = await prisma.trustCenterDocument.findFirstOrThrow({
       where: { title: `${PREFIX} published` },
     });
+    const publishedSubprocessor =
+      await prisma.trustCenterSubprocessor.findFirstOrThrow({
+        where: { name: `${PREFIX} subprocessor published` },
+      });
+    const draftSubprocessor =
+      await prisma.trustCenterSubprocessor.findFirstOrThrow({
+        where: { name: `${PREFIX} subprocessor draft` },
+      });
     const current = await getTrustCenterSettings();
     await updateTrustCenterSettings({ ...current, downloadsPerMin: 1 });
     resetRateLimitStore();
+    const exhaust = (namespace: string, limit: number) => {
+      while (rateLimit(namespace, "unknown", limit)) {
+        // Fill the bucket until the limiter rejects the next request.
+      }
+    };
     try {
-      const firstImage = await routeParams(badgeImage, badge.id);
-      expect(firstImage.status).toBe(200);
-      const secondImage = await routeParams(badgeImage, badge.id);
-      expect(secondImage.status).toBe(404);
-
-      const documentAfterImageLimit = await routeParams(
-        downloadDocument,
-        document.id,
-      );
-      expect(documentAfterImageLimit.status).toBe(200);
-
+      const firstDocument = await routeParams(downloadDocument, document.id);
+      expect(firstDocument.status).toBe(200);
       const secondDocument = await routeParams(downloadDocument, document.id);
       expect(secondDocument.status).toBe(404);
 
-      resetRateLimitStore();
-      const imageAfterDocumentLimit = await routeParams(badgeImage, badge.id);
-      expect(imageAfterDocumentLimit.status).toBe(200);
+      const firstBadge = await routeParams(badgeImage, badge.id);
+      expect(firstBadge.status).toBe(200);
+      const secondBadge = await routeParams(badgeImage, badge.id);
+      expect(secondBadge.status).toBe(200);
+
+      const publishedLogo = await routeParams(
+        subprocessorImage,
+        publishedSubprocessor.id,
+      );
+      expect(publishedLogo.status).toBe(200);
+
+      authState.session = {
+        user: {
+          id: "manager-user",
+          roleId: "manager-role",
+          permissions: [PERMISSIONS.TRUSTCENTER_MANAGE],
+        },
+      };
+      const previewRequest = () =>
+        subprocessorImage(
+          new Request(
+            `http://localhost:3000/api/trust/subprocessors/${draftSubprocessor.id}/image`,
+            { headers: { cookie: "authjs.session-token=test" } },
+          ),
+          { params: Promise.resolve({ id: draftSubprocessor.id }) },
+        );
+      expect((await previewRequest()).status).toBe(200);
+
+      exhaust(
+        TRUST_IMAGE_PREVIEW_RATE_NAMESPACE,
+        TRUST_IMAGE_PREVIEW_RATE_LIMIT_PER_MIN,
+      );
+      expect((await previewRequest()).status).toBe(404);
+      expect(
+        (await routeParams(subprocessorImage, publishedSubprocessor.id)).status,
+      ).toBe(200);
+
+      exhaust(
+        TRUST_SUBPROCESSOR_IMAGE_RATE_NAMESPACE,
+        TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
+      );
+      expect(
+        (await routeParams(subprocessorImage, publishedSubprocessor.id)).status,
+      ).toBe(404);
+      expect((await routeParams(badgeImage, badge.id)).status).toBe(200);
+
+      exhaust(
+        TRUST_BADGE_IMAGE_RATE_NAMESPACE,
+        TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
+      );
+      expect((await routeParams(badgeImage, badge.id)).status).toBe(404);
     } finally {
       resetRateLimitStore();
       await updateTrustCenterSettings(current);
@@ -297,14 +363,15 @@ describe("trust center public routes (integration)", () => {
     await updateTrustCenterSettings({ ...current, enabled: true });
   });
 
-  it("subprocessor logo serves published items publicly", async () => {
+  it("subprocessor logo serves published items without public caching", async () => {
     const subprocessor = await prisma.trustCenterSubprocessor.findFirstOrThrow({
       where: { name: `${PREFIX} subprocessor published` },
     });
     const response = await routeParams(subprocessorImage, subprocessor.id);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
-    expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("vary")).toBe("Authorization, Cookie");
   });
 
   it("draft subprocessor logo 404s for unauthenticated requests", async () => {

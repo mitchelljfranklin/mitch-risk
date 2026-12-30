@@ -8,7 +8,8 @@ import { SettingsSection } from "@/components/settings-section";
 import { VendorForm } from "@/components/vendor-form";
 import { createVendorAction } from "@/lib/actions/vendors";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { resolveLandingPath } from "@/lib/landing";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { listAssignableUsers } from "@/lib/db/users";
 
 export const dynamic = "force-dynamic";
@@ -19,15 +20,22 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewVendorPage() {
-  await requirePermission(PERMISSIONS.VENDORS_CREATE);
+  const user = await requirePermission(PERMISSIONS.VENDORS_CREATE);
   const owners = await listAssignableUsers();
   const translations = await getTranslations("Vendors");
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
 
   return (
     <div className="flex w-full flex-col gap-6">
       <Breadcrumbs
         segments={[
-          { label: translations("title"), href: "/vendors" },
+          {
+            label: translations("title"),
+            ...(canViewVendors ? { href: "/vendors" } : {}),
+          },
           { label: translations("new.breadcrumb") },
         ]}
       />
@@ -37,7 +45,13 @@ export default async function NewVendorPage() {
         title={translations("new.cardTitle")}
         description={translations("new.cardDescription")}
       >
-        <VendorForm action={createVendorAction} owners={owners} />
+        <VendorForm
+          action={createVendorAction}
+          owners={owners}
+          cancelHref={
+            canViewVendors ? "/vendors" : resolveLandingPath(user.permissions)
+          }
+        />
       </SettingsSection>
     </div>
   );

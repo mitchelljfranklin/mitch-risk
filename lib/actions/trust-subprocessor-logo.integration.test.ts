@@ -28,6 +28,9 @@ vi.mock("@/lib/public-fetch", async (importOriginal) => {
       if (href.includes("failed")) {
         return { ok: false, reason: "network" };
       }
+      if (href.includes("crash")) {
+        throw new Error("synchronous https request failure");
+      }
       if (href.includes("status404")) {
         return {
           ok: true,
@@ -221,5 +224,34 @@ describe("subprocessor logo (integration)", () => {
         },
       }),
     ).toBe(0);
+  });
+
+  it("returns a logoUrl field error when fetching a malformed URL throws", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      const created = await saveTrustSubprocessorAction(
+        undefined,
+        formDataWith({
+          name: `${PREFIX} Malformed`,
+          published: true,
+          logoUrl: "https://cdn.example.test:0/crash",
+        }),
+      );
+      expect(created).toEqual({
+        ok: false,
+        message: "errors.imageFetchFailed",
+        field: "logoUrl",
+      });
+      expect(consoleError).toHaveBeenCalled();
+      expect(
+        await prisma.trustCenterSubprocessor.count({
+          where: { name: `${PREFIX} Malformed` },
+        }),
+      ).toBe(0);
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

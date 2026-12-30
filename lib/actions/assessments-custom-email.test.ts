@@ -145,12 +145,17 @@ describe("sendToCustomEmailAction", () => {
         subject: "Invite",
         notificationLogId: "log-2",
       });
-    await sendToCustomEmailAction(
+    const result = await sendToCustomEmailAction(
       formDataWith({
         assessmentId: "assessment-1",
         customEmail: "first@example.test, second@example.test",
       }),
     );
+    expect(result).toEqual({
+      ok: true,
+      warning: true,
+      message: "emailFailed",
+    });
     expect(mocks.sendEmail).toHaveBeenCalledTimes(2);
     expect(mocks.setAssessmentRecipients).toHaveBeenCalledWith("assessment-1", [
       "first@example.test",
@@ -163,7 +168,14 @@ describe("sendToCustomEmailAction", () => {
       subject: "Invite",
       notificationLogId: "log-1",
     });
-    await sendAssessmentAction(formDataWith({ assessmentId: "assessment-1" }));
+    const failedResult = await sendAssessmentAction(
+      formDataWith({ assessmentId: "assessment-1" }),
+    );
+    expect(failedResult).toEqual({
+      ok: true,
+      warning: true,
+      message: "emailFailed",
+    });
     expect(mocks.sendEmail).toHaveBeenCalledTimes(1);
     expect(mocks.setAssessmentRecipients).not.toHaveBeenCalled();
 
@@ -172,7 +184,10 @@ describe("sendToCustomEmailAction", () => {
       subject: "Invite",
       notificationLogId: "log-2",
     });
-    await sendAssessmentAction(formDataWith({ assessmentId: "assessment-1" }));
+    const succeededResult = await sendAssessmentAction(
+      formDataWith({ assessmentId: "assessment-1" }),
+    );
+    expect(succeededResult).toEqual({ ok: true });
     expect(mocks.setAssessmentRecipients).toHaveBeenCalledWith("assessment-1", [
       "vendor@example.test",
     ]);

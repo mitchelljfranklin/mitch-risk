@@ -149,6 +149,42 @@ describe("environmentSchema", () => {
     expect(invalid.success).toBe(false);
   });
 
+  it("treats an empty CRON_SECRET as unset outside production and rejects it in production", () => {
+    const empty = environmentSchema.safeParse({
+      ...baseEnvironment,
+      CRON_SECRET: "",
+    });
+    expect(empty.success).toBe(true);
+    if (empty.success) {
+      expect(empty.data.CRON_SECRET).toBeUndefined();
+    }
+
+    const whitespace = environmentSchema.safeParse({
+      ...baseEnvironment,
+      CRON_SECRET: "   ",
+    });
+    expect(whitespace.success).toBe(true);
+    if (whitespace.success) {
+      expect(whitespace.data.CRON_SECRET).toBeUndefined();
+    }
+
+    const trimmed = environmentSchema.safeParse({
+      ...baseEnvironment,
+      CRON_SECRET: "  cron-secret-value  ",
+    });
+    expect(trimmed.success).toBe(true);
+    if (trimmed.success) {
+      expect(trimmed.data.CRON_SECRET).toBe("cron-secret-value");
+    }
+
+    const production = environmentSchema.safeParse({
+      ...baseEnvironment,
+      NODE_ENV: "production",
+      CRON_SECRET: "",
+    });
+    expect(production.success).toBe(false);
+  });
+
   it("treats a whitespace-only CLIENT_IP_HEADER as unset and trims a value", () => {
     const blank = environmentSchema.safeParse({
       ...baseEnvironment,

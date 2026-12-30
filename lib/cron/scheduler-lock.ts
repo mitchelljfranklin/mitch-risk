@@ -1,43 +1,47 @@
 import { randomUUID } from "node:crypto";
 
-import { prisma } from "@/lib/prisma";
-import { Prisma } from "../../prisma/generated/prisma/client";
+import {
+  claimExpiredSchedulerLeaseRecord,
+  createSchedulerLeaseRecord,
+  releaseSchedulerLeaseRecord,
+  renewSchedulerLeaseRecord,
+} from "@/lib/db/scheduler-leases";
+import { isPrismaUniqueConstraintError } from "@/lib/prisma-errors";
 
 const SCHEDULER_LEASE_ID = "scheduler";
 
 export const SCHEDULER_LEASE_TTL_MS = 10 * 60 * 1000;
 export const SCHEDULER_LEASE_RENEW_MS = 2 * 60 * 1000;
 
-export async function tryAcquireSchedulerLease(): Promise<string | null> {
+export type SchedulerLease = {
+  ownerToken: string;
+  expiresAt: Date;
+};
+
+export async function tryAcquireSchedulerLease(): Promise<SchedulerLease | null> {
   const ownerToken = randomUUID();
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SCHEDULER_LEASE_TTL_MS);
 
-  const claimed = await prisma.schedulerLease.updateMany({
-    where: {
-      id: SCHEDULER_LEASE_ID,
-      expiresAt: { lte: now },
-    },
-    data: { ownerToken, expiresAt },
+  const claimed = await claimExpiredSchedulerLeaseRecord({
+    id: SCHEDULER_LEASE_ID,
+    ownerToken,
+    now,
+    expiresAt,
   });
-  if (claimed.count > 0) {
-    return ownerToken;
+  if (claimed) {
+    return { ownerToken, expiresAt };
   }
 
   try {
-    await prisma.schedulerLease.create({
-      data: {
-        id: SCHEDULER_LEASE_ID,
-        ownerToken,
-        expiresAt,
-      },
+    await createSchedulerLeaseRecord({
+      id: SCHEDULER_LEASE_ID,
+      ownerToken,
+      expiresAt,
     });
-    return ownerToken;
+    return { ownerToken, expiresAt };
   } catch (error: unknown) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (isPrismaUniqueConstraintError(error)) {
       return null;
     }
     throw error;
@@ -46,24 +50,19 @@ export async function tryAcquireSchedulerLease(): Promise<string | null> {
 
 export async function renewSchedulerLease(
   ownerToken: string,
-): Promise<boolean> {
+): Promise<Date | null> {
   const expiresAt = new Date(Date.now() + SCHEDULER_LEASE_TTL_MS);
-  const renewed = await prisma.schedulerLease.updateMany({
-    where: {
-      id: SCHEDULER_LEASE_ID,
-      ownerToken,
-    },
-    data: { expiresAt },
+  const renewed = await renewSchedulerLeaseRecord({
+    id: SCHEDULER_LEASE_ID,
+    ownerToken,
+    expiresAt,
   });
-  return renewed.count > 0;
+  return renewed ? expiresAt : null;
 }
 
 export async function releaseSchedulerLease(ownerToken: string): Promise<void> {
-  await prisma.schedulerLease.updateMany({
-    where: {
-      id: SCHEDULER_LEASE_ID,
-      ownerToken,
-    },
-    data: { ownerToken: "", expiresAt: new Date(0) },
+  await releaseSchedulerLeaseRecord({
+    id: SCHEDULER_LEASE_ID,
+    ownerToken,
   });
 }

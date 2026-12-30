@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -48,8 +49,10 @@ import { ScoreStatCard } from "@/components/stat-card";
 import { VendorActionsMenu } from "@/components/vendor-actions-menu";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { listVendorCertifications } from "@/lib/db/certifications";
-import { prisma } from "@/lib/prisma";
+import {
+  listAttachmentsForEntities,
+  listVendorCertifications,
+} from "@/lib/db/certifications";
 import {
   getVendorFrameworkSummaries,
   getVendorProfile,
@@ -63,6 +66,7 @@ import {
   countAssessmentsForVendor,
   getVendorForPage,
   getVendorName,
+  listVendorAttachments,
 } from "@/lib/db/vendors";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
 import { buildVendorTimeline } from "@/lib/db/vendor-timeline";
@@ -177,7 +181,7 @@ export const dynamic = "force-dynamic";
 
 type VendorDetailPageProps = {
   params: Promise<{ vendorId: string }>;
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
@@ -196,7 +200,7 @@ export default async function VendorDetailPage({
   params,
   searchParams,
 }: VendorDetailPageProps) {
-  const searchParameters = await searchParams;
+  const searchParameters = coerceSearchParams(await searchParams);
   const translations = await getTranslations("Vendors.detail");
   const vendorTranslations = await getTranslations("Vendors");
   const statsTranslations = await getTranslations("Vendors.stats");
@@ -284,20 +288,12 @@ export default async function VendorDetailPage({
         )
       : Promise.resolve([]),
     certifications.length > 0
-      ? prisma.attachment.findMany({
-          where: {
-            entityType: "VendorCertification",
-            entityId: {
-              in: certifications.map((certification) => certification.id),
-            },
-          },
-          orderBy: { createdAt: "asc" },
-        })
+      ? listAttachmentsForEntities(
+          "VendorCertification",
+          certifications.map((certification) => certification.id),
+        )
       : Promise.resolve([]),
-    prisma.attachment.findMany({
-      where: { entityType: "Vendor", entityId: vendor.id },
-      orderBy: { createdAt: "desc" },
-    }),
+    listVendorAttachments(vendor.id),
   ]);
 
   const timeline = buildVendorTimeline(

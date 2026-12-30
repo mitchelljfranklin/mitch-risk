@@ -76,10 +76,23 @@ test("admin log paging updates in place without a document reload", async ({
     await expect(page.locator("p[aria-live='polite']").first()).toHaveText(
       /^Page 2 of/,
     );
+    await expect(page).toHaveURL(/auditPage=2/);
 
     await page.getByRole("button", { name: "Previous" }).click();
     await expect(page).not.toHaveURL(/auditPage=2/);
     await expectDocumentAlive(page);
+
+    await page.goto("/admin/audit?auditPage=2");
+    await expect(page.locator("p[aria-live='polite']").first()).toHaveText(
+      /^Page 2 of/,
+    );
+    await page.getByLabel("From", { exact: true }).fill("2020-01-01");
+    await page.getByRole("button", { name: "Filter" }).click();
+    await expect(page).toHaveURL(/fromDate=2020-01-01/);
+    await expect(page).not.toHaveURL(/auditPage=/);
+    await expect(page.locator("p[aria-live='polite']").first()).toHaveText(
+      /^Page 1 of/,
+    );
 
     await page.goto(
       `/admin/email-tracking?recipient=${encodeURIComponent(emailPrefix)}`,
@@ -89,10 +102,21 @@ test("admin log paging updates in place without a document reload", async ({
     await expect(page).toHaveURL(/emailLogPage=2/);
     await expectDocumentAlive(page);
     await expect(page.getByText("Paging message 10")).toBeVisible();
+    await expect(page).toHaveURL(/emailLogPage=2/);
 
     await page.getByRole("button", { name: "Previous" }).click();
     await expect(page).not.toHaveURL(/emailLogPage=2/);
     await expectDocumentAlive(page);
+    await expect(page.getByText("Paging message 0")).toBeVisible();
+
+    await page.goto(
+      `/admin/email-tracking?recipient=${encodeURIComponent(emailPrefix)}&emailLogPage=2`,
+    );
+    await expect(page.getByText("Paging message 10")).toBeVisible();
+    await page.getByLabel("Recipient", { exact: true }).fill(emailPrefix);
+    await page.getByRole("button", { name: "Filter" }).click();
+    await expect(page).not.toHaveURL(/emailLogPage=2/);
+    await expect(page.locator("#recipient")).toHaveValue(emailPrefix);
     await expect(page.getByText("Paging message 0")).toBeVisible();
   } finally {
     await prisma.auditLog.deleteMany({
@@ -298,6 +322,20 @@ test("invalid audit filters are normalised before rendering", async ({
   await expect(page.locator("#fromDate")).toHaveValue("");
   await expect(page.locator("#toDate")).toHaveValue("");
   await expect(page.getByRole("link", { name: "Clear" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/audit$/);
+});
+
+test("invalid email filters are normalised before rendering", async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.goto(
+    "/admin/email-tracking?fromDate=2026-02-31&toDate=not-a-date&status=BOGUS&type=BOGUS",
+  );
+  await expect(page.locator("#fromDate")).toHaveValue("");
+  await expect(page.locator("#toDate")).toHaveValue("");
+  await expect(page.getByRole("link", { name: "Clear" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/email-tracking$/);
 });
 
 test("an out-of-range audit page clamps to the last page", async ({ page }) => {

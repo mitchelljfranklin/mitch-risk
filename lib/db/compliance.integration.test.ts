@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -134,7 +134,7 @@ describe("compliance domain and heatmap (integration)", () => {
     const q2 = portal.questions.find((question) => question.text === "Q2?");
     if (!q1 || !q2) throw new Error("questions not found");
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       { assessmentQuestionId: q1.id, value: "YES", isNotApplicable: false },
       { assessmentQuestionId: q2.id, value: "NO", isNotApplicable: false },
     ]);
@@ -252,7 +252,7 @@ describe("compliance domain and heatmap (integration)", () => {
       const { accessToken: token } = await sendAssessment(assessment.id);
       const portal = await getAssessmentByToken(token);
       if (!portal) throw new Error("portal not found");
-      await saveResponses(
+      await saveResponsesForInternalUse(
         token,
         portal.questions.map((question) => ({
           assessmentQuestionId: question.id,
@@ -337,7 +337,7 @@ describe("compliance domain and heatmap (integration)", () => {
     const portal = await getAssessmentByToken(token);
     if (!portal) throw new Error("portal not found");
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: portal.questions[0].id,
         value: "YES",
@@ -401,7 +401,7 @@ describe("compliance domain and heatmap (integration)", () => {
     const { accessToken: token } = await sendAssessment(assessment.id);
     const portal = await getAssessmentByToken(token);
     if (!portal) throw new Error("portal not found");
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: portal.questions[0].id,
         value: "YES",
@@ -470,7 +470,7 @@ describe("compliance domain and heatmap (integration)", () => {
     if (!portal) throw new Error("portal not found");
 
     // Non-compliant → should trigger red (< 60% amber)
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: portal.questions[0].id,
         value: "NO",
@@ -521,7 +521,7 @@ describe("domain compliance radar (integration)", () => {
     const question = portal.questions[0];
     if (!question) throw new Error("no questions");
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: question.id,
         value: answer,
@@ -834,6 +834,26 @@ describe("dashboard attention summary (integration)", () => {
       },
       select: { id: true },
     });
+    const staleRetryLog = await prisma.notificationLog.create({
+      data: {
+        type: "TEST",
+        sentTo: "attention-stale-retry@example.test",
+        subject: "Stale retrying email",
+        status: "RETRYING",
+        sentAt: new Date(Date.now() - 10 * 60 * 1000),
+      },
+      select: { id: true },
+    });
+    const freshRetryLog = await prisma.notificationLog.create({
+      data: {
+        type: "TEST",
+        sentTo: "attention-fresh-retry@example.test",
+        subject: "Fresh retrying email",
+        status: "RETRYING",
+        sentAt: new Date(),
+      },
+      select: { id: true },
+    });
     try {
       const withFailed = await getDashboardData({ includeFailedEmails: true });
       const withoutFailed = await getDashboardData({
@@ -863,6 +883,18 @@ describe("dashboard attention summary (integration)", () => {
           (email) => email.sentTo === "attention-test@example.test",
         ),
       ).toBe(true);
+      expect(
+        withFailed.attentionGroups.failedEmails.some(
+          (email) =>
+            email.sentTo === "attention-stale-retry@example.test" &&
+            email.status === "RETRYING",
+        ),
+      ).toBe(true);
+      expect(
+        withFailed.attentionGroups.failedEmails.some(
+          (email) => email.sentTo === "attention-fresh-retry@example.test",
+        ),
+      ).toBe(false);
       expect(withoutFailed.attentionGroups.failedEmails).toEqual([]);
 
       const pdfData = buildPortfolioPdfData(
@@ -894,7 +926,11 @@ describe("dashboard attention summary (integration)", () => {
         withFailed.attentionBreakdown,
       );
     } finally {
-      await prisma.notificationLog.delete({ where: { id: log.id } });
+      await prisma.notificationLog.deleteMany({
+        where: {
+          id: { in: [log.id, staleRetryLog.id, freshRetryLog.id] },
+        },
+      });
     }
   });
 
@@ -1262,4 +1298,111 @@ describe("dashboard trend calculations (integration)", () => {
     expect(dashboard.scoreTrend).toBe("up");
     await cleanupTrendVendors();
   });
+});
+
+describe("dashboard top deficient control tie-breaker (integration)", () => {
+  it("orders controls tied at the top-ten cutoff by control id", async () => {
+    const suffix = Date.now();
+    const framework = await prisma.framework.create({
+      data: {
+        name: `P79 Tie Framework ${suffix}`,
+        version: "1",
+      },
+      select: { id: true },
+    });
+    const controls = [];
+    for (let index = 1; index <= 11; index += 1) {
+      controls.push(
+        await prisma.control.create({
+          data: {
+            id: `p79-tie-control-${String(index).padStart(2, "0")}`,
+            frameworkId: framework.id,
+            domain: "General",
+            code: `C-${String(index).padStart(2, "0")}`,
+            title: `Tied control ${index}`,
+            guidance: "",
+            order: index,
+          },
+          select: { id: true },
+        }),
+      );
+    }
+
+    const existingCounts = await prisma.$queryRaw<{ max_count: number }[]>`
+      SELECT COALESCE(MAX(vendor_count), 0)::int AS max_count
+      FROM (
+        SELECT COUNT(DISTINCT a."vendorId") AS vendor_count
+        FROM responses r
+        JOIN assessment_questions aq ON aq.id = r."assessmentQuestionId"
+        JOIN assessments a ON a.id = r."assessmentId"
+        CROSS JOIN LATERAL unnest(aq."controlIds") AS u(ctrl)
+        JOIN "controls" c ON c.id = u.ctrl
+        WHERE r."isCompliant" = false
+          AND a."status" NOT IN ('DRAFT', 'SENT', 'IN_PROGRESS')
+        GROUP BY u.ctrl
+      ) counts
+    `;
+    const vendorCount = Number(existingCounts[0]?.max_count ?? 0) + 1;
+    const vendorIds: string[] = [];
+    try {
+      for (let index = 0; index < vendorCount; index += 1) {
+        const vendor = await prisma.vendor.create({
+          data: {
+            name: `P79 Tie Vendor ${suffix}-${index}`,
+            contactEmail: `p79-tie-${suffix}-${index}@example.test`,
+          },
+          select: { id: true },
+        });
+        vendorIds.push(vendor.id);
+        const assessment = await prisma.assessment.create({
+          data: {
+            vendorId: vendor.id,
+            title: `P79 Tie Assessment ${suffix}-${index}`,
+            status: "COMPLETED",
+            questions: {
+              create: controls.map((control, questionIndex) => ({
+                sectionTitle: "General",
+                text: `Question ${questionIndex + 1}`,
+                type: "YES_NO",
+                riskWeight: "MEDIUM",
+                required: true,
+                order: questionIndex,
+                controlIds: [control.id],
+              })),
+            },
+          },
+          include: { questions: { select: { id: true } } },
+        });
+        await prisma.response.createMany({
+          data: assessment.questions.map((question) => ({
+            assessmentId: assessment.id,
+            assessmentQuestionId: question.id,
+            isCompliant: false,
+          })),
+        });
+      }
+
+      const first = await getDashboardData({
+        includeFailedEmails: false,
+        includeAssessmentAttentionLists: false,
+      });
+      const second = await getDashboardData({
+        includeFailedEmails: false,
+        includeAssessmentAttentionLists: false,
+      });
+      const expectedCodes = controls
+        .slice(0, 10)
+        .map((_, index) => `C-${String(index + 1).padStart(2, "0")}`);
+      expect(first.topDeficientControls.map((control) => control.code)).toEqual(
+        expectedCodes,
+      );
+      expect(
+        first.topDeficientControls.map((control) => control.vendorCount),
+      ).toEqual(Array.from({ length: 10 }, () => vendorCount));
+      expect(second.topDeficientControls).toEqual(first.topDeficientControls);
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: { in: vendorIds } } });
+      await prisma.framework.deleteMany({ where: { id: framework.id } });
+    }
+  }, 120_000);
 });

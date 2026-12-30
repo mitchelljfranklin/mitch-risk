@@ -15,8 +15,12 @@ const optionalIsoDate = z
   );
 
 export const certificationSchema = z.object({
-  name: z.string().trim().min(1, "Certification name is required"),
-  issuer: z.string().optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Certification name is required")
+    .max(200, "Certification name is too long"),
+  issuer: z.string().trim().max(200, "Issuer is too long").optional(),
   issuedDate: optionalIsoDate,
   expiresDate: z
     .string()
@@ -24,8 +28,12 @@ export const certificationSchema = z.object({
     .refine((value) => isValidIsoDateString(value), {
       message: "Enter a valid date",
     }),
-  notes: z.string().optional(),
-  frameworkName: z.string().optional(),
+  notes: z.string().trim().max(5000, "Notes are too long").optional(),
+  frameworkName: z
+    .string()
+    .trim()
+    .max(200, "Framework name is too long")
+    .optional(),
 });
 
 export type CertificationInput = z.infer<typeof certificationSchema>;

@@ -6,7 +6,10 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { createVendor } from "@/lib/db/vendors";
 import { getAssignableUser } from "@/lib/db/users";
-import { Prisma } from "../../../../../prisma/generated/prisma/client";
+import {
+  isPrismaForeignKeyConstraintError,
+  isPrismaUniqueConstraintError,
+} from "@/lib/prisma-errors";
 import { vendorSchema } from "@/lib/schemas/vendor";
 
 export async function POST(request: Request) {
@@ -70,16 +73,10 @@ export async function POST(request: Request) {
       );
       return Response.json(vendor, { status: 201 });
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         return apiError("A vendor with this external ID already exists.", 409);
       }
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2003"
-      ) {
+      if (isPrismaForeignKeyConstraintError(error)) {
         return apiError("Owner not found.", 400);
       }
       throw error;

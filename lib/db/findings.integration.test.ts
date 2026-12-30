@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -106,7 +106,7 @@ describe("finding status workflow (integration)", () => {
     if (!portal) throw new Error("portal not found");
 
     // Answer non-compliant (expected YES) so scoring generates a finding.
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: portal.questions[0].id,
         value: "NO",
@@ -213,6 +213,23 @@ describe("finding status workflow (integration)", () => {
     expect(reopened.status).toBe("OPEN");
     expect(reopened.resolvedAt).toBeNull();
     expect(reopened.resolvedById).toBeNull();
+  });
+
+  it("returns null instead of throwing when the finding does not exist", async () => {
+    await expect(
+      updateFindingStatusWithOutcome({
+        findingId: "missing-finding-id",
+        status: "REMEDIATED",
+        resolvedById: "reviewer-id",
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      updateFindingStatus({
+        findingId: "missing-finding-id",
+        status: "REMEDIATED",
+        resolvedById: "reviewer-id",
+      }),
+    ).resolves.toBeNull();
   });
 
   it("reports transitions and preserves notes in bulk status updates", async () => {
@@ -475,14 +492,17 @@ describe("finding status transitions (integration)", () => {
       expect(fulfilled).toHaveLength(1);
       expect(rejected).toHaveLength(1);
       expect(rejected[0]?.reason).toBeInstanceOf(FindingStatusConflictError);
-      expect(fulfilled[0]?.value.transitionedToResolved).toBe(true);
+      const fulfilledOutcome = fulfilled[0]?.value;
+      expect(fulfilledOutcome).not.toBeNull();
+      if (!fulfilledOutcome) throw new Error("Expected fulfilled outcome");
+      expect(fulfilledOutcome.transitionedToResolved).toBe(true);
 
       const stored = await prisma.finding.findUniqueOrThrow({
         where: { id: finding.id },
       });
-      expect(stored.status).toBe(fulfilled[0]?.value.finding.status);
+      expect(stored.status).toBe(fulfilledOutcome.finding.status);
       expect(stored.resolutionNote).toBe(
-        fulfilled[0]?.value.finding.resolutionNote,
+        fulfilledOutcome.finding.resolutionNote,
       );
     } finally {
       await prisma.user.deleteMany({

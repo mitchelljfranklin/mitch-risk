@@ -4,7 +4,7 @@ import {
   type WebhookEvent,
   type WebhookPlatform,
 } from "../prisma/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
+import { listEnabledWebhookEndpointsForEvent } from "@/lib/db/webhooks";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { fetchPinnedHttps, resolvePublicHttpsTarget } from "@/lib/public-fetch";
 import { decryptWebhookSecret } from "@/lib/webhook-crypto";
@@ -218,9 +218,7 @@ export async function dispatchWebhook(
   event: WebhookEvent,
   payload: WebhookPayload,
 ): Promise<void> {
-  const endpoints = await prisma.webhookEndpoint.findMany({
-    where: { enabled: true, events: { has: event } },
-  });
+  const endpoints = await listEnabledWebhookEndpointsForEvent(event);
 
   if (endpoints.length === 0) return;
 

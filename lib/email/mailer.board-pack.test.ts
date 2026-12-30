@@ -83,7 +83,11 @@ describe("sendBoardPackEmail", () => {
     );
     expect(mocks.notificationLogUpdate).toHaveBeenCalledWith({
       where: { id: "log-bp-1" },
-      data: { status: "SENT", errorMessage: null },
+      data: {
+        status: "SENT",
+        errorMessage: null,
+        sentAt: expect.any(Date),
+      },
     });
   });
 

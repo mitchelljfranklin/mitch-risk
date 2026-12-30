@@ -1,3 +1,4 @@
+import { firstSearchParam, type RawSearchParams } from "@/lib/search-params";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -26,7 +27,7 @@ const getControlForRequest = cache(getControlWithMappings);
 
 type ControlDetailPageProps = {
   params: Promise<{ frameworkId: string; controlId: string }>;
-  searchParams: Promise<{ back?: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
@@ -49,7 +50,7 @@ export default async function ControlDetailPage({
   const translations = await getTranslations("Frameworks.control");
   const frameworksTranslations = await getTranslations("Frameworks.detail");
   const { frameworkId, controlId } = await params;
-  const { back } = await searchParams;
+  const back = firstSearchParam((await searchParams).back);
   const backHref =
     back && (back.startsWith("/vendors/") || back === "/vendors") ? back : null;
 

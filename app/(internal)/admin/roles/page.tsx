@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
@@ -18,11 +19,11 @@ export async function generateMetadata() {
 export default async function AdminRolesPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 }) {
   const user = await requirePermission(PERMISSIONS.ROLES_MANAGE);
   const translations = await getTranslations("Admin.roles");
-  const sp = await searchParams;
+  const sp = coerceSearchParams(await searchParams);
   const roles = await listRoles();
   const roleViews = roles.map((role) => ({
     id: role.id,

@@ -4,7 +4,7 @@ import {
   createAssessment,
   getAssessmentByToken,
   revokeAssessmentToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -244,7 +244,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     if (!portal) throw new Error("portal not found");
 
     for (const question of portal.questions) {
-      await saveResponses(token, [
+      await saveResponsesForInternalUse(token, [
         {
           assessmentQuestionId: question.id,
           value: question.type === "YES_NO" ? "YES" : "text",
@@ -468,7 +468,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     );
     if (!gate || !hidden) throw new Error("questions not found");
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: gate.id,
         value: "NO",
@@ -534,7 +534,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     if (!portal) throw new Error("portal not found");
 
     const q = portal.questions[0];
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: q.id,
         value: "YES",
@@ -613,7 +613,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     if (!answerableQuestion || !optionalQuestion) {
       throw new Error("questions not found");
     }
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: answerableQuestion.id,
         value: "YES",
@@ -680,7 +680,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     const portal = await getAssessmentByToken(token);
     if (!portal) throw new Error("portal not found");
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: portal.questions[0].id,
         value: null,
@@ -704,7 +704,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     );
     const blankPortal = await getAssessmentByToken(blankToken);
     if (!blankPortal) throw new Error("portal not found");
-    await saveResponses(blankToken, [
+    await saveResponsesForInternalUse(blankToken, [
       {
         assessmentQuestionId: blankPortal.questions[0].id,
         value: null,
@@ -715,6 +715,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     expect(await finalizeAssessment(blankAssessment.id)).toEqual({
       ok: false,
       missing: 0,
+      reason: "unanswered",
     });
   });
 
@@ -749,7 +750,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     const portal = await getAssessmentByToken(token);
     if (!portal) throw new Error("portal not found");
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: portal.questions[0].id,
         value: "YES",
@@ -794,7 +795,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     expect(sentBack.tokenExpiresAt).not.toBeNull();
 
     // A vendor edit invalidates the reviewer approval for that answer.
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: responses[0].assessmentQuestionId,
         value: "NO",

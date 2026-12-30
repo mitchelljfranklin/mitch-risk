@@ -239,6 +239,7 @@ export async function getAssessmentSummary(options?: {
       orderBy: [
         { sentAt: { sort: "asc", nulls: "last" } },
         { createdAt: "asc" },
+        { id: "asc" },
       ],
       select: { sentAt: true, createdAt: true },
     }),
@@ -396,13 +397,13 @@ export function getAssessment(id: string) {
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
       findings: {
-        orderBy: { severity: "asc" },
+        orderBy: [{ severity: "asc" }, { id: "asc" }],
         include: { resolvedBy: { select: { name: true } } },
       },
       comments: {
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         include: {
-          replies: { orderBy: { createdAt: "asc" } },
+          replies: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
         },
       },
     },
@@ -429,6 +430,46 @@ export function getAssessmentTitle(id: string) {
   return prisma.assessment.findUnique({
     where: { id },
     select: { title: true },
+  });
+}
+
+export function getAssessmentForSubmissionNotification(id: string) {
+  return prisma.assessment.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      title: true,
+      score: true,
+      reviewerId: true,
+      vendor: { select: { name: true } },
+      reviewer: { select: { email: true, name: true } },
+    },
+  });
+}
+
+export function getAssessmentForEmailRetry(id: string) {
+  return prisma.assessment.findUnique({
+    where: { id },
+    select: {
+      title: true,
+      accessToken: true,
+      tokenHash: true,
+      tokenExpiresAt: true,
+      dueDate: true,
+      vendor: { select: { name: true } },
+      reviewer: { select: { name: true } },
+    },
+  });
+}
+
+export function listAssessmentsForVendor(vendorId: string, limit: number) {
+  return prisma.assessment.findMany({
+    where: { vendorId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    include: {
+      template: { select: { name: true, version: true } },
+    },
+    take: limit,
   });
 }
 
@@ -463,7 +504,25 @@ export async function createRecurringAssessmentInstance(params: {
   previousNextRunAt: Date;
 } | null> {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "assessments" WHERE id = ${params.sourceAssessmentId} FOR UPDATE`;
+    const initial = await tx.assessment.findUnique({
+      where: { id: params.sourceAssessmentId },
+      select: { vendorId: true },
+    });
+    if (!initial) {
+      return null;
+    }
+    const vendorLocked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "vendors" WHERE id = ${initial.vendorId} FOR UPDATE
+    `;
+    if (vendorLocked.length === 0) {
+      return null;
+    }
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "assessments" WHERE id = ${params.sourceAssessmentId} FOR UPDATE
+    `;
+    if (locked.length === 0) {
+      return null;
+    }
     const source = await tx.assessment.findUnique({
       where: { id: params.sourceAssessmentId },
       select: {
@@ -549,21 +608,36 @@ async function deleteStoredFiles(storageKeys: string[]): Promise<void> {
 }
 
 export async function deleteAssessment(id: string): Promise<void> {
-  const assessment = await prisma.assessment.findUnique({
+  const initial = await prisma.assessment.findUnique({
     where: { id },
     select: { vendorId: true },
   });
-  const evidence = await prisma.evidence.findMany({
-    where: { assessmentId: id },
-    select: { storageKey: true },
-  });
-  await prisma.$transaction(async (tx) => {
-    await tx.assessment.delete({ where: { id } });
-    if (assessment?.vendorId) {
-      await refreshVendorScore(tx, assessment.vendorId);
+  if (!initial) {
+    await prisma.assessment.delete({ where: { id } });
+    return;
+  }
+  const storageKeys = await prisma.$transaction(async (tx) => {
+    const vendorLocked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "vendors" WHERE id = ${initial.vendorId} FOR UPDATE
+    `;
+    if (vendorLocked.length === 0) {
+      await tx.assessment.delete({ where: { id } });
+      return [];
     }
+    await tx.$queryRaw`SELECT id FROM "assessments" WHERE id = ${id} FOR UPDATE`;
+    const assessment = await tx.assessment.findUniqueOrThrow({
+      where: { id },
+      select: { vendorId: true },
+    });
+    const evidence = await tx.evidence.findMany({
+      where: { assessmentId: id },
+      select: { storageKey: true },
+    });
+    await tx.assessment.delete({ where: { id } });
+    await refreshVendorScore(tx, assessment.vendorId);
+    return evidence.map((item) => item.storageKey);
   });
-  await deleteStoredFiles(evidence.map((item) => item.storageKey));
+  await deleteStoredFiles(storageKeys);
 }
 
 export type AppendPortalEvidenceResult =
@@ -931,36 +1005,6 @@ export function setAssessmentRecipients(id: string, emails: string[]) {
   });
 }
 
-export async function getAssessmentRecipients(id: string): Promise<{
-  portalRecipients: string[];
-  vendor: { name: string; contactEmail: string };
-  title: string;
-  status: string;
-  tokenHash: string | null;
-  accessToken: string | null;
-  dueDate: Date | null;
-} | null> {
-  const record = await prisma.assessment.findUnique({
-    where: { id },
-    select: {
-      portalRecipients: true,
-      title: true,
-      status: true,
-      tokenHash: true,
-      accessToken: true,
-      dueDate: true,
-      vendor: { select: { name: true, contactEmail: true } },
-    },
-  });
-  if (!record) {
-    return null;
-  }
-  return {
-    ...record,
-    accessToken: decryptAccessToken(record.accessToken),
-  };
-}
-
 export function extendAssessmentToken(id: string, days = 30) {
   return prisma.assessment.update({
     where: { id },
@@ -1022,7 +1066,7 @@ export function getAssessmentByToken(token: string) {
         },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
-      comments: { orderBy: { createdAt: "asc" } },
+      comments: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
     },
   });
 }
@@ -1051,7 +1095,7 @@ export function getAssessmentForToken(token: string) {
 }
 
 export function isTokenExpired(tokenExpiresAt: Date | null): boolean {
-  return tokenExpiresAt !== null && tokenExpiresAt.getTime() < Date.now();
+  return tokenExpiresAt === null || tokenExpiresAt.getTime() < Date.now();
 }
 
 export function isPortalEditable(status: string, tokenExpiresAt: Date | null) {
@@ -1070,11 +1114,17 @@ function answerValuesMatch(
   );
 }
 
-export async function saveResponses(
+async function saveResponsesInternal(
   token: string,
   answers: SaveProgressInput["answers"],
-  options: { revision?: number } = {},
+  revision: number | undefined,
 ): Promise<{ ok: boolean; stale?: boolean }> {
+  if (
+    revision !== undefined &&
+    (!Number.isSafeInteger(revision) || revision <= 0)
+  ) {
+    return { ok: false };
+  }
   const tokenHash = hashToken(token);
   const assessment = await getAssessmentForToken(token);
   if (
@@ -1115,10 +1165,7 @@ export async function saveResponses(
       ) {
         throw new PortalAssessmentLockedError();
       }
-      if (
-        options.revision !== undefined &&
-        options.revision <= current.saveRevision
-      ) {
+      if (revision !== undefined && revision <= current.saveRevision) {
         throw new PortalAssessmentStaleSaveError();
       }
 
@@ -1223,12 +1270,8 @@ export async function saveResponses(
         where: { id: assessment.id, status: "SENT" },
         data: { status: "IN_PROGRESS" },
       });
-      if (
-        options.revision !== undefined &&
-        options.revision > current.saveRevision
-      ) {
-        await tx.$executeRaw`UPDATE "assessments" SET "saveRevision" = ${options.revision} WHERE "id" = ${assessment.id}`;
-      }
+      const nextRevision = revision ?? current.saveRevision + 1;
+      await tx.$executeRaw`UPDATE "assessments" SET "saveRevision" = ${nextRevision} WHERE "id" = ${assessment.id}`;
     });
   } catch (error: unknown) {
     if (error instanceof PortalAssessmentStaleSaveError) {
@@ -1245,6 +1288,25 @@ export async function saveResponses(
   }
 
   return { ok: true };
+}
+
+export function saveResponses(
+  token: string,
+  answers: SaveProgressInput["answers"],
+  options: { revision: number },
+): Promise<{ ok: boolean; stale?: boolean }> {
+  const revision = options?.revision;
+  if (!Number.isSafeInteger(revision) || revision <= 0) {
+    return Promise.resolve({ ok: false });
+  }
+  return saveResponsesInternal(token, answers, revision);
+}
+
+export function saveResponsesForInternalUse(
+  token: string,
+  answers: SaveProgressInput["answers"],
+): Promise<{ ok: boolean; stale?: boolean }> {
+  return saveResponsesInternal(token, answers, undefined);
 }
 
 export type SubmitAssessmentResult =
@@ -1416,6 +1478,13 @@ export async function submitAssessment(
 
 export function getEvidence(id: string) {
   return prisma.evidence.findUnique({ where: { id } });
+}
+
+export function getEvidenceWithAssessmentVendor(id: string) {
+  return prisma.evidence.findUnique({
+    where: { id },
+    include: { assessment: { select: { vendorId: true } } },
+  });
 }
 
 export function getAssessmentVisibilityContext(id: string) {

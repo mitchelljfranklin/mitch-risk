@@ -1,3 +1,4 @@
+import { firstSearchParam, type RawSearchParams } from "@/lib/search-params";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -28,7 +29,7 @@ import { computeVisibleQuestionIds } from "@/lib/portal";
 import { formatResponseValue } from "@/lib/utils";
 import {
   alignComparisonQuestions,
-  compareResponses,
+  comparePairedResponses,
   compareRowToneClassName,
 } from "@/lib/compare";
 
@@ -36,7 +37,7 @@ export const dynamic = "force-dynamic";
 
 type ComparePageProps = {
   params: Promise<{ vendorId: string }>;
-  searchParams: Promise<{ left?: string; right?: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
@@ -64,7 +65,9 @@ export default async function ComparePage({
   );
   const statusTranslations = await getTranslations("Common.assessmentStatuses");
   const { vendorId } = await params;
-  const { left: leftId, right: rightId } = await searchParams;
+  const searchParameters = await searchParams;
+  const leftId = firstSearchParam(searchParameters.left);
+  const rightId = firstSearchParam(searchParameters.right);
 
   const vendor = await getVendor(vendorId);
   if (!vendor) notFound();
@@ -238,23 +241,27 @@ export default async function ComparePage({
               const lCompliant = lr?.isCompliant;
               const rCompliant = rr?.isCompliant;
 
-              const diff = compareResponses(
-                {
+              const diff = comparePairedResponses({
+                leftExists: Boolean(lq),
+                rightExists: Boolean(rq),
+                left: {
                   value: lr?.value,
                   isCompliant: lr?.isCompliant ?? null,
                   isNotApplicable: lr?.isNotApplicable ?? false,
                 },
-                {
+                right: {
                   value: rr?.value,
                   isCompliant: rr?.isCompliant ?? null,
                   isNotApplicable: rr?.isNotApplicable ?? false,
                 },
-              );
+              });
 
               return (
                 <TableRow
                   key={key}
-                  className={compareRowToneClassName(diff.answerChanged)}
+                  className={compareRowToneClassName(
+                    diff?.answerChanged ?? false,
+                  )}
                 >
                   <TableCell className="whitespace-normal">
                     <span dir="auto" className="text-muted-foreground text-xs">
@@ -272,64 +279,78 @@ export default async function ComparePage({
                     </Badge>
                   </TableCell>
                   <TableCell className="align-top whitespace-normal">
-                    <span
-                      dir="auto"
-                      className={
-                        lCompliant === false
-                          ? "text-[var(--rag-red-text)]"
-                          : lCompliant === true
-                            ? "text-[var(--rag-green-text)]"
-                            : "text-muted-foreground"
-                      }
-                    >
-                      {lr?.isNotApplicable
-                        ? translations("notApplicable")
-                        : formatResponseValue(lr?.value)}
-                    </span>
-                    {diff.complianceDegraded ? (
-                      <Badge
-                        variant="secondary"
-                        className="bg-destructive/10 text-destructive-text ms-1 text-xs"
-                      >
-                        <ArrowDown aria-hidden="true" className="size-3" />
-                        <span className="sr-only">
-                          {translations("degraded")}
+                    {lq ? (
+                      <>
+                        <span
+                          dir="auto"
+                          className={
+                            lCompliant === false
+                              ? "text-[var(--rag-red-text)]"
+                              : lCompliant === true
+                                ? "text-[var(--rag-green-text)]"
+                                : "text-muted-foreground"
+                          }
+                        >
+                          {lr?.isNotApplicable
+                            ? translations("notApplicable")
+                            : formatResponseValue(lr?.value)}
                         </span>
-                      </Badge>
-                    ) : diff.complianceImproved ? (
-                      <Badge
-                        variant="secondary"
-                        className="bg-success/10 text-success-text ms-1 text-xs"
-                      >
-                        <ArrowUp aria-hidden="true" className="size-3" />
-                        <span className="sr-only">
-                          {translations("improved")}
-                        </span>
-                      </Badge>
-                    ) : null}
+                        {diff?.complianceDegraded ? (
+                          <Badge
+                            variant="secondary"
+                            className="bg-destructive/10 text-destructive-text ms-1 text-xs"
+                          >
+                            <ArrowDown aria-hidden="true" className="size-3" />
+                            <span className="sr-only">
+                              {translations("degraded")}
+                            </span>
+                          </Badge>
+                        ) : diff?.complianceImproved ? (
+                          <Badge
+                            variant="secondary"
+                            className="bg-success/10 text-success-text ms-1 text-xs"
+                          >
+                            <ArrowUp aria-hidden="true" className="size-3" />
+                            <span className="sr-only">
+                              {translations("improved")}
+                            </span>
+                          </Badge>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">
+                        {translations("notInOtherAssessment")}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="align-top whitespace-normal">
-                    <>
-                      <span
-                        dir="auto"
-                        className={
-                          rCompliant === false
-                            ? "text-[var(--rag-red-text)]"
-                            : rCompliant === true
-                              ? "text-[var(--rag-green-text)]"
-                              : "text-muted-foreground"
-                        }
-                      >
-                        {rr?.isNotApplicable
-                          ? translations("notApplicable")
-                          : formatResponseValue(rr?.value)}
+                    {rq ? (
+                      <>
+                        <span
+                          dir="auto"
+                          className={
+                            rCompliant === false
+                              ? "text-[var(--rag-red-text)]"
+                              : rCompliant === true
+                                ? "text-[var(--rag-green-text)]"
+                                : "text-muted-foreground"
+                          }
+                        >
+                          {rr?.isNotApplicable
+                            ? translations("notApplicable")
+                            : formatResponseValue(rr?.value)}
+                        </span>
+                        {diff?.complianceChanged ? (
+                          <Badge variant="outline" className="ms-1 text-xs">
+                            {translations("changed")}
+                          </Badge>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">
+                        {translations("notInOtherAssessment")}
                       </span>
-                      {diff.complianceChanged ? (
-                        <Badge variant="outline" className="ms-1 text-xs">
-                          {translations("changed")}
-                        </Badge>
-                      ) : null}
-                    </>
+                    )}
                   </TableCell>
                 </TableRow>
               );

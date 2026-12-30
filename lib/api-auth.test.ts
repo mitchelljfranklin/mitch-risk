@@ -25,11 +25,12 @@ vi.mock("@/lib/api-keys", async (importOriginal) => {
 });
 
 import {
+  API_DEFAULT_RATE_LIMIT_CACHE_TTL_MS,
   API_KEY_RATE_LIMIT_CACHE_MAX_ENTRIES,
   API_KEY_RATE_LIMIT_CACHE_TTL_MS,
   authenticateRequest,
   getApiKeyRateLimitCacheSize,
-  resetApiKeyRateLimitCache,
+  resetApiAuthCaches,
 } from "@/lib/api-auth";
 import { verifyApiKey } from "@/lib/api-keys";
 import { RateLimitedError } from "@/lib/api-errors";
@@ -71,7 +72,7 @@ function bearerRequest(key = FULL_KEY): Request {
 describe("authenticateRequest", () => {
   beforeEach(() => {
     resetRateLimitStore();
-    resetApiKeyRateLimitCache();
+    resetApiAuthCaches();
     mocks.auth.mockReset();
     mocks.getClientIp.mockReset();
     mocks.appSettingFindUnique.mockReset();
@@ -89,7 +90,7 @@ describe("authenticateRequest", () => {
 
   afterEach(() => {
     resetRateLimitStore();
-    resetApiKeyRateLimitCache();
+    resetApiAuthCaches();
   });
 
   it("rate-limits browser-session API calls per user", async () => {
@@ -220,11 +221,13 @@ describe("authenticateRequest", () => {
     }
     expect(mocks.apiKeyFindMany).toHaveBeenCalledTimes(30);
     mocks.apiKeyFindMany.mockClear();
+    mocks.appSettingFindUnique.mockClear();
 
     await expect(authenticateRequest(bearerRequest())).rejects.toBeInstanceOf(
       RateLimitedError,
     );
     expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
+    expect(mocks.appSettingFindUnique).not.toHaveBeenCalled();
 
     mocks.getClientIp.mockReturnValue("203.0.113.11");
     mocks.apiKeyFindMany.mockResolvedValue([apiKey()]);
@@ -232,6 +235,123 @@ describe("authenticateRequest", () => {
       method: "apikey",
       apiKeyId: "key-1",
     });
+  });
+
+  it("accounts for and rate-limits failed bearer attempts while API is disabled", async () => {
+    mocks.apiKeyFindMany.mockResolvedValue([]);
+    mocks.appSettingFindUnique.mockImplementation(async ({ where }) => {
+      if (where.key === "api.enabled") return { value: false };
+      return null;
+    });
+    mocks.appSettingFindUnique.mockClear();
+
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
+    }
+    const queriedKeys = mocks.appSettingFindUnique.mock.calls.map(
+      (call) =>
+        (call[0] as { where?: { key?: string } } | undefined)?.where?.key,
+    );
+    expect(queriedKeys).toEqual(Array(30).fill("api.enabled"));
+    expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
+
+    mocks.appSettingFindUnique.mockClear();
+    await expect(authenticateRequest(bearerRequest())).rejects.toBeInstanceOf(
+      RateLimitedError,
+    );
+    expect(mocks.appSettingFindUnique).not.toHaveBeenCalled();
+    expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
+  });
+
+  it("bounds cached-prefix failures across multiple prefixes per client IP", async () => {
+    const keyA = `mrk_aaaa0001.${"a".repeat(48)}`;
+    const keyB = `mrk_aaaa0002.${"b".repeat(48)}`;
+    const wrongA = `mrk_aaaa0001.${"z".repeat(48)}`;
+    const wrongB = `mrk_aaaa0002.${"z".repeat(48)}`;
+    const candidates = [
+      apiKey({
+        id: "key-a",
+        keyHash: keyA,
+        keyPrefix: "mrk_aaaa0001",
+        rateLimitPerMin: 100,
+      }),
+      apiKey({
+        id: "key-b",
+        keyHash: keyB,
+        keyPrefix: "mrk_aaaa0002",
+        rateLimitPerMin: 100,
+      }),
+    ];
+    mocks.apiKeyFindMany.mockImplementation(async ({ where }) =>
+      candidates.filter((candidate) => candidate.keyPrefix === where.keyPrefix),
+    );
+
+    await expect(
+      authenticateRequest(bearerRequest(keyA)),
+    ).resolves.toMatchObject({
+      apiKeyId: "key-a",
+    });
+    await expect(
+      authenticateRequest(bearerRequest(keyB)),
+    ).resolves.toMatchObject({
+      apiKeyId: "key-b",
+    });
+    const verifyMock = vi.mocked(verifyApiKey);
+    verifyMock.mockClear();
+    mocks.apiKeyFindMany.mockClear();
+
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const wrongKey = attempt % 2 === 0 ? wrongA : wrongB;
+      await expect(
+        authenticateRequest(bearerRequest(wrongKey)),
+      ).resolves.toBeNull();
+    }
+    expect(mocks.apiKeyFindMany).toHaveBeenCalledTimes(30);
+    expect(verifyMock).toHaveBeenCalledTimes(30);
+
+    mocks.apiKeyFindMany.mockClear();
+    verifyMock.mockClear();
+    await expect(
+      authenticateRequest(bearerRequest(wrongA)),
+    ).rejects.toBeInstanceOf(RateLimitedError);
+    expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
+    expect(verifyMock).not.toHaveBeenCalled();
+  });
+
+  it("caches the default API rate limit for prechecks and refreshes it after TTL", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    try {
+      mocks.appSettingFindUnique.mockImplementation(async ({ where }) => {
+        if (where.key === "api.defaultRateLimitPerMin") return { value: 1 };
+        return null;
+      });
+      const session = {
+        user: { id: "u1", roleId: "r1", permissions: ["vendors:view"] },
+      };
+      mocks.auth.mockResolvedValue(session);
+
+      await expect(
+        authenticateRequest(new Request("http://localhost/api/v1/vendors")),
+      ).resolves.toMatchObject({ method: "session", userId: "u1" });
+      expect(mocks.appSettingFindUnique).toHaveBeenCalledTimes(1);
+      await expect(
+        authenticateRequest(new Request("http://localhost/api/v1/vendors")),
+      ).rejects.toBeInstanceOf(RateLimitedError);
+      expect(mocks.appSettingFindUnique).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(API_DEFAULT_RATE_LIMIT_CACHE_TTL_MS + 1);
+      mocks.appSettingFindUnique.mockImplementation(async ({ where }) => {
+        if (where.key === "api.defaultRateLimitPerMin") return { value: 100 };
+        return null;
+      });
+      await expect(
+        authenticateRequest(new Request("http://localhost/api/v1/vendors")),
+      ).resolves.toMatchObject({ method: "session", userId: "u1" });
+      expect(mocks.appSettingFindUnique).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("enforces a per-IP ceiling across rotating well-formed key prefixes", async () => {
@@ -353,13 +473,7 @@ describe("authenticateRequest", () => {
       authenticateRequest(malformedRequest()),
     ).rejects.toBeInstanceOf(RateLimitedError);
     expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
-    expect(
-      mocks.appSettingFindUnique.mock.calls.some(
-        (call) =>
-          (call[0] as { where?: { key?: string } } | undefined)?.where?.key ===
-          "api.enabled",
-      ),
-    ).toBe(false);
+    expect(mocks.appSettingFindUnique).not.toHaveBeenCalled();
   });
 
   it("allows a valid key's custom limit above the failed-attempt ceiling", async () => {
@@ -369,6 +483,26 @@ describe("authenticateRequest", () => {
         authenticateRequest(bearerRequest()),
       ).resolves.not.toBeNull();
     }
+  });
+
+  it("keeps valid cached keys working after uncached prefixes fill the per-IP failure bucket", async () => {
+    mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 100 })]);
+    await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
+      method: "apikey",
+      apiKeyId: "key-1",
+    });
+    mocks.apiKeyFindMany.mockResolvedValue([]);
+    for (let index = 0; index < 30; index++) {
+      const prefix = `mrk_${index.toString(16).padStart(8, "0")}`;
+      const key = `${prefix}.${"c".repeat(48)}`;
+      await expect(authenticateRequest(bearerRequest(key))).resolves.toBeNull();
+    }
+
+    mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 100 })]);
+    await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
+      method: "apikey",
+      apiKeyId: "key-1",
+    });
   });
 
   it("refreshes a cached key limit after the cache entry expires", async () => {

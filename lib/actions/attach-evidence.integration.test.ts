@@ -24,12 +24,16 @@ vi.mock("@/lib/db/audit", async (importOriginal) => {
 
 import { revalidatePath } from "next/cache";
 
+import { requirePermission } from "@/lib/auth";
+import { getFrameworkOptionsAction } from "@/lib/actions/certifications";
 import {
   addVendorAttachmentAction,
   attachEvidenceToCertificationAction,
+  deleteVendorAction,
 } from "@/lib/actions/vendors";
 import { logAudit } from "@/lib/db/audit";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
+import { PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
@@ -94,7 +98,114 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
+describe("addVendorAttachmentAction", () => {
+  it("derives the stored MIME type from the validated extension", async () => {
+    const form = formDataWith({ vendorId });
+    form.set(
+      "attachmentFile",
+      new File([Buffer.from("%PDF-1.4\n")], "server-mime.pdf", {
+        type: "application/x-client-supplied",
+      }),
+    );
+
+    const result = await addVendorAttachmentAction(form);
+
+    expect(result.ok).toBe(true);
+    const attachment = await prisma.attachment.findFirst({
+      where: {
+        entityType: "Vendor",
+        entityId: vendorId,
+        fileName: "server-mime.pdf",
+      },
+    });
+    expect(attachment?.mimeType).toBe("application/pdf");
+  });
+
+  it("normalizes crafted or oversized upload filenames before storing", async () => {
+    const form = formDataWith({ vendorId });
+    const longName = `C:\\fakepath\\${"a".repeat(300)}\u202e\u0001.pdf`;
+    form.set(
+      "attachmentFile",
+      new File([Buffer.from("%PDF-1.4\n")], longName, {
+        type: "application/pdf",
+      }),
+    );
+
+    const result = await addVendorAttachmentAction(form);
+
+    expect(result.ok).toBe(true);
+    const attachment = await prisma.attachment.findFirst({
+      where: {
+        entityType: "Vendor",
+        entityId: vendorId,
+        mimeType: "application/pdf",
+        sizeBytes: 9,
+        fileName: { startsWith: "a", endsWith: ".pdf" },
+      },
+    });
+    expect(attachment).not.toBeNull();
+    const storedName = attachment?.fileName ?? "";
+    expect(new TextEncoder().encode(storedName).length).toBeLessThanOrEqual(
+      255,
+    );
+    expect(storedName).not.toContain("\u202e");
+    expect(storedName).not.toContain("\u0001");
+    expect(storedName).not.toContain("/");
+    expect(storedName).not.toContain("\\");
+  });
+});
+
+describe("deleteVendorAction", () => {
+  it("treats a missing vendor as a no-op", async () => {
+    const form = formDataWith({ vendorId: "missing-vendor-id" });
+    await expect(deleteVendorAction(form)).resolves.toBeUndefined();
+  });
+});
+
 describe("attachEvidenceToCertificationAction", () => {
+  it("loads framework options for vendors:edit roles without vendors:view", async () => {
+    vi.mocked(requirePermission).mockClear();
+
+    const options = await getFrameworkOptionsAction();
+
+    expect(vi.mocked(requirePermission)).toHaveBeenCalledWith(
+      PERMISSIONS.VENDORS_EDIT,
+    );
+    expect(vi.mocked(requirePermission)).not.toHaveBeenCalledWith(
+      PERMISSIONS.VENDORS_VIEW,
+    );
+    expect(Array.isArray(options)).toBe(true);
+  });
+
+  it("returns a typed error when the stored evidence file is unreadable", async () => {
+    const missingEvidence = await prisma.evidence.create({
+      data: {
+        assessmentId,
+        fileName: "missing-file.pdf",
+        storageKey: toManagedStorageKey("missing/evidence-file.pdf"),
+        mimeType: "application/pdf",
+        sizeBytes: 9,
+      },
+    });
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      const result = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId: missingEvidence.id,
+          attachType: "general",
+          displayName: "Missing file",
+        }),
+      );
+      expect(result).toEqual({ ok: false, message: "invalidInput" });
+    } finally {
+      consoleError.mockRestore();
+      await prisma.evidence.delete({ where: { id: missingEvidence.id } });
+    }
+  });
+
   it("attaches evidence as a general vendor attachment without revalidating", async () => {
     vi.mocked(revalidatePath).mockClear();
 

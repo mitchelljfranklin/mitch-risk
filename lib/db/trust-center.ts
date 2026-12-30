@@ -35,16 +35,16 @@ async function moveTrustCenterItem(
   delegate: SortOrderDelegate,
   id: string,
   direction: TrustCenterMoveDirection,
-): Promise<void> {
+): Promise<boolean> {
   const items = await delegate.findMany({
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     select: { id: true, sortOrder: true },
   });
   const index = items.findIndex((item) => item.id === id);
-  if (index === -1) return;
+  if (index === -1) return false;
 
   const targetIndex = direction === "up" ? index - 1 : index + 1;
-  if (targetIndex < 0 || targetIndex >= items.length) return;
+  if (targetIndex < 0 || targetIndex >= items.length) return false;
 
   // Desired order: display order with the two neighbours swapped, then
   // persist array position as the new sortOrder for every row.
@@ -61,12 +61,13 @@ async function moveTrustCenterItem(
     }),
   );
   await prisma.$transaction(updates);
+  return true;
 }
 
 // New items land at the bottom of their list.
 async function nextSortOrder(delegate: SortOrderDelegate): Promise<number> {
   const rows = await delegate.findMany({
-    orderBy: [{ sortOrder: "desc" }],
+    orderBy: [{ sortOrder: "desc" }, { id: "desc" }],
     select: { id: true, sortOrder: true },
     take: 1,
   });
@@ -81,7 +82,7 @@ function toDate(value: string): Date | null {
 
 export function listTrustCenterBadges() {
   return prisma.trustCenterBadge.findMany({
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
 }
 
@@ -139,8 +140,8 @@ export async function deleteTrustBadge(id: string): Promise<void> {
 export async function moveTrustBadge(
   id: string,
   direction: TrustCenterMoveDirection,
-): Promise<void> {
-  await moveTrustCenterItem(
+): Promise<boolean> {
+  return moveTrustCenterItem(
     prisma.trustCenterBadge as unknown as SortOrderDelegate,
     id,
     direction,
@@ -188,11 +189,11 @@ async function buildDocumentViews(
   const [documents, attachments] = await Promise.all([
     prisma.trustCenterDocument.findMany({
       where: publishedOnly ? { published: true } : undefined,
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     }),
     prisma.attachment.findMany({
       where: { entityType: DOCUMENT_ENTITY_TYPE },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
   ]);
 
@@ -307,7 +308,7 @@ export async function updateTrustDocumentWithFile(
     });
     const previousAttachment = await transaction.attachment.findFirst({
       where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: documentId },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
     await transaction.attachment.deleteMany({
       where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: documentId },
@@ -332,8 +333,8 @@ export async function updateTrustDocumentWithFile(
 export async function moveTrustDocument(
   id: string,
   direction: TrustCenterMoveDirection,
-): Promise<void> {
-  await moveTrustCenterItem(
+): Promise<boolean> {
+  return moveTrustCenterItem(
     prisma.trustCenterDocument as unknown as SortOrderDelegate,
     id,
     direction,
@@ -344,7 +345,7 @@ export async function moveTrustDocument(
 
 export function listTrustCenterSubprocessors() {
   return prisma.trustCenterSubprocessor.findMany({
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
 }
 
@@ -405,8 +406,8 @@ export async function deleteTrustSubprocessor(id: string): Promise<void> {
 export async function moveTrustSubprocessor(
   id: string,
   direction: TrustCenterMoveDirection,
-): Promise<void> {
-  await moveTrustCenterItem(
+): Promise<boolean> {
+  return moveTrustCenterItem(
     prisma.trustCenterSubprocessor as unknown as SortOrderDelegate,
     id,
     direction,
@@ -417,7 +418,7 @@ export async function moveTrustSubprocessor(
 
 export function listTrustCenterSections() {
   return prisma.trustCenterSection.findMany({
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
 }
 
@@ -459,8 +460,8 @@ export function deleteTrustSection(id: string) {
 export async function moveTrustSection(
   id: string,
   direction: TrustCenterMoveDirection,
-): Promise<void> {
-  await moveTrustCenterItem(
+): Promise<boolean> {
+  return moveTrustCenterItem(
     prisma.trustCenterSection as unknown as SortOrderDelegate,
     id,
     direction,
@@ -489,7 +490,7 @@ export async function listPublishedTrustCenterBadges(): Promise<
 > {
   const rows = await prisma.trustCenterBadge.findMany({
     where: { published: true },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
 
   const now = new Date();
@@ -513,14 +514,14 @@ export async function listPublishedTrustCenterBadges(): Promise<
 export function listPublishedTrustCenterSubprocessors() {
   return prisma.trustCenterSubprocessor.findMany({
     where: { published: true },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
 }
 
 export function listPublishedTrustCenterSections() {
   return prisma.trustCenterSection.findMany({
     where: { published: true },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
 }
 
@@ -549,7 +550,7 @@ export async function getPublishedTrustCenterDocument(id: string) {
   if (!document) return null;
   const attachment = await prisma.attachment.findFirst({
     where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: id },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
   if (!attachment) return null;
   return { document, attachment };

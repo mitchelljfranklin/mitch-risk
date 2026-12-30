@@ -154,6 +154,37 @@ describe("recurring assessment job", () => {
     ).toBe(2);
   });
 
+  it("reports invite email failures without aborting recurring creation", async () => {
+    const { vendor, original } = await createDueRecurringFixture();
+    const now = new Date("2026-01-31T12:00:00.000Z");
+    const failures: string[] = [];
+    let cloneId: string | null = null;
+    try {
+      const count = await runRecurringAssessments({
+        now,
+        defaultDueInDays: 21,
+        appUrl: "http://localhost:3000",
+        smtpConfigured: true,
+        onFailure: (message) => failures.push(message),
+      });
+      expect(count).toBe(1);
+      expect(failures).toHaveLength(1);
+      expect(failures[0]).toContain("invite email failed for assessment");
+      const clone = await prisma.assessment.findFirstOrThrow({
+        where: { vendorId: vendor.id, id: { not: original.id } },
+        select: { id: true },
+      });
+      cloneId = clone.id;
+    } finally {
+      if (cloneId) {
+        await prisma.notificationLog.deleteMany({
+          where: { assessmentId: cloneId },
+        });
+      }
+      await cleanup();
+    }
+  });
+
   it("preserves portal password protection on the recurring clone", async () => {
     const { vendor, original } = await createDueRecurringFixture(
       "recurring-password-12345",

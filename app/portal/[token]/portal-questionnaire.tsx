@@ -42,7 +42,6 @@ import {
   removePortalEvidenceAction,
   saveProgressAction,
   submitPortalAction,
-  uploadEvidenceAction,
   vendorAddCommentAction,
   type SaveProgressResult,
 } from "@/lib/actions/portal";
@@ -53,9 +52,11 @@ import {
   hasAnswer,
   type PortalAnswers,
   type PortalAnswerValue,
+  type PortalUploadResult,
 } from "@/lib/portal";
 import { createPortalSaveRevisionTracker } from "@/lib/portal-save-revision";
 import { createSerialTaskQueue } from "@/lib/serial-task-queue";
+import { getUploadExtension } from "@/lib/upload-filename";
 
 type PortalQuestion = {
   id: string;
@@ -442,11 +443,8 @@ export function PortalQuestionnaire({
     }
     setUploadError(null);
 
-    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (
-      allowedExtensions.length > 0 &&
-      !allowedExtensions.includes(extension)
-    ) {
+    const extension = getUploadExtension(file.name);
+    if (!allowedExtensions.includes(extension)) {
       setUploadError(uploadTranslations("badType", { ext: extension }));
       input.value = "";
       return;
@@ -459,12 +457,18 @@ export function PortalQuestionnaire({
 
     setUploadingQuestion(questionId);
     const formData = new FormData();
-    formData.set("token", token);
     formData.set("assessmentQuestionId", questionId);
     formData.set("file", file);
 
     try {
-      const result = await uploadEvidenceAction(formData);
+      const response = await fetch(
+        `/api/portal/${encodeURIComponent(token)}/evidence`,
+        {
+          method: "POST",
+          body: formData,
+        },
+      );
+      const result = (await response.json()) as PortalUploadResult;
       if (result.ok) {
         setEvidence((current) => ({
           ...current,

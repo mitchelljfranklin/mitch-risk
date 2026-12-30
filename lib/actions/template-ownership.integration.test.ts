@@ -240,6 +240,107 @@ describe("template child ownership", () => {
     });
   });
 
+  it("returns typed/no-op results when editing published or missing templates", async () => {
+    const published = await createTemplate({
+      name: `${PREFIX} Published`,
+      description: "",
+    });
+    await prisma.template.update({
+      where: { id: published.id },
+      data: { status: "PUBLISHED" },
+    });
+
+    await expect(
+      updateTemplateAction(
+        undefined,
+        formDataWith({
+          templateId: published.id,
+          name: "Tampered",
+          description: "",
+        }),
+      ),
+    ).resolves.toEqual({ ok: false, message: "invalidInput" });
+    await expect(
+      saveQuestionAction(
+        undefined,
+        formDataWith({
+          templateId: published.id,
+          sectionId: sectionAId,
+          text: "Injected",
+          type: "FREE_TEXT",
+          riskWeight: "MEDIUM",
+        }),
+      ),
+    ).resolves.toEqual({ error: "invalidInput" });
+    await expect(
+      updateSectionAction(
+        formDataWith({
+          templateId: published.id,
+          sectionId: sectionAId,
+          title: "Tampered section",
+        }),
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      saveQuestionAction(
+        undefined,
+        formDataWith({
+          templateId: "missing-template",
+          sectionId: sectionAId,
+          text: "Injected",
+          type: "FREE_TEXT",
+          riskWeight: "MEDIUM",
+        }),
+      ),
+    ).resolves.toEqual({ error: "invalidInput" });
+
+    const stored = await prisma.template.findUniqueOrThrow({
+      where: { id: published.id },
+      select: { name: true },
+    });
+    expect(stored.name).toBe(`${PREFIX} Published`);
+  });
+
+  it("blocks deleting a template used by assessments and redirects with the count", async () => {
+    const template = await createTemplate({
+      name: `${PREFIX} In Use`,
+      description: "",
+    });
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} In Use Vendor`,
+        contactEmail: "template-ownership-in-use@example.test",
+      },
+    });
+    const assessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        templateId: template.id,
+        title: `${PREFIX} In Use Assessment`,
+      },
+    });
+
+    try {
+      await expect(
+        deleteTemplateAction(formDataWith({ templateId: template.id })),
+      ).rejects.toThrow(`REDIRECT:/templates/${template.id}?deleteBlocked=1`);
+      expect(
+        await prisma.template.findUnique({ where: { id: template.id } }),
+      ).not.toBeNull();
+      const storedAssessment = await prisma.assessment.findUniqueOrThrow({
+        where: { id: assessment.id },
+        select: { templateId: true },
+      });
+      expect(storedAssessment.templateId).toBe(template.id);
+    } finally {
+      await prisma.assessment.deleteMany({
+        where: { id: assessment.id },
+      });
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+      await prisma.template.deleteMany({ where: { id: template.id } });
+    }
+  });
+
   it("deletes an existing draft template and redirects", async () => {
     const template = await createTemplate({
       name: `${PREFIX} Delete Me`,

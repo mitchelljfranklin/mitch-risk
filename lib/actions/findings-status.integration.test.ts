@@ -19,6 +19,7 @@ const authState = vi.hoisted(() => ({
 }));
 
 const dispatchWebhookMock = vi.hoisted(() => vi.fn(async () => undefined));
+const auditMocks = vi.hoisted(() => ({ logAudit: vi.fn() }));
 
 vi.mock("@/lib/auth", () => ({
   requirePermission: vi.fn(async () => authState.actor),
@@ -33,7 +34,7 @@ vi.mock("next-intl/server", () => ({
 }));
 
 vi.mock("@/lib/db/audit", () => ({
-  logAudit: vi.fn(),
+  logAudit: auditMocks.logAudit,
   AUDIT_ACTIONS: { UPDATE_FINDING: "UPDATE_FINDING" },
 }));
 
@@ -83,6 +84,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   dispatchWebhookMock.mockClear();
+  auditMocks.logAudit.mockReset();
   await cleanupData();
 });
 
@@ -223,6 +225,118 @@ describe("bulk finding status action", () => {
           finding.resolvedAt !== null,
       ),
     ).toBe(true);
+  });
+
+  it("skips audit writes for unchanged findings and logs only real changes", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} Audit Vendor`,
+        contactEmail: "finding-audit@example.test",
+      },
+    });
+    const assessment = await prisma.assessment.create({
+      data: { vendorId: vendor.id, title: `${PREFIX} Audit Assessment` },
+    });
+    const finding = await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "HIGH",
+        status: "OPEN",
+        title: "Audit finding",
+        description: "Fixture",
+        controlCodes: [],
+        resolutionNote: "Existing note",
+      },
+    });
+
+    const unchanged = await updateFindingStatusAction(
+      undefined,
+      formDataWith({
+        findingId: finding.id,
+        status: "OPEN",
+        resolutionNote: "Existing note",
+      }),
+    );
+    expect(unchanged).toEqual({ ok: true, message: "saved" });
+    expect(auditMocks.logAudit).not.toHaveBeenCalled();
+
+    const noteChanged = await updateFindingStatusAction(
+      undefined,
+      formDataWith({
+        findingId: finding.id,
+        status: "OPEN",
+        resolutionNote: "Updated note",
+      }),
+    );
+    expect(noteChanged).toEqual({ ok: true, message: "saved" });
+    expect(auditMocks.logAudit).toHaveBeenCalledTimes(1);
+    expect(auditMocks.logAudit).toHaveBeenCalledWith(
+      authState.actor.id,
+      "UPDATE_FINDING",
+      "Finding",
+      finding.id,
+      expect.objectContaining({
+        changes: ["resolutionNote"],
+        resolutionNote: "Updated note",
+        values: {
+          resolutionNote: { from: "Existing note", to: "Updated note" },
+        },
+      }),
+    );
+
+    auditMocks.logAudit.mockClear();
+    const bulkUnchanged = await bulkUpdateFindingStatusesAction(
+      undefined,
+      formDataWith({
+        findingIds: JSON.stringify([finding.id]),
+        status: "OPEN",
+        resolutionNote: "Updated note",
+      }),
+    );
+    expect(bulkUnchanged?.ok).toBe(true);
+    expect(auditMocks.logAudit).not.toHaveBeenCalled();
+  });
+
+  it("keeps a finding status change successful when audit logging fails", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} Audit Failure Vendor`,
+        contactEmail: "finding-audit-failure@example.test",
+      },
+    });
+    const assessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: `${PREFIX} Audit Failure Assessment`,
+      },
+    });
+    const finding = await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "MEDIUM",
+        status: "OPEN",
+        title: "Audit failure finding",
+        description: "Fixture",
+        controlCodes: [],
+      },
+    });
+    auditMocks.logAudit.mockRejectedValueOnce(new Error("audit down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const result = await updateFindingStatusAction(
+        undefined,
+        formDataWith({ findingId: finding.id, status: "REMEDIATED" }),
+      );
+      expect(result).toEqual({ ok: true, message: "saved" });
+      const stored = await prisma.finding.findUniqueOrThrow({
+        where: { id: finding.id },
+      });
+      expect(stored.status).toBe("REMEDIATED");
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it("rejects malformed, non-string, and oversized finding selections and notes", async () => {

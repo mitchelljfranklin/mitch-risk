@@ -11,8 +11,7 @@ import {
 export { NO_AUTO_PROVISION_ROLE_VALUE, PRESERVE_AUTO_PROVISION_ROLE_VALUE };
 
 const ENTRA_ISSUER_PATTERN =
-  /^https:\/\/login\.microsoftonline\.com\/([A-Za-z0-9.-]+)\/v2\.0\/?$/i;
-const ENTRA_SHARED_TENANTS = new Set(["common", "organizations", "consumers"]);
+  /^https:\/\/login\.microsoftonline\.com\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/v2\.0\/?$/i;
 
 export function normalizeEntraIdIssuer(
   value: string | null | undefined,
@@ -23,10 +22,7 @@ export function normalizeEntraIdIssuer(
     return null;
   }
   const tenant = match[1].toLowerCase();
-  if (ENTRA_SHARED_TENANTS.has(tenant)) {
-    return null;
-  }
-  return `https://login.microsoftonline.com/${match[1]}/v2.0`;
+  return `https://login.microsoftonline.com/${tenant}/v2.0`;
 }
 
 export function getEntraIdTenantIssuerFromEnv(): string | null {

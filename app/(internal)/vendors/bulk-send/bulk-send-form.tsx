@@ -90,6 +90,7 @@ export function BulkSendForm({
       if (sentVendorIds.size === 0) {
         return;
       }
+      setPortalPassword("");
       setSelectedIds(
         (previous) =>
           new Set(

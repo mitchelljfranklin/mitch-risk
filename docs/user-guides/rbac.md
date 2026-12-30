@@ -52,7 +52,7 @@ Finding cards in the risk register display the vendor name as part of assessment
 | `users:manage` | Create, disable, enable, delete users; change roles |
 | `roles:manage` | Create, edit, delete, duplicate roles |
 | `settings:manage` | Manage all in-app settings (email, email tracking, scoring, branding, storage, scheduling, sign-in, rate limits, health, etc.) |
-| `api:manage` | Enable API access and create, revoke, enable, delete API keys |
+| `api:manage` | Enable API access and create, revoke, enable, delete API keys within your permission scope |
 
 ### Webhooks (1)
 

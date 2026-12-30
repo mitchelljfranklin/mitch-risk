@@ -12,7 +12,8 @@ import {
   saveCertificationWithAttachment,
   type CertificationAttachmentInput,
 } from "@/lib/db/certifications";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   auditChangesMeta,
   auditChangeValues,
@@ -21,31 +22,23 @@ import {
 import { getField } from "@/lib/utils";
 import { certificationSchema } from "@/lib/schemas/certification";
 import { listFrameworksWithSharedControls } from "@/lib/db/frameworks";
-import { prisma } from "@/lib/prisma";
+import { deleteAttachment, getAttachment } from "@/lib/db/certifications";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
+import {
+  getUploadExtension,
+  normalizeUploadFileName,
+} from "@/lib/upload-filename";
 import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
   isDangerousUploadMime,
+  mimeTypeForExtension,
   validateMagicBytes,
 } from "@/lib/upload-validation";
 
 export type CertificationActionState =
   { ok: boolean; message: string } | undefined;
-
-async function logAuditBestEffort(
-  ...args: Parameters<typeof logAudit>
-): Promise<void> {
-  try {
-    await logAudit(...args);
-  } catch (error: unknown) {
-    console.error(
-      "Failed to record certification audit log:",
-      error instanceof Error ? error.message : String(error),
-    );
-  }
-}
 
 async function prepareAttachment(
   formData: FormData,
@@ -62,7 +55,7 @@ async function prepareAttachment(
   if (!(rawFile instanceof File) || rawFile.size === 0) {
     return { ok: true, attachment: null, buffer: null };
   }
-  const ext = rawFile.name.split(".").pop()?.toLowerCase() ?? "";
+  const ext = getUploadExtension(rawFile.name);
   if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) {
     return { ok: false, message: messages.fileType };
   }
@@ -80,11 +73,11 @@ async function prepareAttachment(
     ok: true,
     buffer,
     attachment: {
-      fileName: rawFile.name,
+      fileName: normalizeUploadFileName(rawFile.name),
       storageKey: toManagedStorageKey(
         `attachment-${randomBytes(12).toString("hex")}.${ext}`,
       ),
-      mimeType: rawFile.type || "application/octet-stream",
+      mimeType: mimeTypeForExtension(ext),
       sizeBytes: rawFile.size,
     },
   };
@@ -149,20 +142,23 @@ export async function saveCertificationAction(
     }
   }
 
+  const submittedFrameworkName = getField(formData, "frameworkName").trim();
   let savedId: string;
   let created: boolean;
   let removedAttachmentKeys: string[] = [];
+  let savedFrameworkName: string | null | undefined;
   try {
     const saved = await saveCertificationWithAttachment({
       vendorId,
       certificationId: certificationId || undefined,
       input: parsed.data,
-      frameworkName: getField(formData, "frameworkName"),
+      frameworkName: submittedFrameworkName,
       attachment: prepared.attachment ?? undefined,
     });
     savedId = saved.id;
     created = saved.created;
     removedAttachmentKeys = saved.removedAttachmentKeys;
+    savedFrameworkName = saved.frameworkName;
     pendingFileKey = null;
   } catch (error: unknown) {
     console.error(
@@ -195,8 +191,19 @@ export async function saveCertificationAction(
         savedId,
       );
     } else if (existingCert) {
-      const beforeValues = existingCert as unknown as Record<string, unknown>;
-      const afterValues = parsed.data as unknown as Record<string, unknown>;
+      const existingFrameworkName = existingCert.frameworkName ?? null;
+      const afterFrameworkName =
+        savedFrameworkName !== undefined
+          ? savedFrameworkName
+          : submittedFrameworkName || existingFrameworkName;
+      const beforeValues = {
+        ...existingCert,
+        frameworkName: existingFrameworkName,
+      } as unknown as Record<string, unknown>;
+      const afterValues = {
+        ...parsed.data,
+        frameworkName: afterFrameworkName,
+      } as unknown as Record<string, unknown>;
       const changes = changedAuditFields(beforeValues, afterValues, [
         "name",
         "issuer",
@@ -248,6 +255,9 @@ export async function deleteCertificationAction(formData: FormData) {
   }
 
   const attachmentKeys = await deleteCertification(certificationId);
+  if (attachmentKeys === null) {
+    return;
+  }
   for (const storageKey of attachmentKeys) {
     try {
       await storage.delete(storageKey);
@@ -280,9 +290,7 @@ export async function removeAttachmentAction(formData: FormData) {
   const vendorId = getField(formData, "vendorId");
   if (!attachmentId || !vendorId) return;
 
-  const attachment = await prisma.attachment.findUnique({
-    where: { id: attachmentId },
-  });
+  const attachment = await getAttachment(attachmentId);
   if (!attachment) return;
 
   if (attachment.entityType === "Vendor") {
@@ -294,7 +302,7 @@ export async function removeAttachmentAction(formData: FormData) {
     return;
   }
 
-  await prisma.attachment.delete({ where: { id: attachmentId } });
+  await deleteAttachment(attachmentId);
   try {
     await storage.delete(attachment.storageKey);
   } catch (error: unknown) {
@@ -324,6 +332,6 @@ export async function removeAttachmentAction(formData: FormData) {
 }
 
 export async function getFrameworkOptionsAction(): Promise<{ name: string }[]> {
-  await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  await requirePermission(PERMISSIONS.VENDORS_EDIT);
   return listFrameworksWithSharedControls();
 }

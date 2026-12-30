@@ -36,7 +36,10 @@ export function looksLikeTestDatabase(databaseUrl: string): boolean {
   if (!databaseName) {
     return false;
   }
-  return databaseName
-    .split(/[^A-Za-z0-9]+/)
-    .some((token) => token.toLowerCase().startsWith("test"));
+  const normalized = databaseName.toLowerCase();
+  return (
+    normalized === "test" ||
+    normalized.endsWith("_test") ||
+    normalized.endsWith("-test")
+  );
 }

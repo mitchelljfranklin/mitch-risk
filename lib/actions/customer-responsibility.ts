@@ -6,10 +6,12 @@ import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   getActionForAudit,
-  updateAction,
+  removeResponsibilityActionAttachment,
+  updateResponsibilityActionWithAttachment,
 } from "@/lib/db/customer-responsibility";
 import {
   auditChangesMeta,
@@ -17,15 +19,18 @@ import {
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { getAssignableUser } from "@/lib/db/users";
-import { lockVendorRow } from "@/lib/db/vendors";
 import { getField } from "@/lib/utils";
-import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
+import {
+  getUploadExtension,
+  normalizeUploadFileName,
+} from "@/lib/upload-filename";
 import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
   isDangerousUploadMime,
+  mimeTypeForExtension,
   validateMagicBytes,
 } from "@/lib/upload-validation";
 
@@ -117,30 +122,22 @@ export async function updateResponsibilityAction(
   }
 
   try {
-    await prisma.$transaction(async (tx) => {
-      if (attachment && !(await lockVendorRow(tx, existing.vendorId))) {
-        throw new Error("Vendor not found");
-      }
-      if (Object.keys(data).length > 0) {
-        await updateAction(actionId, data, tx);
-      }
-      if (attachment) {
-        await tx.attachment.create({
-          data: {
-            entityType: "CustomerResponsibilityAction",
-            entityId: actionId,
-            fileName: attachment.file.name,
-            displayName: attachment.file.name,
-            storageKey: attachment.storageKey,
-            mimeType: attachment.file.type || "application/octet-stream",
-            sizeBytes: attachment.file.size,
-          },
-        });
-        await tx.customerResponsibilityAction.updateMany({
-          where: { id: actionId },
-          data: { updatedAt: new Date() },
-        });
-      }
+    await updateResponsibilityActionWithAttachment({
+      actionId,
+      vendorId: existing.vendorId,
+      data: data as Parameters<
+        typeof updateResponsibilityActionWithAttachment
+      >[0]["data"],
+      ...(attachment
+        ? {
+            attachment: {
+              fileName: attachment.fileName,
+              storageKey: attachment.storageKey,
+              mimeType: mimeTypeForExtension(attachment.extension),
+              sizeBytes: attachment.file.size,
+            },
+          }
+        : {}),
     });
   } catch (error: unknown) {
     if (attachment) {
@@ -165,7 +162,7 @@ export async function updateResponsibilityAction(
       auditChangeValues(beforeValues, after, changes),
     );
     if (meta) {
-      await logAudit(
+      await logAuditBestEffort(
         user.id,
         AUDIT_ACTIONS.UPDATE_RESPONSIBILITY_ACTION,
         "CustomerResponsibilityAction",
@@ -180,8 +177,10 @@ export async function updateResponsibilityAction(
 
 type PreparedAttachment = {
   file: File;
+  fileName: string;
   buffer: Buffer;
   storageKey: string;
+  extension: string;
 };
 
 type PreparedAttachmentResult =
@@ -195,7 +194,7 @@ async function prepareAttachmentUpload(
     return { ok: true, attachment: null };
   }
 
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const ext = getUploadExtension(file.name);
   if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) return { ok: false };
 
   if (isDangerousUploadMime(file.type)) return { ok: false };
@@ -209,10 +208,12 @@ async function prepareAttachmentUpload(
     ok: true,
     attachment: {
       file,
+      fileName: normalizeUploadFileName(file.name),
       buffer,
       storageKey: toManagedStorageKey(
         `responsibility-${randomBytes(12).toString("hex")}.${ext}`,
       ),
+      extension: ext,
     },
   };
 }
@@ -224,33 +225,21 @@ export async function removeResponsibilityAttachment(formData: FormData) {
   const vendorId = getField(formData, "vendorId");
   if (!attachmentId || !vendorId) return;
 
-  const attachment = await prisma.attachment.findUnique({
-    where: { id: attachmentId },
+  const attachment = await removeResponsibilityActionAttachment({
+    attachmentId,
+    vendorId,
   });
   if (!attachment) return;
 
-  if (attachment.entityType !== "CustomerResponsibilityAction") return;
-
-  const action = await prisma.customerResponsibilityAction.findUnique({
-    where: { id: attachment.entityId },
-    select: { vendorId: true },
-  });
-  if (!action || action.vendorId !== vendorId) return;
-
-  await prisma.attachment.delete({ where: { id: attachmentId } });
   try {
     await storage.delete(attachment.storageKey);
   } catch {
     // file already gone
   }
 
-  await prisma.customerResponsibilityAction.updateMany({
-    where: { id: attachment.entityId },
-    data: { updatedAt: new Date() },
-  });
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_RESPONSIBILITY_ACTION,
       "CustomerResponsibilityAction",

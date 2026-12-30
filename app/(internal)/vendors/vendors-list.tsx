@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, SlidersHorizontal } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -66,6 +66,7 @@ export function VendorsList({
   const commonTranslations = useTranslations("Common");
   const paginationTranslations = useTranslations("Common.pagination");
   const dateFormatter = useFormatter();
+  const filterFormRef = useRef<HTMLFormElement>(null);
   const [inputResetKey, setInputResetKey] = useState(0);
   const {
     result,
@@ -118,9 +119,12 @@ export function VendorsList({
     );
   }
 
-  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  function readDraftFilters(): VendorListQuery {
+    const form = filterFormRef.current;
+    if (!form) {
+      return getLatestFilters();
+    }
+    const data = new FormData(form);
     const rawFilters = {
       query: String(data.get("query") ?? ""),
       tier: String(data.get("tier") ?? ""),
@@ -139,19 +143,21 @@ export function VendorsList({
     if (filtersChanged) {
       setInputResetKey((current) => current + 1);
     }
-    refresh(
-      {
-        query: safeFilters.query,
-        tier: safeFilters.tier,
-        sort: safeFilters.sort,
-        pageSize: safeFilters.pageSize,
-      },
-      1,
-    );
+    return {
+      query: safeFilters.query,
+      tier: safeFilters.tier,
+      sort: safeFilters.sort,
+      pageSize: safeFilters.pageSize,
+    };
+  }
+
+  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    refresh(readDraftFilters(), 1);
   }
 
   function changeSort(nextSort: VendorSort) {
-    refresh({ ...getLatestFilters(), sort: nextSort }, 1);
+    refresh({ ...readDraftFilters(), sort: nextSort }, 1);
   }
 
   function clearFilters() {
@@ -161,6 +167,7 @@ export function VendorsList({
   return (
     <div className="flex flex-col gap-6">
       <FilterBar
+        ref={filterFormRef}
         key={`${formResetKey}:${inputResetKey}`}
         onSubmit={handleFilterSubmit}
         trailing={
@@ -188,7 +195,7 @@ export function VendorsList({
               page={page}
               totalPages={totalPages}
               disabled={isPending}
-              onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+              onPageChange={(nextPage) => refresh(readDraftFilters(), nextPage)}
             />
           </>
         }
@@ -394,7 +401,7 @@ export function VendorsList({
               totalCount={totalCount}
               itemLabel={listTranslations("items")}
               showRange
-              onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+              onPageChange={(nextPage) => refresh(readDraftFilters(), nextPage)}
             />
           </>
         ) : (
@@ -408,7 +415,7 @@ export function VendorsList({
             totalCount={totalCount}
             thresholds={thresholds}
             showAssessmentData={canViewAssessments}
-            onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+            onPageChange={(nextPage) => refresh(readDraftFilters(), nextPage)}
           />
         )}
       </div>

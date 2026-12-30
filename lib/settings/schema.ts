@@ -28,7 +28,7 @@ export const emailSettingsSchema = z.object({
     .union([z.literal(""), z.email("Enter a valid email address")])
     .default(""),
   fromName: z.string().default("mitch-risk"),
-  smtpPassword: z.string().default(""),
+  smtpPassword: z.string().trim().default(""),
 });
 
 export type EmailSettings = z.infer<typeof emailSettingsSchema>;
@@ -45,7 +45,10 @@ export const fileSettingsSchema = z.object({
   allowedExtensions: z
     .array(z.enum(UPLOAD_EXTENSIONS))
     .default([...DEFAULT_UPLOAD_EXTENSIONS])
-    .catch([...DEFAULT_UPLOAD_EXTENSIONS]),
+    .catch([...DEFAULT_UPLOAD_EXTENSIONS])
+    .transform((extensions) =>
+      extensions.length > 0 ? extensions : [...DEFAULT_UPLOAD_EXTENSIONS],
+    ),
 });
 
 export type FileSettings = z.infer<typeof fileSettingsSchema>;
@@ -68,10 +71,30 @@ export const scoringSettingsSchema = z.object({
 
 export type ScoringSettings = z.infer<typeof scoringSettingsSchema>;
 
+export const MAX_SCHEDULING_DAYS = 3650;
+
 export const assessmentSettingsSchema = z.object({
-  defaultDueInDays: z.coerce.number().int().min(1).default(21),
-  reminderOffsetDays: z.array(z.coerce.number().int().min(0)).default([7, 1]),
-  escalationAfterDays: z.coerce.number().int().min(1).default(3),
+  defaultDueInDays: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(21)
+    .transform((value) => Math.min(value, MAX_SCHEDULING_DAYS)),
+  reminderOffsetDays: z
+    .array(
+      z.coerce
+        .number()
+        .int()
+        .min(0)
+        .transform((value) => Math.min(value, MAX_SCHEDULING_DAYS)),
+    )
+    .default([7, 1]),
+  escalationAfterDays: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(3)
+    .transform((value) => Math.min(value, MAX_SCHEDULING_DAYS)),
   loginRateLimitPerMin: z.coerce.number().int().min(1).default(10),
   emailLogRetentionDays: z.coerce.number().int().min(0).default(14),
   sessionTimeoutMinutes: z.coerce.number().int().min(0).default(30),

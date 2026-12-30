@@ -173,28 +173,92 @@ export async function getVendorListStats(
 
 export function listVendorOptions() {
   return prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true },
+  });
+}
+
+export function getVendorContactDetails(id: string) {
+  return prisma.vendor.findUnique({
+    where: { id },
+    select: { name: true, contactEmail: true },
+  });
+}
+
+export function listVendorAttachments(vendorId: string) {
+  return prisma.attachment.findMany({
+    where: { entityType: "Vendor", entityId: vendorId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+}
+
+export function findExistingVendorMatches(
+  ids: string[],
+  externalIds: string[],
+) {
+  return Promise.all([
+    ids.length > 0
+      ? prisma.vendor.findMany({
+          where: { id: { in: ids } },
+          select: { id: true },
+        })
+      : Promise.resolve([] as { id: string }[]),
+    externalIds.length > 0
+      ? prisma.vendor.findMany({
+          where: { externalId: { in: externalIds } },
+          select: { id: true, externalId: true },
+        })
+      : Promise.resolve([] as { id: string; externalId: string | null }[]),
+  ]);
+}
+
+export async function createVendorAttachmentWithLock(params: {
+  vendorId: string;
+  fileName: string;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+  displayName?: string;
+  notes?: string;
+}): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    if (!(await lockVendorRow(tx, params.vendorId))) {
+      throw new Error("Vendor not found");
+    }
+    await tx.attachment.create({
+      data: {
+        entityType: "Vendor",
+        entityId: params.vendorId,
+        fileName: params.fileName,
+        storageKey: params.storageKey,
+        mimeType: params.mimeType,
+        sizeBytes: params.sizeBytes,
+        ...(params.displayName !== undefined
+          ? { displayName: params.displayName }
+          : {}),
+        ...(params.notes !== undefined ? { notes: params.notes } : {}),
+      },
+    });
   });
 }
 
 export function listAllVendorsBasic() {
   return prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true, contactEmail: true, tier: true },
   });
 }
 
 export function listVendorDirectory() {
   return prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true, tier: true },
   });
 }
 
 export function exportAllVendors() {
   return prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       id: true,
       name: true,
@@ -221,7 +285,7 @@ export function getVendor(id: string) {
     include: {
       owner: { select: { id: true, name: true } },
       assessments: {
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: { template: { select: { name: true, version: true } } },
       },
     },
@@ -303,7 +367,7 @@ export function getVendorReportBase(id: string) {
 export function getVendorReportAssessments(id: string) {
   return prisma.assessment.findMany({
     where: { vendorId: id },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       title: true,
@@ -353,7 +417,7 @@ export function getVendorByExternalId(externalId: string) {
     include: {
       owner: { select: { id: true, name: true } },
       assessments: {
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: { template: { select: { name: true, version: true } } },
       },
     },
@@ -413,6 +477,9 @@ export async function lockVendorRow(
 export async function deleteVendor(id: string): Promise<void> {
   const storageKeys = await prisma.$transaction(async (tx) => {
     await lockVendorRow(tx, id);
+    await tx.$queryRaw`
+      SELECT id FROM "assessments" WHERE "vendorId" = ${id} ORDER BY id FOR UPDATE
+    `;
     const keys: string[] = [];
     const evidence = await tx.evidence.findMany({
       where: { assessment: { vendorId: id } },
@@ -509,7 +576,7 @@ export function getVendorForExport(id: string) {
     include: {
       owner: { select: { name: true } },
       certifications: {
-        orderBy: { expiresDate: "asc" },
+        orderBy: [{ expiresDate: "asc" }, { id: "asc" }],
         select: {
           name: true,
           issuer: true,
@@ -519,7 +586,7 @@ export function getVendorForExport(id: string) {
         },
       },
       assessments: {
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: {
           id: true,
           title: true,
@@ -533,7 +600,7 @@ export function getVendorForExport(id: string) {
         },
       },
       responsibilityActions: {
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: {
           controlCode: true,
           controlTitle: true,
@@ -548,6 +615,8 @@ export function getVendorForExport(id: string) {
   });
 }
 
+// Fixed default name for the internal self-assessment vendor record; it is
+// intentionally not localized so the record keeps a stable name across locales.
 export const INTERNAL_VENDOR_NAME = "My Organization";
 export const INTERNAL_VENDOR_CONTACT_EMAIL = "internal@local.invalid";
 const INTERNAL_VENDOR_KEY = "internal";

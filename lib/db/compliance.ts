@@ -3,6 +3,7 @@ import { Prisma, type RiskWeight } from "../../prisma/generated/prisma/client";
 import { summarizeAttention } from "@/lib/attention";
 import { utcDayStartOf } from "@/lib/calendar-dates";
 import { prisma } from "@/lib/prisma";
+import { failedEmailAttentionWhere } from "@/lib/db/notifications";
 import {
   assessmentTimestamp,
   compareAssessmentsByLatest,
@@ -205,7 +206,7 @@ export async function getVendorHeatmap(
 ): Promise<HeatmapControl[]> {
   const controls = await prisma.control.findMany({
     where: { frameworkId },
-    orderBy: [{ order: "asc" }, { code: "asc" }],
+    orderBy: [{ order: "asc" }, { code: "asc" }, { id: "asc" }],
     select: {
       id: true,
       code: true,
@@ -534,7 +535,7 @@ async function computeTopDeficientControls(
       AND a."status" NOT IN ('DRAFT', 'SENT', 'IN_PROGRESS')
       AND a."id" IN (${Prisma.join(latestIds)})
     GROUP BY u.ctrl
-    ORDER BY vendor_count DESC
+    ORDER BY vendor_count DESC, u.ctrl ASC
     LIMIT ${TOP_DEFICIENT_CONTROL_LIMIT}
   `;
 
@@ -597,7 +598,7 @@ export async function getDashboardData(
   if (!includeAssessmentData) {
     const [vendorRows, scoringSettings] = await Promise.all([
       prisma.vendor.findMany({
-        orderBy: { name: "asc" },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
         select: {
           id: true,
           name: true,
@@ -637,12 +638,17 @@ export async function getDashboardData(
       vendorsByTier[tier] += 1;
     }
     const vendorTrend = computeVendorTrend(vendorRows, now);
-    const failedEmailSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     const failedEmails = includeFailedEmails
       ? await prisma.notificationLog.findMany({
-          where: { status: "FAILED", sentAt: { gte: failedEmailSince } },
-          select: { id: true, sentTo: true, subject: true, sentAt: true },
-          orderBy: { sentAt: "desc" },
+          where: failedEmailAttentionWhere(now),
+          select: {
+            id: true,
+            sentTo: true,
+            subject: true,
+            status: true,
+            sentAt: true,
+          },
+          orderBy: [{ sentAt: "desc" }, { id: "desc" }],
         })
       : [];
     const belowThreshold = vendorRows.filter(
@@ -706,6 +712,7 @@ export async function getDashboardData(
           id: email.id,
           sentTo: email.sentTo,
           subject: email.subject,
+          status: email.status,
           sentAt: email.sentAt,
         })),
         amberThreshold: ragThresholds.amber,
@@ -714,7 +721,7 @@ export async function getDashboardData(
   }
 
   const allVendors = await prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       id: true,
       name: true,
@@ -793,15 +800,26 @@ export async function getDashboardData(
   const reassessmentHorizon = new Date(
     now.getTime() + 60 * 24 * 60 * 60 * 1000,
   );
-  const failedEmailSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const failedEmailsPromise = includeFailedEmails
     ? prisma.notificationLog.findMany({
-        where: { status: "FAILED", sentAt: { gte: failedEmailSince } },
-        select: { id: true, sentTo: true, subject: true, sentAt: true },
-        orderBy: { sentAt: "desc" },
+        where: failedEmailAttentionWhere(now),
+        select: {
+          id: true,
+          sentTo: true,
+          subject: true,
+          status: true,
+          sentAt: true,
+        },
+        orderBy: [{ sentAt: "desc" }, { id: "desc" }],
       })
     : Promise.resolve(
-        [] as { id: string; sentTo: string; subject: string; sentAt: Date }[],
+        [] as {
+          id: string;
+          sentTo: string;
+          subject: string;
+          status: string;
+          sentAt: Date;
+        }[],
       );
   const [
     reassessmentCount,
@@ -826,7 +844,7 @@ export async function getDashboardData(
         createdAt: true,
         vendor: { select: { name: true } },
       },
-      orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     }),
     prisma.assessment.findMany({
       where: {
@@ -841,7 +859,7 @@ export async function getDashboardData(
         vendorId: true,
         vendor: { select: { name: true } },
       },
-      orderBy: { updatedAt: "desc" },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     }),
     failedEmailsPromise,
   ]);
@@ -961,7 +979,7 @@ export async function getDashboardData(
             dueDate: { lt: todayStart },
           },
           select: { id: true, vendorId: true, dueDate: true },
-          orderBy: { dueDate: "asc" },
+          orderBy: [{ dueDate: "asc" }, { id: "asc" }],
         })
       : [];
 
@@ -1057,6 +1075,7 @@ export async function getDashboardData(
         id: email.id,
         sentTo: email.sentTo,
         subject: email.subject,
+        status: email.status,
         sentAt: email.sentAt,
       })),
       amberThreshold,

@@ -50,7 +50,13 @@ import {
   reopenReviewAction,
   reviewAction,
 } from "@/lib/actions/collaboration";
-import { updateAssessmentAction } from "@/lib/actions/assessments";
+import {
+  deleteAssessmentAction,
+  extendAssessmentAction,
+  regenerateAssessmentAction,
+  revokeAssessmentAction,
+  updateAssessmentAction,
+} from "@/lib/actions/assessments";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { prisma } from "@/lib/prisma";
 
@@ -163,6 +169,140 @@ describe("assessment workflow actions", () => {
     expect(missing).toEqual({ ok: false, message: "invalidInput" });
   });
 
+  it("deletes assessments before recording the delete audit and skips missing ids", async () => {
+    await expect(
+      deleteAssessmentAction(
+        formDataWith({ assessmentId: "missing-assessment-id" }),
+      ),
+    ).resolves.toBeUndefined();
+    expect(workflowMocks.logAudit).not.toHaveBeenCalled();
+
+    const draft = await prisma.assessment.create({
+      data: {
+        vendorId,
+        title: "Assessment to delete",
+        status: "DRAFT",
+      },
+    });
+    workflowMocks.logAudit.mockImplementationOnce(async () => {
+      const remaining = await prisma.assessment.findUnique({
+        where: { id: draft.id },
+      });
+      expect(remaining).toBeNull();
+    });
+
+    await deleteAssessmentAction(formDataWith({ assessmentId: draft.id }));
+
+    expect(workflowMocks.logAudit).toHaveBeenCalledWith(
+      actorId,
+      AUDIT_ACTIONS.DELETE_ASSESSMENT,
+      "Assessment",
+      draft.id,
+      undefined,
+      "Assessment to delete",
+    );
+    expect(
+      await prisma.assessment.findUnique({ where: { id: draft.id } }),
+    ).toBeNull();
+  });
+
+  it("treats missing assessment token mutations as no-ops without auditing", async () => {
+    const form = formDataWith({ assessmentId: "missing-assessment-id" });
+    await expect(revokeAssessmentAction(form)).resolves.toBeUndefined();
+    await expect(extendAssessmentAction(form)).resolves.toBeUndefined();
+    await expect(regenerateAssessmentAction(form)).resolves.toBeUndefined();
+    expect(workflowMocks.logAudit).not.toHaveBeenCalled();
+    expect(workflowMocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("revokes, extends, and regenerates assessment portal tokens", async () => {
+    const revokedAssessment = await prisma.assessment.create({
+      data: {
+        vendorId,
+        title: "Revoke token assessment",
+        status: "SENT",
+        accessToken: "legacy-access-token",
+        tokenHash: "legacy-token-hash",
+      },
+    });
+    await revokeAssessmentAction(
+      formDataWith({ assessmentId: revokedAssessment.id }),
+    );
+    const revoked = await prisma.assessment.findUniqueOrThrow({
+      where: { id: revokedAssessment.id },
+    });
+    expect(revoked.accessToken).toBeNull();
+    expect(revoked.tokenHash).toBeNull();
+    expect(workflowMocks.logAudit).toHaveBeenCalledWith(
+      actorId,
+      AUDIT_ACTIONS.REVOKE_ASSESSMENT,
+      "Assessment",
+      revokedAssessment.id,
+    );
+    expect(workflowMocks.revalidatePath).toHaveBeenCalledWith(
+      `/assessments/${revokedAssessment.id}`,
+    );
+
+    const expiredAssessment = await prisma.assessment.create({
+      data: {
+        vendorId,
+        title: "Extend token assessment",
+        status: "SENT",
+        tokenExpiresAt: new Date(Date.now() - 60_000),
+      },
+    });
+    const beforeExtend = Date.now();
+    await extendAssessmentAction(
+      formDataWith({ assessmentId: expiredAssessment.id }),
+    );
+    const extended = await prisma.assessment.findUniqueOrThrow({
+      where: { id: expiredAssessment.id },
+    });
+    expect(extended.tokenExpiresAt!.getTime()).toBeGreaterThan(
+      beforeExtend + 29 * 24 * 60 * 60 * 1000,
+    );
+    expect(workflowMocks.logAudit).toHaveBeenCalledWith(
+      actorId,
+      AUDIT_ACTIONS.EXTEND_ASSESSMENT,
+      "Assessment",
+      expiredAssessment.id,
+    );
+    expect(workflowMocks.revalidatePath).toHaveBeenCalledWith(
+      `/assessments/${expiredAssessment.id}`,
+    );
+
+    const regeneratedAssessment = await prisma.assessment.create({
+      data: {
+        vendorId,
+        title: "Regenerate token assessment",
+        status: "SENT",
+        accessToken: "old-access-token",
+        tokenHash: "old-token-hash",
+        tokenExpiresAt: new Date(Date.now() - 60_000),
+      },
+    });
+    await regenerateAssessmentAction(
+      formDataWith({ assessmentId: regeneratedAssessment.id }),
+    );
+    const regenerated = await prisma.assessment.findUniqueOrThrow({
+      where: { id: regeneratedAssessment.id },
+    });
+    expect(regenerated.accessToken).not.toBe("old-access-token");
+    expect(regenerated.accessToken).not.toBeNull();
+    expect(regenerated.tokenHash).not.toBe("old-token-hash");
+    expect(regenerated.tokenHash).not.toBeNull();
+    expect(regenerated.tokenExpiresAt!.getTime()).toBeGreaterThan(Date.now());
+    expect(workflowMocks.logAudit).toHaveBeenCalledWith(
+      actorId,
+      AUDIT_ACTIONS.REGENERATE_ASSESSMENT,
+      "Assessment",
+      regeneratedAssessment.id,
+    );
+    expect(workflowMocks.revalidatePath).toHaveBeenCalledWith(
+      `/assessments/${regeneratedAssessment.id}`,
+    );
+  });
+
   it("only reopens completed assessments and audits the transition", async () => {
     const sent = await prisma.assessment.create({
       data: {
@@ -259,6 +399,7 @@ describe("assessment workflow actions", () => {
     });
 
     await reviewAction(
+      undefined,
       formDataWith({
         assessmentId: draft.id,
         responseId: draftResponse.id,
@@ -272,6 +413,7 @@ describe("assessment workflow actions", () => {
     ).toBeNull();
 
     await reviewAction(
+      undefined,
       formDataWith({
         assessmentId: submitted.id,
         responseId: submittedResponse.id,
@@ -289,6 +431,7 @@ describe("assessment workflow actions", () => {
     expect(underReview.status).toBe("UNDER_REVIEW");
 
     await addCommentAction(
+      undefined,
       formDataWith({
         assessmentId: draft.id,
         assessmentQuestionId: submittedQuestion.id,
@@ -301,6 +444,7 @@ describe("assessment workflow actions", () => {
     ).toBe(0);
 
     await addCommentAction(
+      undefined,
       formDataWith({
         assessmentId: draft.id,
         assessmentQuestionId: draftQuestion.id,
@@ -311,6 +455,122 @@ describe("assessment workflow actions", () => {
     expect(
       await prisma.comment.count({ where: { assessmentId: draft.id } }),
     ).toBe(1);
+
+    const overLengthComment = await addCommentAction(
+      undefined,
+      formDataWith({
+        assessmentId: draft.id,
+        assessmentQuestionId: draftQuestion.id,
+        body: "x".repeat(2001),
+        visibility: "INTERNAL",
+      }),
+    );
+    expect(overLengthComment).toMatchObject({ ok: false });
+    expect(
+      await prisma.comment.count({ where: { assessmentId: draft.id } }),
+    ).toBe(1);
+
+    const missingAssessmentComment = await addCommentAction(
+      undefined,
+      formDataWith({
+        assessmentId: "missing-assessment-id",
+        body: "Comment for deleted assessment",
+        visibility: "INTERNAL",
+      }),
+    );
+    expect(missingAssessmentComment).toMatchObject({ ok: false });
+    expect(
+      await prisma.comment.count({
+        where: { assessmentId: "missing-assessment-id" },
+      }),
+    ).toBe(0);
+
+    const overLengthReview = await reviewAction(
+      undefined,
+      formDataWith({
+        assessmentId: submitted.id,
+        responseId: submittedResponse.id,
+        decision: "APPROVED",
+        note: "x".repeat(2001),
+      }),
+    );
+    expect(overLengthReview).toMatchObject({ ok: false });
+
+    workflowMocks.logAudit.mockClear();
+    const repeatedReview = await reviewAction(
+      undefined,
+      formDataWith({
+        assessmentId: submitted.id,
+        responseId: submittedResponse.id,
+        decision: "APPROVED",
+      }),
+    );
+    expect(repeatedReview).toEqual({ ok: true });
+    expect(workflowMocks.logAudit).not.toHaveBeenCalled();
+
+    const changedReview = await reviewAction(
+      undefined,
+      formDataWith({
+        assessmentId: submitted.id,
+        responseId: submittedResponse.id,
+        decision: "CLARIFICATION_REQUESTED",
+        note: "Please update",
+      }),
+    );
+    expect(changedReview).toEqual({ ok: true });
+    expect(workflowMocks.logAudit).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps review updates successful when audit logging fails", async () => {
+    const assessment = await prisma.assessment.create({
+      data: {
+        vendorId,
+        title: "Review audit failure",
+        status: "SUBMITTED",
+        questions: {
+          create: {
+            sectionTitle: "General",
+            text: "Review audit failure question?",
+            type: "YES_NO",
+            riskWeight: "MEDIUM",
+            required: true,
+            order: 0,
+          },
+        },
+      },
+      include: { questions: true },
+    });
+    const question = assessment.questions[0]!;
+    const response = await prisma.response.create({
+      data: {
+        assessmentId: assessment.id,
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    });
+    workflowMocks.logAudit.mockRejectedValueOnce(new Error("audit down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const result = await reviewAction(
+        undefined,
+        formDataWith({
+          assessmentId: assessment.id,
+          responseId: response.id,
+          decision: "APPROVED",
+        }),
+      );
+      expect(result).toEqual({ ok: true });
+      expect(
+        await prisma.answerReview.findUnique({
+          where: { responseId: response.id },
+        }),
+      ).toMatchObject({ decision: "APPROVED" });
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it("rejects finalizing draft or empty assessments without auditing", async () => {
@@ -354,5 +614,40 @@ describe("assessment workflow actions", () => {
     });
     expect(unchangedSubmitted.status).toBe("SUBMITTED");
     expect(workflowMocks.logAudit).not.toHaveBeenCalled();
+
+    const unanswered = await prisma.assessment.create({
+      data: {
+        vendorId,
+        title: "Unanswered submitted assessment",
+        status: "SUBMITTED",
+        questions: {
+          create: {
+            sectionTitle: "General",
+            text: "Question?",
+            type: "YES_NO",
+            riskWeight: "MEDIUM",
+            required: true,
+            order: 0,
+          },
+        },
+      },
+      include: { questions: true },
+    });
+    const question = unanswered.questions[0]!;
+    await prisma.response.create({
+      data: {
+        assessmentId: unanswered.id,
+        assessmentQuestionId: question.id,
+        isNotApplicable: false,
+      },
+    });
+    const unansweredResult = await finalizeWithStateAction(
+      undefined,
+      formDataWith({ assessmentId: unanswered.id }),
+    );
+    expect(unansweredResult).toEqual({
+      ok: false,
+      message: "noAnsweredResponses",
+    });
   });
 });

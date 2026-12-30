@@ -41,11 +41,16 @@ vi.mock("@/lib/db/users", () => ({
   createPasswordResetToken: mocks.createPasswordResetToken,
   consumeResetToken: vi.fn(),
   findUserByEmail: mocks.findUserByEmail,
+  findValidResetToken: vi.fn(),
   hasLocalPassword: (passwordHash: string) =>
     (passwordHash ?? "").trim().length > 0,
   resetUserPassword: vi.fn(),
 }));
 
+vi.mock("@/lib/db/audit", () => ({
+  logAudit: vi.fn(),
+  AUDIT_ACTIONS: { RESET_PASSWORD: "RESET_PASSWORD" },
+}));
 vi.mock("@/lib/email/mailer", () => ({
   sendEmail: mocks.sendEmail,
 }));
@@ -122,7 +127,7 @@ describe("sendResetEmailAction timing and work", () => {
     expect(mocks.createPasswordResetToken).toHaveBeenCalledWith("user-1");
     expect(mocks.sendEmail).toHaveBeenCalledWith("user@example.test", "reset", {
       appName: "Acme",
-      resetUrl: "http://localhost:3000/reset-password?token=reset-token",
+      resetUrl: "http://localhost:3000/reset-password#token=reset-token",
       expiresIn: "1 hour",
     });
   });

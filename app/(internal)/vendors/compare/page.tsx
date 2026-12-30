@@ -1,3 +1,4 @@
+import { firstSearchParam, type RawSearchParams } from "@/lib/search-params";
 import { ArrowDown, ArrowUp, Scale } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ComparePairForm } from "@/components/compare-pair-form";
@@ -40,7 +41,7 @@ export async function generateMetadata() {
 }
 
 type ComparePageProps = {
-  searchParams: Promise<{ a?: string; b?: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export default async function CompareVendorsPage({
@@ -54,7 +55,9 @@ export default async function CompareVendorsPage({
     "Common.questionTypes",
   );
   const statusTranslations = await getTranslations("Common.assessmentStatuses");
-  const { a: vendorAId, b: vendorBId } = await searchParams;
+  const searchParameters = await searchParams;
+  const vendorAId = firstSearchParam(searchParameters.a);
+  const vendorBId = firstSearchParam(searchParameters.b);
   const vendorOptions = await listVendorOptions();
   const pickerOptions = vendorOptions.map((vendor) => ({
     value: vendor.id,

@@ -265,16 +265,17 @@ model Vendor {
 }
 
 model VendorCertification {
-  id          String    @id @default(cuid())
-  vendorId    String
-  vendor      Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  name        String
-  issuer      String?
-  issuedDate  DateTime?
-  expiresDate DateTime
-  notes       String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id            String    @id @default(cuid())
+  vendorId      String
+  vendor        Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  name          String
+  issuer        String?
+  issuedDate    DateTime?
+  expiresDate   DateTime
+  notes         String?
+  frameworkName String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   responsibilityActions CustomerResponsibilityAction[]
 
@@ -288,7 +289,7 @@ model CustomerResponsibilityAction {
   vendorId        String
   vendor          Vendor                       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   certificationId String?
-  certification   VendorCertification?         @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+  certification   VendorCertification?         @relation(fields: [certificationId], references: [id], onDelete: Cascade)
   controlCode     String
   frameworkName   String
   controlTitle    String

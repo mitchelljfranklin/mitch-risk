@@ -93,6 +93,25 @@ describe("GET /api/cron/run", () => {
     });
   });
 
+  it("returns per-job failures in the response when isolated jobs fail", async () => {
+    mocks.runScheduledJobsOnce.mockResolvedValueOnce({
+      reminders: 0,
+      escalations: 0,
+      recurrences: 0,
+      expiryNotices: 0,
+      failures: [{ job: "update check", message: "update check failed" }],
+    });
+    const response = await GET(
+      new Request("http://localhost/api/cron/run", {
+        headers: { "x-cron-secret": "correct-cron-secret" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      failures: [{ job: "update check", message: "update check failed" }],
+    });
+  });
+
   it("returns the job counters when the run succeeds", async () => {
     mocks.runScheduledJobsOnce.mockResolvedValueOnce({
       reminders: 2,

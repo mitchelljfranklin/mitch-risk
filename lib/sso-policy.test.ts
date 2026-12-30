@@ -283,7 +283,7 @@ describe("Custom OIDC issuer validation", () => {
 });
 
 describe("Entra ID tenant pinning", () => {
-  it("accepts tenant-specific v2.0 issuers and normalizes trailing slashes", () => {
+  it("accepts GUID tenant v2.0 issuers and normalizes trailing slashes and case", () => {
     expect(
       normalizeEntraIdIssuer(
         "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0/",
@@ -291,22 +291,41 @@ describe("Entra ID tenant pinning", () => {
     ).toBe(
       "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0",
     );
-    expect(
-      normalizeEntraIdIssuer(
-        "https://login.microsoftonline.com/contoso.onmicrosoft.com/v2.0",
-      ),
-    ).toBe("https://login.microsoftonline.com/contoso.onmicrosoft.com/v2.0");
+    const mixedCase =
+      "https://login.microsoftonline.com/ABCDEF01-2345-6789-ABCD-EF0123456789/v2.0";
+    expect(normalizeEntraIdIssuer(mixedCase)).toBe(
+      "https://login.microsoftonline.com/abcdef01-2345-6789-abcd-ef0123456789/v2.0",
+    );
+    expect(normalizeEntraIdIssuer(mixedCase)).toBe(
+      normalizeEntraIdIssuer(mixedCase.toLowerCase()),
+    );
   });
 
-  it("rejects shared tenants, wrong hosts, and malformed issuers", () => {
+  it("produces the lowercase GUID issuer required for Microsoft OIDC discovery", () => {
+    const normalized = normalizeEntraIdIssuer(
+      "https://login.microsoftonline.com/ABCDEF01-2345-6789-ABCD-EF0123456789/v2.0/",
+    );
+    expect(normalized).toBe(
+      "https://login.microsoftonline.com/abcdef01-2345-6789-abcd-ef0123456789/v2.0",
+    );
+    expect(normalized).toMatch(
+      /^https:\/\/login\.microsoftonline\.com\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/v2\.0$/,
+    );
+  });
+
+  it("rejects shared tenants, domain-name tenants, wrong hosts, and malformed issuers", () => {
     for (const invalid of [
       "",
       "https://login.microsoftonline.com/common/v2.0",
       "https://login.microsoftonline.com/organizations/v2.0",
       "https://login.microsoftonline.com/consumers/v2.0",
-      "http://login.microsoftonline.com/tenant-id/v2.0",
-      "https://evil.example/tenant-id/v2.0",
-      "https://login.microsoftonline.com/tenant-id/v1.0",
+      "https://login.microsoftonline.com/contoso.onmicrosoft.com/v2.0",
+      "https://login.microsoftonline.com/tenant-id/v2.0",
+      "https://login.microsoftonline.com/11111111-1111-1111-1111-11111111111/v2.0",
+      "https://login.microsoftonline.com/11111111111111111111111111111111/v2.0",
+      "http://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0",
+      "https://evil.example/11111111-1111-1111-1111-111111111111/v2.0",
+      "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v1.0",
     ]) {
       expect(normalizeEntraIdIssuer(invalid)).toBeNull();
     }

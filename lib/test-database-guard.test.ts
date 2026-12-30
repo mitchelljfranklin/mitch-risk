@@ -51,7 +51,7 @@ describe("test database guard", () => {
       looksLikeTestDatabase(
         "postgresql://user:pass@localhost:5432/mitch_risk_test2?schema=public",
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       looksLikeTestDatabase(
         "postgresql://user:pass@localhost:5432/prod_db?schema=test",
@@ -61,7 +61,17 @@ describe("test database guard", () => {
       looksLikeTestDatabase(
         "postgresql://user:pass@localhost:5432/%74est_db?schema=public",
       ),
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/test-prod?schema=public",
+      ),
+    ).toBe(false);
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/test_env_prod?schema=public",
+      ),
+    ).toBe(false);
   });
 
   it("rejects database names that merely contain the substring test", () => {
@@ -78,6 +88,16 @@ describe("test database guard", () => {
     expect(
       looksLikeTestDatabase(
         "postgresql://user:pass@localhost:5432/prodtest?schema=public",
+      ),
+    ).toBe(false);
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/testing?schema=public",
+      ),
+    ).toBe(false);
+    expect(
+      looksLikeTestDatabase(
+        "postgresql://user:pass@localhost:5432/testimony?schema=public",
       ),
     ).toBe(false);
   });

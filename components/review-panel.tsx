@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { addCommentAction, reviewAction } from "@/lib/actions/collaboration";
 import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
 import { COMMENT_MAX_LENGTH, REVIEW_NOTE_MAX_LENGTH } from "@/lib/portal";
@@ -77,9 +79,20 @@ function CommentComposer({
   submitLabel,
 }: CommentComposerProps) {
   const translations = useTranslations("Assessments.detail.review");
+  const [state, formAction, isPending] = useActionState(
+    addCommentAction,
+    undefined,
+  );
+  const formRef = useRef<HTMLFormElement>(null);
+  const handleSubmit = usePreservedFormSubmit(formAction);
+  useActionFeedback(state, () => formRef.current?.reset());
 
   return (
-    <form action={addCommentAction} className="mt-1 flex flex-wrap gap-2">
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      className="mt-1 flex flex-wrap gap-2"
+    >
       <input type="hidden" name="assessmentId" value={assessmentId} />
       <input type="hidden" name="assessmentQuestionId" value={questionId} />
       {parentId ? (
@@ -107,7 +120,12 @@ function CommentComposer({
           <SelectItem value="VENDOR">{translations("vendorOption")}</SelectItem>
         </SelectContent>
       </Select>
-      <SubmitButton type="submit" size="sm" variant="ghost">
+      <SubmitButton
+        type="submit"
+        size="sm"
+        variant="ghost"
+        disabled={isPending}
+      >
         {submitLabel}
       </SubmitButton>
     </form>
@@ -131,6 +149,12 @@ function ReviewDecisionEditor({
 }: ReviewDecisionEditorProps) {
   const translations = useTranslations("Assessments.detail.review");
   const commonTranslations = useTranslations("Common");
+  const [state, formAction, isPending] = useActionState(
+    reviewAction,
+    undefined,
+  );
+  const handleSubmit = usePreservedFormSubmit(formAction);
+  useActionFeedback(state);
   const savedDecision =
     review?.decision === "APPROVED" ||
     review?.decision === "CLARIFICATION_REQUESTED"
@@ -147,7 +171,7 @@ function ReviewDecisionEditor({
       : translations("internalOption");
 
   return (
-    <form action={reviewAction} className="flex flex-col gap-3">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <input type="hidden" name="assessmentId" value={assessmentId} />
       <input type="hidden" name="responseId" value={responseId} />
       <div className="grid gap-3 sm:grid-cols-2">
@@ -209,7 +233,7 @@ function ReviewDecisionEditor({
           <Button type="button" variant="outline" size="sm" onClick={onCancel}>
             {commonTranslations("cancel")}
           </Button>
-          <SubmitButton type="submit" size="sm">
+          <SubmitButton type="submit" size="sm" disabled={isPending}>
             {translations("save")}
           </SubmitButton>
         </div>

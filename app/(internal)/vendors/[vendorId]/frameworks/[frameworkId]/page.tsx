@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export const dynamic = "force-dynamic";
 
 type HeatmapPageProps = {
   params: Promise<{ vendorId: string; frameworkId: string }>;
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 const STATUS_BADGE_CLASSES: Record<string, string> = {
@@ -132,7 +133,7 @@ export default async function VendorHeatmapPage({
   const bandTranslations = await getTranslations("Dashboard.charts.rag");
   const formatter = await getFormatter();
   const { vendorId, frameworkId } = await params;
-  const searchParameters = await searchParams;
+  const searchParameters = coerceSearchParams(await searchParams);
   const returnTab = searchParameters.tab ?? "";
   const vendorBackParam = searchParameters.back
     ? `&back=${encodeURIComponent(searchParameters.back)}`

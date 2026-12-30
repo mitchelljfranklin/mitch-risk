@@ -168,7 +168,11 @@ function stableValueKey(value: unknown): string {
     return "empty";
   }
   if (Array.isArray(value)) {
-    return `array:[${value.map(stableValueKey).join(",")}]`;
+    const keys = value.map(stableValueKey);
+    if (value.every((entry) => typeof entry === "string")) {
+      keys.sort(compareKeys);
+    }
+    return `array:[${keys.join(",")}]`;
   }
   if (typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>)
@@ -201,6 +205,18 @@ function comparableAnswerKey(response: ComparableResponse): string {
   return response.isNotApplicable === true
     ? "not-applicable"
     : stableValueKey(response.value);
+}
+
+export function comparePairedResponses(params: {
+  leftExists: boolean;
+  rightExists: boolean;
+  left: ComparableResponse;
+  right: ComparableResponse;
+}): ResponseDiff | null {
+  if (!params.leftExists || !params.rightExists) {
+    return null;
+  }
+  return compareResponses(params.left, params.right);
 }
 
 export function compareResponses(

@@ -172,72 +172,78 @@ export async function fetchPinnedHttps(
       );
     }
 
-    const request = httpsRequest(
-      {
-        protocol: "https:",
-        hostname: target.pinnedAddress,
-        port: target.url.port ? Number(target.url.port) : 443,
-        path: `${target.url.pathname}${target.url.search}`,
-        method: options.method ?? "GET",
-        headers: requestHeaders,
-        servername: target.isLiteralIp ? undefined : target.hostname,
-        agent: false,
-        rejectUnauthorized: true,
-        timeout: options.timeoutMs,
-      },
-      (response) => {
-        const status = response.statusCode ?? 0;
-        response.on("error", () => {
-          finish({ ok: false, reason: "network" });
-        });
-        response.on("aborted", () => {
-          finish({ ok: false, reason: "network" });
-        });
-        response.on("close", () => {
-          if (!settled) {
+    let request: ReturnType<typeof httpsRequest>;
+    try {
+      request = httpsRequest(
+        {
+          protocol: "https:",
+          hostname: target.pinnedAddress,
+          port: target.url.port ? Number(target.url.port) : 443,
+          path: `${target.url.pathname}${target.url.search}`,
+          method: options.method ?? "GET",
+          headers: requestHeaders,
+          servername: target.isLiteralIp ? undefined : target.hostname,
+          agent: false,
+          rejectUnauthorized: true,
+          timeout: options.timeoutMs,
+        },
+        (response) => {
+          const status = response.statusCode ?? 0;
+          response.on("error", () => {
             finish({ ok: false, reason: "network" });
-          }
-        });
-
-        const headers = new Headers();
-        for (const [name, value] of Object.entries(response.headers)) {
-          if (value === undefined) continue;
-          if (Array.isArray(value)) {
-            for (const entry of value) headers.append(name, entry);
-          } else {
-            headers.append(name, value);
-          }
-        }
-        if (options.readBody === false) {
-          finish({
-            ok: true,
-            status,
-            headers,
-            body: Buffer.alloc(0),
           });
-          response.destroy();
-          return;
-        }
-        response.on("data", (chunk: Buffer) => {
-          if (settled) return;
-          totalBytes += chunk.length;
-          if (totalBytes > options.maxBytes) {
-            finish({ ok: false, reason: "tooLarge" });
+          response.on("aborted", () => {
+            finish({ ok: false, reason: "network" });
+          });
+          response.on("close", () => {
+            if (!settled) {
+              finish({ ok: false, reason: "network" });
+            }
+          });
+
+          const headers = new Headers();
+          for (const [name, value] of Object.entries(response.headers)) {
+            if (value === undefined) continue;
+            if (Array.isArray(value)) {
+              for (const entry of value) headers.append(name, entry);
+            } else {
+              headers.append(name, value);
+            }
+          }
+          if (options.readBody === false) {
+            finish({
+              ok: true,
+              status,
+              headers,
+              body: Buffer.alloc(0),
+            });
             response.destroy();
             return;
           }
-          chunks.push(chunk);
-        });
-        response.on("end", () => {
-          finish({
-            ok: true,
-            status,
-            headers,
-            body: Buffer.concat(chunks),
+          response.on("data", (chunk: Buffer) => {
+            if (settled) return;
+            totalBytes += chunk.length;
+            if (totalBytes > options.maxBytes) {
+              finish({ ok: false, reason: "tooLarge" });
+              response.destroy();
+              return;
+            }
+            chunks.push(chunk);
           });
-        });
-      },
-    );
+          response.on("end", () => {
+            finish({
+              ok: true,
+              status,
+              headers,
+              body: Buffer.concat(chunks),
+            });
+          });
+        },
+      );
+    } catch {
+      finish({ ok: false, reason: "network" });
+      return;
+    }
 
     if (!settled) {
       timeoutRef.id = setTimeout(() => {

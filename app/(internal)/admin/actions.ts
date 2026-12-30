@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
@@ -10,24 +11,43 @@ import {
   hasPermission,
 } from "@/lib/permissions";
 import {
+  canManageApiKey,
   normalizeApiKeyAllowedIps,
   parseApiKeyExpiry,
   parseApiKeyRateLimit,
   resolveApiKeyPermissions,
 } from "@/lib/api-key-policy";
+import { buildBreakGlassUrl } from "@/lib/auth-token-fragment";
 import { getRole } from "@/lib/db/roles";
-import { logAudit, AUDIT_ACTIONS, listAuditLogs } from "@/lib/db/audit";
+import { AUDIT_ACTIONS, listAuditLogs } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { isEmailRetryable } from "@/lib/email/retry-policy";
-import { listEmailLogs } from "@/lib/db/notifications";
+import {
+  listEmailLogs,
+  updateNotificationLogDedupeKey,
+  upsertEscalationNotificationDedupe,
+} from "@/lib/db/notifications";
+import {
+  createApiKey,
+  deleteApiKeyRecord,
+  getApiKeyDeletionContext,
+  getApiKeyPermissionsContext,
+  setApiKeyDisabled,
+} from "@/lib/db/api-keys";
+import { getAssessmentForEmailRetry } from "@/lib/db/assessments";
 import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import {
   parseAuditLogFilters,
   parseEmailLogFilters,
 } from "@/lib/schemas/list-filters";
 import { getField } from "@/lib/utils";
+import { isPrismaNotFoundOrReferenceError } from "@/lib/prisma-errors";
 import { utcDayStartOf } from "@/lib/calendar-dates";
 import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
-import { type BoardPackSettings } from "@/lib/settings/schema";
+import {
+  MAX_SCHEDULING_DAYS,
+  type BoardPackSettings,
+} from "@/lib/settings/schema";
 import {
   isUploadExtension,
   MAX_UPLOAD_MB,
@@ -47,10 +67,12 @@ import {
   completeScoringRescore,
   getFileSettings,
   getOrganizationSettings,
+  getApiEnabled,
   getSsoSecretConfigured,
   getSsoSettings,
   getStorageSettings,
   getUpdateSettings,
+  setApiEnabled,
   updateEmailSettings,
   updateEmailTemplateFields,
   updateOrganizationSettings,
@@ -93,6 +115,7 @@ import {
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import { decryptAccessToken } from "@/lib/tokens";
+import { getUploadExtension } from "@/lib/upload-filename";
 import {
   isDangerousUploadMime,
   validateMagicBytes,
@@ -137,7 +160,7 @@ async function logSettingsChanges(
   if (changes.length === 0) {
     return;
   }
-  await logAudit(
+  await logAuditBestEffort(
     userId,
     AUDIT_ACTIONS.UPDATE_SETTINGS,
     "Setting",
@@ -193,13 +216,16 @@ export async function saveEmailSettings(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.email");
 
+  const rawSmtpPassword = formData.get("smtpPassword");
+  const smtpPassword =
+    typeof rawSmtpPassword === "string" ? rawSmtpPassword.trim() : "";
   const parsed = emailSettingsSchema.safeParse({
     smtpHost: formData.get("smtpHost") ?? "",
     smtpPort: formData.get("smtpPort") ?? 587,
     smtpUser: formData.get("smtpUser") ?? "",
     fromAddress: formData.get("fromAddress") ?? "",
     fromName: formData.get("fromName") ?? "",
-    smtpPassword: formData.get("smtpPassword") ?? "",
+    smtpPassword,
   });
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
@@ -254,7 +280,7 @@ export async function sendSmtpTestAction(
   const translations = await getTranslations("Admin.email");
 
   const parsed = testRecipientSchema.safeParse(
-    (formData.get("recipient") as string)?.trim() ?? "",
+    getField(formData, "recipient")?.trim() ?? "",
   );
   if (!parsed.success) {
     return {
@@ -279,7 +305,7 @@ export async function sendSmtpTestAction(
 
   if (result.ok) {
     if (user)
-      await logAudit(
+      await logAuditBestEffort(
         user.id,
         AUDIT_ACTIONS.UPDATE_SETTINGS,
         "Setting",
@@ -306,7 +332,7 @@ export async function saveEmailTemplateAction(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.email");
 
-  const type = (formData.get("type") as string) ?? "";
+  const type = getField(formData, "type") ?? "";
   const definition = getEmailTemplateDefinition(type);
   if (!definition) {
     return { ok: false, message: translations("errors.unknownTemplate") };
@@ -358,7 +384,7 @@ export async function resetEmailTemplateAction(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.email");
 
-  const type = (formData.get("type") as string) ?? "";
+  const type = getField(formData, "type") ?? "";
   const definition = getEmailTemplateDefinition(type);
   if (!definition) {
     return { ok: false, message: translations("errors.unknownTemplate") };
@@ -498,6 +524,40 @@ export async function saveScoringSettings(
   return { ok: true, message: translations("success") };
 }
 
+export async function retryScoringRescoreAction(): Promise<void> {
+  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  let outcome: "idle" | "completed" | "pending" | "failed";
+  try {
+    const { retryPendingScoringRescore } =
+      await import("@/lib/scoring-recovery");
+    const result = await retryPendingScoringRescore();
+    if (result.status === "idle") {
+      outcome = "idle";
+    } else if (result.status === "aborted") {
+      outcome = "pending";
+    } else {
+      outcome = result.pending ? "pending" : "completed";
+    }
+  } catch (error: unknown) {
+    console.error(
+      "[scoring] manual rescore retry failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+    outcome = "failed";
+  }
+  revalidatePath("/admin/scoring");
+  revalidatePath("/admin/health");
+  if (outcome === "completed") {
+    redirect("/admin/scoring?rescore=completed");
+  }
+  if (outcome === "pending") {
+    redirect("/admin/scoring?rescore=pending");
+  }
+  if (outcome === "failed") {
+    redirect("/admin/scoring?rescore=failed");
+  }
+}
+
 export async function saveSsoSettings(
   previousState: SettingsActionState,
   formData: FormData,
@@ -518,10 +578,12 @@ export async function saveSsoSettings(
     enabled && formData.has(name) ? String(formData.get(name) ?? "") : fallback;
   const rawAutoProvisionRoleId = formData.get("autoProvisionRoleId");
   let autoProvisionRoleId = before.autoProvisionRoleId;
+  let preserveAutoProvisionRole = rawAutoProvisionRoleId === null;
   if (rawAutoProvisionRoleId !== null) {
     const submittedRoleId = String(rawAutoProvisionRoleId);
     if (submittedRoleId === PRESERVE_AUTO_PROVISION_ROLE_VALUE) {
       autoProvisionRoleId = before.autoProvisionRoleId;
+      preserveAutoProvisionRole = true;
     } else if (submittedRoleId === NO_AUTO_PROVISION_ROLE_VALUE) {
       autoProvisionRoleId = "";
     } else {
@@ -619,7 +681,7 @@ export async function saveSsoSettings(
     oidc: Boolean(oidcClientSecret) || beforeSecrets.oidc,
   };
 
-  if (parsed.data.autoProvisionRoleId) {
+  if (parsed.data.autoProvisionRoleId && !preserveAutoProvisionRole) {
     const provisionRole = await getRole(parsed.data.autoProvisionRoleId);
     if (
       !provisionRole ||
@@ -740,7 +802,7 @@ export async function generateBreakGlassUrlAction(
 
   const user = await getCurrentUser();
   if (user)
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_SETTINGS,
       "Setting",
@@ -750,7 +812,7 @@ export async function generateBreakGlassUrlAction(
   return {
     ok: true,
     message: translations("breakGlass.success"),
-    url: `${env.APP_URL}/login?breakGlass=${token}`,
+    url: buildBreakGlassUrl(env.APP_URL, token),
   };
 }
 
@@ -761,13 +823,10 @@ export async function saveAppearanceSettings(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.appearance");
 
-  const primaryHex = (formData.get("primaryHex") as string) || "";
-  const secondaryHex = (formData.get("secondaryHex") as string) || "";
-  const borderRadius = parseInt(
-    (formData.get("borderRadius") as string) || "10",
-    10,
-  );
-  const pageWidth = (formData.get("pageWidth") as string) || "constrained";
+  const primaryHex = getField(formData, "primaryHex") || "";
+  const secondaryHex = getField(formData, "secondaryHex") || "";
+  const borderRadius = parseInt(getField(formData, "borderRadius") || "10", 10);
+  const pageWidth = getField(formData, "pageWidth") || "constrained";
 
   if (primaryHex && !/^#[0-9a-fA-F]{6}$/.test(primaryHex)) {
     return {
@@ -787,6 +846,7 @@ export async function saveAppearanceSettings(
   const before = await getAppearanceSettings();
   const previousLogoKey = before.logoKey;
   let logoKey = previousLogoKey;
+  let uploadedLogoKey: string | null = null;
   const logoFile = formData.get("logoFile") as File | null;
   const hasLogoFile = Boolean(logoFile && logoFile.size > 0);
   const removeLogo = formData.get("removeLogo") === "true";
@@ -815,7 +875,7 @@ export async function saveAppearanceSettings(
     // The declared MIME type is client-controlled, so the extension
     // allowlist and magic bytes are the real gate. SVG is excluded outright:
     // it is scriptable and is served inline from this origin.
-    const ext = logoFile.name.split(".").pop()?.toLowerCase() ?? "";
+    const ext = getUploadExtension(logoFile.name);
     if (!ALLOWED_LOGO_EXTENSIONS.has(ext)) {
       return {
         ok: false,
@@ -835,7 +895,20 @@ export async function saveAppearanceSettings(
     const fileName = toManagedStorageKey(
       `logo-${randomBytes(8).toString("hex")}.${ext}`,
     );
-    await storage.save(fileName, buffer);
+    try {
+      await storage.save(fileName, buffer);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to store appearance logo:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "logoFile",
+      };
+    }
+    uploadedLogoKey = fileName;
     logoKey = fileName;
   }
 
@@ -851,7 +924,30 @@ export async function saveAppearanceSettings(
         : borderRadius,
     pageWidth: normalizedPageWidth,
   };
-  await updateAppearanceSettings(updated);
+  try {
+    await updateAppearanceSettings(updated);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to update appearance settings:",
+      error instanceof Error ? error.message : String(error),
+    );
+    if (uploadedLogoKey) {
+      try {
+        await storage.delete(uploadedLogoKey);
+      } catch (cleanupError: unknown) {
+        console.error(
+          "Failed to clean up uploaded appearance logo:",
+          cleanupError instanceof Error
+            ? cleanupError.message
+            : String(cleanupError),
+        );
+      }
+    }
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+    };
+  }
 
   if (previousLogoKey && previousLogoKey !== logoKey) {
     try {
@@ -884,13 +980,20 @@ export async function saveAppearanceSettings(
       borderRadius: updated.borderRadius,
       pageWidth: updated.pageWidth,
     };
-    await logSettingsChanges(
-      user.id,
-      "appearance",
-      beforeFields,
-      afterFields,
-      appearanceFields,
-    );
+    try {
+      await logSettingsChanges(
+        user.id,
+        "appearance",
+        beforeFields,
+        afterFields,
+        appearanceFields,
+      );
+    } catch (error: unknown) {
+      console.error(
+        "Failed to audit appearance settings update:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
   return { ok: true, message: translations("success") };
 }
@@ -902,11 +1005,19 @@ export async function createApiKeyAction(
   const user = await requirePermission(PERMISSIONS.API_MANAGE);
   const translations = await getTranslations("Admin.api");
 
-  const name = (formData.get("name") as string)?.trim();
+  const rawName = formData.get("name");
+  const name = typeof rawName === "string" ? rawName.trim() : "";
   if (!name) {
     return {
       ok: false,
       message: translations("errors.nameRequired"),
+      field: "name",
+    };
+  }
+  if (name.length > 100) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
       field: "name",
     };
   }
@@ -948,7 +1059,9 @@ export async function createApiKeyAction(
   }
   const rateLimitPerMin = rateLimitResult.rateLimitPerMin;
 
-  const rawPermissions = formData.getAll("permissions") as string[];
+  const rawPermissions = formData
+    .getAll("permissions")
+    .filter((value): value is string => typeof value === "string");
   const hasFullAccess = formData.get("fullAccess") !== null;
   const resolvedPermissions = resolveApiKeyPermissions({
     requestedPermissions: rawPermissions,
@@ -967,8 +1080,6 @@ export async function createApiKeyAction(
   const permissions = resolvedPermissions.permissions;
 
   const { generateApiKey, hashApiKey } = await import("@/lib/api-keys");
-  const { prisma: db } = await import("@/lib/prisma");
-  const { logAudit } = await import("@/lib/db/audit");
 
   const { fullKey, keyPrefix, displayPrefix } = generateApiKey();
 
@@ -978,21 +1089,24 @@ export async function createApiKeyAction(
     expiresAt.setUTCDate(expiresAt.getUTCDate() + expiryResult.days);
   }
 
-  const created = await db.apiKey.create({
-    data: {
-      name,
-      keyHash: await hashApiKey(fullKey),
-      keyPrefix,
-      prefix: displayPrefix,
-      createdBy: user.id,
-      expiresAt,
-      allowedIps,
-      rateLimitPerMin,
-      permissions,
-    },
+  const created = await createApiKey({
+    name,
+    keyHash: await hashApiKey(fullKey),
+    keyPrefix,
+    prefix: displayPrefix,
+    createdBy: user.id,
+    expiresAt,
+    allowedIps,
+    rateLimitPerMin,
+    permissions,
   });
 
-  await logAudit(user.id, AUDIT_ACTIONS.API_KEY_CREATED, "ApiKey", created.id);
+  await logAuditBestEffort(
+    user.id,
+    AUDIT_ACTIONS.API_KEY_CREATED,
+    "ApiKey",
+    created.id,
+  );
 
   // Result (incl. the one-time key) is consumed by useActionState; the client
   // refreshes the list after (see useActionFeedback) instead of revalidating
@@ -1005,24 +1119,29 @@ export async function createApiKeyAction(
 }
 
 export async function toggleApiKeyAction(formData: FormData): Promise<void> {
-  await requirePermission(PERMISSIONS.API_MANAGE);
-  const { prisma: db } = await import("@/lib/prisma");
+  const actor = await requirePermission(PERMISSIONS.API_MANAGE);
   const { getCurrentUser } = await import("@/lib/auth");
-  const { logAudit } = await import("@/lib/db/audit");
 
-  const keyId = formData.get("keyId") as string;
+  const keyId = getField(formData, "keyId");
   const disabled = formData.get("disabled") === "true";
   if (!keyId) return;
+  const existing = await getApiKeyPermissionsContext(keyId);
+  if (
+    !existing ||
+    !canManageApiKey({
+      actorPermissions: actor.permissions,
+      key: existing,
+    })
+  ) {
+    return;
+  }
 
-  const updated = await db.apiKey.updateMany({
-    where: { id: keyId },
-    data: { disabled },
-  });
-  if (updated.count === 0) return;
+  const updatedCount = await setApiKeyDisabled(keyId, disabled);
+  if (updatedCount === 0) return;
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       disabled ? AUDIT_ACTIONS.API_KEY_REVOKED : AUDIT_ACTIONS.API_KEY_ENABLED,
       "ApiKey",
@@ -1034,24 +1153,27 @@ export async function toggleApiKeyAction(formData: FormData): Promise<void> {
 }
 
 export async function deleteApiKeyAction(formData: FormData): Promise<void> {
-  await requirePermission(PERMISSIONS.API_MANAGE);
-  const { prisma: db } = await import("@/lib/prisma");
+  const actor = await requirePermission(PERMISSIONS.API_MANAGE);
   const { getCurrentUser } = await import("@/lib/auth");
-  const { logAudit } = await import("@/lib/db/audit");
 
-  const keyId = formData.get("keyId") as string;
+  const keyId = getField(formData, "keyId");
   if (!keyId) return;
-  const existing = await db.apiKey.findUnique({
-    where: { id: keyId },
-    select: { name: true },
-  });
-  if (!existing) return;
-  const deleted = await db.apiKey.deleteMany({ where: { id: keyId } });
-  if (deleted.count === 0) return;
+  const existing = await getApiKeyDeletionContext(keyId);
+  if (
+    !existing ||
+    !canManageApiKey({
+      actorPermissions: actor.permissions,
+      key: existing,
+    })
+  ) {
+    return;
+  }
+  const deletedCount = await deleteApiKeyRecord(keyId);
+  if (deletedCount === 0) return;
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.API_KEY_DELETED,
       "ApiKey",
@@ -1070,26 +1192,18 @@ export async function saveApiSettingsAction(
 ): Promise<SettingsActionState> {
   await requirePermission(PERMISSIONS.API_MANAGE);
   const translations = await getTranslations("Admin.api");
-  const { prisma: db } = await import("@/lib/prisma");
 
   const enabled = formData.get("enabled") === "on";
-  const current = await db.appSetting.findUnique({
-    where: { key: "api.enabled" },
-    select: { value: true },
-  });
+  const currentlyEnabled = await getApiEnabled();
 
-  await db.appSetting.upsert({
-    where: { key: "api.enabled" },
-    update: { value: enabled },
-    create: { key: "api.enabled", category: "api", value: enabled },
-  });
+  await setApiEnabled(enabled);
 
   const user = await getCurrentUser();
   if (user) {
     await logSettingsChanges(
       user.id,
       "api",
-      { enabled: current?.value === true },
+      { enabled: currentlyEnabled },
       { enabled },
       ["enabled"],
     );
@@ -1109,23 +1223,31 @@ export async function saveSchedulingSettings(
   const translations = await getTranslations("Admin.scheduling");
 
   const escalationDays = parseInt(
-    (formData.get("escalationDays") as string) || "3",
+    getField(formData, "escalationDays") || "3",
     10,
   );
   const defaultDueDays = parseInt(
-    (formData.get("defaultDueDays") as string) || "21",
+    getField(formData, "defaultDueDays") || "21",
     10,
   );
-  const reminderStr = (formData.get("reminderDays") as string) || "";
+  const reminderStr = getField(formData, "reminderDays") || "";
 
-  if (isNaN(escalationDays) || escalationDays < 1) {
+  if (
+    isNaN(escalationDays) ||
+    escalationDays < 1 ||
+    escalationDays > MAX_SCHEDULING_DAYS
+  ) {
     return {
       ok: false,
       message: translations("errors.escalationInvalid"),
       field: "escalationDays",
     };
   }
-  if (isNaN(defaultDueDays) || defaultDueDays < 1) {
+  if (
+    isNaN(defaultDueDays) ||
+    defaultDueDays < 1 ||
+    defaultDueDays > MAX_SCHEDULING_DAYS
+  ) {
     return {
       ok: false,
       message: translations("errors.defaultDueInvalid"),
@@ -1139,7 +1261,9 @@ export async function saveSchedulingSettings(
     .filter(Boolean);
   const hasInvalidReminder = reminderEntries.some(
     (entry) =>
-      !/^(0|[1-9]\d*)$/.test(entry) || !Number.isSafeInteger(Number(entry)),
+      !/^(0|[1-9]\d*)$/.test(entry) ||
+      !Number.isSafeInteger(Number(entry)) ||
+      Number(entry) > MAX_SCHEDULING_DAYS,
   );
   if (hasInvalidReminder) {
     return {
@@ -1291,11 +1415,11 @@ export async function saveSignInSecuritySettings(
   const translations = await getTranslations("Admin.signIn");
 
   const loginRateLimit = parseInt(
-    (formData.get("loginRateLimit") as string) || "10",
+    getField(formData, "loginRateLimit") || "10",
     10,
   );
   const sessionTimeoutMinutes = parseInt(
-    (formData.get("sessionTimeoutMinutes") as string) || "30",
+    getField(formData, "sessionTimeoutMinutes") || "30",
     10,
   );
 
@@ -1364,10 +1488,7 @@ export async function saveRateLimitSettings(
   for (const [field, { default: fallback }] of Object.entries(
     rateLimitFields,
   )) {
-    const value = parseInt(
-      (formData.get(field) as string) || String(fallback),
-      10,
-    );
+    const value = parseInt(getField(formData, field) || String(fallback), 10);
     if (isNaN(value) || value < 1) {
       return {
         ok: false,
@@ -1413,10 +1534,7 @@ export async function saveUploadSettings(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.storage");
 
-  const maxUploadMb = parseInt(
-    (formData.get("maxUploadMb") as string) || "20",
-    10,
-  );
+  const maxUploadMb = parseInt(getField(formData, "maxUploadMb") || "20", 10);
   if (isNaN(maxUploadMb) || maxUploadMb < 1 || maxUploadMb > MAX_UPLOAD_MB) {
     return {
       ok: false,
@@ -1479,7 +1597,7 @@ export async function saveAuditRetentionSettings(
   const translations = await getTranslations("Admin.audit");
 
   const auditRetention = parseInt(
-    (formData.get("auditRetention") as string) || "0",
+    getField(formData, "auditRetention") || "0",
     10,
   );
   if (isNaN(auditRetention) || auditRetention < 0) {
@@ -1516,7 +1634,7 @@ export async function saveEmailLogRetentionSettings(
   const translations = await getTranslations("Admin.emailTracking");
 
   const emailLogRetention = parseInt(
-    (formData.get("emailLogRetention") as string) || "14",
+    getField(formData, "emailLogRetention") || "14",
     10,
   );
   if (isNaN(emailLogRetention) || emailLogRetention < 0) {
@@ -1545,6 +1663,22 @@ export async function saveEmailLogRetentionSettings(
   return { ok: true, message: translations("errors.retentionSaved") };
 }
 
+async function finalizeRetriedNotificationLog(
+  logId: string,
+  claimedAt: Date,
+  succeeded: boolean,
+): Promise<void> {
+  const { finishNotificationLogRetry } = await import("@/lib/db/notifications");
+  try {
+    await finishNotificationLogRetry(logId, claimedAt, succeeded);
+  } catch (error: unknown) {
+    console.error(
+      "Admin: failed to update retried notification log status:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
 export async function retryEmailSendAction(
   previousState: SettingsActionState,
   formData: FormData,
@@ -1552,16 +1686,16 @@ export async function retryEmailSendAction(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.emailTracking");
 
-  const logId = (formData.get("logId") as string) || "";
+  const logId = getField(formData, "logId") || "";
   if (!logId) return { ok: false, message: translations("errors.missingLog") };
 
-  const { getEmailLogById } = await import("@/lib/db/notifications");
-  const { prisma: db } = await import("@/lib/prisma");
+  const { claimNotificationLogRetry, getEmailLogById } =
+    await import("@/lib/db/notifications");
   const { env } = await import("@/lib/env");
 
   const log = await getEmailLogById(logId);
   if (!log) return { ok: false, message: translations("errors.notFound") };
-  if (log.status !== "FAILED")
+  if (log.status !== "FAILED" && log.status !== "RETRYING")
     return { ok: false, message: translations("errors.onlyFailed") };
   if (log.type === "RESET") {
     return {
@@ -1582,12 +1716,28 @@ export async function retryEmailSendAction(
   const sentById = (await getCurrentUser())?.id;
 
   if (log.type === "TEST") {
+    const claim = await claimNotificationLogRetry(logId);
+    if (!claim) {
+      return {
+        ok: false,
+        message: translations("errors.retryInProgress"),
+      };
+    }
     const { sendTestEmail } = await import("@/lib/email/mailer");
-    const result = await sendTestEmail(log.sentTo, sentById, logId);
+    const result = await sendTestEmail(
+      log.sentTo,
+      sentById,
+      logId,
+      claim,
+    ).catch(async (error: unknown) => {
+      await finalizeRetriedNotificationLog(logId, claim, false);
+      throw error;
+    });
+    await finalizeRetriedNotificationLog(logId, claim, result.ok);
     if (result.ok) {
       const user = await getCurrentUser();
       if (user)
-        await logAudit(
+        await logAuditBestEffort(
           user.id,
           AUDIT_ACTIONS.RETRY_EMAIL_SEND,
           "NotificationLog",
@@ -1614,18 +1764,7 @@ export async function retryEmailSendAction(
     return { ok: false, message: translations("errors.resendFailed") };
   }
 
-  const assessment = await db.assessment.findUnique({
-    where: { id: log.assessmentId },
-    select: {
-      title: true,
-      accessToken: true,
-      tokenHash: true,
-      tokenExpiresAt: true,
-      dueDate: true,
-      vendor: { select: { name: true } },
-      reviewer: { select: { name: true } },
-    },
-  });
+  const assessment = await getAssessmentForEmailRetry(log.assessmentId);
   if (!assessment) {
     return { ok: false, message: translations("errors.resendFailed") };
   }
@@ -1670,33 +1809,31 @@ export async function retryEmailSendAction(
     assessmentUrl: `${env.APP_URL}/assessments/${log.assessmentId}`,
   };
 
+  const claim = await claimNotificationLogRetry(logId);
+  if (!claim) {
+    return {
+      ok: false,
+      message: translations("errors.retryInProgress"),
+    };
+  }
   const result = await sendEmail(log.sentTo, type, tokens, {
     assessmentId: log.assessmentId ?? undefined,
     sentById,
     updateLogId: logId,
+    updateLogClaimedAt: claim,
+  }).catch(async (error: unknown) => {
+    await finalizeRetriedNotificationLog(logId, claim, false);
+    throw error;
   });
+  await finalizeRetriedNotificationLog(logId, claim, result.ok);
 
   if (result.ok) {
     if (type === "escalation" && log.assessmentId) {
-      await db.notificationDedupe.upsert({
-        where: {
-          assessmentId_type_sentTo_dedupeKey: {
-            assessmentId: log.assessmentId,
-            type: "ESCALATION",
-            sentTo: log.sentTo,
-            dedupeKey: "",
-          },
-        },
-        update: { status: "SENT", sentAt: new Date() },
-        create: {
-          assessmentId: log.assessmentId,
-          type: "ESCALATION",
-          sentTo: log.sentTo,
-          subject: null,
-          dedupeKey: "",
-          status: "SENT",
-          sentAt: new Date(),
-        },
+      await upsertEscalationNotificationDedupe({
+        assessmentId: log.assessmentId,
+        sentTo: log.sentTo,
+        status: "SENT",
+        sentAt: new Date(),
       });
     }
     if (type === "reminder" && assessment.dueDate) {
@@ -1706,24 +1843,21 @@ export async function retryEmailSendAction(
         (dueDay.getTime() - today.getTime()) / 86_400_000,
       );
       if (Number.isInteger(offsetDays) && offsetDays >= 0) {
-        await db.notificationLog
-          .updateMany({
-            where: { id: logId },
-            data: { dedupeKey: `${offsetDays}d` },
-          })
-          .catch((updateError: unknown) => {
-            console.warn(
-              "Admin: failed to tag retried reminder notification log:",
-              updateError instanceof Error
-                ? updateError.message
-                : String(updateError),
-            );
-          });
+        try {
+          await updateNotificationLogDedupeKey(logId, `${offsetDays}d`);
+        } catch (updateError: unknown) {
+          console.warn(
+            "Admin: failed to tag retried reminder notification log:",
+            updateError instanceof Error
+              ? updateError.message
+              : String(updateError),
+          );
+        }
       }
     }
     const user = await getCurrentUser();
     if (user)
-      await logAudit(
+      await logAuditBestEffort(
         user.id,
         AUDIT_ACTIONS.RETRY_EMAIL_SEND,
         "NotificationLog",
@@ -1897,7 +2031,8 @@ export async function createWebhookAction(
     };
   }
 
-  const providedSecret = getField(formData, "secret").trim();
+  const providedSecret =
+    platform === "GENERIC" ? getField(formData, "secret").trim() : "";
   if (
     providedSecret.length > 0 &&
     (providedSecret.length < 32 ||
@@ -1921,7 +2056,7 @@ export async function createWebhookAction(
   });
 
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.CREATE_WEBHOOK,
       "Webhook",
@@ -1931,7 +2066,11 @@ export async function createWebhookAction(
     );
   }
 
-  return { ok: true, message: translations("success"), secret };
+  return {
+    ok: true,
+    message: translations("success"),
+    ...(platform === "GENERIC" ? { secret } : {}),
+  };
 }
 
 export async function deleteWebhookAction(formData: FormData) {
@@ -1943,10 +2082,16 @@ export async function deleteWebhookAction(formData: FormData) {
 
   if (!webhookId) return;
 
-  const deleted = await deleteWebhookEndpoint(webhookId);
+  let deleted;
+  try {
+    deleted = await deleteWebhookEndpoint(webhookId);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
 
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.DELETE_WEBHOOK,
       "Webhook",
@@ -1969,10 +2114,15 @@ export async function toggleWebhookAction(formData: FormData) {
 
   if (!webhookId) return;
 
-  await toggleWebhookEndpoint(webhookId, enabled);
+  try {
+    await toggleWebhookEndpoint(webhookId, enabled);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
 
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       enabled ? AUDIT_ACTIONS.ENABLE_WEBHOOK : AUDIT_ACTIONS.DISABLE_WEBHOOK,
       "Webhook",

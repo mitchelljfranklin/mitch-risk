@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { ScrollText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
@@ -22,11 +23,11 @@ export async function generateMetadata() {
 export default async function AdminAuditPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 }) {
   const user = await requirePermission(PERMISSIONS.AUDIT_VIEW);
   const translations = await getTranslations("Admin.audit");
-  const sp = await searchParams;
+  const sp = coerceSearchParams(await searchParams);
   const safeFilters = parseAuditLogFilters({
     action: sp.action,
     userId: sp.userId,

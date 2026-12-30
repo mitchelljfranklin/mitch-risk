@@ -6,9 +6,10 @@ const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   signOut: vi.fn(),
   findUserByEmail: vi.fn(),
+  getUserPasswordHash: vi.fn(),
+  updateUserDisplayName: vi.fn(),
   updateUserProfileDetails: vi.fn(),
   logAudit: vi.fn(),
-  findUnique: vi.fn(),
   getAssessmentSettings: vi.fn(),
   getTranslations: vi.fn(),
 }));
@@ -25,8 +26,10 @@ vi.mock("@/lib/auth", () => ({
 
 vi.mock("@/lib/db/users", () => ({
   findUserByEmail: mocks.findUserByEmail,
+  getUserPasswordHash: mocks.getUserPasswordHash,
   hasLocalPassword: (passwordHash: string) =>
     (passwordHash ?? "").trim().length > 0,
+  updateUserDisplayName: mocks.updateUserDisplayName,
   updateUserProfileDetails: mocks.updateUserProfileDetails,
 }));
 
@@ -35,20 +38,13 @@ vi.mock("@/lib/db/audit", () => ({
   AUDIT_ACTIONS: { UPDATE_PROFILE: "UPDATE_PROFILE" },
 }));
 
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
-    user: {
-      findUnique: mocks.findUnique,
-    },
-  },
-}));
-
 vi.mock("@/lib/settings", () => ({
   getAssessmentSettings: mocks.getAssessmentSettings,
 }));
 
 import { updateProfileAction } from "@/lib/actions/profile";
 import { resetRateLimitStore } from "@/lib/rate-limit";
+import { Prisma } from "../../prisma/generated/prisma/client";
 
 const CURRENT_PASSWORD = "current-password-12345";
 const PASSWORD_HASH = bcrypt.hashSync(CURRENT_PASSWORD, 4);
@@ -80,7 +76,7 @@ beforeEach(() => {
     name: "Test User",
     email: "test@example.test",
   });
-  mocks.findUnique.mockResolvedValue({ passwordHash: PASSWORD_HASH });
+  mocks.getUserPasswordHash.mockResolvedValue(PASSWORD_HASH);
   mocks.getAssessmentSettings.mockResolvedValue({
     loginRateLimitPerMin: 2,
   });
@@ -137,5 +133,67 @@ describe("updateProfileAction", () => {
     });
     expect(mocks.logAudit).toHaveBeenCalled();
     expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("lets a legacy over-72-byte password authenticate and change to a compliant password", async () => {
+    const legacyPassword = "l".repeat(80);
+    mocks.getUserPasswordHash.mockResolvedValue(
+      bcrypt.hashSync(legacyPassword, 4),
+    );
+    const form = profileForm(legacyPassword);
+    form.set("newPassword", "new-valid-password-123");
+    form.set("confirmNewPassword", "new-valid-password-123");
+
+    const result = await updateProfileAction(undefined, form);
+
+    expect(result).toEqual({ ok: true, message: "errors.success" });
+    expect(mocks.updateUserProfileDetails).toHaveBeenCalledWith({
+      userId: "user-1",
+      newPassword: "new-valid-password-123",
+    });
+    expect(mocks.signOut).toHaveBeenCalledWith({
+      redirectTo: "/login?updated=1",
+    });
+  });
+
+  it("maps a concurrent email unique conflict to emailTaken", async () => {
+    mocks.findUserByEmail.mockResolvedValueOnce(null);
+    mocks.updateUserProfileDetails.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+      }),
+    );
+
+    const result = await updateProfileAction(
+      undefined,
+      profileForm(CURRENT_PASSWORD, { email: "taken@example.test" }),
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.emailTaken",
+      field: "email",
+    });
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("keeps profile updates successful when audit logging fails", async () => {
+    mocks.logAudit.mockRejectedValueOnce(new Error("audit down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const result = await updateProfileAction(
+        undefined,
+        profileForm(CURRENT_PASSWORD, { name: "Updated Name" }),
+      );
+
+      expect(result).toEqual({ ok: true, message: "errors.success" });
+      expect(mocks.updateUserProfileDetails).toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

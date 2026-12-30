@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   createAssessment,
 } from "@/lib/db/assessments";
@@ -93,7 +93,7 @@ test("compares questions across assessment snapshots by source question", async 
       throw new Error("Compare fixture questions missing");
     }
 
-    await saveResponses(leftToken, [
+    await saveResponsesForInternalUse(leftToken, [
       {
         assessmentQuestionId: leftQuestions[0]!.id,
         value: "YES",
@@ -105,7 +105,7 @@ test("compares questions across assessment snapshots by source question", async 
         isNotApplicable: false,
       },
     ]);
-    await saveResponses(rightToken, [
+    await saveResponsesForInternalUse(rightToken, [
       {
         assessmentQuestionId: rightQuestions[0]!.id,
         value: "NO",

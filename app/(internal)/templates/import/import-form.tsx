@@ -96,7 +96,11 @@ const JSON_TEMPLATE = JSON.stringify(
 
 const initialState: TemplateImportState = undefined;
 
-export function ImportTemplateForm() {
+export function ImportTemplateForm({
+  successHref,
+}: {
+  successHref: string | null;
+}) {
   const router = useRouter();
   const translations = useTranslations("Templates.import");
   const commonTranslations = useTranslations("Common");
@@ -118,10 +122,10 @@ export function ImportTemplateForm() {
   useFormToast(state);
 
   useEffect(() => {
-    if (state?.ok) {
-      router.push("/templates");
+    if (state?.ok && successHref) {
+      router.push(successHref);
     }
-  }, [state?.ok, router]);
+  }, [state?.ok, router, successHref]);
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];

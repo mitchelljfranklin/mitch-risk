@@ -44,7 +44,6 @@ export function createIdleTimerController(
   let countdown = 0;
   let lastServerPingAt = 0;
   let checkingSession = false;
-  let checkSequence = 0;
   let interval: ReturnType<typeof setInterval> | null = null;
   let countdownTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -105,7 +104,6 @@ export function createIdleTimerController(
     const activityAt = parseIdleActivityTimestamp(storageEvent.newValue);
     if (activityAt === null || activityAt <= lastServerPingAt) return;
     lastServerPingAt = activityAt;
-    checkSequence += 1;
     checkingSession = false;
     clearCountdownTimer();
     updateCountdown(0);
@@ -137,7 +135,6 @@ export function createIdleTimerController(
   function stop(): void {
     if (!started) return;
     started = false;
-    checkSequence += 1;
     checkingSession = false;
     if (interval) {
       clearInterval(interval);
@@ -160,7 +157,6 @@ export function createIdleTimerController(
       await options.signOut();
       return;
     }
-    checkSequence += 1;
     checkingSession = false;
     const now = Date.now();
     lastServerPingAt = now;

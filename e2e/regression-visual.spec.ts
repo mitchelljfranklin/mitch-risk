@@ -327,6 +327,35 @@ test.describe("visual regression guards", () => {
     await expect(sheet).toBeHidden();
   });
 
+  test("mobile sidebar closes when the viewport crosses the breakpoint", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard");
+
+    const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+    await toggle.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+      )
+      .toBe(false);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+      )
+      .toBe(false);
+  });
+
   test("appearance controls reflect saved values without a reload", async ({
     page,
   }) => {

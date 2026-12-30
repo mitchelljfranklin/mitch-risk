@@ -13,9 +13,15 @@ export type WebhookEndpointSummary = Pick<
   "id" | "name" | "url" | "enabled" | "events" | "platform" | "createdAt"
 >;
 
+export function listEnabledWebhookEndpointsForEvent(event: WebhookEvent) {
+  return prisma.webhookEndpoint.findMany({
+    where: { enabled: true, events: { has: event } },
+  });
+}
+
 export function listWebhookEndpoints(): Promise<WebhookEndpointSummary[]> {
   return prisma.webhookEndpoint.findMany({
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       name: true,

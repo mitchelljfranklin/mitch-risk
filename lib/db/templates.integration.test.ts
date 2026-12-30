@@ -383,11 +383,11 @@ describe("template version chain", () => {
     await publishTemplate(template.id);
     try {
       await expect(addSection(template.id, "Blocked")).rejects.toThrow(
-        "Only draft templates can be edited.",
+        "Template is missing or no longer editable.",
       );
       await expect(
         updateTemplate(template.id, { name: "Changed", description: "" }),
-      ).rejects.toThrow("Only draft templates can be edited.");
+      ).rejects.toThrow("Template is missing or no longer editable.");
     } finally {
       await prisma.template.deleteMany({ where: { name } });
     }
@@ -414,7 +414,7 @@ describe("template version chain", () => {
       expect(status.status).toBe("PUBLISHED");
       if (results[1].status === "rejected") {
         expect(String(results[1].reason)).toContain(
-          "Only draft templates can be edited.",
+          "Template is missing or no longer editable.",
         );
       }
     } finally {
@@ -1042,6 +1042,33 @@ describe("template import (integration)", () => {
           .find((section) => section.id === sectionA.id)
           ?.questions.map((question) => question.id),
       ).toEqual([questionA.id, questionD.id, questionC.id]);
+    } finally {
+      await prisma.template.deleteMany({ where: { name } });
+    }
+  });
+
+  it("returns null when publishing an empty or already-published template", async () => {
+    const name = "Publish Guard Template";
+    await prisma.template.deleteMany({ where: { name } });
+    const template = await createTemplate({ name, description: "" });
+    try {
+      expect(await publishTemplate(template.id)).toBeNull();
+      expect(
+        (
+          await prisma.template.findUniqueOrThrow({
+            where: { id: template.id },
+            select: { status: true },
+          })
+        ).status,
+      ).toBe("DRAFT");
+
+      const section = await addSection(template.id, "General");
+      await addQuestion(
+        section.id,
+        buildQuestion({ text: "Publishable?", type: "YES_NO" }),
+      );
+      expect((await publishTemplate(template.id))?.status).toBe("PUBLISHED");
+      expect(await publishTemplate(template.id)).toBeNull();
     } finally {
       await prisma.template.deleteMany({ where: { name } });
     }

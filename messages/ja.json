@@ -520,7 +520,8 @@
       "riskAccepted": "リスクを受け入れる",
       "certificationAdded": "認定が追加されました",
       "certificationExpiring": "認定の有効期限が切れます",
-      "certificationExpiringDescription": "{name} — 有効期限が切れます {date}"
+      "certificationExpiringDescription": "{name} — 有効期限が切れます {date}",
+      "upcoming": "予定"
     },
     "certifications": {
       "empty": "まだ追跡された認定はありません。",
@@ -534,7 +535,7 @@
       "edit": "編集",
       "delete": "消去",
       "deleteTitle": "認証を削除しますか?",
-      "deleteDescription": "\"{name}「」は完全に削除されます。",
+      "deleteDescription": "これにより「{name}」が完全に削除され、関連する責任アクションと添付された証拠も削除されます。この操作は元に戻すことができません。",
       "editor": {
         "addTitle": "証明書の追加",
         "description": "証明書 (SOC 2、ISO 27001 など) とその有効期限を追跡します。",
@@ -967,7 +968,9 @@
       "missingReviews": "{count,plural,one{# 対応はまだ検討する必要がある。} other{# 回答はまだ検討する必要があります。}}",
       "vendorRequired": "ベンダーを選択してください。",
       "passwordTooLong": "ポータルパスワードは72バイト以内で入力してください。",
-      "emailFailed": "メールを送信できませんでした。メール追跡を確認してください。"
+      "emailFailed": "メールを送信できませんでした。メール追跡を確認してください。",
+      "noAnsweredResponses": "確定できる回答済みの回答がありません。ベンダーが回答を送信するのを待つか、評価を確認してください。",
+      "emailFailedRetry": "評価はベンダーに差し戻されましたが、一部の確認メールを送信できませんでした。再試行すると、送信に失敗した受信者にのみ再送します。"
     }
   },
   "Templates": {
@@ -994,6 +997,7 @@
         "description": "説明",
         "creating": "作成…",
         "create": "テンプレートの作成",
+        "created": "テンプレートを作成しました。",
         "cancel": "キャンセル"
       }
     },
@@ -1008,7 +1012,8 @@
         "unpublish": "非公開にする",
         "delete": "消去",
         "deleteTitle": "テンプレートを削除しますか?",
-        "deleteDescription": "これにより、「」が完全に削除されます。{name}\" とそのすべてのセクションと質問。このテンプレートを使用した評価では、テンプレートのリンクが失われます。この操作は元に戻すことができません。",
+        "deleteDescription": "これにより「{name}」とそのすべてのセクションおよび質問が完全に削除されます。評価で使用されているテンプレートは削除できません。この操作は元に戻すことができません。",
+        "deleteBlocked": "{count, plural, one {削除できません: # 件の評価がこのテンプレートを使用しています。} other {削除できません: # 件の評価がこのテンプレートを使用しています。}}",
         "menuAriaLabel": "テンプレートアクション",
         "preview": "プレビュー",
         "duplicate": "重複",
@@ -1714,7 +1719,8 @@
       },
       "statuses": {
         "SENT": "送信済み",
-        "FAILED": "失敗した"
+        "FAILED": "失敗した",
+        "RETRYING": "再試行中"
       },
       "types": {
         "INVITE": "招待する",
@@ -1756,7 +1762,8 @@
         "resendFailed": "メールの再送信に失敗しました。詳細については、追跡タブを確認してください。",
         "retentionInvalid": "電子メール ログの保存期間は 0 または正の数である必要があります。",
         "retentionSaved": "メールログの保存が保存されました。",
-        "boardPackAutoRetry": "ポートフォリオ パケットの配信はスケジューラが自動的に再試行するため、ここから再送信できません。"
+        "boardPackAutoRetry": "ポートフォリオ パケットの配信はスケジューラが自動的に再試行するため、ここから再送信できません。",
+        "retryInProgress": "このメールはすでに再送中です。現在の試行が完了するまでお待ちください。"
       }
     },
     "scoring": {
@@ -1776,7 +1783,7 @@
       "errors": {
         "invalidInput": "無効な入力です。",
         "thresholdOrder": "黄のしきい値は緑のしきい値より低くする必要があります。",
-        "rescoreFailed": "リスクウェイトは保存されましたが、既存の評価の再採点に失敗しました。もう一度保存して再採点を再試行してください。"
+        "rescoreFailed": "リスクウェイトは保存されましたが、既存の評価の再採点に失敗しました。このページから再試行するか、スケジューラを待ってください。"
       },
       "riskWeightsHint": "重みが高いほど適合回答のスコアへの影響が大きくなります。所見の重大度は質問のリスクレベルに従います。",
       "amberHint": "緑のしきい値より低くする必要があります。",
@@ -1786,7 +1793,13 @@
       "redBand": "赤 < {value}%",
       "amberBand": "黄 {amber}–{green}%",
       "greenBand": "緑 ≥ {value}%",
-      "appliesImmediately": "既存のスコアにすぐ適用されます。再計算ジョブは不要です。"
+      "appliesImmediately": "既存のスコアにすぐ適用されます。失敗した再計算は自動的に再試行されます。",
+      "rescorePendingTitle": "採点の再計算が保留中",
+      "rescorePendingDescription": "リスクウェイトは保存されましたが、既存の評価のスコアと所見はまだすべて再計算されていません。スケジューラが 5 分ごとに自動で再試行します。",
+      "rescoreRetry": "再計算を再試行",
+      "rescoreRetrySuccess": "既存の評価のスコアを再計算しました。",
+      "rescoreRetryPending": "リスクウェイトが変更されたため、再計算はまだ保留中です。自動的に再試行されます。",
+      "rescoreRetryFailed": "再計算に再び失敗しました。サーバーログを確認して再試行してください。"
     },
     "scheduling": {
       "metaTitle": "管理者 — スケジュール設定",
@@ -1816,13 +1829,13 @@
       "daysAgo": "{count} 数日前",
       "success": "設定が保存されました。",
       "errors": {
-        "escalationInvalid": "エスカレーション日数は少なくとも 1 日である必要があります。",
-        "defaultDueInvalid": "デフォルトの期日は少なくとも 1 日である必要があります。",
+        "escalationInvalid": "エスカレーション日数は 1～3650 の範囲で指定してください。",
+        "defaultDueInvalid": "既定の期限日数は 1～3650 の範囲で指定してください。",
         "boardPackRecipientsRequired": "ボードパックを有効にする場合は少なくとも1つの受信者メールアドレスを入力してください。",
         "boardPackRecipientsInvalid": "無効な受信者メールアドレス: {emails}",
         "boardPackDayInvalid": "有効な曜日と1〜31の日を選択してください。",
         "boardPackPermission": "ポートフォリオ パケットを設定するには評価とベンダーを閲覧する権限が必要です。",
-        "remindersInvalid": "リマインダーのオフセットは、カンマ区切りの0以上の整数日で入力してください。"
+        "remindersInvalid": "リマインダーのオフセットは 0～3650 の整数日をカンマで区切って入力してください。"
       },
       "boardPack": {
         "enabledLabel": "スケジュール済みポートフォリオ ボードパックをメール送信",
@@ -1921,7 +1934,7 @@
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "新しい SSO ユーザーのデフォルトの役割",
         "noAutoProvision": "なし（自動プロビジョニングなし）",
-        "allowedDomain": "ドメインに制限する (オプション)",
+        "allowedDomain": "ドメインに制限する",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "電子メール/パスワードによるサインインを無効にする (SSO のみ)",
         "disableLocalAuthHint": "ローカルログインフォームを非表示にし、パスワードサインインを拒否します。完全な SSO プロバイダーが少なくとも 1 つ必要です。後で SSO が利用できなくなった場合、ローカルサインインは無効のままで、ブレークグラス URL が必要です。",
@@ -2455,7 +2468,9 @@
       },
       "details": "詳細",
       "client": "クライアント",
-      "viaApi": "API 経由（キー {keyId}）"
+      "viaApi": "API 経由（キー {keyId}）",
+      "loginBreakGlass": "ブレークグラスログイン",
+      "viaResetLink": "パスワードリセットリンク経由"
     },
     "health": {
       "metaTitle": "管理者 — 健康",
@@ -2511,7 +2526,9 @@
       "updatesOff": "オフ",
       "updatesCheckHint": "「今すぐ確認」は GitHub に即座に問い合わせます。結果はキャッシュされ、更新プログラムのダウンロードやインストールは行いません。",
       "healthy": "正常",
-      "needsAttention": "要確認"
+      "needsAttention": "要確認",
+      "jobFailuresTitle": "スケジュール済みジョブの失敗（{count}）",
+      "schedulerKpiFailures": "前回の実行でジョブの失敗が発生"
     }
   },
   "NotFound": {
@@ -2645,7 +2662,8 @@
     "notEnoughAssessmentsForVendor": "並べて比較するには、このベンダーに少なくとも2件の評価が必要です。",
     "backToVendor": "ベンダーに戻る",
     "improved": "コンプライアンス改善",
-    "degraded": "コンプライアンス低下"
+    "degraded": "コンプライアンス低下",
+    "notInOtherAssessment": "もう一方の評価にはありません"
   },
   "Profile": {
     "metaTitle": "プロフィール",

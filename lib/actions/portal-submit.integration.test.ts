@@ -39,6 +39,8 @@ import { hashToken } from "@/lib/tokens";
 import {
   createAssessment,
   getAssessmentForToken,
+  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
 } from "@/lib/db/assessments";
 import {
@@ -117,13 +119,13 @@ afterAll(async () => {
 
 describe("portal save and submit action results", () => {
   it("distinguishes invalid links, rate limits, and invalid save payloads", async () => {
-    await expect(saveProgressAction("missing-token", [])).resolves.toEqual({
+    await expect(saveProgressAction("missing-token", [], 1)).resolves.toEqual({
       ok: false,
       reason: "linkInvalid",
     });
 
     const { assessmentId, token } = await createTokenizedAssessment();
-    await expect(saveProgressAction(token, {})).resolves.toEqual({
+    await expect(saveProgressAction(token, {}, 1)).resolves.toEqual({
       ok: false,
       reason: "invalidInput",
     });
@@ -132,7 +134,7 @@ describe("portal save and submit action results", () => {
     for (let attempt = 0; attempt < 30; attempt += 1) {
       expect(rateLimit("autosave", assessmentId, 30)).toBe(true);
     }
-    await expect(saveProgressAction(token, [])).resolves.toEqual({
+    await expect(saveProgressAction(token, [], 1)).resolves.toEqual({
       ok: false,
       reason: "rateLimited",
     });
@@ -248,6 +250,114 @@ describe("portal save and submit action results", () => {
     await expect(saveProgressAction(token, [], 0)).resolves.toEqual({
       ok: false,
       reason: "invalidInput",
+    });
+  });
+
+  it("rejects portal saves that omit or supply an invalid revision", async () => {
+    const { assessmentId, token } = await createTokenizedAssessment();
+    const question = await prisma.assessmentQuestion.findFirstOrThrow({
+      where: { assessmentId },
+      select: { id: true },
+    });
+    await expect(
+      saveProgressAction(
+        token,
+        [
+          {
+            assessmentQuestionId: question.id,
+            value: "NO",
+            isNotApplicable: false,
+          },
+        ],
+        2,
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    const untypedSaveProgress = saveProgressAction as (
+      token: string,
+      answers: unknown,
+      revision?: number,
+    ) => Promise<{ ok: boolean; reason?: string }>;
+
+    for (const revision of [undefined, 1.5, Number.NaN]) {
+      await expect(
+        untypedSaveProgress(
+          token,
+          [
+            {
+              assessmentQuestionId: question.id,
+              value: "YES",
+              isNotApplicable: false,
+            },
+          ],
+          revision,
+        ),
+      ).resolves.toEqual({ ok: false, reason: "invalidInput" });
+    }
+    await expect(
+      saveResponses(
+        token,
+        [
+          {
+            assessmentQuestionId: question.id,
+            value: "YES",
+            isNotApplicable: false,
+          },
+        ],
+        {} as { revision: number },
+      ),
+    ).resolves.toEqual({ ok: false });
+
+    const saved = await prisma.response.findUniqueOrThrow({
+      where: { assessmentQuestionId: question.id },
+      select: { value: true },
+    });
+    expect(saved.value).toBe("NO");
+    const assessment = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessmentId },
+      select: { saveRevision: true },
+    });
+    expect(assessment.saveRevision).toBe(2);
+  });
+
+  it("bumps the server revision monotonically on internal saves", async () => {
+    const { assessmentId, token } = await createTokenizedAssessment();
+    const question = await prisma.assessmentQuestion.findFirstOrThrow({
+      where: { assessmentId },
+      select: { id: true },
+    });
+    const answers = [
+      {
+        assessmentQuestionId: question.id,
+        value: "NO",
+        isNotApplicable: false,
+      },
+    ];
+
+    await expect(saveResponsesForInternalUse(token, answers)).resolves.toEqual({
+      ok: true,
+    });
+    let assessment = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessmentId },
+      select: { saveRevision: true },
+    });
+    expect(assessment.saveRevision).toBe(1);
+
+    await expect(saveResponsesForInternalUse(token, answers)).resolves.toEqual({
+      ok: true,
+    });
+    assessment = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessmentId },
+      select: { saveRevision: true },
+    });
+    expect(assessment.saveRevision).toBe(2);
+
+    await expect(saveProgressAction(token, answers, 2)).resolves.toEqual({
+      ok: false,
+      reason: "stale",
+    });
+    await expect(saveProgressAction(token, answers, 3)).resolves.toEqual({
+      ok: true,
     });
   });
 

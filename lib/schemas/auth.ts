@@ -14,10 +14,7 @@ const passwordLengthLimit = {
 
 export const credentialsSchema = z.object({
   email: z.email(),
-  password: z
-    .string()
-    .min(1)
-    .refine(passwordLengthLimit.check, passwordLengthLimit.message),
+  password: z.string().min(1),
 });
 
 export const forgotPasswordSchema = z.object({
@@ -39,12 +36,9 @@ export const resetPasswordSchema = z
 
 export const profileUpdateSchema = z
   .object({
-    name: z.string().min(1, "Name is required"),
-    email: z.email("Enter a valid email address"),
-    currentPassword: z
-      .string()
-      .min(1, "Current password is required")
-      .refine(passwordLengthLimit.check, passwordLengthLimit.message),
+    name: z.string().trim().min(1, "Name is required").max(200),
+    email: z.string().trim().pipe(z.email("Enter a valid email address")),
+    currentPassword: z.string().min(1, "Current password is required"),
     newPassword: z
       .string()
       .optional()
@@ -77,12 +71,12 @@ export const profileUpdateSchema = z
   );
 
 export const profileNameSchema = z.object({
-  name: z.string().min(1, "Name is required"),
+  name: z.string().trim().min(1, "Name is required").max(200),
 });
 
 export const userCreateSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.email("Enter a valid email address"),
+  name: z.string().trim().min(1, "Name is required").max(200),
+  email: z.string().trim().pipe(z.email("Enter a valid email address")),
   password: z
     .string()
     .min(12, "Use at least 12 characters")
@@ -91,8 +85,8 @@ export const userCreateSchema = z.object({
 });
 
 export const setupAdminSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.email("Enter a valid email address"),
+  name: z.string().trim().min(1, "Name is required").max(200),
+  email: z.string().trim().pipe(z.email("Enter a valid email address")),
   password: z
     .string()
     .min(12, "Use at least 12 characters")

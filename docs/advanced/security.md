@@ -7,8 +7,8 @@ Mitch‑Risk supports two authentication paths for internal staff:
 ### Email / password
 
 - Passwords hashed with **bcryptjs** (12 rounds)
-- 12 character minimum enforced at creation
-- Password reset: 256-bit random secret, bcrypt-hashed at rest, 1-hour expiry, single-use, rate-limited
+- 12 character minimum and 72 UTF-8 byte maximum enforced for new/reset/changed passwords (bcrypt input limit). Login and current-password verification accept longer input so pre-existing legacy >72-byte passwords still work and can be changed to a compliant password; admin reset is also available
+- Password reset: 256-bit random secret, bcrypt-hashed at rest, 1-hour expiry, single-use, rate-limited; reset links carry the token in the URL fragment (`/reset-password#token=...`), which is never sent to servers or access logs and is stripped from the address bar after the page loads
 
 ### SSO (Single Sign-On)
 
@@ -22,11 +22,11 @@ Mitch‑Risk supports two authentication paths for internal staff:
 When SSO-only mode is enabled (local login hidden), a **break-glass URL** provides emergency access:
 
 1. Generate under **Admin → Sign-in → Break-glass**
-2. URL format: `/login?breakGlass=<token>`
+2. URL format: `/login#breakGlass=<token>` — the token stays in the URL fragment (not sent to servers or access logs), is read client-side, removed from the address bar, and submitted in the Server Action POST body
 3. Token is bcrypt-hashed and stored as a JSON object with a consumed flag (not stored plaintext)
 4. Tokens expire 24 hours after generation and are consumed by the first successful local sign-in
 5. Opens the local login form; rate-limited to 10/min per IP
-6. Regenerate to issue a new URL
+6. Regenerate to issue a new URL (URLs generated before this change using `?breakGlass=` must be regenerated)
 
 ## Session security
 
@@ -51,6 +51,7 @@ When SSO-only mode is enabled (local login hidden), a **break-glass URL** provid
 - Vendor questionnaire links use 43-character base64url tokens (256-bit random)
 - Tokens stored as a SHA-256 `tokenHash` for lookup plus an AES-256-GCM-encrypted `accessToken` copy for staff re-display/regeneration; the raw token is emailed to the vendor
 - Expiry configurable (default 30 days), server-enforced
+- Legacy portal tokens with a null expiry are treated as expired (fail-closed); upgrades backfill them to 30 days after the assessment's sent/created timestamp, and staff can extend or regenerate the link
 - Optional bcrypt-hashed portal password for additional protection
 
 ## Update checks

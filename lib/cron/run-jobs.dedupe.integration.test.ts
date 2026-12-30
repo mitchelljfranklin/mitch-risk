@@ -97,17 +97,16 @@ describe("findSentNotificationKeys (integration)", () => {
         type: "EXPIRY",
         sentTo: RECIPIENT,
         dedupeKey: `cert:${assessmentId}:2026-01-01:30d`,
+        status: "SENT",
       },
       {
         type: "EXPIRY",
         sentTo: RECIPIENT,
         dedupeKey: `cert:${assessmentId}:2026-01-01:7d`,
+        status: "SENT",
       },
     ]);
 
-    // Identity matters: the matched key must be the 30-day window's own
-    // serialisation (notificationKeyOf appends a null status slot), not
-    // merely "something came back".
     expect(matchingWindow).toBe(
       JSON.stringify([
         null,
@@ -115,7 +114,7 @@ describe("findSentNotificationKeys (integration)", () => {
         RECIPIENT,
         null,
         `cert:${assessmentId}:2026-01-01:30d`,
-        null,
+        "SENT",
       ]),
     );
     expect(otherWindow).toBeUndefined();
@@ -270,6 +269,27 @@ describe("findSentNotificationKeys (integration)", () => {
         where: { id: assessmentId },
         data: { status: originalStatus.status },
       });
+    }
+  });
+
+  it("skips webhook trigger pruning when the guard turns false during lookup", async () => {
+    const cutoff = new Date("2000-01-02T00:00:00.000Z");
+    const trigger = await prisma.webhookTrigger.create({
+      data: {
+        event: "CERTIFICATION_EXPIRING",
+        entityId: `${PREFIX} guarded trigger`,
+        windowKey: "guarded",
+        createdAt: new Date("2000-01-01T00:00:00.000Z"),
+      },
+    });
+    try {
+      const prunedCount = await pruneWebhookTriggersBefore(cutoff, () => false);
+      expect(prunedCount).toBe(0);
+      expect(
+        await prisma.webhookTrigger.findUnique({ where: { id: trigger.id } }),
+      ).not.toBeNull();
+    } finally {
+      await prisma.webhookTrigger.deleteMany({ where: { id: trigger.id } });
     }
   });
 

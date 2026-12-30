@@ -4,6 +4,7 @@ type TimelineEvent = {
   action: string;
   description: string;
   createdAt: Date;
+  upcoming?: boolean;
   link?: string;
 };
 
@@ -160,7 +161,8 @@ export function buildVendorTimeline(
             name: certification.name,
             date: formatDate(certification.expiresDate),
           }),
-          createdAt: certification.expiresDate,
+          createdAt: new Date(nowUtc),
+          upcoming: true,
         });
       }
     }

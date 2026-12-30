@@ -132,6 +132,7 @@ export async function getUpdateState(): Promise<UpdateState> {
 
 export async function runUpdateCheck(options?: {
   force?: boolean;
+  shouldContinue?: () => boolean;
 }): Promise<UpdateState> {
   const settings = await getUpdateSettings();
   const currentVersion = getBuildInfo().version;
@@ -154,6 +155,10 @@ export async function runUpdateCheck(options?: {
       "[updates] check failed:",
       error instanceof Error ? error.message : String(error),
     );
+  }
+
+  if (options?.shouldContinue && !options.shouldContinue()) {
+    return stateFrom(settings, currentVersion);
   }
 
   const checkResult = {

@@ -77,7 +77,7 @@ Vendors support file attachments for contracts, agreements, scope documents, and
 
 ### Attachment Security
 
-- **Upload validation** — MIME type deny-list rejects dangerous types (HTML, SVG, JS, PHP, XML, executables, shell scripts)
+- **Upload validation** — extension allowlist plus magic-byte checks reject renamed/mismatched files; dangerous client MIME types (HTML, SVG, JS, PHP, XML, executables, shell scripts) are rejected; stored MIME types are derived server-side from the validated extension; original filenames are reduced to a safe basename with control/bidi characters stripped and capped at 255 bytes
 - **Drag-and-drop** — files can be added by dragging and dropping onto the attachment area, or by clicking to browse
 - **Extension allowlist** — fixed to `pdf`, `png`, `jpg`, `jpeg`, `docx`, `xlsx` for vendor and certification attachments
 - **Magic-byte validation** — file signatures checked to detect renamed files

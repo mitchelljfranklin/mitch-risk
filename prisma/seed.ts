@@ -33,6 +33,10 @@ const adapter = new PrismaPg({
 
 const prisma = new PrismaClient({ adapter });
 
+type SeedDatabase = Prisma.TransactionClient;
+const SEED_LOCK_KEY = 1919246444;
+const SEED_LOCK_NAME = 2;
+
 type DefaultSetting = {
   category: string;
   key: string;
@@ -104,9 +108,9 @@ const defaultSettings: DefaultSetting[] = [
   { category: "trustcenter", key: "trustcenter.downloadsPerMin", value: 30 },
 ];
 
-async function seedDefaultSettings() {
+async function seedDefaultSettings(database: SeedDatabase) {
   for (const setting of defaultSettings) {
-    await prisma.appSetting.upsert({
+    await database.appSetting.upsert({
       where: { key: setting.key },
       update: {
         category: setting.category,
@@ -124,14 +128,14 @@ async function seedDefaultSettings() {
   console.log(`Seeded ${defaultSettings.length} default settings.`);
 }
 
-async function seedSystemRoles() {
+async function seedSystemRoles(database: SeedDatabase) {
   const adminName = SYSTEM_ROLE_NAMES.ADMIN;
-  const adminRole = await prisma.role.findUnique({
+  const adminRole = await database.role.findUnique({
     where: { name: adminName },
   });
   if (!adminRole) {
     for (const definition of SYSTEM_ROLE_DEFINITIONS) {
-      await prisma.role.create({
+      await database.role.create({
         data: {
           name: definition.name,
           description: definition.description,
@@ -145,17 +149,17 @@ async function seedSystemRoles() {
   }
 
   const newKeys = findNewPermissionKeys(adminRole.permissions);
-  await prisma.role.update({
+  await database.role.update({
     where: { id: adminRole.id },
     data: { permissions: [...ALL_PERMISSIONS], isSystem: true },
   });
   for (const definition of SYSTEM_ROLE_DEFINITIONS) {
     if (definition.name === adminName) continue;
-    const role = await prisma.role.findUnique({
+    const role = await database.role.findUnique({
       where: { name: definition.name },
     });
     if (!role) {
-      await prisma.role.create({
+      await database.role.create({
         data: {
           name: definition.name,
           description: definition.description,
@@ -170,7 +174,7 @@ async function seedSystemRoles() {
       newKeys,
     );
     if (permissionsToGain.length > 0) {
-      await prisma.role.update({
+      await database.role.update({
         where: { id: role.id },
         data: {
           permissions: [
@@ -184,8 +188,11 @@ async function seedSystemRoles() {
   console.log(`Converged ${SYSTEM_ROLE_DEFINITIONS.length} system roles.`);
 }
 
-async function seedFramework(framework: FrameworkSeed): Promise<number> {
-  const record = await prisma.framework.upsert({
+async function seedFramework(
+  database: SeedDatabase,
+  framework: FrameworkSeed,
+): Promise<number> {
+  const record = await database.framework.upsert({
     where: {
       name_version: { name: framework.name, version: framework.version },
     },
@@ -198,7 +205,7 @@ async function seedFramework(framework: FrameworkSeed): Promise<number> {
   });
 
   for (const [index, control] of framework.controls.entries()) {
-    await prisma.control.upsert({
+    await database.control.upsert({
       where: {
         frameworkId_code: { frameworkId: record.id, code: control.code },
       },
@@ -259,7 +266,7 @@ function frameworkSeedKey(name: string, version: string): string {
   return `${name}\u0000${version}`;
 }
 
-async function seedStarterTemplates() {
+async function seedStarterTemplates(database: SeedDatabase) {
   const frameworkPairs = [
     ...new Map(
       starterTemplateDefinitions.map((setup) => [
@@ -268,11 +275,11 @@ async function seedStarterTemplates() {
       ]),
     ).values(),
   ];
-  const frameworks = await prisma.framework.findMany({
+  const frameworks = await database.framework.findMany({
     where: { OR: frameworkPairs },
     select: { id: true, name: true, version: true },
   });
-  const controls = await prisma.control.findMany({
+  const controls = await database.control.findMany({
     where: { frameworkId: { in: frameworks.map((framework) => framework.id) } },
     orderBy: { order: "asc" },
     select: { id: true, code: true, frameworkId: true },
@@ -309,7 +316,7 @@ async function seedStarterTemplates() {
   });
 
   for (const { setup, mappedQuestions } of mappedSetups) {
-    const template = await prisma.template.upsert({
+    const template = await database.template.upsert({
       where: { id: setup.id },
       update: {},
       create: {
@@ -320,7 +327,7 @@ async function seedStarterTemplates() {
         version: 1,
       },
     });
-    const existingSections = await prisma.section.findMany({
+    const existingSections = await database.section.findMany({
       where: { templateId: template.id },
       orderBy: { order: "asc" },
       select: {
@@ -344,18 +351,16 @@ async function seedStarterTemplates() {
       })),
     );
     if (existingQuestions.length === 0) {
-      await prisma.$transaction(async (transaction) => {
-        const section =
-          existingSections[0] ??
-          (await transaction.section.create({
-            data: { templateId: template.id, title: "Core controls", order: 0 },
-          }));
-        for (const entry of mappedQuestions) {
-          await transaction.question.create({
-            data: buildStarterQuestionCreateData(section.id, entry),
-          });
-        }
-      });
+      const section =
+        existingSections[0] ??
+        (await database.section.create({
+          data: { templateId: template.id, title: "Core controls", order: 0 },
+        }));
+      for (const entry of mappedQuestions) {
+        await database.question.create({
+          data: buildStarterQuestionCreateData(section.id, entry),
+        });
+      }
       console.log(
         `Seeded starter template "${setup.name}" (${mappedQuestions.length} questions).`,
       );
@@ -394,35 +399,33 @@ async function seedStarterTemplates() {
       ]),
     );
     const sectionId = existingSections[0]?.id ?? null;
-    await prisma.$transaction(async (transaction) => {
-      const targetSectionId =
-        sectionId ??
-        (
-          await transaction.section.create({
-            data: { templateId: template.id, title: "Core controls", order: 0 },
-            select: { id: true },
-          })
-        ).id;
-      for (const entry of mappedQuestions) {
-        const matchKey = starterQuestionMatchKey(
-          entry.question.text,
-          entry.controlId,
-        );
-        const existing = existingByKey.get(matchKey);
-        if (existing) {
-          if (existing.order !== entry.expectedOrder) {
-            await transaction.question.update({
-              where: { id: existing.id },
-              data: { order: entry.expectedOrder },
-            });
-          }
-          continue;
+    const targetSectionId =
+      sectionId ??
+      (
+        await database.section.create({
+          data: { templateId: template.id, title: "Core controls", order: 0 },
+          select: { id: true },
+        })
+      ).id;
+    for (const entry of mappedQuestions) {
+      const matchKey = starterQuestionMatchKey(
+        entry.question.text,
+        entry.controlId,
+      );
+      const existing = existingByKey.get(matchKey);
+      if (existing) {
+        if (existing.order !== entry.expectedOrder) {
+          await database.question.update({
+            where: { id: existing.id },
+            data: { order: entry.expectedOrder },
+          });
         }
-        await transaction.question.create({
-          data: buildStarterQuestionCreateData(targetSectionId, entry),
-        });
+        continue;
       }
-    });
+      await database.question.create({
+        data: buildStarterQuestionCreateData(targetSectionId, entry),
+      });
+    }
     console.log(
       `Repaired starter template "${setup.name}" (${mappedQuestions.length} questions).`,
     );
@@ -436,9 +439,9 @@ const fullTemplates: TemplateSeed[] = [
   essentialEightFullTemplate,
 ];
 
-async function seedFullTemplates() {
+async function seedFullTemplates(database: SeedDatabase) {
   for (const templateSeed of fullTemplates) {
-    const framework = await prisma.framework.findUnique({
+    const framework = await database.framework.findUnique({
       where: {
         name_version: {
           name: templateSeed.frameworkName,
@@ -448,16 +451,15 @@ async function seedFullTemplates() {
       select: { id: true },
     });
     if (!framework) {
-      console.warn(
-        `Framework "${templateSeed.frameworkName}" version "${templateSeed.frameworkVersion}" not found, skipping full template "${templateSeed.name}".`,
+      throw new Error(
+        `Framework "${templateSeed.frameworkName}" version "${templateSeed.frameworkVersion}" not found for full template "${templateSeed.name}". Run db:seed prerequisites first.`,
       );
-      continue;
     }
 
     const controlCodes = templateSeed.sections.flatMap((section) =>
       section.questions.map((question) => question.controlCode),
     );
-    const controls = await prisma.control.findMany({
+    const controls = await database.control.findMany({
       where: { frameworkId: framework.id, code: { in: controlCodes } },
       select: { id: true, code: true },
     });
@@ -473,7 +475,7 @@ async function seedFullTemplates() {
       );
     }
 
-    const template = await prisma.template.upsert({
+    const template = await database.template.upsert({
       where: { id: templateSeed.id },
       update: {},
       create: {
@@ -484,7 +486,7 @@ async function seedFullTemplates() {
         version: 1,
       },
     });
-    const existingSections = await prisma.section.findMany({
+    const existingSections = await database.section.findMany({
       where: { templateId: template.id },
       select: {
         id: true,
@@ -495,57 +497,49 @@ async function seedFullTemplates() {
     });
     let createdSections = 0;
     let createdQuestions = 0;
-    await prisma.$transaction(async (transaction) => {
-      for (const [
-        sectionIndex,
-        sectionSeed,
-      ] of templateSeed.sections.entries()) {
-        const existingSection = existingSections.find(
-          (section) => section.order === sectionIndex,
+    for (const [sectionIndex, sectionSeed] of templateSeed.sections.entries()) {
+      const existingSection = existingSections.find(
+        (section) => section.order === sectionIndex,
+      );
+      let targetSectionId: string;
+      let existingQuestionOrders: Set<number>;
+      if (existingSection) {
+        targetSectionId = existingSection.id;
+        existingQuestionOrders = new Set(
+          existingSection.questions.map((question) => question.order),
         );
-        let targetSectionId: string;
-        let existingQuestionOrders: Set<number>;
-        if (existingSection) {
-          targetSectionId = existingSection.id;
-          existingQuestionOrders = new Set(
-            existingSection.questions.map((question) => question.order),
-          );
-        } else {
-          const createdSection = await transaction.section.create({
-            data: {
-              templateId: template.id,
-              title: sectionSeed.title,
-              order: sectionIndex,
-            },
-            select: { id: true },
-          });
-          targetSectionId = createdSection.id;
-          existingQuestionOrders = new Set();
-          createdSections += 1;
-        }
-        for (const [
-          questionIndex,
-          question,
-        ] of sectionSeed.questions.entries()) {
-          if (existingQuestionOrders.has(questionIndex)) continue;
-          const controlId = controlByCode.get(question.controlCode)!;
-          await transaction.question.create({
-            data: {
-              sectionId: targetSectionId,
-              text: question.text,
-              type: question.type as QuestionType,
-              riskWeight: question.riskWeight as RiskWeight,
-              required: true,
-              expectedAnswer: question.expectedAnswer as Prisma.InputJsonValue,
-              options: (question.options ?? []) as Prisma.InputJsonValue,
-              order: questionIndex,
-              controls: { create: [{ controlId }] },
-            },
-          });
-          createdQuestions += 1;
-        }
+      } else {
+        const createdSection = await database.section.create({
+          data: {
+            templateId: template.id,
+            title: sectionSeed.title,
+            order: sectionIndex,
+          },
+          select: { id: true },
+        });
+        targetSectionId = createdSection.id;
+        existingQuestionOrders = new Set();
+        createdSections += 1;
       }
-    });
+      for (const [questionIndex, question] of sectionSeed.questions.entries()) {
+        if (existingQuestionOrders.has(questionIndex)) continue;
+        const controlId = controlByCode.get(question.controlCode)!;
+        await database.question.create({
+          data: {
+            sectionId: targetSectionId,
+            text: question.text,
+            type: question.type as QuestionType,
+            riskWeight: question.riskWeight as RiskWeight,
+            required: true,
+            expectedAnswer: question.expectedAnswer as Prisma.InputJsonValue,
+            options: (question.options ?? []) as Prisma.InputJsonValue,
+            order: questionIndex,
+            controls: { create: [{ controlId }] },
+          },
+        });
+        createdQuestions += 1;
+      }
+    }
     if (createdSections > 0 || createdQuestions > 0) {
       console.log(
         `Repaired full template "${templateSeed.name}" (${createdSections} sections, ${createdQuestions} questions added).`,
@@ -555,16 +549,24 @@ async function seedFullTemplates() {
 }
 
 async function main() {
-  await seedSystemRoles();
-  await seedDefaultSettings();
-  const isoControls = await seedFramework(iso27001);
-  const soc2Controls = await seedFramework(soc2);
-  const nistControls = await seedFramework(nistCsf);
-  const e8Controls = await seedFramework(essentialEight);
-  await seedStarterTemplates();
-  await seedFullTemplates();
-  console.log(
-    `Seeded ${iso27001.name} (${isoControls} controls), ${soc2.name} (${soc2Controls} controls), ${nistCsf.name} (${nistControls} controls), ${essentialEight.name} (${e8Controls} controls).`,
+  await prisma.$transaction(
+    async (database) => {
+      await database.$queryRaw`
+        SELECT pg_advisory_xact_lock(${SEED_LOCK_KEY}, ${SEED_LOCK_NAME})::text
+      `;
+      await seedSystemRoles(database);
+      await seedDefaultSettings(database);
+      const isoControls = await seedFramework(database, iso27001);
+      const soc2Controls = await seedFramework(database, soc2);
+      const nistControls = await seedFramework(database, nistCsf);
+      const e8Controls = await seedFramework(database, essentialEight);
+      await seedStarterTemplates(database);
+      await seedFullTemplates(database);
+      console.log(
+        `Seeded ${iso27001.name} (${isoControls} controls), ${soc2.name} (${soc2Controls} controls), ${nistCsf.name} (${nistControls} controls), ${essentialEight.name} (${e8Controls} controls).`,
+      );
+    },
+    { maxWait: 120_000, timeout: 300_000 },
   );
 }
 

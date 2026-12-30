@@ -14,7 +14,7 @@ All three providers can be enabled at once; each appears as its own button on th
 - **Domain restriction.** Optional for accounts that are already linked. Required before an unknown identity can be provisioned (e.g. `example.com`).
 - **No local password.** SSO-provisioned users have no password. Their profile page hides the password section and shows read-only email. Password reset flow skips SSO-only accounts.
 - **Secrets encrypted at rest.** Client secrets stored with AES-256-GCM via `APP_ENCRYPTION_KEY`, never shown again after saving.
-- **SSO-only mode + break-glass.** You can disable email/password sign-in (must have at least one enabled SSO provider with a usable client secret). Providers without a stored, decryptable secret, or with an invalid Custom OIDC issuer, are not registered and their buttons are not shown; if no usable provider remains, local sign-in stays available. The credentials callback enforces the setting, not just the login screen. Generate a break-glass URL first - it re-reveals the local login form for one emergency sign-in.
+- **SSO-only mode + break-glass.** You can disable email/password sign-in (saving requires at least one enabled SSO provider with a usable client secret). Providers without a stored, decryptable secret, or with an invalid Custom OIDC issuer, are not registered and their buttons are not shown. SSO-only mode is fail-closed: if no usable provider remains, local sign-in stays disabled and a break-glass URL is required. The credentials callback enforces the setting, not just the login screen. Generate a break-glass URL first - it re-reveals the local login form for one emergency sign-in.
 
 ## Prerequisites
 
@@ -49,7 +49,7 @@ All three providers can be enabled at once; each appears as its own button on th
 3. **Certificates & secrets → New client secret** — copy the Value
 4. In Mitch‑Risk **Admin → Sign-in → Microsoft Entra ID**: tick Enabled, paste Client ID and Client secret, Save
 
-> The built-in Entra integration is strictly tenant-pinned. Set `AUTH_MICROSOFT_ENTRA_ID_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0` in the deployment environment (the Compose templates forward it to the app container) before enabling Microsoft Entra ID. Shared issuers (`common`, `organizations`, `consumers`) and malformed URLs are rejected; without a pinned issuer the provider is not registered and cannot be enabled in Admin → Sign-in. If an existing deployment already has local sign-in disabled and upgrades without setting the issuer, local sign-in remains disabled until the issuer is configured or a break-glass URL is used. **Restrict to domain is still required for Entra sign-in**; set it to your tenant's email domain, or use **Custom OIDC** with your tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`. Entra never auto-links to an existing local account by email.
+> The built-in Entra integration is strictly tenant-pinned. Set `AUTH_MICROSOFT_ENTRA_ID_ISSUER=https://login.microsoftonline.com/<tenant-guid>/v2.0` in the deployment environment (the Compose templates forward it to the app container) before enabling Microsoft Entra ID. `<tenant-guid>` must be the directory/tenant ID in 8-4-4-4-12 hex GUID form (case is normalized to lowercase for OIDC discovery); domain-name tenants such as `contoso.onmicrosoft.com`, shared issuers (`common`, `organizations`, `consumers`), and malformed URLs are rejected. Without a pinned issuer the provider is not registered and cannot be enabled in Admin → Sign-in. If an existing deployment already has local sign-in disabled and upgrades without setting the issuer, local sign-in remains disabled until the issuer is configured or a break-glass URL is used. **Restrict to domain is still required for Entra sign-in**; set it to your tenant's email domain, or use **Custom OIDC** with your tenant issuer `https://login.microsoftonline.com/<tenant-guid>/v2.0`. Entra never auto-links to an existing local account by email.
 
 ## Google Workspace
 
@@ -93,7 +93,7 @@ Custom OIDC never links an identity to an existing local account by email. Exist
 
 Once at least one provider works:
 
-1. **Admin → Sign-in → Break-glass → Generate break-glass URL** — copy and store securely (shown once). The token expires in 24 hours and is consumed by the first successful local sign-in.
+1. **Admin → Sign-in → Break-glass → Generate break-glass URL** — copy and store securely (shown once). The URL carries the token after `#` (never sent to servers or access logs); the token expires in 24 hours and is consumed by the first successful local sign-in. Existing `?breakGlass=` URLs from older versions must be regenerated.
 2. Tick **Disable email/password sign-in** and Save
 3. Login page now shows only SSO buttons. The credentials callback also rejects password sign-in, so the restriction cannot be bypassed by posting directly to `/api/auth/callback/credentials`. Local login remains available only at the break-glass URL; if the SSO configuration later becomes invalid, local sign-in stays disabled (fail-closed) and you recover with a break-glass URL or by fixing the provider configuration.
 

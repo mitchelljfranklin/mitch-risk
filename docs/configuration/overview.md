@@ -24,7 +24,7 @@ Configure and enable the public trust center page at `/trust` — see the [Trust
 | **Intro (markdown)** | Short paragraph under the organisation name on the public page |
 | **Contact email** | Shown at the foot of the public page; falls back to the support email |
 | **Link in invite emails** | Adds a trust-center footer to vendor invite emails at send time |
-| **Page loads / downloads per min** | Per-IP rate limits for the public page and document downloads; public Trust Center images use a separate per-IP bucket at the download limit and are publicly cacheable |
+| **Page loads / downloads per min** | Per-IP rate limits for the public page and document downloads; badge images and subprocessor logos use separate dedicated per-IP buckets (120/min each), while authenticated manager previews use a separate 240/min preview bucket. Public and preview images are `private, no-store` and load lazily |
 
 ---
 
@@ -74,7 +74,7 @@ See [Email Configuration](./email) for template token reference and SMTP setup.
 
 ## Email Tracking
 
-A read-only log of every email sent by the platform. Filter by status (SENT/FAILED), type (invite/reminder/escalation/etc.), recipient, or date range. Click **Clear** to reset all active filters. Failed sends can be retried, except scheduled board pack deliveries which are retried automatically. The **email log retention** policy (how long send records are kept) is configured on this page. Requires **Settings: manage** permission.
+A read-only log of every email sent by the platform. Filter by status (SENT/FAILED), type (invite/reminder/escalation/etc.), recipient, or date range. Click **Clear** to reset all active filters. Failed sends can be retried for test, invite, reminder, escalation, and submission emails; password-protected invites (`INVITE-PASSWORD`), clarification/expiry messages, and single-use reset links are not retryable here, and scheduled board pack deliveries are retried automatically. The **email log retention** policy (how long send records are kept) is configured on this page. Requires **Settings: manage** permission.
 
 ---
 
@@ -87,7 +87,7 @@ Configure how vendor responses are scored and how findings are generated.
 | **Risk weights** | Point values for CRITICAL, HIGH, MEDIUM, and LOW question weights |
 | **RAG thresholds** | Score boundaries for amber (must be lower than green) and green (at or above), with a live preview of the resulting red/amber/green bands |
 
-Changes to weights and thresholds apply immediately to existing scores; no recalculation job is needed. "Not Applicable" answers are always excluded from scoring; there is no toggle.
+Changes to weights and thresholds apply immediately to existing scores. If rescoring existing assessments fails, the new weights are kept, a pending-recalculation banner appears on Admin → Scoring and Admin → Health with a retry button, and the scheduler also retries automatically every five minutes. Responses to questions hidden by conditional logic are excluded from scores, compliance aggregates, and `OPEN` auto-findings; upgrading an instance with existing scored assessments marks a one-time recalculation pending so stored results are backfilled. Closed auto-findings on responses that become hidden remain as historical records. "Not Applicable" answers are always excluded from scoring; there is no toggle.
 
 See [Scoring Configuration](./scoring) for examples and formula details.
 
@@ -103,7 +103,7 @@ Configure assessment deadlines, reminders, escalation behaviour, and the schedul
 | **Reminder offsets** | 7, 1 | Days before the due date to send automatic reminder emails. Add multiple values (e.g. `7, 3, 1`) |
 | **Escalation after days** | 3 | Days past the due date when an escalation email is sent to the assessment's assigned reviewer (due exactly 3 days ago escalates on that day) |
 | **Scheduled board pack** | Disabled | Emails the full portfolio PDF as an attachment to configured recipients weekly or monthly (UTC). Requires SMTP |
-| **Built-in scheduler** | Enabled | Runs reminders, escalations, expiry notices, board pack delivery, stored legacy recurring schedules, pruning, and orphan cleanup every five minutes. In multi-instance deployments, set `SCHEDULER_ENABLED=false` on instances that should not run the internal timer |
+| **Built-in scheduler** | Enabled | Runs reminders, escalations, expiry notices, pending scoring recalculation retries, board pack delivery, stored legacy recurring schedules, pruning, and orphan cleanup every five minutes. In multi-instance deployments, set `SCHEDULER_ENABLED=false` on instances that should not run the internal timer |
 
 ---
 
@@ -148,11 +148,11 @@ Abuse protection for the public vendor portal and account recovery.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| **Portal page loads** | 30/min | Maximum portal questionnaire page loads per IP per minute |
-| **Portal uploads** | 10/min | Maximum file uploads per IP per minute on the portal |
-| **Portal submissions** | 5/min | Maximum questionnaire submissions per assessment/link per minute |
-| **Portal comments** | 10/min | Maximum comments a vendor can post per link per minute |
-| **Password attempts** | 5/min | Maximum portal password attempts per token and per client IP per minute |
+| **Portal page loads** | 30/min | Maximum portal questionnaire page loads per IP per minute; submitted portal evidence files use a separate dedicated 240/min per-IP bucket |
+| **Portal uploads** | 10/min | Maximum file uploads per IP per minute on the portal; evidence removal uses the same per-link limit |
+| **Portal submissions** | 5/min | Maximum questionnaire submissions per assessment/link per minute, with a 10× pre-auth IP guard before token lookup |
+| **Portal comments** | 10/min | Maximum comments a vendor can post per link per minute, with a 10× pre-auth IP guard before token lookup |
+| **Password attempts** | 5/min | Maximum portal password attempts per client IP and per client IP + link per minute; a shared assessment-wide ceiling of 10× the limit also bounds distributed attempts without allowing one IP to lock out other vendors |
 | **Password resets** | 1/min | Maximum password reset requests per email + IP and per target email across IPs per minute (plus a fixed 10/min per-IP guard) |
 | **Break-glass attempts** | 10/min | Maximum break-glass login attempts per IP per minute |
 
@@ -160,7 +160,7 @@ Abuse protection for the public vendor portal and account recovery.
 
 ## Users
 
-Manage staff accounts. Create users with email, password (minimum 12 characters), and role assignment. Disable, enable, change roles, reset passwords, and delete users. Before deleting, a summary of affected relations (vendors, assessments, findings, API keys) is shown. Requires **Users: manage** permission.
+Manage staff accounts. Create users with email, password (minimum 12 characters, maximum 72 UTF-8 bytes), and role assignment. Disable, enable, change roles, reset passwords, and delete users. Before deleting, a summary of affected relations (vendors, assessments, findings, API keys) is shown. Requires **Users: manage** permission.
 
 ---
 
@@ -178,7 +178,7 @@ Manage API keys for programmatic access.
 
 | Feature | Description |
 |---------|-------------|
-| **Enable API** | Global toggle to enable or disable all API access |
+| **Enable API** | Controls whether API-key authentication is enabled; authenticated browser-session API calls remain available |
 | **Create key** | Generate API keys with optional expiry (30/90/180/365 days or permanent) |
 | **IP allowlisting** | Restrict keys to specific IPv4/IPv6 addresses or CIDR ranges (comma- or newline-separated; validated on creation) |
 | **Rate limit** | Optional positive per-key requests-per-minute override (blank uses the built-in default) |
@@ -214,4 +214,4 @@ Requires **Webhooks: manage**, **Vendors: view**, and **Assessments: view** perm
 
 ## Health
 
-System diagnostics and scheduled-job status for operators. Four status cards summarize **Application** (version and commit), **Database** (connection and query latency), **Scheduler** (last-run age and enabled state), and **Updates** (release status and automatic checks), with an **Open scheduling** action in the page header. A **Scheduled jobs** card reports the built-in scheduler, the last scheduled run, and the scheduled portfolio board pack (frequency, send day, recipient count, and delivery status), with a **Configure** link to Scheduling. The **Updates** card shows the current and latest stable release, whether an update is available, a release-notes link, an automatic-checks badge, and a **Check now** button. Automatic checks can be disabled; when enabled they use the public GitHub release feed at most once a day and send no instance data. Requires **Settings: manage** permission.
+System diagnostics and scheduled-job status for operators. Four status cards summarize **Application** (version and commit), **Database** (connection and query latency), **Scheduler** (last-run age and enabled state), and **Updates** (release status and automatic checks), with an **Open scheduling** action in the page header. A **Scheduled jobs** card reports the built-in scheduler, the last scheduled run, and the scheduled portfolio board pack (frequency, send day, recipient count, and delivery status), with a **Configure** link to Scheduling. When a scoring recalculation is pending, a warning banner with a **Retry recalculation** action appears above the status cards. Isolated job failures from the latest run are listed in a warning callout (job name and error summary) and mark the scheduler unhealthy until a later run completes without failures. The **Updates** card shows the current and latest stable release, whether an update is available, a release-notes link, an automatic-checks badge, and a **Check now** button. Automatic checks can be disabled; when enabled they use the public GitHub release feed at most once a day and send no instance data. Requires **Settings: manage** permission.

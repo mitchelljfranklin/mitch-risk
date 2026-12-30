@@ -174,9 +174,11 @@ describe("buildVendorTimeline", () => {
         },
       ],
     });
-    expect(expiringSoon.some((e) => e.id === "cert-expiring-c-soon")).toBe(
-      true,
+    const expiringEvent = expiringSoon.find(
+      (e) => e.id === "cert-expiring-c-soon",
     );
+    expect(expiringEvent).toMatchObject({ upcoming: true });
+    expect(expiringEvent?.createdAt.getTime()).not.toBe(utcDay(14).getTime());
 
     const farFuture = buildVendorTimeline({
       vendorId: "v",

@@ -38,17 +38,21 @@ Recurring assessment schedules are not configurable from the UI or REST API in t
 
 ## Do I need to set up a cron job?
 
-No. The application runs its own scheduler by default — every five minutes it processes reminders, escalations, expiry notices, scheduled board packs, log pruning, and file cleanup on its own. Check **Admin → Health** (Scheduler card and Scheduled jobs) or **Admin → Scheduling** to see when jobs last ran. External scheduling via the `GET /api/cron/run` endpoint remains available if you prefer to drive it yourself.
+No. The application runs its own scheduler by default — every five minutes it processes reminders, escalations, expiry notices, pending scoring recalculation retries, scheduled board packs, recurring assessments, webhook delivery/pruning, log pruning, and file cleanup on its own. Check **Admin → Health** (Scheduler card and Scheduled jobs) or **Admin → Scheduling** to see when jobs last ran. External scheduling via the `GET /api/cron/run` endpoint remains available if you prefer to drive it yourself.
 
 ## What do the scheduled jobs do?
 
 The scheduler (built in by default, or the secured `GET /api/cron/run` endpoint) triggers:
+- Assessment-overdue webhook delivery
 - Vendor reminder emails (based on assessment due date and reminder offset)
 - Escalation emails to reviewers for overdue assessments
-- Certification and contract expiry notifications (7 and 30 days)
+- Certification-expiring webhook delivery and certification/contract expiry notifications (7 and 30 days)
+- Pending scoring recalculation retries after a failed weight-change rescore
 - Scheduled portfolio board pack delivery (weekly or monthly UTC, requires SMTP)
+- Legacy recurring assessment creation
 - Audit log pruning (based on retention setting)
 - Email log pruning (default 14 days)
+- Webhook trigger pruning
 - Orphaned file sweep (files unreferenced for >1 hour)
 - Daily GitHub release update check when automatic checks are enabled
 

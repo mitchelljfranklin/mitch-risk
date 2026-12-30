@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
     permissions: ["roles:manage", "vendors:view"],
   },
   getRole: vi.fn(),
+  createRole: vi.fn(),
+  updateRole: vi.fn(),
   duplicateRole: vi.fn(),
   deleteRole: vi.fn(),
   logAudit: vi.fn(),
@@ -38,11 +40,11 @@ vi.mock("next-intl/server", () => ({
 }));
 
 vi.mock("@/lib/db/roles", () => ({
-  createRole: vi.fn(),
+  createRole: mocks.createRole,
   deleteRole: mocks.deleteRole,
   duplicateRole: mocks.duplicateRole,
   getRole: mocks.getRole,
-  updateRole: vi.fn(),
+  updateRole: mocks.updateRole,
 }));
 
 vi.mock("@/lib/db/audit", () => ({
@@ -55,7 +57,13 @@ vi.mock("@/lib/db/audit", () => ({
   },
 }));
 
-import { deleteRoleAction, duplicateRoleAction } from "@/lib/actions/roles";
+import { Prisma } from "../../prisma/generated/prisma/client";
+import {
+  createRoleAction,
+  deleteRoleAction,
+  duplicateRoleAction,
+  updateRoleAction,
+} from "@/lib/actions/roles";
 
 function roleFormData(): FormData {
   const formData = new FormData();
@@ -65,6 +73,8 @@ function roleFormData(): FormData {
 
 beforeEach(() => {
   mocks.getRole.mockReset();
+  mocks.createRole.mockReset();
+  mocks.updateRole.mockReset();
   mocks.duplicateRole.mockReset();
   mocks.deleteRole.mockReset();
   mocks.logAudit.mockReset();
@@ -111,6 +121,56 @@ describe("role action error redirects", () => {
     expect(deleteUrl).toContain("errors.genericFailure");
     expect(deleteUrl).not.toContain("internal database constraint detail");
     expect(consoleError).toHaveBeenCalled();
+  });
+
+  it("maps a duplicate role name on update to roleExists without auditing", async () => {
+    mocks.updateRole.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+      }),
+    );
+    const formData = roleFormData();
+    formData.set("name", "Existing role");
+    formData.set("description", "");
+    formData.append("permissions", "vendors:view");
+
+    const result = await updateRoleAction(undefined, formData);
+
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.roleExists",
+      field: "name",
+    });
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+  });
+
+  it("keeps role mutations successful when post-commit audit logging fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.createRole.mockResolvedValueOnce({
+      id: "role-new",
+      name: "New role",
+      description: "",
+      permissions: [],
+    });
+    mocks.logAudit.mockRejectedValueOnce(new Error("audit down"));
+    const createForm = new FormData();
+    createForm.set("name", "New role");
+    createForm.set("description", "");
+
+    try {
+      const created = await createRoleAction(undefined, createForm);
+      expect(created).toEqual({ ok: true, message: "success" });
+      expect(mocks.logAudit).toHaveBeenCalledWith(
+        "actor-1",
+        "CREATE_ROLE",
+        "Role",
+        "role-new",
+      );
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it("still maps known role errors to their translated reasons", async () => {

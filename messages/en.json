@@ -520,7 +520,8 @@
       "riskAccepted": "Risk accepted",
       "certificationAdded": "Certification added",
       "certificationExpiring": "Certification expiring",
-      "certificationExpiringDescription": "{name} — expires {date}"
+      "certificationExpiringDescription": "{name} — expires {date}",
+      "upcoming": "Upcoming"
     },
     "certifications": {
       "empty": "No certifications tracked yet.",
@@ -534,7 +535,7 @@
       "edit": "Edit",
       "delete": "Delete",
       "deleteTitle": "Delete certification?",
-      "deleteDescription": "\"{name}\" will be permanently removed.",
+      "deleteDescription": "This will permanently remove \"{name}\" and delete its linked responsibility actions and attached evidence. This action cannot be undone.",
       "editor": {
         "addTitle": "Add certification",
         "description": "Track an attestation (SOC 2, ISO 27001, …) and its expiry.",
@@ -967,7 +968,9 @@
       "missingReviews": "{count, plural, one {# response still needs to be reviewed.} other {# responses still need to be reviewed.}}",
       "vendorRequired": "Select a vendor.",
       "passwordTooLong": "Portal password must be 72 bytes or fewer.",
-      "emailFailed": "Could not send the email. Check email tracking for details."
+      "emailFailed": "Could not send the email. Check email tracking for details.",
+      "noAnsweredResponses": "No answered responses are available to finalize. Wait for the vendor to submit answers or review the assessment.",
+      "emailFailedRetry": "The assessment was sent back to the vendor, but some clarification emails could not be sent. Try again to resend only to the failed recipients."
     }
   },
   "Templates": {
@@ -994,6 +997,7 @@
         "description": "Description",
         "creating": "Creating…",
         "create": "Create template",
+        "created": "Template created.",
         "cancel": "Cancel"
       }
     },
@@ -1008,7 +1012,8 @@
         "unpublish": "Unpublish",
         "delete": "Delete",
         "deleteTitle": "Delete template?",
-        "deleteDescription": "This will permanently delete \"{name}\" and all its sections and questions. Assessments using this template will lose the template link. This action cannot be undone.",
+        "deleteDescription": "This will permanently delete \"{name}\" and all its sections and questions. Templates used by assessments cannot be deleted. This action cannot be undone.",
+        "deleteBlocked": "{count, plural, one {Cannot delete: # assessment uses this template.} other {Cannot delete: # assessments use this template.}}",
         "menuAriaLabel": "Template actions",
         "preview": "Preview",
         "duplicate": "Duplicate",
@@ -1714,7 +1719,8 @@
       },
       "statuses": {
         "SENT": "Sent",
-        "FAILED": "Failed"
+        "FAILED": "Failed",
+        "RETRYING": "Retrying"
       },
       "types": {
         "INVITE": "Invite",
@@ -1756,7 +1762,8 @@
         "resendFailed": "Failed to resend email. Check the tracking tab for details.",
         "retentionInvalid": "Email log retention must be 0 or a positive number.",
         "retentionSaved": "Email log retention saved.",
-        "boardPackAutoRetry": "Board pack deliveries are retried automatically by the scheduler and cannot be resent from here."
+        "boardPackAutoRetry": "Board pack deliveries are retried automatically by the scheduler and cannot be resent from here.",
+        "retryInProgress": "This email is already being retried. Wait for the current attempt to finish."
       }
     },
     "scoring": {
@@ -1776,7 +1783,7 @@
       "errors": {
         "invalidInput": "Invalid input.",
         "thresholdOrder": "Amber threshold must be lower than the green threshold.",
-        "rescoreFailed": "Risk weights were saved, but rescoring existing assessments failed. Save again to retry rescoring."
+        "rescoreFailed": "Risk weights were saved, but rescoring existing assessments failed. Retry from this page or wait for the scheduler."
       },
       "riskWeightsHint": "Higher weights give compliant answers more influence on scores; finding severity follows the question's risk tier.",
       "amberHint": "Must be lower than the green threshold.",
@@ -1786,7 +1793,13 @@
       "redBand": "Red < {value}%",
       "amberBand": "Amber {amber}–{green}%",
       "greenBand": "Green ≥ {value}%",
-      "appliesImmediately": "Applies to existing scores immediately; no recalculation job is needed."
+      "appliesImmediately": "Applies to existing scores immediately; failed recalculations are retried automatically.",
+      "rescorePendingTitle": "Scoring recalculation pending",
+      "rescorePendingDescription": "Risk weights were saved, but existing assessment scores and findings have not all been recalculated. The scheduler retries automatically every five minutes.",
+      "rescoreRetry": "Retry recalculation",
+      "rescoreRetrySuccess": "Existing assessment scores have been recalculated.",
+      "rescoreRetryPending": "Recalculation is still pending because risk weights changed. It will be retried automatically.",
+      "rescoreRetryFailed": "Recalculation failed again. Check the server logs and try again."
     },
     "scheduling": {
       "metaTitle": "Admin — Scheduling",
@@ -1816,13 +1829,13 @@
       "daysAgo": "{count} days ago",
       "success": "Configuration saved.",
       "errors": {
-        "escalationInvalid": "Escalation days must be at least 1.",
-        "defaultDueInvalid": "Default due days must be at least 1.",
+        "escalationInvalid": "Escalation days must be between 1 and 3650.",
+        "defaultDueInvalid": "Default due days must be between 1 and 3650.",
         "boardPackRecipientsRequired": "Enter at least one recipient email address when the board pack is enabled.",
         "boardPackRecipientsInvalid": "Invalid recipient email address: {emails}",
         "boardPackDayInvalid": "Choose a valid day of the week and a day of the month from 1 to 31.",
         "boardPackPermission": "You need permission to view assessments and vendors to configure the board pack.",
-        "remindersInvalid": "Enter reminder offsets as non-negative whole days separated by commas."
+        "remindersInvalid": "Enter reminder offsets as whole days from 0 to 3650 separated by commas."
       },
       "boardPack": {
         "enabledLabel": "Email scheduled portfolio board pack",
@@ -1921,7 +1934,7 @@
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "Default role for new SSO users",
         "noAutoProvision": "None (no auto-provisioning)",
-        "allowedDomain": "Restrict to domain (optional)",
+        "allowedDomain": "Restrict to domain",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "Disable email/password sign-in (SSO only)",
         "disableLocalAuthHint": "Hides the local login form and rejects password sign-in; requires at least one complete SSO provider. If SSO later becomes unavailable, local sign-in stays disabled and a break-glass URL is required.",
@@ -2455,7 +2468,9 @@
       },
       "details": "Details",
       "client": "Client",
-      "viaApi": "Via API (key {keyId})"
+      "viaApi": "Via API (key {keyId})",
+      "loginBreakGlass": "Break-glass login",
+      "viaResetLink": "Via password reset link"
     },
     "health": {
       "metaTitle": "Admin — Health",
@@ -2511,7 +2526,9 @@
       "updatesOff": "Off",
       "updatesCheckHint": "“Check now” contacts GitHub immediately. The result is cached; it never downloads or installs an update.",
       "healthy": "Healthy",
-      "needsAttention": "Needs attention"
+      "needsAttention": "Needs attention",
+      "jobFailuresTitle": "Scheduled job failures ({count})",
+      "schedulerKpiFailures": "Last run had job failures"
     }
   },
   "NotFound": {
@@ -2645,7 +2662,8 @@
     "notEnoughAssessmentsForVendor": "This vendor needs at least two assessments before you can compare them side by side.",
     "backToVendor": "Back to vendor",
     "improved": "Compliance improved",
-    "degraded": "Compliance degraded"
+    "degraded": "Compliance degraded",
+    "notInOtherAssessment": "Not in other assessment"
   },
   "Profile": {
     "metaTitle": "Profile",

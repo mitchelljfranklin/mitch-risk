@@ -9,6 +9,7 @@ import { copyJson } from "@/lib/json";
 import { prisma } from "@/lib/prisma";
 import {
   CONDITION_OPERATORS,
+  hasConditionalLogicCycle,
   parseConditionalLogic,
   remapConditionalLogic,
 } from "@/lib/portal";
@@ -21,6 +22,60 @@ import {
   validateExpectedAnswer,
 } from "@/lib/schemas/template";
 
+export class TemplateUnavailableError extends Error {
+  constructor(message = "Template is missing or no longer editable.") {
+    super(message);
+    this.name = "TemplateUnavailableError";
+  }
+}
+
+export class TemplateConditionalLogicError extends Error {
+  constructor(
+    message = "Conditional logic cannot reference an unknown question or create a cycle.",
+  ) {
+    super(message);
+    this.name = "TemplateConditionalLogicError";
+  }
+}
+
+async function validateQuestionConditionalLogic(
+  tx: Prisma.TransactionClient,
+  templateId: string,
+  questionId: string | null,
+  logic: QuestionInput["conditionalLogic"],
+): Promise<void> {
+  if (logic.rules.length === 0) {
+    return;
+  }
+  const templateQuestions = await tx.question.findMany({
+    where: { section: { templateId } },
+    select: { id: true, conditionalLogic: true },
+  });
+  const allowedControllerIds = new Set(
+    templateQuestions
+      .map((question) => question.id)
+      .filter((id) => id !== questionId),
+  );
+  if (logic.rules.some((rule) => !allowedControllerIds.has(rule.questionId))) {
+    throw new TemplateConditionalLogicError();
+  }
+  const editedQuestionId = questionId ?? "__new_question__";
+  const questionsWithEdit = templateQuestions.map((question) =>
+    question.id === editedQuestionId
+      ? { ...question, conditionalLogic: logic }
+      : question,
+  );
+  if (!questionsWithEdit.some((question) => question.id === editedQuestionId)) {
+    questionsWithEdit.push({
+      id: editedQuestionId,
+      conditionalLogic: logic,
+    });
+  }
+  if (hasConditionalLogicCycle(questionsWithEdit)) {
+    throw new TemplateConditionalLogicError();
+  }
+}
+
 async function lockTemplateForEdit(
   tx: Prisma.TransactionClient,
   templateId: string,
@@ -28,17 +83,14 @@ async function lockTemplateForEdit(
   const rows = await tx.$queryRaw<{ status: string }[]>`
     SELECT status::text AS status FROM "templates" WHERE id = ${templateId} FOR UPDATE
   `;
-  if (!rows[0]) {
-    throw new Error("Template not found");
-  }
-  if (rows[0].status !== "DRAFT") {
-    throw new Error("Only draft templates can be edited.");
+  if (!rows[0] || rows[0].status !== "DRAFT") {
+    throw new TemplateUnavailableError();
   }
 }
 
 export function listTemplates() {
   return prisma.template.findMany({
-    orderBy: [{ name: "asc" }, { version: "asc" }],
+    orderBy: [{ name: "asc" }, { version: "asc" }, { id: "asc" }],
     include: { _count: { select: { sections: true } } },
   });
 }
@@ -74,7 +126,7 @@ export function getQuestionForTemplate(templateId: string, questionId: string) {
 export function listPublishedTemplates() {
   return prisma.template.findMany({
     where: { status: "PUBLISHED" },
-    orderBy: [{ name: "asc" }, { version: "desc" }],
+    orderBy: [{ name: "asc" }, { version: "desc" }, { id: "asc" }],
     select: { id: true, name: true, version: true },
   });
 }
@@ -211,8 +263,15 @@ export function getTemplateVersionChain(templateId: string): Promise<
   `;
 }
 
-export async function deleteTemplate(id: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+export type DeleteTemplateResult =
+  | { deleted: true }
+  | { deleted: false; reason: "notFound" }
+  | { deleted: false; reason: "inUse"; assessmentCount: number };
+
+export async function deleteTemplate(
+  id: string,
+): Promise<DeleteTemplateResult> {
+  return prisma.$transaction(async (tx) => {
     const rootRows = await tx.$queryRaw<{ id: string }[]>`
       WITH RECURSIVE ancestors AS (
         SELECT id, "parentTemplateId" FROM templates WHERE id = ${id}
@@ -225,19 +284,27 @@ export async function deleteTemplate(id: string): Promise<void> {
     `;
     const rootId = rootRows[0]?.id ?? id;
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246443, hashtext(${rootId}))::text`;
-    const target = await tx.template.findUnique({
-      where: { id },
-      select: { parentTemplateId: true },
-    });
+    const lockedRows = await tx.$queryRaw<
+      { parentTemplateId: string | null }[]
+    >`
+      SELECT "parentTemplateId" FROM "templates" WHERE id = ${id} FOR UPDATE
+    `;
+    const target = lockedRows[0];
     if (!target) {
-      return;
+      return { deleted: false, reason: "notFound" };
     }
-    await tx.$queryRaw`SELECT id FROM "templates" WHERE id = ${id} FOR UPDATE`;
+    const assessmentCount = await tx.assessment.count({
+      where: { templateId: id },
+    });
+    if (assessmentCount > 0) {
+      return { deleted: false, reason: "inUse", assessmentCount };
+    }
     await tx.template.updateMany({
       where: { parentTemplateId: id },
       data: { parentTemplateId: target.parentTemplateId },
     });
     await tx.template.delete({ where: { id } });
+    return { deleted: true };
   });
 }
 
@@ -259,7 +326,7 @@ export function updateSection(id: string, title: string) {
       where: { id },
       select: { templateId: true },
     });
-    if (!section) throw new Error("Section not found");
+    if (!section) throw new TemplateUnavailableError();
     await lockTemplateForEdit(tx, section.templateId);
     return tx.section.update({ where: { id }, data: { title } });
   });
@@ -380,8 +447,14 @@ export async function addQuestion(sectionId: string, data: QuestionInput) {
       where: { id: sectionId },
       select: { templateId: true },
     });
-    if (!section) throw new Error("Section not found");
+    if (!section) throw new TemplateUnavailableError();
     await lockTemplateForEdit(tx, section.templateId);
+    await validateQuestionConditionalLogic(
+      tx,
+      section.templateId,
+      null,
+      data.conditionalLogic,
+    );
     const highestOrder = await tx.question.aggregate({
       where: { sectionId },
       _max: { order: true },
@@ -406,8 +479,14 @@ export function updateQuestion(id: string, data: QuestionInput) {
       where: { id },
       select: { section: { select: { templateId: true } } },
     });
-    if (!question) throw new Error("Question not found");
+    if (!question) throw new TemplateUnavailableError();
     await lockTemplateForEdit(tx, question.section.templateId);
+    await validateQuestionConditionalLogic(
+      tx,
+      question.section.templateId,
+      id,
+      data.conditionalLogic,
+    );
     await tx.questionControl.deleteMany({ where: { questionId: id } });
     return tx.question.update({
       where: { id },
@@ -482,7 +561,12 @@ export function publishTemplate(id: string) {
 
 export function unpublishTemplate(id: string) {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "templates" WHERE id = ${id} FOR UPDATE`;
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "templates" WHERE id = ${id} FOR UPDATE
+    `;
+    if (!locked[0]) {
+      return null;
+    }
     return tx.template.update({
       where: { id },
       data: { status: TemplateStatus.DRAFT },
@@ -508,14 +592,14 @@ export async function createNewVersion(templateId: string): Promise<string> {
       SELECT id FROM "templates" WHERE id = ${templateId} FOR UPDATE
     `;
     if (!lockedSource[0]) {
-      throw new Error("Template not found");
+      throw new TemplateUnavailableError();
     }
     const source = await tx.template.findUnique({
       where: { id: templateId },
       include: templateForBuilderInclude,
     });
     if (!source) {
-      throw new Error("Template not found");
+      throw new TemplateUnavailableError();
     }
     const versionRows = await tx.$queryRaw<{ maxVersion: number | null }[]>`
       WITH RECURSIVE chain AS (
@@ -620,7 +704,7 @@ async function uniqueCopyName(base: string): Promise<string> {
 export async function duplicateTemplate(templateId: string): Promise<string> {
   const source = await getTemplateForBuilder(templateId);
   if (!source) {
-    throw new Error("Template not found");
+    throw new TemplateUnavailableError();
   }
   const name = await uniqueCopyName(source.name);
 
@@ -698,7 +782,7 @@ export async function moveSection(
         order:
           direction === "up" ? { lt: section.order } : { gt: section.order },
       },
-      orderBy: { order: direction === "up" ? "desc" : "asc" },
+      orderBy: [{ order: direction === "up" ? "desc" : "asc" }, { id: "asc" }],
       select: { id: true, order: true },
     });
     if (!neighbor) return;
@@ -736,7 +820,7 @@ export async function moveQuestion(
         order:
           direction === "up" ? { lt: question.order } : { gt: question.order },
       },
-      orderBy: { order: direction === "up" ? "desc" : "asc" },
+      orderBy: [{ order: direction === "up" ? "desc" : "asc" }, { id: "asc" }],
       select: { id: true, order: true },
     });
     if (!neighbor) return;

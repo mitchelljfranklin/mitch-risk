@@ -45,6 +45,10 @@ vi.mock("@/lib/db/assessments", () => ({
   sendAssessment: vi.fn(),
 }));
 
+vi.mock("@/lib/scoring-recovery", () => ({
+  retryPendingScoringRescore: vi.fn(),
+}));
+
 vi.mock("@/lib/db/certifications", () => ({
   listCertificationsExpiringOn: vi.fn(),
 }));
@@ -149,9 +153,9 @@ describe("runBoardPackJob", () => {
         notificationLogId: "log-2",
       });
 
-    const sent = await runBoardPackJob(dueDate);
-
-    expect(sent).toBe(1);
+    await expect(runBoardPackJob(dueDate)).rejects.toThrow(
+      "1 board pack email(s) failed to send",
+    );
     expect(mocks.setBoardPackLastSentOn).not.toHaveBeenCalled();
   });
 
@@ -222,6 +226,34 @@ describe("runBoardPackJob", () => {
     expect(mocks.getEmailSettings).not.toHaveBeenCalled();
   });
 
+  it("stops sending remaining recipients when the lease guard turns false", async () => {
+    mocks.getBoardPackSettings.mockResolvedValue(dueSettings);
+    mocks.getBoardPackLastSentOn.mockResolvedValue("");
+    mocks.getOrganizationSettings.mockResolvedValue({
+      name: "Test",
+      supportEmail: "",
+      defaultLocale: "en",
+    });
+    mocks.generatePortfolioPdfForLocale.mockResolvedValue(Buffer.from("%PDF"));
+    mocks.sendBoardPackEmail.mockResolvedValue({
+      ok: true,
+      subject: "Board pack",
+      notificationLogId: "log-1",
+    });
+    let checks = 0;
+
+    const sent = await runBoardPackJob(dueDate, {
+      shouldContinue: () => {
+        checks += 1;
+        return checks <= 1;
+      },
+    });
+
+    expect(sent).toBe(1);
+    expect(mocks.sendBoardPackEmail).toHaveBeenCalledTimes(1);
+    expect(mocks.setBoardPackLastSentOn).not.toHaveBeenCalled();
+  });
+
   it("does not mark the day sent when PDF generation fails", async () => {
     mocks.getBoardPackSettings.mockResolvedValue(dueSettings);
     mocks.getBoardPackLastSentOn.mockResolvedValue("");
@@ -233,10 +265,8 @@ describe("runBoardPackJob", () => {
     mocks.generatePortfolioPdfForLocale.mockRejectedValue(
       new Error("generation failed"),
     );
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(await runBoardPackJob(dueDate)).toBeNull();
+    await expect(runBoardPackJob(dueDate)).rejects.toThrow("generation failed");
     expect(mocks.setBoardPackLastSentOn).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
   });
 });

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   appendPortalEvidence,
   removePortalEvidence,
-  saveResponses,
+  saveResponsesForInternalUse,
   submitAssessment,
 } from "@/lib/db/assessments";
 import { hasAnswer, MAX_EVIDENCE_FILES_PER_QUESTION } from "@/lib/portal";
@@ -368,7 +368,7 @@ describe("portal evidence mutations", () => {
 
   it("rejects forged file-upload answers without stored evidence", async () => {
     const fixture = await createFixture();
-    const saved = await saveResponses(fixture.token, [
+    const saved = await saveResponsesForInternalUse(fixture.token, [
       {
         assessmentQuestionId: fixture.question.id,
         value: "forged-policy.pdf",

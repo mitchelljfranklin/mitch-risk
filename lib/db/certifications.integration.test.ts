@@ -77,6 +77,44 @@ describe("vendor certifications (integration)", () => {
     expect(certificationStatus(isoInDays(120))).toBe("valid");
   });
 
+  it("cascades linked responsibility actions when a certification is deleted", async () => {
+    const vendor = await createVendor({
+      name: `${VENDOR} Cascade`,
+      contactName: "",
+      contactEmail: "p68-cascade@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const certification = await createCertification(vendor.id, {
+        name: "SOC 2",
+        expiresDate: isoInDays(60),
+      });
+      const action = await prisma.customerResponsibilityAction.create({
+        data: {
+          vendorId: vendor.id,
+          certificationId: certification.id,
+          controlCode: "CASCADE-1",
+          frameworkName: "SOC 2",
+          controlTitle: "Cascade control",
+        },
+      });
+
+      await prisma.vendorCertification.delete({
+        where: { id: certification.id },
+      });
+
+      expect(
+        await prisma.customerResponsibilityAction.findUnique({
+          where: { id: action.id },
+        }),
+      ).toBeNull();
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
+  });
+
   it("lists certifications expiring in a window with the owner email", async () => {
     await ensureSystemRoles();
     const reviewerRole = await getRoleByName(SYSTEM_ROLE_NAMES.REVIEWER);

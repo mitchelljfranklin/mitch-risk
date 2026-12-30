@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getTranslations: vi.fn(),
+  findValidResetToken: vi.fn(),
   resetPasswordUsingToken: vi.fn(),
+  logAudit: vi.fn(),
   redirect: vi.fn(),
 }));
 
@@ -18,9 +20,14 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/db/users", () => ({
   createPasswordResetToken: vi.fn(),
   findUserByEmail: vi.fn(),
+  findValidResetToken: mocks.findValidResetToken,
   hasLocalPassword: vi.fn(),
   markUserActive: vi.fn(),
   resetPasswordUsingToken: mocks.resetPasswordUsingToken,
+}));
+vi.mock("@/lib/db/audit", () => ({
+  logAudit: mocks.logAudit,
+  AUDIT_ACTIONS: { RESET_PASSWORD: "RESET_PASSWORD" },
 }));
 vi.mock("@/lib/email/mailer", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/env", () => ({ env: { APP_URL: "http://localhost:3000" } }));
@@ -29,12 +36,47 @@ vi.mock("@/lib/settings", () => ({
   getOrganizationSettings: vi.fn(),
 }));
 
-import { resetPasswordAction } from "@/lib/actions/auth";
+import {
+  resetPasswordAction,
+  validateResetPasswordTokenAction,
+} from "@/lib/actions/auth";
 
 beforeEach(() => {
   mocks.getTranslations.mockReset().mockResolvedValue((key: string) => key);
+  mocks.findValidResetToken.mockReset();
   mocks.resetPasswordUsingToken.mockReset();
+  mocks.logAudit.mockReset().mockResolvedValue({ id: "audit-1" });
   mocks.redirect.mockReset();
+});
+
+describe("validateResetPasswordTokenAction", () => {
+  it("rejects non-string and empty tokens without querying the database", async () => {
+    await expect(validateResetPasswordTokenAction(null)).resolves.toEqual({
+      status: "missing",
+    });
+    await expect(validateResetPasswordTokenAction("   ")).resolves.toEqual({
+      status: "missing",
+    });
+    expect(mocks.findValidResetToken).not.toHaveBeenCalled();
+  });
+
+  it("returns valid email for a live token and expired for an invalid one", async () => {
+    mocks.findValidResetToken.mockResolvedValueOnce({
+      id: "user-1",
+      email: "user@example.test",
+    });
+    await expect(
+      validateResetPasswordTokenAction("id.secret"),
+    ).resolves.toEqual({
+      status: "valid",
+      email: "user@example.test",
+    });
+
+    mocks.findValidResetToken.mockResolvedValueOnce(null);
+    await expect(
+      validateResetPasswordTokenAction("id.expired"),
+    ).resolves.toEqual({ status: "expired" });
+  });
 });
 
 describe("resetPasswordAction form validation", () => {
@@ -60,5 +102,43 @@ describe("resetPasswordAction form validation", () => {
       message: "invalidPassword",
     });
     expect(mocks.resetPasswordUsingToken).not.toHaveBeenCalled();
+  });
+
+  it("records a RESET_PASSWORD audit entry with reset_link metadata after success", async () => {
+    mocks.resetPasswordUsingToken.mockResolvedValueOnce("user-7");
+    const formData = new FormData();
+    formData.set("token", "reset-token");
+    formData.set("password", "valid-password-12345");
+    formData.set("confirmPassword", "valid-password-12345");
+
+    await resetPasswordAction(undefined, formData);
+
+    expect(mocks.logAudit).toHaveBeenCalledWith(
+      "user-7",
+      "RESET_PASSWORD",
+      "User",
+      "user-7",
+      { via: "reset_link" },
+    );
+    expect(mocks.redirect).toHaveBeenCalledWith("/login?reset=1");
+  });
+
+  it("completes the password reset when audit logging fails", async () => {
+    mocks.resetPasswordUsingToken.mockResolvedValueOnce("user-7");
+    mocks.logAudit.mockRejectedValueOnce(new Error("audit down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const formData = new FormData();
+    formData.set("token", "reset-token");
+    formData.set("password", "valid-password-12345");
+    formData.set("confirmPassword", "valid-password-12345");
+
+    try {
+      await resetPasswordAction(undefined, formData);
+
+      expect(mocks.redirect).toHaveBeenCalledWith("/login?reset=1");
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

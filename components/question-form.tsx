@@ -346,6 +346,7 @@ export function QuestionForm({
                   ? defaults.expectedAnswer
                   : ""
               }
+              onValueChange={() => setFormDirty(true)}
             >
               <SelectTrigger id={controlProps.id}>
                 <SelectValue placeholder={translations("noExpectedAnswer")} />
@@ -378,9 +379,10 @@ export function QuestionForm({
           <OptionChecklist
             options={parsedOptions}
             selected={acceptedAnswers}
-            onToggle={(option) =>
-              setAcceptedAnswers((current) => toggleListEntry(current, option))
-            }
+            onToggle={(option) => {
+              setFormDirty(true);
+              setAcceptedAnswers((current) => toggleListEntry(current, option));
+            }}
             emptyMessage={translations("acceptedEmpty")}
           />
         </div>
@@ -422,11 +424,12 @@ export function QuestionForm({
           <OptionChecklist
             options={parsedOptions}
             selected={expectedSelections}
-            onToggle={(option) =>
+            onToggle={(option) => {
+              setFormDirty(true);
               setExpectedSelections((current) =>
                 toggleListEntry(current, option),
-              )
-            }
+              );
+            }}
             emptyMessage={translations("selectionsEmpty")}
           />
         </div>
@@ -453,6 +456,7 @@ export function QuestionForm({
               defaultValue={
                 defaults?.expectedAnswer === "false" ? "false" : "true"
               }
+              onValueChange={() => setFormDirty(true)}
             >
               <SelectTrigger id={controlProps.id}>
                 <SelectValue placeholder={translations("checked")} />
@@ -483,10 +487,11 @@ export function QuestionForm({
         <ControlMultiSelect
           controls={controls}
           selectedIds={selectedControlIds}
+          onDirty={() => setFormDirty(true)}
         />
       </fieldset>
 
-      {state?.error ? (
+      {state && "error" in state ? (
         <p className="text-destructive text-sm" role="alert">
           {state.error}
         </p>

@@ -45,6 +45,16 @@ export function buildFilterQueryString(
   return params.toString();
 }
 
+export function filterQueryDiffers(
+  rawFilters: Record<string, string | null | undefined>,
+  normalisedFilters: Record<string, string | undefined>,
+): boolean {
+  return Object.entries(normalisedFilters).some(
+    ([name, normalisedValue]) =>
+      (rawFilters[name] ?? "") !== (normalisedValue ?? ""),
+  );
+}
+
 // Keeps the address bar shareable while an in-place list refresh avoids a
 // navigation. Empty values and the default page are removed from the URL.
 export function replaceFilterQuery(

@@ -130,4 +130,42 @@ describe("input bounds and trimming", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("bounds internal text fields", () => {
+    expect(
+      certificationSchema.safeParse({
+        name: "x".repeat(201),
+        expiresDate: "2030-01-01",
+      }).success,
+    ).toBe(false);
+    expect(
+      certificationSchema.safeParse({
+        name: "SOC 2",
+        expiresDate: "2030-01-01",
+        notes: "x".repeat(5001),
+      }).success,
+    ).toBe(false);
+    expect(
+      templateSchema.safeParse({
+        name: "x".repeat(201),
+        description: "",
+      }).success,
+    ).toBe(false);
+    expect(sectionSchema.safeParse({ title: "x".repeat(201) }).success).toBe(
+      false,
+    );
+    expect(
+      questionSchema.safeParse({
+        text: "x".repeat(2001),
+        type: "FREE_TEXT",
+      }).success,
+    ).toBe(false);
+    expect(
+      questionSchema.safeParse({
+        text: "Pick one",
+        type: "MULTIPLE_CHOICE",
+        options: ["x".repeat(501)],
+      }).success,
+    ).toBe(false);
+  });
 });

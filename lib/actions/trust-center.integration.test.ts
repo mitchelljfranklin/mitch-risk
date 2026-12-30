@@ -23,6 +23,9 @@ import { storage } from "@/lib/storage";
 import { MANAGED_STORAGE_PREFIX } from "@/lib/storage/keys";
 import {
   deleteTrustDocumentAction,
+  moveTrustBadgeAction,
+  moveTrustDocumentAction,
+  moveTrustSectionAction,
   saveTrustBadgeAction,
   saveTrustDocumentAction,
   saveTrustSectionAction,
@@ -304,6 +307,27 @@ describe("trust center actions (integration)", () => {
       }),
     ).toBe(0);
     await expect(storage.read(attachment.storageKey)).rejects.toThrow();
+  });
+
+  it("treats deleting or moving missing trust-center items as no-ops", async () => {
+    await expect(
+      deleteTrustDocumentAction(formDataWith({ id: "missing-document" })),
+    ).resolves.toBeUndefined();
+    await expect(
+      moveTrustDocumentAction(
+        formDataWith({ id: "missing-document", direction: "up" }),
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      moveTrustBadgeAction(
+        formDataWith({ id: "missing-badge", direction: "down" }),
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      moveTrustSectionAction(
+        formDataWith({ id: "missing-section", direction: "up" }),
+      ),
+    ).resolves.toBeUndefined();
   });
 
   it("defaults new items to unpublished when published is omitted", async () => {

@@ -1,8 +1,8 @@
 import { CustomerResponsibilityChecklist } from "@/components/customer-responsibility-checklist";
 import { listActionsByVendor } from "@/lib/db/customer-responsibility";
 import { listAssignableUsers } from "@/lib/db/users";
+import { listAttachmentsForEntities } from "@/lib/db/certifications";
 import { groupResponsibilityActions } from "@/lib/customer-responsibility-grouping";
-import { prisma } from "@/lib/prisma";
 
 export type ResponsibilityAction = {
   id: string;
@@ -55,13 +55,7 @@ export async function CustomerResponsibilityManager({
   const actionIds = actions.map((action) => action.id);
   const [users, responsibilityAttachments] = await Promise.all([
     canEdit ? listAssignableUsers() : Promise.resolve([]),
-    prisma.attachment.findMany({
-      where: {
-        entityType: "CustomerResponsibilityAction",
-        entityId: { in: actionIds },
-      },
-      orderBy: { createdAt: "asc" },
-    }),
+    listAttachmentsForEntities("CustomerResponsibilityAction", actionIds),
   ]);
 
   const attachmentMap = new Map<

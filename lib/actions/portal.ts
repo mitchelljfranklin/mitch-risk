@@ -1,11 +1,9 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
-import { getTranslations } from "next-intl/server";
 
 import {
-  appendPortalEvidence,
+  getAssessmentForSubmissionNotification,
   getAssessmentQuestion,
   isPortalEditable,
   removePortalEvidence,
@@ -13,30 +11,26 @@ import {
   submitAssessment,
 } from "@/lib/db/assessments";
 import { addComment } from "@/lib/db/collaboration";
-import { AUDIT_ACTIONS, logAudit } from "@/lib/db/audit";
-import {
-  COMMENT_MAX_LENGTH,
-  MAX_EVIDENCE_FILES_PER_QUESTION,
-} from "@/lib/portal";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
+import { COMMENT_MAX_LENGTH } from "@/lib/portal";
 import { authorizePortalAccess } from "@/lib/portal-access";
 import { getClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
-import { prisma } from "@/lib/prisma";
 import { dispatchWebhook } from "@/lib/webhooks";
 import { saveProgressSchema } from "@/lib/schemas/portal";
-import { getAssessmentSettings, getFileSettings } from "@/lib/settings";
+import { getAssessmentSettings } from "@/lib/settings";
 import { storage } from "@/lib/storage";
-import { toManagedStorageKey } from "@/lib/storage/keys";
 import { rateLimit } from "@/lib/rate-limit";
-import {
-  isDangerousUploadMime,
-  validateMagicBytes,
-} from "@/lib/upload-validation";
 
 async function clientIp(): Promise<string> {
   const requestHeaders = await headers();
   return getClientIp(requestHeaders);
+}
+
+function preAuthPortalLimit(configuredLimit: number): number {
+  return Math.min(configuredLimit * 10, Number.MAX_SAFE_INTEGER);
 }
 
 async function getEditablePortalAssessment(token: string) {
@@ -66,8 +60,11 @@ export type SaveProgressResult =
 export async function saveProgressAction(
   token: string,
   answers: unknown,
-  revision?: number,
+  revision: number,
 ): Promise<SaveProgressResult> {
+  if (!rateLimit("autosave-ip", await clientIp(), 60)) {
+    return { ok: false, reason: "rateLimited" };
+  }
   const assessment = await getEditablePortalAssessment(token);
   if (!assessment) {
     return { ok: false, reason: "linkInvalid" };
@@ -75,171 +72,19 @@ export async function saveProgressAction(
   if (!rateLimit("autosave", assessment.id, 30)) {
     return { ok: false, reason: "rateLimited" };
   }
-  if (!rateLimit("autosave-ip", await clientIp(), 60)) {
-    return { ok: false, reason: "rateLimited" };
-  }
 
   const parsed = saveProgressSchema.safeParse({ answers });
   if (!parsed.success) {
     return { ok: false, reason: "invalidInput" };
   }
-  if (
-    revision !== undefined &&
-    (!Number.isSafeInteger(revision) || revision <= 0)
-  ) {
+  if (!Number.isSafeInteger(revision) || revision <= 0) {
     return { ok: false, reason: "invalidInput" };
   }
-  const saved = await saveResponses(
-    token,
-    parsed.data.answers,
-    revision === undefined ? {} : { revision },
-  );
+  const saved = await saveResponses(token, parsed.data.answers, { revision });
   if (!saved.ok) {
     return { ok: false, reason: saved.stale ? "stale" : "locked" };
   }
   return { ok: true };
-}
-
-export type UploadResult =
-  | {
-      ok: true;
-      evidence: { id: string; fileName: string; assessmentQuestionId: string };
-      fileNames: string[];
-    }
-  | { ok: false; error: string };
-
-function sanitizeFileName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
-}
-
-async function deleteRejectedEvidence(storageKey: string): Promise<void> {
-  try {
-    await storage.delete(storageKey);
-  } catch (cleanupError: unknown) {
-    console.error(
-      "Failed to clean up rejected portal evidence:",
-      cleanupError instanceof Error
-        ? cleanupError.message
-        : String(cleanupError),
-    );
-  }
-}
-
-export async function uploadEvidenceAction(
-  formData: FormData,
-): Promise<UploadResult> {
-  const translations = await getTranslations("Portal.upload");
-  const { portalUploadsPerMin } = await getAssessmentSettings();
-  if (!rateLimit("upload", await clientIp(), portalUploadsPerMin)) {
-    return { ok: false, error: translations("tooMany") };
-  }
-
-  const token = String(formData.get("token") ?? "");
-  const assessmentQuestionId = String(
-    formData.get("assessmentQuestionId") ?? "",
-  );
-  const file = formData.get("file");
-
-  const assessment = await getEditablePortalAssessment(token);
-  if (!assessment) {
-    return { ok: false, error: translations("linkInvalid") };
-  }
-  if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, error: translations("noFile") };
-  }
-
-  const question = await getAssessmentQuestion(assessmentQuestionId);
-  if (
-    !question ||
-    question.assessmentId !== assessment.id ||
-    question.type !== "FILE_UPLOAD"
-  ) {
-    return { ok: false, error: translations("invalidQuestion") };
-  }
-
-  const fileSettings = await getFileSettings();
-  const maxBytes = fileSettings.maxUploadMb * 1024 * 1024;
-  if (file.size > maxBytes) {
-    return {
-      ok: false,
-      error: translations("tooLarge", { max: fileSettings.maxUploadMb }),
-    };
-  }
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (
-    fileSettings.allowedExtensions.length > 0 &&
-    !fileSettings.allowedExtensions.some((ext) => ext === extension)
-  ) {
-    return { ok: false, error: translations("badType", { ext: extension }) };
-  }
-  if (isDangerousUploadMime(file.type)) {
-    return { ok: false, error: translations("dangerousType") };
-  }
-
-  const buffer = Buffer.from(await file.arrayBuffer());
-  if (!validateMagicBytes(extension, buffer)) {
-    return {
-      ok: false,
-      error: translations("mismatch", { ext: extension }),
-    };
-  }
-
-  const storageKey = toManagedStorageKey(
-    `${assessment.id}/${randomBytes(8).toString("hex")}-${sanitizeFileName(file.name)}`,
-  );
-  try {
-    await storage.save(storageKey, buffer);
-  } catch (error: unknown) {
-    console.error(
-      "Failed to store portal evidence:",
-      error instanceof Error ? error.message : String(error),
-    );
-    return { ok: false, error: translations("failed") };
-  }
-
-  let result: Awaited<ReturnType<typeof appendPortalEvidence>>;
-  try {
-    result = await appendPortalEvidence({
-      token,
-      assessmentQuestionId,
-      fileName: file.name,
-      storageKey,
-      mimeType: file.type || "application/octet-stream",
-      sizeBytes: file.size,
-    });
-  } catch (error: unknown) {
-    console.error(
-      "Failed to record portal evidence:",
-      error instanceof Error ? error.message : String(error),
-    );
-    await deleteRejectedEvidence(storageKey);
-    return { ok: false, error: translations("failed") };
-  }
-
-  if (!result.ok) {
-    await deleteRejectedEvidence(storageKey);
-    if (result.reason === "tooMany") {
-      return {
-        ok: false,
-        error: translations("tooManyFiles", {
-          max: MAX_EVIDENCE_FILES_PER_QUESTION,
-        }),
-      };
-    }
-    if (result.reason === "notFound") {
-      return { ok: false, error: translations("invalidQuestion") };
-    }
-    if (result.reason === "locked") {
-      return { ok: false, error: translations("linkInvalid") };
-    }
-    return { ok: false, error: translations("failed") };
-  }
-
-  return {
-    ok: true,
-    evidence: result.evidence,
-    fileNames: result.fileNames,
-  };
 }
 
 export type SubmitPortalResult =
@@ -259,6 +104,20 @@ export async function submitPortalAction(
   token: string,
 ): Promise<SubmitPortalResult> {
   const { portalSubmitPerMin } = await getAssessmentSettings();
+  if (
+    !rateLimit(
+      "portal-submit-ip",
+      await clientIp(),
+      preAuthPortalLimit(portalSubmitPerMin),
+    )
+  ) {
+    return {
+      ok: false,
+      missing: -1,
+      missingQuestionIds: [],
+      reason: "rateLimited",
+    };
+  }
   const assessment = await getEditablePortalAssessment(token);
   if (!assessment) {
     return {
@@ -285,34 +144,19 @@ export async function submitPortalAction(
     return { ...result, reason: "locked" };
   }
 
-  const submitted = await prisma.assessment.findUnique({
-    where: { id: result.assessmentId },
-    select: {
-      id: true,
-      title: true,
-      score: true,
-      reviewerId: true,
-      vendor: { select: { name: true } },
-      reviewer: { select: { email: true, name: true } },
-    },
-  });
+  const submitted = await getAssessmentForSubmissionNotification(
+    result.assessmentId,
+  );
 
   if (submitted) {
-    try {
-      await logAudit(
-        null,
-        AUDIT_ACTIONS.SUBMIT_ASSESSMENT,
-        "Assessment",
-        submitted.id,
-        undefined,
-        submitted.title,
-      );
-    } catch (error: unknown) {
-      console.error(
-        "Failed to record assessment submission audit:",
-        error instanceof Error ? error.message : String(error),
-      );
-    }
+    await logAuditBestEffort(
+      null,
+      AUDIT_ACTIONS.SUBMIT_ASSESSMENT,
+      "Assessment",
+      submitted.id,
+      undefined,
+      submitted.title,
+    );
     void dispatchWebhook("ASSESSMENT_SUBMITTED", {
       assessmentId: submitted.id,
       assessmentTitle: submitted.title,
@@ -368,6 +212,15 @@ export async function vendorAddCommentAction(
   }
 
   const { portalCommentPerMin } = await getAssessmentSettings();
+  if (
+    !rateLimit(
+      "portal-comment-ip",
+      await clientIp(),
+      preAuthPortalLimit(portalCommentPerMin),
+    )
+  ) {
+    return { ok: false };
+  }
   const assessment = await getEditablePortalAssessment(token);
   if (!assessment) {
     return { ok: false };
@@ -405,8 +258,23 @@ export async function removePortalEvidenceAction(
   evidenceId: string,
   token: string,
 ): Promise<RemoveEvidenceResult> {
+  const { portalUploadsPerMin } = await getAssessmentSettings();
+  if (
+    !rateLimit(
+      "portal-remove-evidence-ip",
+      await clientIp(),
+      preAuthPortalLimit(portalUploadsPerMin),
+    )
+  ) {
+    return { ok: false };
+  }
   const assessment = await getEditablePortalAssessment(token);
   if (!assessment) return { ok: false };
+  if (
+    !rateLimit("portal-remove-evidence", assessment.id, portalUploadsPerMin)
+  ) {
+    return { ok: false };
+  }
 
   let result;
   try {

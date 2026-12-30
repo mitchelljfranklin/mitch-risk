@@ -41,7 +41,10 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: "postgresql://mitch:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/mitch_risk?schema=public"
+      # Set DATABASE_URL directly (percent-encoding the password) when the
+      # password contains URL-reserved characters; otherwise this is built
+      # from POSTGRES_PASSWORD and requires a URL-safe password.
+      DATABASE_URL: "${DATABASE_URL:-postgresql://mitch:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/mitch_risk?schema=public}"
       AUTH_SECRET: "${AUTH_SECRET:?Set AUTH_SECRET}"
       APP_ENCRYPTION_KEY: "${APP_ENCRYPTION_KEY:?Set APP_ENCRYPTION_KEY}"
       APP_URL: "${APP_URL:?Set APP_URL}"

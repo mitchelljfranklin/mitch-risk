@@ -1,9 +1,21 @@
-import { type Prisma } from "../../prisma/generated/prisma/client";
 import { cache } from "react";
 
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { verifyBreakGlassToken } from "@/lib/break-glass";
-import { prisma } from "@/lib/prisma";
+import { type Prisma } from "../../prisma/generated/prisma/client";
+import {
+  type AppSettingEntry,
+  claimBreakGlassConsumption,
+  getAppSettingRow,
+  getAppSettingRowsByKeys,
+  persistAppSettingEntries,
+  readCategoryRows,
+  upsertAppSetting,
+} from "@/lib/db/app-settings";
+export {
+  completeScoringRescore,
+  updateScoringSettingsWithRescoreState,
+} from "@/lib/db/app-settings";
 
 import {
   type AssessmentSettings,
@@ -29,7 +41,6 @@ import {
   ssoSettingsSchema,
   appearanceSettingsSchema,
   storageSettingsFieldsSchema,
-  storageSettingsSchema,
   cronSettingsSchema,
   trustCenterSettingsSchema,
   updateSettingsSchema,
@@ -60,8 +71,9 @@ function categoryRecordFromRows(
 
 async function readCategoryRecord(
   category: string,
+  client?: Prisma.TransactionClient,
 ): Promise<Record<string, unknown>> {
-  const rows = await prisma.appSetting.findMany({ where: { category } });
+  const rows = await readCategoryRows(category, client);
   return categoryRecordFromRows(category, rows);
 }
 
@@ -69,8 +81,8 @@ function buildCategoryOperations(
   category: string,
   values: Record<string, unknown>,
   secretFields: ReadonlySet<string>,
-): Prisma.PrismaPromise<unknown>[] {
-  const operations: Prisma.PrismaPromise<unknown>[] = [];
+): AppSettingEntry[] {
+  const operations: AppSettingEntry[] = [];
   for (const [field, rawValue] of Object.entries(values)) {
     const isSecret = secretFields.has(field);
 
@@ -81,15 +93,12 @@ function buildCategoryOperations(
     const storedValue = (
       isSecret ? encryptSecret(rawValue as string) : rawValue
     ) as Prisma.InputJsonValue;
-    const key = makeKey(category, field);
-
-    operations.push(
-      prisma.appSetting.upsert({
-        where: { key },
-        update: { value: storedValue, category, isSecret },
-        create: { key, category, value: storedValue, isSecret },
-      }),
-    );
+    operations.push({
+      key: makeKey(category, field),
+      category,
+      value: storedValue,
+      isSecret,
+    });
   }
   return operations;
 }
@@ -101,12 +110,10 @@ type CategoryWrite = {
 };
 
 async function persistCategories(writes: CategoryWrite[]): Promise<void> {
-  const operations = writes.flatMap((write) =>
+  const entries = writes.flatMap((write) =>
     buildCategoryOperations(write.category, write.values, write.secretFields),
   );
-  if (operations.length > 0) {
-    await prisma.$transaction(operations);
-  }
+  await persistAppSettingEntries(entries);
 }
 
 async function persistCategory(
@@ -157,7 +164,8 @@ export async function getEmailSettings(): Promise<EmailSettingsView> {
 }
 
 export async function updateEmailSettings(input: EmailSettings): Promise<void> {
-  await persistCategory("email", input, EMAIL_SECRET_FIELDS);
+  const parsed = emailSettingsSchema.parse(input);
+  await persistCategory("email", parsed, EMAIL_SECRET_FIELDS);
 }
 
 export async function getFileSettings(): Promise<FileSettings> {
@@ -182,7 +190,7 @@ function safeDecryptSecret(value: string, settingKey: string): string | null {
 
 export async function getEmailSecret(): Promise<string | null> {
   const key = "email.smtpPassword";
-  const row = await prisma.appSetting.findUnique({ where: { key } });
+  const row = await getAppSettingRow(key);
   if (!row || typeof row.value !== "string" || row.value.length === 0) {
     return null;
   }
@@ -209,14 +217,9 @@ const SSO_SECRET_PROVIDER_BY_KEY: Record<string, keyof SsoSecrets> = {
 };
 
 export async function getSsoSecrets(): Promise<SsoSecrets> {
-  const rows = await prisma.appSetting.findMany({
-    where: {
-      key: {
-        in: Object.keys(SSO_SECRET_PROVIDER_BY_KEY),
-      },
-    },
-    select: { key: true, value: true },
-  });
+  const rows = await getAppSettingRowsByKeys(
+    Object.keys(SSO_SECRET_PROVIDER_BY_KEY),
+  );
 
   const result: SsoSecrets = { entraId: null, google: null, oidc: null };
   for (const row of rows) {
@@ -264,12 +267,18 @@ export async function getSsoSecretConfigured(): Promise<{
   };
 }
 
-// Request-scoped cache: scoring settings are read on every score/compliance
-// path (often several times per request), so dedupe like the sibling getters.
-export const getScoringSettings = cache(async (): Promise<ScoringSettings> => {
+async function readScoringSettings(): Promise<ScoringSettings> {
   const record = await readCategoryRecord("scoring");
   return scoringSettingsSchema.parse(record);
-});
+}
+
+// Request-scoped cache: scoring settings are read on every score/compliance
+// path (often several times per request), so dedupe like the sibling getters.
+export const getScoringSettings = cache(readScoringSettings);
+
+export async function getScoringSettingsUncached(): Promise<ScoringSettings> {
+  return readScoringSettings();
+}
 
 export async function updateScoringSettings(
   input: ScoringSettings,
@@ -279,84 +288,6 @@ export async function updateScoringSettings(
     input as unknown as Record<string, unknown>,
     NO_SECRETS,
   );
-}
-
-function sameRiskWeights(
-  first: ScoringSettings["riskWeights"],
-  second: ScoringSettings["riskWeights"],
-): boolean {
-  return (
-    first.CRITICAL === second.CRITICAL &&
-    first.HIGH === second.HIGH &&
-    first.MEDIUM === second.MEDIUM &&
-    first.LOW === second.LOW
-  );
-}
-
-async function upsertScoringSetting(
-  tx: Prisma.TransactionClient,
-  field: string,
-  value: Prisma.InputJsonValue,
-): Promise<void> {
-  const key = makeKey("scoring", field);
-  await tx.appSetting.upsert({
-    where: { key },
-    update: { value, category: "scoring", isSecret: false },
-    create: { key, category: "scoring", value, isSecret: false },
-  });
-}
-
-export async function updateScoringSettingsWithRescoreState(
-  input: ScoringSettings,
-): Promise<{ before: ScoringSettings; needsRescore: boolean }> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246444, 1)::text`;
-    const rows = await tx.appSetting.findMany({
-      where: { category: "scoring" },
-      select: { key: true, value: true },
-    });
-    const record = categoryRecordFromRows("scoring", rows);
-    const before = scoringSettingsSchema.parse(record);
-    const weightsChanged = !sameRiskWeights(
-      before.riskWeights,
-      input.riskWeights,
-    );
-    const rescorePending = record.rescorePending === true;
-    const needsRescore = weightsChanged || rescorePending;
-    await upsertScoringSetting(
-      tx,
-      "riskWeights",
-      input.riskWeights as unknown as Prisma.InputJsonValue,
-    );
-    await upsertScoringSetting(
-      tx,
-      "ragThresholds",
-      input.ragThresholds as unknown as Prisma.InputJsonValue,
-    );
-    if (needsRescore) {
-      await upsertScoringSetting(tx, "rescorePending", true);
-    }
-    return { before, needsRescore };
-  });
-}
-
-export async function completeScoringRescore(
-  expectedWeights: ScoringSettings["riskWeights"],
-  succeeded: boolean,
-): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246444, 1)::text`;
-    const rows = await tx.appSetting.findMany({
-      where: { category: "scoring" },
-      select: { key: true, value: true },
-    });
-    const record = categoryRecordFromRows("scoring", rows);
-    const current = scoringSettingsSchema.parse(record);
-    const nextPending =
-      !succeeded || !sameRiskWeights(current.riskWeights, expectedWeights);
-    if ((record.rescorePending === true) === nextPending) return;
-    await upsertScoringSetting(tx, "rescorePending", nextPending);
-  });
 }
 
 export async function getScoringRescorePending(): Promise<boolean> {
@@ -423,17 +354,15 @@ export async function setBreakGlassHash(hash: string): Promise<void> {
     ).toISOString(),
     consumed: false,
   };
-  await prisma.appSetting.upsert({
-    where: { key: BREAK_GLASS_KEY },
-    update: { value, category: "sso" },
-    create: { key: BREAK_GLASS_KEY, category: "sso", value },
+  await upsertAppSetting({
+    key: BREAK_GLASS_KEY,
+    category: "sso",
+    value: value as Prisma.InputJsonValue,
   });
 }
 
 export async function getBreakGlassHash(): Promise<string | null> {
-  const row = await prisma.appSetting.findUnique({
-    where: { key: BREAK_GLASS_KEY },
-  });
+  const row = await getAppSettingRow(BREAK_GLASS_KEY);
   if (!row || !row.value || typeof row.value !== "object") return null;
   const value = row.value as Record<string, unknown>;
   const hash = value.hash as string | undefined;
@@ -448,9 +377,7 @@ export async function consumeBreakGlassToken(
   rawToken: string,
 ): Promise<boolean> {
   if (!rawToken) return false;
-  const row = await prisma.appSetting.findUnique({
-    where: { key: BREAK_GLASS_KEY },
-  });
+  const row = await getAppSettingRow(BREAK_GLASS_KEY);
   if (!row || !row.value || typeof row.value !== "object") return false;
 
   const value = row.value as Record<string, unknown>;
@@ -461,22 +388,13 @@ export async function consumeBreakGlassToken(
   if (new Date(expiresAt) <= new Date()) return false;
   if (!(await verifyBreakGlassToken(rawToken, hash))) return false;
 
-  const claimed = await prisma.appSetting.updateMany({
-    where: {
-      key: BREAK_GLASS_KEY,
-      AND: [
-        { value: { path: ["consumed"], equals: false } },
-        { value: { path: ["hash"], equals: hash } },
-        { value: { path: ["expiresAt"], equals: expiresAt } },
-      ],
-    },
-    data: { value: { ...value, consumed: true } },
-  });
-  return claimed.count > 0;
+  return claimBreakGlassConsumption({ hash, expiresAt, value });
 }
 
-export async function getSsoSettings(): Promise<SsoSettings> {
-  const record = await readCategoryRecord("sso");
+export async function getSsoSettings(
+  client?: Prisma.TransactionClient,
+): Promise<SsoSettings> {
+  const record = await readCategoryRecord("sso", client);
   return ssoSettingsSchema.parse(record);
 }
 
@@ -642,7 +560,7 @@ export async function updateFileSettings(input: FileSettings): Promise<void> {
 
 // Not cache(): the scheduler tick must re-read the toggle each run so
 // disabling it in Settings takes effect without a restart. The "cron"
-// category also holds cron.lastRun; zod strips that unknown key.
+// category also holds cron.lastRun and cron.lastFailures; zod strips unknown keys.
 export async function getCronSettings(): Promise<CronSettings> {
   const record = await readCategoryRecord("cron");
   return cronSettingsSchema.parse(record);
@@ -694,17 +612,28 @@ export async function updateSchedulingSettings(input: {
 }
 
 export async function getBoardPackLastSentOn(): Promise<string> {
-  const row = await prisma.appSetting.findUnique({
-    where: { key: "boardPack.lastSentOn" },
-  });
+  const row = await getAppSettingRow("boardPack.lastSentOn");
   return row && typeof row.value === "string" ? row.value : "";
 }
 
 export async function setBoardPackLastSentOn(date: string): Promise<void> {
-  await prisma.appSetting.upsert({
-    where: { key: "boardPack.lastSentOn" },
-    update: { value: date },
-    create: { key: "boardPack.lastSentOn", category: "boardPack", value: date },
+  await upsertAppSetting({
+    key: "boardPack.lastSentOn",
+    category: "boardPack",
+    value: date,
+  });
+}
+
+export async function getApiEnabled(): Promise<boolean> {
+  const row = await getAppSettingRow("api.enabled");
+  return row?.value === true;
+}
+
+export async function setApiEnabled(enabled: boolean): Promise<void> {
+  await upsertAppSetting({
+    key: "api.enabled",
+    category: "api",
+    value: enabled,
   });
 }
 
@@ -722,35 +651,27 @@ export async function updateTrustCenterSettings(
 }
 
 export async function getAuditRetention(): Promise<number> {
-  const row = await prisma.appSetting.findUnique({
-    where: { key: "audit.retentionDays" },
-  });
+  const row = await getAppSettingRow("audit.retentionDays");
   return (row && typeof row.value === "number" ? row.value : 0) as number;
 }
 
 export async function updateAuditRetention(days: number): Promise<void> {
-  await prisma.appSetting.upsert({
-    where: { key: "audit.retentionDays" },
-    update: { value: days },
-    create: { key: "audit.retentionDays", category: "audit", value: days },
+  await upsertAppSetting({
+    key: "audit.retentionDays",
+    category: "audit",
+    value: days,
   });
 }
 
 export async function getEmailLogRetention(): Promise<number> {
-  const row = await prisma.appSetting.findUnique({
-    where: { key: "assessments.emailLogRetentionDays" },
-  });
+  const row = await getAppSettingRow("assessments.emailLogRetentionDays");
   return (row && typeof row.value === "number" ? row.value : 14) as number;
 }
 
 export async function updateEmailLogRetention(days: number): Promise<void> {
-  await prisma.appSetting.upsert({
-    where: { key: "assessments.emailLogRetentionDays" },
-    update: { value: days },
-    create: {
-      key: "assessments.emailLogRetentionDays",
-      category: "assessments",
-      value: days,
-    },
+  await upsertAppSetting({
+    key: "assessments.emailLogRetentionDays",
+    category: "assessments",
+    value: days,
   });
 }

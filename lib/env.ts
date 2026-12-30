@@ -13,7 +13,13 @@ export const environmentSchema = z
       .string()
       .min(32, "APP_ENCRYPTION_KEY must be at least 32 characters"),
     APP_URL: z.string().min(1).default("http://localhost:3000"),
-    CRON_SECRET: z.string().min(1).optional(),
+    CRON_SECRET: z.preprocess((value) => {
+      if (typeof value !== "string") {
+        return value;
+      }
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }, z.string().min(1).optional()),
     EVIDENCE_STORAGE_PATH: z.string().min(1).default("./.storage/evidence"),
     TRUSTED_PROXY_COUNT: z.coerce.number().int().min(0).default(0),
     CLIENT_IP_HEADER: z.preprocess((value) => {

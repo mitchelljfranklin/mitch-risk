@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { redirect } from "next/navigation";
 
 import { buildSettingsRedirectHref } from "@/lib/admin-redirect";
@@ -12,8 +13,8 @@ export const metadata = { title: "Settings" };
 export default async function LegacySettingsRedirect({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 }) {
-  const sp = await searchParams;
+  const sp = coerceSearchParams(await searchParams);
   redirect(buildSettingsRedirectHref(sp.tab, sp));
 }

@@ -84,6 +84,27 @@ describe("expectedAnswerOptionErrorKey", () => {
     }
   });
 
+  it("accepts an omitted expectedAnswer for MULTI_SELECT questions", () => {
+    const accepted = questionSchema.safeParse({
+      text: "Which controls apply?",
+      type: "MULTI_SELECT",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: ["A", "B"],
+    });
+    expect(accepted.success).toBe(true);
+    expect(accepted.success && accepted.data.expectedAnswer).toBe("");
+    const rejected = questionSchema.safeParse({
+      text: "Which controls apply?",
+      type: "MULTI_SELECT",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: ["A", "B"],
+      expectedAnswer: "A",
+    });
+    expect(rejected.success).toBe(false);
+  });
+
   it("rejects mismatched expected answers through questionSchema", () => {
     const rejected = questionSchema.safeParse({
       text: "Cloud provider?",

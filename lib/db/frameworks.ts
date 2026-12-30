@@ -12,7 +12,7 @@ export type FrameworkWithCount = Framework & {
 
 export function listFrameworks(): Promise<FrameworkWithCount[]> {
   return prisma.framework.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     include: { _count: { select: { controls: true } } },
   });
 }
@@ -59,7 +59,7 @@ export function listControls(
           }
         : {}),
     },
-    orderBy: { order: "asc" },
+    orderBy: [{ order: "asc" }, { id: "asc" }],
   });
 }
 
@@ -84,8 +84,11 @@ export async function listSharedResponsibilityControlIds(
   return controls.map((control) => control.id);
 }
 
-export function getLatestFrameworkWithSharedControls(frameworkName: string) {
-  return prisma.framework.findFirst({
+export function getLatestFrameworkWithSharedControls(
+  frameworkName: string,
+  client: typeof prisma | Prisma.TransactionClient = prisma,
+) {
+  return client.framework.findFirst({
     where: { name: frameworkName },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: { id: true },
@@ -115,7 +118,7 @@ export async function listControlOptions(): Promise<
 > {
   const controls = await prisma.control.findMany({
     include: { framework: { select: { name: true, version: true } } },
-    orderBy: [{ framework: { name: "asc" } }, { order: "asc" }],
+    orderBy: [{ framework: { name: "asc" } }, { order: "asc" }, { id: "asc" }],
   });
 
   return controls.map((control) => ({
@@ -158,7 +161,7 @@ export function getMappedControlCountForFramework(
 export function listAllFrameworks() {
   return prisma.framework.findMany({
     select: { id: true, name: true, version: true },
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
   });
 }
 
@@ -179,7 +182,7 @@ export function listControlsForGapAnalysis() {
       title: true,
       domain: true,
     },
-    orderBy: [{ domain: "asc" }, { code: "asc" }],
+    orderBy: [{ domain: "asc" }, { code: "asc" }, { id: "asc" }],
   });
 }
 

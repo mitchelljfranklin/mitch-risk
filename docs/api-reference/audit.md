@@ -24,7 +24,7 @@ Query the audit log with pagination, filtering, and CSV export.
 
 Common action filters include: `LOGIN`, `CREATE_VENDOR`, `UPDATE_VENDOR`, `DELETE_VENDOR`, `CREATE_ASSESSMENT`, `DELETE_ASSESSMENT`, `SEND_ASSESSMENT`, `REVIEW_DECISION`, `FINALIZE_ASSESSMENT`, `CREATE_TEMPLATE`, `UPDATE_TEMPLATE`, `DELETE_TEMPLATE`, `CREATE_USER`, `DISABLE_USER`, `ENABLE_USER`, `CHANGE_ROLE`, `RESET_PASSWORD`, `DELETE_USER`, `UPDATE_SETTINGS`, `API_KEY_CREATED`, `API_KEY_REVOKED`, `API_KEY_ENABLED`, `API_KEY_DELETED`, `CREATE_ROLE`, `UPDATE_ROLE`, `DELETE_ROLE`, `CREATE_FRAMEWORK`, `DELETE_FRAMEWORK`, `ADD_COMMENT`, `UPDATE_FINDING`, `UPDATE_TRUST_CENTER`, and more.
 
-In the JSON response, each audit entry includes the user, action, entity type, entity ID, timestamp, and optional metadata JSON. Metadata records non-sensitive context: changed field names and safe before/after values for entity edits (passwords, secrets and attachments are recorded by field name only, and role permission changes list permission keys); changed keys for settings edits; and the client IP address, browser user agent, and identity provider for `LOGIN`.
+In the JSON response, each audit entry includes the user, action, entity type, entity ID, timestamp, and optional metadata JSON. Metadata records non-sensitive context: changed field names and safe before/after values for entity edits (passwords, secrets and attachments are recorded by field name only, and role permission changes list permission keys); changed keys for settings edits; the client IP address, browser user agent, identity provider and `breakGlass: true` flag for `LOGIN`; and `via: "reset_link"` for self-service `RESET_PASSWORD` entries.
 
 ## Examples
 

@@ -107,6 +107,19 @@ describe("vendor owner validation", () => {
     expect(mocks.updateVendor).toHaveBeenCalledTimes(1);
   });
 
+  it("returns a success state instead of redirecting create-only users to a forbidden detail page", async () => {
+    mocks.redirect.mockClear();
+    mocks.getCurrentUser.mockResolvedValueOnce({
+      id: "actor-1",
+      permissions: ["vendors:create"],
+    });
+
+    await expect(
+      createVendorAction(undefined, vendorForm({})),
+    ).resolves.toEqual({ ok: true, message: "vendorCreated" });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
   it("maps the unassigned sentinel to an empty owner", async () => {
     mocks.getVendorAuditSnapshot.mockResolvedValue(null);
     const result = await updateVendorAction(

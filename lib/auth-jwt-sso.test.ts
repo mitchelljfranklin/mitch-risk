@@ -6,6 +6,10 @@ type CapturedSession = {
 
 type CapturedConfig = {
   callbacks: {
+    signIn: (params: {
+      account?: { provider?: string } | null;
+      profile?: Record<string, unknown> | null;
+    }) => Promise<boolean>;
     jwt: (params: Record<string, unknown>) => Promise<unknown>;
     session: (params: {
       session: CapturedSession;
@@ -176,6 +180,183 @@ function getConfig(): Promise<CapturedConfig> {
 }
 
 describe("auth callbacks and gates", () => {
+  it("enforces verified-email and allowed-domain checks in the signIn callback", async () => {
+    const config = await getConfig();
+
+    await expect(
+      config.callbacks.signIn({
+        account: null,
+        profile: null,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "credentials" },
+        profile: { email: "local@example.test", email_verified: false },
+      }),
+    ).resolves.toBe(true);
+
+    vi.mocked(getSsoSettings).mockResolvedValue({
+      ...defaultSsoSettings,
+      allowedDomain: "example.test",
+    });
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "google" },
+        profile: { email: "User@Example.Test", email_verified: true },
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "google" },
+        profile: { email: "user@example.test", email_verified: false },
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "google" },
+        profile: { email: "user@example.test", email_verified: "true" },
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "google" },
+        profile: { email: "user@evil.test", email_verified: true },
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "google" },
+        profile: { email_verified: true },
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "oidc" },
+        profile: { email: "user@example.test", email_verified: true },
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "oidc" },
+        profile: { email: "user@example.test", email_verified: false },
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "microsoft-entra-id" },
+        profile: { email: "user@example.test" },
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "microsoft-entra-id" },
+        profile: { email: "user@evil.test" },
+      }),
+    ).resolves.toBe(false);
+
+    vi.mocked(getSsoSettings).mockResolvedValue(defaultSsoSettings);
+    await expect(
+      config.callbacks.signIn({
+        account: { provider: "microsoft-entra-id" },
+        profile: { email: "user@example.test" },
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it("clears idle sessions and throttles lastActiveAt updates to one minute", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole(["vendors:view"]);
+    const email = `idle-session-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    const user = await createUser({
+      name: "Idle Session User",
+      email,
+      password: "valid-password-12345",
+      roleId,
+    });
+    const config = await getConfig();
+    const idleSince = new Date(Date.now() - 31 * 60_000);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastActiveAt: idleSince },
+    });
+
+    const idleToken = {
+      id: user.id,
+      roleId,
+      sessionVersion: 0,
+      picture: "https://idp.example.test/avatar.png",
+    };
+    const idleSession = await config.callbacks.session({
+      session: {
+        user: { image: "https://idp.example.test/avatar.png" },
+      },
+      token: idleToken,
+    });
+    expect(idleSession.user).toMatchObject({
+      id: "",
+      name: "",
+      email: "",
+      image: null,
+      permissions: [],
+    });
+    expect(idleToken).not.toHaveProperty("id");
+    expect(idleToken).not.toHaveProperty("picture");
+    const afterIdle = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { lastActiveAt: true },
+    });
+    expect(afterIdle.lastActiveAt.getTime()).toBe(idleSince.getTime());
+
+    const staleActive = new Date(Date.now() - 2 * 60_000);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastActiveAt: staleActive },
+    });
+    const activeSession = await config.callbacks.session({
+      session: { user: {} },
+      token: { id: user.id, roleId, sessionVersion: 0 },
+    });
+    expect(activeSession.user).toMatchObject({ id: user.id, email });
+    const firstRefresh = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { lastActiveAt: true },
+    });
+    expect(firstRefresh.lastActiveAt.getTime()).toBeGreaterThan(
+      staleActive.getTime(),
+    );
+
+    await config.callbacks.session({
+      session: { user: {} },
+      token: { id: user.id, roleId, sessionVersion: 0 },
+    });
+    const throttled = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { lastActiveAt: true },
+    });
+    expect(throttled.lastActiveAt.getTime()).toBe(
+      firstRefresh.lastActiveAt.getTime(),
+    );
+
+    const olderThanThrottle = new Date(Date.now() - 61_000);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastActiveAt: olderThanThrottle },
+    });
+    await config.callbacks.session({
+      session: { user: {} },
+      token: { id: user.id, roleId, sessionVersion: 0 },
+    });
+    const secondRefresh = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { lastActiveAt: true },
+    });
+    expect(secondRefresh.lastActiveAt.getTime()).toBeGreaterThan(
+      olderThanThrottle.getTime(),
+    );
+  });
+
   it("returns null so no session cookie is issued when SSO resolution fails", async () => {
     const config = await getConfig();
     const token = await config.callbacks.jwt({
@@ -228,6 +409,40 @@ describe("auth callbacks and gates", () => {
         where: { provider: "google", providerId: `concurrent-${suffix}` },
       }),
     ).toBe(1);
+  });
+
+  it("reads SSO provisioning settings through the transaction client", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole([]);
+    const email = `sso-tx-settings-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    let receivedClient: unknown;
+    vi.mocked(getSsoSettings).mockImplementation(async (client) => {
+      receivedClient = client;
+      return {
+        ...defaultSsoSettings,
+        allowedDomain: "example.test",
+        autoProvisionRoleId: roleId,
+      };
+    });
+
+    const config = await getConfig();
+    const token = await config.callbacks.jwt({
+      token: {},
+      account: {
+        provider: "google",
+        providerAccountId: `tx-settings-${suffix}`,
+        type: "oauth",
+      },
+      user: { email, name: "Transaction Settings SSO" },
+    });
+
+    expect(token).not.toBeNull();
+    expect(receivedClient).toBeDefined();
+    expect(receivedClient).not.toBe(prisma);
+    expect(typeof (receivedClient as { $queryRaw?: unknown }).$queryRaw).toBe(
+      "function",
+    );
   });
 
   it("handles concurrent first sign-ins for the same OIDC identity atomically", async () => {
@@ -434,6 +649,17 @@ describe("auth callbacks and gates", () => {
       undefined,
     );
     expect(firstLogin).toMatchObject({ id: user.id, email });
+    await config.callbacks.jwt({
+      token: {},
+      user: firstLogin as Record<string, unknown>,
+      account: { provider: "credentials" },
+    });
+    const normalLoginAudit = await prisma.auditLog.findFirst({
+      where: { action: "LOGIN", entityId: user.id },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    expect(normalLoginAudit?.meta).toMatchObject({ provider: "credentials" });
+    expect(normalLoginAudit?.meta).not.toHaveProperty("breakGlass");
     const firstToken = firstLogin as { sessionVersion: number };
     const freshSession = await config.callbacks.session({
       session: { user: {} },
@@ -453,20 +679,33 @@ describe("auth callbacks and gates", () => {
     const secondToken = secondLogin as { sessionVersion: number };
     expect(secondToken.sessionVersion).toBe(firstToken.sessionVersion + 1);
 
+    const revokedToken = {
+      id: user.id,
+      roleId,
+      sessionVersion: firstToken.sessionVersion,
+      name: "Credentials User",
+      email,
+      picture: "https://idp.example.test/avatar.png",
+    };
     const revokedSession = await config.callbacks.session({
-      session: { user: {} },
-      token: {
-        id: user.id,
-        roleId,
-        sessionVersion: firstToken.sessionVersion,
+      session: {
+        user: { image: "https://idp.example.test/avatar.png" },
       },
+      token: revokedToken,
     });
     expect(revokedSession.user).toMatchObject({
       id: "",
       name: "",
       email: "",
+      image: null,
       permissions: [],
     });
+    expect(revokedToken).not.toHaveProperty("id");
+    expect(revokedToken).not.toHaveProperty("roleId");
+    expect(revokedToken).not.toHaveProperty("picture");
+    await expect(
+      config.callbacks.jwt({ token: revokedToken }),
+    ).resolves.toBeNull();
     const activeSession = await config.callbacks.session({
       session: { user: {} },
       token: {
@@ -517,17 +756,31 @@ describe("auth callbacks and gates", () => {
       where: { id: user.id },
       data: { disabled: true },
     });
+    const disabledToken = {
+      id: user.id,
+      roleId,
+      sessionVersion: 0,
+      picture: "https://idp.example.test/avatar.png",
+    };
     const cleared = await config.callbacks.session({
-      session: { user: {} },
-      token: { id: user.id, roleId, sessionVersion: 0 },
+      session: {
+        user: { image: "https://idp.example.test/avatar.png" },
+      },
+      token: disabledToken,
     });
     expect(cleared.user).toMatchObject({
       id: "",
       name: "",
       email: "",
+      image: null,
       roleId: "",
       permissions: [],
     });
+    expect(disabledToken).not.toHaveProperty("id");
+    expect(disabledToken).not.toHaveProperty("picture");
+    await expect(
+      config.callbacks.jwt({ token: disabledToken }),
+    ).resolves.toBeNull();
   });
 
   it("registers Microsoft Entra ID only with a pinned tenant issuer", async () => {
@@ -576,6 +829,43 @@ describe("auth callbacks and gates", () => {
           (provider) => provider.id === "microsoft-entra-id",
         ),
       ).toBe(false);
+    } finally {
+      if (originalIssuer === undefined) {
+        delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+      } else {
+        process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER = originalIssuer;
+      }
+    }
+  });
+
+  it("normalizes mixed-case pinned Entra issuers to canonical discovery form", async () => {
+    const originalIssuer = process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
+    try {
+      vi.mocked(getSsoSettings).mockResolvedValue({
+        ...defaultSsoSettings,
+        entraIdEnabled: true,
+        entraIdClientId: "entra-client",
+        allowedDomain: "example.test",
+      });
+      vi.mocked(getSsoSecretConfigured).mockResolvedValue({
+        ...defaultSecretStatus,
+        entraId: true,
+      });
+      vi.mocked(getSsoSecrets).mockResolvedValue({
+        entraId: "entra-secret",
+        google: null,
+        oidc: null,
+      });
+      process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER =
+        "https://login.microsoftonline.com/ABCDEF01-2345-6789-ABCD-EF0123456789/v2.0/";
+      const config = await getConfig();
+      expect(
+        config.providers.find(
+          (provider) => provider.id === "microsoft-entra-id",
+        )?.options?.issuer,
+      ).toBe(
+        "https://login.microsoftonline.com/abcdef01-2345-6789-abcd-ef0123456789/v2.0",
+      );
     } finally {
       if (originalIssuer === undefined) {
         delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;
@@ -673,16 +963,32 @@ describe("auth callbacks and gates", () => {
         ),
       ).resolves.toBeNull();
       vi.mocked(consumeBreakGlassToken).mockResolvedValueOnce(true);
-      await expect(
-        authorize(
-          {
-            email,
-            password: "valid-password-12345",
-            breakGlassToken: "good-token",
-          },
-          undefined,
-        ),
-      ).resolves.toMatchObject({ id: user.id, email });
+      const breakGlassLogin = await authorize(
+        {
+          email,
+          password: "valid-password-12345",
+          breakGlassToken: "good-token",
+        },
+        undefined,
+      );
+      expect(breakGlassLogin).toMatchObject({
+        id: user.id,
+        email,
+        breakGlass: true,
+      });
+      await config.callbacks.jwt({
+        token: {},
+        user: breakGlassLogin as Record<string, unknown>,
+        account: { provider: "credentials" },
+      });
+      const breakGlassAudit = await prisma.auditLog.findFirst({
+        where: { action: "LOGIN", entityId: user.id },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      });
+      expect(breakGlassAudit?.meta).toMatchObject({
+        provider: "credentials",
+        breakGlass: true,
+      });
     } finally {
       if (originalIssuer === undefined) {
         delete process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER;

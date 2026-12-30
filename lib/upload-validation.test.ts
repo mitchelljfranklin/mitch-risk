@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   isDangerousUploadMime,
+  mimeTypeForExtension,
   validateMagicBytes,
 } from "@/lib/upload-validation";
 
@@ -75,9 +76,53 @@ describe("validateMagicBytes", () => {
     expect(validateMagicBytes("pdf", Buffer.from([0x25]))).toBe(false);
   });
 
-  it("returns true for unknown extensions (pass-through)", () => {
+  it("validates ZIP-based documents and plain-text formats", () => {
+    const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+    const emptyZip = Buffer.from([0x50, 0x4b, 0x05, 0x06]);
+    expect(validateMagicBytes("zip", zip)).toBe(true);
+    expect(validateMagicBytes("pptx", zip)).toBe(true);
+    expect(validateMagicBytes("zip", emptyZip)).toBe(true);
     expect(validateMagicBytes("txt", Buffer.from("hello world"))).toBe(true);
-    expect(validateMagicBytes("csv", Buffer.from("a,b,c"))).toBe(true);
+    expect(validateMagicBytes("csv", Buffer.from("a,b,c\n1,2,3"))).toBe(true);
+    expect(validateMagicBytes("txt", Buffer.from([0x00, 0x01, 0x02]))).toBe(
+      false,
+    );
+    expect(validateMagicBytes("csv", Buffer.from([0xff, 0xfe, 0x00]))).toBe(
+      false,
+    );
+  });
+
+  it("rejects unknown extensions instead of passing them through", () => {
+    expect(validateMagicBytes("exe", Buffer.from("MZ"))).toBe(false);
+    expect(validateMagicBytes("html", Buffer.from("<html></html>"))).toBe(
+      false,
+    );
+    expect(validateMagicBytes("", Buffer.from("data"))).toBe(false);
+  });
+});
+
+describe("mimeTypeForExtension", () => {
+  it("maps every supported upload extension to a canonical server-side MIME type", () => {
+    expect(mimeTypeForExtension("pdf")).toBe("application/pdf");
+    expect(mimeTypeForExtension("jpg")).toBe("image/jpeg");
+    expect(mimeTypeForExtension("jpeg")).toBe("image/jpeg");
+    expect(mimeTypeForExtension("png")).toBe("image/png");
+    expect(mimeTypeForExtension("gif")).toBe("image/gif");
+    expect(mimeTypeForExtension("webp")).toBe("image/webp");
+    expect(mimeTypeForExtension("docx")).toBe(
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    expect(mimeTypeForExtension("xlsx")).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(mimeTypeForExtension("pptx")).toBe(
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    );
+    expect(mimeTypeForExtension("zip")).toBe("application/zip");
+    expect(mimeTypeForExtension("csv")).toBe("text/csv");
+    expect(mimeTypeForExtension("txt")).toBe("text/plain");
+    expect(mimeTypeForExtension(" PDF ")).toBe("application/pdf");
+    expect(mimeTypeForExtension("exe")).toBe("application/octet-stream");
   });
 });
 
@@ -88,8 +133,10 @@ describe("isDangerousUploadMime", () => {
     expect(isDangerousUploadMime("application/javascript")).toBe(true);
   });
 
-  it("is case- and whitespace-insensitive", () => {
+  it("is case-, whitespace-, and parameter-insensitive", () => {
     expect(isDangerousUploadMime("  TEXT/HTML ")).toBe(true);
+    expect(isDangerousUploadMime("text/html; charset=utf-8")).toBe(true);
+    expect(isDangerousUploadMime("IMAGE/SVG+XML;charset=UTF-8")).toBe(true);
   });
 
   it("allows ordinary evidence document and image types", () => {

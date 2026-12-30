@@ -1,3 +1,4 @@
+import { firstSearchParam, type RawSearchParams } from "@/lib/search-params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -26,7 +27,7 @@ export const dynamic = "force-dynamic";
 
 type FrameworkDetailPageProps = {
   params: Promise<{ frameworkId: string }>;
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
@@ -49,7 +50,7 @@ export default async function FrameworkDetailPage({
   const translations = await getTranslations("Frameworks.detail");
   const listTranslations = await getTranslations("Frameworks.list");
   const { frameworkId } = await params;
-  const { q: searchQuery } = await searchParams;
+  const searchQuery = firstSearchParam((await searchParams).q);
   const hasSearch = Boolean(searchQuery?.trim());
 
   const framework = await getFramework(frameworkId);

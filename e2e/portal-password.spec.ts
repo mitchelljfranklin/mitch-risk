@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   createAssessment,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -125,7 +125,7 @@ async function createPasswordFixture(): Promise<{
     where: { assessmentId: submittedAssessment.id },
     select: { id: true, type: true },
   });
-  await saveResponses(
+  await saveResponsesForInternalUse(
     submittedToken,
     questions.map((question) => ({
       assessmentQuestionId: question.id,

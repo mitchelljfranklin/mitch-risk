@@ -175,6 +175,20 @@ describe("public HTTPS fetch", () => {
     ).resolves.toEqual({ ok: false, reason: "network" });
   });
 
+  it("maps synchronous request construction failures to a network failure", async () => {
+    dnsLookupMock.mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
+    httpsRequestMock.mockImplementation(() => {
+      throw new Error("Port should be >= 0 and < 65536");
+    });
+
+    await expect(
+      fetchPublicHttps("https://port.example.com:0/logo.png", {
+        maxBytes: 1024,
+        timeoutMs: 1000,
+      }),
+    ).resolves.toEqual({ ok: false, reason: "network" });
+  });
+
   it("enforces a total deadline even while chunks keep arriving", async () => {
     vi.useFakeTimers();
     try {

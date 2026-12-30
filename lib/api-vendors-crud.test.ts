@@ -250,6 +250,31 @@ describe("PUT /v1/vendors/{vendorId}", () => {
     );
   });
 
+  it("preserves overallScore and lastAssessedAt when the caller has assessments:view", async () => {
+    mockedAuth.mockResolvedValueOnce(
+      auth([PERMISSIONS.VENDORS_EDIT, PERMISSIONS.ASSESSMENTS_VIEW]),
+    );
+    mockedGetVendor.mockResolvedValueOnce(mockVendor as any);
+    mockedUpdateVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      name: "UpdatedCo",
+      overallScore: 0.8,
+      lastAssessedAt: new Date("2026-06-01T00:00:00.000Z"),
+    } as any);
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({ name: "UpdatedCo" }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.name).toBe("UpdatedCo");
+    expect(body.overallScore).toBe(0.8);
+    expect(body.lastAssessedAt).toBe("2026-06-01T00:00:00.000Z");
+  });
+
   it("rejects a non-array tags value instead of silently ignoring it", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
     mockedGetVendor.mockResolvedValueOnce(mockVendor as any);

@@ -4,13 +4,17 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { getCurrentUser, signOut } from "@/lib/auth";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   createPasswordResetToken,
   findUserByEmail,
+  findValidResetToken,
   hasLocalPassword,
   markUserActive,
   resetPasswordUsingToken,
 } from "@/lib/db/users";
+import { buildResetPasswordUrl } from "@/lib/auth-token-fragment";
 import { getClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
@@ -84,7 +88,7 @@ export async function sendResetEmailAction(
       try {
         const token = await createPasswordResetToken(userId);
         const organization = await getOrganizationSettings();
-        const resetUrl = `${env.APP_URL}/reset-password?token=${token}`;
+        const resetUrl = buildResetPasswordUrl(env.APP_URL, token);
         await sendEmail(email, "reset", {
           appName: organization.name,
           resetUrl,
@@ -107,6 +111,25 @@ export async function sendResetEmailAction(
 
 export type ResetPasswordState = { ok: boolean; message: string } | undefined;
 
+export type ResetTokenValidation =
+  | { status: "missing" }
+  | { status: "expired" }
+  | { status: "valid"; email: string };
+
+export async function validateResetPasswordTokenAction(
+  rawToken: unknown,
+): Promise<ResetTokenValidation> {
+  const token = typeof rawToken === "string" ? rawToken.trim() : "";
+  if (!token) {
+    return { status: "missing" };
+  }
+  const user = await findValidResetToken(token);
+  if (!user) {
+    return { status: "expired" };
+  }
+  return { status: "valid", email: user.email };
+}
+
 export async function resetPasswordAction(
   previousState: ResetPasswordState,
   formData: FormData,
@@ -128,10 +151,21 @@ export async function resetPasswordAction(
     };
   }
 
-  const reset = await resetPasswordUsingToken(token, parsed.data.password);
-  if (!reset) {
+  const resetUserId = await resetPasswordUsingToken(
+    token,
+    parsed.data.password,
+  );
+  if (!resetUserId) {
     return { ok: false, message: translations("expiredToken") };
   }
+
+  await logAuditBestEffort(
+    resetUserId,
+    AUDIT_ACTIONS.RESET_PASSWORD,
+    "User",
+    resetUserId,
+    { via: "reset_link" },
+  );
 
   redirect("/login?reset=1");
 }

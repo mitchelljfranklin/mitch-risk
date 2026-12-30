@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ControlCodePills } from "@/components/control-code-pills";
 import { EmptyState } from "@/components/empty-state";
 import { DuplicateTemplateMenuItem } from "@/components/duplicate-template-menu-item";
+import { FlashToast } from "@/components/flash-toast";
 import { InfoCallout } from "@/components/info-callout";
 import { SectionCard } from "@/components/section-card";
 import { TemplateStatusBadge } from "@/components/template-status-badge";
@@ -52,10 +53,11 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   getTemplateForBuilder,
+  getTemplateMetadata,
   getTemplateVersionChain,
 } from "@/lib/db/templates";
 import { summarizeConditionalLogic } from "@/lib/portal";
-import { prisma } from "@/lib/prisma";
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { SEVERITY_STYLES } from "@/lib/schemas/assessment";
 import { TemplateDetailsForm } from "./template-details-form";
 
@@ -63,16 +65,14 @@ export const dynamic = "force-dynamic";
 
 type BuilderPageProps = {
   params: Promise<{ templateId: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
   params,
 }: BuilderPageProps): Promise<Metadata> {
   const { templateId } = await params;
-  const template = await prisma.template.findUnique({
-    where: { id: templateId },
-    select: { name: true },
-  });
+  const template = await getTemplateMetadata(templateId);
   if (!template) {
     const translations = await getTranslations("Templates.builder");
     return { title: translations("notFound") };
@@ -82,6 +82,7 @@ export async function generateMetadata({
 
 export default async function TemplateBuilderPage({
   params,
+  searchParams,
 }: BuilderPageProps) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const translations = await getTranslations("Templates.builder");
@@ -112,7 +113,12 @@ export default async function TemplateBuilderPage({
     (count, section) => count + section.questions.length,
     0,
   );
-  const versionChain = await getTemplateVersionChain(templateId);
+  const [versionChain, rawSearchParams] = await Promise.all([
+    getTemplateVersionChain(templateId),
+    searchParams,
+  ]);
+  const sp = coerceSearchParams(rawSearchParams);
+  const deleteBlockedCount = sp.deleteBlocked ? Number(sp.deleteBlocked) : 0;
 
   const questionText = new Map<string, string>();
   for (const section of template.sections) {
@@ -123,6 +129,15 @@ export default async function TemplateBuilderPage({
 
   return (
     <div className="flex w-full flex-col gap-6">
+      {deleteBlockedCount > 0 ? (
+        <FlashToast
+          variant="error"
+          message={translations("actions.deleteBlocked", {
+            count: deleteBlockedCount,
+          })}
+          clearQueryParams={["deleteBlocked"]}
+        />
+      ) : null}
       <Breadcrumbs
         segments={[
           { label: translations("breadcrumbs.templates"), href: "/templates" },

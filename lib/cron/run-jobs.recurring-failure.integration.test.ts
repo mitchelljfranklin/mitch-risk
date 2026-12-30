@@ -47,14 +47,18 @@ describe("recurring assessment failure recovery", () => {
       },
     });
 
+    const failures: string[] = [];
     const count = await runRecurringAssessments({
       now: new Date("2026-01-31T12:00:00.000Z"),
       defaultDueInDays: 21,
       appUrl: "http://localhost:3000",
       smtpConfigured: false,
+      onFailure: (message) => failures.push(message),
     });
 
     expect(count).toBe(0);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain(`creation failed for ${original.id}`);
     const assessments = await prisma.assessment.findMany({
       where: { vendorId: vendor.id },
     });

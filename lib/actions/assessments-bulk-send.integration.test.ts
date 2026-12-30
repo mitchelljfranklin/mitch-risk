@@ -212,6 +212,33 @@ describe("sendBulkAssessmentsAction", () => {
     });
   });
 
+  it("rejects a published template with no questions before creating drafts", async () => {
+    const emptyTemplate = await prisma.template.create({
+      data: {
+        name: `${PREFIX} Empty Template`,
+        description: "",
+        status: "PUBLISHED",
+      },
+      select: { id: true },
+    });
+    const result = await sendBulkAssessmentsAction(
+      undefined,
+      formDataWith({
+        templateId: emptyTemplate.id,
+        dueDate: "",
+        reviewerId: "",
+        vendorIds: [vendorAId, vendorBId],
+      }),
+    );
+    expect(result).toEqual({ ok: false, message: "invalidInput" });
+    expect(
+      await prisma.assessment.count({ where: { vendorId: vendorAId } }),
+    ).toBe(0);
+    expect(
+      await prisma.assessment.count({ where: { vendorId: vendorBId } }),
+    ).toBe(0);
+  });
+
   it("rejects an invalid due date before creating anything", async () => {
     const result = await sendBulkAssessmentsAction(
       undefined,

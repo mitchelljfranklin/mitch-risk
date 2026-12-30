@@ -43,7 +43,20 @@ export async function validatePortalPassword(
   }
 
   if (
-    !rateLimit("portal-password", assessment.id, portalPasswordAttemptsPerMin)
+    !rateLimit(
+      "portal-password-client-assessment",
+      `${assessment.id}:${clientIp}`,
+      portalPasswordAttemptsPerMin,
+    )
+  ) {
+    return { ok: false, message: translations("tooMany") };
+  }
+  const assessmentRateLimit = Math.min(
+    portalPasswordAttemptsPerMin * 10,
+    Number.MAX_SAFE_INTEGER,
+  );
+  if (
+    !rateLimit("portal-password-assessment", assessment.id, assessmentRateLimit)
   ) {
     return { ok: false, message: translations("tooMany") };
   }

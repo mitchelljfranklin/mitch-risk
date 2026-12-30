@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -105,7 +105,7 @@ describe("API score data layer", () => {
     const portal = await getAssessmentByToken(token);
     if (!portal) throw new Error("portal not found");
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: portal.questions[0].id,
         value: "YES",
@@ -130,7 +130,7 @@ describe("API score data layer", () => {
     );
     const secondPortal = await getAssessmentByToken(secondToken);
     if (!secondPortal) throw new Error("second portal not found");
-    await saveResponses(secondToken, [
+    await saveResponsesForInternalUse(secondToken, [
       {
         assessmentQuestionId: secondPortal.questions[0].id,
         value: "NO",

@@ -9,7 +9,7 @@ import {
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -264,7 +264,8 @@ test("a failed evidence upload clears the uploading state", async ({
       const request = route.request();
       if (
         request.method() === "POST" &&
-        request.headers()["next-action"] !== undefined
+        request.url().includes("/api/portal/") &&
+        request.url().includes("/evidence")
       ) {
         return route.abort();
       }
@@ -442,7 +443,7 @@ test("submitted portal shows formatted answers, comments and evidence without lo
     if (!mfaQuestion || !frameworksQuestion) {
       throw new Error("questions not found");
     }
-    await saveResponses(fixture.token, [
+    await saveResponsesForInternalUse(fixture.token, [
       {
         assessmentQuestionId: mfaQuestion.id,
         value: "YES",

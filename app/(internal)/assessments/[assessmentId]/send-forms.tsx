@@ -7,6 +7,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import {
   generateLinkAction,
   sendAssessmentAction,
@@ -61,6 +62,9 @@ export function SendForms({ assessmentId, canEdit }: SendFormsProps) {
   useActionFeedback(sendState);
   useActionFeedback(linkState);
   useActionFeedback(customState);
+  const handleSendSubmit = usePreservedFormSubmit(sendFormAction);
+  const handleLinkSubmit = usePreservedFormSubmit(linkFormAction);
+  const handleCustomSubmit = usePreservedFormSubmit(customFormAction);
   const passwordTooLong =
     password.length > 0 && !isPasswordWithinMaxBytes(password);
 
@@ -84,7 +88,7 @@ export function SendForms({ assessmentId, canEdit }: SendFormsProps) {
       </FormField>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <form action={sendFormAction} className="flex items-center gap-2">
+        <form onSubmit={handleSendSubmit} className="flex items-center gap-2">
           <input type="hidden" name="assessmentId" value={assessmentId} />
           <input type="hidden" name="portalPassword" value={password} />
           <SubmitButton type="submit" size="sm" disabled={passwordTooLong}>
@@ -93,7 +97,7 @@ export function SendForms({ assessmentId, canEdit }: SendFormsProps) {
         </form>
 
         {canEdit ? (
-          <form action={linkFormAction} className="flex items-center gap-2">
+          <form onSubmit={handleLinkSubmit} className="flex items-center gap-2">
             <input type="hidden" name="assessmentId" value={assessmentId} />
             <input type="hidden" name="portalPassword" value={password} />
             <SubmitButton
@@ -107,7 +111,7 @@ export function SendForms({ assessmentId, canEdit }: SendFormsProps) {
           </form>
         ) : null}
 
-        <form action={customFormAction} className="flex items-center gap-2">
+        <form onSubmit={handleCustomSubmit} className="flex items-center gap-2">
           <input type="hidden" name="assessmentId" value={assessmentId} />
           <input type="hidden" name="portalPassword" value={password} />
           <Input

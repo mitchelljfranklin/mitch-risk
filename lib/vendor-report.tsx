@@ -368,7 +368,7 @@ function VendorReportDocument({
             {data.tier ? ` · ${translateTier(translations, data.tier)}` : ""}
           </Text>
         </View>
-        <ReportStatGrid stats={stats} />
+        {stats.length > 0 ? <ReportStatGrid stats={stats} /> : null}
         <ReportSection title={translations("vendorReport.profileDetails")}>
           <ReportDetails items={profileItems} />
         </ReportSection>

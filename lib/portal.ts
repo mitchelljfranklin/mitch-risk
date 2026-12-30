@@ -33,6 +33,19 @@ export const VALUELESS_OPERATORS: ConditionOperator[] = [
 ];
 
 export const MAX_EVIDENCE_FILES_PER_QUESTION = 10;
+export const PORTAL_FILE_RATE_LIMIT_PER_MIN = 240;
+
+export type PortalUploadResult =
+  | {
+      ok: true;
+      evidence: {
+        id: string;
+        fileName: string;
+        assessmentQuestionId: string;
+      };
+      fileNames: string[];
+    }
+  | { ok: false; error: string };
 
 export type ConditionRule = {
   questionId: string;

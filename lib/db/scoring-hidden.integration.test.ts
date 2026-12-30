@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
 } from "@/lib/db/assessments";
 import { scoreAssessment } from "@/lib/db/scoring";
@@ -129,7 +129,7 @@ describe("conditional hidden question scoring (integration)", () => {
       throw new Error("snapshot questions missing");
     }
 
-    await saveResponses(accessToken, [
+    await saveResponsesForInternalUse(accessToken, [
       {
         assessmentQuestionId: firstSnapshot.id,
         value: "YES",
@@ -154,7 +154,7 @@ describe("conditional hidden question scoring (integration)", () => {
       LOW: 1,
     };
 
-    await saveResponses(accessToken, [
+    await saveResponsesForInternalUse(accessToken, [
       {
         assessmentQuestionId: firstSnapshot.id,
         value: "NO",
@@ -188,7 +188,7 @@ describe("conditional hidden question scoring (integration)", () => {
     expect(hiddenFindings).toHaveLength(1);
     expect(hiddenFindings[0]?.title).toBe("First control?");
 
-    await saveResponses(accessToken, [
+    await saveResponsesForInternalUse(accessToken, [
       {
         assessmentQuestionId: firstSnapshot.id,
         value: "YES",

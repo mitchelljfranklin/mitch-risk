@@ -36,6 +36,7 @@ type VendorFormProps = {
   action: VendorAction;
   vendorId?: string;
   mode?: "create" | "edit";
+  cancelHref?: string;
   owners: { id: string; name: string }[];
   attachments?: {
     id: string;
@@ -70,6 +71,7 @@ export function VendorForm({
   action,
   vendorId,
   mode,
+  cancelHref,
   owners,
   attachments,
   defaults,
@@ -80,7 +82,8 @@ export function VendorForm({
   const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
   const formKey = defaults ? JSON.stringify(defaults) : "new";
-  const cancelHref = vendorId ? `/vendors/${vendorId}` : "/vendors";
+  const resolvedCancelHref =
+    cancelHref ?? (vendorId ? `/vendors/${vendorId}` : "/vendors");
   const isEdit = mode === "edit" || Boolean(vendorId);
 
   let submitLabel = translations("create");
@@ -345,7 +348,7 @@ export function VendorForm({
           {submitLabel}
         </Button>
         <Button asChild variant="outline">
-          <Link href={cancelHref}>{translations("cancel")}</Link>
+          <Link href={resolvedCancelHref}>{translations("cancel")}</Link>
         </Button>
       </div>
     </>

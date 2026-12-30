@@ -158,7 +158,7 @@ az containerapp create \
 
 ## 6. Scheduled tasks
 
-Scheduled jobs run inside the app by default — no Azure Function or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run). Environment variables in Azure Container Apps apply to every replica of a revision, so the database-backed lease prevents overlapping runs when all replicas keep the internal scheduler enabled. If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling (or set `SCHEDULER_ENABLED=false` on the app) and use an Azure Function or another service. To isolate the internal scheduler from a scaled web app, deploy a separate Container App with `SCHEDULER_ENABLED=true` sharing the same database and set `SCHEDULER_ENABLED=false` on the web app.
+Scheduled jobs run inside the app by default — no Azure Function or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run). Environment variables in Azure Container Apps apply to every replica of a revision, so the database-backed lease prevents overlapping runs under normal operation when all replicas keep the internal scheduler enabled and aborts remaining jobs if lease renewal is lost or the lease expires; lease timing uses the application clock, so keep hosts synchronized. If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling (or set `SCHEDULER_ENABLED=false` on the app) and use an Azure Function or another service. To isolate the internal scheduler from a scaled web app, deploy a separate Container App with `SCHEDULER_ENABLED=true` sharing the same database and set `SCHEDULER_ENABLED=false` on the web app.
 
 If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling and call the cron endpoint every 5 minutes from an Azure Function (timer trigger) or a separate lightweight service:
 
@@ -383,7 +383,9 @@ az storage account network-rule add \
 The default config limits the app to 1 replica - sufficient for most
 deployments. To scale beyond 1 replica, add a Redis-backed rate limiter;
 scheduled jobs are serialized across instances by a database-backed lease
-(or you can use external scheduling). Auth.js JWT sessions are stateless
+under normal operation (a run aborts remaining jobs if lease renewal is lost or
+the lease expires; keep host clocks synchronized), or you can use external
+scheduling. Auth.js JWT sessions are stateless
 and validated against the database on each request (`sessionVersion` and
 `lastActiveAt`), so no shared session store is required. See
 [Docker Deployment](./docker) for details.
@@ -605,7 +607,7 @@ Under **Environment variables → + Add**, set each variable:
 | `APP_URL` | `https://mitch-risk.<region>.azurecontainerapps.io` (update after deployment with the exact URL) |
 | `EVIDENCE_STORAGE_PATH` | `/app/.storage/evidence` |
 | `TRUSTED_PROXY_COUNT` | `1` |
-| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | Optional: required to enable built-in Microsoft Entra ID sign-in (`https://login.microsoftonline.com/<tenant-id>/v2.0`) |
+| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | Optional: required to enable built-in Microsoft Entra ID sign-in (`https://login.microsoftonline.com/<tenant-guid>/v2.0`, GUID tenant ID only) |
 | `SCHEDULER_ENABLED` | Optional: defaults to `true`; set to `false` to disable the internal scheduler timer for this Container App revision (applies to all its replicas) |
 
 > Generate secrets with `openssl rand -hex 32` (or use the [Docker guide](./docker#generate-strong-secrets)).

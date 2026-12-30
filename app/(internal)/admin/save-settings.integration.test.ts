@@ -8,6 +8,19 @@ import {
   vi,
 } from "vitest";
 
+const adminActionMocks = vi.hoisted(() => ({
+  redirect: vi.fn(),
+  revalidatePath: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: adminActionMocks.revalidatePath,
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: adminActionMocks.redirect,
+}));
+
 vi.mock("@/lib/auth", () => ({
   requirePermission: vi.fn().mockResolvedValue({
     id: "test-admin",
@@ -52,6 +65,7 @@ import {
   getSsoSettings,
   completeScoringRescore,
   getStorageSettings,
+  setScoringRescorePending,
   updateAppearanceSettings,
   updateAssessmentSettings,
   updateAuditRetention,
@@ -76,6 +90,7 @@ import {
   saveStorageSettings,
   saveUploadSettings,
   retryEmailSendAction,
+  retryScoringRescoreAction,
 } from "./actions";
 import { MAX_UPLOAD_MB } from "@/lib/upload-limits";
 
@@ -147,6 +162,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   await restoreSettingsFromSnapshot();
   vi.mocked(rescoreScoredAssessments).mockReset().mockResolvedValue(0);
+  adminActionMocks.redirect.mockReset();
+  adminActionMocks.revalidatePath.mockReset();
 });
 
 afterAll(async () => {
@@ -303,6 +320,20 @@ describe("settings save isolation (integration)", () => {
     expect(boardPack.enabled).toBe(false);
     expect(boardPack.recipients).toBe("baseline@example.test");
     expect(boardPack.frequency).toBe("monthly");
+  });
+
+  it("rejects scheduling day values above the configured maximum", async () => {
+    await seedDistinctiveBaselines();
+    for (const [field, value, expectedField] of [
+      ["escalationDays", "3651", "escalationDays"],
+      ["defaultDueDays", "3651", "defaultDueDays"],
+      ["reminderDays", "3651", "reminderDays"],
+    ] as const) {
+      const formData = schedulingFormData();
+      formData.set(field, value);
+      const result = await saveSchedulingSettings(undefined, formData);
+      expect(result).toMatchObject({ ok: false, field: expectedField });
+    }
   });
 
   it("returns normalized reminder offsets after saving an empty reminder list", async () => {
@@ -559,6 +590,137 @@ describe("settings save isolation (integration)", () => {
     } finally {
       saveSpy.mockRestore();
       deleteSpy.mockRestore();
+    }
+  });
+
+  it("returns a logo field error when logo storage fails", async () => {
+    await updateAppearanceSettings({
+      primaryHex: "",
+      secondaryHex: "",
+      logoKey: "mitch-risk/keep-logo.png",
+      borderRadius: 10,
+      pageWidth: "constrained",
+    });
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const saveSpy = vi
+      .spyOn(storage, "save")
+      .mockRejectedValueOnce(new Error("disk full"));
+    try {
+      const formData = new FormData();
+      formData.set("primaryHex", "");
+      formData.set("secondaryHex", "");
+      formData.set("borderRadius", "10");
+      formData.set("pageWidth", "constrained");
+      formData.set(
+        "logoFile",
+        new File(
+          [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+          "logo.png",
+          { type: "image/png" },
+        ),
+      );
+
+      const result = await saveAppearanceSettings(undefined, formData);
+
+      expect(result).toMatchObject({
+        ok: false,
+        message: "errors.invalidInput",
+        field: "logoFile",
+      });
+      expect((await getAppearanceSettings()).logoKey).toBe(
+        "mitch-risk/keep-logo.png",
+      );
+    } finally {
+      saveSpy.mockRestore();
+      consoleError.mockRestore();
+    }
+  });
+
+  it("deletes a newly uploaded logo when appearance settings cannot be saved", async () => {
+    await updateAppearanceSettings({
+      primaryHex: "",
+      secondaryHex: "",
+      logoKey: "mitch-risk/keep-logo.png",
+      borderRadius: 10,
+      pageWidth: "constrained",
+    });
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const saveSpy = vi.spyOn(storage, "save").mockResolvedValue();
+    const deleteSpy = vi.spyOn(storage, "delete").mockResolvedValue();
+    const transactionSpy = vi
+      .spyOn(prisma, "$transaction")
+      .mockRejectedValueOnce(new Error("db down"));
+    try {
+      const formData = new FormData();
+      formData.set("primaryHex", "#112233");
+      formData.set("secondaryHex", "");
+      formData.set("borderRadius", "10");
+      formData.set("pageWidth", "constrained");
+      formData.set(
+        "logoFile",
+        new File(
+          [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+          "replacement.png",
+          { type: "image/png" },
+        ),
+      );
+
+      const result = await saveAppearanceSettings(undefined, formData);
+
+      expect(result).toEqual({
+        ok: false,
+        message: "errors.invalidInput",
+      });
+      const uploadedKey = saveSpy.mock.calls[0]?.[0] as string;
+      expect(uploadedKey).toMatch(/^mitch-risk\/logo-.*\.png$/);
+      expect(deleteSpy).toHaveBeenCalledWith(uploadedKey);
+      const appearance = await getAppearanceSettings();
+      expect(appearance.logoKey).toBe("mitch-risk/keep-logo.png");
+      expect(appearance.primaryHex).toBe("");
+    } finally {
+      saveSpy.mockRestore();
+      deleteSpy.mockRestore();
+      transactionSpy.mockRestore();
+      consoleError.mockRestore();
+    }
+  });
+
+  it("keeps a committed appearance update successful when post-commit audit fails", async () => {
+    await updateAppearanceSettings({
+      primaryHex: "",
+      secondaryHex: "",
+      logoKey: "",
+      borderRadius: 10,
+      pageWidth: "constrained",
+    });
+    vi.mocked(getCurrentUser).mockResolvedValueOnce({
+      id: settingsTestUserId,
+    } as never);
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const auditSpy = vi
+      .spyOn(prisma.auditLog, "create")
+      .mockRejectedValueOnce(new Error("audit down"));
+    try {
+      const formData = new FormData();
+      formData.set("primaryHex", "#112233");
+      formData.set("secondaryHex", "");
+      formData.set("borderRadius", "10");
+      formData.set("pageWidth", "constrained");
+
+      const result = await saveAppearanceSettings(undefined, formData);
+
+      expect(result).toEqual({ ok: true, message: "success" });
+      expect((await getAppearanceSettings()).primaryHex).toBe("#112233");
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      auditSpy.mockRestore();
+      consoleError.mockRestore();
     }
   });
 
@@ -867,6 +1029,107 @@ describe("settings save isolation (integration)", () => {
     expect(result?.ok).toBe(true);
     expect((await getScoringSettings()).riskWeights).toEqual(newerWeights);
     expect(await getScoringRescorePending()).toBe(true);
+  });
+
+  it("retries a pending rescore manually and redirects with completion feedback", async () => {
+    const weights = { CRITICAL: 10, HIGH: 2, MEDIUM: 3, LOW: 10 };
+    await updateScoringSettings({
+      riskWeights: weights,
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    await setScoringRescorePending(true);
+    vi.mocked(rescoreScoredAssessments).mockResolvedValueOnce(2);
+
+    await retryScoringRescoreAction();
+
+    expect(rescoreScoredAssessments).toHaveBeenCalledWith(weights);
+    expect(await getScoringRescorePending()).toBe(false);
+    expect(adminActionMocks.revalidatePath).toHaveBeenCalledWith(
+      "/admin/scoring",
+    );
+    expect(adminActionMocks.revalidatePath).toHaveBeenCalledWith(
+      "/admin/health",
+    );
+    expect(adminActionMocks.redirect).toHaveBeenCalledWith(
+      "/admin/scoring?rescore=completed",
+    );
+  });
+
+  it("keeps rescore pending and redirects with failure feedback when manual retry fails", async () => {
+    const weights = { CRITICAL: 10, HIGH: 2, MEDIUM: 3, LOW: 10 };
+    await updateScoringSettings({
+      riskWeights: weights,
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    await setScoringRescorePending(true);
+    vi.mocked(rescoreScoredAssessments).mockRejectedValueOnce(
+      new Error("rescore failed"),
+    );
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    try {
+      await retryScoringRescoreAction();
+      expect(consoleError).toHaveBeenCalledWith(
+        "[scoring] manual rescore retry failed:",
+        "rescore failed",
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
+
+    expect(await getScoringRescorePending()).toBe(true);
+    expect(adminActionMocks.redirect).toHaveBeenCalledWith(
+      "/admin/scoring?rescore=failed",
+    );
+  });
+
+  it("reports pending when manual retry is superseded by newer weights", async () => {
+    const weights = { CRITICAL: 10, HIGH: 2, MEDIUM: 3, LOW: 10 };
+    const newerWeights = { CRITICAL: 1, HIGH: 1, MEDIUM: 1, LOW: 1 };
+    await updateScoringSettings({
+      riskWeights: weights,
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    await setScoringRescorePending(true);
+    vi.mocked(rescoreScoredAssessments).mockImplementationOnce(async () => {
+      await updateScoringSettingsWithRescoreState({
+        riskWeights: newerWeights,
+        ragThresholds: { amber: 0.6, green: 0.85 },
+      });
+      await completeScoringRescore(newerWeights, true);
+      return 0;
+    });
+
+    await retryScoringRescoreAction();
+
+    expect((await getScoringSettings()).riskWeights).toEqual(newerWeights);
+    expect(await getScoringRescorePending()).toBe(true);
+    expect(adminActionMocks.redirect).toHaveBeenCalledWith(
+      "/admin/scoring?rescore=pending",
+    );
+  });
+
+  it("does not rescore when no rescore is pending", async () => {
+    await setScoringRescorePending(false);
+
+    await retryScoringRescoreAction();
+
+    expect(rescoreScoredAssessments).not.toHaveBeenCalled();
+    expect(adminActionMocks.redirect).not.toHaveBeenCalled();
+    expect(adminActionMocks.revalidatePath).toHaveBeenCalledWith(
+      "/admin/scoring",
+    );
+  });
+
+  it("requires settings manage permission to retry a pending rescore", async () => {
+    await setScoringRescorePending(true);
+    vi.mocked(requirePermission).mockRejectedValueOnce(new Error("forbidden"));
+
+    await expect(retryScoringRescoreAction()).rejects.toThrow("forbidden");
+    expect(rescoreScoredAssessments).not.toHaveBeenCalled();
+    expect(adminActionMocks.redirect).not.toHaveBeenCalled();
   });
 
   it("writes scheduling, assessment, and board pack settings atomically", async () => {
@@ -1235,7 +1498,7 @@ describe("settings save isolation (integration)", () => {
     }
   });
 
-  it("rejects preserving a locked out-of-scope auto-provision role when saving SSO settings", async () => {
+  it("allows preserving a locked out-of-scope auto-provision role when saving unrelated SSO fields", async () => {
     const broadRole = await prisma.role.create({
       data: {
         name: `Locked SSO role ${Date.now()}`,
@@ -1265,14 +1528,10 @@ describe("settings save isolation (integration)", () => {
       } as never);
 
       const result = await saveSsoSettings(undefined, formData);
-      expect(result).toEqual({
-        ok: false,
-        message: "errors.invalidInput",
-        field: "autoProvisionRoleId",
-      });
+      expect(result?.ok).toBe(true);
       const sso = await getSsoSettings();
       expect(sso.autoProvisionRoleId).toBe(broadRole.id);
-      expect(sso.allowedDomain).toBe("");
+      expect(sso.allowedDomain).toBe("example.com");
     } finally {
       await prisma.role.deleteMany({ where: { id: broadRole.id } });
     }
@@ -1582,6 +1841,185 @@ describe("settings save isolation (integration)", () => {
           entityId: "sso",
         },
       });
+    }
+  });
+
+  it("rejects incomplete Entra enable settings with the relevant field", async () => {
+    vi.mocked(requirePermission).mockResolvedValue({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+    const resetSso = async () => {
+      await prisma.appSetting.deleteMany({
+        where: {
+          key: {
+            in: [
+              "sso.entraIdClientSecret",
+              "sso.googleClientSecret",
+              "sso.oidcClientSecret",
+            ],
+          },
+        },
+      });
+      await updateSsoSettings({
+        entraIdEnabled: false,
+        entraIdClientId: "",
+        googleEnabled: false,
+        googleClientId: "",
+        oidcEnabled: false,
+        oidcName: "",
+        oidcIssuer: "",
+        oidcClientId: "",
+        autoProvisionRoleId: "",
+        allowedDomain: "",
+        disableLocalAuth: false,
+      });
+    };
+    const cases: { label: string; fields: Record<string, string> }[] = [
+      {
+        label: "missing Entra client id",
+        fields: {
+          entraIdEnabled: "on",
+          entraIdClientId: "",
+          entraIdClientSecret: "entra-secret",
+          allowedDomain: "example.test",
+        },
+      },
+      {
+        label: "missing Entra client secret",
+        fields: {
+          entraIdEnabled: "on",
+          entraIdClientId: "entra-client",
+          allowedDomain: "example.test",
+        },
+      },
+      {
+        label: "missing Entra allowed domain",
+        fields: {
+          entraIdEnabled: "on",
+          entraIdClientId: "entra-client",
+          entraIdClientSecret: "entra-secret",
+          allowedDomain: "",
+        },
+      },
+    ];
+    for (const testCase of cases) {
+      await resetSso();
+      const formData = new FormData();
+      formData.set("autoProvisionRoleId", "__none__");
+      for (const [key, value] of Object.entries(testCase.fields)) {
+        formData.set(key, value);
+      }
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result, testCase.label).toEqual({
+        ok: false,
+        message: "errors.invalidInput",
+        field: "entraIdClientId",
+      });
+      expect((await getSsoSettings()).entraIdEnabled, testCase.label).toBe(
+        false,
+      );
+      expect((await getSsoSecretConfigured()).entraId, testCase.label).toBe(
+        false,
+      );
+    }
+  });
+
+  it("rejects incomplete Google and OIDC enable settings with the relevant field", async () => {
+    vi.mocked(requirePermission).mockResolvedValue({
+      id: settingsTestUserId,
+      permissions: ["settings:manage"],
+    } as never);
+    const resetSso = async () => {
+      await prisma.appSetting.deleteMany({
+        where: {
+          key: {
+            in: [
+              "sso.entraIdClientSecret",
+              "sso.googleClientSecret",
+              "sso.oidcClientSecret",
+            ],
+          },
+        },
+      });
+      await updateSsoSettings({
+        entraIdEnabled: false,
+        entraIdClientId: "",
+        googleEnabled: false,
+        googleClientId: "",
+        oidcEnabled: false,
+        oidcName: "",
+        oidcIssuer: "",
+        oidcClientId: "",
+        autoProvisionRoleId: "",
+        allowedDomain: "",
+        disableLocalAuth: false,
+      });
+    };
+    const cases: {
+      label: string;
+      fields: Record<string, string>;
+      expectedField: "googleClientId" | "oidcClientId";
+    }[] = [
+      {
+        label: "missing Google client id",
+        fields: {
+          googleEnabled: "on",
+          googleClientId: "",
+          googleClientSecret: "google-secret",
+        },
+        expectedField: "googleClientId",
+      },
+      {
+        label: "missing Google client secret",
+        fields: {
+          googleEnabled: "on",
+          googleClientId: "google-client",
+        },
+        expectedField: "googleClientId",
+      },
+      {
+        label: "missing OIDC client id",
+        fields: {
+          oidcEnabled: "on",
+          oidcName: "Company OIDC",
+          oidcIssuer: "https://issuer.example.test/realms/main",
+          oidcClientId: "",
+          oidcClientSecret: "oidc-secret",
+        },
+        expectedField: "oidcClientId",
+      },
+      {
+        label: "missing OIDC client secret",
+        fields: {
+          oidcEnabled: "on",
+          oidcName: "Company OIDC",
+          oidcIssuer: "https://issuer.example.test/realms/main",
+          oidcClientId: "oidc-client",
+        },
+        expectedField: "oidcClientId",
+      },
+    ];
+    for (const testCase of cases) {
+      await resetSso();
+      const formData = new FormData();
+      formData.set("autoProvisionRoleId", "__none__");
+      formData.set("allowedDomain", "");
+      for (const [key, value] of Object.entries(testCase.fields)) {
+        formData.set(key, value);
+      }
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result, testCase.label).toEqual({
+        ok: false,
+        message: "errors.invalidInput",
+        field: testCase.expectedField,
+      });
+      const sso = await getSsoSettings();
+      expect(sso.googleEnabled, testCase.label).toBe(false);
+      expect(sso.oidcEnabled, testCase.label).toBe(false);
+      const secrets = await getSsoSecretConfigured();
+      expect(secrets.google, testCase.label).toBe(false);
+      expect(secrets.oidc, testCase.label).toBe(false);
     }
   });
 

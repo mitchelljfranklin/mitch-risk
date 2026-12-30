@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -29,7 +30,6 @@ import { InfoCallout } from "@/components/info-callout";
 import { ProgressBar, StackedProgressBar } from "@/components/progress-bar";
 import { PendingLink } from "@/components/pending-link";
 import { SectionCard } from "@/components/section-card";
-import { prisma } from "@/lib/prisma";
 import {
   deleteAssessmentAction,
   extendAssessmentAction,
@@ -46,7 +46,7 @@ import { FindingBadges } from "@/components/finding-badges";
 import { ScoreBadge } from "@/components/score-badge";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { getAssessment } from "@/lib/db/assessments";
+import { getAssessment, getAssessmentTitle } from "@/lib/db/assessments";
 import { env } from "@/lib/env";
 import { decryptAccessToken } from "@/lib/tokens";
 import { ragBand } from "@/lib/dashboard-insights";
@@ -78,17 +78,14 @@ const LIFECYCLE_STATUSES = [
 
 type AssessmentDetailPageProps = {
   params: Promise<{ assessmentId: string }>;
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
   params,
 }: AssessmentDetailPageProps): Promise<Metadata> {
   const { assessmentId } = await params;
-  const assessment = await prisma.assessment.findUnique({
-    where: { id: assessmentId },
-    select: { title: true },
-  });
+  const assessment = await getAssessmentTitle(assessmentId);
   if (!assessment) {
     const translations = await getTranslations("Assessments.detail");
     return { title: translations("notFound") };
@@ -135,7 +132,7 @@ export default async function AssessmentDetailPage({
     notFound();
   }
 
-  const searchParameters = await searchParams;
+  const searchParameters = coerceSearchParams(await searchParams);
   const reviewFilter = isReviewFilter(searchParameters.review)
     ? searchParameters.review
     : "all";

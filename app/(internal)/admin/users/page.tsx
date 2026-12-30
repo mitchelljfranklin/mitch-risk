@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { Users } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
@@ -19,12 +20,12 @@ export async function generateMetadata() {
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 }) {
   const user = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const translations = await getTranslations("Admin.users");
   const dateFormatter = await getFormatter();
-  const sp = await searchParams;
+  const sp = coerceSearchParams(await searchParams);
   const [staffAccounts, roles] = await Promise.all([
     listStaffAccounts(),
     listRoles(),

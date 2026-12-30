@@ -17,6 +17,7 @@ type TimelineEvent = {
   action: string;
   description: string;
   createdAt: Date;
+  upcoming?: boolean;
   link?: string;
 };
 
@@ -58,8 +59,16 @@ export function VendorTimeline({ events }: { events: TimelineEvent[] }) {
             </div>
 
             <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
-              <span dir="auto" className="text-xs font-medium">
+              <span
+                dir="auto"
+                className="flex items-center gap-1.5 text-xs font-medium"
+              >
                 {event.action}
+                {event.upcoming ? (
+                  <span className="text-muted-foreground rounded border px-1 text-[10px] font-normal">
+                    {translations("upcoming")}
+                  </span>
+                ) : null}
               </span>
               <span
                 dir="auto"

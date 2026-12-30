@@ -505,7 +505,7 @@ test.describe("Portfolio overview", () => {
       );
       await expect(
         failedEmailsDialog.getByRole("link", { name: "Email tracking" }),
-      ).toHaveAttribute("href", "/admin/email-tracking?status=FAILED");
+      ).toHaveAttribute("href", "/admin/email-tracking");
       await page.keyboard.press("Escape");
       await expect(failedEmailsDialog).toHaveCount(0);
       await expect(failedEmailsButton).toBeFocused();

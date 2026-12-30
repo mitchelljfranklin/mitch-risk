@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -45,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type VendorsPageProps = {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export default async function VendorsPage({ searchParams }: VendorsPageProps) {
@@ -68,7 +69,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     PERMISSIONS.ASSESSMENTS_VIEW,
   );
 
-  const searchParameters = await searchParams;
+  const searchParameters = coerceSearchParams(await searchParams);
   const parsedFilters = parseVendorListFilters({
     query: searchParameters.query,
     tier: searchParameters.tier,

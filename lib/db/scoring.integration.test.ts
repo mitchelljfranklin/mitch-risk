@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -99,7 +99,7 @@ describe("scoring and findings (integration)", () => {
       throw new Error("no snapshot question");
     }
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: snapshotQuestion.id,
         value: "NO",
@@ -185,7 +185,7 @@ describe("scoring and findings (integration)", () => {
         (question) => question.text === "Low non-compliant?",
       );
       if (!highQuestion || !lowQuestion) throw new Error("questions missing");
-      await saveResponses(token, [
+      await saveResponsesForInternalUse(token, [
         {
           assessmentQuestionId: highQuestion.id,
           value: "YES",

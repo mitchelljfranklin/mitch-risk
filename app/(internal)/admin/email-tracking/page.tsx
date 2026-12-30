@@ -1,9 +1,10 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { Inbox, Mail } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getEmailLogRetention } from "@/lib/settings";
 import { listEmailLogs } from "@/lib/db/notifications";
 import {
@@ -25,11 +26,15 @@ export async function generateMetadata() {
 export default async function AdminEmailTrackingPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 }) {
-  await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.emailTracking");
-  const searchParameters = await searchParams;
+  const canViewAssessments = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
+  const searchParameters = coerceSearchParams(await searchParams);
   const safeFilters = parseEmailLogFilters({
     status: searchParameters.status,
     type: searchParameters.type,
@@ -73,6 +78,7 @@ export default async function AdminEmailTrackingPage({
           result={emailLogs}
           statuses={emailLogStatuses}
           types={emailLogTypes}
+          canViewAssessments={canViewAssessments}
         />
       </SettingsSection>
 

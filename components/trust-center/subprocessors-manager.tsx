@@ -98,6 +98,7 @@ export function SubprocessorsManager({
                         <img
                           src={`/api/trust/subprocessors/${subprocessor.id}/image?v=${subprocessor.logoKey}`}
                           alt=""
+                          loading="lazy"
                           className="size-6 shrink-0 object-contain"
                         />
                       ) : null}

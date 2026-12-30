@@ -151,6 +151,29 @@ describe("settings persistence (integration)", () => {
     expect(email.smtpHost).toBe("smtp.changed.test");
     expect(email.smtpPasswordConfigured).toBe(true);
   });
+
+  it("keeps the existing secret when the password is whitespace only", async () => {
+    const before = await prisma.appSetting.findUnique({
+      where: { key: "email.smtpPassword" },
+    });
+
+    await updateEmailSettings({
+      smtpHost: "smtp.changed.test",
+      smtpPort: 2525,
+      smtpUser: "mailer",
+      fromAddress: "",
+      fromName: "mitch-risk",
+      smtpPassword: "   ",
+    });
+
+    const after = await prisma.appSetting.findUnique({
+      where: { key: "email.smtpPassword" },
+    });
+    expect(after?.value).toBe(before?.value);
+
+    const email = await getEmailSettings();
+    expect(email.smtpPasswordConfigured).toBe(true);
+  });
 });
 
 describe("secret decryption failure degrades gracefully (integration)", () => {
@@ -261,6 +284,29 @@ describe("configurable rate limits (integration)", () => {
     expect(defaults.portalPageLoadsPerMin).toBe(30);
     expect(defaults.passwordResetPerMin).toBe(1);
     expect(defaults.breakGlassPerMin).toBe(10);
+  });
+
+  it("clamps legacy out-of-range scheduling values on read", async () => {
+    for (const [key, value] of [
+      ["assessments.defaultDueInDays", 999_999],
+      ["assessments.escalationAfterDays", 999_999],
+      ["assessments.reminderOffsetDays", [7, 999_999]],
+    ] as const) {
+      await prisma.appSetting.upsert({
+        where: { key },
+        update: { value: value as Prisma.InputJsonValue },
+        create: {
+          key,
+          category: "assessments",
+          value: value as Prisma.InputJsonValue,
+        },
+      });
+    }
+
+    const settings = await getAssessmentSettings();
+    expect(settings.defaultDueInDays).toBe(3650);
+    expect(settings.escalationAfterDays).toBe(3650);
+    expect(settings.reminderOffsetDays).toEqual([7, 3650]);
   });
 
   it("persists only the assessment setting keys supplied", async () => {

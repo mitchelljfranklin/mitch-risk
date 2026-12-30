@@ -14,6 +14,7 @@ const storageMocks = vi.hoisted(() => ({
   save: vi.fn(),
   delete: vi.fn(),
 }));
+const auditMocks = vi.hoisted(() => ({ logAudit: vi.fn() }));
 
 vi.mock("@/lib/auth", () => ({
   requirePermission: vi.fn(async () => ({
@@ -39,6 +40,12 @@ vi.mock("@/lib/storage", () => ({
   },
 }));
 
+vi.mock("@/lib/db/audit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/db/audit")>();
+  return { ...actual, logAudit: auditMocks.logAudit };
+});
+
+import { getCurrentUser } from "@/lib/auth";
 import {
   removeResponsibilityAttachment,
   updateResponsibilityAction,
@@ -105,6 +112,8 @@ beforeEach(() => {
   storageMocks.save.mockResolvedValue(undefined);
   storageMocks.delete.mockReset();
   storageMocks.delete.mockResolvedValue(undefined);
+  auditMocks.logAudit.mockReset();
+  vi.mocked(getCurrentUser).mockResolvedValue(null);
 });
 
 afterAll(async () => {
@@ -317,6 +326,39 @@ describe("customer responsibility actions", () => {
       expect(updated.notes).toBe("Still assigned to the disabled owner");
     } finally {
       await prisma.user.deleteMany({ where: { id: disabledUser.id } });
+    }
+  });
+
+  it("keeps action updates successful when audit logging fails", async () => {
+    const action = await createAction({ vendorId });
+    auditMocks.logAudit.mockRejectedValueOnce(new Error("audit down"));
+    vi.mocked(getCurrentUser).mockResolvedValueOnce({
+      id: "responsibility-test-actor",
+    } as never);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const result = await updateResponsibilityAction(
+        undefined,
+        formDataWith({
+          actionId: action.id,
+          vendorId,
+          status: "COMPLETED",
+          notes: "Saved despite audit failure",
+        }),
+      );
+
+      expect(result).toEqual({ ok: true, message: "errors.saved" });
+      const updated =
+        await prisma.customerResponsibilityAction.findUniqueOrThrow({
+          where: { id: action.id },
+        });
+      expect(updated.status).toBe("COMPLETED");
+      expect(updated.notes).toBe("Saved despite audit failure");
+      expect(auditMocks.logAudit).toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
     }
   });
 

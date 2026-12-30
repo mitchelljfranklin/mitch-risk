@@ -91,12 +91,10 @@ describe("proxy security headers and CSP", () => {
   });
 
   it("sets no-referrer on token-bearing login and reset pages only", () => {
-    const loginResponse = proxy(documentRequest("/login?breakGlass=secret"));
+    const loginResponse = proxy(documentRequest("/login"));
     expect(loginResponse.headers.get("referrer-policy")).toBe("no-referrer");
 
-    const resetResponse = proxy(
-      documentRequest("/reset-password?token=secret"),
-    );
+    const resetResponse = proxy(documentRequest("/reset-password"));
     expect(resetResponse.headers.get("referrer-policy")).toBe("no-referrer");
 
     const dashboardResponse = proxy(documentRequest("/dashboard"));

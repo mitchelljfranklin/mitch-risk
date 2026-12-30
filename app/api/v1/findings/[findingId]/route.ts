@@ -66,6 +66,9 @@ export async function PATCH(
       }
       throw error;
     }
+    if (!outcome) {
+      return apiError("Not found", 404);
+    }
     const updated = outcome.finding;
 
     await logApiAudit(

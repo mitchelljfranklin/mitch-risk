@@ -3,7 +3,10 @@ import { logApiAudit } from "@/lib/api-audit";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { readJsonBodyWithinLimit } from "@/lib/request-body";
 import { PERMISSIONS } from "@/lib/permissions";
-import { Prisma } from "../../../../../prisma/generated/prisma/client";
+import {
+  isPrismaForeignKeyConstraintError,
+  isPrismaUniqueConstraintError,
+} from "@/lib/prisma-errors";
 import {
   getVendor,
   getVendorAuditSnapshot,
@@ -178,16 +181,10 @@ export async function PUT(
         lastAssessedAt: includeAssessmentData ? updated.lastAssessedAt : null,
       });
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         return apiError("A vendor with this external ID already exists.", 409);
       }
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2003"
-      ) {
+      if (isPrismaForeignKeyConstraintError(error)) {
         return apiError("Owner not found.", 400);
       }
       throw error;

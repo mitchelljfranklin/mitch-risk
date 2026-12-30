@@ -24,16 +24,17 @@ describe("scheduler lease (integration)", () => {
   it("allows only one owner at a time and releases the lease", async () => {
     const firstOwner = await tryAcquireSchedulerLease();
     expect(firstOwner).toBeTruthy();
+    expect(firstOwner?.expiresAt).toBeInstanceOf(Date);
 
     await expect(tryAcquireSchedulerLease()).resolves.toBeNull();
     await expect(
       Promise.all([tryAcquireSchedulerLease(), tryAcquireSchedulerLease()]),
     ).resolves.toEqual([null, null]);
 
-    await releaseSchedulerLease(firstOwner!);
+    await releaseSchedulerLease(firstOwner!.ownerToken);
     const nextOwner = await tryAcquireSchedulerLease();
     expect(nextOwner).toBeTruthy();
-    await releaseSchedulerLease(nextOwner!);
+    await releaseSchedulerLease(nextOwner!.ownerToken);
   });
 
   it("grants a single winner when concurrent callers create the first lease", async () => {
@@ -42,9 +43,9 @@ describe("scheduler lease (integration)", () => {
       tryAcquireSchedulerLease(),
       tryAcquireSchedulerLease(),
     ]);
-    const winners = results.filter((token) => token !== null);
+    const winners = results.filter((lease) => lease !== null);
     expect(winners).toHaveLength(1);
-    await releaseSchedulerLease(winners[0]!);
+    await releaseSchedulerLease(winners[0]!.ownerToken);
   });
 
   it("takes over an expired lease without letting the old owner release it", async () => {
@@ -57,16 +58,16 @@ describe("scheduler lease (integration)", () => {
 
     const newOwner = await tryAcquireSchedulerLease();
     expect(newOwner).toBeTruthy();
-    expect(newOwner).not.toBe(originalOwner);
+    expect(newOwner?.ownerToken).not.toBe(originalOwner?.ownerToken);
 
-    await releaseSchedulerLease(originalOwner!);
+    await releaseSchedulerLease(originalOwner!.ownerToken);
     await expect(tryAcquireSchedulerLease()).resolves.toBeNull();
 
-    await releaseSchedulerLease(newOwner!);
+    await releaseSchedulerLease(newOwner!.ownerToken);
     await expect(tryAcquireSchedulerLease()).resolves.toBeTruthy();
   });
 
-  it("renews only with the current owner token", async () => {
+  it("renews only with the current owner token and returns the stored expiry", async () => {
     const owner = await tryAcquireSchedulerLease();
     expect(owner).toBeTruthy();
     const before = await prisma.schedulerLease.findUniqueOrThrow({
@@ -74,17 +75,19 @@ describe("scheduler lease (integration)", () => {
       select: { expiresAt: true },
     });
 
-    await expect(renewSchedulerLease("wrong-owner")).resolves.toBe(false);
-    await expect(renewSchedulerLease(owner!)).resolves.toBe(true);
+    await expect(renewSchedulerLease("wrong-owner")).resolves.toBeNull();
+    const renewedExpiry = await renewSchedulerLease(owner!.ownerToken);
+    expect(renewedExpiry).toBeInstanceOf(Date);
     const after = await prisma.schedulerLease.findUniqueOrThrow({
       where: { id: LEASE_ID },
       select: { expiresAt: true },
     });
+    expect(after.expiresAt).toEqual(renewedExpiry);
     expect(after.expiresAt.getTime()).toBeGreaterThan(
       before.expiresAt.getTime(),
     );
 
-    await releaseSchedulerLease(owner!);
-    await expect(renewSchedulerLease(owner!)).resolves.toBe(false);
+    await releaseSchedulerLease(owner!.ownerToken);
+    await expect(renewSchedulerLease(owner!.ownerToken)).resolves.toBeNull();
   });
 });

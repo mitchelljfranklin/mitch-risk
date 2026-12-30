@@ -162,42 +162,53 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
       key: "vendors",
       href: "/vendors",
       icon: Building2,
-      permission: PERMISSIONS.VENDORS_VIEW,
+      permissions: [PERMISSIONS.VENDORS_VIEW],
     },
     {
       key: "assessments",
       href: "/assessments",
       icon: ClipboardCheck,
-      permission: PERMISSIONS.ASSESSMENTS_VIEW,
+      permissions: [PERMISSIONS.ASSESSMENTS_VIEW],
     },
     {
       key: "riskRegister",
       href: "/risk-register",
       icon: ShieldAlert,
-      permission: PERMISSIONS.ASSESSMENTS_VIEW,
+      permissions: [PERMISSIONS.ASSESSMENTS_VIEW],
     },
     {
       key: "selfAssessment",
       href: "/self-assessment",
       icon: ClipboardPenLine,
-      permission: PERMISSIONS.ASSESSMENTS_CREATE,
+      permissions: [
+        PERMISSIONS.ASSESSMENTS_CREATE,
+        PERMISSIONS.ASSESSMENTS_EDIT,
+      ],
     },
-  ].filter((item) => hasPermission(permissions, item.permission));
+  ].filter((item) =>
+    item.permissions.every((permission) =>
+      hasPermission(permissions, permission),
+    ),
+  );
 
   const frameworkItems = [
     {
       key: "frameworks",
       href: "/frameworks",
       icon: Library,
-      permission: PERMISSIONS.FRAMEWORKS_VIEW,
+      permissions: [PERMISSIONS.FRAMEWORKS_VIEW],
     },
     {
       key: "templates",
       href: "/templates",
       icon: ClipboardList,
-      permission: PERMISSIONS.TEMPLATES_VIEW,
+      permissions: [PERMISSIONS.TEMPLATES_VIEW],
     },
-  ].filter((item) => hasPermission(permissions, item.permission));
+  ].filter((item) =>
+    item.permissions.every((permission) =>
+      hasPermission(permissions, permission),
+    ),
+  );
 
   const canManage = canAccessAdminArea(permissions);
   const canManageTrustCenter = hasPermission(

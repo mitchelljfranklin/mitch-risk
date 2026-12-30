@@ -520,7 +520,8 @@
       "riskAccepted": "Risiko akzeptiert",
       "certificationAdded": "Zertifizierung hinzugefügt",
       "certificationExpiring": "Zertifizierung läuft ab",
-      "certificationExpiringDescription": "{name} – läuft ab {date}"
+      "certificationExpiringDescription": "{name} – läuft ab {date}",
+      "upcoming": "Bevorstehend"
     },
     "certifications": {
       "empty": "Es wurden noch keine Zertifizierungen erfasst.",
@@ -534,7 +535,7 @@
       "edit": "Bearbeiten",
       "delete": "Löschen",
       "deleteTitle": "Zertifizierung löschen?",
-      "deleteDescription": "\"{name}„wird dauerhaft entfernt.",
+      "deleteDescription": "Dadurch wird \"{name}\" dauerhaft entfernt und die zugehörigen Verantwortlichkeitsaktionen sowie angehängte Nachweise werden gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "editor": {
         "addTitle": "Zertifizierung hinzufügen",
         "description": "Verfolgen Sie ein Attest (SOC 2, ISO 27001, …) und dessen Ablauf.",
@@ -967,7 +968,9 @@
       "missingReviews": "{count,plural,one{# Die Antwort muss noch überprüft werden.} other{# Die Antworten müssen noch überprüft werden.}}",
       "vendorRequired": "Wählen Sie einen Anbieter aus.",
       "passwordTooLong": "Das Portal-Passwort darf höchstens 72 Bytes lang sein.",
-      "emailFailed": "E-Mail konnte nicht gesendet werden. Prüfen Sie die E-Mail-Protokollierung."
+      "emailFailed": "E-Mail konnte nicht gesendet werden. Prüfen Sie die E-Mail-Protokollierung.",
+      "noAnsweredResponses": "Es sind keine beantworteten Antworten zum Abschließen verfügbar. Warten Sie auf die Antworten des Anbieters oder prüfen Sie die Bewertung.",
+      "emailFailedRetry": "Die Bewertung wurde an den Anbieter zurückgesendet, aber einige Klarstellungs-E-Mails konnten nicht gesendet werden. Versuche es erneut, um nur an die fehlgeschlagenen Empfänger zu senden."
     }
   },
   "Templates": {
@@ -994,6 +997,7 @@
         "description": "Beschreibung",
         "creating": "Erstellen…",
         "create": "Vorlage erstellen",
+        "created": "Vorlage erstellt.",
         "cancel": "Stornieren"
       }
     },
@@ -1008,7 +1012,8 @@
         "unpublish": "Veröffentlichung aufheben",
         "delete": "Löschen",
         "deleteTitle": "Vorlage löschen?",
-        "deleteDescription": "Dadurch wird „unwiderruflich gelöscht“{name}\" und alle zugehörigen Abschnitte und Fragen. Bei Beurteilungen, die diese Vorlage verwenden, geht der Vorlagenlink verloren. Diese Aktion kann nicht rückgängig gemacht werden.",
+        "deleteDescription": "Dadurch werden \"{name}\" und alle zugehörigen Abschnitte und Fragen dauerhaft gelöscht. Vorlagen, die von Bewertungen verwendet werden, können nicht gelöscht werden. Diese Aktion kann nicht rückgängig gemacht werden.",
+        "deleteBlocked": "{count, plural, one {Kann nicht gelöscht werden: # Bewertung verwendet diese Vorlage.} other {Kann nicht gelöscht werden: # Bewertungen verwenden diese Vorlage.}}",
         "menuAriaLabel": "Vorlagenaktionen",
         "preview": "Vorschau",
         "duplicate": "Duplikat",
@@ -1714,7 +1719,8 @@
       },
       "statuses": {
         "SENT": "Gesendet",
-        "FAILED": "Fehlgeschlagen"
+        "FAILED": "Fehlgeschlagen",
+        "RETRYING": "Wird erneut versucht"
       },
       "types": {
         "INVITE": "Einladen",
@@ -1756,7 +1762,8 @@
         "resendFailed": "E-Mail konnte nicht erneut gesendet werden. Weitere Informationen finden Sie auf der Registerkarte „Tracking“.",
         "retentionInvalid": "Die Aufbewahrung des E-Mail-Protokolls muss 0 oder eine positive Zahl sein.",
         "retentionSaved": "Aufbewahrung des E-Mail-Protokolls gespeichert.",
-        "boardPackAutoRetry": "Board-Paket-Zustellungen werden vom Scheduler automatisch erneut versucht und können hier nicht erneut gesendet werden."
+        "boardPackAutoRetry": "Board-Paket-Zustellungen werden vom Scheduler automatisch erneut versucht und können hier nicht erneut gesendet werden.",
+        "retryInProgress": "Diese E-Mail wird bereits erneut gesendet. Warte, bis der aktuelle Versuch abgeschlossen ist."
       }
     },
     "scoring": {
@@ -1776,7 +1783,7 @@
       "errors": {
         "invalidInput": "Ungültige Eingabe.",
         "thresholdOrder": "Der gelbe Schwellenwert muss unter dem grünen Schwellenwert liegen.",
-        "rescoreFailed": "Die Risikogewichte wurden gespeichert, aber die Neubewertung bestehender Bewertungen ist fehlgeschlagen. Speichere erneut, um die Neubewertung zu wiederholen."
+        "rescoreFailed": "Die Risikogewichte wurden gespeichert, aber die Neubewertung bestehender Bewertungen ist fehlgeschlagen. Versuche es auf dieser Seite erneut oder warte auf den Scheduler."
       },
       "riskWeightsHint": "Höhere Gewichte geben konformen Antworten mehr Einfluss auf die Bewertung; die Schwere von Feststellungen folgt der Risikostufe der Frage.",
       "amberHint": "Muss unter dem grünen Schwellenwert liegen.",
@@ -1786,7 +1793,13 @@
       "redBand": "Rot < {value} %",
       "amberBand": "Gelb {amber}–{green} %",
       "greenBand": "Grün ≥ {value} %",
-      "appliesImmediately": "Gilt sofort für bestehende Bewertungen; kein Neuberechnungsjob erforderlich."
+      "appliesImmediately": "Gilt sofort für bestehende Bewertungen; fehlgeschlagene Neuberechnungen werden automatisch erneut versucht.",
+      "rescorePendingTitle": "Neuberechnung der Wertung ausstehend",
+      "rescorePendingDescription": "Die Risikogewichte wurden gespeichert, aber die vorhandenen Bewertungsergebnisse und Feststellungen wurden noch nicht vollständig neu berechnet. Der Scheduler versucht es alle fünf Minuten automatisch erneut.",
+      "rescoreRetry": "Neuberechnung erneut versuchen",
+      "rescoreRetrySuccess": "Die vorhandenen Bewertungsergebnisse wurden neu berechnet.",
+      "rescoreRetryPending": "Die Neuberechnung ist noch ausstehend, da sich die Risikogewichte geändert haben. Sie wird automatisch erneut versucht.",
+      "rescoreRetryFailed": "Die Neuberechnung ist erneut fehlgeschlagen. Prüfe die Serverprotokolle und versuche es noch einmal."
     },
     "scheduling": {
       "metaTitle": "Admin – Terminplanung",
@@ -1816,13 +1829,13 @@
       "daysAgo": "{count} vor Tagen",
       "success": "Konfiguration gespeichert.",
       "errors": {
-        "escalationInvalid": "Eskalationstage müssen mindestens 1 sein.",
-        "defaultDueInvalid": "Die Standardfälligkeitstage müssen mindestens 1 betragen.",
+        "escalationInvalid": "Eskalationstage müssen zwischen 1 und 3650 liegen.",
+        "defaultDueInvalid": "Standard-Fälligkeitstage müssen zwischen 1 und 3650 liegen.",
         "boardPackRecipientsRequired": "Geben Sie mindestens einen Empfänger an, wenn das Board-Paket aktiviert ist.",
         "boardPackRecipientsInvalid": "Ungültige Empfänger-E-Mail-Adresse: {emails}",
         "boardPackDayInvalid": "Wählen Sie einen gültigen Wochentag und einen Tag des Monats von 1 bis 31.",
         "boardPackPermission": "Sie benötigen die Berechtigung zur Anzeige von Bewertungen und Anbietern, um das Board-Paket zu konfigurieren.",
-        "remindersInvalid": "Geben Sie Erinnerungsversätze als nichtnegative ganze Tage getrennt durch Kommas ein."
+        "remindersInvalid": "Geben Sie Erinnerungsversätze als ganze Tage von 0 bis 3650 durch Kommas getrennt ein."
       },
       "boardPack": {
         "enabledLabel": "Geplantes Portfolio-Board-Paket per E-Mail senden",
@@ -1921,7 +1934,7 @@
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "Standardrolle für neue SSO-Benutzer",
         "noAutoProvision": "Keine (keine automatische Bereitstellung)",
-        "allowedDomain": "Auf Domäne beschränken (optional)",
+        "allowedDomain": "Auf Domäne beschränken",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "E-Mail-/Passwort-Anmeldung deaktivieren (nur SSO)",
         "disableLocalAuthHint": "Blendet das lokale Anmeldeformular aus und lehnt die Passwort-Anmeldung ab; erfordert mindestens einen vollständig eingerichteten SSO-Anbieter. Falls SSO später nicht verfügbar ist, bleibt die lokale Anmeldung deaktiviert und eine Break-Glass-URL ist erforderlich.",
@@ -2455,7 +2468,9 @@
       },
       "details": "Details",
       "client": "Client",
-      "viaApi": "Über API (Schlüssel {keyId})"
+      "viaApi": "Über API (Schlüssel {keyId})",
+      "loginBreakGlass": "Notfallzugriff-Anmeldung",
+      "viaResetLink": "Über Passwort-Zurücksetzungslink"
     },
     "health": {
       "metaTitle": "Admin – Gesundheit",
@@ -2511,7 +2526,9 @@
       "updatesOff": "Aus",
       "updatesCheckHint": "„Jetzt prüfen“ kontaktiert GitHub sofort. Das Ergebnis wird zwischengespeichert; es wird nie ein Update heruntergeladen oder installiert.",
       "healthy": "Gesund",
-      "needsAttention": "Aktion erforderlich"
+      "needsAttention": "Aktion erforderlich",
+      "jobFailuresTitle": "Fehlgeschlagene geplante Aufgaben ({count})",
+      "schedulerKpiFailures": "Letzter Lauf mit Aufgabenfehlern"
     }
   },
   "NotFound": {
@@ -2645,7 +2662,8 @@
     "notEnoughAssessmentsForVendor": "Dieser Anbieter benötigt mindestens zwei Erhebungen, um sie nebeneinander zu vergleichen.",
     "backToVendor": "Zurück zum Anbieter",
     "improved": "Compliance verbessert",
-    "degraded": "Compliance verschlechtert"
+    "degraded": "Compliance verschlechtert",
+    "notInOtherAssessment": "Nicht in der anderen Bewertung"
   },
   "Profile": {
     "metaTitle": "Profil",

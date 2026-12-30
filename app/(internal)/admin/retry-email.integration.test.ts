@@ -12,6 +12,7 @@ import {
 
 const retryMocks = vi.hoisted(() => ({
   sendEmail: vi.fn(),
+  sendTestEmail: vi.fn(),
   logAudit: vi.fn(),
 }));
 
@@ -42,7 +43,7 @@ vi.mock("@/lib/db/audit", async (importOriginal) => {
 
 vi.mock("@/lib/email/mailer", () => ({
   sendEmail: retryMocks.sendEmail,
-  sendTestEmail: vi.fn(),
+  sendTestEmail: retryMocks.sendTestEmail,
 }));
 
 import { retryEmailSendAction } from "@/app/(internal)/admin/actions";
@@ -164,6 +165,11 @@ beforeEach(() => {
     ok: true,
     subject: "Subject",
     notificationLogId: "log",
+  });
+  retryMocks.sendTestEmail.mockReset();
+  retryMocks.sendTestEmail.mockResolvedValue({
+    ok: true,
+    message: "testSent",
   });
   retryMocks.logAudit.mockReset();
 });
@@ -305,6 +311,56 @@ describe("retryEmailSendAction", () => {
     }
   });
 
+  it("syncs an escalation retry into the notification dedupe table", async () => {
+    const sentTo = `retry-escalation-${randomUUID()}@example.test`;
+    const previousSentAt = new Date("2020-01-01T00:00:00.000Z");
+    const log = await createFailedLog({
+      type: "ESCALATION",
+      sentTo,
+      assessmentId,
+    });
+    await prisma.notificationDedupe.create({
+      data: {
+        assessmentId,
+        type: "ESCALATION",
+        sentTo,
+        dedupeKey: "",
+        status: "FAILED",
+        sentAt: previousSentAt,
+      },
+    });
+    try {
+      const result = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(result).toEqual({ ok: true, message: "retrySuccess" });
+      expect(retryMocks.sendEmail).toHaveBeenCalledWith(
+        sentTo,
+        "escalation",
+        expect.any(Object),
+        expect.objectContaining({ assessmentId, updateLogId: log.id }),
+      );
+      const dedupe = await prisma.notificationDedupe.findUniqueOrThrow({
+        where: {
+          assessmentId_type_sentTo_dedupeKey: {
+            assessmentId,
+            type: "ESCALATION",
+            sentTo,
+            dedupeKey: "",
+          },
+        },
+      });
+      expect(dedupe.status).toBe("SENT");
+      expect(dedupe.sentAt.getTime()).toBeGreaterThan(previousSentAt.getTime());
+    } finally {
+      await prisma.notificationDedupe.deleteMany({
+        where: { assessmentId, type: "ESCALATION", sentTo },
+      });
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
   it("reconstructs assessment tokens when retrying a supported email", async () => {
     const log = await createFailedLog({
       type: "REMINDER",
@@ -331,6 +387,285 @@ describe("retryEmailSendAction", () => {
           assessmentId,
           updateLogId: log.id,
         }),
+      );
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("updates sentAt and clears the error when a retry succeeds", async () => {
+    const originalSentAt = new Date("2020-01-01T00:00:00.000Z");
+    const log = await createFailedLog({
+      type: "REMINDER",
+      sentTo: "retry-vendor@example.test",
+      assessmentId,
+      sentAt: originalSentAt,
+    });
+    try {
+      const result = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(result).toEqual({ ok: true, message: "retrySuccess" });
+      const updated = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(updated.status).toBe("SENT");
+      expect(updated.errorMessage).toBeNull();
+      expect(updated.sentAt.getTime()).toBeGreaterThan(
+        originalSentAt.getTime(),
+      );
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("serializes concurrent retries so only one attempt sends email", async () => {
+    const log = await createFailedLog({
+      type: "REMINDER",
+      sentTo: "retry-vendor@example.test",
+      assessmentId,
+    });
+    let releaseEmail: (() => void) | undefined;
+    let signalEmailStarted: (() => void) | undefined;
+    const emailStarted = new Promise<void>((resolve) => {
+      signalEmailStarted = resolve;
+    });
+    retryMocks.sendEmail.mockImplementationOnce(async () => {
+      signalEmailStarted?.();
+      await new Promise<void>((resolve) => {
+        releaseEmail = resolve;
+      });
+      return {
+        ok: true,
+        subject: "Subject",
+        notificationLogId: log.id,
+      };
+    });
+    try {
+      const firstRetry = retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      await emailStarted;
+      const secondResult = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(secondResult).toEqual({
+        ok: false,
+        message: "errors.retryInProgress",
+      });
+      expect(retryMocks.sendEmail).toHaveBeenCalledTimes(1);
+      releaseEmail?.();
+      await expect(firstRetry).resolves.toEqual({
+        ok: true,
+        message: "retrySuccess",
+      });
+      expect(retryMocks.sendEmail).toHaveBeenCalledTimes(1);
+      const updated = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(updated.status).toBe("SENT");
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("releases the retry claim when sending fails so it can be retried again", async () => {
+    const log = await createFailedLog({
+      type: "REMINDER",
+      sentTo: "retry-vendor@example.test",
+      assessmentId,
+    });
+    retryMocks.sendEmail.mockResolvedValueOnce({
+      ok: false,
+      subject: "Subject",
+      notificationLogId: log.id,
+    });
+    try {
+      const failedResult = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(failedResult).toEqual({
+        ok: false,
+        message: "errors.resendFailed",
+      });
+      const afterFailure = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(afterFailure.status).toBe("FAILED");
+
+      retryMocks.sendEmail.mockResolvedValueOnce({
+        ok: true,
+        subject: "Subject",
+        notificationLogId: log.id,
+      });
+      const retryResult = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(retryResult).toEqual({ ok: true, message: "retrySuccess" });
+      const afterRetry = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(afterRetry.status).toBe("SENT");
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("does not let a stale retry overwrite the newer attempt that took over", async () => {
+    const log = await createFailedLog({
+      type: "REMINDER",
+      sentTo: "retry-vendor@example.test",
+      assessmentId,
+    });
+    let releaseFirst: (() => void) | undefined;
+    let signalFirstStarted: (() => void) | undefined;
+    const firstStarted = new Promise<void>((resolve) => {
+      signalFirstStarted = resolve;
+    });
+    retryMocks.sendEmail.mockImplementationOnce(async () => {
+      signalFirstStarted?.();
+      await new Promise<void>((resolve) => {
+        releaseFirst = resolve;
+      });
+      return {
+        ok: false,
+        subject: "Subject",
+        notificationLogId: log.id,
+      };
+    });
+    try {
+      const firstRetry = retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      await firstStarted;
+      await prisma.notificationLog.update({
+        where: { id: log.id },
+        data: { sentAt: new Date(Date.now() - 10 * 60 * 1000) },
+      });
+
+      retryMocks.sendEmail.mockResolvedValueOnce({
+        ok: true,
+        subject: "Subject",
+        notificationLogId: log.id,
+      });
+      const takeoverResult = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(takeoverResult).toEqual({
+        ok: true,
+        message: "retrySuccess",
+      });
+      const afterTakeover = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(afterTakeover.status).toBe("SENT");
+
+      releaseFirst?.();
+      await expect(firstRetry).resolves.toEqual({
+        ok: false,
+        message: "errors.resendFailed",
+      });
+      const afterStaleFinish = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(afterStaleFinish.status).toBe("SENT");
+      expect(afterStaleFinish.sentAt.getTime()).toBeGreaterThanOrEqual(
+        afterTakeover.sentAt.getTime(),
+      );
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("releases the retry claim when the mailer throws", async () => {
+    const log = await createFailedLog({
+      type: "REMINDER",
+      sentTo: "retry-vendor@example.test",
+      assessmentId,
+    });
+    retryMocks.sendEmail.mockRejectedValueOnce(new Error("mailer boom"));
+    try {
+      await expect(
+        retryEmailSendAction(undefined, formDataWithLog(log.id)),
+      ).rejects.toThrow("mailer boom");
+      const afterThrow = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(afterThrow.status).toBe("FAILED");
+      retryMocks.sendEmail.mockResolvedValueOnce({
+        ok: true,
+        subject: "Subject",
+        notificationLogId: log.id,
+      });
+      await expect(
+        retryEmailSendAction(undefined, formDataWithLog(log.id)),
+      ).resolves.toEqual({ ok: true, message: "retrySuccess" });
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("recovers a stale RETRYING log after the claim window", async () => {
+    const log = await createFailedLog({
+      type: "REMINDER",
+      sentTo: "retry-vendor@example.test",
+      assessmentId,
+    });
+    await prisma.notificationLog.update({
+      where: { id: log.id },
+      data: {
+        status: "RETRYING",
+        sentAt: new Date(Date.now() - 10 * 60 * 1000),
+      },
+    });
+    try {
+      const result = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(result).toEqual({ ok: true, message: "retrySuccess" });
+      const updated = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(updated.status).toBe("SENT");
+    } finally {
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("retries TEST logs through the claimed path and updates sentAt", async () => {
+    const originalSentAt = new Date("2020-01-01T00:00:00.000Z");
+    const log = await createFailedLog({
+      type: "TEST",
+      sentTo: "retry-test@example.test",
+      sentAt: originalSentAt,
+    });
+    try {
+      const result = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(result).toEqual({ ok: true, message: "testResent" });
+      expect(retryMocks.sendTestEmail).toHaveBeenCalledWith(
+        "retry-test@example.test",
+        undefined,
+        log.id,
+        expect.any(Date),
+      );
+      const updated = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(updated.status).toBe("SENT");
+      expect(updated.errorMessage).toBeNull();
+      expect(updated.sentAt.getTime()).toBeGreaterThan(
+        originalSentAt.getTime(),
       );
     } finally {
       await prisma.notificationLog.delete({ where: { id: log.id } });

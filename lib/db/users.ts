@@ -40,7 +40,7 @@ export function countUsersWithPermission(permission: string): Promise<number> {
 
 export function listUsers() {
   return prisma.user.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true, email: true },
   });
 }
@@ -48,7 +48,7 @@ export function listUsers() {
 export function listAssignableUsers() {
   return prisma.user.findMany({
     where: { disabled: false },
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true },
   });
 }
@@ -75,7 +75,7 @@ export function findAssignableUsersByEmails(emails: string[]) {
 
 export function listUsersFull() {
   return prisma.user.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       id: true,
       name: true,
@@ -104,7 +104,7 @@ export type StaffAccount = {
 
 export async function listStaffAccounts(): Promise<StaffAccount[]> {
   const users = await prisma.user.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       id: true,
       name: true,
@@ -486,9 +486,15 @@ export async function updateUserProfileDetails(params: {
 
   if (!newPassword) {
     if (Object.keys(updates).length > 0) {
-      await prisma.user.update({
-        where: { id: params.userId },
-        data: updates,
+      await prisma.$transaction(async (tx) => {
+        if (params.email !== undefined) {
+          await lockUserEmail(tx, params.email);
+        }
+        await lockUserRow(tx, params.userId);
+        await tx.user.update({
+          where: { id: params.userId },
+          data: updates,
+        });
       });
     }
     return;
@@ -496,6 +502,9 @@ export async function updateUserProfileDetails(params: {
 
   const passwordHash = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
   await prisma.$transaction(async (tx) => {
+    if (params.email !== undefined) {
+      await lockUserEmail(tx, params.email);
+    }
     await lockUserRow(tx, params.userId);
     await tx.passwordResetToken.updateMany({
       where: { userId: params.userId, used: false },
@@ -514,6 +523,35 @@ export async function updateUserProfileDetails(params: {
 
 export function findUserByEmail(email: string): Promise<User | null> {
   return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+}
+
+export async function getUserPasswordHash(id: string): Promise<string | null> {
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { passwordHash: true },
+  });
+  return user?.passwordHash ?? null;
+}
+
+export function updateUserDisplayName(id: string, name: string) {
+  return prisma.user.update({
+    where: { id },
+    data: { name },
+  });
+}
+
+export function getUserSessionState(id: string) {
+  return prisma.user.findUnique({
+    where: { id },
+    select: {
+      disabled: true,
+      roleId: true,
+      sessionVersion: true,
+      lastActiveAt: true,
+      name: true,
+      email: true,
+    },
+  });
 }
 
 export function markUserActive(id: string) {
@@ -671,16 +709,16 @@ export async function createPasswordResetToken(
 export async function resetPasswordUsingToken(
   rawToken: string,
   newPassword: string,
-): Promise<boolean> {
+): Promise<string | null> {
   const parsedToken = parseResetToken(rawToken);
-  if (!parsedToken) return false;
+  if (!parsedToken) return null;
 
   const record = await prisma.passwordResetToken.findUnique({
     where: { id: parsedToken.id },
   });
-  if (!record || record.used || record.expiresAt < new Date()) return false;
+  if (!record || record.used || record.expiresAt < new Date()) return null;
   if (!(await bcrypt.compare(parsedToken.secret, record.tokenHash))) {
-    return false;
+    return null;
   }
 
   const passwordHash = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
@@ -690,7 +728,7 @@ export async function resetPasswordUsingToken(
       where: { id: record.id, used: false },
       data: { used: true },
     });
-    if (claimed.count === 0) return false;
+    if (claimed.count === 0) return null;
     await tx.passwordResetToken.updateMany({
       where: { userId: record.userId, used: false },
       data: { used: true },
@@ -699,7 +737,7 @@ export async function resetPasswordUsingToken(
       where: { id: record.userId },
       data: { passwordHash, sessionVersion: { increment: 1 } },
     });
-    return true;
+    return record.userId;
   });
 }
 

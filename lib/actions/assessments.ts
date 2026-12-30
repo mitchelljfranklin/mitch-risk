@@ -8,15 +8,16 @@ import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   auditChangesMeta,
   auditChangeValues,
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
+import { isPrismaNotFoundOrReferenceError } from "@/lib/prisma-errors";
 import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
-import { prisma } from "@/lib/prisma";
 import {
   createAssessment,
   deleteAssessment,
@@ -44,8 +45,16 @@ import {
   normalizeOptionalSelectValue,
   UNASSIGNED_SELECT_VALUE,
 } from "@/lib/select-values";
-import { countTemplateQuestions, getTemplateStatus } from "@/lib/db/templates";
-import { findOrCreateInternalVendor, getVendorName } from "@/lib/db/vendors";
+import {
+  countTemplateQuestions,
+  getTemplateMetadata,
+  getTemplateStatus,
+} from "@/lib/db/templates";
+import {
+  findOrCreateInternalVendor,
+  getVendorContactDetails,
+  getVendorName,
+} from "@/lib/db/vendors";
 import { getAssignableUser } from "@/lib/db/users";
 import { buildAssessmentFilters } from "@/lib/assessment-filters";
 import {
@@ -101,7 +110,7 @@ export async function createAssessmentAction(
     }
   }
   const assessment = await createAssessment(vendorId, input);
-  await logAudit(
+  await logAuditBestEffort(
     actor.id,
     AUDIT_ACTIONS.CREATE_ASSESSMENT,
     "Assessment",
@@ -169,7 +178,7 @@ export async function sendAssessmentAction(
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.SEND_ASSESSMENT,
       "Assessment",
@@ -224,7 +233,7 @@ export async function generateLinkAction(
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.SEND_ASSESSMENT,
       "Assessment",
@@ -269,7 +278,7 @@ export async function sendToCustomEmailAction(
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.SEND_ASSESSMENT,
       "Assessment",
@@ -357,7 +366,7 @@ export async function updateAssessmentAction(
   );
   const user = await getCurrentUser();
   if (user && meta) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_ASSESSMENT,
       "Assessment",
@@ -371,10 +380,15 @@ export async function updateAssessmentAction(
 export async function revokeAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const assessmentId = getField(formData, "assessmentId");
-  await revokeAssessmentToken(assessmentId);
+  try {
+    await revokeAssessmentToken(assessmentId);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.REVOKE_ASSESSMENT,
       "Assessment",
@@ -387,10 +401,15 @@ export async function revokeAssessmentAction(formData: FormData) {
 export async function extendAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const assessmentId = getField(formData, "assessmentId");
-  await extendAssessmentToken(assessmentId);
+  try {
+    await extendAssessmentToken(assessmentId);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.EXTEND_ASSESSMENT,
       "Assessment",
@@ -403,10 +422,15 @@ export async function extendAssessmentAction(formData: FormData) {
 export async function regenerateAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const assessmentId = getField(formData, "assessmentId");
-  await regenerateAssessmentToken(assessmentId);
+  try {
+    await regenerateAssessmentToken(assessmentId);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.REGENERATE_ASSESSMENT,
       "Assessment",
@@ -420,20 +444,28 @@ export async function deleteAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_DELETE);
   const assessmentId = getField(formData, "assessmentId");
   const assessment = await getAssessmentTitle(assessmentId);
-  // Record the audit entry before the delete so a crash mid-operation can't
-  // erase the assessment without leaving a trace of who removed it.
+  if (!assessment) {
+    return;
+  }
+  try {
+    await deleteAssessment(assessmentId);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) {
+      return;
+    }
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.DELETE_ASSESSMENT,
       "Assessment",
       assessmentId,
       undefined,
-      assessment?.title ?? assessmentId,
+      assessment.title || assessmentId,
     );
   }
-  await deleteAssessment(assessmentId);
   redirect("/assessments");
 }
 
@@ -460,14 +492,8 @@ async function processBulkVendorSend(params: {
   user: { id: string } | null;
 }): Promise<BulkVendorResult> {
   const [vendor, template] = await Promise.all([
-    prisma.vendor.findUnique({
-      where: { id: params.vendorId },
-      select: { name: true, contactEmail: true },
-    }),
-    prisma.template.findUnique({
-      where: { id: params.templateId },
-      select: { name: true },
-    }),
+    getVendorContactDetails(params.vendorId),
+    getTemplateMetadata(params.templateId),
   ]);
   if (!vendor) {
     console.error(`[bulk-send] vendor not found: ${params.vendorId}`);
@@ -498,13 +524,13 @@ async function processBulkVendorSend(params: {
   }
 
   if (params.user) {
-    await logAudit(
+    await logAuditBestEffort(
       params.user.id,
       AUDIT_ACTIONS.CREATE_ASSESSMENT,
       "Assessment",
       assessment.id,
     );
-    await logAudit(
+    await logAuditBestEffort(
       params.user.id,
       AUDIT_ACTIONS.SEND_ASSESSMENT,
       "Assessment",
@@ -593,9 +619,15 @@ export async function sendBulkAssessmentsAction(
   if (vendorIds.length > MAX_BULK_VENDORS) {
     return { ok: false, message: errorTranslations("invalidInput") };
   }
-  const template = await getTemplateStatus(parsed.data.templateId);
+  const [template, templateQuestionCount] = await Promise.all([
+    getTemplateStatus(parsed.data.templateId),
+    countTemplateQuestions(parsed.data.templateId),
+  ]);
   if (!template || template.status !== "PUBLISHED") {
     return { ok: false, message: translations("errors.noTemplate") };
+  }
+  if (templateQuestionCount === 0) {
+    return { ok: false, message: errorTranslations("invalidInput") };
   }
   if (parsed.data.reviewerId) {
     const reviewer = await getAssignableUser(parsed.data.reviewerId);
@@ -677,8 +709,15 @@ export async function createAndStartSelfAssessmentAction(
     };
   }
 
-  const template = await getTemplateStatus(parsed.data.templateId);
-  if (!template || template.status !== "PUBLISHED") {
+  const [template, templateQuestionCount] = await Promise.all([
+    getTemplateStatus(parsed.data.templateId),
+    countTemplateQuestions(parsed.data.templateId),
+  ]);
+  if (
+    !template ||
+    template.status !== "PUBLISHED" ||
+    templateQuestionCount === 0
+  ) {
     return { error: translations("invalidInput") };
   }
 
@@ -706,13 +745,13 @@ export async function createAndStartSelfAssessmentAction(
     }
     return { error: translations("startFailed") };
   }
-  await logAudit(
+  await logAuditBestEffort(
     actor.id,
     AUDIT_ACTIONS.CREATE_ASSESSMENT,
     "Assessment",
     assessment.id,
   );
-  await logAudit(
+  await logAuditBestEffort(
     actor.id,
     AUDIT_ACTIONS.SEND_ASSESSMENT,
     "Assessment",

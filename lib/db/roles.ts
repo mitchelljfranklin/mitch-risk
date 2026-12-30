@@ -14,7 +14,7 @@ export type RoleWithUserCount = Role & { _count: { users: number } };
 
 export function listRoles() {
   return prisma.role.findMany({
-    orderBy: [{ isSystem: "desc" }, { name: "asc" }],
+    orderBy: [{ isSystem: "desc" }, { name: "asc" }, { id: "asc" }],
     include: { _count: { select: { users: true } } },
   });
 }

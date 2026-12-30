@@ -73,10 +73,13 @@ function SidebarProvider({
   const pathname = usePathname();
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
-  const [mobilePathname, setMobilePathname] = React.useState(pathname);
+  const [mobileState, setMobileState] = React.useState({
+    pathname,
+    isMobile,
+  });
 
-  if (pathname !== mobilePathname) {
-    setMobilePathname(pathname);
+  if (mobileState.pathname !== pathname || mobileState.isMobile !== isMobile) {
+    setMobileState({ pathname, isMobile });
     setOpenMobile(false);
   }
 

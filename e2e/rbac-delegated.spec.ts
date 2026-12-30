@@ -10,6 +10,8 @@ import {
 } from "@/lib/db/templates";
 import { PERMISSIONS } from "@/lib/permissions";
 
+import { waitForAppHydrated } from "./helpers";
+
 const ROLE_PREFIX = "E2E Delegated Role";
 const USER_PREFIX = "e2e-delegated-";
 const TEMPLATE_PREFIX = "E2E Delegated Template";
@@ -240,16 +242,23 @@ test("an assessments-create role without vendors:view cannot open vendor catalog
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await signIn(page, actor.email, "**/self-assessment");
+    await signIn(page, actor.email, "**/profile");
     await expect(
-      page.getByRole("link", { name: "Start new assessment" }),
+      page.getByRole("link", { name: "Self-assessment" }),
     ).toHaveCount(0);
+    await waitForAppHydrated(page);
+    await page.keyboard.press("Control+k");
+    await page.getByPlaceholder("Search pages...").fill("Self-assessment");
+    await expect(
+      page.getByRole("option", { name: /Self-assessment/ }),
+    ).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await page.goto("/self-assessment/new");
-    await expect(page).toHaveURL(/\/self-assessment$/);
+    await expect(page).toHaveURL(/\/profile$/);
     await page.goto("/assessments/new");
-    await expect(page).toHaveURL(/\/self-assessment$/);
+    await expect(page).toHaveURL(/\/profile$/);
     await page.goto("/vendors/bulk-send");
-    await expect(page).toHaveURL(/\/self-assessment$/);
+    await expect(page).toHaveURL(/\/profile$/);
   } finally {
     await context.close();
     await removeActor(actor);
@@ -303,6 +312,12 @@ test("a settings-only role cannot see board-pack health or configuration", async
     await expect(page.locator('input[name="boardPackConfigured"]')).toHaveCount(
       0,
     );
+
+    await page.goto("/admin/email-tracking");
+    await expect(
+      page.getByRole("heading", { name: "Email tracking", level: 1 }),
+    ).toBeVisible();
+    await expect(page.locator('a[href^="/assessments/"]')).toHaveCount(0);
   } finally {
     await context.close();
     await removeActor(actor);

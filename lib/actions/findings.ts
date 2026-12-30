@@ -10,8 +10,10 @@ import {
   getFinding,
   updateFindingStatusWithOutcome,
   updateFindingStatuses,
+  type FindingStatusUpdateOutcome,
 } from "@/lib/db/findings";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   auditChangesMeta,
   auditChangeValues,
@@ -26,6 +28,43 @@ import {
 import { dispatchWebhook } from "@/lib/webhooks";
 
 export type FindingStatusResult = { ok: boolean; message: string } | undefined;
+
+function findingUpdateAuditMeta(
+  outcome: FindingStatusUpdateOutcome,
+  resolutionNote: string | undefined,
+): Parameters<typeof logAuditBestEffort>[4] | undefined {
+  const normalizedNote = resolutionNote?.trim() || null;
+  const resolutionNoteChanged =
+    resolutionNote !== undefined &&
+    normalizedNote !== outcome.previousResolutionNote;
+  if (!outcome.statusChanged && !resolutionNoteChanged) {
+    return undefined;
+  }
+  const changes: string[] = [];
+  const before: Record<string, unknown> = {};
+  const after: Record<string, unknown> = {};
+  if (outcome.statusChanged) {
+    changes.push("status");
+    before.status = outcome.previousStatus;
+    after.status = outcome.finding.status;
+  }
+  if (resolutionNoteChanged) {
+    changes.push("resolutionNote");
+    before.resolutionNote = outcome.previousResolutionNote;
+    after.resolutionNote = outcome.finding.resolutionNote;
+  }
+  const changeMeta = auditChangesMeta(
+    changes,
+    auditChangeValues(before, after, changes),
+  );
+  return {
+    ...(outcome.statusChanged ? { status: outcome.finding.status } : {}),
+    ...(resolutionNoteChanged && normalizedNote
+      ? { resolutionNote: truncateAuditText(normalizedNote) }
+      : {}),
+    ...(changeMeta ?? {}),
+  };
+}
 
 export async function updateFindingStatusAction(
   _previousState: FindingStatusResult,
@@ -72,32 +111,20 @@ export async function updateFindingStatusAction(
     }
     throw error;
   }
+  if (!outcome) {
+    return { ok: false, message: translations("invalid") };
+  }
 
-  const changeMeta = outcome.statusChanged
-    ? auditChangesMeta(
-        ["status"],
-        auditChangeValues(
-          { status: outcome.previousStatus },
-          { status: outcome.finding.status },
-          ["status"],
-        ),
-      )
-    : undefined;
-  const normalizedNote = resolutionNote?.trim();
-  const auditMeta = {
-    ...(outcome.statusChanged ? { status: outcome.finding.status } : {}),
-    ...(normalizedNote
-      ? { resolutionNote: truncateAuditText(normalizedNote) }
-      : {}),
-    ...(changeMeta ?? {}),
-  };
-  await logAudit(
-    user.id,
-    AUDIT_ACTIONS.UPDATE_FINDING,
-    "Finding",
-    findingId,
-    auditMeta,
-  );
+  const auditMeta = findingUpdateAuditMeta(outcome, resolutionNote);
+  if (auditMeta) {
+    await logAuditBestEffort(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_FINDING,
+      "Finding",
+      findingId,
+      auditMeta,
+    );
+  }
 
   if (outcome.transitionedToResolved) {
     void dispatchWebhook("FINDING_RESOLVED", {
@@ -176,25 +203,11 @@ export async function bulkUpdateFindingStatusesAction(
   const missingCount = uniqueFindingIds.length - outcomes.length;
 
   for (const outcome of outcomes) {
-    const changeMeta = outcome.statusChanged
-      ? auditChangesMeta(
-          ["status"],
-          auditChangeValues(
-            { status: outcome.previousStatus },
-            { status: outcome.finding.status },
-            ["status"],
-          ),
-        )
-      : undefined;
-    const normalizedNote = resolutionNote?.trim();
-    const auditMeta = {
-      ...(outcome.statusChanged ? { status: outcome.finding.status } : {}),
-      ...(normalizedNote
-        ? { resolutionNote: truncateAuditText(normalizedNote) }
-        : {}),
-      ...(changeMeta ?? {}),
-    };
-    await logAudit(
+    const auditMeta = findingUpdateAuditMeta(outcome, resolutionNote);
+    if (!auditMeta) {
+      continue;
+    }
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_FINDING,
       "Finding",

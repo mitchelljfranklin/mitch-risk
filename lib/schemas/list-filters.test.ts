@@ -91,6 +91,9 @@ describe("parseEmailLogFilters", () => {
     expect(valid.recipient).toBe("ops@example.com");
     expect(valid.page).toBe(2);
     expect(valid.pageSize).toBe(25);
+    expect(parseEmailLogFilters({ status: "RETRYING" }).status).toBe(
+      "RETRYING",
+    );
 
     const invalid = parseEmailLogFilters({
       status: "BOGUS",

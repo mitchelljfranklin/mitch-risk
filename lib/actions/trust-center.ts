@@ -8,6 +8,7 @@ import { type z } from "zod";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import {
   getTrustCenterSettings,
@@ -46,15 +47,21 @@ import {
   trustCenterSubprocessorSchema,
 } from "@/lib/schemas/trust-center";
 import {
+  getUploadExtension,
+  normalizeUploadFileName,
+} from "@/lib/upload-filename";
+import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
   isDangerousUploadMime,
+  mimeTypeForExtension,
   validateMagicBytes,
 } from "@/lib/upload-validation";
 import { fetchPinnedHttps, resolvePublicHttpsTarget } from "@/lib/public-fetch";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import { getField } from "@/lib/utils";
+import { isPrismaNotFoundOrReferenceError } from "@/lib/prisma-errors";
 import { trustCenterDateToInput } from "@/lib/trust-center-form";
 
 export type TrustCenterActionState =
@@ -102,7 +109,7 @@ export async function saveTrustCenterSettings(
       Object.keys(parsed.data),
     );
     if (changes.length > 0) {
-      await logAudit(
+      await logAuditBestEffort(
         user.id,
         AUDIT_ACTIONS.UPDATE_SETTINGS,
         "Setting",
@@ -247,7 +254,7 @@ async function saveBadgeImage(
     return { ok: true, imageKey: "" };
   }
 
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const ext = getUploadExtension(file.name);
   if (!["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) {
     return { ok: false, message: messages.imageType };
   }
@@ -291,10 +298,19 @@ async function fetchAndStoreRemoteImage(
   const target = await resolvePublicHttpsTarget(rawUrl);
   if (!target.ok) return { ok: false, message: messages.invalidUrl };
 
-  const result = await fetchPinnedHttps(target, {
-    maxBytes: MAX_TRUST_CENTER_IMAGE_BYTES,
-    timeoutMs: 10_000,
-  });
+  let result: Awaited<ReturnType<typeof fetchPinnedHttps>>;
+  try {
+    result = await fetchPinnedHttps(target, {
+      maxBytes: MAX_TRUST_CENTER_IMAGE_BYTES,
+      timeoutMs: 10_000,
+    });
+  } catch (error: unknown) {
+    console.error(
+      "Failed to fetch trust center remote image:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: messages.imageFetchFailed };
+  }
   if (!result.ok) {
     return {
       ok: false,
@@ -463,10 +479,16 @@ export async function deleteTrustBadgeAction(
   const id = getField(formData, "id");
   if (!id) return;
   const badge = await getTrustBadge(id);
-  await deleteTrustBadge(id);
+  if (!badge) return;
+  try {
+    await deleteTrustBadge(id);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   await recordAuditBestEffort(
     id,
-    badge?.title,
+    badge.title,
     AUDIT_ACTIONS.DELETE_TRUST_CENTER,
   );
   refreshTrustPaths();
@@ -477,7 +499,14 @@ export async function moveTrustBadgeAction(formData: FormData): Promise<void> {
   const id = getField(formData, "id");
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
-  await moveTrustBadge(id, direction);
+  let moved = false;
+  try {
+    moved = await moveTrustBadge(id, direction);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  if (!moved) return;
   await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }
@@ -611,7 +640,7 @@ async function prepareTrustDocumentFile(
   mimeType: string;
   sizeBytes: number;
 }> {
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const ext = getUploadExtension(file.name);
   if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) {
     throw new TrustCenterValidationError(messages.fileType, "file");
   }
@@ -628,12 +657,12 @@ async function prepareTrustDocumentFile(
   }
 
   return {
-    fileName: file.name,
+    fileName: normalizeUploadFileName(file.name),
     buffer,
     storageKey: toManagedStorageKey(
       `attachment-${randomBytes(12).toString("hex")}.${ext}`,
     ),
-    mimeType: file.type || "application/octet-stream",
+    mimeType: mimeTypeForExtension(ext),
     sizeBytes: file.size,
   };
 }
@@ -645,10 +674,16 @@ export async function deleteTrustDocumentAction(
   const id = getField(formData, "id");
   if (!id) return;
   const document = await getTrustDocument(id);
-  await deleteTrustDocument(id);
+  if (!document) return;
+  try {
+    await deleteTrustDocument(id);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   await recordAuditBestEffort(
     id,
-    document?.title,
+    document.title,
     AUDIT_ACTIONS.DELETE_TRUST_CENTER,
   );
   refreshTrustPaths();
@@ -661,7 +696,14 @@ export async function moveTrustDocumentAction(
   const id = getField(formData, "id");
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
-  await moveTrustDocument(id, direction);
+  let moved = false;
+  try {
+    moved = await moveTrustDocument(id, direction);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  if (!moved) return;
   await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }
@@ -792,10 +834,16 @@ export async function deleteTrustSubprocessorAction(
   const id = getField(formData, "id");
   if (!id) return;
   const subprocessor = await getTrustSubprocessor(id);
-  await deleteTrustSubprocessor(id);
+  if (!subprocessor) return;
+  try {
+    await deleteTrustSubprocessor(id);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   await recordAuditBestEffort(
     id,
-    subprocessor?.name,
+    subprocessor.name,
     AUDIT_ACTIONS.DELETE_TRUST_CENTER,
   );
   refreshTrustPaths();
@@ -808,7 +856,14 @@ export async function moveTrustSubprocessorAction(
   const id = getField(formData, "id");
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
-  await moveTrustSubprocessor(id, direction);
+  let moved = false;
+  try {
+    moved = await moveTrustSubprocessor(id, direction);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  if (!moved) return;
   await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }
@@ -861,10 +916,16 @@ export async function deleteTrustSectionAction(
   const id = getField(formData, "id");
   if (!id) return;
   const section = await getTrustSection(id);
-  await deleteTrustSection(id);
+  if (!section) return;
+  try {
+    await deleteTrustSection(id);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   await recordAuditBestEffort(
     id,
-    section?.title,
+    section.title,
     AUDIT_ACTIONS.DELETE_TRUST_CENTER,
   );
   refreshTrustPaths();
@@ -877,7 +938,14 @@ export async function moveTrustSectionAction(
   const id = getField(formData, "id");
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
-  await moveTrustSection(id, direction);
+  let moved = false;
+  try {
+    moved = await moveTrustSection(id, direction);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  if (!moved) return;
   await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }

@@ -31,6 +31,9 @@ const CATALOGS: Record<string, unknown> = {
 };
 
 const PLACEHOLDER_PATTERN = /\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*[,}]/g;
+const CORRUPTED_QUESTION_PATTERN = /[\p{L}\p{N}]\?[\p{L}\p{N}]/u;
+const REPEATED_QUESTION_PATTERN = /\?{2,}/;
+const QUESTION_ONLY_PATTERN = /^\?+$/;
 
 const IMPORT_FIELD_LITERALS = {
   "Templates.import.errors.requiredType": "required",
@@ -87,6 +90,19 @@ describe("message catalogs", () => {
       expect(flattenKeys(CATALOGS[locale]).sort(), `${locale} keys`).toEqual(
         defaultKeys,
       );
+    }
+  });
+
+  it("rejects replacement characters and question-mark corruption", () => {
+    for (const locale of LOCALES) {
+      for (const key of flattenKeys(CATALOGS[locale])) {
+        const value = readMessage(CATALOGS[locale], key);
+        const context = `${locale}.${key}`;
+        expect(value, context).not.toContain("\uFFFD");
+        expect(value, context).not.toMatch(CORRUPTED_QUESTION_PATTERN);
+        expect(value, context).not.toMatch(REPEATED_QUESTION_PATTERN);
+        expect(value.trim(), context).not.toMatch(QUESTION_ONLY_PATTERN);
+      }
     }
   });
 

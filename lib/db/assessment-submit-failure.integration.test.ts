@@ -22,7 +22,10 @@ vi.mock("@/lib/db/scoring", async (importOriginal) => {
   };
 });
 
-import { saveResponses, submitAssessment } from "@/lib/db/assessments";
+import {
+  saveResponsesForInternalUse,
+  submitAssessment,
+} from "@/lib/db/assessments";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/tokens";
 
@@ -150,7 +153,7 @@ describe("submitAssessment transaction and rollback", () => {
     scoreAssessmentMock.mockResolvedValue(undefined);
 
     const [saveResult, submitResult] = await Promise.all([
-      saveResponses(fixture.token, [
+      saveResponsesForInternalUse(fixture.token, [
         {
           assessmentQuestionId: fixture.question.id,
           value: "NO",
@@ -187,7 +190,7 @@ describe("submitAssessment transaction and rollback", () => {
     });
 
     await locked;
-    const saveResult = await saveResponses(fixture.token, [
+    const saveResult = await saveResponsesForInternalUse(fixture.token, [
       {
         assessmentQuestionId: fixture.question.id,
         value: "NO",
