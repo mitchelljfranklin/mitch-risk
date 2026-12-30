@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { vendorCsvRowSchema } from "@/lib/schemas/vendor";
+import {
+  isValidVendorWebsiteUrl,
+  vendorCsvRowSchema,
+  vendorSchema,
+  vendorUpdateSchema,
+} from "@/lib/schemas/vendor";
 
 function parseRow(row: Record<string, unknown>) {
   const result = vendorCsvRowSchema.safeParse(row);
@@ -88,13 +93,15 @@ describe("vendorCsvRowSchema new columns", () => {
 
   it("enforces the same field bounds as the vendor form", () => {
     const base = { name: "Acme", contactEmail: "a@example.test" };
+    const boundaryWebsite = `https://example.test/${"w".repeat(479)}`;
+    expect(boundaryWebsite).toHaveLength(500);
     const invalidRows: Record<string, unknown>[] = [
       { ...base, id: "x".repeat(101) },
       { ...base, name: "x".repeat(201) },
       { ...base, externalId: "x".repeat(101) },
       { ...base, contactName: "x".repeat(201) },
       { ...base, contactEmail: `a@${"b".repeat(320)}.test` },
-      { ...base, website: "x".repeat(501) },
+      { ...base, website: `https://example.test/${"x".repeat(480)}` },
       { ...base, notes: "x".repeat(5001) },
       { ...base, serviceDescription: "x".repeat(5001) },
       {
@@ -116,7 +123,7 @@ describe("vendorCsvRowSchema new columns", () => {
         name: "n".repeat(200),
         externalId: "e".repeat(100),
         contactName: "c".repeat(200),
-        website: "w".repeat(500),
+        website: boundaryWebsite,
         notes: "n".repeat(5000),
         serviceDescription: "d".repeat(5000),
         tags: Array.from({ length: 50 }, (_, index) => `tag-${index}`).join(
@@ -124,5 +131,45 @@ describe("vendorCsvRowSchema new columns", () => {
         ),
       }).success,
     ).toBe(true);
+  });
+
+  it("rejects unsafe or malformed vendor website URLs across schemas", () => {
+    expect(isValidVendorWebsiteUrl("")).toBe(true);
+    expect(isValidVendorWebsiteUrl("https://example.test")).toBe(true);
+    expect(isValidVendorWebsiteUrl("http://example.test/path")).toBe(true);
+    for (const invalid of [
+      "javascript:alert(1)",
+      "data:text/html,<script>alert(1)</script>",
+      "ftp://example.test",
+      "example.test",
+      "https://",
+    ]) {
+      expect(isValidVendorWebsiteUrl(invalid)).toBe(false);
+      expect(
+        vendorSchema.safeParse({
+          name: "Acme",
+          contactEmail: "a@example.test",
+          website: invalid,
+        }).success,
+      ).toBe(false);
+      expect(vendorUpdateSchema.safeParse({ website: invalid }).success).toBe(
+        false,
+      );
+      expect(
+        vendorCsvRowSchema.safeParse({
+          name: "Acme",
+          contactEmail: "a@example.test",
+          website: invalid,
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      vendorSchema.safeParse({
+        name: "Acme",
+        contactEmail: "a@example.test",
+        website: "",
+      }).success,
+    ).toBe(true);
+    expect(vendorUpdateSchema.safeParse({ name: "Acme" }).success).toBe(true);
   });
 });

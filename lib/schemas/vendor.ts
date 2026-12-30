@@ -45,8 +45,25 @@ const vendorContactEmailSchema = z
   .email("Enter a valid contact email")
   .max(320);
 const vendorExternalIdSchema = z.string().trim().max(100).optional();
-const vendorShortTextSchema = z.string().max(500);
 const vendorLongTextSchema = z.string().max(5000);
+
+export function isValidVendorWebsiteUrl(value: string): boolean {
+  if (value === "") return true;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const vendorWebsiteSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(isValidVendorWebsiteUrl, {
+    message: "Enter a valid website URL",
+  });
 const vendorTagsSchema = z.array(z.string().trim().min(1).max(100)).max(50);
 const vendorTierSchema = z.union([z.literal(""), z.enum(VENDOR_TIERS)]);
 const vendorDataSensitivitySchema = z.union([
@@ -71,7 +88,7 @@ export const vendorSchema = z.object({
   contactName: z.string().max(200).optional().default(""),
   contactEmail: vendorContactEmailSchema,
   tier: vendorTierSchema.optional().default(""),
-  website: vendorShortTextSchema.optional().default(""),
+  website: vendorWebsiteSchema.optional().default(""),
   notes: vendorLongTextSchema.optional().default(""),
   serviceDescription: vendorLongTextSchema.optional(),
   dataSensitivity: vendorDataSensitivitySchema.optional(),
@@ -88,7 +105,7 @@ export const vendorUpdateSchema = z.object({
   contactName: z.string().max(200).optional(),
   contactEmail: vendorContactEmailSchema.optional(),
   tier: vendorTierSchema.optional(),
-  website: vendorShortTextSchema.optional(),
+  website: vendorWebsiteSchema.optional(),
   notes: vendorLongTextSchema.optional(),
   serviceDescription: vendorLongTextSchema.optional(),
   dataSensitivity: vendorDataSensitivitySchema.optional(),
@@ -151,7 +168,7 @@ export const vendorCsvRowSchema = z.object({
     .max(320, "Contact email is too long")
     .pipe(z.email("Enter a valid contact email")),
   tier: optionalCsvEnum(VENDOR_TIERS, "Enter a valid vendor tier"),
-  website: vendorShortTextSchema.optional().default(""),
+  website: vendorWebsiteSchema.optional().default(""),
   notes: vendorLongTextSchema.optional().default(""),
   serviceDescription: vendorLongTextSchema.optional().default(""),
   dataSensitivity: optionalCsvEnum(
