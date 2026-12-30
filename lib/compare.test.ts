@@ -111,6 +111,33 @@ describe("compareResponses", () => {
     expect(compareResponses(left, right)).toEqual(expected);
   });
 
+  it("treats Not Applicable state as part of the compared answer", () => {
+    expect(
+      compareResponses(
+        { value: null, isCompliant: null, isNotApplicable: true },
+        { value: null, isCompliant: null, isNotApplicable: false },
+      ).answerChanged,
+    ).toBe(true);
+    expect(
+      compareResponses(
+        { value: "YES", isCompliant: null, isNotApplicable: true },
+        { value: "YES", isCompliant: null, isNotApplicable: false },
+      ).answerChanged,
+    ).toBe(true);
+    expect(
+      compareResponses(
+        { value: "stale", isCompliant: null, isNotApplicable: true },
+        { value: "other", isCompliant: null, isNotApplicable: true },
+      ).answerChanged,
+    ).toBe(false);
+    expect(
+      compareResponses(
+        { value: "YES", isCompliant: true, isNotApplicable: false },
+        { value: "YES", isCompliant: true, isNotApplicable: false },
+      ).answerChanged,
+    ).toBe(false);
+  });
+
   it("distinguishes structured values that share a string form", () => {
     expect(
       compareResponses(

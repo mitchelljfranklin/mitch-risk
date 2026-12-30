@@ -221,8 +221,16 @@ export default async function ComparePage({
               const rCompliant = rr?.isCompliant;
 
               const diff = compareResponses(
-                { value: lr?.value, isCompliant: lr?.isCompliant ?? null },
-                { value: rr?.value, isCompliant: rr?.isCompliant ?? null },
+                {
+                  value: lr?.value,
+                  isCompliant: lr?.isCompliant ?? null,
+                  isNotApplicable: lr?.isNotApplicable ?? false,
+                },
+                {
+                  value: rr?.value,
+                  isCompliant: rr?.isCompliant ?? null,
+                  isNotApplicable: rr?.isNotApplicable ?? false,
+                },
               );
 
               return (

@@ -282,10 +282,12 @@ export default async function CompareVendorsPage({
                       {
                         value: ar?.value,
                         isCompliant: ar?.isCompliant ?? null,
+                        isNotApplicable: ar?.isNotApplicable ?? false,
                       },
                       {
                         value: br?.value,
                         isCompliant: br?.isCompliant ?? null,
+                        isNotApplicable: br?.isNotApplicable ?? false,
                       },
                     )
                   : null;

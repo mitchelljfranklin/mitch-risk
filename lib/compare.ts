@@ -187,12 +187,24 @@ function stableValueKey(value: unknown): string {
   return `${typeof value}:${String(value)}`;
 }
 
+export type ComparableResponse = {
+  value: unknown;
+  isCompliant: boolean | null;
+  isNotApplicable?: boolean;
+};
+
+function comparableAnswerKey(response: ComparableResponse): string {
+  return response.isNotApplicable === true
+    ? "not-applicable"
+    : stableValueKey(response.value);
+}
+
 export function compareResponses(
-  left: { value: unknown; isCompliant: boolean | null },
-  right: { value: unknown; isCompliant: boolean | null },
+  left: ComparableResponse,
+  right: ComparableResponse,
 ): ResponseDiff {
-  const leftValue = stableValueKey(left.value);
-  const rightValue = stableValueKey(right.value);
+  const leftValue = comparableAnswerKey(left);
+  const rightValue = comparableAnswerKey(right);
   const answerChanged = leftValue !== rightValue;
 
   const leftCompliant = left.isCompliant;
