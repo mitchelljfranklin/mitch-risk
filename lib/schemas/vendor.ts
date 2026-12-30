@@ -116,20 +116,44 @@ const optionalCsvEnum = <Values extends readonly [string, ...string[]]>(
       }
     });
 
+const vendorCsvTagsSchema = z
+  .string()
+  .optional()
+  .default("")
+  .superRefine((value, context) => {
+    const tags = value
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    if (tags.length > 50) {
+      context.addIssue({
+        code: "custom",
+        message: "Too many tags (maximum 50)",
+      });
+    }
+    if (tags.some((tag) => tag.length > 100)) {
+      context.addIssue({
+        code: "custom",
+        message: "Each tag must be 100 characters or fewer",
+      });
+    }
+  });
+
 export const vendorCsvRowSchema = z.object({
-  id: z.string().optional().default(""),
-  name: z.string().trim().min(1, "Vendor name is required"),
-  externalId: z.string().optional().default(""),
-  contactName: z.string().optional().default(""),
+  id: z.string().trim().max(100).optional().default(""),
+  name: vendorNameSchema,
+  externalId: z.string().trim().max(100).optional().default(""),
+  contactName: z.string().max(200).optional().default(""),
   contactEmail: z
     .string()
     .trim()
     .min(1, "Contact email is required")
+    .max(320, "Contact email is too long")
     .pipe(z.email("Enter a valid contact email")),
   tier: optionalCsvEnum(VENDOR_TIERS, "Enter a valid vendor tier"),
-  website: z.string().optional().default(""),
-  notes: z.string().optional().default(""),
-  serviceDescription: z.string().optional().default(""),
+  website: vendorShortTextSchema.optional().default(""),
+  notes: vendorLongTextSchema.optional().default(""),
+  serviceDescription: vendorLongTextSchema.optional().default(""),
   dataSensitivity: optionalCsvEnum(
     DATA_SENSITIVITIES,
     "Enter a valid data sensitivity",
@@ -145,16 +169,17 @@ export const vendorCsvRowSchema = z.object({
     .transform((value) => value.trim()),
   contractValue: optionalCsvEnum(RISK_LEVELS, "Enter a valid risk level"),
   geographicRisk: optionalCsvEnum(RISK_LEVELS, "Enter a valid risk level"),
-  tags: z.string().optional().default(""),
+  tags: vendorCsvTagsSchema,
   ownerEmail: z
     .string()
+    .trim()
+    .max(320)
     .optional()
     .default("")
     .refine(
-      (value) => value === "" || z.email().safeParse(value.trim()).success,
+      (value) => value === "" || z.email().safeParse(value).success,
       "Enter a valid owner email",
-    )
-    .transform((value) => value.trim()),
+    ),
 });
 
 export type VendorCsvRow = z.infer<typeof vendorCsvRowSchema>;

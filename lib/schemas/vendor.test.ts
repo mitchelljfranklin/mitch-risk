@@ -85,4 +85,44 @@ describe("vendorCsvRowSchema new columns", () => {
       }).externalId,
     ).toBe("");
   });
+
+  it("enforces the same field bounds as the vendor form", () => {
+    const base = { name: "Acme", contactEmail: "a@example.test" };
+    const invalidRows: Record<string, unknown>[] = [
+      { ...base, id: "x".repeat(101) },
+      { ...base, name: "x".repeat(201) },
+      { ...base, externalId: "x".repeat(101) },
+      { ...base, contactName: "x".repeat(201) },
+      { ...base, contactEmail: `a@${"b".repeat(320)}.test` },
+      { ...base, website: "x".repeat(501) },
+      { ...base, notes: "x".repeat(5001) },
+      { ...base, serviceDescription: "x".repeat(5001) },
+      {
+        ...base,
+        tags: Array.from({ length: 51 }, (_, index) => `tag-${index}`).join(
+          ",",
+        ),
+      },
+      { ...base, tags: "x".repeat(101) },
+      { ...base, ownerEmail: `owner@${"b".repeat(320)}.test` },
+    ];
+    for (const row of invalidRows) {
+      expect(vendorCsvRowSchema.safeParse(row).success).toBe(false);
+    }
+
+    expect(
+      vendorCsvRowSchema.safeParse({
+        ...base,
+        name: "n".repeat(200),
+        externalId: "e".repeat(100),
+        contactName: "c".repeat(200),
+        website: "w".repeat(500),
+        notes: "n".repeat(5000),
+        serviceDescription: "d".repeat(5000),
+        tags: Array.from({ length: 50 }, (_, index) => `tag-${index}`).join(
+          ",",
+        ),
+      }).success,
+    ).toBe(true);
+  });
 });

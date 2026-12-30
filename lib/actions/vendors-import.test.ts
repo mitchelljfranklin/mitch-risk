@@ -211,6 +211,18 @@ describe("importVendorsAction", () => {
     }
   });
 
+  it("rejects CSV rows that exceed vendor field bounds", async () => {
+    const result = await importVendorsAction(
+      undefined,
+      formForCsv(
+        `name,contactemail,notes\nAcme,a@example.test,${"x".repeat(5001)}\n`,
+      ),
+    );
+    expect(result?.ok).toBe(false);
+    expect(result?.errors?.[0]).toContain("rowInvalidField");
+    expect(mocks.createVendor).not.toHaveBeenCalled();
+  });
+
   it("returns row errors instead of success when every row is invalid", async () => {
     const result = await importVendorsAction(
       undefined,
