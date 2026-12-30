@@ -76,15 +76,23 @@ export function SchedulingForm({
   const lastSentLabel = lastSentDate
     ? dateFormatter.format(lastSentDate)
     : null;
-  const [state, action, isPending] = useActionState(
-    saveSchedulingSettings,
-    undefined,
-  );
-  useActionFeedback(state);
-
   const [reminderDays, setReminderDays] = useState<string>(
     reminderOffsetDays.join(", "),
   );
+  const [state, action, isPending] = useActionState(
+    async (
+      previousState: Parameters<typeof saveSchedulingSettings>[0],
+      formData: FormData,
+    ) => {
+      const result = await saveSchedulingSettings(previousState, formData);
+      if (result?.ok && result.reminderOffsetDays) {
+        setReminderDays(result.reminderOffsetDays.join(", "));
+      }
+      return result;
+    },
+    undefined,
+  );
+  useActionFeedback(state);
 
   function fieldError(field: string): string | undefined {
     if (!state || state.ok || state.field !== field) return undefined;

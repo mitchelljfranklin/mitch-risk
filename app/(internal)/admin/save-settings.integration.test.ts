@@ -305,6 +305,19 @@ describe("settings save isolation (integration)", () => {
     expect(boardPack.frequency).toBe("monthly");
   });
 
+  it("returns normalized reminder offsets after saving an empty reminder list", async () => {
+    await seedDistinctiveBaselines();
+    const formData = schedulingFormData();
+    formData.set("reminderDays", "");
+    const result = await saveSchedulingSettings(undefined, formData);
+    expect(result).toEqual({
+      ok: true,
+      message: "success",
+      reminderOffsetDays: [7, 1],
+    });
+    expect((await getAssessmentSettings()).reminderOffsetDays).toEqual([7, 1]);
+  });
+
   it("saves and validates scheduled board pack settings", async () => {
     await seedDistinctiveBaselines();
 

@@ -105,7 +105,13 @@ import {
 } from "@/lib/db/webhooks";
 
 export type SettingsActionState =
-  { ok: boolean; message: string; field?: string } | undefined;
+  | {
+      ok: boolean;
+      message: string;
+      field?: string;
+      reminderOffsetDays?: number[];
+    }
+  | undefined;
 
 const testRecipientSchema = z.email("Enter a valid recipient email address.");
 
@@ -1232,7 +1238,11 @@ export async function saveSchedulingSettings(
     );
   }
 
-  return { ok: true, message: translations("success") };
+  return {
+    ok: true,
+    message: translations("success"),
+    reminderOffsetDays: normalizedReminders,
+  };
 }
 
 export async function saveSignInSecuritySettings(
