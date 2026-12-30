@@ -6,6 +6,7 @@ import {
   expectDocumentAlive,
   markDocumentAlive,
   signInAsAdmin,
+  waitForAppHydrated,
 } from "./helpers";
 
 test("assessment list filters, sorting and scope update without a document reload", async ({
@@ -136,6 +137,7 @@ test("clearing a vendor-scoped list returns to all assessments", async ({
 test("a failed refresh rolls back the requested filters", async ({ page }) => {
   await signInAsAdmin(page);
   await page.goto("/assessments");
+  await waitForAppHydrated(page);
 
   let failNextAction = true;
   await page.route("**/assessments", async (route) => {

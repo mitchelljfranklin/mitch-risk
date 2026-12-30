@@ -11,6 +11,7 @@ import {
 import { prisma } from "@/lib/prisma";
 
 const RATE_LIMIT_FILE = "e2e/.ratelimit-original";
+const PORTAL_RATE_LIMIT_FILE = "e2e/.portal-ratelimit-original";
 const SCHEDULER_FILE = "e2e/.scheduler-original";
 
 export default async function globalTeardown() {
@@ -24,6 +25,19 @@ export default async function globalTeardown() {
       await updateAssessmentSettings({
         ...current,
         loginRateLimitPerMin: originalLimit,
+      });
+    }
+  }
+
+  if (existsSync(PORTAL_RATE_LIMIT_FILE)) {
+    const original = readFileSync(PORTAL_RATE_LIMIT_FILE, "utf8").trim();
+    const originalLimit = Number(original);
+    unlinkSync(PORTAL_RATE_LIMIT_FILE);
+    if (Number.isFinite(originalLimit) && originalLimit > 0) {
+      const current = await getAssessmentSettings();
+      await updateAssessmentSettings({
+        ...current,
+        portalPageLoadsPerMin: originalLimit,
       });
     }
   }

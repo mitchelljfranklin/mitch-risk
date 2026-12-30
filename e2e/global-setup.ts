@@ -26,6 +26,7 @@ const E2E_VENDOR = "E2E Vendor";
 const E2E_TEMPLATE = "E2E Template";
 const TOKEN_FILE = "e2e/.portal-token";
 const RATE_LIMIT_FILE = "e2e/.ratelimit-original";
+const PORTAL_RATE_LIMIT_FILE = "e2e/.portal-ratelimit-original";
 const SCHEDULER_FILE = "e2e/.scheduler-original";
 
 export const E2E_VIEWER_EMAIL = "e2e-viewer@example.test";
@@ -51,18 +52,24 @@ function buildQuestion(
 }
 
 export default async function globalSetup() {
-  // The suite signs in many times from one IP; raise the login throttle so the
-  // per-IP rate limiter doesn't fail otherwise-unrelated tests. The original
-  // value is persisted for global-teardown to restore.
+  // The suite signs in and loads portal pages many times from one IP; raise
+  // those throttles so the per-IP limiters don't fail unrelated tests. The
+  // original values are persisted for global-teardown to restore.
   const assessmentSettings = await getAssessmentSettings();
   writeFileSync(
     RATE_LIMIT_FILE,
     String(assessmentSettings.loginRateLimitPerMin),
     "utf8",
   );
+  writeFileSync(
+    PORTAL_RATE_LIMIT_FILE,
+    String(assessmentSettings.portalPageLoadsPerMin),
+    "utf8",
+  );
   await updateAssessmentSettings({
     ...assessmentSettings,
     loginRateLimitPerMin: 1000,
+    portalPageLoadsPerMin: 1000,
   });
 
   const cronSettings = await getCronSettings();
