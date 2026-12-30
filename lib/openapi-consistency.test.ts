@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+
 const root = process.cwd();
 
 function readSpec(file: string) {
@@ -106,6 +108,11 @@ describe("OpenAPI specification consistency", () => {
     ).toEqual({
       $ref: "#/components/responses/TooManyRequests",
     });
+    expect(
+      spec.paths["/v1/audit"].get.parameters.find(
+        (parameter: { name: string }) => parameter.name === "action",
+      ).schema.enum,
+    ).toEqual(Object.values(AUDIT_ACTIONS));
 
     for (const schemaName of ["VendorUpdate", "VendorImport"]) {
       const properties = spec.components.schemas[schemaName].properties;
