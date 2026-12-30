@@ -204,6 +204,68 @@ describe("environmentSchema", () => {
       expect(configured.data.CLIENT_IP_HEADER).toBe("cf-connecting-ip");
     }
   });
+
+  it("requires trusted-proxy configuration in production", () => {
+    const productionBase = {
+      ...baseEnvironment,
+      NODE_ENV: "production",
+      CRON_SECRET: "c".repeat(32),
+    };
+
+    const missing = environmentSchema.safeParse(productionBase);
+    expect(missing.success).toBe(false);
+    if (!missing.success) {
+      expect(
+        missing.error.issues.some(
+          (issue) =>
+            issue.path.join(".") === "TRUSTED_PROXY_COUNT" &&
+            issue.message.includes("CLIENT_IP_HEADER"),
+        ),
+      ).toBe(true);
+    }
+
+    const explicitZero = environmentSchema.safeParse({
+      ...productionBase,
+      TRUSTED_PROXY_COUNT: "0",
+    });
+    expect(explicitZero.success).toBe(false);
+
+    const withProxyCount = environmentSchema.safeParse({
+      ...productionBase,
+      TRUSTED_PROXY_COUNT: 1,
+    });
+    expect(withProxyCount.success).toBe(true);
+
+    const withClientIpHeader = environmentSchema.safeParse({
+      ...productionBase,
+      CLIENT_IP_HEADER: "cf-connecting-ip",
+    });
+    expect(withClientIpHeader.success).toBe(true);
+
+    const developmentWithoutProxy = environmentSchema.safeParse({
+      ...baseEnvironment,
+      NODE_ENV: "development",
+    });
+    expect(developmentWithoutProxy.success).toBe(true);
+  });
+
+  it("exempts the production trusted-proxy requirement during the build phase", () => {
+    const originalPhase = process.env.NEXT_PHASE;
+    process.env.NEXT_PHASE = "phase-production-build";
+    try {
+      const parsed = environmentSchema.safeParse({
+        ...baseEnvironment,
+        NODE_ENV: "production",
+      });
+      expect(parsed.success).toBe(true);
+    } finally {
+      if (originalPhase === undefined) {
+        delete process.env.NEXT_PHASE;
+      } else {
+        process.env.NEXT_PHASE = originalPhase;
+      }
+    }
+  });
 });
 
 describe("isTrustedProxyConfigured", () => {

@@ -1812,8 +1812,8 @@ Server Components CANNOT:
 | `APP_ENCRYPTION_KEY` | Always | Secret encryption key (min 32 chars) |
 | `CRON_SECRET` | Production | Cron endpoint auth token |
 | `APP_URL` | Always | Canonical app URL (for email/portal links and, in production, Auth.js callbacks unless `AUTH_URL` is set) |
-| `TRUSTED_PROXY_COUNT` | Proxy behind | Number of trusted reverse proxy hops (default 0) |
-| `CLIENT_IP_HEADER` | Custom proxy | Override X-Forwarded-For header name |
+| `TRUSTED_PROXY_COUNT` | Production (or `CLIENT_IP_HEADER`) | Number of trusted reverse proxy hops (Compose defaults to 1; production requires > 0 unless `CLIENT_IP_HEADER` is set) |
+| `CLIENT_IP_HEADER` | Production alternative | Override X-Forwarded-For header name |
 | `EVIDENCE_STORAGE_PATH` | Optional | Local file storage root (default: `./.storage/evidence`) |
 | `TEST_DATABASE_URL` | Testing | Separate DB for test suite (name must be `test`, or end with `_test`/`-test`, case-insensitive; override with `ALLOW_TESTS_ON_THIS_DB=1` only for an explicit non-test database) |
 

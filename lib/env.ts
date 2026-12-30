@@ -69,6 +69,14 @@ export const environmentSchema = z
         message: "CRON_SECRET must be at least 32 characters in production",
       });
     }
+    if (isProduction && !isTrustedProxyConfigured(values)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["TRUSTED_PROXY_COUNT"],
+        message:
+          "TRUSTED_PROXY_COUNT or CLIENT_IP_HEADER is required in production",
+      });
+    }
   });
 
 export type Environment = z.infer<typeof environmentSchema>;
@@ -127,15 +135,6 @@ function loadEnvironment(): Environment {
     process.env.AUTH_URL = resolvedAuthUrl;
   } else {
     delete process.env.AUTH_URL;
-  }
-
-  if (
-    parsed.data.NODE_ENV === "production" &&
-    !isTrustedProxyConfigured(parsed.data)
-  ) {
-    console.warn(
-      "[security] TRUSTED_PROXY_COUNT is 0 and CLIENT_IP_HEADER is unset: all clients share one client identity for rate limiting and API key IP allowlisting. Set the trusted proxy hop count or a dedicated client-IP header, or expose the app only through a proxy that overwrites the client IP header.",
-    );
   }
 
   return parsed.data;

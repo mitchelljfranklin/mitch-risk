@@ -118,11 +118,11 @@ Open `http://localhost:3000`.
 | `CRON_SECRET` | Yes (prod) | — | Secret passed in `X-Cron-Secret` header to trigger cron jobs |
 | `APP_URL` | No | `http://localhost:3000` | Public URL used for portal links and, in production, auth callbacks |
 | `EVIDENCE_STORAGE_PATH` | No | `./.storage/evidence/` | Directory for local file storage |
-| `TRUSTED_PROXY_COUNT` | No | `0` | Number of trusted reverse proxy hops for client IP resolution |
-| `CLIENT_IP_HEADER` | No | — | Optional dedicated header for client IP (e.g. `cf-connecting-ip`) |
+| `TRUSTED_PROXY_COUNT` | Yes (prod) | `1` in Compose; `0` in code | Number of trusted reverse proxy hops for client IP resolution; production boot requires this > 0 or `CLIENT_IP_HEADER` |
+| `CLIENT_IP_HEADER` | No | — | Optional dedicated header for client IP (e.g. `cf-connecting-ip`); satisfies the production trusted-proxy requirement |
 | `AUTH_URL` | No | `APP_URL` in production; unset in development | Override for auth callbacks if different from `APP_URL` |
 | `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | For Entra SSO | - | Pinned tenant issuer `https://login.microsoftonline.com/<tenant-guid>/v2.0` (GUID only, not a domain name); required to enable built-in Microsoft Entra ID sign-in |
 | `SKIP_SEED` | No | `false` | Set `true` to skip the idempotent seed that otherwise runs on every container startup |
 | `SCHEDULER_ENABLED` | No | `true` | Set `false` to disable the in-process scheduler and drive jobs externally via `/api/cron/run` |
 
-> **Important:** `CRON_SECRET` must be set in production. The app refuses to boot without it (except during `next build`). `TRUSTED_PROXY_COUNT` must match your actual proxy hop count — see [Reverse Proxy](./deployment/reverse-proxy) for details.
+> **Important:** `CRON_SECRET` must be set in production. The app refuses to boot without it (except during `next build`). `TRUSTED_PROXY_COUNT` must match your actual proxy hop count, or `CLIENT_IP_HEADER` must be set; production refuses to boot when `TRUSTED_PROXY_COUNT` is `0` and `CLIENT_IP_HEADER` is unset. See [Reverse Proxy](./deployment/reverse-proxy) for details.

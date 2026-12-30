@@ -63,7 +63,8 @@ docker compose up -d
 > The Compose stack requires `POSTGRES_PASSWORD`, `AUTH_SECRET`,
 > `APP_ENCRYPTION_KEY`, and `CRON_SECRET` to be set in `.env`; it no longer ships
 > default database or signing secrets. The app and database ports are bound to
-> localhost only.
+> localhost only. Compose defaults `TRUSTED_PROXY_COUNT` to `1`; production
+> requires `TRUSTED_PROXY_COUNT` > 0 or `CLIENT_IP_HEADER`.
 
 ---
 
@@ -271,7 +272,7 @@ The app is designed to run behind a TLS-terminating reverse proxy (Caddy, nginx,
 
 **Required configuration:**
 - Set `APP_URL` to your public HTTPS URL (e.g. `https://risk.example.com`)
-- Set `TRUSTED_PROXY_COUNT` to the number of trusted proxies (defaults to `0`; set to `1` behind a single proxy like Caddy/nginx)
+- Set `TRUSTED_PROXY_COUNT` to the number of trusted proxies (required in production; Compose defaults to `1` behind a single proxy like Caddy/nginx, or set `CLIENT_IP_HEADER`)
 - Cap request bodies at **25 MB** by default and allow **105 MB** only for `/api/portal/` when portal uploads can reach 100 MB (or `maxUploadMb + 5 MB` if you lower it); set request/read/send timeouts to at least **300 seconds** for large uploads
 - Do not expose port 3000 publicly — route only through the proxy
 - In production `AUTH_URL` defaults to `APP_URL`; in development it stays unset so Auth.js follows the request host/port. Set `AUTH_URL` explicitly only if auth must use a different origin

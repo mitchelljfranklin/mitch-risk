@@ -371,7 +371,7 @@ This classification is critical: mutating CSP on Server Action requests breaks a
 Client IP resolution (`lib/client-ip.ts`) supports multi-proxy topologies:
 - `TRUSTED_PROXY_COUNT` env var controls how many rightmost `X-Forwarded-For` hops are trusted
 - `CLIENT_IP_HEADER` env var allows using a dedicated header (e.g., `CF-Connecting-IP`)
-- Default `TRUSTED_PROXY_COUNT = 0` means `X-Forwarded-For` is ignored (direct access)
+- Default `TRUSTED_PROXY_COUNT = 0` means `X-Forwarded-For` is ignored outside production; production boot requires `TRUSTED_PROXY_COUNT` > 0 or `CLIENT_IP_HEADER`
 - Auth.js `trustHost: true` + optional `AUTH_URL` override ensure correct origin/cookie derivation behind proxies
 
 ### 7.6 Outbound Update Check
@@ -667,7 +667,7 @@ External input is validated comprehensively via **zod** schemas at every boundar
 ### 12.2 Deployment Constraints
 
 - `CRON_SECRET` is **required in production** — the app refuses to boot without it (enforced at env validation). Build phase is exempted so `next build` runs without runtime secrets
-- `TRUSTED_PROXY_COUNT` defaults to `0` (no proxy) — must be set to the actual hop count behind a reverse proxy
+- `TRUSTED_PROXY_COUNT` defaults to `0` in code outside production and must be set to the actual hop count behind a reverse proxy; production refuses to boot unless it is > 0 or `CLIENT_IP_HEADER` is set (Compose templates default to `1`)
 - `docker-compose.yml` has no default secrets or database credentials: `POSTGRES_PASSWORD`, `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, and `CRON_SECRET` must be supplied in the deployment environment, and the app's `DATABASE_URL` is constructed from `POSTGRES_PASSWORD`
 - Port 3000 is bound to loopback only (`127.0.0.1:3000:3000`) in the provided compose file — production deployments should place a reverse proxy (Caddy, nginx) in front for TLS and not publish port 3000 externally
 
@@ -848,7 +848,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | M-25 | 2026-08 | 2026-08 | External review | `/api/docs` served the OpenAPI spec unauthenticated | Endpoint inventory leaked to anonymous probes | Fixed | Requires authentication and `api:manage` |
 | M-26 | 2026-12 | 2026-12 | Strix source + live | CSV exports did not neutralise formula prefixes or all CSV sinks used ad-hoc quoting | Spreadsheet formula injection from vendor-controlled values | Fixed | Every CSV sink uses the formula-safe `csvEscape` |
 | M-27 | 2026-12 | 2026-12 | Strix source + live | Client IP trusted an unconfigured `X-Real-IP` value | Rate-limit and API-key allowlist bypass | Fixed | Only configured proxy hops or a dedicated header are trusted |
-| M-28 | 2026-12 | - | Strix source | No trusted proxy configured means every client shares one `unknown` rate-limit bucket | Anonymous denial of login, portal, API, and trust-center traffic | Accepted | Production logs a warning; deploy behind a proxy and set `TRUSTED_PROXY_COUNT` or `CLIENT_IP_HEADER` |
+| M-28 | 2026-12 | 2026-12 | Strix source | No trusted proxy configured means every client shares one `unknown` rate-limit bucket | Anonymous denial of login, portal, API, and trust-center traffic | Fixed | Production environment validation now refuses to boot unless `TRUSTED_PROXY_COUNT` > 0 or `CLIENT_IP_HEADER` is set; Compose templates default to one proxy hop, and unit tests cover production rejection plus both valid configurations |
 | M-29 | 2026-12 | 2026-12 | Strix source + live | SSRF allow-list missed mapped IPv6, private ranges, and redirects | Server-side requests could reach internal networks | Fixed | Canonicalisation, DNS resolution, private-range checks, redirect refusal, and pinned-IP connections with Host/SNI validation |
 | M-30 | 2026-12 | 2026-12 | Strix source | Attachment endpoints resolved files without checking the owning entity type | Viewers could read trust-center drafts through the vendor attachment route | Fixed | Entity-type and permission checks in the attachment route |
 | M-31 | 2026-12 | 2026-12 | Strix source | Template child objects were mutated by ID without ownership binding | A user could edit another template's sections or questions | Fixed | Child IDs are checked against the named template |

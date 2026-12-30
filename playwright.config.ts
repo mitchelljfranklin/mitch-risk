@@ -86,6 +86,7 @@ export default defineConfig({
       // silently land in dev instead of the isolated test DB.
       DATABASE_URL: databaseUrl,
       EVIDENCE_STORAGE_PATH: process.env.EVIDENCE_STORAGE_PATH,
+      TRUSTED_PROXY_COUNT: "1",
     },
   },
 });

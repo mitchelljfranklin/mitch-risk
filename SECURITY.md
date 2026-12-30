@@ -186,10 +186,10 @@ rendering pipeline. No inline `<script>` exists without the nonce.
    this protects all secrets stored in the database.
 3. **Set `AUTH_SECRET`** to at least 32 characters (64+ recommended) for JWT
    signing.
-4. **Configure `TRUSTED_PROXY_COUNT`** to match your reverse‑proxy
-   hop count (default `0` = X‑Forwarded‑For ignored). Incorrect
-   configuration breaks client‑IP rate limiting and API‑key IP
-   allowlists.
+4. **Configure `TRUSTED_PROXY_COUNT`** to match your reverse-proxy
+   hop count (or set `CLIENT_IP_HEADER`). Production refuses to boot
+   when both are unset; Compose defaults to `1`. Incorrect configuration
+   breaks client-IP rate limiting and API-key IP allowlists.
 5. **Run behind a reverse proxy** (Caddy/nginx) that handles TLS
    termination and HSTS (the app sets `X-Frame-Options: DENY` and the
    other baseline headers itself).

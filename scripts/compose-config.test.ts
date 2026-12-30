@@ -54,6 +54,7 @@ function renderComposeConfig(
   const baseEnvironment = withoutKeys(process.env, [
     "SKIP_SEED",
     "CLIENT_IP_HEADER",
+    "TRUSTED_PROXY_COUNT",
     "AUTH_URL",
     ...omittedKeys,
   ]);
@@ -140,6 +141,23 @@ describe("Docker Compose app environment passthrough", () => {
         expect(appEnvironment.CLIENT_IP_HEADER).toBe("");
         expect(appEnvironment.AUTH_URL).toBe("");
         expect(appEnvironment.AUTH_MICROSOFT_ENTRA_ID_ISSUER).toBe("");
+      }
+    },
+  );
+
+  testWithDockerCompose(
+    "defaults TRUSTED_PROXY_COUNT to one proxy hop and honors an explicit override",
+    () => {
+      for (const composeFile of composeFiles) {
+        const defaultEnvironment = renderComposeEnvironment(composeFile, {});
+        expect(defaultEnvironment.TRUSTED_PROXY_COUNT, composeFile).toBe("1");
+
+        const overriddenEnvironment = renderComposeEnvironment(composeFile, {
+          TRUSTED_PROXY_COUNT: "2",
+        });
+        expect(overriddenEnvironment.TRUSTED_PROXY_COUNT, composeFile).toBe(
+          "2",
+        );
       }
     },
   );

@@ -8,7 +8,7 @@ This environment variable controls how the client IP is resolved from `X-Forward
 
 | Setup | Value | Explanation |
 |-------|:-----:|-------------|
-| Direct access (no proxy) | `0` | `X-Forwarded-For` is ignored. All clients share the `unknown` rate-limit/API-key IP bucket, so direct internet exposure is not supported |
+| Direct access (no proxy) | `0` | `X-Forwarded-For` is ignored. All clients share the `unknown` rate-limit/API-key IP bucket; allowed only outside production (production boot requires `TRUSTED_PROXY_COUNT` > 0 or `CLIENT_IP_HEADER`) |
 | Single reverse proxy | `1` | The proxy appends/forwards one entry; with a single proxy the header normally contains just the client IP |
 | CDN in front of proxy (2 hops) | `2` | Both the CDN and your proxy are trusted; selects the client entry from `client, first-proxy` |
 | Azure Application Gateway | `1` | Single Azure hop |
@@ -16,7 +16,7 @@ This environment variable controls how the client IP is resolved from `X-Forward
 
 > **Incorrect `TRUSTED_PROXY_COUNT`** means the client IP can be spoofed by sending a forged `X-Forwarded-For` header. This affects rate limiting and API key IP allowlisting.
 >
-> If neither `TRUSTED_PROXY_COUNT` nor `CLIENT_IP_HEADER` is set, every request resolves to `unknown` and per-client limits become one global bucket. The app logs a startup warning in production; expose it only through a proxy that sets the client IP header.
+> In production the app refuses to boot if both `TRUSTED_PROXY_COUNT` is `0` and `CLIENT_IP_HEADER` is unset, preventing all clients from collapsing into one shared `unknown` bucket. Compose templates default `TRUSTED_PROXY_COUNT` to `1`; set it to your real proxy hop count (or set `CLIENT_IP_HEADER`). Outside production an unset value still falls back to `0` / `unknown`.
 
 ## Required Headers
 
