@@ -183,6 +183,114 @@ describe("compliance domain and heatmap (integration)", () => {
     expect(deficientControl?.domain).toBe(controls[1]!.domain);
   });
 
+  it("omits deleted controls from top deficient controls", async () => {
+    const suffix = Date.now();
+    const framework = await prisma.framework.create({
+      data: { name: `P18 Deleted Control Framework ${suffix}`, version: "1" },
+    });
+    const deletedControl = await prisma.control.create({
+      data: {
+        frameworkId: framework.id,
+        domain: "General",
+        code: `DELETED-${suffix}`,
+        title: "Deleted control",
+        guidance: "",
+        order: 0,
+      },
+    });
+    const existingControl = await prisma.control.create({
+      data: {
+        frameworkId: framework.id,
+        domain: "General",
+        code: `EXISTING-${suffix}`,
+        title: "Existing control",
+        guidance: "",
+        order: 1,
+      },
+    });
+    const templateName = `${TEMPLATE_NAME} Deleted Control ${suffix}`;
+    const vendorName = `${VENDOR_NAME} Deleted Control ${suffix}`;
+    const template = await createTemplate({
+      name: templateName,
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Deleted control question?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+        controlIds: [deletedControl.id],
+      }),
+    );
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Existing control question?",
+        type: "YES_NO",
+        expectedAnswer: "YES",
+        controlIds: [existingControl.id],
+      }),
+    );
+    await publishTemplate(template.id);
+    const vendor = await createVendor({
+      name: vendorName,
+      contactName: "",
+      contactEmail: "deleted-control@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const assessment = await createAssessment(vendor.id, {
+        title: "Deleted control test",
+        templateId: template.id,
+        dueDate: "",
+        reviewerId: "",
+      });
+      const { accessToken: token } = await sendAssessment(assessment.id);
+      const portal = await getAssessmentByToken(token);
+      if (!portal) throw new Error("portal not found");
+      await saveResponses(
+        token,
+        portal.questions.map((question) => ({
+          assessmentQuestionId: question.id,
+          value: "NO",
+          isNotApplicable: false,
+        })),
+      );
+      await submitAssessment(token);
+
+      await prisma.control.delete({ where: { id: deletedControl.id } });
+
+      const dashboard = await getDashboardData();
+      expect(
+        dashboard.topDeficientControls.some(
+          (entry) =>
+            entry.code === "?" ||
+            entry.title === "Unknown" ||
+            entry.code === deletedControl.code,
+        ),
+      ).toBe(false);
+      expect(
+        dashboard.topDeficientControls.find(
+          (entry) => entry.code === existingControl.code,
+        ),
+      ).toMatchObject({
+        title: "Existing control",
+        frameworkName: framework.name,
+        frameworkVersion: "1",
+        domain: "General",
+        vendorCount: 1,
+      });
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+      await prisma.template.deleteMany({ where: { id: template.id } });
+      await prisma.framework.deleteMany({ where: { id: framework.id } });
+    }
+  });
+
   it("heatmap returns rag=none for controls with no mapped questions", async () => {
     const framework = await prisma.framework.findFirst({
       where: { name: "ISO 27001" },

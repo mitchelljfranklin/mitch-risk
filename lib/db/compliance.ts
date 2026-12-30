@@ -529,6 +529,7 @@ async function computeTopDeficientControls(
     JOIN assessment_questions aq ON aq.id = r."assessmentQuestionId"
     JOIN assessments a ON a.id = r."assessmentId"
     CROSS JOIN LATERAL unnest(aq."controlIds") AS u(ctrl)
+    JOIN "controls" c ON c.id = u.ctrl
     WHERE r."isCompliant" = false
       AND a."status" NOT IN ('DRAFT', 'SENT', 'IN_PROGRESS')
       AND a."id" IN (${Prisma.join(latestIds)})
@@ -555,17 +556,27 @@ async function computeTopDeficientControls(
     topControls.map((control) => [control.id, control]),
   );
 
-  return rows.map((row) => {
+  const deficientControls: {
+    code: string;
+    title: string;
+    vendorCount: number;
+    frameworkName: string;
+    frameworkVersion: string;
+    domain: string;
+  }[] = [];
+  for (const row of rows) {
     const control = controlMap.get(row.control_id);
-    return {
-      code: control?.code ?? "?",
-      title: control?.title ?? "Unknown",
+    if (!control) continue;
+    deficientControls.push({
+      code: control.code,
+      title: control.title,
       vendorCount: Number(row.vendor_count),
-      frameworkName: control?.framework.name ?? null,
-      frameworkVersion: control?.framework.version ?? null,
-      domain: control?.domain ?? null,
-    };
-  });
+      frameworkName: control.framework.name,
+      frameworkVersion: control.framework.version,
+      domain: control.domain,
+    });
+  }
+  return deficientControls;
 }
 
 export async function getDashboardData(
