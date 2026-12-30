@@ -24,7 +24,13 @@ vi.mock("@/lib/api-keys", async (importOriginal) => {
   };
 });
 
-import { authenticateRequest, resetApiKeyRateLimitCache } from "@/lib/api-auth";
+import {
+  API_KEY_RATE_LIMIT_CACHE_MAX_ENTRIES,
+  API_KEY_RATE_LIMIT_CACHE_TTL_MS,
+  authenticateRequest,
+  getApiKeyRateLimitCacheSize,
+  resetApiKeyRateLimitCache,
+} from "@/lib/api-auth";
 import { verifyApiKey } from "@/lib/api-keys";
 import { RateLimitedError } from "@/lib/api-errors";
 import { resetRateLimitStore } from "@/lib/rate-limit";
@@ -305,5 +311,49 @@ describe("authenticateRequest", () => {
         authenticateRequest(bearerRequest()),
       ).resolves.not.toBeNull();
     }
+  });
+
+  it("refreshes a cached key limit after the cache entry expires", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    try {
+      mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 1 })]);
+      await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject(
+        { apiKeyId: "key-1" },
+      );
+      mocks.apiKeyFindMany.mockResolvedValue([
+        apiKey({ rateLimitPerMin: 100 }),
+      ]);
+      await expect(authenticateRequest(bearerRequest())).rejects.toBeInstanceOf(
+        RateLimitedError,
+      );
+      vi.advanceTimersByTime(API_KEY_RATE_LIMIT_CACHE_TTL_MS + 1);
+      await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject(
+        { apiKeyId: "key-1" },
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("bounds the per-key limit cache and evicts the oldest entries", async () => {
+    const total = API_KEY_RATE_LIMIT_CACHE_MAX_ENTRIES + 5;
+    for (let index = 0; index < total; index += 1) {
+      const prefix = `mrk_${index.toString(16).padStart(8, "0")}`;
+      const key = `${prefix}.${"a".repeat(48)}`;
+      mocks.apiKeyFindMany.mockResolvedValueOnce([
+        apiKey({
+          id: `key-${index}`,
+          keyHash: key,
+          keyPrefix: prefix,
+        }),
+      ]);
+      await expect(
+        authenticateRequest(bearerRequest(key)),
+      ).resolves.toMatchObject({ apiKeyId: `key-${index}` });
+    }
+    expect(getApiKeyRateLimitCacheSize()).toBe(
+      API_KEY_RATE_LIMIT_CACHE_MAX_ENTRIES,
+    );
   });
 });

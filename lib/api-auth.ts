@@ -8,10 +8,58 @@ import { type Permission, hasPermission } from "@/lib/permissions";
 
 const DEFAULT_API_RATE_LIMIT_PER_MIN = 30;
 const MAX_API_KEY_LENGTH = 256;
-const keyRateLimitByPrefix = new Map<string, number>();
+export const API_KEY_RATE_LIMIT_CACHE_TTL_MS = 30_000;
+export const API_KEY_RATE_LIMIT_CACHE_MAX_ENTRIES = 1_000;
+type CachedKeyRateLimit = {
+  limit: number;
+  expiresAt: number;
+};
+const keyRateLimitByPrefix = new Map<string, CachedKeyRateLimit>();
 
 export function resetApiKeyRateLimitCache(): void {
   keyRateLimitByPrefix.clear();
+}
+
+export function getApiKeyRateLimitCacheSize(): number {
+  return keyRateLimitByPrefix.size;
+}
+
+function getCachedKeyRateLimit(keyPrefix: string): number | undefined {
+  const entry = keyRateLimitByPrefix.get(keyPrefix);
+  if (!entry) return undefined;
+  if (Date.now() >= entry.expiresAt) {
+    keyRateLimitByPrefix.delete(keyPrefix);
+    return undefined;
+  }
+  return entry.limit;
+}
+
+function setCachedKeyRateLimit(keyPrefix: string, limit: number): void {
+  const now = Date.now();
+  if (keyRateLimitByPrefix.has(keyPrefix)) {
+    keyRateLimitByPrefix.delete(keyPrefix);
+  } else if (
+    keyRateLimitByPrefix.size >= API_KEY_RATE_LIMIT_CACHE_MAX_ENTRIES
+  ) {
+    let removedExpired = false;
+    for (const [prefix, entry] of keyRateLimitByPrefix) {
+      if (entry.expiresAt <= now) {
+        keyRateLimitByPrefix.delete(prefix);
+        removedExpired = true;
+        break;
+      }
+    }
+    if (!removedExpired) {
+      const oldestPrefix = keyRateLimitByPrefix.keys().next().value;
+      if (oldestPrefix !== undefined) {
+        keyRateLimitByPrefix.delete(oldestPrefix);
+      }
+    }
+  }
+  keyRateLimitByPrefix.set(keyPrefix, {
+    limit,
+    expiresAt: now + API_KEY_RATE_LIMIT_CACHE_TTL_MS,
+  });
 }
 
 async function isApiEnabled(): Promise<boolean> {
@@ -127,7 +175,7 @@ export async function authenticateRequest(
   const failedKeyIdentifier = JSON.stringify([ip, keyPrefix]);
   enforceFailedAttemptLimit("apikey-failed-key", failedKeyIdentifier);
 
-  const cachedKeyLimit = keyRateLimitByPrefix.get(keyPrefix);
+  const cachedKeyLimit = getCachedKeyRateLimit(keyPrefix);
   if (cachedKeyLimit !== undefined) {
     const cachedPrecheck = peekRateLimit("apikey", keyPrefix, cachedKeyLimit);
     if (!cachedPrecheck.allowed) {
@@ -177,7 +225,7 @@ export async function authenticateRequest(
     if (!keyLimitResult.allowed) {
       throw new RateLimitedError(keyLimitResult.retryAfterSeconds);
     }
-    keyRateLimitByPrefix.set(keyPrefix, keyLimit);
+    setCachedKeyRateLimit(keyPrefix, keyLimit);
 
     await prisma.apiKey.update({
       where: { id: apiKey.id },
