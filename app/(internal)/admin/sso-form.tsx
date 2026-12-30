@@ -23,7 +23,7 @@ import {
   saveSsoSettings,
 } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { NO_AUTO_PROVISION_ROLE_VALUE } from "@/lib/sso-policy";
+import { NO_AUTO_PROVISION_ROLE_VALUE } from "@/lib/sso-constants";
 
 type SsoFormProps = {
   entraIdEnabled: boolean;

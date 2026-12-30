@@ -3,8 +3,9 @@ import {
   resolvePublicHttpsTarget,
 } from "@/lib/public-fetch";
 import type { SsoSettings } from "@/lib/settings/schema";
+import { NO_AUTO_PROVISION_ROLE_VALUE } from "@/lib/sso-constants";
 
-export const NO_AUTO_PROVISION_ROLE_VALUE = "__none__";
+export { NO_AUTO_PROVISION_ROLE_VALUE };
 
 const ENTRA_ISSUER_PATTERN =
   /^https:\/\/login\.microsoftonline\.com\/([A-Za-z0-9.-]+)\/v2\.0\/?$/i;
