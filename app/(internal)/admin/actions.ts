@@ -44,7 +44,7 @@ import {
   getCronSettings,
   getEmailSettings,
   getEmailTemplateSettings,
-  clearScoringRescorePendingIfWeightsMatch,
+  completeScoringRescore,
   getFileSettings,
   getOrganizationSettings,
   getSsoSecretConfigured,
@@ -440,8 +440,9 @@ export async function saveScoringSettings(
     };
   }
 
-  const { before, needsRescore } =
-    await updateScoringSettingsWithRescoreState(parsed.data);
+  const { before, needsRescore } = await updateScoringSettingsWithRescoreState(
+    parsed.data,
+  );
   const user = await getCurrentUser();
   if (user) {
     const beforeFields = {
@@ -472,8 +473,11 @@ export async function saveScoringSettings(
     try {
       const { rescoreScoredAssessments } = await import("@/lib/db/scoring");
       await rescoreScoredAssessments(parsed.data.riskWeights);
-      await clearScoringRescorePendingIfWeightsMatch(parsed.data.riskWeights);
+      await completeScoringRescore(parsed.data.riskWeights, true);
     } catch (error: unknown) {
+      await completeScoringRescore(parsed.data.riskWeights, false).catch(
+        () => undefined,
+      );
       console.error(
         "[scoring] failed to rescore assessments after weight change:",
         error instanceof Error ? error.message : String(error),

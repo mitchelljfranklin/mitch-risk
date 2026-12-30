@@ -50,6 +50,7 @@ import {
   getScoringSettings,
   getSsoSecretConfigured,
   getSsoSettings,
+  completeScoringRescore,
   getStorageSettings,
   updateAppearanceSettings,
   updateAssessmentSettings,
@@ -733,7 +734,7 @@ describe("settings save isolation (integration)", () => {
     expect(await getScoringRescorePending()).toBe(false);
   });
 
-  it("writes scoring weights and rescore pending state atomically", async () => {
+  it("writes scoring weights and rescore pending state in one settings transaction", async () => {
     await updateScoringSettings({
       riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
       ragThresholds: { amber: 0.6, green: 0.85 },
@@ -746,13 +747,77 @@ describe("settings save isolation (integration)", () => {
     formData.set("ragAmber", "0.6");
     formData.set("ragGreen", "0.85");
 
+    const transactionSpy = vi.spyOn(prisma, "$transaction");
+    let transactionCount = 0;
+    try {
+      await expect(saveScoringSettings(undefined, formData)).resolves.toEqual({
+        ok: true,
+        message: "success",
+      });
+      transactionCount = transactionSpy.mock.calls.length;
+    } finally {
+      transactionSpy.mockRestore();
+    }
+    expect(transactionCount).toBe(2);
+    expect(await getScoringSettings()).toEqual({
+      riskWeights: { CRITICAL: 10, HIGH: 7, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    expect(await getScoringRescorePending()).toBe(false);
+  });
+
+  it("rolls back scoring weights when writing the rescore pending flag fails", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "7");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "1");
+    formData.set("ragAmber", "0.6");
+    formData.set("ragGreen", "0.85");
+
+    const originalTransaction = prisma.$transaction.bind(prisma);
     const transactionSpy = vi
       .spyOn(prisma, "$transaction")
-      .mockRejectedValueOnce(new Error("scoring settings write failed"));
+      .mockImplementationOnce((async (callback: unknown) => {
+        return originalTransaction(async (tx) => {
+          const originalUpsert = tx.appSetting.upsert.bind(tx.appSetting);
+          const failingClient = new Proxy(tx, {
+            get(target, property, receiver) {
+              if (property !== "appSetting") {
+                return Reflect.get(target, property, receiver);
+              }
+              return new Proxy(target.appSetting, {
+                get(appSettingTarget, appSettingProperty, appSettingReceiver) {
+                  if (appSettingProperty !== "upsert") {
+                    return Reflect.get(
+                      appSettingTarget,
+                      appSettingProperty,
+                      appSettingReceiver,
+                    );
+                  }
+                  return (args: { where?: { key?: string } }) => {
+                    if (args.where?.key === "scoring.rescorePending") {
+                      throw new Error("scoring pending write failed");
+                    }
+                    return originalUpsert(args as never);
+                  };
+                },
+              });
+            },
+          });
+          return (callback as (client: typeof tx) => Promise<unknown>)(
+            failingClient,
+          );
+        });
+      }) as unknown as typeof prisma.$transaction);
     try {
-      await expect(
-        saveScoringSettings(undefined, formData),
-      ).rejects.toThrow("scoring settings write failed");
+      await expect(saveScoringSettings(undefined, formData)).rejects.toThrow(
+        "scoring pending write failed",
+      );
     } finally {
       transactionSpy.mockRestore();
     }
@@ -763,22 +828,18 @@ describe("settings save isolation (integration)", () => {
     expect(await getScoringRescorePending()).toBe(false);
   });
 
-  it("does not clear rescore pending when weights change during rescore", async () => {
+  it("keeps rescore pending when a stale rescore finishes after newer weights were rescored", async () => {
     await updateScoringSettings({
       riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
       ragThresholds: { amber: 0.6, green: 0.85 },
     });
-    const changedWeights = {
-      CRITICAL: 10,
-      HIGH: 2,
-      MEDIUM: 3,
-      LOW: 10,
-    };
+    const newerWeights = { CRITICAL: 1, HIGH: 1, MEDIUM: 1, LOW: 1 };
     vi.mocked(rescoreScoredAssessments).mockImplementationOnce(async () => {
       await updateScoringSettingsWithRescoreState({
-        riskWeights: { CRITICAL: 1, HIGH: 1, MEDIUM: 1, LOW: 1 },
+        riskWeights: newerWeights,
         ragThresholds: { amber: 0.6, green: 0.85 },
       });
+      await completeScoringRescore(newerWeights, true);
       return 0;
     });
     const formData = new FormData();
@@ -791,14 +852,8 @@ describe("settings save isolation (integration)", () => {
 
     const result = await saveScoringSettings(undefined, formData);
     expect(result?.ok).toBe(true);
-    expect((await getScoringSettings()).riskWeights).toEqual({
-      CRITICAL: 1,
-      HIGH: 1,
-      MEDIUM: 1,
-      LOW: 1,
-    });
+    expect((await getScoringSettings()).riskWeights).toEqual(newerWeights);
     expect(await getScoringRescorePending()).toBe(true);
-    expect(changedWeights).toBeDefined();
   });
 
   it("writes scheduling, assessment, and board pack settings atomically", async () => {

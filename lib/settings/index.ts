@@ -335,8 +335,9 @@ export async function updateScoringSettingsWithRescoreState(
   });
 }
 
-export async function clearScoringRescorePendingIfWeightsMatch(
+export async function completeScoringRescore(
   expectedWeights: ScoringSettings["riskWeights"],
+  succeeded: boolean,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246444, 1)::text`;
@@ -345,10 +346,11 @@ export async function clearScoringRescorePendingIfWeightsMatch(
       select: { key: true, value: true },
     });
     const record = categoryRecordFromRows("scoring", rows);
-    if (record.rescorePending !== true) return;
     const current = scoringSettingsSchema.parse(record);
-    if (!sameRiskWeights(current.riskWeights, expectedWeights)) return;
-    await upsertScoringSetting(tx, "rescorePending", false);
+    const nextPending =
+      !succeeded || !sameRiskWeights(current.riskWeights, expectedWeights);
+    if ((record.rescorePending === true) === nextPending) return;
+    await upsertScoringSetting(tx, "rescorePending", nextPending);
   });
 }
 
