@@ -16,7 +16,7 @@ Mitch‑Risk is a white-label, lightweight third party vendor risk management so
 | Database | PostgreSQL 17 via Prisma ORM v7 | Relational data with typed queries, migrations, and idempotent seeding |
 | Auth | Auth.js (NextAuth v5 beta) | JWT-based stateless sessions with credentials, SSO (Entra ID, Google, generic OIDC), and first-run admin setup |
 | File storage | Local disk (interface-abstracted) | Evidence file storage behind `FileStorage` interface (save/read/delete/list); swappable to AWS S3, Azure Blob |
-| Email | Nodemailer v10 over SMTP | Provider-agnostic email via React Email templates; supports any SMTP relay (SendGrid, Mailgun, etc.) |
+| Email | Nodemailer v11 over SMTP | Provider-agnostic email via React Email templates; supports any SMTP relay (SendGrid, Mailgun, etc.) |
 | Encryption | AES-256-GCM (Node `crypto`) | Encrypts SMTP password, SSO client secrets, cloud storage credentials, webhook signing secrets, and portal token re-display copies at rest in DB; key derived from `APP_ENCRYPTION_KEY` env var |
 
 ---
@@ -706,7 +706,7 @@ Backup scripts (`scripts/backup.sh` / `scripts/backup.ps1`) are provided for `pg
 | `next-auth` | ^5.0.0-beta.32 | Authentication (beta) |
 | `bcryptjs` | ^3.0.3 | Password/API key hashing |
 | `@prisma/client` | ^7.10.1 | Database ORM |
-| `nodemailer` | ^10.6.11 | Email transport |
+| `nodemailer` | ^11.1.0 | Email transport |
 | `zod` | ^4.4.3 | Input validation |
 | `@react-pdf/renderer` | ^4.9.2 | PDF generation |
 | `react-email` | ^6.11.23 | Email template rendering |
