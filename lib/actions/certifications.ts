@@ -151,6 +151,7 @@ export async function saveCertificationAction(
 
   let savedId: string;
   let created: boolean;
+  let removedAttachmentKeys: string[] = [];
   try {
     const saved = await saveCertificationWithAttachment({
       vendorId,
@@ -161,6 +162,7 @@ export async function saveCertificationAction(
     });
     savedId = saved.id;
     created = saved.created;
+    removedAttachmentKeys = saved.removedAttachmentKeys;
     pendingFileKey = null;
   } catch (error: unknown) {
     console.error(
@@ -171,6 +173,17 @@ export async function saveCertificationAction(
       await storage.delete(pendingFileKey).catch(() => undefined);
     }
     return { ok: false, message: translations("errors.saveFailed") };
+  }
+
+  for (const storageKey of removedAttachmentKeys) {
+    try {
+      await storage.delete(storageKey);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to delete stale responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 
   if (user) {

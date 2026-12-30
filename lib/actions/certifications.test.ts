@@ -89,6 +89,7 @@ beforeEach(() => {
   mocks.saveCertificationWithAttachment.mockResolvedValue({
     id: "cert-1",
     created: true,
+    removedAttachmentKeys: [],
   });
 });
 
@@ -169,6 +170,22 @@ describe("certification attachment lifecycle", () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+
+  it("deletes storage files for responsibility attachments removed by a framework change", async () => {
+    mocks.saveCertificationWithAttachment.mockResolvedValue({
+      id: "cert-1",
+      created: false,
+      removedAttachmentKeys: ["mitch-risk/stale-evidence.pdf"],
+    });
+    const result = await saveCertificationAction(
+      undefined,
+      certificationForm(),
+    );
+    expect(result).toEqual({ ok: true, message: "errors.saved" });
+    expect(mocks.storageDelete).toHaveBeenCalledWith(
+      "mitch-risk/stale-evidence.pdf",
+    );
   });
 
   it("completes certification deletion when audit logging fails", async () => {

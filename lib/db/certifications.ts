@@ -59,7 +59,11 @@ export async function saveCertificationWithAttachment(params: {
   input: CertificationInput;
   frameworkName?: string;
   attachment?: CertificationAttachmentInput;
-}): Promise<{ id: string; created: boolean }> {
+}): Promise<{
+  id: string;
+  created: boolean;
+  removedAttachmentKeys: string[];
+}> {
   return prisma.$transaction(async (tx) => {
     if (!(await lockVendorRow(tx, params.vendorId))) {
       throw new Error("Vendor not found");
@@ -77,7 +81,7 @@ export async function saveCertificationWithAttachment(params: {
       id = certification.id;
       created = true;
     }
-    await applySharedResponsibilityActions(
+    const removedAttachmentKeys = await applySharedResponsibilityActions(
       params.vendorId,
       id,
       params.frameworkName,
@@ -92,7 +96,7 @@ export async function saveCertificationWithAttachment(params: {
         },
       });
     }
-    return { id, created };
+    return { id, created, removedAttachmentKeys };
   });
 }
 

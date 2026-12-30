@@ -93,26 +93,54 @@ export async function applySharedResponsibilityActions(
   certificationId: string,
   frameworkName: string | null | undefined,
   tx: ResponsibilityTx = prisma,
-): Promise<void> {
+): Promise<string[]> {
   if (!frameworkName) {
-    return;
+    return [];
   }
 
   const sharedControls = await listSharedControlsForFramework(frameworkName);
-  if (sharedControls.length === 0) {
-    return;
+  if (sharedControls.length > 0) {
+    await upsertActionsForCertification(
+      vendorId,
+      certificationId,
+      sharedControls.map((control) => ({
+        controlCode: control.code,
+        frameworkName,
+        controlTitle: control.title,
+      })),
+      tx,
+    );
   }
 
-  await upsertActionsForCertification(
-    vendorId,
-    certificationId,
-    sharedControls.map((control) => ({
-      controlCode: control.code,
-      frameworkName,
-      controlTitle: control.title,
-    })),
-    tx,
-  );
+  const staleActions = await tx.customerResponsibilityAction.findMany({
+    where: {
+      vendorId,
+      certificationId,
+      frameworkName: { not: frameworkName },
+    },
+    select: { id: true },
+  });
+  const staleActionIds = staleActions.map((action) => action.id);
+  if (staleActionIds.length === 0) {
+    return [];
+  }
+  const staleAttachments = await tx.attachment.findMany({
+    where: {
+      entityType: "CustomerResponsibilityAction",
+      entityId: { in: staleActionIds },
+    },
+    select: { storageKey: true },
+  });
+  await tx.attachment.deleteMany({
+    where: {
+      entityType: "CustomerResponsibilityAction",
+      entityId: { in: staleActionIds },
+    },
+  });
+  await tx.customerResponsibilityAction.deleteMany({
+    where: { id: { in: staleActionIds } },
+  });
+  return staleAttachments.map((attachment) => attachment.storageKey);
 }
 
 export async function upsertActionsForCertification(

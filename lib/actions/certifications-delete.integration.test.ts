@@ -17,7 +17,10 @@ vi.mock("next-intl/server", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
-import { deleteCertificationAction } from "@/lib/actions/certifications";
+import {
+  deleteCertificationAction,
+  saveCertificationAction,
+} from "@/lib/actions/certifications";
 import {
   applySharedResponsibilityActions,
   upsertActionsForCertification,
@@ -46,6 +49,9 @@ async function cleanup() {
     });
     await prisma.vendor.deleteMany({ where: { id: vendor.id } });
   }
+  await prisma.framework.deleteMany({
+    where: { name: { startsWith: PREFIX } },
+  });
 }
 
 beforeAll(cleanup);
@@ -200,6 +206,116 @@ describe("certification responsibility cleanup (integration)", () => {
         },
       }),
     ).rejects.toThrow();
+  });
+
+  it("replaces stale responsibility actions when a certification framework changes", async () => {
+    const frameworkA = await prisma.framework.create({
+      data: { name: `${PREFIX} Framework A`, version: "1.0" },
+    });
+    await prisma.control.create({
+      data: {
+        frameworkId: frameworkA.id,
+        domain: "General",
+        code: "A-1",
+        title: "Framework A control",
+        guidance: "",
+        order: 0,
+        isSharedResponsibility: true,
+      },
+    });
+    const frameworkB = await prisma.framework.create({
+      data: { name: `${PREFIX} Framework B`, version: "1.0" },
+    });
+    await prisma.control.create({
+      data: {
+        frameworkId: frameworkB.id,
+        domain: "General",
+        code: "B-1",
+        title: "Framework B control",
+        guidance: "",
+        order: 0,
+        isSharedResponsibility: true,
+      },
+    });
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} Framework Vendor`,
+        contactEmail: "framework-change@example.test",
+      },
+    });
+    const certification = await prisma.vendorCertification.create({
+      data: {
+        vendorId: vendor.id,
+        name: "SOC 2",
+        expiresDate: new Date(Date.UTC(2030, 0, 1)),
+      },
+    });
+    const buildForm = (frameworkName?: string) => {
+      const formData = new FormData();
+      formData.set("vendorId", vendor.id);
+      formData.set("certificationId", certification.id);
+      formData.set("name", "SOC 2");
+      formData.set("issuer", "");
+      formData.set("issuedDate", "");
+      formData.set("expiresDate", "2030-01-01");
+      formData.set("notes", "");
+      if (frameworkName) {
+        formData.set("frameworkName", frameworkName);
+      }
+      return formData;
+    };
+
+    await expect(
+      saveCertificationAction(undefined, buildForm(frameworkA.name)),
+    ).resolves.toEqual({ ok: true, message: "errors.saved" });
+    const oldActions = await prisma.customerResponsibilityAction.findMany({
+      where: { vendorId: vendor.id, certificationId: certification.id },
+    });
+    expect(oldActions).toHaveLength(1);
+    expect(oldActions[0]?.frameworkName).toBe(frameworkA.name);
+
+    const staleStorageKey = `mitch-risk/test/${PREFIX.replace(/\s+/g, "-")}-stale.pdf`;
+    await storage.save(staleStorageKey, Buffer.from("stale evidence"));
+    await prisma.attachment.create({
+      data: {
+        entityType: "CustomerResponsibilityAction",
+        entityId: oldActions[0]!.id,
+        fileName: "stale.pdf",
+        storageKey: staleStorageKey,
+        mimeType: "application/pdf",
+        sizeBytes: 14,
+      },
+    });
+
+    await expect(
+      saveCertificationAction(undefined, buildForm(frameworkB.name)),
+    ).resolves.toEqual({ ok: true, message: "errors.saved" });
+    const newActions = await prisma.customerResponsibilityAction.findMany({
+      where: { vendorId: vendor.id, certificationId: certification.id },
+    });
+    expect(newActions).toHaveLength(1);
+    expect(newActions[0]).toMatchObject({
+      frameworkName: frameworkB.name,
+      controlCode: "B-1",
+    });
+    expect(
+      await prisma.attachment.count({
+        where: {
+          entityType: "CustomerResponsibilityAction",
+          entityId: oldActions[0]!.id,
+        },
+      }),
+    ).toBe(0);
+    await expect(storage.read(staleStorageKey)).rejects.toThrow();
+
+    await expect(
+      saveCertificationAction(undefined, buildForm()),
+    ).resolves.toEqual({ ok: true, message: "errors.saved" });
+    expect(
+      await prisma.customerResponsibilityAction.count({
+        where: { vendorId: vendor.id, certificationId: certification.id },
+      }),
+    ).toBe(1);
   });
 
   it("keeps the cert-scoped action and retires a coexisting legacy null action", async () => {
