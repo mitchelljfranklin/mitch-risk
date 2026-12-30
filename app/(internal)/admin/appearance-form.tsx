@@ -98,14 +98,20 @@ export function AppearanceForm({
 }: AppearanceFormProps) {
   const translations = useTranslations("Admin.appearance");
   const removeLogoInputRef = useRef<HTMLInputElement>(null);
+  const logoFileInputRef = useRef<HTMLInputElement>(null);
   const [state, action, isPending] = useActionState(
     async (
       previousState: Parameters<typeof saveAppearanceSettings>[0],
       formData: FormData,
     ) => {
       const result = await saveAppearanceSettings(previousState, formData);
-      if (result?.ok && removeLogoInputRef.current) {
-        removeLogoInputRef.current.value = "false";
+      if (result?.ok) {
+        if (removeLogoInputRef.current) {
+          removeLogoInputRef.current.value = "false";
+        }
+        if (logoFileInputRef.current) {
+          logoFileInputRef.current.value = "";
+        }
       }
       return result;
     },
@@ -141,6 +147,7 @@ export function AppearanceForm({
         error={fieldError("logoFile")}
       >
         <Input
+          ref={logoFileInputRef}
           id="logoFile"
           name="logoFile"
           type="file"
