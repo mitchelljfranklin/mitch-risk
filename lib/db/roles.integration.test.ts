@@ -236,6 +236,69 @@ describe("system role permission convergence (integration)", () => {
     expect(admin?.permissions).toContain(PERMISSIONS.TRUSTCENTER_MANAGE);
   });
 
+  it("rolls back all role updates when convergence fails and retries additions", async () => {
+    const admin = await getRoleByName(SYSTEM_ROLE_NAMES.ADMIN);
+    const reviewer = await getRoleByName(SYSTEM_ROLE_NAMES.REVIEWER);
+    if (!admin || !reviewer) throw new Error("system roles not found");
+
+    await prisma.role.update({
+      where: { id: admin.id },
+      data: {
+        permissions: admin.permissions.filter(
+          (permission) => permission !== PERMISSIONS.VENDORS_VIEW,
+        ),
+      },
+    });
+    await prisma.role.update({
+      where: { id: reviewer.id },
+      data: {
+        permissions: reviewer.permissions.filter(
+          (permission) => permission !== PERMISSIONS.VENDORS_VIEW,
+        ),
+      },
+    });
+
+    const triggerName = "roles_convergence_test_fail";
+    const functionName = "roles_convergence_test_fail_fn";
+    try {
+      await prisma.$executeRawUnsafe(
+        `CREATE OR REPLACE FUNCTION "${functionName}"() RETURNS trigger AS $$ BEGIN IF NEW.name = 'Reviewer' THEN RAISE EXCEPTION 'simulated role convergence failure'; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql`,
+      );
+      await prisma.$executeRawUnsafe(
+        `CREATE TRIGGER "${triggerName}" BEFORE UPDATE ON "roles" FOR EACH ROW EXECUTE FUNCTION "${functionName}"()`,
+      );
+
+      await expect(convergeSystemRolePermissions()).rejects.toThrow();
+      const adminAfterFailure = await getRoleByName(SYSTEM_ROLE_NAMES.ADMIN);
+      expect(adminAfterFailure?.permissions).not.toContain(
+        PERMISSIONS.VENDORS_VIEW,
+      );
+
+      await prisma.$executeRawUnsafe(
+        `DROP TRIGGER "${triggerName}" ON "roles"`,
+      );
+      await prisma.$executeRawUnsafe(`DROP FUNCTION "${functionName}"()`);
+      await convergeSystemRolePermissions();
+
+      const adminAfterRetry = await getRoleByName(SYSTEM_ROLE_NAMES.ADMIN);
+      const reviewerAfterRetry = await getRoleByName(
+        SYSTEM_ROLE_NAMES.REVIEWER,
+      );
+      expect(adminAfterRetry?.permissions).toContain(PERMISSIONS.VENDORS_VIEW);
+      expect(reviewerAfterRetry?.permissions).toContain(
+        PERMISSIONS.VENDORS_VIEW,
+      );
+    } finally {
+      await prisma
+        .$executeRawUnsafe(`DROP TRIGGER IF EXISTS "${triggerName}" ON "roles"`)
+        .catch(() => {});
+      await prisma
+        .$executeRawUnsafe(`DROP FUNCTION IF EXISTS "${functionName}"()`)
+        .catch(() => {});
+      await ensureSystemRoles();
+    }
+  });
+
   it("leaves custom roles untouched", async () => {
     const custom = await createRole({
       name: CONVERGENCE_CUSTOM_ROLE_NAME,

@@ -118,20 +118,24 @@ export async function duplicateRole(id: string): Promise<Role> {
   });
 }
 
+function systemRoleFields(
+  definition: (typeof SYSTEM_ROLE_DEFINITIONS)[number],
+) {
+  return {
+    description: definition.description,
+    permissions: [...definition.permissions],
+    isSystem: true,
+  };
+}
+
 export async function ensureSystemRoles(): Promise<void> {
   for (const definition of SYSTEM_ROLE_DEFINITIONS) {
     await prisma.role.upsert({
       where: { name: definition.name },
-      update: {
-        description: definition.description,
-        permissions: [...definition.permissions],
-        isSystem: true,
-      },
+      update: systemRoleFields(definition),
       create: {
         name: definition.name,
-        description: definition.description,
-        permissions: [...definition.permissions],
-        isSystem: true,
+        ...systemRoleFields(definition),
       },
     });
   }
@@ -153,64 +157,66 @@ export async function ensureSystemRoles(): Promise<void> {
 //   in the stored Admin set, so it never gets re-added.
 // - Custom roles are never touched.
 export async function convergeSystemRolePermissions(): Promise<void> {
-  const adminName = SYSTEM_ROLE_NAMES.ADMIN;
-  const adminRole = await prisma.role.findUnique({
-    where: { name: adminName },
-  });
-
-  if (!adminRole) {
-    // Fresh database — create all system roles from their definitions.
-    await ensureSystemRoles();
-    return;
-  }
-
-  const storedAdminPermissions = adminRole.permissions;
-  const newKeys = findNewPermissionKeys(storedAdminPermissions);
-
-  const updates: Promise<unknown>[] = [
-    prisma.role.update({
-      where: { id: adminRole.id },
-      data: { permissions: [...ALL_PERMISSIONS] },
-    }),
-  ];
-
-  for (const definition of SYSTEM_ROLE_DEFINITIONS) {
-    if (definition.name === adminName) continue;
-
-    const role = await prisma.role.findUnique({
-      where: { name: definition.name },
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246442, 1)::text`;
+    const adminName = SYSTEM_ROLE_NAMES.ADMIN;
+    const adminRole = await tx.role.findUnique({
+      where: { name: adminName },
     });
-    if (!role) {
-      updates.push(
-        prisma.role.create({
-          data: {
+
+    if (!adminRole) {
+      // Fresh database — create all system roles from their definitions.
+      for (const definition of SYSTEM_ROLE_DEFINITIONS) {
+        await tx.role.upsert({
+          where: { name: definition.name },
+          update: systemRoleFields(definition),
+          create: {
             name: definition.name,
-            description: definition.description,
-            permissions: [...definition.permissions],
-            isSystem: true,
+            ...systemRoleFields(definition),
           },
-        }),
-      );
-      continue;
+        });
+      }
+      return;
     }
 
-    const permissionsToGain = systemRolePermissionAdditions(
-      definition.permissions,
-      newKeys,
-    );
-    if (permissionsToGain.length === 0) continue;
+    const storedAdminPermissions = adminRole.permissions;
+    const newKeys = findNewPermissionKeys(storedAdminPermissions);
 
-    updates.push(
-      prisma.role.update({
+    await tx.role.update({
+      where: { id: adminRole.id },
+      data: { permissions: [...ALL_PERMISSIONS] },
+    });
+
+    for (const definition of SYSTEM_ROLE_DEFINITIONS) {
+      if (definition.name === adminName) continue;
+
+      const role = await tx.role.findUnique({
+        where: { name: definition.name },
+      });
+      if (!role) {
+        await tx.role.create({
+          data: {
+            name: definition.name,
+            ...systemRoleFields(definition),
+          },
+        });
+        continue;
+      }
+
+      const permissionsToGain = systemRolePermissionAdditions(
+        definition.permissions,
+        newKeys,
+      );
+      if (permissionsToGain.length === 0) continue;
+
+      await tx.role.update({
         where: { id: role.id },
         data: {
           permissions: [
             ...new Set([...role.permissions, ...permissionsToGain]),
           ],
         },
-      }),
-    );
-  }
-
-  await Promise.all(updates);
+      });
+    }
+  });
 }
