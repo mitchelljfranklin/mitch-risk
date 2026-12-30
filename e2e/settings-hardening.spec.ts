@@ -74,6 +74,7 @@ test.describe("settings hardening regression", () => {
 
     const secret = "S3CR3T-e2e-0123456789-abcdef";
     await page.getByLabel("Bucket").fill("e2e-bucket");
+    await page.getByLabel("Region").fill("us-east-1");
     await page.getByLabel("Access key ID").fill("AKIA-E2E");
     await page.getByLabel("Secret access key").fill(secret);
     await page.getByRole("button", { name: "Save storage settings" }).click();
