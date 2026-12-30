@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 type ActionState =
-  { ok?: boolean; message?: string; error?: string } | undefined;
+  | { ok?: boolean; message?: string; error?: string; warning?: boolean }
+  | undefined;
 
 export function useFormToast(state: ActionState) {
   const prevRef = useRef(state);
@@ -16,7 +17,9 @@ export function useFormToast(state: ActionState) {
     const isSuccess = state.ok ?? false;
 
     if (message) {
-      if (isSuccess) {
+      if (state.warning) {
+        toast.warning(message);
+      } else if (isSuccess) {
         toast.success(message);
       } else {
         toast.error(message);

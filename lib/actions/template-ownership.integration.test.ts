@@ -301,4 +301,55 @@ describe("template child ownership", () => {
     });
     expect(unchanged.conditionalLogic).toBeNull();
   });
+
+  it("rejects conditional logic that creates a cycle in the template editor", async () => {
+    const first = await addQuestion(sectionAId, {
+      text: "Cycle first",
+      helpText: "",
+      type: "FREE_TEXT",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: [],
+      expectedAnswer: "",
+      conditionalLogic: { match: "all", rules: [] },
+      controlIds: [],
+    });
+    const second = await addQuestion(sectionAId, {
+      text: "Cycle second",
+      helpText: "",
+      type: "FREE_TEXT",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: [],
+      expectedAnswer: "",
+      conditionalLogic: {
+        match: "all",
+        rules: [{ questionId: first.id, operator: "answered", value: "" }],
+      },
+      controlIds: [],
+    });
+
+    const result = await saveQuestionAction(
+      undefined,
+      formDataWith({
+        templateId: templateAId,
+        sectionId: sectionAId,
+        questionId: first.id,
+        text: "Cycle first",
+        type: "FREE_TEXT",
+        riskWeight: "MEDIUM",
+        conditionalLogic: JSON.stringify({
+          match: "all",
+          rules: [{ questionId: second.id, operator: "answered", value: "" }],
+        }),
+      }),
+    );
+
+    expect(result?.error).toBe("conditionalInvalid");
+    const unchanged = await prisma.question.findUniqueOrThrow({
+      where: { id: first.id },
+      select: { conditionalLogic: true },
+    });
+    expect(unchanged.conditionalLogic).toBeNull();
+  });
 });

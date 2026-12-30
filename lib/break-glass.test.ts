@@ -30,27 +30,15 @@ describe("shouldShowLocalAuth", () => {
     expect(
       shouldShowLocalAuth({
         disableLocalAuth: false,
-        ssoProviderCount: 2,
         breakGlassValid: false,
       }),
     ).toBe(true);
   });
 
-  it("keeps local auth visible when disabled but no SSO provider is enabled", () => {
+  it("hides local auth whenever it is disabled without a valid break-glass token", () => {
     expect(
       shouldShowLocalAuth({
         disableLocalAuth: true,
-        ssoProviderCount: 0,
-        breakGlassValid: false,
-      }),
-    ).toBe(true);
-  });
-
-  it("hides local auth when disabled with SSO enabled and no valid break-glass token", () => {
-    expect(
-      shouldShowLocalAuth({
-        disableLocalAuth: true,
-        ssoProviderCount: 1,
         breakGlassValid: false,
       }),
     ).toBe(false);
@@ -60,7 +48,6 @@ describe("shouldShowLocalAuth", () => {
     expect(
       shouldShowLocalAuth({
         disableLocalAuth: true,
-        ssoProviderCount: 1,
         breakGlassValid: true,
       }),
     ).toBe(true);

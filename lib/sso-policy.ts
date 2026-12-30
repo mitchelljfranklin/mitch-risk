@@ -150,29 +150,22 @@ export function countConfiguredSsoProviders(
 
 export function isLocalAuthDisabled(
   settings: SsoProviderConfig & { disableLocalAuth: boolean },
-  secrets: SsoProviderSecretStatus,
-  options: SsoProviderOptions = {},
+  _secrets: SsoProviderSecretStatus,
+  _options: SsoProviderOptions = {},
 ): boolean {
-  return (
-    settings.disableLocalAuth &&
-    countConfiguredSsoProviders(settings, secrets, options) > 0
-  );
+  return settings.disableLocalAuth;
 }
 
 export function normalizeAllowedDomain(allowedDomain: string): string {
   return allowedDomain.trim().replace(/^@/, "").toLowerCase();
 }
 
+const ALLOWED_DOMAIN_PATTERN =
+  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
 export function isValidSsoAllowedDomain(allowedDomain: string): boolean {
   const normalized = normalizeAllowedDomain(allowedDomain);
-  return (
-    normalized.length > 0 &&
-    !normalized.includes("@") &&
-    !/\s/.test(normalized) &&
-    !normalized.startsWith(".") &&
-    !normalized.endsWith(".") &&
-    !normalized.includes("..")
-  );
+  return ALLOWED_DOMAIN_PATTERN.test(normalized);
 }
 
 export function isVerifiedSsoEmail(params: {

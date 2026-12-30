@@ -5,11 +5,7 @@ import {
 import { sendBoardPackEmail, sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
-import {
-  createAssessment,
-  deleteAssessment,
-  sendAssessment,
-} from "@/lib/db/assessments";
+import { createRecurringAssessmentInstance } from "@/lib/db/assessments";
 import {
   addUtcDays,
   addUtcMonthsClamped,
@@ -367,21 +363,9 @@ export async function runRecurringAssessments(options: {
   let recurrenceCount = 0;
 
   for (const recurringAssessment of recurring) {
-    const previousNextRunAt = recurringAssessment.nextRunAt;
-    if (!previousNextRunAt) {
+    if (!recurringAssessment.nextRunAt) {
       continue;
     }
-    const claimed = await prisma.assessment.updateMany({
-      where: {
-        id: recurringAssessment.id,
-        nextRunAt: { lte: now },
-      },
-      data: { nextRunAt: null },
-    });
-    if (claimed.count === 0) {
-      continue;
-    }
-
     let recurrenceMonths = 0;
     if (recurringAssessment.recurrence === "QUARTERLY") {
       recurrenceMonths = 3;
@@ -389,65 +373,23 @@ export async function runRecurringAssessments(options: {
       recurrenceMonths = 12;
     }
     const nextRunAt = addUtcMonthsClamped(now, recurrenceMonths);
-    let newAssessmentId: string | null = null;
-    let accessToken = "";
-
+    let instance: Awaited<ReturnType<typeof createRecurringAssessmentInstance>>;
     try {
-      const newAssessment = await createAssessment(
-        recurringAssessment.vendorId,
-        {
-          title: recurringAssessment.title,
-          templateId: recurringAssessment.templateId!,
-          dueDate,
-          reviewerId: recurringAssessment.reviewerId ?? "",
-        },
-      );
-      newAssessmentId = newAssessment.id;
-      await prisma.assessment.update({
-        where: { id: newAssessment.id },
-        data: {
-          recurrence: recurringAssessment.recurrence,
-          nextRunAt,
-        },
+      instance = await createRecurringAssessmentInstance({
+        sourceAssessmentId: recurringAssessment.id,
+        now,
+        dueDate,
+        nextRunAt,
       });
-      ({ accessToken } = await sendAssessment(newAssessment.id));
     } catch (error: unknown) {
       console.error(
         "Cron: recurring assessment creation failed:",
         recurringAssessment.id,
         error instanceof Error ? error.message : String(error),
       );
-      let shouldRestoreSchedule = newAssessmentId === null;
-      if (newAssessmentId !== null) {
-        try {
-          await deleteAssessment(newAssessmentId);
-          shouldRestoreSchedule = true;
-        } catch (cleanupError: unknown) {
-          console.error(
-            "Cron: failed to delete incomplete recurring assessment:",
-            newAssessmentId,
-            cleanupError instanceof Error
-              ? cleanupError.message
-              : String(cleanupError),
-          );
-        }
-      }
-      if (shouldRestoreSchedule) {
-        await prisma.assessment
-          .updateMany({
-            where: { id: recurringAssessment.id, nextRunAt: null },
-            data: { nextRunAt: previousNextRunAt },
-          })
-          .catch((restoreError: unknown) => {
-            console.error(
-              "Cron: failed to restore recurring assessment schedule:",
-              recurringAssessment.id,
-              restoreError instanceof Error
-                ? restoreError.message
-                : String(restoreError),
-            );
-          });
-      }
+      continue;
+    }
+    if (!instance) {
       continue;
     }
 
@@ -459,7 +401,7 @@ export async function runRecurringAssessments(options: {
         select: { name: true, contactEmail: true },
       });
       if (vendor?.contactEmail) {
-        const portalUrl = `${appUrl}/portal/${accessToken}`;
+        const portalUrl = `${appUrl}/portal/${instance.accessToken}`;
         await sendEmail(
           vendor.contactEmail,
           "invite",
@@ -469,7 +411,7 @@ export async function runRecurringAssessments(options: {
             portalUrl,
             dueDate,
           },
-          { assessmentId: newAssessmentId ?? undefined },
+          { assessmentId: instance.assessmentId },
         );
       }
     }
@@ -639,7 +581,6 @@ export async function runScheduledJobs(
         assessmentId: assessment.id,
         type: "ESCALATION",
         sentTo: reviewer.email,
-        status: "SENT",
       }));
       const sentEscalationKeys = await findSentNotificationKeys(escalationKeys);
 

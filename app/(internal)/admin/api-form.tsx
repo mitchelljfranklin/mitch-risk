@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Plus, Save } from "lucide-react";
 
@@ -14,6 +14,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import {
   Select,
   SelectContent,
@@ -63,6 +64,16 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
     undefined,
   );
   useActionFeedback(saveState);
+  const handleCreateSubmit = usePreservedFormSubmit(createAction);
+  const handleSaveSubmit = usePreservedFormSubmit(saveAction);
+  const createFormRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (createState?.ok) {
+      createFormRef.current?.reset();
+    }
+  }, [createState]);
+
   const showNewKey =
     createState?.ok && createState.key && createState.key !== dismissedKey
       ? createState.key
@@ -85,7 +96,7 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <form action={saveAction} className="grid gap-4">
+      <form onSubmit={handleSaveSubmit} className="grid gap-4">
         <div className="flex items-center gap-3">
           <Checkbox
             key={String(enabled)}
@@ -142,7 +153,8 @@ export function ApiForm({ enabled, keys, allowedPermissions }: ApiFormProps) {
         ) : null}
 
         <form
-          action={createAction}
+          ref={createFormRef}
+          onSubmit={handleCreateSubmit}
           className="flex flex-col gap-3 rounded-md border p-4"
         >
           <h4 className="text-sm font-medium">{translations("createTitle")}</h4>

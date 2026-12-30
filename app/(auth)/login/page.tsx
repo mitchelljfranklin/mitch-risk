@@ -75,7 +75,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
   if (ssoSettings.disableLocalAuth && ssoProviders.length === 0) {
     console.warn(
-      "[auth] disableLocalAuth is enabled but no usable SSO provider is configured; local sign-in remains available.",
+      "[auth] disableLocalAuth is enabled but no usable SSO provider is configured; local sign-in is locked until SSO is fixed or a break-glass URL is used.",
     );
   }
 
@@ -97,7 +97,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   const showLocalAuth = shouldShowLocalAuth({
     disableLocalAuth: ssoSettings.disableLocalAuth,
-    ssoProviderCount: ssoProviders.length,
     breakGlassValid,
   });
 

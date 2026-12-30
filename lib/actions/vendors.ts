@@ -48,6 +48,7 @@ import { parseVendorListFilters } from "@/lib/schemas/list-filters";
 import {
   vendorSchema,
   vendorCsvRowSchema,
+  vendorSortAllowed,
   type VendorCsvRow,
   type VendorInput,
 } from "@/lib/schemas/vendor";
@@ -255,12 +256,16 @@ export async function exportAllVendorsCsvAction(): Promise<string> {
 export async function exportVendorsPageCsvAction(
   input: unknown,
 ): Promise<string> {
-  await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const safeInput = parseVendorListFilters(input);
+  const sort = vendorSortAllowed(
+    safeInput.sort,
+    hasPermission(user.permissions, PERMISSIONS.ASSESSMENTS_VIEW),
+  );
   const { vendors } = await listVendors({
     query: safeInput.query || undefined,
     tier: safeInput.tier || undefined,
-    sort: safeInput.sort,
+    sort,
     pageSize: safeInput.pageSize,
     page: safeInput.page,
   });

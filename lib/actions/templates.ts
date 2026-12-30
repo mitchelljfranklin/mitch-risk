@@ -38,6 +38,7 @@ import {
   updateTemplate,
   type TemplateImportJson,
 } from "@/lib/db/templates";
+import { hasConditionalLogicCycle } from "@/lib/portal";
 import {
   questionSchema,
   sectionSchema,
@@ -330,6 +331,26 @@ export async function saveQuestionAction(
     if (invalidRule) {
       return { error: translations("conditionalInvalid") };
     }
+    const editedQuestionId = questionId || "__new_question__";
+    const questionsWithEdit = templateQuestions.map((question) =>
+      question.id === editedQuestionId
+        ? { ...question, conditionalLogic: parsed.data.conditionalLogic }
+        : question,
+    );
+    if (
+      !questionsWithEdit.some((question) => question.id === editedQuestionId)
+    ) {
+      questionsWithEdit.push({
+        id: editedQuestionId,
+        text: parsed.data.text,
+        type: parsed.data.type,
+        options: parsed.data.options,
+        conditionalLogic: parsed.data.conditionalLogic,
+      });
+    }
+    if (hasConditionalLogicCycle(questionsWithEdit)) {
+      return { error: translations("conditionalInvalid") };
+    }
   }
 
   if (questionId) {
@@ -453,15 +474,17 @@ export async function duplicateTemplateAction(formData: FormData) {
 export async function publishTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
   const templateId = getField(formData, "templateId");
-  await publishTemplate(templateId);
-  const user = await getCurrentUser();
-  if (user) {
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.PUBLISH_TEMPLATE,
-      "Template",
-      templateId,
-    );
+  const published = await publishTemplate(templateId);
+  if (published) {
+    const user = await getCurrentUser();
+    if (user) {
+      await logAudit(
+        user.id,
+        AUDIT_ACTIONS.PUBLISH_TEMPLATE,
+        "Template",
+        templateId,
+      );
+    }
   }
   revalidatePath(`/templates/${templateId}`);
 }

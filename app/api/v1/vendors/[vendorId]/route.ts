@@ -147,6 +147,10 @@ export async function PUT(
       return apiError("Owner not found.", 400);
     }
 
+    const includeAssessmentData = authResultHasPermission(
+      auth,
+      PERMISSIONS.ASSESSMENTS_VIEW,
+    );
     try {
       const before = await getVendorAuditSnapshot(vendorId);
       const updated = await updateVendor(vendorId, updateData);
@@ -168,7 +172,11 @@ export async function PUT(
           meta,
         );
       }
-      return Response.json(updated);
+      return Response.json({
+        ...updated,
+        overallScore: includeAssessmentData ? updated.overallScore : null,
+        lastAssessedAt: includeAssessmentData ? updated.lastAssessedAt : null,
+      });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

@@ -30,6 +30,7 @@ import {
   saveEmailTemplateAction,
 } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 const initialState: SettingsActionState = undefined;
 
@@ -69,6 +70,7 @@ function TemplateEditorSheet({
   const [liveBody, setLiveBody] = useState(body);
   useActionFeedback(saveState);
   useActionFeedback(resetState);
+  const handleSaveSubmit = usePreservedFormSubmit(saveAction);
 
   function fieldError(field: string): string | undefined {
     if (!saveState || saveState.ok || saveState.field !== field) {
@@ -92,7 +94,10 @@ function TemplateEditorSheet({
         <SheetDescription>{templateDescription}</SheetDescription>
       </SheetHeader>
 
-      <form action={saveAction} className="flex flex-1 flex-col gap-4 px-4">
+      <form
+        onSubmit={handleSaveSubmit}
+        className="flex flex-1 flex-col gap-4 px-4"
+      >
         <input type="hidden" name="type" value={definition.type} />
         <FormField
           label={translations("subject")}

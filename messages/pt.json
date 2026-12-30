@@ -966,7 +966,8 @@
       "startFailed": "Não foi possível iniciar a autoavaliação. Tente novamente.",
       "missingReviews": "{count,plural,one{# a resposta ainda precisa ser revista.} other{# as respostas ainda precisam ser revisadas.}}",
       "vendorRequired": "Selecione um fornecedor.",
-      "passwordTooLong": "A senha do portal deve ter no máximo 72 bytes."
+      "passwordTooLong": "A senha do portal deve ter no máximo 72 bytes.",
+      "emailFailed": "Não foi possível enviar o e-mail. Verifique o registro de e-mails."
     }
   },
   "Templates": {
@@ -1923,7 +1924,7 @@
         "allowedDomain": "Restringir ao domínio (opcional)",
         "allowedDomainPlaceholder": "@empresa.com",
         "disableLocalAuth": "Desativar login por e-mail/senha (somente SSO)",
-        "disableLocalAuthHint": "Oculta o formulário de login local para que a equipe só possa fazer login via SSO. Ignorado, a menos que pelo menos um provedor de SSO esteja habilitado, portanto, uma configuração incorreta não pode bloquear o acesso de todos. Use o URL de segurança abaixo para acesso de emergência.",
+        "disableLocalAuthHint": "Oculta o formulário de login local e recusa login por senha; exige pelo menos um provedor SSO completo. Se o SSO ficar indisponível depois, o login local permanece desativado e uma URL de emergência é necessária.",
         "saving": "Salvando...",
         "save": "Salvar SSO"
       },
@@ -2108,8 +2109,16 @@
         "publicOnly": "URLs de webhook devem apontar para um endereço público – hosts internos e de loopback não são permitidos.",
         "unknownPlatform": "Plataforma desconhecida.",
         "eventRequired": "Pelo menos um evento deve ser selecionado.",
-        "invalidInput": "Entrada inválida."
-      }
+        "invalidInput": "Entrada inválida.",
+        "invalidSecret": "O segredo de assinatura deve ter 32-256 caracteres sem espaços."
+      },
+      "secret": "Segredo de assinatura",
+      "optional": "(opcional)",
+      "secretHint": "Usado para assinar entregas de webhooks genéricos. Deixe em branco para gerar um segredo aleatório de 32 bytes. Ele é exibido uma vez após a criação.",
+      "secretPlaceholder": "Deixe em branco para gerar um segredo aleatório",
+      "secretCreatedTitle": "Endpoint de webhook criado",
+      "secretCreatedHint": "Copie este segredo de assinatura agora. Ele não será exibido novamente.",
+      "done": "Concluído"
     },
     "trustCenter": {
       "metaTitle": "Administrador – Central de Confiabilidade",

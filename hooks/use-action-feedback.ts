@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useFormToast } from "@/hooks/use-form-toast";
 
 type ActionState =
-  { ok?: boolean; message?: string; error?: string } | undefined;
+  | { ok?: boolean; message?: string; error?: string; warning?: boolean }
+  | undefined;
 
 // Shows the action's toast and refreshes server data on success. Actions that
 // feed a useActionState result should prefer to let this hook handle the

@@ -50,8 +50,10 @@ export function buildVendorDetailResponse(
       sizeBytes: attachment.sizeBytes,
       createdAt: attachment.createdAt,
     })),
-    overallScore: vendor.overallScore,
-    lastAssessedAt: vendor.lastAssessedAt,
+    overallScore: options.includeAssessmentData ? vendor.overallScore : null,
+    lastAssessedAt: options.includeAssessmentData
+      ? vendor.lastAssessedAt
+      : null,
     assessments: options.includeAssessmentData
       ? vendor.assessments.map((assessment) => ({
           id: assessment.id,
@@ -62,7 +64,9 @@ export function buildVendorDetailResponse(
           templateVersion: assessment.template?.version ?? null,
         }))
       : [],
-    domainBreakdown: profile?.domainBreakdown ?? [],
+    domainBreakdown: options.includeAssessmentData
+      ? (profile?.domainBreakdown ?? [])
+      : [],
     history: options.includeAssessmentData ? (profile?.history ?? []) : [],
     customerResponsibilityCompliance: responsibilityCompliance,
   };

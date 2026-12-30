@@ -70,7 +70,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "List and search vendors",
-        "description": "Returns a paginated list of vendors, optionally filtered by search query, tier, tag, sort, or external ID. Invalid tier values are ignored. Requires vendors:view.",
+        "description": "Returns a paginated list of vendors, optionally filtered by search query, tier, tag, sort, or external ID. Invalid tier values are ignored. Requires vendors:view. overallScore and lastAssessedAt are null and assessmentCount is 0 unless the caller also has assessments:view.",
         "operationId": "listVendors",
         "parameters": [
           {
@@ -136,7 +136,7 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "Sort order for the vendor list",
+            "description": "Sort order for the vendor list. score-*, last-assessed, and assessments require assessments:view and otherwise fall back to name.",
             "schema": {
               "type": "string",
               "enum": [
@@ -223,7 +223,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Get vendor detail",
-        "description": "Returns the vendor profile including contact, owner, attachment, and domain compliance fields. The assessments and history arrays are populated only when the caller also has assessments:view; otherwise they are empty.",
+        "description": "Returns the vendor profile including contact, owner, attachment, and customer-responsibility fields. Assessment-derived fields (overallScore, lastAssessedAt, domainBreakdown, assessments, and history) are populated only when the caller also has assessments:view; otherwise scores are null, arrays are empty.",
         "operationId": "getVendor",
         "parameters": [
           {
@@ -439,7 +439,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Get vendor score summary",
-        "description": "Returns a lightweight score summary for a vendor. overallScore, lastAssessedAt, and domainBreakdown are available with vendors:view; assessmentCount and latestScore are included only when the caller also has assessments:view.",
+        "description": "Returns a lightweight score summary for a vendor. overallScore, lastAssessedAt, domainBreakdown, assessmentCount, and latestScore require assessments:view; without it overallScore and lastAssessedAt are null and domainBreakdown is empty.",
         "operationId": "getVendorScore",
         "parameters": [
           {
@@ -484,7 +484,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Export vendor as CSV",
-        "description": "Downloads a CSV file containing a vendor risk summary (profile, overall score, inherent risk, residual band, trend, next review, open findings, and responsibility compliance), assessment summaries (including recurrence and next run), certifications, customer responsibility actions, framework coverage, and findings. Assessment and finding sections require assessments:view; without it only the summary (without assessment-derived rows), certifications, and customer responsibility actions are included. This human-readable multi-section export is not re-importable by the vendor CSV importer. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
+        "description": "Downloads a CSV file containing a vendor risk summary (profile, overall score, inherent risk, residual band, trend, next review, open findings, and responsibility compliance), assessment summaries (including recurrence and next run), certifications, customer responsibility actions, framework coverage, and findings. Assessment and finding sections require assessments:view; without it only the profile summary (omitting overall score, residual band, last assessed, trend, next review, and open findings), certifications, and customer responsibility actions are included. This human-readable multi-section export is not re-importable by the vendor CSV importer. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "exportVendor",
         "parameters": [
           {
@@ -2540,18 +2540,18 @@
             "type": "number",
             "nullable": true,
             "format": "float",
-            "description": "Latest scored assessment compliance score (0–1). null when no assessments have been scored.",
+            "description": "Latest scored assessment compliance score (0–1). null when no assessments have been scored or the caller lacks assessments:view.",
             "example": 0.72
           },
           "lastAssessedAt": {
             "type": "string",
             "nullable": true,
             "format": "date-time",
-            "description": "When the vendor was last assessed"
+            "description": "When the vendor was last assessed; null when the caller lacks assessments:view."
           },
           "assessmentCount": {
             "type": "integer",
-            "description": "Total number of assessments"
+            "description": "Total number of assessments; 0 when the caller lacks assessments:view."
           },
           "tags": {
             "type": "array",
@@ -2564,7 +2564,7 @@
       },
       "VendorDetail": {
         "type": "object",
-        "description": "Vendor profile including contact, owner, attachments, and domain compliance. Assessment and history fields require assessments:view.",
+        "description": "Vendor profile including contact, owner, attachments, and customer responsibility. Assessment-derived fields (overallScore, lastAssessedAt, domainBreakdown, assessments, history) require assessments:view and are null/empty otherwise.",
         "properties": {
           "id": {
             "type": "string"
@@ -2802,7 +2802,7 @@
       },
       "VendorScore": {
         "type": "object",
-        "description": "Lightweight score summary for dashboards and integrations. assessmentCount and latestScore are included only when the caller has assessments:view.",
+        "description": "Lightweight score summary for dashboards and integrations. overallScore, lastAssessedAt, domainBreakdown, assessmentCount, and latestScore require assessments:view; scores are null and domainBreakdown is empty without it.",
         "properties": {
           "id": {
             "type": "string"

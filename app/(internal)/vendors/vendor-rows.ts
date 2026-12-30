@@ -25,15 +25,20 @@ type VendorRowSource = {
   _count: { assessments: number };
 };
 
-export function toVendorRows(vendors: VendorRowSource[]): VendorRow[] {
+export function toVendorRows(
+  vendors: VendorRowSource[],
+  includeAssessmentData = true,
+): VendorRow[] {
   return vendors.map((vendor) => ({
     id: vendor.id,
     name: vendor.name,
     contactEmail: vendor.contactEmail,
     tier: vendor.tier,
-    overallScore: vendor.overallScore,
+    overallScore: includeAssessmentData ? vendor.overallScore : null,
     tags: vendor.tags ?? [],
-    lastAssessedAt: vendor.lastAssessedAt?.toISOString() ?? null,
-    assessmentCount: vendor._count.assessments,
+    lastAssessedAt: includeAssessmentData
+      ? (vendor.lastAssessedAt?.toISOString() ?? null)
+      : null,
+    assessmentCount: includeAssessmentData ? vendor._count.assessments : 0,
   }));
 }

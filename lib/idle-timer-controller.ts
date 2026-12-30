@@ -86,28 +86,9 @@ export function createIdleTimerController(
         scheduleCountdownTick();
         return;
       }
-      const sequence = ++checkSequence;
       checkingSession = true;
-      void options
-        .refreshSessionActivity()
-        .then((active) => {
-          if (sequence !== checkSequence) return;
-          if (!active) {
-            signOut();
-            return;
-          }
-          const now = Date.now();
-          lastServerPingAt = now;
-          checkingSession = false;
-          clearCountdownTimer();
-          updateCountdown(0);
-          announceIdleActivity(now);
-        })
-        .catch(() => {
-          if (sequence === checkSequence) {
-            checkingSession = false;
-          }
-        });
+      clearCountdownTimer();
+      signOut();
     }, 1000);
   }
 

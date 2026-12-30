@@ -292,6 +292,35 @@ describe("authenticateRequest", () => {
     });
   });
 
+  it("fills the per-prefix failure bucket for cached prefixes even when the IP ceiling is full", async () => {
+    mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 100 })]);
+    await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
+      apiKeyId: "key-1",
+    });
+
+    mocks.apiKeyFindMany.mockResolvedValue([]);
+    for (let index = 0; index < 30; index++) {
+      const prefix = `mrk_${index.toString(16).padStart(8, "0")}`;
+      const key = `${prefix}.${"c".repeat(48)}`;
+      await expect(authenticateRequest(bearerRequest(key))).resolves.toBeNull();
+    }
+
+    mocks.apiKeyFindMany.mockClear();
+    const wrongSecret = `mrk_abcd1234.${"b".repeat(48)}`;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await expect(
+        authenticateRequest(bearerRequest(wrongSecret)),
+      ).rejects.toBeInstanceOf(RateLimitedError);
+    }
+    expect(mocks.apiKeyFindMany).toHaveBeenCalledTimes(30);
+    mocks.apiKeyFindMany.mockClear();
+
+    await expect(
+      authenticateRequest(bearerRequest(wrongSecret)),
+    ).rejects.toBeInstanceOf(RateLimitedError);
+    expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
+  });
+
   it("counts malformed and oversized bearer keys toward the failed-attempt limit without database work", async () => {
     for (let attempt = 0; attempt < 30; attempt++) {
       await expect(

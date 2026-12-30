@@ -17,6 +17,23 @@ export const VENDOR_SORTS = {
 
 export type VendorSort = keyof typeof VENDOR_SORTS;
 
+const ASSESSMENT_DEPENDENT_VENDOR_SORTS = new Set<VendorSort>([
+  "score-asc",
+  "score-desc",
+  "last-assessed",
+  "assessments",
+]);
+
+export function vendorSortAllowed(
+  sort: VendorSort,
+  canViewAssessments: boolean,
+): VendorSort {
+  if (!canViewAssessments && ASSESSMENT_DEPENDENT_VENDOR_SORTS.has(sort)) {
+    return "name";
+  }
+  return sort;
+}
+
 export const RISK_LEVELS = ["NONE", "LOW", "MEDIUM", "HIGH"] as const;
 
 export const DATA_SENSITIVITIES = [

@@ -92,44 +92,30 @@ describe("idle timer controller", () => {
     controller.stop();
   });
 
-  it("revalidates the session at countdown zero and signs out only when inactive", async () => {
-    const inactiveRefresh = vi.fn(async () => false);
-    const inactiveSignOut = vi.fn(async () => undefined);
-    const inactiveController = createIdleTimerController({
-      timeoutMinutes: 1,
-      countdownSeconds: 2,
-      onCountdownChange: vi.fn(),
-      refreshSessionActivity: inactiveRefresh,
-      signOut: inactiveSignOut,
-      eventTarget: new FakeEventTarget(),
-    });
-    inactiveController.start();
-    await vi.advanceTimersByTimeAsync(60_000);
-    await vi.advanceTimersByTimeAsync(0);
-
-    expect(inactiveRefresh).toHaveBeenCalledTimes(1);
-    expect(inactiveSignOut).toHaveBeenCalledTimes(1);
-    inactiveController.stop();
-
-    const activeRefresh = vi.fn(async () => true);
-    const activeSignOut = vi.fn(async () => undefined);
+  it("signs out at countdown zero without refreshing server activity", async () => {
+    const refresh = vi.fn(async () => true);
+    const signOut = vi.fn(async () => undefined);
     const counts: number[] = [];
-    const activeController = createIdleTimerController({
+    const controller = createIdleTimerController({
       timeoutMinutes: 1,
       countdownSeconds: 2,
       onCountdownChange: (countdown) => counts.push(countdown),
-      refreshSessionActivity: activeRefresh,
-      signOut: activeSignOut,
+      refreshSessionActivity: refresh,
+      signOut,
       eventTarget: new FakeEventTarget(),
     });
-    activeController.start();
-    await vi.advanceTimersByTimeAsync(60_000);
-    await vi.advanceTimersByTimeAsync(0);
+    controller.start();
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(counts.at(-1)).toBe(1);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
 
-    expect(activeRefresh).toHaveBeenCalledTimes(1);
-    expect(activeSignOut).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(0);
     expect(counts.at(-1)).toBe(0);
-    activeController.stop();
+    expect(refresh).not.toHaveBeenCalled();
+    expect(signOut).toHaveBeenCalledTimes(1);
+    controller.stop();
   });
 
   it("resets the countdown and removes listeners when stopped", async () => {

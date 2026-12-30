@@ -452,6 +452,72 @@ export function createAssessment(vendorId: string, input: AssessmentInput) {
   });
 }
 
+export async function createRecurringAssessmentInstance(params: {
+  sourceAssessmentId: string;
+  now: Date;
+  dueDate: Date | string;
+  nextRunAt: Date;
+}): Promise<{
+  assessmentId: string;
+  accessToken: string;
+  previousNextRunAt: Date;
+} | null> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "assessments" WHERE id = ${params.sourceAssessmentId} FOR UPDATE`;
+    const source = await tx.assessment.findUnique({
+      where: { id: params.sourceAssessmentId },
+      select: {
+        vendorId: true,
+        title: true,
+        templateId: true,
+        reviewerId: true,
+        recurrence: true,
+        nextRunAt: true,
+        status: true,
+        portalPasswordHash: true,
+      },
+    });
+    if (
+      !source ||
+      source.status === "DRAFT" ||
+      source.recurrence === "NONE" ||
+      !source.templateId ||
+      !source.nextRunAt ||
+      source.nextRunAt.getTime() > params.now.getTime()
+    ) {
+      return null;
+    }
+    const created = await tx.assessment.create({
+      data: {
+        vendorId: source.vendorId,
+        templateId: source.templateId,
+        title: source.title,
+        reviewerId: source.reviewerId,
+        dueDate: new Date(params.dueDate),
+        status: "DRAFT",
+        recurrence: source.recurrence,
+        nextRunAt: params.nextRunAt,
+      },
+      select: { id: true },
+    });
+    const { accessToken } = await sendAssessmentInTransaction(
+      tx,
+      created.id,
+      undefined,
+      { portalPasswordHash: source.portalPasswordHash },
+    );
+    await tx.assessment.update({
+      where: { id: params.sourceAssessmentId },
+      data: { nextRunAt: null },
+    });
+    return {
+      assessmentId: created.id,
+      accessToken,
+      previousNextRunAt: source.nextRunAt,
+    };
+  });
+}
+
 export function updateAssessment(
   id: string,
   input: { title?: string; dueDate?: string },
@@ -719,11 +785,13 @@ export async function removePortalEvidence(params: {
   });
 }
 
-export async function sendAssessment(
+async function sendAssessmentInTransaction(
+  tx: Prisma.TransactionClient,
   id: string,
   portalPassword?: string,
+  options: { portalPasswordHash?: string | null } = {},
 ): Promise<{ accessToken: string }> {
-  const assessment = await prisma.assessment.findUnique({
+  const assessment = await tx.assessment.findUnique({
     where: { id },
     select: { templateId: true, status: true },
   });
@@ -737,12 +805,19 @@ export async function sendAssessment(
     throw new Error("Assessment has already been sent");
   }
 
-  const template = await getTemplateForBuilder(assessment.templateId);
+  const template = await getTemplateForBuilder(assessment.templateId, tx);
   if (!template) {
     throw new Error("Template not found");
   }
   if (template.status !== "PUBLISHED") {
     throw new Error("Template is not published");
+  }
+  const questionCount = template.sections.reduce(
+    (count, section) => count + section.questions.length,
+    0,
+  );
+  if (questionCount === 0) {
+    throw new Error("Template has no questions");
   }
 
   if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
@@ -750,82 +825,93 @@ export async function sendAssessment(
   }
 
   const token = generateAccessToken();
-  const passwordHash = portalPassword
-    ? await bcrypt.hash(portalPassword, 12)
-    : null;
+  const passwordHash =
+    options.portalPasswordHash !== undefined
+      ? options.portalPasswordHash
+      : portalPassword
+        ? await bcrypt.hash(portalPassword, 12)
+        : null;
   const sentAt = new Date();
 
-  await prisma.$transaction(async (tx) => {
-    const claimed = await tx.assessment.updateMany({
-      where: { id, status: "DRAFT" },
-      data: {
-        status: "SENT",
-        sentAt,
-        accessToken: encryptAccessToken(token),
-        tokenHash: hashToken(token),
-        tokenExpiresAt: expiryFromNow(),
-        portalPasswordHash: passwordHash,
-      },
-    });
-    if (claimed.count === 0) {
-      throw new Error("Assessment has already been sent");
-    }
+  const claimed = await tx.assessment.updateMany({
+    where: { id, status: "DRAFT" },
+    data: {
+      status: "SENT",
+      sentAt,
+      accessToken: encryptAccessToken(token),
+      tokenHash: hashToken(token),
+      tokenExpiresAt: expiryFromNow(),
+      portalPasswordHash: passwordHash,
+    },
+  });
+  if (claimed.count === 0) {
+    throw new Error("Assessment has already been sent");
+  }
 
-    await tx.assessmentQuestion.deleteMany({ where: { assessmentId: id } });
+  await tx.assessmentQuestion.deleteMany({ where: { assessmentId: id } });
 
-    // Snapshot ids are generated client-side and passed explicitly, so the
-    // template→snapshot map is exact without relying on INSERT ... RETURNING
-    // row order (which Postgres does not guarantee). Conditional-logic rules
-    // are remapped through this map — a scrambled mapping would silently gate
-    // questions on the wrong answers.
-    const flattened = template.sections.flatMap((section) =>
-      section.questions.map((question) => ({ section, question })),
-    );
-    const questionIdMap = new Map<string, string>();
-    const snapshotRows = flattened.map(({ section, question }, index) => {
-      const snapshotId = randomUUID();
-      questionIdMap.set(question.id, snapshotId);
-      return {
-        id: snapshotId,
-        assessmentId: id,
-        sourceQuestionId: question.id,
-        sectionTitle: section.title,
-        text: question.text,
-        helpText: question.helpText,
-        type: question.type,
-        riskWeight: question.riskWeight,
-        required: question.required,
-        expectedAnswer: copyJson(question.expectedAnswer),
-        options: copyJson(question.options),
-        conditionalLogic: Prisma.DbNull,
-        controlIds: question.controls.map((link) => link.controlId),
-        order: index,
-      };
-    });
-
-    await tx.assessmentQuestion.createMany({ data: snapshotRows });
-
-    for (const section of template.sections) {
-      for (const question of section.questions) {
-        const newId = questionIdMap.get(question.id);
-        if (!newId) continue;
-        const remapped = remapConditionalLogic(
-          question.conditionalLogic,
-          questionIdMap,
-        );
-        if (remapped) {
-          await tx.assessmentQuestion.update({
-            where: { id: newId },
-            data: {
-              conditionalLogic: remapped as unknown as Prisma.InputJsonValue,
-            },
-          });
-        }
-      }
-    }
+  // Snapshot ids are generated client-side and passed explicitly, so the
+  // template→snapshot map is exact without relying on INSERT ... RETURNING
+  // row order (which Postgres does not guarantee). Conditional-logic rules
+  // are remapped through this map — a scrambled mapping would silently gate
+  // questions on the wrong answers.
+  const flattened = template.sections.flatMap((section) =>
+    section.questions.map((question) => ({ section, question })),
+  );
+  const questionIdMap = new Map<string, string>();
+  const snapshotRows = flattened.map(({ section, question }, index) => {
+    const snapshotId = randomUUID();
+    questionIdMap.set(question.id, snapshotId);
+    return {
+      id: snapshotId,
+      assessmentId: id,
+      sourceQuestionId: question.id,
+      sectionTitle: section.title,
+      text: question.text,
+      helpText: question.helpText,
+      type: question.type,
+      riskWeight: question.riskWeight,
+      required: question.required,
+      expectedAnswer: copyJson(question.expectedAnswer),
+      options: copyJson(question.options),
+      conditionalLogic: Prisma.DbNull,
+      controlIds: question.controls.map((link) => link.controlId),
+      order: index,
+    };
   });
 
+  await tx.assessmentQuestion.createMany({ data: snapshotRows });
+
+  for (const section of template.sections) {
+    for (const question of section.questions) {
+      const newId = questionIdMap.get(question.id);
+      if (!newId) continue;
+      const remapped = remapConditionalLogic(
+        question.conditionalLogic,
+        questionIdMap,
+      );
+      if (remapped) {
+        await tx.assessmentQuestion.update({
+          where: { id: newId },
+          data: {
+            conditionalLogic: remapped as unknown as Prisma.InputJsonValue,
+          },
+        });
+      }
+    }
+  }
+
   return { accessToken: token };
+}
+
+export async function sendAssessment(
+  id: string,
+  portalPassword?: string,
+  options: { portalPasswordHash?: string | null } = {},
+): Promise<{ accessToken: string }> {
+  return prisma.$transaction((tx) =>
+    sendAssessmentInTransaction(tx, id, portalPassword, options),
+  );
 }
 
 export function revokeAssessmentToken(id: string) {
@@ -849,6 +935,8 @@ export async function getAssessmentRecipients(id: string): Promise<{
   portalRecipients: string[];
   vendor: { name: string; contactEmail: string };
   title: string;
+  status: string;
+  tokenHash: string | null;
   accessToken: string | null;
   dueDate: Date | null;
 } | null> {
@@ -857,6 +945,8 @@ export async function getAssessmentRecipients(id: string): Promise<{
     select: {
       portalRecipients: true,
       title: true,
+      status: true,
+      tokenHash: true,
       accessToken: true,
       dueDate: true,
       vendor: { select: { name: true, contactEmail: true } },
@@ -1060,6 +1150,9 @@ export async function saveResponses(
         }
       }
       const normalizedAnswers = answersToSave.map((answer) => {
+        if (answer.isNotApplicable) {
+          return { ...answer, value: null };
+        }
         if (
           questionTypeById.get(answer.assessmentQuestionId) !== "FILE_UPLOAD"
         ) {
@@ -1323,6 +1416,24 @@ export async function submitAssessment(
 
 export function getEvidence(id: string) {
   return prisma.evidence.findUnique({ where: { id } });
+}
+
+export function getAssessmentVisibilityContext(id: string) {
+  return prisma.assessment.findUnique({
+    where: { id },
+    select: {
+      questions: {
+        select: { id: true, conditionalLogic: true },
+      },
+      responses: {
+        select: {
+          assessmentQuestionId: true,
+          value: true,
+          isNotApplicable: true,
+        },
+      },
+    },
+  });
 }
 
 export function getAssessmentForEmail(id: string): Promise<{

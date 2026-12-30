@@ -966,7 +966,8 @@
       "startFailed": "Could not start the self-assessment. Please try again.",
       "missingReviews": "{count, plural, one {# response still needs to be reviewed.} other {# responses still need to be reviewed.}}",
       "vendorRequired": "Select a vendor.",
-      "passwordTooLong": "Portal password must be 72 bytes or fewer."
+      "passwordTooLong": "Portal password must be 72 bytes or fewer.",
+      "emailFailed": "Could not send the email. Check email tracking for details."
     }
   },
   "Templates": {
@@ -1923,7 +1924,7 @@
         "allowedDomain": "Restrict to domain (optional)",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "Disable email/password sign-in (SSO only)",
-        "disableLocalAuthHint": "Hides the local login form so staff can only sign in via SSO. Ignored unless at least one SSO provider is enabled, so a misconfiguration cannot lock everyone out. Use the break-glass URL below for emergency access.",
+        "disableLocalAuthHint": "Hides the local login form and rejects password sign-in; requires at least one complete SSO provider. If SSO later becomes unavailable, local sign-in stays disabled and a break-glass URL is required.",
         "saving": "Saving...",
         "save": "Save SSO"
       },
@@ -2108,8 +2109,16 @@
         "publicOnly": "Webhook URLs must point to a public address — internal and loopback hosts are not allowed.",
         "unknownPlatform": "Unknown platform.",
         "eventRequired": "At least one event must be selected.",
-        "invalidInput": "Invalid input."
-      }
+        "invalidInput": "Invalid input.",
+        "invalidSecret": "Signing secret must be 32-256 characters with no spaces."
+      },
+      "secret": "Signing secret",
+      "optional": "(optional)",
+      "secretHint": "Used to sign Generic webhook deliveries. Leave blank to generate a random 32-byte secret. It is shown once after creation.",
+      "secretPlaceholder": "Leave blank to generate a random secret",
+      "secretCreatedTitle": "Webhook endpoint created",
+      "secretCreatedHint": "Copy this signing secret now. It will not be shown again.",
+      "done": "Done"
     },
     "trustCenter": {
       "metaTitle": "Admin — Trust Center",

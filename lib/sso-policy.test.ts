@@ -203,34 +203,11 @@ describe("countConfiguredSsoProviders", () => {
 });
 
 describe("isLocalAuthDisabled", () => {
-  it("is only enforced when disabled and at least one provider works with a secret", () => {
+  it("honours disableLocalAuth even when a provider configuration is incomplete", () => {
     expect(
       isLocalAuthDisabled(
         { ...completeConfig, disableLocalAuth: true },
         allSecrets,
-      ),
-    ).toBe(false);
-    expect(
-      isLocalAuthDisabled(
-        {
-          ...completeConfig,
-          disableLocalAuth: true,
-          entraIdEnabled: true,
-          entraIdClientId: "entra-client",
-        },
-        noSecrets,
-      ),
-    ).toBe(false);
-    expect(
-      isLocalAuthDisabled(
-        {
-          ...completeConfig,
-          disableLocalAuth: true,
-          entraIdEnabled: true,
-          entraIdClientId: "entra-client",
-        },
-        allSecrets,
-        entraPinned,
       ),
     ).toBe(true);
     expect(
@@ -241,9 +218,9 @@ describe("isLocalAuthDisabled", () => {
           entraIdEnabled: true,
           entraIdClientId: "entra-client",
         },
-        allSecrets,
+        noSecrets,
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isLocalAuthDisabled(
         {
@@ -251,32 +228,6 @@ describe("isLocalAuthDisabled", () => {
           disableLocalAuth: false,
           entraIdEnabled: true,
           entraIdClientId: "entra-client",
-        },
-        allSecrets,
-        entraPinned,
-      ),
-    ).toBe(false);
-    expect(
-      isLocalAuthDisabled(
-        {
-          ...completeConfig,
-          disableLocalAuth: true,
-          entraIdEnabled: true,
-          entraIdClientId: "entra-client",
-          allowedDomain: "",
-        },
-        allSecrets,
-        entraPinned,
-      ),
-    ).toBe(false);
-    expect(
-      isLocalAuthDisabled(
-        {
-          ...completeConfig,
-          disableLocalAuth: true,
-          entraIdEnabled: true,
-          entraIdClientId: "entra-client",
-          allowedDomain: "@",
         },
         allSecrets,
         entraPinned,
@@ -317,7 +268,7 @@ describe("Custom OIDC issuer validation", () => {
     expect(isValidOidcIssuer(issuer)).toBe(false);
   });
 
-  it("does not count invalid issuers as configured or disable local auth", () => {
+  it("does not count invalid issuers as configured while still honouring disabled local auth", () => {
     const invalidOidc = {
       ...completeConfig,
       oidcEnabled: true,
@@ -327,7 +278,7 @@ describe("Custom OIDC issuer validation", () => {
     };
     expect(isOidcConfigured(invalidOidc, allSecrets)).toBe(false);
     expect(countConfiguredSsoProviders(invalidOidc, allSecrets)).toBe(0);
-    expect(isLocalAuthDisabled(invalidOidc, allSecrets)).toBe(false);
+    expect(isLocalAuthDisabled(invalidOidc, allSecrets)).toBe(true);
   });
 });
 
@@ -431,6 +382,12 @@ describe("allowed-domain validation", () => {
     expect(isValidSsoAllowedDomain("a@example.com")).toBe(false);
     expect(isValidSsoAllowedDomain(".example.com")).toBe(false);
     expect(isValidSsoAllowedDomain("example..com")).toBe(false);
+    expect(isValidSsoAllowedDomain("https://example.com")).toBe(false);
+    expect(isValidSsoAllowedDomain("example.com/path")).toBe(false);
+    expect(isValidSsoAllowedDomain("example.com:443")).toBe(false);
+    expect(isValidSsoAllowedDomain("exa_mple.com")).toBe(false);
+    expect(isValidSsoAllowedDomain("-example.com")).toBe(false);
+    expect(isValidSsoAllowedDomain("example-.com")).toBe(false);
   });
 
   it("rejects multi-@ emails and invalid configured domains during SSO checks", () => {

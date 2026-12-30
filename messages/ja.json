@@ -966,7 +966,8 @@
       "startFailed": "自己評価を開始できませんでした。もう一度お試しください。",
       "missingReviews": "{count,plural,one{# 対応はまだ検討する必要がある。} other{# 回答はまだ検討する必要があります。}}",
       "vendorRequired": "ベンダーを選択してください。",
-      "passwordTooLong": "ポータルパスワードは72バイト以内で入力してください。"
+      "passwordTooLong": "ポータルパスワードは72バイト以内で入力してください。",
+      "emailFailed": "メールを送信できませんでした。メール追跡を確認してください。"
     }
   },
   "Templates": {
@@ -1923,7 +1924,7 @@
         "allowedDomain": "ドメインに制限する (オプション)",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "電子メール/パスワードによるサインインを無効にする (SSO のみ)",
-        "disableLocalAuthHint": "ローカル ログイン フォームを非表示にして、スタッフが SSO 経由でのみサインインできるようにします。少なくとも 1 つの SSO プロバイダーが有効になっていない限り無視されるため、構成ミスによって全員がロックアウトされることはありません。緊急アクセスには、以下の緊急用 URL を使用してください。",
+        "disableLocalAuthHint": "ローカルログインフォームを非表示にし、パスワードサインインを拒否します。完全な SSO プロバイダーが少なくとも 1 つ必要です。後で SSO が利用できなくなった場合、ローカルサインインは無効のままで、ブレークグラス URL が必要です。",
         "saving": "保存中...",
         "save": "SSO の保存"
       },
@@ -2108,8 +2109,16 @@
         "publicOnly": "Webhook URL はパブリック アドレスを指す必要があります。内部ホストとループバック ホストは許可されません。",
         "unknownPlatform": "不明なプラットフォーム。",
         "eventRequired": "少なくとも 1 つのイベントを選択する必要があります。",
-        "invalidInput": "入力が無効です。"
-      }
+        "invalidInput": "入力が無効です。",
+        "invalidSecret": "署名シークレットは空白なしで 32～256 文字にしてください。"
+      },
+      "secret": "署名シークレット",
+      "optional": "（任意）",
+      "secretHint": "汎用 Webhook の配信に署名するために使用します。空欄にすると 32 バイトのランダムなシークレットを生成します。作成後に一度だけ表示されます。",
+      "secretPlaceholder": "空欄でランダムなシークレットを生成",
+      "secretCreatedTitle": "Webhook エンドポイントを作成しました",
+      "secretCreatedHint": "この署名シークレットを今すぐコピーしてください。再表示されません。",
+      "done": "完了"
     },
     "trustCenter": {
       "metaTitle": "管理者 — トラスト センター",

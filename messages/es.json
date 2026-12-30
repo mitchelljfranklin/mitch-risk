@@ -966,7 +966,8 @@
       "startFailed": "No se pudo iniciar la autoevaluación. Inténtalo de nuevo.",
       "missingReviews": "{count, plural, one {Queda # respuesta por revisar.} other {Quedan # respuestas por revisar.}}",
       "vendorRequired": "Selecciona un proveedor.",
-      "passwordTooLong": "La contraseña del portal debe tener 72 bytes o menos."
+      "passwordTooLong": "La contraseña del portal debe tener 72 bytes o menos.",
+      "emailFailed": "No se pudo enviar el correo electrónico. Consulte el registro de correo."
     }
   },
   "Templates": {
@@ -1923,7 +1924,7 @@
         "allowedDomain": "Restringir a un dominio (opcional)",
         "allowedDomainPlaceholder": "@empresa.com",
         "disableLocalAuth": "Desactivar el inicio de sesión con correo/contraseña (solo SSO)",
-        "disableLocalAuthHint": "Oculta el formulario de inicio de sesión local para que el personal solo pueda entrar por SSO. Se ignora salvo que haya al menos un proveedor SSO activado, para que una mala configuración no deje a nadie fuera. Usa la URL de acceso de emergencia de abajo para acceso urgente.",
+        "disableLocalAuthHint": "Oculta el formulario de inicio de sesión local y rechaza el acceso con contraseña; requiere al menos un proveedor SSO completo. Si el SSO deja de estar disponible, el inicio de sesión local permanece deshabilitado y se necesita una URL de emergencia.",
         "saving": "Guardando...",
         "save": "Guardar SSO"
       },
@@ -2108,8 +2109,16 @@
         "publicOnly": "Las URL de webhook deben apuntar a una dirección pública; no se permiten hosts internos ni de bucle local.",
         "unknownPlatform": "Plataforma desconocida.",
         "eventRequired": "Debes seleccionar al menos un evento.",
-        "invalidInput": "Entrada no válida."
-      }
+        "invalidInput": "Entrada no válida.",
+        "invalidSecret": "El secreto de firma debe tener entre 32 y 256 caracteres sin espacios."
+      },
+      "secret": "Secreto de firma",
+      "optional": "(opcional)",
+      "secretHint": "Se usa para firmar entregas de webhooks genéricos. Déjalo vacío para generar un secreto aleatorio de 32 bytes. Se muestra una vez después de crearlo.",
+      "secretPlaceholder": "Déjalo vacío para generar un secreto aleatorio",
+      "secretCreatedTitle": "Endpoint de webhook creado",
+      "secretCreatedHint": "Copia este secreto de firma ahora. No se volverá a mostrar.",
+      "done": "Listo"
     },
     "trustCenter": {
       "metaTitle": "Administración — Trust Center",

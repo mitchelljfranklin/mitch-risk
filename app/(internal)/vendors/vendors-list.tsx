@@ -28,6 +28,7 @@ import {
   VENDOR_SORTS,
   VENDOR_TIERS,
   type VendorSort,
+  vendorSortAllowed,
 } from "@/lib/schemas/vendor";
 import { VENDOR_VIEW_COOKIE, type ListView } from "@/lib/view-preference";
 
@@ -50,6 +51,7 @@ type VendorsListProps = {
   initialFilters: VendorListQuery;
   view: ListView;
   thresholds: ScoreThresholds;
+  canViewAssessments: boolean;
 };
 
 export function VendorsList({
@@ -57,6 +59,7 @@ export function VendorsList({
   initialFilters,
   view,
   thresholds,
+  canViewAssessments,
 }: VendorsListProps) {
   const translations = useTranslations("Vendors");
   const listTranslations = useTranslations("Vendors.list");
@@ -96,10 +99,12 @@ export function VendorsList({
     },
     ["query", "tier", "sort", "page", "pageSize"],
   );
-  const sortOptions = Object.keys(VENDOR_SORTS).map((value) => ({
-    value,
-    label: translations(`sorts.${value}`),
-  }));
+  const sortOptions = (Object.keys(VENDOR_SORTS) as VendorSort[])
+    .filter((value) => vendorSortAllowed(value, canViewAssessments) === value)
+    .map((value) => ({
+      value,
+      label: translations(`sorts.${value}`),
+    }));
 
   function syncUrl(nextFilters: VendorListQuery, nextPage: number) {
     replaceFilterQuery(
@@ -316,26 +321,30 @@ export function VendorsList({
                         ) : null}
                         <div className="flex items-end justify-between gap-2">
                           <div className="text-muted-foreground flex flex-col gap-0.5 text-xs">
-                            <span>
-                              {vendor.lastAssessedAt
-                                ? translations("assessed", {
-                                    date: dateFormatter.dateTime(
-                                      new Date(vendor.lastAssessedAt),
-                                      {
-                                        day: "2-digit",
-                                        month: "short",
-                                        year: "numeric",
-                                        timeZone: "UTC",
-                                      },
-                                    ),
-                                  })
-                                : translations("notAssessed")}
-                            </span>
-                            <span>
-                              {translations("assessmentCount", {
-                                count: vendor.assessmentCount,
-                              })}
-                            </span>
+                            {canViewAssessments ? (
+                              <>
+                                <span>
+                                  {vendor.lastAssessedAt
+                                    ? translations("assessed", {
+                                        date: dateFormatter.dateTime(
+                                          new Date(vendor.lastAssessedAt),
+                                          {
+                                            day: "2-digit",
+                                            month: "short",
+                                            year: "numeric",
+                                            timeZone: "UTC",
+                                          },
+                                        ),
+                                      })
+                                    : translations("notAssessed")}
+                                </span>
+                                <span>
+                                  {translations("assessmentCount", {
+                                    count: vendor.assessmentCount,
+                                  })}
+                                </span>
+                              </>
+                            ) : null}
                             {(vendorFindings?.openCount ?? 0) > 0 ? (
                               <span className="text-destructive flex items-center gap-1">
                                 <AlertTriangle
@@ -348,28 +357,30 @@ export function VendorsList({
                               </span>
                             ) : null}
                           </div>
-                          <div className="flex shrink-0 flex-col items-end gap-1.5">
-                            <ScoreRing
-                              score={vendor.overallScore}
-                              thresholds={thresholds}
-                              ariaLabel={scoreLabel}
-                            />
-                            {vendorFindings?.severityDots.length ? (
-                              <div className="flex gap-0.5">
-                                {vendorFindings.severityDots.map(
-                                  (severity, index) => (
-                                    <span
-                                      key={`${severity}-${index}`}
-                                      className={`size-1.5 rounded-full ${
-                                        SEVERITY_DOT_CLASSES[severity] ??
-                                        "bg-muted-foreground"
-                                      }`}
-                                    />
-                                  ),
-                                )}
-                              </div>
-                            ) : null}
-                          </div>
+                          {canViewAssessments ? (
+                            <div className="flex shrink-0 flex-col items-end gap-1.5">
+                              <ScoreRing
+                                score={vendor.overallScore}
+                                thresholds={thresholds}
+                                ariaLabel={scoreLabel}
+                              />
+                              {vendorFindings?.severityDots.length ? (
+                                <div className="flex gap-0.5">
+                                  {vendorFindings.severityDots.map(
+                                    (severity, index) => (
+                                      <span
+                                        key={`${severity}-${index}`}
+                                        className={`size-1.5 rounded-full ${
+                                          SEVERITY_DOT_CLASSES[severity] ??
+                                          "bg-muted-foreground"
+                                        }`}
+                                      />
+                                    ),
+                                  )}
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     </SectionCard>
@@ -396,6 +407,7 @@ export function VendorsList({
             pageSize={pageSize}
             totalCount={totalCount}
             thresholds={thresholds}
+            showAssessmentData={canViewAssessments}
             onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
           />
         )}

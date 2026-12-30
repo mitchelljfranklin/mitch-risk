@@ -966,7 +966,8 @@
       "startFailed": "无法启动自评。请重试。",
       "missingReviews": "{count,plural,one{# 回应仍需审查。} other{# 仍然需要审查答复。}}",
       "vendorRequired": "请选择供应商。",
-      "passwordTooLong": "门户密码不得超过 72 字节。"
+      "passwordTooLong": "门户密码不得超过 72 字节。",
+      "emailFailed": "无法发送电子邮件。请查看邮件跟踪。"
     }
   },
   "Templates": {
@@ -1923,7 +1924,7 @@
         "allowedDomain": "限制域（可选）",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "禁用电子邮件/密码登录（仅限 SSO）",
-        "disableLocalAuthHint": "隐藏本地登录表单，以便员工只能通过 SSO 登录。除非至少启用一个 SSO 提供程序，否则将被忽略，因此错误配置无法将所有人拒之门外。使用下面的碎玻璃 URL 进行紧急访问。",
+        "disableLocalAuthHint": "隐藏本地登录表单并拒绝密码登录；至少需要一个完整的 SSO 提供商。如果之后 SSO 不可用，本地登录将保持禁用，需要使用应急访问 URL。",
         "saving": "保存...",
         "save": "保存单点登录"
       },
@@ -2108,8 +2109,16 @@
         "publicOnly": "Webhook URL 必须指向公共地址 - 不允许使用内部主机和环回主机。",
         "unknownPlatform": "未知平台。",
         "eventRequired": "必须至少选择一项活动。",
-        "invalidInput": "输入无效。"
-      }
+        "invalidInput": "输入无效。",
+        "invalidSecret": "签名密钥必须为 32-256 个字符且不含空格。"
+      },
+      "secret": "签名密钥",
+      "optional": "（可选）",
+      "secretHint": "用于为通用 Webhook 投递签名。留空将生成随机 32 字节密钥。创建后仅显示一次。",
+      "secretPlaceholder": "留空以生成随机密钥",
+      "secretCreatedTitle": "Webhook 端点已创建",
+      "secretCreatedHint": "请立即复制此签名密钥。它不会再次显示。",
+      "done": "完成"
     },
     "trustCenter": {
       "metaTitle": "管理员 — 信任中心",

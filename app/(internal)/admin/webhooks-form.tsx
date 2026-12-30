@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 
@@ -9,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { CopyLink } from "@/components/copy-link";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import type { WebhookPlatform } from "../../../prisma/generated/prisma/client";
 import {
   createWebhookAction,
@@ -59,14 +60,17 @@ type WebhooksFormProps = {
 };
 
 export function WebhooksForm({ endpoints }: WebhooksFormProps) {
-  const router = useRouter();
   const translations = useTranslations("Admin.webhooks");
   const [showNew, setShowNew] = useState(false);
+  const [dismissedSecret, setDismissedSecret] = useState<string | null>(null);
   const [createState, createAction, isCreating] = useActionState(
     createWebhookAction,
     undefined,
   );
-  useActionFeedback(createState);
+  useActionFeedback(createState, () => {
+    setShowNew(false);
+  });
+  const handleCreateSubmit = usePreservedFormSubmit(createAction);
 
   function fieldError(field: string): string | undefined {
     if (!createState || createState.ok || createState.field !== field) {
@@ -75,15 +79,12 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
     return createState.message;
   }
 
-  const prevOkRef = useRef(createState?.ok);
-
-  useEffect(() => {
-    if (createState?.ok && !prevOkRef.current) {
-      setShowNew(false);
-      router.refresh();
-    }
-    prevOkRef.current = createState?.ok ?? false;
-  }, [createState, router]);
+  const createdSecret =
+    createState?.ok &&
+    createState.secret &&
+    createState.secret !== dismissedSecret
+      ? createState.secret
+      : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -99,9 +100,32 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
         ) : null}
       </div>
 
+      {createdSecret ? (
+        <div className="border-success/30 bg-success/10 rounded-md border p-4">
+          <p className="text-success-text text-sm font-semibold">
+            {translations("secretCreatedTitle")}
+          </p>
+          <p className="text-muted-foreground mt-1 text-xs">
+            {translations("secretCreatedHint")}
+          </p>
+          <div className="mt-2">
+            <CopyLink value={createdSecret} />
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-3"
+            onClick={() => setDismissedSecret(createdSecret)}
+          >
+            {translations("done")}
+          </Button>
+        </div>
+      ) : null}
+
       {showNew ? (
         <form
-          action={createAction}
+          onSubmit={handleCreateSubmit}
           className="flex flex-col gap-3 rounded-md border p-4"
         >
           <h4 className="text-sm font-medium">{translations("newTitle")}</h4>
@@ -150,6 +174,26 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
                   </SelectContent>
                 </Select>
               )}
+            </FormField>
+            <FormField
+              label={
+                <>
+                  {translations("secret")}{" "}
+                  <span className="text-muted-foreground font-normal">
+                    {translations("optional")}
+                  </span>
+                </>
+              }
+              htmlFor="webhookSecret"
+              helpText={translations("secretHint")}
+              error={fieldError("secret")}
+            >
+              <Input
+                id="webhookSecret"
+                name="secret"
+                autoComplete="new-password"
+                placeholder={translations("secretPlaceholder")}
+              />
             </FormField>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-xs font-medium">

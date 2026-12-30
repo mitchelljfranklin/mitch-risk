@@ -966,7 +966,8 @@
       "startFailed": "Impossibile avviare l'autovalutazione. Riprova.",
       "missingReviews": "{count,plural,one{# la risposta deve ancora essere rivista.} other{# le risposte devono ancora essere riviste.}}",
       "vendorRequired": "Seleziona un fornitore.",
-      "passwordTooLong": "La password del portale non può superare i 72 byte."
+      "passwordTooLong": "La password del portale non può superare i 72 byte.",
+      "emailFailed": "Impossibile inviare l’email. Controlla il registro email."
     }
   },
   "Templates": {
@@ -1923,7 +1924,7 @@
         "allowedDomain": "Limita al dominio (facoltativo)",
         "allowedDomainPlaceholder": "@azienda.com",
         "disableLocalAuth": "Disattiva l'accesso tramite email/password (solo SSO)",
-        "disableLocalAuthHint": "Nasconde il modulo di accesso locale in modo che il personale possa accedere solo tramite SSO. Ignorato a meno che almeno un provider SSO non sia abilitato, quindi una configurazione errata non può bloccare tutti. Utilizza l'URL break-glass riportato di seguito per l'accesso di emergenza.",
+        "disableLocalAuthHint": "Nasconde il modulo di accesso locale e rifiuta l’accesso con password; richiede almeno un provider SSO completo. Se in seguito l’SSO non è disponibile, l’accesso locale resta disabilitato e serve un URL di emergenza.",
         "saving": "Risparmio...",
         "save": "Salva SSO"
       },
@@ -2108,8 +2109,16 @@
         "publicOnly": "Gli URL webhook devono puntare a un indirizzo pubblico: non sono consentiti host interni e di loopback.",
         "unknownPlatform": "Piattaforma sconosciuta.",
         "eventRequired": "È necessario selezionare almeno un evento.",
-        "invalidInput": "Input non valido."
-      }
+        "invalidInput": "Input non valido.",
+        "invalidSecret": "Il segreto di firma deve avere 32-256 caratteri senza spazi."
+      },
+      "secret": "Segreto di firma",
+      "optional": "(facoltativo)",
+      "secretHint": "Usato per firmare le consegne di webhook generici. Lascia vuoto per generare un segreto casuale di 32 byte. Viene mostrato una volta dopo la creazione.",
+      "secretPlaceholder": "Lascia vuoto per generare un segreto casuale",
+      "secretCreatedTitle": "Endpoint webhook creato",
+      "secretCreatedHint": "Copia ora questo segreto di firma. Non verrà mostrato di nuovo.",
+      "done": "Fatto"
     },
     "trustCenter": {
       "metaTitle": "Amministratore: Centro protezione",

@@ -49,7 +49,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-async function createDueRecurringFixture() {
+async function createDueRecurringFixture(portalPassword?: string) {
   const template = await createTemplate({
     name: `${PREFIX} Template ${randomUUID()}`,
     description: "",
@@ -72,7 +72,7 @@ async function createDueRecurringFixture() {
     dueDate: "",
     reviewerId: "",
   });
-  await sendAssessment(original.id);
+  await sendAssessment(original.id, portalPassword);
   await prisma.assessment.update({
     where: { id: original.id },
     data: {
@@ -152,5 +152,31 @@ describe("recurring assessment job", () => {
     expect(
       await prisma.assessment.count({ where: { vendorId: vendor.id } }),
     ).toBe(2);
+  });
+
+  it("preserves portal password protection on the recurring clone", async () => {
+    const { vendor, original } = await createDueRecurringFixture(
+      "recurring-password-12345",
+    );
+    const now = new Date("2026-01-31T12:00:00.000Z");
+
+    await runRecurringAssessments({
+      now,
+      defaultDueInDays: 21,
+      appUrl: "http://localhost:3000",
+      smtpConfigured: false,
+    });
+
+    const source = await prisma.assessment.findUniqueOrThrow({
+      where: { id: original.id },
+      select: { portalPasswordHash: true },
+    });
+    const clone = await prisma.assessment.findFirstOrThrow({
+      where: { vendorId: vendor.id, id: { not: original.id } },
+      select: { portalPasswordHash: true, status: true },
+    });
+    expect(source.portalPasswordHash).toBeTruthy();
+    expect(clone.status).toBe("SENT");
+    expect(clone.portalPasswordHash).toBe(source.portalPasswordHash);
   });
 });

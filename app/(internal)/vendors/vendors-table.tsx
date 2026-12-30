@@ -65,6 +65,7 @@ type VendorsTableProps = {
   pageSize: number;
   totalCount: number;
   thresholds: ScoreThresholds;
+  showAssessmentData: boolean;
   onPageChange: (page: number) => void;
 };
 
@@ -77,6 +78,7 @@ export function VendorsTable({
   pageSize,
   totalCount,
   thresholds,
+  showAssessmentData,
   onPageChange,
 }: VendorsTableProps) {
   const translations = useTranslations("Vendors.list");
@@ -127,21 +129,28 @@ export function VendorsTable({
         ) : null;
       },
     },
-    {
-      id: "score",
-      accessorKey: "overallScore",
-      enableSorting: true,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={translations("score")} />
-      ),
-      cell: ({ row }) => (
-        <ScoreBadge
-          score={row.original.overallScore}
-          thresholds={thresholds}
-          size="sm"
-        />
-      ),
-    },
+    ...(showAssessmentData
+      ? ([
+          {
+            id: "score",
+            accessorKey: "overallScore",
+            enableSorting: true,
+            header: ({ column }) => (
+              <DataTableColumnHeader
+                column={column}
+                title={translations("score")}
+              />
+            ),
+            cell: ({ row }) => (
+              <ScoreBadge
+                score={row.original.overallScore}
+                thresholds={thresholds}
+                size="sm"
+              />
+            ),
+          },
+        ] satisfies ColumnDef<StockFeatures, VendorRow>[])
+      : []),
   ];
 
   const table = useTable({

@@ -44,7 +44,7 @@ import {
   normalizeOptionalSelectValue,
   UNASSIGNED_SELECT_VALUE,
 } from "@/lib/select-values";
-import { getTemplateStatus } from "@/lib/db/templates";
+import { countTemplateQuestions, getTemplateStatus } from "@/lib/db/templates";
 import { findOrCreateInternalVendor, getVendorName } from "@/lib/db/vendors";
 import { getAssignableUser } from "@/lib/db/users";
 import { buildAssessmentFilters } from "@/lib/assessment-filters";
@@ -79,14 +79,19 @@ export async function createAssessmentAction(
     };
   }
   const { vendorId, ...input } = parsed.data;
-  const [vendor, template] = await Promise.all([
+  const [vendor, template, templateQuestionCount] = await Promise.all([
     getVendorName(vendorId),
     getTemplateStatus(input.templateId),
+    countTemplateQuestions(input.templateId),
   ]);
   if (!vendor) {
     return { error: translations("vendorRequired") };
   }
-  if (!template || template.status !== "PUBLISHED") {
+  if (
+    !template ||
+    template.status !== "PUBLISHED" ||
+    templateQuestionCount === 0
+  ) {
     return { error: translations("invalidInput") };
   }
   if (input.reviewerId) {
@@ -140,7 +145,11 @@ export async function exportAssessmentsCsvAction(
   return buildAssessmentCsv(rows);
 }
 
-export type SendActionState = { ok: boolean; message?: string };
+export type SendActionState = {
+  ok: boolean;
+  message?: string;
+  warning?: boolean;
+};
 
 export async function sendAssessmentAction(
   formData: FormData,
@@ -152,7 +161,11 @@ export async function sendAssessmentAction(
   if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
     return { ok: false, message: translations("passwordTooLong") };
   }
-  await sendAssessment(assessmentId, portalPassword);
+  try {
+    await sendAssessment(assessmentId, portalPassword);
+  } catch {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   const user = await getCurrentUser();
   if (user) {
@@ -182,6 +195,12 @@ export async function sendAssessmentAction(
     );
     if (result.ok) {
       await setAssessmentRecipients(assessmentId, [sent.vendorContactEmail]);
+    } else {
+      return {
+        ok: true,
+        warning: true,
+        message: translations("emailFailed"),
+      };
     }
   }
   return { ok: true };
@@ -197,7 +216,11 @@ export async function generateLinkAction(
   if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
     return { ok: false, message: translations("passwordTooLong") };
   }
-  await sendAssessment(assessmentId, portalPassword);
+  try {
+    await sendAssessment(assessmentId, portalPassword);
+  } catch {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   const user = await getCurrentUser();
   if (user) {
@@ -238,7 +261,11 @@ export async function sendToCustomEmailAction(
   if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
     return { ok: false, message: translations("passwordTooLong") };
   }
-  await sendAssessment(assessmentId, portalPassword);
+  try {
+    await sendAssessment(assessmentId, portalPassword);
+  } catch {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   const user = await getCurrentUser();
   if (user) {
@@ -274,6 +301,13 @@ export async function sendToCustomEmailAction(
     }
     if (delivered.length > 0) {
       await setAssessmentRecipients(assessmentId, delivered);
+    }
+    if (delivered.length < emails.length) {
+      return {
+        ok: true,
+        warning: true,
+        message: translations("emailFailed"),
+      };
     }
   }
   return { ok: true };

@@ -25,6 +25,7 @@ export const soc2FullTemplate: TemplateSeed = {
   description:
     "Complete self-assessment questionnaire covering all 51 SOC 2 Trust Services Criteria across the common criteria and supplementary criteria.",
   frameworkName: "SOC 2",
+  frameworkVersion: "2017 TSC (rev. 2022)",
   sections: [
     {
       title: "CC1 Control Environment",

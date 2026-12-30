@@ -214,10 +214,12 @@ describe("buildVendorExportCsv", () => {
     const body = csv.slice(1);
     expect(body).toContain('Vendor:,"Acme, Inc"');
     expect(body).toContain('Inherent risk:,"High (75%)"');
-    expect(body).toContain('Residual band:,"Amber"');
     expect(body).toContain("Responsibility Compliance:,50% (1/2)");
     expect(body).toContain("Certifications\n");
     expect(body).toContain("Customer Responsibility\n");
+    expect(body).not.toContain("Overall Score:,");
+    expect(body).not.toContain("Residual band:,");
+    expect(body).not.toContain("Last assessed:,");
     expect(body).not.toContain("Trend:,");
     expect(body).not.toContain("Next review:,");
     expect(body).not.toContain("Open findings:,");

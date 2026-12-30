@@ -83,7 +83,7 @@ describe("assessment review totals", () => {
     ]);
   });
 
-  it("keeps negative-condition children of hidden controllers in counts and scores", () => {
+  it("excludes negative-condition children of hidden controllers from counts and scores", () => {
     const conditionalQuestions = [
       {
         id: "q1",
@@ -136,10 +136,10 @@ describe("assessment review totals", () => {
     expect(
       computeReviewCounts(conditionalQuestions, conditionalResponses),
     ).toEqual({
-      total: 2,
+      total: 1,
       approved: 1,
       clarification: 0,
-      pending: 1,
+      pending: 0,
       unanswered: 0,
       notApplicable: 0,
     });
@@ -150,10 +150,7 @@ describe("assessment review totals", () => {
         MEDIUM: 3,
         LOW: 1,
       }),
-    ).toEqual([
-      { sectionTitle: "General", score: 0, questionCount: 1 },
-      { sectionTitle: "Access", score: 1, questionCount: 1 },
-    ]);
+    ).toEqual([{ sectionTitle: "General", score: 0, questionCount: 1 }]);
   });
 
   it("excludes hidden and cascaded-hidden conditional responses from counts and section scores", () => {

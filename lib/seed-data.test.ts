@@ -21,6 +21,8 @@ const e8ControlCodes = new Set(
   essentialEight.controls.map((control) => control.code),
 );
 
+const frameworkSeeds = [iso27001, soc2, nistCsf, essentialEight];
+
 describe("starter template seed definitions", () => {
   const controlsByFramework = new Map([
     ["ISO 27001", iso27001.controls],
@@ -28,6 +30,24 @@ describe("starter template seed definitions", () => {
     ["NIST CSF", nistCsf.controls],
     ["Essential Eight", essentialEight.controls],
   ]);
+
+  it("pins every starter and full template to a shipped framework version", () => {
+    const shippedVersions = new Map(
+      frameworkSeeds.map((framework) => [framework.name, framework.version]),
+    );
+    for (const definition of [
+      ...starterTemplateDefinitions,
+      iso27001FullTemplate,
+      soc2FullTemplate,
+      nistCsfFullTemplate,
+      essentialEightFullTemplate,
+    ]) {
+      expect(
+        definition.frameworkVersion,
+        `${definition.name} (${definition.frameworkName})`,
+      ).toBe(shippedVersions.get(definition.frameworkName));
+    }
+  });
 
   it("resolves every starter question to a shipped framework control", () => {
     const expectedCounts: Record<string, number> = {

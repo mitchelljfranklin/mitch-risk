@@ -23,25 +23,29 @@ export async function GET(
       return apiError("Not found", 404);
     }
 
-    const profile = await getVendorProfile(vendorId);
     const includeAssessmentData = authResultHasPermission(
       auth,
       PERMISSIONS.ASSESSMENTS_VIEW,
     );
+    const profile = includeAssessmentData
+      ? await getVendorProfile(vendorId)
+      : null;
 
     return Response.json({
       id: vendor.id,
       name: vendor.name,
       tier: vendor.tier,
-      overallScore: vendor.overallScore,
-      lastAssessedAt: vendor.lastAssessedAt,
+      overallScore: includeAssessmentData ? vendor.overallScore : null,
+      lastAssessedAt: includeAssessmentData ? vendor.lastAssessedAt : null,
       ...(includeAssessmentData
         ? {
             assessmentCount: vendor.assessments.length,
             latestScore: vendor.overallScore,
           }
         : {}),
-      domainBreakdown: profile?.domainBreakdown ?? [],
+      domainBreakdown: includeAssessmentData
+        ? (profile?.domainBreakdown ?? [])
+        : [],
     });
   });
 }

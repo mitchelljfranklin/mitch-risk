@@ -177,25 +177,24 @@ function VendorReportDocument({
   formatDate: (value: Date) => string;
 }) {
   const none = translations("common.none");
-  const stats: ReportStat[] = [
-    {
-      label: translations("vendorReport.overallScore"),
-      value:
-        data.overallScore !== null
-          ? formatPercent(data.overallScore)
-          : translations("common.notScored"),
-      color: scoreColor(data.overallScore, data.thresholds),
-    },
-    {
-      label: translations("portfolio.lastAssessed"),
-      value: data.lastAssessedAt
-        ? formatDate(data.lastAssessedAt)
-        : translations("portfolio.notAssessed"),
-    },
-  ];
+  const stats: ReportStat[] = [];
 
   if (data.includeAssessmentData) {
     stats.push(
+      {
+        label: translations("vendorReport.overallScore"),
+        value:
+          data.overallScore !== null
+            ? formatPercent(data.overallScore)
+            : translations("common.notScored"),
+        color: scoreColor(data.overallScore, data.thresholds),
+      },
+      {
+        label: translations("portfolio.lastAssessed"),
+        value: data.lastAssessedAt
+          ? formatDate(data.lastAssessedAt)
+          : translations("portfolio.notAssessed"),
+      },
       {
         label: translations("portfolio.assessments"),
         value: data.assessmentCount ?? 0,
@@ -957,8 +956,10 @@ export async function generateVendorReportPdf(
     tags: vendor.tags,
     notes: vendor.notes,
     tier: vendor.tier,
-    overallScore: vendor.overallScore,
-    lastAssessedAt: vendor.lastAssessedAt,
+    overallScore: options.includeAssessmentData ? vendor.overallScore : null,
+    lastAssessedAt: options.includeAssessmentData
+      ? vendor.lastAssessedAt
+      : null,
     inherentRiskScore,
     inherentRiskLevel: inherentRiskLevel(inherentRiskScore),
     nextReviewDate:

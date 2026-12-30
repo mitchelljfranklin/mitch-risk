@@ -149,37 +149,44 @@ export async function reviewAction(formData: FormData) {
   revalidatePath(`/assessments/${assessmentId}`);
 }
 
-export async function sendBackToVendorAction(formData: FormData) {
+export type SendBackState =
+  { ok: boolean; message?: string; warning?: boolean } | undefined;
+
+export async function sendBackToVendorAction(
+  _previousState: SendBackState,
+  formData: FormData,
+): Promise<SendBackState> {
   await requirePermission(PERMISSIONS.ASSESSMENTS_REVIEW);
+  const translations = await getTranslations("Assessments.errors");
   const assessmentId = getField(formData, "assessmentId");
   const message = getField(formData, "message").trim();
   if (message.length > COMMENT_MAX_LENGTH) {
-    return;
-  }
-
-  const sentBack = await sendBackToVendor(assessmentId, 30, {
-    requireUsableToken: true,
-  });
-  if (!sentBack) {
-    return;
+    return { ok: false, message: translations("invalidInput") };
   }
 
   const details = await getAssessmentRecipients(assessmentId);
-  if (!details?.accessToken) {
-    revalidatePath(`/assessments/${assessmentId}`);
-    return;
+  if (
+    !details ||
+    (details.status !== "SUBMITTED" && details.status !== "UNDER_REVIEW") ||
+    !details.accessToken ||
+    !details.tokenHash
+  ) {
+    return { ok: false, message: translations("invalidInput") };
   }
-  const translations = await getTranslations("Assessments.detail.sendBack");
+  const sendBackTranslations = await getTranslations(
+    "Assessments.detail.sendBack",
+  );
   const recipients =
     details.portalRecipients.length > 0
       ? details.portalRecipients
       : [details.vendor.contactEmail];
   const user = await getCurrentUser();
   const portalUrl = `${env.APP_URL}/portal/${details.accessToken}`;
+  let allEmailsSent = true;
 
   for (const recipient of recipients) {
     if (!recipient) continue;
-    await sendEmail(
+    const sent = await sendEmail(
       recipient,
       "clarification",
       {
@@ -189,10 +196,23 @@ export async function sendBackToVendorAction(formData: FormData) {
         dueDate: details.dueDate
           ? details.dueDate.toISOString().slice(0, 10)
           : "",
-        message: message || translations("emailFallback"),
+        message: message || sendBackTranslations("emailFallback"),
       },
       { assessmentId, sentById: user?.id },
     );
+    if (!sent.ok) {
+      allEmailsSent = false;
+    }
+  }
+  if (!allEmailsSent) {
+    return { ok: false, message: translations("emailFailed") };
+  }
+
+  const sentBack = await sendBackToVendor(assessmentId, 30, {
+    requireUsableToken: true,
+  });
+  if (!sentBack) {
+    return { ok: false, message: translations("invalidInput") };
   }
 
   if (user) {
@@ -203,7 +223,7 @@ export async function sendBackToVendorAction(formData: FormData) {
       assessmentId,
     );
   }
-  revalidatePath(`/assessments/${assessmentId}`);
+  return { ok: true };
 }
 
 export async function reopenReviewAction(formData: FormData) {

@@ -94,7 +94,7 @@ describe("GET /v1/vendors", () => {
     );
   });
 
-  it("sanitizes an invalid tier instead of passing an invalid enum to Prisma", async () => {
+  it("sanitizes invalid tier and coerces assessment sorts without assessments:view", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
     mockedListVendors.mockResolvedValueOnce({
       vendors: [],
@@ -113,10 +113,29 @@ describe("GET /v1/vendors", () => {
       tier: undefined,
       tag: undefined,
       externalId: undefined,
-      sort: "score-desc",
+      sort: "name",
       page: 1,
       pageSize: 50,
     });
+  });
+
+  it("allows assessment-derived sorting with assessments:view", async () => {
+    mockedAuth.mockResolvedValueOnce(
+      auth([PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW]),
+    );
+    mockedListVendors.mockResolvedValueOnce({
+      vendors: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 25,
+    });
+    const response = await listVendorsHandler(
+      new Request("http://localhost/api/v1/vendors?sort=score-desc"),
+    );
+    expect(response.status).toBe(200);
+    expect(mockedListVendors).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: "score-desc" }),
+    );
   });
 
   it("returns 429 with Retry-After when the client is rate limited", async () => {
@@ -204,6 +223,8 @@ describe("PUT /v1/vendors/{vendorId}", () => {
     mockedUpdateVendor.mockResolvedValueOnce({
       ...mockVendor,
       name: "UpdatedCo",
+      overallScore: 0.8,
+      lastAssessedAt: new Date("2026-06-01T00:00:00.000Z"),
     } as any);
     const response = await PUT(
       new Request("http://localhost/api/v1/vendors/v1", {
@@ -215,6 +236,8 @@ describe("PUT /v1/vendors/{vendorId}", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.name).toBe("UpdatedCo");
+    expect(body.overallScore).toBeNull();
+    expect(body.lastAssessedAt).toBeNull();
     expect(mockedLogApiAudit).toHaveBeenCalledWith(
       expect.anything(),
       AUDIT_ACTIONS.UPDATE_VENDOR,

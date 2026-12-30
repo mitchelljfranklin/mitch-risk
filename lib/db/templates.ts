@@ -95,6 +95,7 @@ export async function listTemplateQuestions(templateId: string): Promise<
     text: string;
     type: QuestionType;
     options: string[];
+    conditionalLogic: Prisma.JsonValue | null;
   }[]
 > {
   const sections = await prisma.section.findMany({
@@ -103,7 +104,13 @@ export async function listTemplateQuestions(templateId: string): Promise<
     include: {
       questions: {
         orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
-        select: { id: true, text: true, type: true, options: true },
+        select: {
+          id: true,
+          text: true,
+          type: true,
+          options: true,
+          conditionalLogic: true,
+        },
       },
     },
   });
@@ -116,6 +123,7 @@ export async function listTemplateQuestions(templateId: string): Promise<
       options: Array.isArray(question.options)
         ? question.options.map(String)
         : [],
+      conditionalLogic: question.conditionalLogic,
     })),
   );
 }
@@ -136,8 +144,11 @@ const templateForBuilderInclude = {
   },
 } satisfies Prisma.TemplateInclude;
 
-export function getTemplateForBuilder(templateId: string) {
-  return prisma.template.findUnique({
+export function getTemplateForBuilder(
+  templateId: string,
+  client: typeof prisma | Prisma.TransactionClient = prisma,
+) {
+  return client.template.findUnique({
     where: { id: templateId },
     include: templateForBuilderInclude,
   });
@@ -442,9 +453,26 @@ export async function deleteQuestion(id: string): Promise<void> {
   });
 }
 
+export function countTemplateQuestions(templateId: string): Promise<number> {
+  return prisma.question.count({
+    where: { section: { templateId } },
+  });
+}
+
 export function publishTemplate(id: string) {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "templates" WHERE id = ${id} FOR UPDATE`;
+    const locked = await tx.$queryRaw<{ id: string; status: string }[]>`
+      SELECT id, status FROM "templates" WHERE id = ${id} FOR UPDATE
+    `;
+    if (!locked[0] || locked[0].status !== TemplateStatus.DRAFT) {
+      return null;
+    }
+    const questionCount = await tx.question.count({
+      where: { section: { templateId: id } },
+    });
+    if (questionCount === 0) {
+      return null;
+    }
     return tx.template.update({
       where: { id },
       data: { status: TemplateStatus.PUBLISHED },

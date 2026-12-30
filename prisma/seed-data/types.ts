@@ -34,5 +34,6 @@ export type TemplateSeed = {
   name: string;
   description: string;
   frameworkName: string;
+  frameworkVersion: string;
   sections: TemplateSectionSeed[];
 };

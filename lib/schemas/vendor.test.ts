@@ -4,6 +4,7 @@ import {
   isValidVendorWebsiteUrl,
   vendorCsvRowSchema,
   vendorSchema,
+  vendorSortAllowed,
   vendorUpdateSchema,
 } from "@/lib/schemas/vendor";
 
@@ -171,5 +172,15 @@ describe("vendorCsvRowSchema new columns", () => {
       }).success,
     ).toBe(true);
     expect(vendorUpdateSchema.safeParse({ name: "Acme" }).success).toBe(true);
+  });
+});
+
+describe("vendorSortAllowed", () => {
+  it("falls back to name when assessment-derived sorting is not permitted", () => {
+    expect(vendorSortAllowed("score-desc", false)).toBe("name");
+    expect(vendorSortAllowed("last-assessed", false)).toBe("name");
+    expect(vendorSortAllowed("assessments", false)).toBe("name");
+    expect(vendorSortAllowed("tier", false)).toBe("tier");
+    expect(vendorSortAllowed("score-desc", true)).toBe("score-desc");
   });
 });

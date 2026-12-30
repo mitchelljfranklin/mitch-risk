@@ -59,7 +59,11 @@ import {
   listFrameworks,
   listFrameworksWithSharedControls,
 } from "@/lib/db/frameworks";
-import { getVendorForPage, getVendorName } from "@/lib/db/vendors";
+import {
+  countAssessmentsForVendor,
+  getVendorForPage,
+  getVendorName,
+} from "@/lib/db/vendors";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
 import { buildVendorTimeline } from "@/lib/db/vendor-timeline";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -227,6 +231,10 @@ export default async function VendorDetailPage({
   if (!vendor) {
     notFound();
   }
+  const deleteAssessmentCount =
+    canDeleteVendor && !canViewAssessments
+      ? await countAssessmentsForVendor(vendorId)
+      : vendor.assessments.length;
 
   const [
     profile,
@@ -565,7 +573,7 @@ export default async function VendorDetailPage({
               <VendorActionsMenu
                 vendorId={vendor.id}
                 vendorName={vendor.name}
-                assessmentCount={vendor.assessments.length}
+                assessmentCount={deleteAssessmentCount}
               />
             ) : null}
           </ActionGroup>

@@ -645,6 +645,39 @@ export async function saveSsoSettings(
       field: "disableLocalAuth",
     };
   }
+  if (
+    nextSsoSettings.entraIdEnabled &&
+    (nextSsoSettings.entraIdClientId.trim().length === 0 ||
+      !nextSecretStatus.entraId ||
+      !isValidSsoAllowedDomain(nextSsoSettings.allowedDomain))
+  ) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "entraIdClientId",
+    };
+  }
+  if (
+    nextSsoSettings.googleEnabled &&
+    (nextSsoSettings.googleClientId.trim().length === 0 ||
+      !nextSecretStatus.google)
+  ) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "googleClientId",
+    };
+  }
+  if (
+    nextSsoSettings.oidcEnabled &&
+    (nextSsoSettings.oidcClientId.trim().length === 0 || !nextSecretStatus.oidc)
+  ) {
+    return {
+      ok: false,
+      message: translations("errors.invalidInput"),
+      field: "oidcClientId",
+    };
+  }
 
   await updateSsoSettingsWithSecrets(nextSsoSettings, {
     entraIdClientSecret: entraIdClientSecret || undefined,
@@ -1569,13 +1602,12 @@ export async function retryEmailSendAction(
 
   const retryTemplateTypes: Record<
     string,
-    "invite" | "reminder" | "escalation" | "submission" | "clarification"
+    "invite" | "reminder" | "escalation" | "submission"
   > = {
     INVITE: "invite",
     REMINDER: "reminder",
     ESCALATION: "escalation",
     SUBMISSION: "submission",
-    CLARIFICATION: "clarification",
   };
   const type = retryTemplateTypes[log.type];
   if (!type || !log.assessmentId) {
@@ -1604,10 +1636,7 @@ export async function retryEmailSendAction(
     assessment.tokenHash &&
     !isTokenExpired(assessment.tokenExpiresAt),
   );
-  if (
-    !hasUsablePortalToken &&
-    (type === "invite" || type === "reminder" || type === "clarification")
-  ) {
+  if (!hasUsablePortalToken && (type === "invite" || type === "reminder")) {
     return { ok: false, message: translations("errors.resendFailed") };
   }
 
@@ -1648,6 +1677,28 @@ export async function retryEmailSendAction(
   });
 
   if (result.ok) {
+    if (type === "escalation" && log.assessmentId) {
+      await db.notificationDedupe.upsert({
+        where: {
+          assessmentId_type_sentTo_dedupeKey: {
+            assessmentId: log.assessmentId,
+            type: "ESCALATION",
+            sentTo: log.sentTo,
+            dedupeKey: "",
+          },
+        },
+        update: { status: "SENT", sentAt: new Date() },
+        create: {
+          assessmentId: log.assessmentId,
+          type: "ESCALATION",
+          sentTo: log.sentTo,
+          subject: null,
+          dedupeKey: "",
+          status: "SENT",
+          sentAt: new Date(),
+        },
+      });
+    }
     if (type === "reminder" && assessment.dueDate) {
       const dueDay = utcDayStartOf(assessment.dueDate);
       const today = utcDayStartOf(new Date());
@@ -1771,7 +1822,8 @@ export async function saveStorageSettings(
 }
 
 export type WebhookActionState =
-  { ok?: boolean; message?: string; field?: string } | undefined;
+  | { ok?: boolean; message?: string; field?: string; secret?: string }
+  | undefined;
 
 function isWebhookEvent(value: string): value is WebhookEvent {
   return (WEBHOOK_EVENT_VALUES as readonly string[]).includes(value);
@@ -1845,7 +1897,20 @@ export async function createWebhookAction(
     };
   }
 
-  const secret = randomBytes(32).toString("hex");
+  const providedSecret = getField(formData, "secret").trim();
+  if (
+    providedSecret.length > 0 &&
+    (providedSecret.length < 32 ||
+      providedSecret.length > 256 ||
+      /\s/.test(providedSecret))
+  ) {
+    return {
+      ok: false,
+      message: translations("errors.invalidSecret"),
+      field: "secret",
+    };
+  }
+  const secret = providedSecret || randomBytes(32).toString("hex");
 
   const created = await createWebhookEndpoint({
     url,
@@ -1866,7 +1931,7 @@ export async function createWebhookAction(
     );
   }
 
-  return { ok: true, message: translations("success") };
+  return { ok: true, message: translations("success"), secret };
 }
 
 export async function deleteWebhookAction(formData: FormData) {

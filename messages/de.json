@@ -966,7 +966,8 @@
       "startFailed": "Die Selbstbewertung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
       "missingReviews": "{count,plural,one{# Die Antwort muss noch überprüft werden.} other{# Die Antworten müssen noch überprüft werden.}}",
       "vendorRequired": "Wählen Sie einen Anbieter aus.",
-      "passwordTooLong": "Das Portal-Passwort darf höchstens 72 Bytes lang sein."
+      "passwordTooLong": "Das Portal-Passwort darf höchstens 72 Bytes lang sein.",
+      "emailFailed": "E-Mail konnte nicht gesendet werden. Prüfen Sie die E-Mail-Protokollierung."
     }
   },
   "Templates": {
@@ -1923,7 +1924,7 @@
         "allowedDomain": "Auf Domäne beschränken (optional)",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "E-Mail-/Passwort-Anmeldung deaktivieren (nur SSO)",
-        "disableLocalAuthHint": "Blendet das lokale Anmeldeformular aus, sodass sich Mitarbeiter nur über SSO anmelden können. Wird ignoriert, es sei denn, mindestens ein SSO-Anbieter ist aktiviert, sodass eine Fehlkonfiguration nicht alle aussperren kann. Verwenden Sie für den Notfallzugriff die untenstehende Break-Glass-URL.",
+        "disableLocalAuthHint": "Blendet das lokale Anmeldeformular aus und lehnt die Passwort-Anmeldung ab; erfordert mindestens einen vollständig eingerichteten SSO-Anbieter. Falls SSO später nicht verfügbar ist, bleibt die lokale Anmeldung deaktiviert und eine Break-Glass-URL ist erforderlich.",
         "saving": "Sparen...",
         "save": "Speichern Sie SSO"
       },
@@ -2108,8 +2109,16 @@
         "publicOnly": "Webhook-URLs müssen auf eine öffentliche Adresse verweisen – interne Hosts und Loopback-Hosts sind nicht zulässig.",
         "unknownPlatform": "Unbekannte Plattform.",
         "eventRequired": "Es muss mindestens ein Ereignis ausgewählt werden.",
-        "invalidInput": "Ungültige Eingabe."
-      }
+        "invalidInput": "Ungültige Eingabe.",
+        "invalidSecret": "Das Signatur-Geheimnis muss 32-256 Zeichen ohne Leerzeichen lang sein."
+      },
+      "secret": "Signatur-Geheimnis",
+      "optional": "(optional)",
+      "secretHint": "Wird zum Signieren generischer Webhook-Zustellungen verwendet. Leer lassen, um ein zufälliges 32-Byte-Geheimnis zu erzeugen. Es wird nach dem Erstellen einmal angezeigt.",
+      "secretPlaceholder": "Leer lassen, um ein zufälliges Geheimnis zu erzeugen",
+      "secretCreatedTitle": "Webhook-Endpunkt erstellt",
+      "secretCreatedHint": "Kopieren Sie dieses Signatur-Geheimnis jetzt. Es wird nicht erneut angezeigt.",
+      "done": "Fertig"
     },
     "trustCenter": {
       "metaTitle": "Admin – Trust Center",

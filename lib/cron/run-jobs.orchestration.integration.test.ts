@@ -353,7 +353,7 @@ describe("runScheduledJobs orchestration", () => {
     }
   });
 
-  it("retries a failed escalation and updates its dedupe record to sent", async () => {
+  it("records a failed escalation without retrying it on the next tick", async () => {
     mocks.emailSettings.smtpHost = "smtp.example.test";
     const role = await prisma.role.findFirstOrThrow();
     const reviewerEmail = `cron-escalation-retry-${randomUUID()}@example.test`;
@@ -399,24 +399,22 @@ describe("runScheduledJobs orchestration", () => {
         subject: "Subject",
         notificationLogId: "",
       });
-      const retryRun = await runScheduledJobs(NOW);
-      expect(retryRun.escalations).toBe(1);
-      expect(mocks.sendEmail).toHaveBeenCalledTimes(2);
-      const sentRecord = await prisma.notificationDedupe.findUniqueOrThrow({
-        where: {
-          assessmentId_type_sentTo_dedupeKey: {
-            assessmentId: fixtures.assessment.id,
-            type: "ESCALATION",
-            sentTo: reviewerEmail,
-            dedupeKey: "",
+      const nextTickRun = await runScheduledJobs(NOW);
+      expect(nextTickRun.escalations).toBe(0);
+      expect(mocks.sendEmail).toHaveBeenCalledTimes(1);
+      const unchangedRecord = await prisma.notificationDedupe.findUniqueOrThrow(
+        {
+          where: {
+            assessmentId_type_sentTo_dedupeKey: {
+              assessmentId: fixtures.assessment.id,
+              type: "ESCALATION",
+              sentTo: reviewerEmail,
+              dedupeKey: "",
+            },
           },
         },
-      });
-      expect(sentRecord.status).toBe("SENT");
-
-      const duplicateRun = await runScheduledJobs(NOW);
-      expect(duplicateRun.escalations).toBe(0);
-      expect(mocks.sendEmail).toHaveBeenCalledTimes(2);
+      );
+      expect(unchangedRecord.status).toBe("FAILED");
     } finally {
       await cleanupFixtures(
         [fixtures.assessment.id, fixtures.certification.id],

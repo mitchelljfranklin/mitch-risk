@@ -266,6 +266,14 @@ export async function getVendorForPage(
   };
 }
 
+export function countAssessmentsForVendor(id: string): Promise<number> {
+  return prisma.assessment.count({ where: { vendorId: id } });
+}
+
+export function countAllVendors(): Promise<number> {
+  return prisma.vendor.count();
+}
+
 export function getVendorReportBase(id: string) {
   return prisma.vendor.findUnique({
     where: { id },

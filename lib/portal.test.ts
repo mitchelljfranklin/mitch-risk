@@ -226,7 +226,7 @@ describe("isQuestionVisible", () => {
     ).toEqual(["q3"]);
   });
 
-  it("treats a hidden controller as unanswered for notAnswered and notEquals rules", () => {
+  it("hides dependents of a hidden controller for negative rules too", () => {
     const questions = [
       { id: "q1", required: true, conditionalLogic: null },
       {
@@ -260,13 +260,33 @@ describe("isQuestionVisible", () => {
     };
     const visibility = computeQuestionVisibility(questions, answers);
     expect(visibility.get("q2")).toBe(false);
-    expect(visibility.get("not-answered-child")).toBe(true);
-    expect(visibility.get("not-equals-child")).toBe(true);
+    expect(visibility.get("not-answered-child")).toBe(false);
+    expect(visibility.get("not-equals-child")).toBe(false);
+    expect(findMissingRequiredQuestions(questions, answers)).toEqual([]);
+  });
+
+  it("ignores stale controller values when the controller is marked not applicable", () => {
+    const questions = [
+      { id: "q1", required: true, conditionalLogic: null },
+      {
+        id: "q2",
+        required: true,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+        },
+      },
+    ];
+    const answers: PortalAnswers = {
+      q1: { value: "YES", isNotApplicable: true },
+      q2: { value: null, isNotApplicable: false },
+    };
+    const visibility = computeQuestionVisibility(questions, answers);
+    expect(visibility.get("q2")).toBe(false);
+    expect(findMissingRequiredQuestions(questions, answers)).toEqual([]);
     expect(
-      findMissingRequiredQuestions(questions, answers).map(
-        (question) => question.id,
-      ),
-    ).toEqual(["not-answered-child", "not-equals-child"]);
+      isQuestionVisible(questions[1].conditionalLogic, answers, questions),
+    ).toBe(false);
   });
 
   it("terminates safely and hides cycles deterministically regardless of order", () => {

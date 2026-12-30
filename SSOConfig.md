@@ -219,8 +219,9 @@ Once at least one provider works:
 1. **Admin → Sign-in → Break-glass access → Generate break-glass URL.** Copy and store it
    securely (it is shown once). This URL re-enables the local login form if SSO breaks.
 2. Tick **Disable email/password sign-in (SSO only)** and **Save SSO**.
-3. The login page now shows only SSO buttons. Local login remains reachable at the break-glass
-   URL, and is automatically kept available if no SSO provider is enabled (anti-lock-out).
+3. The login page now shows only SSO buttons. Local login remains reachable only at the
+   break-glass URL; if SSO later becomes unavailable or misconfigured, local sign-in stays
+   disabled (fail-closed).
 
 ---
 

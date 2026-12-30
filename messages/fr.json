@@ -966,7 +966,8 @@
       "startFailed": "Impossible de démarrer l'auto-évaluation. Veuillez réessayer.",
       "missingReviews": "{count,plural,one{# la réponse doit encore être revue.} other{# les réponses doivent encore être examinées.}}",
       "vendorRequired": "Sélectionnez un fournisseur.",
-      "passwordTooLong": "Le mot de passe du portail ne doit pas dépasser 72 octets."
+      "passwordTooLong": "Le mot de passe du portail ne doit pas dépasser 72 octets.",
+      "emailFailed": "Impossible d’envoyer l’e-mail. Consultez le suivi des e-mails."
     }
   },
   "Templates": {
@@ -1923,7 +1924,7 @@
         "allowedDomain": "Restreindre au domaine (facultatif)",
         "allowedDomainPlaceholder": "@entreprise.com",
         "disableLocalAuth": "Désactiver la connexion par e-mail/mot de passe (SSO uniquement)",
-        "disableLocalAuthHint": "Masque le formulaire de connexion local afin que le personnel puisse se connecter uniquement via SSO. Ignoré sauf si au moins un fournisseur SSO est activé, une mauvaise configuration ne peut donc pas verrouiller tout le monde. Utilisez l’URL de bris de verre ci-dessous pour un accès d’urgence.",
+        "disableLocalAuthHint": "Masque le formulaire de connexion local et refuse la connexion par mot de passe ; exige au moins un fournisseur SSO complet. Si le SSO devient indisponible, la connexion locale reste désactivée et une URL de secours est requise.",
         "saving": "Économie...",
         "save": "Enregistrer l'authentification unique"
       },
@@ -2108,8 +2109,16 @@
         "publicOnly": "Les URL de webhook doivent pointer vers une adresse publique : les hôtes internes et de bouclage ne sont pas autorisés.",
         "unknownPlatform": "Plateforme inconnue.",
         "eventRequired": "Au moins un événement doit être sélectionné.",
-        "invalidInput": "Saisie non valide."
-      }
+        "invalidInput": "Saisie non valide.",
+        "invalidSecret": "Le secret de signature doit comporter entre 32 et 256 caractères sans espace."
+      },
+      "secret": "Secret de signature",
+      "optional": "(facultatif)",
+      "secretHint": "Utilisé pour signer les livraisons de webhooks génériques. Laissez vide pour générer un secret aléatoire de 32 octets. Il est affiché une seule fois après la création.",
+      "secretPlaceholder": "Laissez vide pour générer un secret aléatoire",
+      "secretCreatedTitle": "Point de terminaison webhook créé",
+      "secretCreatedHint": "Copiez ce secret de signature maintenant. Il ne sera plus affiché.",
+      "done": "Terminé"
     },
     "trustCenter": {
       "metaTitle": "Administrateur — Centre de confiance",

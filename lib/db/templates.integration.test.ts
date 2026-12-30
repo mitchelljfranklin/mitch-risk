@@ -167,6 +167,9 @@ describe("template builder (integration)", () => {
     ).toBe(savedMfa.id);
 
     const published = await publishTemplate(template.id);
+    if (!published) {
+      throw new Error("template publish failed");
+    }
     expect(published.status).toBe("PUBLISHED");
 
     const newVersionId = await createNewVersion(template.id);
@@ -372,7 +375,11 @@ describe("template version chain", () => {
   it("rejects edits once a template has been published", async () => {
     const name = `${TEST_TEMPLATE_NAME} Published Edit`;
     const template = await createTemplate({ name, description: "" });
-    await addSection(template.id, "Section");
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Q1?", type: "YES_NO" }),
+    );
     await publishTemplate(template.id);
     try {
       await expect(addSection(template.id, "Blocked")).rejects.toThrow(
@@ -389,7 +396,11 @@ describe("template version chain", () => {
   it("serializes an in-flight edit against publication", async () => {
     const name = `${TEST_TEMPLATE_NAME} Publish Race`;
     const template = await createTemplate({ name, description: "" });
-    await addSection(template.id, "Section");
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Q1?", type: "YES_NO" }),
+    );
     try {
       const results = await Promise.allSettled([
         publishTemplate(template.id),

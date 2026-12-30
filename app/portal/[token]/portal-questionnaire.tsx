@@ -938,6 +938,7 @@ export function PortalQuestionnaire({
             onCheckedChange={(checked) =>
               setAnswer(question.id, {
                 isNotApplicable: Boolean(checked),
+                ...(checked ? { value: null } : {}),
               })
             }
           />

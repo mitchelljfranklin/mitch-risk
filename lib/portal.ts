@@ -142,7 +142,9 @@ function evaluateRule(
   if (rule.operator === "answered") return hasAnswer(controllingAnswer);
   if (rule.operator === "notAnswered") return !hasAnswer(controllingAnswer);
 
-  const rawValue = controllingAnswer?.value;
+  const rawValue = controllingAnswer?.isNotApplicable
+    ? undefined
+    : controllingAnswer?.value;
 
   switch (rule.operator) {
     case "equals":
@@ -263,6 +265,22 @@ function findCyclicQuestionIds(
   return cycleIds;
 }
 
+export function hasConditionalLogicCycle(
+  questions: readonly { id: string; conditionalLogic?: unknown }[],
+): boolean {
+  const questionIds = questions.map((question) => question.id);
+  const knownIds = new Set(questionIds);
+  const adjacency = new Map<string, string[]>();
+  for (const question of questions) {
+    const logic = parseConditionalLogic(question.conditionalLogic);
+    const controllers = (logic?.rules ?? [])
+      .map((rule) => rule.questionId)
+      .filter((questionId) => knownIds.has(questionId));
+    adjacency.set(question.id, [...new Set(controllers)]);
+  }
+  return findCyclicQuestionIds(questionIds, adjacency).size > 0;
+}
+
 export function computeQuestionVisibility(
   questions: readonly QuestionVisibilityInput[],
   answers: PortalAnswers,
@@ -314,13 +332,10 @@ export function computeQuestionVisibility(
     if (logic && logic.rules.length > 0) {
       const evaluate = (rule: ConditionRule): boolean => {
         const controller = questionsById.get(rule.questionId);
-        const controllerVisible = controller
-          ? resolveVisibility(rule.questionId)
-          : true;
-        const controllingAnswer = controllerVisible
-          ? answers[rule.questionId]
-          : undefined;
-        return evaluateRule(rule, controllingAnswer);
+        if (controller && !resolveVisibility(rule.questionId)) {
+          return false;
+        }
+        return evaluateRule(rule, answers[rule.questionId]);
       };
       visible =
         logic.match === "any"

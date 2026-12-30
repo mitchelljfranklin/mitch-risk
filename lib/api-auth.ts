@@ -160,6 +160,24 @@ export async function authenticateRequest(
       throw new RateLimitedError(failedLimit.retryAfterSeconds);
     }
   };
+  const recordFailedAttemptPair = (keyIdentifier: string) => {
+    const keyLimit = rateLimitWithRetryAfter(
+      "apikey-failed-key",
+      keyIdentifier,
+      defaultRate,
+    );
+    const ipLimit = rateLimitWithRetryAfter(
+      "apikey-failed-ip",
+      ip,
+      defaultRate,
+    );
+    if (!keyLimit.allowed) {
+      throw new RateLimitedError(keyLimit.retryAfterSeconds);
+    }
+    if (!ipLimit.allowed) {
+      throw new RateLimitedError(ipLimit.retryAfterSeconds);
+    }
+  };
 
   const key = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   const keyPrefix =
@@ -248,7 +266,6 @@ export async function authenticateRequest(
     throw new RateLimitedError(rateLimitedRetryAfter);
   }
 
-  recordFailedAttempt("apikey-failed-ip", ip);
-  recordFailedAttempt("apikey-failed-key", failedKeyIdentifier);
+  recordFailedAttemptPair(failedKeyIdentifier);
   return null;
 }

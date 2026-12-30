@@ -154,10 +154,10 @@ test("assessment widgets are hidden on dashboard and vendors without assessments
     await expect(
       page.getByText("Total vendors", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Assessed", { exact: true })).toBeVisible();
-    await expect(
-      page.getByText("Average score", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText("Assessed", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Average score", { exact: true })).toHaveCount(
+      0,
+    );
     await expect(page.getByText("Open findings", { exact: true })).toHaveCount(
       0,
     );

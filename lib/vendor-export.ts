@@ -186,12 +186,14 @@ function buildSummary({
     `Geographic risk:,${csvEscape(geographicRiskLabel)}`,
     `Tags:,${csvEscape(vendor.tags?.length ? vendor.tags.join(", ") : "")}`,
     `Notes:,${csvEscape(vendor.notes ?? "")}`,
-    `Overall Score:,${formatScore(vendor.overallScore)}`,
     `Inherent risk:,${csvEscape(`${inherentLabel} (${formatPercent(inherentScore)})`)}`,
-    `Residual band:,${csvEscape(residualBand)}`,
   ];
 
   if (includeAssessmentData) {
+    summaryRows.push(
+      `Overall Score:,${formatScore(vendor.overallScore)}`,
+      `Residual band:,${csvEscape(residualBand)}`,
+    );
     const trendLabel = profile ? TREND_LABELS[profile.trend] : "";
     const nextReviewDate = getNextReviewDate(vendor.assessments, now);
     const openFindings = findings.filter(
@@ -212,11 +214,11 @@ function buildSummary({
       `Trend:,${csvEscape(trendLabel)}`,
       `Next review:,${csvEscape(formatDate(nextReviewDate))}`,
       `Open findings:,${csvEscape(openFindingsSummary)}`,
+      `Last assessed:,${csvEscape(formatDate(vendor.lastAssessedAt))}`,
     );
   }
 
   summaryRows.push(
-    `Last assessed:,${csvEscape(formatDate(vendor.lastAssessedAt))}`,
     `Responsibility Compliance:,${responsibilityPercent} (${completedResponsibility}/${responsibilityActions.length})`,
     "",
   );

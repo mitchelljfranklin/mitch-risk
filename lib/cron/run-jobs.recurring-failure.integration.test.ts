@@ -1,18 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-
-const sendAssessmentMock = vi.hoisted(() =>
-  vi.fn().mockRejectedValue(new Error("forced send failure")),
-);
-
-vi.mock("@/lib/db/assessments", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/db/assessments")>();
-  return {
-    ...actual,
-    sendAssessment: sendAssessmentMock,
-  };
-});
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { runRecurringAssessments } from "@/lib/cron/run-jobs";
 import { prisma } from "@/lib/prisma";
@@ -32,12 +20,12 @@ afterAll(async () => {
 });
 
 describe("recurring assessment failure recovery", () => {
-  it("deletes the draft clone and restores the original schedule", async () => {
+  it("rolls back clone creation and leaves the original schedule intact on failure", async () => {
     const template = await prisma.template.create({
       data: {
         name: `${PREFIX} Template`,
         description: "",
-        status: "PUBLISHED",
+        status: "DRAFT",
       },
       select: { id: true },
     });
@@ -67,7 +55,6 @@ describe("recurring assessment failure recovery", () => {
     });
 
     expect(count).toBe(0);
-    expect(sendAssessmentMock).toHaveBeenCalledTimes(1);
     const assessments = await prisma.assessment.findMany({
       where: { vendorId: vendor.id },
     });

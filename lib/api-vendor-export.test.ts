@@ -140,6 +140,9 @@ describe("GET /v1/vendors/{vendorId}/export", () => {
     expect(body).not.toContain("Framework Coverage\n");
     expect(body).not.toContain("Findings\n");
     expect(body).not.toContain("Open findings:,");
+    expect(body).not.toContain("Overall Score:,");
+    expect(body).not.toContain("Residual band:,");
+    expect(body).not.toContain("Last assessed:,");
     expect(body).not.toContain("Trend:,");
     expect(body).not.toContain("Next review:,");
     expect(body).toContain("Certifications\n");

@@ -35,7 +35,7 @@ All three providers can be enabled at once; each appears as its own button on th
 1. Sign in as Admin and open **Admin → Sign-in**
 2. Fill in fields for your provider (see sections below)
 3. Set **Default role for new SSO users** (e.g. Reviewer). Choosing **None (no auto-provisioning)** leaves it blank and disables just-in-time provisioning.
-4. Set **Restrict to domain** - required before new users can be provisioned.
+4. Set **Restrict to domain** - required for Entra ID and before new users can be provisioned.
 5. Click **Save SSO**
 6. Sign out and confirm the provider button appears, then test a login
 7. (Optional) enable **Disable email/password sign-in** — **generate a break-glass URL first**
@@ -49,7 +49,7 @@ All three providers can be enabled at once; each appears as its own button on th
 3. **Certificates & secrets → New client secret** — copy the Value
 4. In Mitch‑Risk **Admin → Sign-in → Microsoft Entra ID**: tick Enabled, paste Client ID and Client secret, Save
 
-> The built-in Entra integration is strictly tenant-pinned. Set `AUTH_MICROSOFT_ENTRA_ID_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0` in the deployment environment (the Compose templates forward it to the app container) before enabling Microsoft Entra ID. Shared issuers (`common`, `organizations`, `consumers`) and malformed URLs are rejected; without a pinned issuer the provider is not registered, cannot be enabled in Admin → Sign-in, and does not count toward SSO-only mode. **Restrict to domain is still required for Entra sign-in**; set it to your tenant's email domain, or use **Custom OIDC** with your tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`. Entra never auto-links to an existing local account by email.
+> The built-in Entra integration is strictly tenant-pinned. Set `AUTH_MICROSOFT_ENTRA_ID_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0` in the deployment environment (the Compose templates forward it to the app container) before enabling Microsoft Entra ID. Shared issuers (`common`, `organizations`, `consumers`) and malformed URLs are rejected; without a pinned issuer the provider is not registered and cannot be enabled in Admin → Sign-in. If an existing deployment already has local sign-in disabled and upgrades without setting the issuer, local sign-in remains disabled until the issuer is configured or a break-glass URL is used. **Restrict to domain is still required for Entra sign-in**; set it to your tenant's email domain, or use **Custom OIDC** with your tenant issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`. Entra never auto-links to an existing local account by email.
 
 ## Google Workspace
 
@@ -95,7 +95,7 @@ Once at least one provider works:
 
 1. **Admin → Sign-in → Break-glass → Generate break-glass URL** — copy and store securely (shown once). The token expires in 24 hours and is consumed by the first successful local sign-in.
 2. Tick **Disable email/password sign-in** and Save
-3. Login page now shows only SSO buttons. The credentials callback also rejects password sign-in, so the restriction cannot be bypassed by posting directly to `/api/auth/callback/credentials`. Local login remains available at the break-glass URL, and stays enabled if no complete SSO provider is configured (anti-lock-out)
+3. Login page now shows only SSO buttons. The credentials callback also rejects password sign-in, so the restriction cannot be bypassed by posting directly to `/api/auth/callback/credentials`. Local login remains available only at the break-glass URL; if the SSO configuration later becomes invalid, local sign-in stays disabled (fail-closed) and you recover with a break-glass URL or by fixing the provider configuration.
 
 ## Troubleshooting
 

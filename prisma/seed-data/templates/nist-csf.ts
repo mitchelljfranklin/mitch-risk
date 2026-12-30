@@ -31,6 +31,7 @@ export const nistCsfFullTemplate: TemplateSeed = {
   description:
     "Complete self-assessment questionnaire covering all 129 NIST CSF 2.0 subcategories across the six functions.",
   frameworkName: "NIST CSF",
+  frameworkVersion: "2.0",
   sections: [
     {
       title: "Govern (GV)",

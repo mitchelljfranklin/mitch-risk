@@ -21,10 +21,8 @@ export async function verifyBreakGlassToken(
 
 export function shouldShowLocalAuth(params: {
   disableLocalAuth: boolean;
-  ssoProviderCount: number;
   breakGlassValid: boolean;
 }): boolean {
   if (!params.disableLocalAuth) return true;
-  if (params.ssoProviderCount === 0) return true;
   return params.breakGlassValid;
 }

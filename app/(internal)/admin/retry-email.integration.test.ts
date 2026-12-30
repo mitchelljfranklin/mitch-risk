@@ -183,6 +183,7 @@ describe("retryEmailSendAction", () => {
     expect(isEmailRetryable("BOARD_PACK")).toBe(false);
     expect(isEmailRetryable("EXPIRY")).toBe(false);
     expect(isEmailRetryable("INVITE-PASSWORD")).toBe(false);
+    expect(isEmailRetryable("CLARIFICATION")).toBe(false);
     expect(isEmailRetryable("INVITE")).toBe(true);
     expect(isEmailRetryable("REMINDER")).toBe(true);
     expect(isEmailRetryable("TEST")).toBe(true);

@@ -255,13 +255,22 @@ function buildStarterQuestionCreateData(
   };
 }
 
+function frameworkSeedKey(name: string, version: string): string {
+  return `${name}\u0000${version}`;
+}
+
 async function seedStarterTemplates() {
-  const frameworkNames = [
-    ...new Set(starterTemplateDefinitions.map((setup) => setup.frameworkName)),
+  const frameworkPairs = [
+    ...new Map(
+      starterTemplateDefinitions.map((setup) => [
+        frameworkSeedKey(setup.frameworkName, setup.frameworkVersion),
+        { name: setup.frameworkName, version: setup.frameworkVersion },
+      ]),
+    ).values(),
   ];
   const frameworks = await prisma.framework.findMany({
-    where: { name: { in: frameworkNames } },
-    select: { id: true, name: true },
+    where: { OR: frameworkPairs },
+    select: { id: true, name: true, version: true },
   });
   const controls = await prisma.control.findMany({
     where: { frameworkId: { in: frameworks.map((framework) => framework.id) } },
@@ -271,16 +280,18 @@ async function seedStarterTemplates() {
   const controlsByFramework = new Map<string, { id: string; code: string }[]>();
   for (const framework of frameworks) {
     controlsByFramework.set(
-      framework.name,
+      frameworkSeedKey(framework.name, framework.version),
       controls.filter((control) => control.frameworkId === framework.id),
     );
   }
 
   const mappedSetups = starterTemplateDefinitions.map((setup) => {
-    const frameworkControls = controlsByFramework.get(setup.frameworkName);
+    const frameworkControls = controlsByFramework.get(
+      frameworkSeedKey(setup.frameworkName, setup.frameworkVersion),
+    );
     if (!frameworkControls || frameworkControls.length === 0) {
       throw new Error(
-        `Framework "${setup.frameworkName}" has no controls for starter template "${setup.name}".`,
+        `Framework "${setup.frameworkName}" version "${setup.frameworkVersion}" has no controls for starter template "${setup.name}".`,
       );
     }
     const mappedQuestions: MappedStarterQuestion[] = setup.questions.map(
@@ -288,7 +299,7 @@ async function seedStarterTemplates() {
         const control = frameworkControls[question.controlIndex];
         if (!control) {
           throw new Error(
-            `Starter template "${setup.name}" question ${index + 1} references missing control index ${question.controlIndex} for framework "${setup.frameworkName}".`,
+            `Starter template "${setup.name}" question ${index + 1} references missing control index ${question.controlIndex} for framework "${setup.frameworkName}" version "${setup.frameworkVersion}".`,
           );
         }
         return { question, expectedOrder: index, controlId: control.id };
@@ -427,13 +438,18 @@ const fullTemplates: TemplateSeed[] = [
 
 async function seedFullTemplates() {
   for (const templateSeed of fullTemplates) {
-    const framework = await prisma.framework.findFirst({
-      where: { name: templateSeed.frameworkName },
+    const framework = await prisma.framework.findUnique({
+      where: {
+        name_version: {
+          name: templateSeed.frameworkName,
+          version: templateSeed.frameworkVersion,
+        },
+      },
       select: { id: true },
     });
     if (!framework) {
       console.warn(
-        `Framework "${templateSeed.frameworkName}" not found, skipping full template "${templateSeed.name}".`,
+        `Framework "${templateSeed.frameworkName}" version "${templateSeed.frameworkVersion}" not found, skipping full template "${templateSeed.name}".`,
       );
       continue;
     }

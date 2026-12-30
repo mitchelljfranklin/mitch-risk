@@ -2,8 +2,12 @@ import { authResultHasPermission } from "@/lib/api-auth";
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
-import { getEvidence } from "@/lib/db/assessments";
+import {
+  getAssessmentVisibilityContext,
+  getEvidence,
+} from "@/lib/db/assessments";
 import { buildEvidenceFileResponse } from "@/lib/evidence-file";
+import { computeVisibleQuestionIds } from "@/lib/portal";
 import { storage } from "@/lib/storage";
 
 export async function GET(
@@ -23,6 +27,21 @@ export async function GET(
     const evidence = await getEvidence(evidenceId);
     if (!evidence) {
       return apiError("Not found", 404);
+    }
+    if (evidence.assessmentQuestionId) {
+      const context = await getAssessmentVisibilityContext(
+        evidence.assessmentId,
+      );
+      if (!context) {
+        return apiError("Not found", 404);
+      }
+      const visibleQuestionIds = computeVisibleQuestionIds(
+        context.questions,
+        context.responses,
+      );
+      if (!visibleQuestionIds.has(evidence.assessmentQuestionId)) {
+        return apiError("Not found", 404);
+      }
     }
 
     let data: Buffer;

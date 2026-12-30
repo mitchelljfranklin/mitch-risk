@@ -13,6 +13,7 @@ export type StarterTemplateDefinition = {
   name: string;
   description: string;
   frameworkName: string;
+  frameworkVersion: string;
   questions: StarterQuestionSeed[];
 };
 
@@ -23,6 +24,7 @@ export const starterTemplateDefinitions: StarterTemplateDefinition[] = [
     description:
       "Starter questionnaire covering ~18 Annex A controls across all four themes.",
     frameworkName: "ISO 27001",
+    frameworkVersion: "2022",
     questions: [
       {
         text: "Do you maintain an inventory of all information assets?",
@@ -156,6 +158,7 @@ export const starterTemplateDefinitions: StarterTemplateDefinition[] = [
     description:
       "Starter questionnaire covering ~14 SOC 2 Trust Services Criteria.",
     frameworkName: "SOC 2",
+    frameworkVersion: "2017 TSC (rev. 2022)",
     questions: [
       {
         text: "Is a formal risk assessment performed at least annually?",
@@ -257,6 +260,7 @@ export const starterTemplateDefinitions: StarterTemplateDefinition[] = [
     description:
       "Starter questionnaire covering ~20 NIST CSF 2.0 subcategories across all six functions.",
     frameworkName: "NIST CSF",
+    frameworkVersion: "2.0",
     questions: [
       {
         text: "Is your cybersecurity risk management program aligned with organizational strategy?",
@@ -410,6 +414,7 @@ export const starterTemplateDefinitions: StarterTemplateDefinition[] = [
     description:
       "Starter questionnaire covering ~12 Essential Eight controls across all eight mitigation strategies.",
     frameworkName: "Essential Eight",
+    frameworkVersion: "2024",
     questions: [
       {
         text: "Is application control implemented to prevent unapproved software execution?",

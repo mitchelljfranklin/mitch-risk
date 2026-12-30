@@ -108,6 +108,10 @@ export default async function TemplateBuilderPage({
 
   const isDraft = template.status === "DRAFT";
   const canEditDraft = isDraft && canEditTemplate;
+  const questionCount = template.sections.reduce(
+    (count, section) => count + section.questions.length,
+    0,
+  );
   const versionChain = await getTemplateVersionChain(templateId);
 
   const questionText = new Map<string, string>();
@@ -137,7 +141,7 @@ export default async function TemplateBuilderPage({
         description={template.description || undefined}
         actions={
           <ActionGroup>
-            {canEditTemplate && isDraft ? (
+            {canEditTemplate && isDraft && questionCount > 0 ? (
               <form action={publishTemplateAction}>
                 <input type="hidden" name="templateId" value={template.id} />
                 <Button type="submit">

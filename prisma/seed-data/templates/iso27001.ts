@@ -7,6 +7,7 @@ export const iso27001FullTemplate: TemplateSeed = {
   description:
     "Complete self-assessment questionnaire covering all 93 ISO/IEC 27001:2022 Annex A controls across the four themes.",
   frameworkName: "ISO 27001",
+  frameworkVersion: "2022",
   sections: [
     {
       title: "A.5 Organizational",

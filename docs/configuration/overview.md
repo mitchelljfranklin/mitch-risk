@@ -132,8 +132,8 @@ Configure how staff authenticate and how long they stay signed in.
 | **Provider toggles** | Enable/disable Microsoft Entra ID, Google Workspace, and Custom OIDC independently; credential fields appear when the provider is enabled and saved values are preserved while disabled |
 | **Client credentials** | Client ID and secret for each provider (secrets encrypted at rest) |
 | **Default role for new SSO users** | Role assigned to users created on first SSO sign-in; required before an unknown user can be provisioned |
-| **Restrict to domain (optional)** | Restrict SSO to a specific email domain (e.g. `@company.com`); required for Entra ID |
-| **Disable email/password sign-in (SSO only)** | Hide the email/password login form when SSO is available; ignored unless at least one provider is enabled |
+| **Restrict to domain** | Restrict SSO to a specific email domain (e.g. `@company.com`); required for Entra ID and before unknown users can be provisioned |
+| **Disable email/password sign-in (SSO only)** | Hide the email/password login form and reject local password sign-in; requires at least one complete SSO provider and stays fail-closed if SSO later breaks |
 | **Break-glass URL** | Generate a 24-hour, single-use emergency login URL (previous URL revoked on regenerate) |
 | **Login rate limit** | Maximum login attempts per IP per minute (default 10/min) |
 | **Auto-logout (minutes)** | Inactivity timer before auto-sign-out (default 30, 0 = disabled, minimum 5 when enabled). Enforced by a client-side countdown and database-checked `lastActiveAt` on every request; password change/disable/delete also revoke sessions via `sessionVersion` |

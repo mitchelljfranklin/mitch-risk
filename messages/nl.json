@@ -966,7 +966,8 @@
       "startFailed": "De zelfbeoordeling kon niet worden gestart. Probeer het opnieuw.",
       "missingReviews": "{count,plural,one{# reactie moet nog worden beoordeeld.} other{# De reacties moeten nog worden beoordeeld.}}",
       "vendorRequired": "Selecteer een leverancier.",
-      "passwordTooLong": "Het portaalwachtwoord mag maximaal 72 bytes zijn."
+      "passwordTooLong": "Het portaalwachtwoord mag maximaal 72 bytes zijn.",
+      "emailFailed": "E-mail kon niet worden verzonden. Controleer de e-mailtracering."
     }
   },
   "Templates": {
@@ -1923,7 +1924,7 @@
         "allowedDomain": "Beperken tot domein (optioneel)",
         "allowedDomainPlaceholder": "@bedrijf.com",
         "disableLocalAuth": "Aanmelden via e-mail/wachtwoord uitschakelen (alleen SSO)",
-        "disableLocalAuthHint": "Verbergt het lokale inlogformulier zodat medewerkers alleen kunnen inloggen via SSO. Genegeerd tenzij ten minste één SSO-provider is ingeschakeld. Een verkeerde configuratie kan dus niet iedereen buitensluiten. Gebruik de onderstaande breekglas-URL voor noodtoegang.",
+        "disableLocalAuthHint": "Verbergt het lokale inlogformulier en weigert wachtwoordaanmelding; vereist ten minste één volledige SSO-provider. Als SSO later niet beschikbaar is, blijft lokale aanmelding uitgeschakeld en is een break-glass-URL nodig.",
         "saving": "Besparing...",
         "save": "SSO opslaan"
       },
@@ -2108,8 +2109,16 @@
         "publicOnly": "Webhook-URL's moeten naar een openbaar adres verwijzen. Interne en loopback-hosts zijn niet toegestaan.",
         "unknownPlatform": "Onbekend platform.",
         "eventRequired": "Er moet minimaal één gebeurtenis worden geselecteerd.",
-        "invalidInput": "Ongeldige invoer."
-      }
+        "invalidInput": "Ongeldige invoer.",
+        "invalidSecret": "Het signeringsgeheim moet 32-256 tekens zonder spaties zijn."
+      },
+      "secret": "Signeringsgeheim",
+      "optional": "(optioneel)",
+      "secretHint": "Gebruikt om generieke webhookleveringen te ondertekenen. Laat leeg om een willekeurig geheim van 32 bytes te genereren. Het wordt eenmalig getoond na aanmaak.",
+      "secretPlaceholder": "Laat leeg om een willekeurig geheim te genereren",
+      "secretCreatedTitle": "Webhook-endpoint aangemaakt",
+      "secretCreatedHint": "Kopieer dit signeringsgeheim nu. Het wordt niet opnieuw getoond.",
+      "done": "Klaar"
     },
     "trustCenter": {
       "metaTitle": "Beheerder — Vertrouwenscentrum",
