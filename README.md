@@ -307,20 +307,30 @@ Jobs run inside the app by default — every five minutes, no external scheduler
 curl -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/run
 ```
 
-Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, stored legacy recurring assessment schedules, audit log pruning, email log pruning, orphaned file sweep, and the daily GitHub release update check when enabled.
+Triggers: vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, stored legacy recurring assessment schedules, audit log pruning, email log pruning, webhook trigger pruning, orphaned file sweep, and the daily GitHub release update check when enabled.
 
 ### Testing
 
-Integration tests hit a real PostgreSQL database and delete/reset data. Run against a dedicated test database:
+Integration tests hit a real PostgreSQL database and delete/reset data. Run against a dedicated test database, with `AUTH_SECRET` and `APP_ENCRYPTION_KEY` (32+ characters) configured in `.env` or the shell. Playwright also runs against the standalone production build, reads `DATABASE_URL` directly, and refuses to start if port 3000 is already in use:
 
 ```bash
-# Create and migrate the test database
-docker compose exec db createdb -U mitch mitch_risk_test
-DATABASE_URL="postgresql://mitch:<db-password>@localhost:5432/mitch_risk_test?schema=public" npx prisma migrate deploy
+# One-time prerequisites
+npx prisma generate
+npx playwright install chromium
 
-# Run tests
-TEST_DATABASE_URL="postgresql://mitch:<db-password>@localhost:5432/mitch_risk_test?schema=public" npm run test
-npm run test:e2e    # Playwright
+# Create, migrate, and seed the test database
+docker compose exec db createdb -U mitch mitch_risk_test
+export TEST_DATABASE_URL="postgresql://mitch:<db-password>@localhost:5432/mitch_risk_test?schema=public"
+DATABASE_URL="$TEST_DATABASE_URL" npx prisma migrate deploy
+DATABASE_URL="$TEST_DATABASE_URL" npx prisma db seed
+
+# Unit and integration tests
+TEST_DATABASE_URL="$TEST_DATABASE_URL" npm run test
+
+# Playwright e2e (production build; stop any dev server on port 3000 first)
+export DATABASE_URL="$TEST_DATABASE_URL"
+npm run build
+npm run test:e2e
 ```
 
 ### Release smoke test
