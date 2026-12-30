@@ -138,8 +138,12 @@ export type EmailSettingsView = Omit<EmailSettings, "smtpPassword"> & {
 
 export async function getEmailSettings(): Promise<EmailSettingsView> {
   const record = await readCategoryRecord("email");
-  const smtpPasswordConfigured =
-    typeof record.smtpPassword === "string" && record.smtpPassword.length > 0;
+  const storedPassword =
+    typeof record.smtpPassword === "string" ? record.smtpPassword : "";
+  const decryptedPassword = storedPassword
+    ? safeDecryptSecret(storedPassword, "email.smtpPassword")
+    : null;
+  const smtpPasswordConfigured = Boolean(decryptedPassword?.trim());
   const parsed = emailSettingsSchema.parse({ ...record, smtpPassword: "" });
 
   return {
@@ -182,7 +186,8 @@ export async function getEmailSecret(): Promise<string | null> {
   if (!row || typeof row.value !== "string" || row.value.length === 0) {
     return null;
   }
-  return safeDecryptSecret(row.value, key);
+  const decrypted = safeDecryptSecret(row.value, key);
+  return decrypted && decrypted.trim().length > 0 ? decrypted : null;
 }
 
 export type SsoSecrets = {

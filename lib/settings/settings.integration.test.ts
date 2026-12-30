@@ -175,6 +175,25 @@ describe("secret decryption failure degrades gracefully (integration)", () => {
     });
 
     await expect(getEmailSecret()).resolves.toBeNull();
+    const email = await getEmailSettings();
+    expect(email.smtpPasswordConfigured).toBe(false);
+  });
+
+  it("treats a whitespace-only stored SMTP secret as unconfigured", async () => {
+    await prisma.appSetting.upsert({
+      where: { key: "email.smtpPassword" },
+      update: { value: encryptSecret("   ") },
+      create: {
+        key: "email.smtpPassword",
+        category: "email",
+        value: encryptSecret("   "),
+        isSecret: true,
+      },
+    });
+
+    await expect(getEmailSecret()).resolves.toBeNull();
+    const email = await getEmailSettings();
+    expect(email.smtpPasswordConfigured).toBe(false);
   });
 
   it("returns null (not throw) when an SSO secret can't be decrypted", async () => {
