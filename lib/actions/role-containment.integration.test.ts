@@ -58,6 +58,7 @@ const ADMIN_EMAIL = "admin@rbac-containment.test";
 const REVIEWER_EMAIL = "reviewer@rbac-containment.test";
 const LIMITED_EMAIL = "limited@rbac-containment.test";
 const SSO_EMAIL = "sso@rbac-containment.test";
+const ESCALATED_EMAIL = "escalated@rbac-containment.test";
 
 let delegatedRoleId = "";
 let limitedRoleId = "";
@@ -157,6 +158,7 @@ afterAll(async () => {
           REVIEWER_EMAIL,
           LIMITED_EMAIL,
           SSO_EMAIL,
+          ESCALATED_EMAIL,
         ],
       },
     },
@@ -357,6 +359,99 @@ describe("delegated administration containment", () => {
     );
     expect(result?.ok).toBe(false);
     expect(await getRoleByName(`${PREFIX} Escalated`)).toBeNull();
+  });
+
+  it("prevents a settings administrator from granting or assigning security:manage", async () => {
+    const previousActor = authState.actor;
+    const privilegedRole = await createRole({
+      name: `${PREFIX} Security`,
+      description: "",
+      permissions: [PERMISSIONS.SECURITY_MANAGE],
+    });
+    authState.actor = {
+      id: delegatedUserId,
+      roleId: delegatedRoleId,
+      permissions: [
+        PERMISSIONS.USERS_MANAGE,
+        PERMISSIONS.ROLES_MANAGE,
+        PERMISSIONS.SETTINGS_MANAGE,
+      ],
+    };
+
+    try {
+      const limitedRoleBefore = (
+        await prisma.user.findUniqueOrThrow({
+          where: { id: limitedUserId },
+          select: { roleId: true },
+        })
+      ).roleId;
+      const updateResult = await updateRoleAction(
+        undefined,
+        formDataWith({
+          roleId: limitedRoleId,
+          name: `${PREFIX} Limited`,
+          description: "",
+          permissions: [
+            PERMISSIONS.USERS_MANAGE,
+            PERMISSIONS.SETTINGS_MANAGE,
+            PERMISSIONS.SECURITY_MANAGE,
+          ],
+        }),
+      );
+      expect(updateResult?.ok).toBe(false);
+      expect((await getRole(limitedRoleId))?.permissions).not.toContain(
+        PERMISSIONS.SECURITY_MANAGE,
+      );
+
+      const createResult = await createRoleAction(
+        undefined,
+        formDataWith({
+          name: `${PREFIX} Security Escalated`,
+          description: "",
+          permissions: [
+            PERMISSIONS.SETTINGS_MANAGE,
+            PERMISSIONS.SECURITY_MANAGE,
+          ],
+        }),
+      );
+      expect(createResult?.ok).toBe(false);
+      expect(await getRoleByName(`${PREFIX} Security Escalated`)).toBeNull();
+
+      await expectUserErrorRedirect(
+        changeRoleAction(
+          formDataWith({ userId: limitedUserId, roleId: privilegedRole.id }),
+        ),
+      );
+      expect(
+        (
+          await prisma.user.findUniqueOrThrow({
+            where: { id: limitedUserId },
+            select: { roleId: true },
+          })
+        ).roleId,
+      ).toBe(limitedRoleBefore);
+
+      const addResult = await addUserAction(
+        undefined,
+        formDataWith({
+          name: "Escalated User",
+          email: ESCALATED_EMAIL,
+          password: "valid-password-12345",
+          roleId: privilegedRole.id,
+        }),
+      );
+      expect(addResult?.ok).toBe(false);
+      expect(
+        await prisma.user.findUnique({
+          where: { email: ESCALATED_EMAIL },
+        }),
+      ).toBeNull();
+    } finally {
+      authState.actor = previousActor;
+      await prisma.role.deleteMany({
+        where: { name: { startsWith: `${PREFIX} Security` } },
+      });
+    }
   });
 
   it("keeps system role names immutable while allowing other edits", async () => {
