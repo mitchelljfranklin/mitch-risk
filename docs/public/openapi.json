@@ -1740,7 +1740,7 @@
       "get": {
         "tags": ["Findings"],
         "summary": "Download risk register PDF",
-        "description": "Generates a findings-only PDF report with summary counts, severity breakdown, and remediation notes. Customer responsibility actions are excluded (they are available in the vendor report and single-vendor export). Requires assessments:view. Optional status, severity, and vendorId filters apply directly to the findings report.",
+        "description": "Generates a findings-only PDF report with summary counts, severity breakdown, and remediation notes. Customer responsibility actions are excluded (they are available in the vendor report and single-vendor export). Requires assessments:view. Optional status, severity, and vendorId filters apply directly to the findings report; vendorId is honored with assessments:view alone.",
         "operationId": "downloadRiskRegisterReport",
         "parameters": [
           {
