@@ -34,8 +34,9 @@ The scheduler first dispatches `ASSESSMENT_OVERDUE` webhooks for assessments at 
 | 5 | **Recurring assessments (legacy)** | Existing stored recurrence schedules (`nextRunAt` due, non-draft with a template) are claimed atomically, cloned with a due date from `defaultDueInDays`, sent, and advanced in UTC with month-end clamping. Recurrence is not configurable from the UI/API in this release |
 | 6 | **Audit log pruning** | Deletes audit entries older than retention period (configurable) |
 | 7 | **Email log pruning** | Deletes notification logs older than retention period (default: 14 days) |
-| 8 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence, attachment, brand logo, Trust Center badge image, or Trust Center subprocessor logo record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
-| 9 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
+| 8 | **Webhook trigger pruning** | Deletes webhook dedupe trigger rows older than 90 days, retaining active overdue-assessment claims to prevent repeat dispatches |
+| 9 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence, attachment, brand logo, Trust Center badge image, or Trust Center subprocessor logo record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
+| 10 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
 
 A failure in one job (for example, a storage outage during the orphaned file sweep) is logged without aborting the remaining jobs, and the scheduled-run timestamp is still recorded when the database is reachable.
 

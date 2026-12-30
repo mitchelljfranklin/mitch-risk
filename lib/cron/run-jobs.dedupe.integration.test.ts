@@ -4,12 +4,16 @@ import { prisma } from "@/lib/prisma";
 import {
   findSentNotificationKeys,
   pruneNotificationLogsBefore,
+  pruneWebhookTriggersBefore,
 } from "@/lib/cron/run-jobs";
 
 const PREFIX = "Dedupe regression";
 const RECIPIENT = "reviewer@dedupe.test";
 
 async function cleanup() {
+  await prisma.webhookTrigger.deleteMany({
+    where: { entityId: { startsWith: PREFIX } },
+  });
   await prisma.notificationLog.deleteMany({
     where: { assessment: { vendor: { name: { startsWith: PREFIX } } } },
   });
@@ -213,6 +217,70 @@ describe("findSentNotificationKeys (integration)", () => {
       },
     ]);
     expect(sent.size).toBe(1);
+  });
+
+  it("prunes old webhook trigger dedupe rows while keeping boundary and active overdue rows", async () => {
+    const cutoff = new Date("2000-01-02T00:00:00.000Z");
+    const oldTrigger = await prisma.webhookTrigger.create({
+      data: {
+        event: "ASSESSMENT_OVERDUE",
+        entityId: `${PREFIX} old trigger`,
+        windowKey: "old",
+        createdAt: new Date("2000-01-01T00:00:00.000Z"),
+      },
+    });
+    const activeOverdueTrigger = await prisma.webhookTrigger.create({
+      data: {
+        event: "ASSESSMENT_OVERDUE",
+        entityId: assessmentId,
+        windowKey: "active-overdue",
+        createdAt: new Date("2000-01-01T00:00:00.000Z"),
+      },
+    });
+    const boundaryTrigger = await prisma.webhookTrigger.create({
+      data: {
+        event: "CERTIFICATION_EXPIRING",
+        entityId: `${PREFIX} boundary trigger`,
+        windowKey: "boundary",
+        createdAt: cutoff,
+      },
+    });
+
+    const originalStatus = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessmentId },
+      select: { status: true },
+    });
+    await prisma.assessment.update({
+      where: { id: assessmentId },
+      data: { status: "SENT" },
+    });
+    try {
+      const prunedCount = await pruneWebhookTriggersBefore(cutoff);
+      expect(prunedCount).toBeGreaterThanOrEqual(1);
+      expect(
+        await prisma.webhookTrigger.findUnique({
+          where: { id: oldTrigger.id },
+        }),
+      ).toBeNull();
+      expect(
+        await prisma.webhookTrigger.findUnique({
+          where: { id: activeOverdueTrigger.id },
+        }),
+      ).not.toBeNull();
+      expect(
+        await prisma.webhookTrigger.findUnique({
+          where: { id: boundaryTrigger.id },
+        }),
+      ).not.toBeNull();
+    } finally {
+      await prisma.webhookTrigger.deleteMany({
+        where: { id: activeOverdueTrigger.id },
+      });
+      await prisma.assessment.update({
+        where: { id: assessmentId },
+        data: { status: originalStatus.status },
+      });
+    }
   });
 
   it("matches reminder keys by their offset dedupeKey", async () => {

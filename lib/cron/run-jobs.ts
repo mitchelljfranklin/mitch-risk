@@ -92,10 +92,11 @@ async function claimWebhookTrigger(
   event: WebhookEvent,
   entityId: string,
   windowKey: string,
+  createdAt: Date,
 ): Promise<boolean> {
   try {
     await prisma.webhookTrigger.create({
-      data: { event, entityId, windowKey },
+      data: { event, entityId, windowKey, createdAt },
     });
     return true;
   } catch (error) {
@@ -245,6 +246,32 @@ export async function pruneNotificationLogsBefore(
 ): Promise<number> {
   const { count } = await prisma.notificationLog.deleteMany({
     where: { sentAt: { lt: cutoff } },
+  });
+  return count;
+}
+
+const WEBHOOK_TRIGGER_RETENTION_DAYS = 90;
+
+export async function pruneWebhookTriggersBefore(
+  cutoff: Date,
+): Promise<number> {
+  const activeAssessments = await prisma.assessment.findMany({
+    where: { status: { in: ["SENT", "IN_PROGRESS"] } },
+    select: { id: true },
+  });
+  const activeAssessmentIds = activeAssessments.map(
+    (assessment) => assessment.id,
+  );
+  const { count } = await prisma.webhookTrigger.deleteMany({
+    where: {
+      createdAt: { lt: cutoff },
+      OR: [
+        { event: { not: "ASSESSMENT_OVERDUE" } },
+        ...(activeAssessmentIds.length > 0
+          ? [{ entityId: { notIn: activeAssessmentIds } }]
+          : []),
+      ],
+    },
   });
   return count;
 }
@@ -496,6 +523,7 @@ export async function runScheduledJobs(
           "ASSESSMENT_OVERDUE",
           assessment.id,
           windowKey,
+          now,
         ))
       ) {
         continue;
@@ -667,6 +695,7 @@ export async function runScheduledJobs(
             "CERTIFICATION_EXPIRING",
             cert.id,
             windowKey,
+            now,
           ))
         ) {
           continue;
@@ -829,6 +858,14 @@ export async function runScheduledJobs(
         result.prunedEmails = count;
       }
     }
+  });
+
+  await runIsolatedJob("webhook trigger pruning", async () => {
+    const webhookTriggerCutoff = retentionCutoff(
+      now,
+      WEBHOOK_TRIGGER_RETENTION_DAYS,
+    );
+    await pruneWebhookTriggersBefore(webhookTriggerCutoff);
   });
 
   await runIsolatedJob("orphan file sweep", async () => {
