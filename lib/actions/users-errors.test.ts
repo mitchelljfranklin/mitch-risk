@@ -12,8 +12,7 @@ const mocks = vi.hoisted(() => ({
   getRole: vi.fn(),
   getUserRoleSummary: vi.fn(),
   getUserDeletionImpact: vi.fn(),
-  hasLocalPassword: vi.fn(),
-  resetUserPassword: vi.fn(),
+  resetPasswordGuard: vi.fn(),
   logAudit: vi.fn(),
   revalidatePath: vi.fn(),
   redirect: vi.fn((url: string): never => {
@@ -52,8 +51,7 @@ vi.mock("@/lib/db/users", () => ({
   deleteUserWithAdminGuard: mocks.deleteGuard,
   getUserDeletionImpact: mocks.getUserDeletionImpact,
   getUserRoleSummary: mocks.getUserRoleSummary,
-  hasLocalPassword: mocks.hasLocalPassword,
-  resetUserPassword: mocks.resetUserPassword,
+  resetUserPasswordWithAdminGuard: mocks.resetPasswordGuard,
   toggleUserDisabledWithAdminGuard: mocks.toggleGuard,
 }));
 
@@ -84,8 +82,7 @@ beforeEach(() => {
   mocks.deleteGuard.mockReset();
   mocks.getRole.mockReset();
   mocks.getUserRoleSummary.mockReset();
-  mocks.hasLocalPassword.mockReset();
-  mocks.resetUserPassword.mockReset();
+  mocks.resetPasswordGuard.mockReset();
   mocks.logAudit.mockReset();
   mocks.revalidatePath.mockReset();
   mocks.redirect.mockClear();
@@ -98,7 +95,6 @@ beforeEach(() => {
     passwordHash: "hash",
     role: { name: "Viewer", permissions: ["vendors:view"] },
   });
-  mocks.hasLocalPassword.mockReturnValue(true);
 });
 
 describe("user action failure feedback", () => {
@@ -126,25 +122,27 @@ describe("user action failure feedback", () => {
   });
 
   it("reports forbidden and invalid password resets instead of failing silently", async () => {
-    mocks.getUserRoleSummary.mockResolvedValueOnce({
-      roleId: "role-1",
-      passwordHash: "hash",
-      role: { name: "Admin", permissions: ["api:manage"] },
-    });
+    mocks.resetPasswordGuard.mockResolvedValue("forbidden");
     const forbiddenUrl = await captureUserError(
       resetPasswordAction(
         formDataWith({ userId: "target-1", password: "valid-password-123" }),
       ),
     );
     expect(forbiddenUrl).toContain("userError=errors.forbidden");
-    expect(mocks.resetUserPassword).not.toHaveBeenCalled();
+    expect(mocks.resetPasswordGuard).toHaveBeenCalledWith({
+      userId: "target-1",
+      password: "valid-password-123",
+      actorPermissions: mocks.actor.permissions,
+    });
+    expect(mocks.logAudit).not.toHaveBeenCalled();
 
+    mocks.resetPasswordGuard.mockClear();
     const invalidUrl = await captureUserError(
       resetPasswordAction(
         formDataWith({ userId: "target-1", password: "short" }),
       ),
     );
     expect(invalidUrl).toContain("userError=errors.invalidInput");
-    expect(mocks.resetUserPassword).not.toHaveBeenCalled();
+    expect(mocks.resetPasswordGuard).not.toHaveBeenCalled();
   });
 });

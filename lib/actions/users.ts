@@ -12,8 +12,7 @@ import {
   deleteUserWithAdminGuard,
   getUserDeletionImpact,
   getUserRoleSummary,
-  hasLocalPassword,
-  resetUserPassword,
+  resetUserPasswordWithAdminGuard,
   toggleUserDisabledWithAdminGuard,
   type UserAdminMutationOutcome,
 } from "@/lib/db/users";
@@ -255,17 +254,16 @@ export async function resetPasswordAction(formData: FormData) {
       ),
     );
   }
-  const target = await getUserRoleSummary(userId);
-  if (!target) {
-    redirect(createUserErrorRedirect(translations("errors.userNotFound")));
+  const outcome = await resetUserPasswordWithAdminGuard({
+    userId,
+    password,
+    actorPermissions: actor.permissions,
+  });
+  if (outcome !== "updated") {
+    redirect(
+      createUserErrorRedirect(translations(userOutcomeErrorKey(outcome))),
+    );
   }
-  if (
-    !arePermissionsSubset(target.role.permissions, actor.permissions) ||
-    !hasLocalPassword(target.passwordHash)
-  ) {
-    redirect(createUserErrorRedirect(translations("errors.forbidden")));
-  }
-  await resetUserPassword(userId, password);
   await logAudit(actor.id, AUDIT_ACTIONS.RESET_PASSWORD, "User", userId);
   revalidatePath("/admin/users");
 }

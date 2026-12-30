@@ -425,6 +425,43 @@ export async function resetUserPassword(
   });
 }
 
+export async function resetUserPasswordWithAdminGuard(params: {
+  userId: string;
+  password: string;
+  actorPermissions: readonly string[];
+}): Promise<UserAdminMutationOutcome> {
+  const passwordHash = await bcrypt.hash(params.password, PASSWORD_SALT_ROUNDS);
+  return prisma.$transaction(async (tx) => {
+    await lockUserAdminMutations(tx);
+    await lockUserRow(tx, params.userId);
+    const target = await tx.user.findUnique({
+      where: { id: params.userId },
+      select: {
+        passwordHash: true,
+        role: { select: { permissions: true } },
+      },
+    });
+    if (!target) return "notFound";
+    if (
+      !arePermissionsSubset(target.role.permissions, params.actorPermissions)
+    ) {
+      return "forbidden";
+    }
+    if (!hasLocalPassword(target.passwordHash)) {
+      return "forbidden";
+    }
+    await tx.passwordResetToken.updateMany({
+      where: { userId: params.userId, used: false },
+      data: { used: true },
+    });
+    await tx.user.update({
+      where: { id: params.userId },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+    return "updated";
+  });
+}
+
 export async function updateUserProfileDetails(params: {
   userId: string;
   name?: string;

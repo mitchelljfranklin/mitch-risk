@@ -6,7 +6,9 @@ import {
   changeUserRoleWithAdminGuard,
   countAdminsExcluding,
   deleteUserWithAdminGuard,
+  resetUserPasswordWithAdminGuard,
   toggleUserDisabledWithAdminGuard,
+  verifyUserCredentials,
 } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 
@@ -231,6 +233,58 @@ describe("last active admin guard", () => {
     });
     expect(orphanedKey?.createdBy).toBeNull();
     expect(orphanedKey?.disabled).toBe(true);
+  });
+
+  it("checks password-reset target permissions atomically", async () => {
+    const { adminRole, viewerRole } = await createRoles();
+    const target = await createMember("reset-target", adminRole.id);
+    const originalHash = target.passwordHash;
+
+    expect(
+      await resetUserPasswordWithAdminGuard({
+        userId: target.id,
+        password: "replacement-password-12345",
+        actorPermissions: [],
+      }),
+    ).toBe("forbidden");
+    const afterForbidden = await prisma.user.findUniqueOrThrow({
+      where: { id: target.id },
+      select: { passwordHash: true, roleId: true },
+    });
+    expect(afterForbidden.passwordHash).toBe(originalHash);
+    expect(afterForbidden.roleId).toBe(adminRole.id);
+
+    expect(
+      await resetUserPasswordWithAdminGuard({
+        userId: target.id,
+        password: "replacement-password-12345",
+        actorPermissions: [ADMIN_PERMISSION],
+      }),
+    ).toBe("updated");
+    const updated = await prisma.user.findUniqueOrThrow({
+      where: { id: target.id },
+      select: { passwordHash: true },
+    });
+    expect(updated.passwordHash).not.toBe(originalHash);
+    expect(
+      await verifyUserCredentials(
+        `${EMAIL_PREFIX}-reset-target@example.test`,
+        "replacement-password-12345",
+      ),
+    ).not.toBeNull();
+
+    const viewer = await createMember("reset-sso", viewerRole.id);
+    await prisma.user.update({
+      where: { id: viewer.id },
+      data: { passwordHash: "" },
+    });
+    expect(
+      await resetUserPasswordWithAdminGuard({
+        userId: viewer.id,
+        password: "replacement-password-12345",
+        actorPermissions: [ADMIN_PERMISSION],
+      }),
+    ).toBe("forbidden");
   });
 
   it("rejects mutations outside the actor's permissions", async () => {
