@@ -10,6 +10,7 @@ import {
   getEmailTemplateSettings,
   getOrganizationSettings,
 } from "@/lib/settings";
+import { localizeEmailTemplates } from "@/lib/settings/email-template-defaults";
 import { getEmailTemplateDefinition } from "@/lib/settings/email-templates";
 import { localeDirection } from "@/lib/i18n/config";
 import { DynamicEmail } from "@/emails/dynamic";
@@ -63,10 +64,14 @@ async function renderPreview(
     return apiError("Unknown template type", 400);
   }
 
-  const [settings, organization] = await Promise.all([
+  const [storedSettings, organization] = await Promise.all([
     getEmailTemplateSettings(),
     getOrganizationSettings(),
   ]);
+  const settings = localizeEmailTemplates(
+    storedSettings,
+    organization.defaultLocale,
+  );
   const rawSubject = String(
     settings[definition.subjectField] ?? definition.label,
   );

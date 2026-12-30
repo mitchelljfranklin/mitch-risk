@@ -5,6 +5,8 @@ import { PERMISSIONS } from "@/lib/permissions";
 const mocks = vi.hoisted(() => ({
   authenticateRequestSafe: vi.fn(),
   getEmailTemplateDefinition: vi.fn(),
+  getEmailTemplateSettings: vi.fn(),
+  getOrganizationSettings: vi.fn(),
 }));
 
 vi.mock("@/lib/api-auth", () => ({
@@ -17,10 +19,8 @@ vi.mock("@/lib/api-auth-safe", () => ({
   authenticateRequestSafe: mocks.authenticateRequestSafe,
 }));
 vi.mock("@/lib/settings", () => ({
-  getEmailTemplateSettings: vi.fn(async () => ({})),
-  getOrganizationSettings: vi.fn(async () => ({
-    defaultLocale: "en",
-  })),
+  getEmailTemplateSettings: mocks.getEmailTemplateSettings,
+  getOrganizationSettings: mocks.getOrganizationSettings,
 }));
 vi.mock("@/lib/settings/email-templates", () => ({
   getEmailTemplateDefinition: mocks.getEmailTemplateDefinition,
@@ -32,6 +32,8 @@ vi.mock("marked", () => ({
 vi.mock("@/emails/dynamic", () => ({ DynamicEmail: vi.fn(() => null) }));
 
 import { GET, POST } from "@/app/api/settings/email-preview/route";
+import { DynamicEmail } from "@/emails/dynamic";
+import { getEmailTemplateDefaults } from "@/lib/settings/email-template-defaults";
 
 function auth(permissions: string[]) {
   return { userId: "u1", roleId: "r1", permissions, method: "session" };
@@ -41,6 +43,13 @@ describe("email preview API", () => {
   beforeEach(() => {
     mocks.authenticateRequestSafe.mockReset();
     mocks.getEmailTemplateDefinition.mockReset();
+    mocks.getEmailTemplateSettings.mockReset();
+    mocks.getEmailTemplateSettings.mockResolvedValue(
+      getEmailTemplateDefaults("en"),
+    );
+    mocks.getOrganizationSettings.mockReset();
+    mocks.getOrganizationSettings.mockResolvedValue({ defaultLocale: "en" });
+    vi.mocked(DynamicEmail).mockClear();
   });
 
   it("returns JSON 403 without settings:manage", async () => {
@@ -78,6 +87,42 @@ describe("email preview API", () => {
     await expect(unknown.json()).resolves.toEqual({
       error: "Unknown template type",
     });
+  });
+
+  it("localizes unmodified defaults to the organization language while keeping custom templates", async () => {
+    mocks.authenticateRequestSafe.mockResolvedValueOnce(
+      auth([PERMISSIONS.SETTINGS_MANAGE]),
+    );
+    mocks.getEmailTemplateDefinition.mockReturnValueOnce({
+      type: "invite",
+      label: "Invite email",
+      description: "Invite description",
+      subjectField: "inviteSubject",
+      bodyField: "inviteBody",
+    });
+    mocks.getEmailTemplateSettings.mockResolvedValueOnce({
+      ...getEmailTemplateDefaults("en"),
+      inviteSubject: "Custom subject: {{assessmentTitle}}",
+    });
+    mocks.getOrganizationSettings.mockResolvedValueOnce({
+      defaultLocale: "es",
+    });
+
+    const response = await GET(
+      new Request(
+        "http://localhost/api/settings/email-preview?templateType=invite",
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(DynamicEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        language: "es",
+        direction: "ltr",
+        heading: "Custom subject: Annual security review",
+        body: expect.stringContaining("se te ha pedido completar"),
+      }),
+    );
   });
 
   it("returns JSON 400 for malformed POST bodies", async () => {
