@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { addUtcDays, endOfUtcDay, utcDayStartOf } from "@/lib/cron/run-jobs";
+import {
+  addUtcDays,
+  endOfUtcDay,
+  retentionCutoff,
+  utcDayStartOf,
+} from "@/lib/cron/run-jobs";
 import { formatDateUtc } from "@/lib/utils";
 
 // Calendar-day math must run on UTC because date-only fields are stored as
@@ -54,6 +59,20 @@ describe("cron calendar-day windows", () => {
     expect(
       new Date("2026-09-08T00:00:00.000Z").getTime() <= overdueSince.getTime(),
     ).toBe(false);
+  });
+});
+
+describe("retentionCutoff", () => {
+  it("subtracts retention days in UTC across DST and year boundaries", () => {
+    expect(
+      retentionCutoff(new Date("2026-03-29T12:34:56.789Z"), 1).toISOString(),
+    ).toBe("2026-03-28T12:34:56.789Z");
+    expect(
+      retentionCutoff(new Date("2026-11-01T12:34:56.789Z"), 7).toISOString(),
+    ).toBe("2026-10-25T12:34:56.789Z");
+    expect(
+      retentionCutoff(new Date("2026-01-01T00:30:00.000Z"), 1).toISOString(),
+    ).toBe("2025-12-31T00:30:00.000Z");
   });
 });
 

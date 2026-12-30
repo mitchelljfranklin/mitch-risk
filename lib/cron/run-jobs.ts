@@ -236,6 +236,10 @@ export async function findSentNotificationKeys(
   return sentKeys;
 }
 
+export function retentionCutoff(now: Date, retentionDays: number): Date {
+  return addUtcDays(now, -retentionDays);
+}
+
 export async function pruneNotificationLogsBefore(
   cutoff: Date,
 ): Promise<number> {
@@ -806,8 +810,7 @@ export async function runScheduledJobs(
   await runIsolatedJob("audit log pruning", async () => {
     const retentionDays = await getAuditRetention();
     if (retentionDays > 0) {
-      const cutoff = new Date(now);
-      cutoff.setDate(cutoff.getDate() - retentionDays);
+      const cutoff = retentionCutoff(now, retentionDays);
       const { count } = await prisma.auditLog.deleteMany({
         where: { createdAt: { lt: cutoff } },
       });
@@ -820,8 +823,7 @@ export async function runScheduledJobs(
   await runIsolatedJob("email log pruning", async () => {
     const emailLogRetentionDays = await getEmailLogRetention();
     if (emailLogRetentionDays > 0) {
-      const emailCutoff = new Date(now);
-      emailCutoff.setDate(emailCutoff.getDate() - emailLogRetentionDays);
+      const emailCutoff = retentionCutoff(now, emailLogRetentionDays);
       const count = await pruneNotificationLogsBefore(emailCutoff);
       if (count > 0) {
         result.prunedEmails = count;
