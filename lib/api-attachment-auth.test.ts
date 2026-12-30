@@ -94,6 +94,9 @@ describe("attachment entity authorization", () => {
     authState.permissions = [PERMISSIONS.VENDORS_VIEW];
     const response = await requestAttachment(vendorAttachmentId);
     expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename=\"Vendor.txt\"; filename*=UTF-8''Vendor.txt",
+    );
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.get("vary")).toBe("Authorization, Cookie");
   });

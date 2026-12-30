@@ -44,7 +44,7 @@ describe("GET /api/assessments/{assessmentId}/export", () => {
       completedAt: new Date("2026-06-18T00:00:00Z"),
       recurrence: "ANNUAL",
       nextRunAt: new Date("2027-06-15T00:00:00Z"),
-      vendor: { name: "Acme" },
+      vendor: { name: "Acme 日本" },
       template: { name: "Core", version: 2 },
       reviewer: { name: "Alex" },
       questions: [
@@ -84,6 +84,9 @@ describe("GET /api/assessments/{assessmentId}/export", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename=\"Acme-__-assessment.csv\"; filename*=UTF-8''Acme-%E6%97%A5%E6%9C%AC-assessment.csv",
+    );
     const text = (await response.text()).replace(/^\uFEFF/, "");
     expect(text).toContain('Status:,"Completed"');
     expect(text).toContain('Completed:,"2026-06-18"');

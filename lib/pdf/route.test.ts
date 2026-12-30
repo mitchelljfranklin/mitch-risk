@@ -208,7 +208,7 @@ describe("servePdfReport", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/pdf");
     expect(response.headers.get("content-disposition")).toBe(
-      'attachment; filename="test.pdf"',
+      "attachment; filename=\"test.pdf\"; filename*=UTF-8''test.pdf",
     );
 
     const sanitized = await servePdfReport(request, {
@@ -218,7 +218,7 @@ describe("servePdfReport", () => {
       generate: async () => Buffer.from("%PDF-1.7"),
     });
     expect(sanitized.headers.get("content-disposition")).toBe(
-      'attachment; filename="report-_bad_.pdf"',
+      "attachment; filename=\"report-_bad_.pdf\"; filename*=UTF-8''report-%22bad%22.pdf",
     );
     expectPrivateNoStore(response);
     expect(Buffer.from(await response.arrayBuffer()).toString()).toContain(

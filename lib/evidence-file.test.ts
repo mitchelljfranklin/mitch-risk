@@ -18,7 +18,7 @@ describe("buildEvidenceFileResponse", () => {
     expect(response.headers.get("Content-Length")).toBe("11");
     expect(response.headers.get("Content-Type")).toBe("application/pdf");
     expect(response.headers.get("Content-Disposition")).toBe(
-      'inline; filename="policy.pdf"',
+      "inline; filename=\"policy.pdf\"; filename*=UTF-8''policy.pdf",
     );
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
@@ -41,7 +41,7 @@ describe("buildEvidenceFileResponse", () => {
       "application/octet-stream",
     );
     expect(response.headers.get("Content-Disposition")).toBe(
-      'attachment; filename="script.html"',
+      "attachment; filename=\"script.html\"; filename*=UTF-8''script.html",
     );
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     await expect(response.text()).resolves.toBe("<script>1</script>");
@@ -62,7 +62,7 @@ describe("buildEvidenceFileResponse", () => {
     });
     expect(inlineResponse.headers.get("Content-Type")).toBe("image/png");
     expect(inlineResponse.headers.get("Content-Disposition")).toBe(
-      'inline; filename="diagram.png"',
+      "inline; filename=\"diagram.png\"; filename*=UTF-8''diagram.png",
     );
 
     const attachmentRequest = new Request("http://localhost/api/files/e1");
@@ -79,7 +79,7 @@ describe("buildEvidenceFileResponse", () => {
       "application/octet-stream",
     );
     expect(attachmentResponse.headers.get("Content-Disposition")).toBe(
-      'attachment; filename="diagram.png"',
+      "attachment; filename=\"diagram.png\"; filename*=UTF-8''diagram.png",
     );
   });
 });

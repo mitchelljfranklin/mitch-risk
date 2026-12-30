@@ -2,14 +2,11 @@ import { authResultHasPermission, type AuthResult } from "@/lib/api-auth";
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { RateLimitedError, rateLimitedResponse } from "@/lib/api-errors";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { buildContentDisposition } from "@/lib/content-disposition";
 import { type Permission } from "@/lib/permissions";
 import { rateLimitWithRetryAfter } from "@/lib/rate-limit";
 
 const PDF_REPORTS_PER_MIN = 10;
-
-function sanitizeFilename(filename: string): string {
-  return filename.replace(/[^A-Za-z0-9._-]/g, "_");
-}
 
 export async function servePdfReport(
   request: Request,
@@ -54,7 +51,7 @@ export async function servePdfReport(
       return new Response(new Uint8Array(pdfBuffer), {
         headers: {
           "Content-Type": "application/pdf",
-          "Content-Disposition": `attachment; filename="${sanitizeFilename(options.filename)}"`,
+          "Content-Disposition": buildContentDisposition(options.filename),
           "Cache-Control": "private, no-store",
         },
       });

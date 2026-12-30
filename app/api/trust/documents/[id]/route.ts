@@ -1,5 +1,6 @@
 import { getClientIp } from "@/lib/client-ip";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { buildContentDisposition } from "@/lib/content-disposition";
 import { rateLimit } from "@/lib/rate-limit";
 import { getPublishedTrustCenterDocument } from "@/lib/db/trust-center";
 import { getTrustCenterSettings } from "@/lib/settings";
@@ -59,7 +60,7 @@ export async function GET(
           : "application/octet-stream",
         "Content-Disposition": isInline
           ? "inline"
-          : `attachment; filename="${encodeURIComponent(attachment.fileName)}"`,
+          : buildContentDisposition(attachment.fileName),
         "Content-Length": String(file.length),
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",

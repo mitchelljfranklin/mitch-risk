@@ -1,5 +1,6 @@
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { buildContentDisposition } from "@/lib/content-disposition";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAttachment } from "@/lib/db/certifications";
 import { storage } from "@/lib/storage";
@@ -70,7 +71,7 @@ export async function GET(
             : "application/octet-stream",
           "Content-Disposition": isInline
             ? "inline"
-            : `attachment; filename="${encodeURIComponent(attachment.fileName)}"`,
+            : buildContentDisposition(attachment.fileName),
           "Content-Length": String(file.length),
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "private, no-store",
