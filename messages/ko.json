@@ -406,7 +406,7 @@
       "exportCsv": "CSV 내보내기",
       "delete": "삭제",
       "deleteTitle": "공급업체를 삭제하시겠습니까?",
-      "deleteDescription": "영구적으로 삭제됩니다. {vendorName} 그리고 모두 {count,plural,one{# 평가} other{# 평가}}. 이 작업은 취소할 수 없습니다.",
+      "deleteDescription": "\"{vendorName}\" 공급업체와 {count,plural,one{#개의 평가} other{#개의 평가}}가 영구적으로 삭제됩니다. 이 작업은 취소할 수 없습니다.",
       "tabs": {
         "overview": "개요",
         "compliance": "규정 준수",
@@ -520,7 +520,8 @@
       "riskAccepted": "위험 감수",
       "certificationAdded": "인증이 추가되었습니다",
       "certificationExpiring": "인증 만료",
-      "certificationExpiringDescription": "{name} — 만료 {date}"
+      "certificationExpiringDescription": "{name} — 만료 {date}",
+      "upcoming": "예정"
     },
     "certifications": {
       "empty": "아직 추적된 인증이 없습니다.",
@@ -534,7 +535,7 @@
       "edit": "편집하다",
       "delete": "삭제",
       "deleteTitle": "인증을 삭제하시겠습니까?",
-      "deleteDescription": "\"{name}\"가 영구적으로 제거됩니다.",
+      "deleteDescription": "이 작업은 \"{name}\"을(를) 영구적으로 제거하고 연결된 책임 작업과 첨부된 증거를 삭제합니다. 이 작업은 취소할 수 없습니다.",
       "editor": {
         "addTitle": "인증 추가",
         "description": "증명(SOC 2, ISO 27001 등) 및 만료를 추적합니다.",
@@ -558,6 +559,7 @@
         "missingVendor": "공급업체가 누락되었습니다.",
         "invalidInput": "입력이 잘못되었습니다.",
         "wrongVendor": "인증은 이 공급업체에 속하지 않습니다.",
+        "saveFailed": "인증을 저장하지 못했습니다. 다시 시도하세요.",
         "saved": "인증이 저장되었습니다.",
         "attachmentFailed": " 첨부 실패: {reason}",
         "fileType": "파일 형식이 허용되지 않습니다.",
@@ -602,7 +604,9 @@
         "invalidStatus": "상태가 잘못되었습니다.",
         "noChanges": "제공된 변경사항이 없습니다.",
         "saved": "저장되었습니다.",
-        "invalidAssignee": "선택한 사용자를 사용할 수 없습니다."
+        "invalidAssignee": "선택한 사용자를 사용할 수 없습니다.",
+        "uploadFailed": "첨부 파일을 업로드할 수 없습니다. 파일 형식과 크기를 확인하세요.",
+        "notesTooLong": "메모는 최대 {max}자까지 허용됩니다."
       },
       "overviewTitle": "책임 개요",
       "overviewSubtitle": "고객 소유 제어의 진행 상황.",
@@ -732,7 +736,7 @@
         "finalizing": "마무리 중…",
         "delete": "삭제",
         "deleteTitle": "평가를 삭제하시겠습니까?",
-        "deleteDescription": "'이 영구적으로 삭제됩니다.{title}'' 및 모든 답변, 조사 결과, 증거가 포함됩니다. 이 작업은 취소할 수 없습니다."
+        "deleteDescription": "\"{title}\" 평가를 영구적으로 삭제합니다. 모든 답변, 조사 결과, 증거가 함께 삭제됩니다. 이 작업은 취소할 수 없습니다."
       },
       "meta": {
         "due": " · 로 인한 {date}",
@@ -961,8 +965,14 @@
       "saved": "저장되었습니다.",
       "started": "평가가 시작되었습니다.",
       "portalLinkFailed": "평가가 생성되었지만 포털 링크를 생성할 수 없습니다.",
+      "startFailed": "자가 평가를 시작하지 못했습니다. 다시 시도하세요.",
       "missingReviews": "{count,plural,one{# 응답을 아직 검토해야 합니다.} other{# 응답을 아직 검토해야 합니다.}}",
-      "vendorRequired": "공급업체를 선택하세요."
+      "vendorRequired": "공급업체를 선택하세요.",
+      "passwordTooLong": "포털 비밀번호는 72바이트 이하여야 합니다.",
+      "emailFailed": "이메일을 보내지 못했습니다. 이메일 추적을 확인하세요.",
+      "noAnsweredResponses": "확정할 수 있는 답변된 응답이 없습니다. 공급업체가 답변을 제출할 때까지 기다리거나 평가를 검토하세요.",
+      "emailFailedRetry": "평가는 공급업체로 반송되었지만 일부 명확화 이메일을 보내지 못했습니다. 다시 시도하면 실패한 수신자에게만 재전송합니다.",
+      "created": "평가가 생성되었습니다."
     }
   },
   "Templates": {
@@ -989,6 +999,7 @@
         "description": "설명",
         "creating": "만드는 중…",
         "create": "템플릿 만들기",
+        "created": "템플릿이 생성되었습니다.",
         "cancel": "취소"
       }
     },
@@ -1003,7 +1014,8 @@
         "unpublish": "게시 취소",
         "delete": "삭제",
         "deleteTitle": "템플릿을 삭제하시겠습니까?",
-        "deleteDescription": "'이 영구적으로 삭제됩니다.{name}\" 및 모든 섹션과 질문. 이 템플릿을 사용하는 평가에서는 템플릿 링크가 손실됩니다. 이 작업은 취소할 수 없습니다.",
+        "deleteDescription": "\"{name}\" 템플릿과 모든 섹션 및 질문이 영구적으로 삭제됩니다. 평가에서 사용 중인 템플릿은 삭제할 수 없습니다. 이 작업은 취소할 수 없습니다.",
+        "deleteBlocked": "{count, plural, one {삭제할 수 없음: #개의 평가에서 이 템플릿을 사용 중입니다.} other {삭제할 수 없음: #개의 평가에서 이 템플릿을 사용 중입니다.}}",
         "menuAriaLabel": "템플릿 작업",
         "preview": "시사",
         "duplicate": "복제하다",
@@ -1021,7 +1033,7 @@
         "moveUp": "섹션을 위로 이동",
         "moveDown": "섹션을 아래로 이동",
         "deleteTitle": "섹션을 삭제하시겠습니까?",
-        "deleteDescription": "'이 영구적으로 삭제됩니다.{title}\" 그리고 그 안의 모든 질문.",
+        "deleteDescription": "\"{title}\" 섹션을 영구적으로 삭제합니다. 이 섹션의 모든 질문도 함께 삭제됩니다.",
         "delete": "섹션 삭제",
         "noQuestionsTitle": "질문 없음",
         "noQuestionsDescription": "이 섹션을 시작하려면 질문을 추가하세요.",
@@ -1032,7 +1044,7 @@
         "moveQuestionDown": "질문을 아래로 이동",
         "editQuestion": "편집하다",
         "deleteQuestionTitle": "질문을 삭제하시겠습니까?",
-        "deleteQuestionDescription": "'이 영구적으로 삭제됩니다.{text}\".",
+        "deleteQuestionDescription": "\"{text}\" 질문을 영구적으로 삭제합니다.",
         "deleteQuestion": "삭제",
         "addQuestion": "질문 추가"
       },
@@ -1173,15 +1185,19 @@
           "multiSelectArray": "{where}: expectedAnswer는 문자열 배열이어야 합니다.",
           "choiceStringOrArray": "{where}: expectedAnswer는 문자열 또는 문자열 배열이어야 합니다.",
           "numeric": "{where}: expectedAnswer는 숫자여야 합니다.",
-          "yesNoCheckboxString": "{where}: expectedAnswer는 문자열이어야 합니다."
+          "yesNoCheckboxString": "{where}: expectedAnswer는 문자열이어야 합니다.",
+          "optionMissing": "{where}: expectedAnswer는 구성된 옵션 중 하나와 일치해야 합니다."
         },
         "controlAmbiguous": "제어 코드 {codes} 모호합니다. 동일한 코드가 여러 프레임워크에 존재합니다. 중복된 항목을 제거하거나 컨트롤 중 하나의 이름을 바꾸십시오.",
         "controlNotFound": "제어 코드를 찾을 수 없습니다: {code}",
         "invalidStructure": "템플릿 구조가 올바르지 않습니다.",
         "descriptionType": "템플릿: description은 문자열이어야 합니다.",
         "conditionalLogicType": "{where}: conditionalLogic은 규칙이 있는 유효한 객체여야 합니다.",
-        "conditionalLogicReference": "{where}: conditionalLogic이 알 수 없는 질문 ID \"{id}\"을(를) 참조합니다."
-      }
+        "conditionalLogicReference": "{where}: conditionalLogic이 알 수 없는 질문 ID \"{id}\"을(를) 참조합니다.",
+        "conditionalLogicCycle": "{where}: 조건부 논리는 자신을 참조하거나 순환할 수 없습니다.",
+        "tooLong": "{where}: {field}이(가) 허용 최대값({max})을 초과합니다."
+      },
+      "importAnother": "다른 파일 가져오기"
     },
     "preview": {
       "notFound": "템플릿을 찾을 수 없습니다.",
@@ -1214,8 +1230,10 @@
       "invalidInput": "입력이 잘못되었습니다.",
       "nameRequired": "템플릿 이름은 필수 항목입니다.",
       "questionTextRequired": "질문 텍스트가 필요합니다.",
+      "optionsRequired": "선택형 질문에는 하나 이상의 선택지가 필요합니다.",
       "conditionalTooLarge": "조건부 논리 페이로드가 너무 큽니다.",
-      "conditionalInvalid": "조건부 논리가 잘못되었습니다."
+      "conditionalInvalid": "조건부 논리가 잘못되었습니다.",
+      "nameTooLong": "템플릿 이름은 200자 이하여야 합니다"
     }
   },
   "Frameworks": {
@@ -1223,13 +1241,13 @@
       "title": "프레임워크",
       "subtitle": "설문지 답변을 요구 사항에 매핑하는 데 사용되는 제어 라이브러리입니다.",
       "import": "프레임워크 가져오기",
-      "gaps": "보장 공백",
-      "deleteBlocked": "{count,plural,one{삭제할 수 없음: # 통제는 여전히 설문지 질문에 매핑됩니다. 먼저 매핑을 해제하세요.} other{삭제할 수 없음: # 컨트롤은 여전히 ​​설문지 질문에 매핑됩니다. 먼저 매핑을 해제하세요.}}",
+      "gaps": "커버리지 격차",
+      "deleteBlocked": "{count,plural,one{삭제할 수 없음: #개의 컨트롤이 아직 설문지 질문에 매핑되어 있습니다. 먼저 매핑을 해제하세요.} other{삭제할 수 없음: #개의 컨트롤이 아직 설문지 질문에 매핑되어 있습니다. 먼저 매핑을 해제하세요.}}",
       "emptyTitle": "프레임워크 없음",
       "emptyDescription": "프레임워크 CSV를 가져와 컨트롤을 설문 문항에 매핑하세요.",
       "controls": "{count,plural,one{# 제어} other{# 통제 수단}}",
-      "deleteTitle": "프레임워크 삭제 \"{name} 다섯{version}\"?",
-      "deleteDescription": "이 프레임워크와 해당 프레임워크가 영구적으로 삭제됩니다. {count,plural,one{# 제어} other{# 통제 수단}}. 이러한 컨트롤에 매핑된 템플릿 질문은 할당을 잃게 됩니다. 기존 평가 및 조사 결과는 영향을 받지 않습니다.",
+      "deleteTitle": "프레임워크 삭제 \"{name} v{version}\"?",
+      "deleteDescription": "이 프레임워크와 {count,plural,one{#개의 컨트롤} other{#개의 컨트롤}}이(가) 영구적으로 삭제됩니다. 이 컨트롤에 매핑된 템플릿 질문은 할당을 잃게 됩니다. 기존 평가 및 조사 결과는 영향을 받지 않습니다.",
       "delete": "삭제"
     },
     "detail": {
@@ -1295,7 +1313,7 @@
         "back": "← 뒤로",
         "importing": "가져오는 중…",
         "import": "프레임워크 가져오기",
-        "reviewIntro": "프레임워크를 생성하려고 합니다. {name} 다섯{version} ~와 함께 {count,plural,one{# 제어} other{# 통제 수단}}.",
+        "reviewIntro": "프레임워크 \"{name} v{version}\"을(를) {count,plural,one{#개의 컨트롤} other{#개의 컨트롤}}과(와) 함께 생성하려고 합니다.",
         "success": "\"{name} v{version}\" 및 {count, plural, one {#개 제어} other {#개 제어}}를 가져왔습니다."
       },
       "errors": {
@@ -1315,7 +1333,7 @@
         "rowTitleRequired": "열 {row}: 컨트롤 제목이 필요합니다",
         "rowInvalid": "열 {row}: 입력이 잘못되었습니다.",
         "duplicateCode": "열 {row}: 중복 제어 코드 \"{code}\".",
-        "duplicateFramework": "\"라는 프레임워크{name}\" 버전 \"{version}\"이미 존재합니다."
+        "duplicateFramework": "\"{name}\" v{version} 프레임워크가 이미 존재합니다."
       }
     },
     "shared": "공유됨",
@@ -1434,7 +1452,7 @@
       "statusRemediated": "해결됨",
       "statusRiskAccepted": "위험 감수",
       "statusReopen": "다시 열다",
-      "updateTitle": "{count,plural,one{업데이트 # 발견?} other{업데이트 # 발견?}}",
+      "updateTitle": "{count,plural,one{#개의 발견 사항을 업데이트할까요?} other{#개의 발견 사항을 업데이트할까요?}}",
       "updateDescription": "{count, plural, one {#개 발견 사항을 \"{status}\"(으)로 설정합니다.} other {#개 발견 사항을 \"{status}\"(으)로 설정합니다.}}",
       "apply": "적용하다",
       "applying": "신청 중...",
@@ -1444,6 +1462,7 @@
       "errors": {
         "invalidStatus": "상태가 잘못되었습니다.",
         "invalidSelection": "선택 데이터가 잘못되었습니다.",
+        "conflict": "업데이트 중 하나 이상의 발견 사항이 변경되었습니다. 새로고침 후 다시 시도하세요.",
         "noFindings": "선택된 발견 항목이 없습니다.",
         "updated": "{count,plural,one{# 업데이트된 발견 항목} other{# 발견 항목이 업데이트되었습니다.}}",
         "alreadyRemoved": "({count} 이미 제거되었습니다)."
@@ -1558,7 +1577,7 @@
       "primaryColourHint": "기본 버튼, 링크 및 활성 상태에 사용됩니다.",
       "secondaryColour": "보조 색상",
       "secondaryColourHint": "태그, 알약, 배지 및 보조 요소에 사용됩니다.",
-      "reset": "다시 놓기",
+      "reset": "초기화",
       "layoutTitle": "공들여 나열한 것",
       "layoutHint": "플랫폼의 전체적인 모양과 느낌을 조정합니다.",
       "borderRadius": "테두리 반경(px)",
@@ -1615,14 +1634,14 @@
       },
       "templatesTitle": "이메일 템플릿",
       "templatesDescription": "제목과 본문을 편집할 템플릿을 선택하세요. 동적 값은 이중 중괄호 토큰을 사용합니다.",
-      "subject": "주제",
-      "body": "몸",
+      "subject": "제목",
+      "body": "본문",
       "editorHint": "마크다운 형식이 지원됩니다. **굵게**, *기울임꼴*, 목록 및 링크를 사용하세요. 토큰: {tokens}.",
-      "savingChanges": "절약...",
+      "savingChanges": "저장 중...",
       "saveChanges": "변경사항 저장",
       "resetTitle": "기본값으로 재설정하시겠습니까?",
-      "resetDescription": "\"{name}\"제목과 본문은 기본 제공 기본값으로 대체됩니다. 모든 맞춤설정은 손실됩니다.",
-      "reset": "다시 놓기",
+      "resetDescription": "\"{name}\" 템플릿의 제목과 본문이 기본 제공 기본값으로 대체됩니다. 모든 맞춤설정은 손실됩니다.",
+      "reset": "초기화",
       "resetting": "재설정 중...",
       "resetToDefault": "기본값으로 재설정",
       "cancel": "취소",
@@ -1705,7 +1724,8 @@
       },
       "statuses": {
         "SENT": "전송된",
-        "FAILED": "실패한"
+        "FAILED": "실패한",
+        "RETRYING": "재시도 중"
       },
       "types": {
         "INVITE": "초대하다",
@@ -1745,9 +1765,10 @@
         "onlyFailed": "실패한 이메일만 재시도할 수 있습니다.",
         "resetSingleUse": "재설정 링크는 일회용이며 다시 보낼 수 없습니다. 사용자에게 새로 재설정을 요청하도록 요청하세요.",
         "resendFailed": "이메일을 다시 보내지 못했습니다. 자세한 내용은 추적 탭을 확인하세요.",
-        "retentionInvalid": "이메일 로그 보존은 0 또는 양수여야 합니다.",
+        "retentionInvalid": "이메일 로그 보존 기간은 0~3650일이어야 합니다.",
         "retentionSaved": "이메일 로그 보관이 저장되었습니다.",
-        "boardPackAutoRetry": "포트폴리오 보드 팩 배송은 스케줄러가 자동으로 재시도하므로 여기서 다시 보낼 수 없습니다."
+        "boardPackAutoRetry": "포트폴리오 보드 팩 배송은 스케줄러가 자동으로 재시도하므로 여기서 다시 보낼 수 없습니다.",
+        "retryInProgress": "이 이메일은 이미 다시 보내는 중입니다. 현재 시도가 끝날 때까지 기다리세요."
       }
     },
     "scoring": {
@@ -1766,7 +1787,8 @@
       "success": "점수 설정이 저장되었습니다.",
       "errors": {
         "invalidInput": "입력이 잘못되었습니다.",
-        "thresholdOrder": "황색 임계값은 녹색 임계값보다 낮아야 합니다."
+        "thresholdOrder": "황색 임계값은 녹색 임계값보다 낮아야 합니다.",
+        "rescoreFailed": "위험 가중치는 저장되었지만 기존 평가의 재점수 계산에 실패했습니다. 이 페이지에서 다시 시도하거나 스케줄러를 기다리세요."
       },
       "riskWeightsHint": "가중치가 높을수록 적합 응답이 점수에 더 큰 영향을 줍니다. 발견 사항의 심각도는 질문의 위험 등급을 따릅니다.",
       "amberHint": "녹색 임계값보다 낮아야 합니다.",
@@ -1776,7 +1798,13 @@
       "redBand": "빨강 < {value}%",
       "amberBand": "황색 {amber}–{green}%",
       "greenBand": "녹색 ≥ {value}%",
-      "appliesImmediately": "기존 점수에 즉시 적용되며 재계산 작업이 필요하지 않습니다."
+      "appliesImmediately": "기존 점수에 즉시 적용되며 실패한 재계산은 자동으로 다시 시도됩니다.",
+      "rescorePendingTitle": "채점 재계산 대기 중",
+      "rescorePendingDescription": "위험 가중치는 저장되었지만 기존 평가의 점수와 발견 사항이 아직 모두 재계산되지 않았습니다. 스케줄러가 5분마다 자동으로 다시 시도합니다.",
+      "rescoreRetry": "재계산 다시 시도",
+      "rescoreRetrySuccess": "기존 평가 점수가 재계산되었습니다.",
+      "rescoreRetryPending": "위험 가중치가 변경되어 재계산이 아직 대기 중입니다. 자동으로 다시 시도됩니다.",
+      "rescoreRetryFailed": "재계산이 다시 실패했습니다. 서버 로그를 확인한 후 다시 시도하세요."
     },
     "scheduling": {
       "metaTitle": "관리자 — 일정 예약",
@@ -1806,13 +1834,13 @@
       "daysAgo": "{count} 며칠 전",
       "success": "구성이 저장되었습니다.",
       "errors": {
-        "escalationInvalid": "에스컬레이션 일수는 1 이상이어야 합니다.",
-        "defaultDueInvalid": "기본 마감일은 1 이상이어야 합니다.",
+        "escalationInvalid": "에스컬레이션 일수는 1~3650 사이여야 합니다.",
+        "defaultDueInvalid": "기본 마감 일수는 1~3650 사이여야 합니다.",
         "boardPackRecipientsRequired": "보드 팩을 활성화하면 수신자 이메일을 하나 이상 입력하세요.",
         "boardPackRecipientsInvalid": "잘못된 수신자 이메일 주소: {emails}",
-        "boardPackDayInvalid": "유효한 요일과 1~28 사이의 날짜를 선택하세요.",
+        "boardPackDayInvalid": "유효한 요일과 1~31 사이의 날짜를 선택하세요.",
         "boardPackPermission": "포트폴리오 보드 팩을 구성하려면 평가와 공급업체를 볼 권한이 필요합니다.",
-        "remindersInvalid": "알림 오프셋은 쉼표로 구분된 0 이상의 정수 일수로 입력하세요."
+        "remindersInvalid": "알림 오프셋은 0~3650 사이의 정수 일수를 쉼표로 구분해 입력하세요."
       },
       "boardPack": {
         "enabledLabel": "예약된 포트폴리오 보드 팩 이메일 발송",
@@ -1823,7 +1851,7 @@
         "frequencyWeekly": "매주",
         "frequencyMonthly": "매월",
         "dayOfWeekLabel": "요일",
-        "dayOfMonthLabel": "월 중 일(1–28)",
+        "dayOfMonthLabel": "월 중 일(1–31)",
         "lastSent": "마지막 발송: {date}",
         "neverSent": "아직 발송되지 않았습니다.",
         "statusLabel": "상태",
@@ -1884,7 +1912,8 @@
       "uploadsSuccess": "업로드 제약조건이 저장되었습니다.",
       "errors": {
         "invalidInput": "입력이 잘못되었습니다.",
-        "maxUploadInvalid": "최대 업로드 크기는 1MB 이상이어야 합니다."
+        "maxUploadInvalid": "최대 업로드 크기는 1MB 이상이어야 합니다.",
+        "extensionsRequired": "파일 확장자를 하나 이상 선택하세요."
       }
     },
     "signIn": {
@@ -1910,10 +1939,11 @@
         "issuerUrl": "발급자 URL",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "새 SSO 사용자의 기본 역할",
-        "allowedDomain": "도메인으로 제한(선택사항)",
+        "noAutoProvision": "없음(자동 프로비저닝 없음)",
+        "allowedDomain": "도메인으로 제한",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "이메일/비밀번호 로그인 비활성화(SSO에만 해당)",
-        "disableLocalAuthHint": "직원이 SSO를 통해서만 로그인할 수 있도록 로컬 로그인 양식을 숨깁니다. 하나 이상의 SSO 공급자가 활성화되어 있지 않으면 무시되므로 구성이 잘못되어도 모든 사람이 잠길 수는 없습니다. 긴급 액세스를 위해서는 아래의 Break Glass URL을 사용하세요.",
+        "disableLocalAuthHint": "로컬 로그인 양식을 숨기고 비밀번호 로그인을 거부합니다. 완전한 SSO 공급자가 하나 이상 필요합니다. 나중에 SSO를 사용할 수 없게 되면 로컬 로그인이 비활성 상태로 유지되며 비상 액세스 URL이 필요합니다.",
         "saving": "절약...",
         "save": "SSO 저장"
       },
@@ -1940,7 +1970,10 @@
       "errors": {
         "invalidInput": "입력이 잘못되었습니다.",
         "loginRateInvalid": "로그인 속도 제한은 분당 1회 이상이어야 합니다.",
-        "autoLogoutInvalid": "자동 로그아웃은 0(비활성화)이거나 최소 5분 이상이어야 합니다."
+        "autoLogoutInvalid": "자동 로그아웃은 0(비활성화)이거나 최소 5분 이상이어야 합니다.",
+        "disableLocalAuthRequiresSso": "이메일/비밀번호 로그인을 비활성화하기 전에 유효한 클라이언트 암호가 있는 SSO 공급자를 하나 이상 구성하세요.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID를 활성화하기 전에 테넌트 발급자를 고정해야 합니다. AUTH_MICROSOFT_ENTRA_ID_ISSUER를 https://login.microsoftonline.com/[tenant-id]/v2.0으로 설정하세요.",
+        "oidcIssuerInvalid": "자격 증명, 쿼리 매개변수 또는 조각이 없는 유효한 공용 HTTPS 발급자 URL을 입력하세요."
       }
     },
     "rateLimits": {
@@ -1993,7 +2026,7 @@
       "cardTitle": "API 액세스",
       "cardDescription": "REST API 프로그래밍 방식 액세스용 API 키를 생성합니다. 키는 Bearer 인증을 사용하며 보유한 권한으로 제한되고 IP 주소 및 속도 제한으로 제한할 수 있습니다. 키는 생성 시 한 번만 표시됩니다.",
       "enabled": "API 키 인증 활성화",
-      "enabledHint": "API 키를 사용하면 외부 도구가 브라우저 로그인 없이 REST API를 호출할 수 있습니다. 각 키는 생성 시 선택한 권한을 가지며 생성자의 권한을 초과할 수 없고 철회, 삭제 또는 만료될 때까지 유효합니다. 키는 한 번만 표시되며 다시 검색할 수 없습니다.",
+      "enabledHint": "API 키를 사용하면 외부 도구가 브라우저 로그인 없이 REST API를 호출할 수 있습니다. 각 키는 생성 시 선택한 권한을 가지며 생성자의 현재 권한을 초과할 수 없고, 생성자가 비활성화되었거나 없는 동안 거부됩니다. 키는 한 번만 표시되며 다시 검색할 수 없습니다.",
       "saving": "절약...",
       "save": "구하다",
       "docs": "API 문서 →",
@@ -2024,14 +2057,14 @@
       "fullAccess": "전체 액세스",
       "revoked": "취소됨",
       "expired": "만료됨",
-      "lastUsed": "마지막으로 사용됨 {date}",
+      "lastUsed": "마지막 사용: {date}",
       "neverUsed": "한번도 사용하지 않음",
       "requestCount": "{count,plural,one{# 요구} other{# 요청}}",
       "ips": "IP: {ips}",
       "rateLimitSuffix": "비율 제한: {value}/분",
       "enable": "할 수 있게 하다",
       "revokeTitle": "API 키를 취소하시겠습니까?",
-      "revokeDescription": "'를 사용하는 모든 통합{name}\"는 즉시 작동을 중지합니다. 이 기능은 나중에 다시 활성화할 수 있습니다.",
+      "revokeDescription": "\"{name}\"을(를) 사용하는 모든 통합이 즉시 작동을 중지합니다. 이 기능은 나중에 다시 활성화할 수 있습니다.",
       "revoke": "취소",
       "deleteTitle": "API 키를 삭제하시겠습니까?",
       "deleteDescription": "\"{name}\"이 영구적으로 삭제됩니다. 이 키를 사용하는 모든 통합은 영구적으로 중단됩니다. 이 작업은 취소할 수 없습니다.",
@@ -2080,7 +2113,7 @@
       "empty": "구성된 웹훅이 없습니다. 이벤트 알림을 수신하려면 엔드포인트를 추가하세요.",
       "active": "활동적인",
       "disabled": "장애가 있는",
-      "disable": "장애를 입히다",
+      "disable": "비활성화",
       "enable": "할 수 있게 하다",
       "deleteTitle": "웹훅을 삭제하시겠습니까?",
       "deleteDescription": "이 엔드포인트는 이벤트 수신을 중지합니다. {url}",
@@ -2095,8 +2128,16 @@
         "publicOnly": "웹훅 URL은 공개 주소를 가리켜야 합니다. 내부 및 루프백 호스트는 허용되지 않습니다.",
         "unknownPlatform": "알 수 없는 플랫폼입니다.",
         "eventRequired": "이벤트를 하나 이상 선택해야 합니다.",
-        "invalidInput": "입력이 올바르지 않습니다."
-      }
+        "invalidInput": "입력이 올바르지 않습니다.",
+        "invalidSecret": "서명 비밀값은 공백 없이 32~256자여야 합니다."
+      },
+      "secret": "서명 비밀값",
+      "optional": "(선택 사항)",
+      "secretHint": "범용 웹훅 전송에 서명하는 데 사용됩니다. 비워 두면 임의의 32바이트 비밀값을 생성합니다. 생성 후 한 번만 표시됩니다.",
+      "secretPlaceholder": "비워 두면 임의의 비밀값 생성",
+      "secretCreatedTitle": "웹훅 엔드포인트 생성됨",
+      "secretCreatedHint": "이 서명 비밀값을 지금 복사하세요. 다시 표시되지 않습니다.",
+      "done": "완료"
     },
     "trustCenter": {
       "metaTitle": "관리자 — 보안 센터",
@@ -2156,10 +2197,11 @@
         "frameworks_view": "프레임워크 보기",
         "frameworks_edit": "프레임워크 편집",
         "frameworks_delete": "프레임워크 삭제",
-        "audit_view": "감사 및 이메일 로그 보기",
+        "audit_view": "감사 로그 보기",
         "users_manage": "사용자 관리",
         "roles_manage": "역할 관리",
         "settings_manage": "설정 관리",
+        "security_manage": "보안 설정 관리(SSO, SMTP)",
         "api_manage": "API 액세스 관리",
         "webhooks_manage": "웹훅 관리",
         "trustcenter_manage": "신뢰 센터 콘텐츠 관리",
@@ -2195,21 +2237,21 @@
       "enableSignIn": "로그인 활성화",
       "disableSignIn": "로그인 비활성화",
       "disableTitle": "사용자를 비활성화하시겠습니까?",
-      "disableDescription": "{name} 더 이상 로그인할 수 없습니다. 해당 데이터는 보존됩니다.",
-      "disable": "장애를 입히다",
+      "disableDescription": "\"{name}\" 사용자는 더 이상 로그인할 수 없습니다. 해당 데이터는 보존됩니다.",
+      "disable": "비활성화",
       "newPasswordPlaceholder": "새 비밀번호",
       "resetTitle": "비밀번호를 재설정하시겠습니까?",
-      "resetDescription": "덮어쓰게 됩니다 {name}의 현재 비밀번호입니다. 로그인하려면 새 비밀번호를 사용해야 합니다.",
-      "reset": "다시 놓기",
+      "resetDescription": "\"{name}\"의 현재 비밀번호를 덮어씁니다. 로그인하려면 새 비밀번호를 사용해야 합니다.",
+      "reset": "재설정",
       "ssoPassword": "이 계정은 SSO를 통해 로그인합니다. 해당 비밀번호는 ID 공급자가 관리합니다.",
       "dangerZone": "위험지대",
       "deleteTitle": "사용자를 삭제하시겠습니까?",
-      "deleteDescription": "{name} 영구적으로 제거됩니다. 이 작업은 취소할 수 없습니다.",
+      "deleteDescription": "\"{name}\" 사용자가 영구적으로 제거됩니다. 이 작업은 취소할 수 없습니다.",
       "ownedVendors": "{count,plural,one{# 공급업체는 소유자 할당을 잃게 됩니다.} other{# 공급업체는 소유자 할당을 잃게 됩니다.}}",
       "reviewingAssessments": "{count,plural,one{# 평가가 검토자를 잃게 됩니다.} other{# 평가는 검토자를 잃게 됩니다.}}",
       "resolvedFindings": "{count,plural,one{# 발견 항목에 대한 해결 프로그램이 지워집니다.} other{# 발견 항목의 해결 프로그램이 지워집니다.}}",
       "answerReviews": "{count,plural,one{# 답변 검토는 익명으로 처리됩니다.} other{# 답변 리뷰는 익명으로 처리됩니다}}",
-      "createdApiKeys": "{count,plural,one{# API 키는 작성자 참조를 잃게 됩니다.} other{# API 키는 작성자 참조를 잃게 됩니다.}}",
+      "createdApiKeys": "{count,plural,one{# API 키가 비활성화됩니다.} other{# API 키가 비활성화됩니다.}}",
       "auditPreserved": "감사 기록은 보존됩니다(\"삭제된 사용자\"로 표시됨).",
       "delete": "삭제",
       "deleteUser": "사용자 삭제",
@@ -2223,7 +2265,11 @@
         "invalidInput": "입력이 잘못되었습니다.",
         "roleNotFound": "선택한 역할이 존재하지 않습니다.",
         "emailExists": "이 이메일을 사용하는 사용자가 이미 존재합니다.",
-        "createFailed": "사용자를 생성할 수 없습니다. 다시 시도해 주세요."
+        "createFailed": "사용자를 생성할 수 없습니다. 다시 시도해 주세요.",
+        "forbidden": "이 사용자를 변경할 권한이 없습니다.",
+        "lastAdmin": "활성 관리자가 최소 한 명 남아 있어야 합니다.",
+        "userNotFound": "사용자를 찾을 수 없습니다.",
+        "nameTooLong": "이름은 200자 이하여야 합니다."
       },
       "user": "사용자",
       "status": "상태",
@@ -2284,7 +2330,8 @@
         "duplicateFailed": "역할을 복제할 수 없습니다. {reason}",
         "deleteFailed": "역할을 삭제할 수 없습니다. {reason}",
         "systemCannotDelete": "시스템 역할은 삭제할 수 없습니다.",
-        "assignedUsers": "이 역할은 한 명 이상의 사용자에게 할당됩니다. 삭제하기 전에 다시 할당하세요."
+        "assignedUsers": "이 역할은 한 명 이상의 사용자에게 할당됩니다. 삭제하기 전에 다시 할당하세요.",
+        "genericFailure": "예기치 않은 오류가 발생했습니다."
       }
     },
     "audit": {
@@ -2322,7 +2369,7 @@
       "success": "감사 보존이 저장되었습니다.",
       "clarificationRequested": "설명이 요청됨",
       "errors": {
-        "retentionInvalid": "감사 보존은 0 또는 양수여야 합니다.",
+        "retentionInvalid": "감사 보존 기간은 0~3650일이어야 합니다.",
         "invalidInput": "입력이 잘못되었습니다."
       },
       "actions": {
@@ -2429,7 +2476,9 @@
       },
       "details": "세부 정보",
       "client": "클라이언트",
-      "viaApi": "API 경유(키 {keyId})"
+      "viaApi": "API 경유(키 {keyId})",
+      "loginBreakGlass": "비상 로그인(브레이크글래스)",
+      "viaResetLink": "비밀번호 재설정 링크 경유"
     },
     "health": {
       "metaTitle": "관리자 — 건강",
@@ -2485,7 +2534,41 @@
       "updatesOff": "꺼짐",
       "updatesCheckHint": "‘지금 확인’은 GitHub에 즉시 연결합니다. 결과는 캐시되며 업데이트를 다운로드하거나 설치하지 않습니다.",
       "healthy": "정상",
-      "needsAttention": "주의 필요"
+      "needsAttention": "주의 필요",
+      "jobFailuresTitle": "예약된 작업 실패 ({count})",
+      "schedulerKpiFailures": "마지막 실행에서 작업 실패 발생",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "기한 초과 평가 웹훅",
+        "reminders": "알림",
+        "escalations": "에스컬레이션",
+        "expiryNotices": "만료 알림",
+        "pendingScoringRescore": "대기 중인 재채점",
+        "boardPack": "이사회 보고서",
+        "recurringAssessments": "반복 평가",
+        "auditLogPruning": "감사 로그 정리",
+        "emailLogPruning": "이메일 로그 정리",
+        "webhookTriggerPruning": "웹훅 트리거 정리",
+        "orphanFileSweep": "고아 파일 정리",
+        "updateCheck": "업데이트 확인"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "기한 초과 웹훅 전송 {count}건 실패: {detail}",
+        "certificationWebhookDispatchFailed": "인증 웹훅 전송 {count}건 실패: {detail}",
+        "reminderFailed": "알림 이메일 {count}건을 보내지 못했습니다",
+        "escalationFailed": "에스컬레이션 이메일 {count}건을 보내지 못했습니다",
+        "expiryNoticeFailed": "만료 알림 이메일 {count}건을 보내지 못했습니다",
+        "boardPackFailed": "이사회 보고서 이메일 {count}건을 보내지 못했습니다",
+        "recurringAssessmentFailed": "반복 평가 실패 {count}건: {detail}",
+        "orphanFileDeleteFailed": "고아 파일 {count}개를 삭제하지 못했습니다: {detail}",
+        "unexpectedFailure": "예기치 않은 오류: {detail}",
+        "webhookTransportFailed": "웹훅 전송 실패 ({reason})",
+        "webhookTargetRejected": "웹훅 대상 거부됨 ({code})",
+        "webhookDeliveryHttpStatus": "웹훅 전송이 HTTP {status}을 반환했습니다",
+        "webhookSecretUnreadable": "웹훅 서명 비밀키를 복호화하지 못했습니다",
+        "webhookDeliveriesFailed": "웹훅 전송 {count}건 실패: {detail}",
+        "recurringCreationFailed": "{id} 생성 실패: {detail}",
+        "recurringInviteFailed": "평가 {id} 초대 이메일 실패"
+      }
     }
   },
   "NotFound": {
@@ -2569,7 +2652,8 @@
       "updated": "{count} 업데이트됨",
       "skipped": "{count,plural,one{# 행을 건너뛰었습니다.} other{# 건너뛴 행}}",
       "rowInvalidField": "{row}행: {field}이(가) 잘못되었습니다.",
-      "rowOwnerNotFound": "{row}행: 위험 책임자 이메일 \"{email}\"을(를) 찾을 수 없습니다."
+      "rowOwnerNotFound": "{row}행: 위험 책임자 이메일 \"{email}\"을(를) 찾을 수 없습니다.",
+      "createRequiresCreate": "이 가져오기는 새 공급업체를 생성합니다. 생성하려면 공급업체 생성 권한이 필요합니다."
     }
   },
   "CompareVendors": {
@@ -2618,7 +2702,8 @@
     "notEnoughAssessmentsForVendor": "나란히 비교하려면 이 벤더에 평가가 두 개 이상 필요합니다.",
     "backToVendor": "벤더로 돌아가기",
     "improved": "규정 준수 개선",
-    "degraded": "규정 준수 저하"
+    "degraded": "규정 준수 저하",
+    "notInOtherAssessment": "다른 평가에 없음"
   },
   "Profile": {
     "metaTitle": "윤곽",
@@ -2643,6 +2728,7 @@
       "notAuthenticated": "인증되지 않았습니다.",
       "accountNotFound": "계정을 찾을 수 없습니다.",
       "currentPasswordIncorrect": "현재 비밀번호가 올바르지 않습니다.",
+      "tooManyAttempts": "비밀번호 시도가 너무 많습니다. 1분 후 다시 시도하세요.",
       "emailTaken": "이 이메일은 이미 사용되었습니다.",
       "nameRequired": "이름은 필수입니다.",
       "emailInvalid": "유효한 이메일 주소를 입력하세요.",
@@ -2650,8 +2736,10 @@
       "passwordTooShort": "새 비밀번호는 12자 이상이어야 합니다.",
       "passwordMismatch": "비밀번호가 일치하지 않습니다.",
       "invalidInput": "입력이 잘못되었습니다.",
-      "success": "프로필이 업데이트되었습니다."
-    }
+      "success": "프로필이 업데이트되었습니다.",
+      "nameTooLong": "이름은 200자 이하여야 합니다."
+    },
+    "linkedDescription": "싱글 사인온 또는 로컬 이메일과 비밀번호로 로그인할 수 있습니다. 이름, 이메일, 비밀번호는 여기에서 관리할 수 있습니다."
   },
   "TrustCenterManager": {
     "metaTitle": "신뢰 센터",
@@ -2676,7 +2764,7 @@
       "empty": "구성된 배지가 없습니다. SOC 2 또는 ISO 27001과 같은 인증을 추가하여 공개 페이지에 표시하세요.",
       "verificationLink": "확인링크",
       "deleteTitle": "배지를 삭제하시겠습니까?",
-      "deleteDescription": "\"{name}'' 배지가 신뢰 센터에서 제거됩니다.",
+      "deleteDescription": "\"{name}\" 배지가 신뢰 센터에서 제거됩니다.",
       "addTitle": "배지 추가",
       "editTitle": "배지 수정",
       "editorDescription": "공공신뢰센터 페이지에 인증 타일로 표시됩니다.",
@@ -2694,7 +2782,8 @@
       "expiresDate": "만료일",
       "issuedOn": "{date} 발급",
       "expiresOn": "{date} 만료",
-      "orderSummary": "/trust에 이 순서로 표시 · {total}개 중 {published}개 게시됨"
+      "orderSummary": "/trust에 이 순서로 표시 · {total}개 중 {published}개 게시됨",
+      "removeImage": "현재 이미지 제거"
     },
     "documents": {
       "cardTitle": "보안 문서",
@@ -2759,7 +2848,8 @@
       "logoUrl": "...또는 URL에서 로고를 가져옵니다.",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "이미지는 다른 신뢰 센터 파일과 함께 다운로드되고 저장됩니다. 공개 페이지는 외부 호스트를 로드하지 않습니다. 업로드된 파일은 URL보다 우선합니다.",
-      "save": "하위 프로세서 저장"
+      "save": "하위 프로세서 저장",
+      "removeLogo": "현재 로고 제거"
     },
     "errors": {
       "invalidInput": "입력이 잘못되었습니다.",
@@ -2782,7 +2872,9 @@
       "fileType": "이 파일 형식은 허용되지 않습니다.",
       "imageFetchFailed": "이미지 URL을 가져올 수 없습니다.",
       "imageContent": "이미지 URL은 PNG, JPG, GIF 또는 WebP 콘텐츠를 반환해야 합니다.",
-      "invalidDate": "유효한 날짜를 입력하세요."
+      "invalidDate": "유효한 날짜를 입력하세요.",
+      "titleTooLong": "제목이 너무 깁니다.",
+      "nameTooLong": "이름이 너무 깁니다."
     },
     "disabled": "비활성화됨",
     "tabContent": "콘텐츠",
@@ -2904,7 +2996,7 @@
     },
     "idle": {
       "title": "세션 만료",
-      "description": "다음 시간에 로그아웃됩니다. {countdown,plural,one{# 두번째} other{# 초}} 활동이 없어서. 로그인 상태를 유지하려면 마우스를 움직이거나 아무 키나 누르세요.",
+      "description": "비활성 상태로 인해 {countdown,plural,one{#초} other{#초}} 후에 로그아웃됩니다. 세션을 유지하려면 '로그인 상태 유지'를 선택하세요.",
       "staySignedIn": "로그인 상태 유지"
     },
     "scrollToTop": "맨 위로 스크롤",
@@ -2985,6 +3077,7 @@
       "badType": "유형의 파일.{ext} 허용되지 않습니다.",
       "dangerousType": "이 파일 형식은 허용되지 않습니다.",
       "mismatch": "파일 내용이 .{ext} 파일.",
+      "tooManyFiles": "질문당 최대 {max}개의 파일을 첨부할 수 있습니다.",
       "failed": "업로드에 실패했습니다. 다시 시도해 주세요."
     },
     "questionnaire": {
@@ -3031,7 +3124,12 @@
       "submitConfirm": "제출하다",
       "missingRequired": "{count,plural,one{답변해주세요 # 제출하기 전에 필수 질문입니다.} other{답변해주세요 # 제출하기 전에 필수 질문이 있습니다.}}",
       "linkInvalid": "이 링크는 더 이상 유효하지 않습니다.",
-      "vendorAuthor": "공급업체"
+      "rateLimited": "시도 횟수가 너무 많습니다. 1분 후 다시 시도하세요.",
+      "locked": "이 설문지는 더 이상 편집할 수 없습니다. 이미 제출되었거나 링크가 만료되었을 수 있습니다.",
+      "conflict": "이 설문지는 다른 탭이나 창에서 업데이트되었습니다. 최신 답변을 보려면 페이지를 새로고침하세요.",
+      "submitFailed": "설문지를 제출하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+      "vendorAuthor": "공급업체",
+      "commentFailed": "댓글을 추가하지 못했습니다. 다시 시도해 주세요."
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "제출된 증거: {fileName}"
@@ -3402,7 +3500,7 @@
       "submitting": "배상...",
       "back": "로그인으로 돌아가기",
       "invalidEmail": "유효한 이메일 주소를 입력하세요.",
-      "rateLimited": "해당 이메일을 사용하는 계정이 존재한다면 재설정 링크가 최근에 이미 전송된 것입니다.",
+      "rateLimited": "재설정 요청이 너무 많습니다. 1분 후에 다시 시도하세요.",
       "sent": "해당 이메일을 사용하는 계정이 존재하는 경우 재설정 링크가 전송되었습니다."
     },
     "reset": {

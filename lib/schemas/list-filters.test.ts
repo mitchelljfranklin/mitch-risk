@@ -5,6 +5,7 @@ import {
   parseAssessmentApiFilters,
   parseAssessmentFilterInput,
   parseAssessmentListFilters,
+  parseAuditLogApiFilters,
   parseAuditLogFilters,
   parseEmailLogFilters,
   parseRegisterFilters,
@@ -58,6 +59,24 @@ describe("parseAuditLogFilters", () => {
   });
 });
 
+describe("parseAuditLogApiFilters", () => {
+  it("preserves valid arbitrary API page sizes and clamps the maximum", () => {
+    expect(
+      parseAuditLogApiFilters({
+        action: "LOGIN",
+        page: "3",
+        pageSize: "37",
+      }),
+    ).toMatchObject({
+      action: "LOGIN",
+      page: 3,
+      pageSize: 37,
+    });
+    expect(parseAuditLogApiFilters({ pageSize: "500" }).pageSize).toBe(100);
+    expect(parseAuditLogApiFilters(null).pageSize).toBe(10);
+  });
+});
+
 describe("parseEmailLogFilters", () => {
   it("keeps supported enums and rejects unknown ones", () => {
     const valid = parseEmailLogFilters({
@@ -72,6 +91,9 @@ describe("parseEmailLogFilters", () => {
     expect(valid.recipient).toBe("ops@example.com");
     expect(valid.page).toBe(2);
     expect(valid.pageSize).toBe(25);
+    expect(parseEmailLogFilters({ status: "RETRYING" }).status).toBe(
+      "RETRYING",
+    );
 
     const invalid = parseEmailLogFilters({
       status: "BOGUS",

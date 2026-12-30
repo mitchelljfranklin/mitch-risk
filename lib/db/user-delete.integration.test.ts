@@ -67,7 +67,7 @@ describe("user delete (integration)", () => {
     // contains (the suite must pass against an empty test DB too).
     const beforeSecondAdmin = await countAdminsExcluding(
       admin.id,
-      PERMISSIONS.SETTINGS_MANAGE,
+      PERMISSIONS.SECURITY_MANAGE,
     );
 
     const secondAdmin = await createUser({
@@ -79,13 +79,13 @@ describe("user delete (integration)", () => {
 
     const afterSecondAdmin = await countAdminsExcluding(
       admin.id,
-      PERMISSIONS.SETTINGS_MANAGE,
+      PERMISSIONS.SECURITY_MANAGE,
     );
     expect(afterSecondAdmin).toBe(beforeSecondAdmin + 1);
 
     // Excluding the second admin still counts the first one.
     expect(
-      await countAdminsExcluding(secondAdmin.id, PERMISSIONS.SETTINGS_MANAGE),
+      await countAdminsExcluding(secondAdmin.id, PERMISSIONS.SECURITY_MANAGE),
     ).toBeGreaterThanOrEqual(1);
   });
 });

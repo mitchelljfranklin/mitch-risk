@@ -27,8 +27,10 @@ import {
   StepperSeparator,
   StepperTrigger,
 } from "@/components/ui/stepper";
-import { useFormToast } from "@/hooks/use-form-toast";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { sendBulkAssessmentsAction } from "@/lib/actions/assessments";
+import { isPasswordWithinMaxBytes } from "@/lib/password-limits";
+import { UNASSIGNED_SELECT_VALUE } from "@/lib/select-values";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
 
 type VendorOption = {
@@ -42,6 +44,7 @@ type BulkSendFormProps = {
   vendors: VendorOption[];
   templates: { id: string; label: string }[];
   reviewers: { id: string; label: string }[];
+  defaultDueDate?: string;
 };
 
 type BulkSendState =
@@ -51,6 +54,7 @@ type BulkSendState =
       sent?: number;
       skipped?: number;
       emailFailed?: number;
+      sentVendorIds?: string[];
     }
   | undefined;
 
@@ -58,22 +62,43 @@ export function BulkSendForm({
   vendors,
   templates,
   reviewers,
+  defaultDueDate,
 }: BulkSendFormProps) {
   const translations = useTranslations("BulkSend");
+  const errorTranslations = useTranslations("Assessments.errors");
   const commonTranslations = useTranslations("Common");
   const tierTranslations = useTranslations("Common.tiers");
   const [state, formAction, isPending] = useActionState(
     sendBulkAssessmentsAction,
     undefined as BulkSendState,
   );
-  useFormToast(state as { ok: boolean; message?: string } | undefined);
 
   const [templateId, setTemplateId] = useState("");
-  const [dueDate, setDueDate] = useState("");
+  const [dueDate, setDueDate] = useState(defaultDueDate ?? "");
   const [reviewerId, setReviewerId] = useState("");
   const [portalPassword, setPortalPassword] = useState("");
+  const passwordTooLong =
+    portalPassword.length > 0 && !isPasswordWithinMaxBytes(portalPassword);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
+  useActionFeedback(
+    state as { ok?: boolean; message?: string } | undefined,
+    (successState) => {
+      const sentVendorIds = new Set(
+        (successState as BulkSendState)?.sentVendorIds ?? [],
+      );
+      if (sentVendorIds.size === 0) {
+        return;
+      }
+      setPortalPassword("");
+      setSelectedIds(
+        (previous) =>
+          new Set(
+            [...previous].filter((vendorId) => !sentVendorIds.has(vendorId)),
+          ),
+      );
+    },
+  );
 
   const filtered = vendors.filter((vendor) =>
     vendor.name.toLowerCase().includes(search.toLowerCase()),
@@ -110,6 +135,22 @@ export function BulkSendForm({
 
   const templateLabel =
     templates.find((template) => template.id === templateId)?.label ?? "";
+  const summaryParts: string[] = [];
+  if (dueDate) {
+    summaryParts.push(translations("due", { date: dueDate }));
+  }
+  if (reviewerId) {
+    summaryParts.push(
+      translations("reviewerLabel", {
+        name:
+          reviewers.find((reviewer) => reviewer.id === reviewerId)?.label ??
+          reviewerId,
+      }),
+    );
+  }
+  if (portalPassword) {
+    summaryParts.push(translations("portalPasswordSet"));
+  }
 
   return (
     <Stepper defaultValue="configure" className="flex flex-col gap-6">
@@ -173,11 +214,19 @@ export function BulkSendForm({
           </FormField>
           <FormField label={translations("reviewer")} htmlFor="reviewerId">
             {(controlProps) => (
-              <Select value={reviewerId} onValueChange={setReviewerId}>
+              <Select
+                value={reviewerId || UNASSIGNED_SELECT_VALUE}
+                onValueChange={(value) =>
+                  setReviewerId(value === UNASSIGNED_SELECT_VALUE ? "" : value)
+                }
+              >
                 <SelectTrigger id={controlProps.id}>
                   <SelectValue placeholder={translations("unassigned")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNASSIGNED_SELECT_VALUE}>
+                    {translations("unassigned")}
+                  </SelectItem>
                   {reviewers.map((reviewer) => (
                     <SelectItem key={reviewer.id} value={reviewer.id}>
                       {reviewer.label}
@@ -192,6 +241,9 @@ export function BulkSendForm({
         <FormField
           label={translations("portalPassword")}
           htmlFor="portalPassword"
+          error={
+            passwordTooLong ? errorTranslations("passwordTooLong") : undefined
+          }
         >
           <Input
             id="portalPassword"
@@ -203,7 +255,11 @@ export function BulkSendForm({
         </FormField>
 
         <StepperNext asChild>
-          <Button size="sm" className="w-fit" disabled={!templateId}>
+          <Button
+            size="sm"
+            className="w-fit"
+            disabled={!templateId || passwordTooLong}
+          >
             {translations("next")}
           </Button>
         </StepperNext>
@@ -297,17 +353,9 @@ export function BulkSendForm({
               count: selectedVendors.length,
             })}
           </p>
-          {dueDate ? (
+          {summaryParts.length > 0 ? (
             <p className="text-muted-foreground mt-1 text-xs">
-              {translations("due", { date: dueDate })}
-              {reviewerId
-                ? ` · ${translations("reviewerLabel", {
-                    name:
-                      reviewers.find((reviewer) => reviewer.id === reviewerId)
-                        ?.label ?? reviewerId,
-                  })}`
-                : ""}
-              {portalPassword ? ` · ${translations("portalPasswordSet")}` : ""}
+              {summaryParts.join(" · ")}
             </p>
           ) : null}
           <div className="mt-3 flex flex-wrap gap-1">
@@ -332,7 +380,12 @@ export function BulkSendForm({
           </StepperPrevious>
           <Button
             size="sm"
-            disabled={isPending || selectedIds.size === 0 || !templateId}
+            disabled={
+              isPending ||
+              selectedIds.size === 0 ||
+              !templateId ||
+              passwordTooLong
+            }
             onClick={handleSend}
           >
             {isPending

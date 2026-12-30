@@ -5,17 +5,20 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
-import { logAudit, logAuditSafe, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   auditChangesMeta,
   auditChangeValues,
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
+import { isPrismaNotFoundOrReferenceError } from "@/lib/prisma-errors";
 import {
   addQuestion,
   addSection,
+  countExistingControls,
   createNewVersion,
   createTemplate,
   deleteQuestion,
@@ -32,6 +35,8 @@ import {
   publishTemplate,
   unpublishTemplate,
   updateQuestion,
+  TemplateConditionalLogicError,
+  TemplateUnavailableError,
   updateSection,
   updateTemplate,
   type TemplateImportJson,
@@ -43,13 +48,22 @@ import {
   templateValidationErrorKey,
 } from "@/lib/schemas/template";
 
-export type FormState = { error: string } | undefined;
+export type FormState =
+  | { error: string; ok?: undefined; message?: undefined }
+  | { ok: true; message: string; error?: string }
+  | undefined;
+export type TemplateDetailsState = { ok: boolean; message: string } | undefined;
 
-async function assertEditable(templateId: string) {
+async function isEditableTemplate(templateId: string): Promise<boolean> {
   const template = await getTemplateStatus(templateId);
-  if (!template || template.status !== "DRAFT") {
-    throw new Error("Only draft templates can be edited.");
-  }
+  return Boolean(template && template.status === "DRAFT");
+}
+
+function isTemplateWriteUnavailable(error: unknown): boolean {
+  return (
+    error instanceof TemplateUnavailableError ||
+    isPrismaNotFoundOrReferenceError(error)
+  );
 }
 
 export async function createTemplateAction(
@@ -68,64 +82,105 @@ export async function createTemplateAction(
   const template = await createTemplate(parsed.data);
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.CREATE_TEMPLATE,
       "Template",
       template.id,
     );
+    if (!hasPermission(user.permissions, PERMISSIONS.TEMPLATES_VIEW)) {
+      const newTranslations = await getTranslations("Templates.new.form");
+      return { ok: true, message: newTranslations("created") };
+    }
   }
   redirect(`/templates/${template.id}`);
 }
 
-export async function updateTemplateAction(formData: FormData) {
+export async function updateTemplateAction(
+  _previousState: TemplateDetailsState,
+  formData: FormData,
+): Promise<TemplateDetailsState> {
   await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
+  const translations = await getTranslations("Templates.errors");
   const templateId = getField(formData, "templateId");
-  await assertEditable(templateId);
+  if (!(await isEditableTemplate(templateId))) {
+    return { ok: false, message: translations("invalidInput") };
+  }
   const parsed = templateSchema.safeParse({
     name: getField(formData, "name"),
     description: getField(formData, "description"),
   });
-  if (parsed.success) {
-    const before = await getTemplateMetadata(templateId);
-    await updateTemplate(templateId, parsed.data);
-    const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
-    const afterValues = parsed.data as unknown as Record<string, unknown>;
-    const changes = before
-      ? changedAuditFields(beforeValues, afterValues, ["name", "description"])
-      : ["name", "description"];
-    const meta = auditChangesMeta(
-      changes,
-      auditChangeValues(beforeValues, afterValues, changes),
-    );
-    const user = await getCurrentUser();
-    if (user && meta) {
-      await logAudit(
-        user.id,
-        AUDIT_ACTIONS.UPDATE_TEMPLATE,
-        "Template",
-        templateId,
-        meta,
-      );
-    }
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: translations(templateValidationErrorKey(parsed.error)),
+    };
   }
-  revalidatePath(`/templates/${templateId}`);
+  const before = await getTemplateMetadata(templateId);
+  try {
+    await updateTemplate(templateId, parsed.data);
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) {
+      return { ok: false, message: translations("invalidInput") };
+    }
+    throw error;
+  }
+  const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+  const afterValues = parsed.data as unknown as Record<string, unknown>;
+  const changes = before
+    ? changedAuditFields(beforeValues, afterValues, ["name", "description"])
+    : ["name", "description"];
+  const meta = auditChangesMeta(
+    changes,
+    auditChangeValues(beforeValues, afterValues, changes),
+  );
+  const user = await getCurrentUser();
+  if (user && meta) {
+    await logAuditBestEffort(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_TEMPLATE,
+      "Template",
+      templateId,
+      meta,
+    );
+  }
+  return { ok: true, message: "" };
 }
 
 export async function deleteTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_DELETE);
+  await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const templateId = getField(formData, "templateId");
   const template = await getTemplateStatus(templateId);
-  await deleteTemplate(templateId);
+  if (!template) {
+    return;
+  }
+  let result: Awaited<ReturnType<typeof deleteTemplate>>;
+  try {
+    result = await deleteTemplate(templateId);
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) {
+      return;
+    }
+    throw error;
+  }
+  if (!result.deleted) {
+    if (result.reason === "inUse") {
+      redirect(
+        `/templates/${templateId}?deleteBlocked=${result.assessmentCount}`,
+      );
+    }
+    return;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.DELETE_TEMPLATE,
       "Template",
       templateId,
       undefined,
-      template?.name ?? templateId,
+      template.name,
     );
   }
   redirect("/templates");
@@ -134,13 +189,19 @@ export async function deleteTemplateAction(formData: FormData) {
 export async function addSectionAction(formData: FormData) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
   const templateId = getField(formData, "templateId");
-  await assertEditable(templateId);
+  if (!(await isEditableTemplate(templateId))) return;
   const parsed = sectionSchema.safeParse({
     title: getField(formData, "title"),
   });
   if (parsed.success) {
-    const section = await addSection(templateId, parsed.data.title);
-    logAuditSafe(
+    let section;
+    try {
+      section = await addSection(templateId, parsed.data.title);
+    } catch (error: unknown) {
+      if (isTemplateWriteUnavailable(error)) return;
+      throw error;
+    }
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_TEMPLATE,
       "Template",
@@ -158,7 +219,7 @@ export async function addSectionAction(formData: FormData) {
 export async function updateSectionAction(formData: FormData) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
   const templateId = getField(formData, "templateId");
-  await assertEditable(templateId);
+  if (!(await isEditableTemplate(templateId))) return;
   const sectionId = getField(formData, "sectionId");
   if (!(await getSectionForTemplate(templateId, sectionId))) {
     return;
@@ -167,8 +228,13 @@ export async function updateSectionAction(formData: FormData) {
     title: getField(formData, "title"),
   });
   if (parsed.success) {
-    await updateSection(sectionId, parsed.data.title);
-    logAuditSafe(
+    try {
+      await updateSection(sectionId, parsed.data.title);
+    } catch (error: unknown) {
+      if (isTemplateWriteUnavailable(error)) return;
+      throw error;
+    }
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_TEMPLATE,
       "Template",
@@ -186,16 +252,29 @@ export async function updateSectionAction(formData: FormData) {
 export async function deleteSectionAction(formData: FormData) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
   const templateId = getField(formData, "templateId");
-  await assertEditable(templateId);
+  if (!(await isEditableTemplate(templateId))) return;
   const sectionId = getField(formData, "sectionId");
   if (!(await getSectionForTemplate(templateId, sectionId))) {
     return;
   }
-  await deleteSection(sectionId);
-  logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
-    change: "delete_section",
-    sectionId,
-  });
+  let deleted = false;
+  try {
+    deleted = await deleteSection(sectionId);
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) return;
+    throw error;
+  }
+  if (!deleted) return;
+  await logAuditBestEffort(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_TEMPLATE,
+    "Template",
+    templateId,
+    {
+      change: "delete_section",
+      sectionId,
+    },
+  );
   revalidatePath(`/templates/${templateId}`);
 }
 
@@ -204,9 +283,12 @@ export async function saveQuestionAction(
   formData: FormData,
 ): Promise<FormState> {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
+  await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const translations = await getTranslations("Templates.errors");
   const templateId = getField(formData, "templateId");
-  await assertEditable(templateId);
+  if (!(await isEditableTemplate(templateId))) {
+    return { error: translations("invalidInput") };
+  }
   const sectionId = getField(formData, "sectionId");
   const questionId = getField(formData, "questionId");
 
@@ -268,6 +350,14 @@ export async function saveQuestionAction(
     }
   }
 
+  const controlIds = [
+    ...new Set(
+      formData
+        .getAll("controlIds")
+        .map((value) => String(value).trim())
+        .filter(Boolean),
+    ),
+  ];
   const parsed = questionSchema.safeParse({
     text: getField(formData, "text"),
     helpText: getField(formData, "helpText"),
@@ -277,15 +367,31 @@ export async function saveQuestionAction(
     options,
     expectedAnswer,
     conditionalLogic,
-    controlIds: formData.getAll("controlIds").map(String),
+    controlIds,
   });
   if (!parsed.success) {
     return { error: translations(templateValidationErrorKey(parsed.error)) };
   }
+  if (
+    controlIds.length > 0 &&
+    (await countExistingControls(controlIds)) !== controlIds.length
+  ) {
+    return { error: translations("invalidInput") };
+  }
 
   if (questionId) {
-    await updateQuestion(questionId, parsed.data);
-    logAuditSafe(
+    try {
+      await updateQuestion(questionId, parsed.data);
+    } catch (error: unknown) {
+      if (error instanceof TemplateConditionalLogicError) {
+        return { error: translations("conditionalInvalid") };
+      }
+      if (isTemplateWriteUnavailable(error)) {
+        return { error: translations("invalidInput") };
+      }
+      throw error;
+    }
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_TEMPLATE,
       "Template",
@@ -296,8 +402,19 @@ export async function saveQuestionAction(
       },
     );
   } else {
-    const question = await addQuestion(sectionId, parsed.data);
-    logAuditSafe(
+    let question;
+    try {
+      question = await addQuestion(sectionId, parsed.data);
+    } catch (error: unknown) {
+      if (error instanceof TemplateConditionalLogicError) {
+        return { error: translations("conditionalInvalid") };
+      }
+      if (isTemplateWriteUnavailable(error)) {
+        return { error: translations("invalidInput") };
+      }
+      throw error;
+    }
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_TEMPLATE,
       "Template",
@@ -315,62 +432,108 @@ export async function saveQuestionAction(
 export async function deleteQuestionAction(formData: FormData) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
   const templateId = getField(formData, "templateId");
-  await assertEditable(templateId);
+  if (!(await isEditableTemplate(templateId))) return;
   const questionId = getField(formData, "questionId");
   if (!(await getQuestionForTemplate(templateId, questionId))) {
     return;
   }
-  await deleteQuestion(questionId);
-  logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
-    change: "delete_question",
-    questionId,
-  });
+  let deleted = false;
+  try {
+    deleted = await deleteQuestion(questionId);
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) return;
+    throw error;
+  }
+  if (!deleted) return;
+  await logAuditBestEffort(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_TEMPLATE,
+    "Template",
+    templateId,
+    {
+      change: "delete_question",
+      questionId,
+    },
+  );
   revalidatePath(`/templates/${templateId}`);
 }
 
 export async function moveSectionAction(formData: FormData) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
   const templateId = getField(formData, "templateId");
-  await assertEditable(templateId);
+  if (!(await isEditableTemplate(templateId))) return;
   const sectionId = getField(formData, "sectionId");
   if (!(await getSectionForTemplate(templateId, sectionId))) {
     return;
   }
   const direction = getField(formData, "direction") === "up" ? "up" : "down";
-  await moveSection(sectionId, direction);
-  logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
-    change: "move_section",
-    sectionId,
-    direction,
-  });
+  let moved = false;
+  try {
+    moved = await moveSection(sectionId, direction);
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) return;
+    throw error;
+  }
+  if (!moved) return;
+  await logAuditBestEffort(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_TEMPLATE,
+    "Template",
+    templateId,
+    {
+      change: "move_section",
+      sectionId,
+      direction,
+    },
+  );
   revalidatePath(`/templates/${templateId}`);
 }
 
 export async function moveQuestionAction(formData: FormData) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
   const templateId = getField(formData, "templateId");
-  await assertEditable(templateId);
+  if (!(await isEditableTemplate(templateId))) return;
   const questionId = getField(formData, "questionId");
   if (!(await getQuestionForTemplate(templateId, questionId))) {
     return;
   }
   const direction = getField(formData, "direction") === "up" ? "up" : "down";
-  await moveQuestion(questionId, direction);
-  logAuditSafe(user.id, AUDIT_ACTIONS.UPDATE_TEMPLATE, "Template", templateId, {
-    change: "move_question",
-    questionId,
-    direction,
-  });
+  let moved = false;
+  try {
+    moved = await moveQuestion(questionId, direction);
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) return;
+    throw error;
+  }
+  if (!moved) return;
+  await logAuditBestEffort(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_TEMPLATE,
+    "Template",
+    templateId,
+    {
+      change: "move_question",
+      questionId,
+      direction,
+    },
+  );
   revalidatePath(`/templates/${templateId}`);
 }
 
 export async function duplicateTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_CREATE);
+  await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const templateId = getField(formData, "templateId");
-  const newId = await duplicateTemplate(templateId);
+  let newId: string;
+  try {
+    newId = await duplicateTemplate(templateId);
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) return;
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.DUPLICATE_TEMPLATE,
       "Template",
@@ -386,15 +549,23 @@ export async function duplicateTemplateAction(formData: FormData) {
 export async function publishTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
   const templateId = getField(formData, "templateId");
-  await publishTemplate(templateId);
-  const user = await getCurrentUser();
-  if (user) {
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.PUBLISH_TEMPLATE,
-      "Template",
-      templateId,
-    );
+  let published;
+  try {
+    published = await publishTemplate(templateId);
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) return;
+    throw error;
+  }
+  if (published) {
+    const user = await getCurrentUser();
+    if (user) {
+      await logAuditBestEffort(
+        user.id,
+        AUDIT_ACTIONS.PUBLISH_TEMPLATE,
+        "Template",
+        templateId,
+      );
+    }
   }
   revalidatePath(`/templates/${templateId}`);
 }
@@ -402,10 +573,17 @@ export async function publishTemplateAction(formData: FormData) {
 export async function unpublishTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
   const templateId = getField(formData, "templateId");
-  await unpublishTemplate(templateId);
+  let unpublished;
+  try {
+    unpublished = await unpublishTemplate(templateId);
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) return;
+    throw error;
+  }
+  if (!unpublished) return;
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UNPUBLISH_TEMPLATE,
       "Template",
@@ -417,12 +595,17 @@ export async function unpublishTemplateAction(formData: FormData) {
 
 export async function createNewVersionAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_CREATE);
-  const newTemplateId = await createNewVersion(
-    getField(formData, "templateId"),
-  );
+  await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
+  let newTemplateId: string;
+  try {
+    newTemplateId = await createNewVersion(getField(formData, "templateId"));
+  } catch (error: unknown) {
+    if (isTemplateWriteUnavailable(error)) return;
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.CREATE_TEMPLATE_VERSION,
       "Template",
@@ -466,25 +649,9 @@ export async function importTemplateAction(
     return { ok: false, error: errorTranslations("invalidJson") };
   }
 
+  let result: Awaited<ReturnType<typeof importTemplateFromJson>>;
   try {
-    const result = await importTemplateFromJson(data, errorTranslations);
-    if (!result.ok) {
-      return { ok: false, error: result.error };
-    }
-
-    const user = await getCurrentUser();
-    if (user) {
-      await logAudit(
-        user.id,
-        AUDIT_ACTIONS.IMPORT_TEMPLATE,
-        "Template",
-        result.templateId,
-      );
-    }
-    return {
-      ok: true,
-      message: translations("success", { name: result.name }),
-    };
+    result = await importTemplateFromJson(data, errorTranslations);
   } catch (error: unknown) {
     // Validation above catches known shapes; anything reaching here is a
     // malformed payload our checks missed or an unexpected persistence error.
@@ -497,4 +664,21 @@ export async function importTemplateAction(
       error: errorTranslations("importFailed"),
     };
   }
+  if (!result.ok) {
+    return { ok: false, error: result.error };
+  }
+
+  const user = await getCurrentUser();
+  if (user) {
+    await logAuditBestEffort(
+      user.id,
+      AUDIT_ACTIONS.IMPORT_TEMPLATE,
+      "Template",
+      result.templateId,
+    );
+  }
+  return {
+    ok: true,
+    message: translations("success", { name: result.name }),
+  };
 }

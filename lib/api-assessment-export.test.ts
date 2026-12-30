@@ -44,22 +44,45 @@ describe("GET /api/assessments/{assessmentId}/export", () => {
       completedAt: new Date("2026-06-18T00:00:00Z"),
       recurrence: "ANNUAL",
       nextRunAt: new Date("2027-06-15T00:00:00Z"),
-      vendor: { name: "Acme" },
+      vendor: { name: "Acme 日本" },
       template: { name: "Core", version: 2 },
       reviewer: { name: "Alex" },
       questions: [
         {
+          id: "q1",
           sectionTitle: "Access",
           text: "Which clouds?",
           type: "MULTI_SELECT",
           riskWeight: "HIGH",
           required: true,
+          conditionalLogic: null,
           response: {
+            assessmentQuestionId: "q1",
             value: ["AWS", "GCP"],
             isNotApplicable: false,
             isCompliant: true,
             weightedScore: 6,
             maxScore: 6,
+          },
+        },
+        {
+          id: "q2",
+          sectionTitle: "Access",
+          text: "Hidden follow-up",
+          type: "FREE_TEXT",
+          riskWeight: "LOW",
+          required: false,
+          conditionalLogic: {
+            match: "all",
+            rules: [{ questionId: "q1", operator: "equals", value: "NO" }],
+          },
+          response: {
+            assessmentQuestionId: "q2",
+            value: "stale hidden answer",
+            isNotApplicable: false,
+            isCompliant: null,
+            weightedScore: 0,
+            maxScore: 0,
           },
         },
       ],
@@ -84,6 +107,9 @@ describe("GET /api/assessments/{assessmentId}/export", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename=\"Acme-__-assessment.csv\"; filename*=UTF-8''Acme-%E6%97%A5%E6%9C%AC-assessment.csv",
+    );
     const text = (await response.text()).replace(/^\uFEFF/, "");
     expect(text).toContain('Status:,"Completed"');
     expect(text).toContain('Completed:,"2026-06-18"');
@@ -92,6 +118,8 @@ describe("GET /api/assessments/{assessmentId}/export", () => {
     expect(text).toContain('Recurrence:,"Annual"');
     expect(text).toContain('Next run:,"2027-06-15"');
     expect(text).toContain('"AWS, GCP"');
+    expect(text).not.toContain("Hidden follow-up");
+    expect(text).not.toContain("stale hidden answer");
     expect(text).toContain(
       '"Findings","Severity","Status","Controls","Description","Created","Resolved","Resolved By","Resolution Note"',
     );

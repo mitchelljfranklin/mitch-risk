@@ -9,10 +9,11 @@ import { SettingsSection } from "@/components/settings-section";
 import { VendorForm } from "@/components/vendor-form";
 import { updateVendorAction } from "@/lib/actions/vendors";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { resolveLandingPath } from "@/lib/landing";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getVendor } from "@/lib/db/vendors";
-import { listUsers } from "@/lib/db/users";
-import { prisma } from "@/lib/prisma";
+import { listAssignableUsers } from "@/lib/db/users";
+import { listVendorAttachments } from "@/lib/db/vendors";
 
 export const dynamic = "force-dynamic";
 
@@ -26,19 +27,25 @@ type EditVendorPageProps = {
 };
 
 export default async function EditVendorPage({ params }: EditVendorPageProps) {
-  await requirePermission(PERMISSIONS.VENDORS_EDIT);
+  const user = await requirePermission(PERMISSIONS.VENDORS_EDIT);
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
   const { vendorId } = await params;
-  const [vendor, owners, attachmentRows] = await Promise.all([
+  const [vendor, assignableOwners, attachmentRows] = await Promise.all([
     getVendor(vendorId),
-    listUsers(),
-    prisma.attachment.findMany({
-      where: { entityType: "Vendor", entityId: vendorId },
-      orderBy: { createdAt: "desc" },
-    }),
+    listAssignableUsers(),
+    listVendorAttachments(vendorId),
   ]);
   if (!vendor) {
     notFound();
   }
+  const owners =
+    vendor.owner &&
+    !assignableOwners.some((owner) => owner.id === vendor.ownerId)
+      ? [...assignableOwners, vendor.owner]
+      : assignableOwners;
 
   const attachments = attachmentRows.map((attachment) => ({
     id: attachment.id,
@@ -53,8 +60,14 @@ export default async function EditVendorPage({ params }: EditVendorPageProps) {
     <div className="flex w-full flex-col gap-6">
       <Breadcrumbs
         segments={[
-          { label: translations("title"), href: "/vendors" },
-          { label: vendor.name, href: `/vendors/${vendor.id}` },
+          {
+            label: translations("title"),
+            ...(canViewVendors ? { href: "/vendors" } : {}),
+          },
+          {
+            label: vendor.name,
+            ...(canViewVendors ? { href: `/vendors/${vendor.id}` } : {}),
+          },
           { label: translations("edit.breadcrumb") },
         ]}
       />
@@ -67,6 +80,11 @@ export default async function EditVendorPage({ params }: EditVendorPageProps) {
         <VendorForm
           action={updateVendorAction}
           vendorId={vendor.id}
+          cancelHref={
+            canViewVendors
+              ? `/vendors/${vendor.id}`
+              : resolveLandingPath(user.permissions)
+          }
           owners={owners}
           attachments={attachments}
           defaults={{

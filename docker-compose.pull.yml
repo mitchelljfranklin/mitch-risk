@@ -33,15 +33,23 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-mitch}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-mitch_risk}?schema=public"
-      AUTH_SECRET: ${AUTH_SECRET}
-      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+      # Set DATABASE_URL directly (percent-encoding the password) when the
+      # password contains URL-reserved characters; otherwise this is built
+      # from the POSTGRES_* values below and requires a URL-safe password.
+      DATABASE_URL: "${DATABASE_URL:-postgresql://${POSTGRES_USER:-mitch}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-mitch_risk}?schema=public}"
+      AUTH_SECRET: "${AUTH_SECRET:?Set AUTH_SECRET in .env - generate with: openssl rand -hex 32}"
+      APP_ENCRYPTION_KEY: "${APP_ENCRYPTION_KEY:?Set APP_ENCRYPTION_KEY in .env - at least 32 characters}"
       APP_URL: ${APP_URL:-http://localhost:3000}
-      CRON_SECRET: ${CRON_SECRET}
+      CRON_SECRET: "${CRON_SECRET:?Set CRON_SECRET in .env - generate with: openssl rand -hex 32}"
       EVIDENCE_STORAGE_PATH: ${EVIDENCE_STORAGE_PATH:-/app/.storage/evidence}
-      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-0}
+      SKIP_SEED: ${SKIP_SEED:-}
+      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-1}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+      AUTH_URL: ${AUTH_URL:-}
+      AUTH_MICROSOFT_ENTRA_ID_ISSUER: "${AUTH_MICROSOFT_ENTRA_ID_ISSUER:-}"
+      SCHEDULER_ENABLED: "${SCHEDULER_ENABLED:-true}"
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     volumes:
       - evidence_data:/app/.storage
     healthcheck:

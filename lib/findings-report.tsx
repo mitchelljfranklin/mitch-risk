@@ -1,5 +1,3 @@
-import { Text, View, renderToBuffer } from "@react-pdf/renderer";
-
 import { type RegisterFinding } from "@/lib/db/findings";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import { type PdfTranslate, translateOrRaw } from "@/lib/pdf-i18n";
@@ -16,6 +14,9 @@ import {
   ReportTable,
   ensurePdfFontsRegistered,
   percentOf,
+  renderPdfToBuffer,
+  PdfText as Text,
+  PdfView as View,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 
@@ -405,7 +406,7 @@ export async function generateFindingsReportPdf(
   };
 
   ensurePdfFontsRegistered();
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <FindingsReportDocument
       data={data}
       translations={runtime.translations}
@@ -413,5 +414,6 @@ export async function generateFindingsReportPdf(
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

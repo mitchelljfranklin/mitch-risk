@@ -9,6 +9,8 @@ import {
   getTemplateForBuilder,
   moveQuestion,
   moveSection,
+  TemplateConditionalLogicError,
+  updateQuestion,
 } from "@/lib/db/templates";
 import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
@@ -74,6 +76,103 @@ describe("template builder — reorder / duplicate / mappings", () => {
       q2.id,
       q1.id,
     ]);
+  });
+
+  it("allocates unique section and question orders under concurrency", async () => {
+    const template = await createTemplate({
+      name: `${PREFIX} Concurrent Order`,
+      description: "",
+    });
+    const sections = await Promise.all(
+      Array.from({ length: 5 }, (_, index) =>
+        addSection(template.id, `Section ${index}`),
+      ),
+    );
+    const sectionOrders = sections.map((section) => section.order).sort();
+    expect(sectionOrders).toEqual([0, 1, 2, 3, 4]);
+
+    const questions = await Promise.all(
+      Array.from({ length: 5 }, (_, index) =>
+        addQuestion(
+          sections[0]!.id,
+          buildQuestion({ text: `Question ${index}`, type: "YES_NO" }),
+        ),
+      ),
+    );
+    const questionOrders = questions.map((question) => question.order).sort();
+    expect(questionOrders).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("serializes concurrent moves without leaving duplicate orders", async () => {
+    const template = await createTemplate({
+      name: `${PREFIX} Concurrent Move`,
+      description: "",
+    });
+    const sections = [];
+    for (const title of ["A", "B", "C", "D"]) {
+      sections.push(await addSection(template.id, title));
+    }
+    const lastSection = sections[3]!;
+    await Promise.all([
+      moveSection(lastSection.id, "up"),
+      moveSection(lastSection.id, "up"),
+    ]);
+    const built = await getTemplateForBuilder(template.id);
+    if (!built) throw new Error("template missing");
+    expect(built.sections.map((section) => section.title)).toEqual([
+      "A",
+      "D",
+      "B",
+      "C",
+    ]);
+    expect(
+      built.sections.map((section) => section.order).sort((a, b) => a - b),
+    ).toEqual([0, 1, 2, 3]);
+  });
+
+  it("serializes concurrent updates so they cannot jointly create a conditional cycle", async () => {
+    const template = await createTemplate({
+      name: `${PREFIX} Concurrent Cycle`,
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    const firstInput = buildQuestion({ text: "First", type: "YES_NO" });
+    const secondInput = buildQuestion({ text: "Second", type: "YES_NO" });
+    const first = await addQuestion(section.id, firstInput);
+    const second = await addQuestion(section.id, secondInput);
+
+    const results = await Promise.allSettled([
+      updateQuestion(first.id, {
+        ...firstInput,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: second.id, operator: "answered", value: "" }],
+        },
+      }),
+      updateQuestion(second.id, {
+        ...secondInput,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: first.id, operator: "answered", value: "" }],
+        },
+      }),
+    ]);
+
+    const fulfilled = results.filter((result) => result.status === "fulfilled");
+    const rejected = results.filter((result) => result.status === "rejected");
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]?.reason).toBeInstanceOf(TemplateConditionalLogicError);
+
+    const built = await getTemplateForBuilder(template.id);
+    if (!built) throw new Error("template missing");
+    const questions = built.sections[0]?.questions ?? [];
+    const withLogic = questions.filter(
+      (question) =>
+        (question.conditionalLogic as { rules?: unknown[] } | null)?.rules
+          ?.length,
+    );
+    expect(withLogic).toHaveLength(1);
   });
 
   it("duplicates a template as an independent copy with remapped conditions", async () => {

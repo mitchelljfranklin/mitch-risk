@@ -471,7 +471,7 @@ The platform is designed around three principles:
 
 - **Strategy:** JWT (stateless), no database session store; each request checks the user's current `sessionVersion` and `lastActiveAt` against the database
 - **Session expiry:** Server-side idle expiry via `users.lastActiveAt` and `isSessionIdle()` in `lib/session.ts`. Configurable via `sessionTimeoutMinutes` in Admin → Sign-in (default 30 min, minimum 5 when enabled). Activity refreshes `lastActiveAt` at most once per minute; `sessionTimeoutMinutes = 0` disables idle expiry
-- **Session revocation:** `users.sessionVersion` increments on password change, disable, and delete; stale tokens are rejected on the next request
+- **Session revocation:** `users.sessionVersion` increments on password change, disable, delete, and every successful login; stale tokens (including idle-expired or signed-out tokens after a later login) are rejected on the next request
 - **Providers:**
   - **Credentials** — email + bcryptjs password (12 rounds), rate-limited at login
   - **Microsoft Entra ID** — OIDC, configurable in the Admin area
@@ -562,11 +562,11 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 - 48-char hex secret bcrypt-hashed (12 rounds), stored as `keyHash`
 - API keys carry a **scoped** permission set (via `permissions[]`). An empty stored permissions array grants no permissions; legacy full-access keys were backfilled by migration, and full-access keys store a snapshot of the creator's permissions at creation
 - IP allowlisting via normalized IPv4/IPv6 and CIDR matching (`lib/ip-allowlist.ts`)
-- Configurable per-key rate limit (`rateLimitPerMin`), with failed authentication attempts isolated in a separate per-IP bucket
+- Configurable per-key rate limit (`rateLimitPerMin`), bucketed by key prefix; failed authentication attempts use separate per-IP, per-IP+prefix, and cached-prefix buckets (cached valid prefixes skip the general per-IP precheck)
 
 ### 5.4 Role-Based Access Control (RBAC)
 
-#### Permission Catalog (24 keys)
+#### Permission Catalog (25 keys)
 
 ```
 ┌─────────────────┬──────────────────────────────────────────────┐
@@ -588,8 +588,8 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 │ Audit           │ audit:view                                  │
 ├─────────────────┼──────────────────────────────────────────────┤
 │ Administration  │ users:manage, roles:manage,                  │
-│                 │ settings:manage, api:manage,                 │
-│                 │ webhooks:manage                              │
+│                 │ settings:manage, security:manage,            │
+│                 │ api:manage, webhooks:manage                  │
 ├─────────────────┼──────────────────────────────────────────────┤
 │ Trust Center    │ trustcenter:manage                           │
 ├─────────────────┼──────────────────────────────────────────────┤
@@ -601,8 +601,8 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 
 | Role | Permissions Count | Description |
 |---|---|---|
-| **Admin** | 24 (all) | Full system control (locked, cannot be deleted) |
-| **Reviewer** | 17 | Vendor/Assessment/Template/Framework CRUD plus `profile:view`. Cannot manage users, roles, settings, API, webhooks, or trust center content, or view audit |
+| **Admin** | 25 (all) | Full system control (locked, cannot be deleted) |
+| **Reviewer** | 17 | Vendor/Assessment/Template/Framework CRUD plus `profile:view`. Cannot manage users, roles, settings, security settings, API, webhooks, or trust center content, or view audit |
 | **Viewer** | 5 | Read-only: `vendors:view`, `assessments:view`, `templates:view`, `frameworks:view`, `profile:view` |
 
 #### Enforcement Layers
@@ -704,8 +704,11 @@ When an assessment is created from a template, questions are **frozen** into `As
 └──────────────────┘                    └──────────────────────────────┘
 
   Template edits after creation do NOT affect existing assessments.
-  Each AssessmentQuestion persists: text, helpText, type, riskWeight,
-  expectedAnswer, options, conditionalLogic, controlIds at create time.
+  Each AssessmentQuestion persists: sourceQuestionId (template question
+  identity), text, helpText, type, riskWeight, expectedAnswer, options,
+  conditionalLogic, controlIds at create time. Cross-assessment comparison
+  pairs questions by sourceQuestionId, falling back to section/text/order
+  for legacy snapshots created before sourceQuestionId existed.
 ```
 
 ### 6.3 Scoring Engine
@@ -1057,8 +1060,8 @@ type StoredFile = { key: string; modifiedAt: Date };
 │  4. If fingerprint changed → re-resolve provider              │
 │  5. Return cached FileStorage instance                        │
 │                                                               │
-│  Graceful degradation: if S3/Azure init fails,                │
-│  falls back to local disk with warning.                       │
+│  Fail closed: if configured S3/Azure init fails,              │
+│  the operation errors instead of writing to local disk.       │
 └──────────────┬───────────────────────────────┬───────────────┘
                │                               │
     ┌──────────▼──────────┐          ┌─────────▼──────────┐
@@ -1226,7 +1229,7 @@ modified; the footer is injected after token replacement. See §18a.3.
 - Every sent email creates a `NotificationLog` row (type, recipient, subject, status)
 - Failed sends record `errorMessage`
 - Cron job prunes logs older than `emailLogRetentionDays` (default 14 days, configurable)
-- Idempotency: reminder/escalation checks for existing SENT log before re-sending
+- Idempotency: reminders check for an existing SENT log per offset; escalations check for an existing attempt (successful or failed) before re-sending
 
 ---
 
@@ -1255,7 +1258,8 @@ All operational configuration lives in the `AppSetting` database table. No confi
 │         │  isSecret=true fields encrypted at rest                 │
 │         │  via AES-256-GCM (APP_ENCRYPTION_KEY)                  │
 │         │                                                        │
-│         │  Secrets NEVER returned to client                      │
+│         │  Stored secrets not returned after creation            │
+│         │  (one-time webhook secret shown at creation)           │
 │         │  (e.g., smtpPasswordConfigured: boolean)               │
 │         │                                                        │
 │         ├── organization: name, supportEmail                     │
@@ -1378,15 +1382,15 @@ Unexpected errors return a generic `{"error":"Internal error"}` with status 500 
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/health` | None | Health check |
+| GET | `/api/health` | None | Liveness check returning only `{ status: "ok" }` (no database/version/uptime details) |
 | GET | `/api/cron/run` | CRON_SECRET header | Trigger all cron jobs |
 | GET | `/api/brand/logo` | None | Serve org logo (cache-busted) |
-| GET | `/api/attachments/[attachmentId]` | Session / API key (`vendors:view` for vendor assets; `trustcenter:manage` for Trust Center documents) | Serve attachment file |
+| GET | `/api/attachments/[attachmentId]` | Session / API key (`vendors:view` or `vendors:edit` for vendor/certification/responsibility assets; `trustcenter:manage` for Trust Center documents) | Serve attachment file |
 | GET | `/api/files/[evidenceId]` | Session / API key (`assessments:view`) | Serve assessment evidence file |
 | GET | `/api/portal/[token]/files/[evidenceId]` | Portal token (+ password gate when set) | Serve evidence file to the assessment's vendor |
 | GET | `/api/trust/documents/[id]` | None (published only, IP rate-limited) | Serve published trust center document |
 | GET | `/api/trust/badges/[id]/image` | None (published only) | Serve badge image (raster-only) |
-| GET | `/api/trust/subprocessors/[id]/image` | None (published only) | Serve subprocessor logo (raster-only) |
+| GET | `/api/trust/subprocessors/[id]/image` | None for published; `trustcenter:manage` for draft admin preview | Serve subprocessor logo (raster-only; private no-store for previews) |
 | GET | `/api/docs` | Session or API key (`api:manage`) | Serve OpenAPI spec JSON |
 | **Vendors** ||||
 | GET | `/api/v1/vendors` | Bearer token | List vendors (`?query=`, `?tier=`) |
@@ -1542,8 +1546,7 @@ This is enforced via isDocumentRequest() gate in proxy.ts.
 | Portal password attempts | 5 / min | `portalPasswordAttemptsPerMin` |
 | Password resets | 1 / min | `passwordResetPerMin` |
 | Break-glass | 10 / min | `breakGlassPerMin` |
-| API key default | 30 / min | `api.defaultRateLimitPerMin` |
-| API key (per-key) | Configurable | `rateLimitPerMin` on ApiKey |
+| API key requests (per key prefix) | 30 / min default | `api.defaultRateLimitPerMin` (per-key override `rateLimitPerMin` on ApiKey) |
 | Session timeout | 30 min idle | `sessionTimeoutMinutes` |
 
 ### 13.4 Additional Security Headers
@@ -1568,7 +1571,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=()
 
 ### 14.1 Trigger Mechanism
 
-Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a scheduler on server boot (`lib/scheduler.ts`) that ticks every five minutes, re-reading the `internalSchedulerEnabled` setting each tick so admins can disable it from Admin → Scheduling without a restart. An in-process lock (`runScheduledJobsOnce()`) ensures the internal tick and the API endpoint never execute jobs concurrently — the second caller receives `409` instead of running a duplicate.
+Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a scheduler on server boot (`lib/scheduler.ts`) that ticks every five minutes, re-reading the `internalSchedulerEnabled` setting each tick so admins can disable it from Admin → Scheduling without a restart. A database-backed lease (`runScheduledJobsOnce()`, `scheduler_leases` table) is renewed while jobs run and released afterwards, preventing the internal tick, the API endpoint, separate bundles, and multiple instances from executing jobs concurrently under normal operation — the second caller receives `409` (or skips the tick) instead of running a duplicate. If renewal confirms the lease was lost or the lease deadline passes mid-run, the running scheduler stops starting remaining side-effecting jobs and skips updating `cron.lastRun`; the jobs' dedupe keys and atomic claims further limit duplicate side effects. Lease timestamps use the application clock, so clock skew or a stall longer than the TTL can allow a second run to begin briefly before the old one notices; keep host clocks synchronized. A crashed run's lease expires after its TTL so a later tick can take over.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -1587,7 +1590,7 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  │  app/api/cron/run/route.ts + lib/cron/run-jobs.ts           │ │
 │  │                                                              │ │
 │  │  1. Validate CRON_SECRET via timing-safe comparison          │ │
-│  │  2. Acquire in-process run lock (409 if already running)     │ │
+│  │  2. Acquire DB scheduler lease (409 if already running)      │ │
 │  │  3. Run all jobs sequentially:                               │ │
 │  └─────────────────────────────────────────────────────────┘    │
 │       │                                                          │
@@ -1605,10 +1608,10 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │  JOB 2: Escalations                                        │ │
 │  │  ─────────────────                                         │ │
-│  │  • Find SENT/IN_PROGRESS overdue > escalationAfterDays     │ │
+│  │  • Find SENT/IN_PROGRESS overdue >= escalationAfterDays     │ │
 │  │  • Send escalation email to reviewer                       │ │
-│  │  • Idempotent: checks existing ESCALATION log              │ │
-│  │  • Dispatch ASSESSMENT_OVERDUE webhook (status unchanged)    │ │
+│  │  • Idempotent: checks existing ESCALATION attempt log      │ │
+│  │  • Dispatch ASSESSMENT_OVERDUE webhook (status unchanged)  │ │
 │  └─────────────────────────────────────────────────────────┘    │
 │       │                                                          │
 │       ▼                                                          │
@@ -1624,8 +1627,9 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │  JOB 4: Recurring Assessments (legacy stored schedules)     │ │
 │  │  ─────────────────                                         │ │
-│  │  • Find legacy assessments where nextRunAt <= now          │ │
-│  │  • Clone assessment, send new invitation, advance nextRunAt│ │
+│  │  • Claim due legacy assessments where nextRunAt <= now     │ │
+│  │  • Clone with default due days, send invitation, UTC       │ │
+│  │    month-end clamp; advance nextRunAt                     │ │
 │  │  • No UI/API to configure new recurrence in this release   │ │
 │  └─────────────────────────────────────────────────────────┘    │
 │       │                                                          │
@@ -1657,7 +1661,7 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-The same run also handles the scheduled portfolio board pack (weekly or monthly UTC) and, at most once per day when automatic checks are enabled, the GitHub release update check.
+The same run also handles pending scoring recalculation retries, webhook trigger pruning, the scheduled portfolio board pack (weekly or monthly UTC), and, at most once per day when automatic checks are enabled, the GitHub release update check.
 
 ---
 
@@ -1808,10 +1812,10 @@ Server Components CANNOT:
 | `APP_ENCRYPTION_KEY` | Always | Secret encryption key (min 32 chars) |
 | `CRON_SECRET` | Production | Cron endpoint auth token |
 | `APP_URL` | Always | Canonical app URL (for email/portal links and, in production, Auth.js callbacks unless `AUTH_URL` is set) |
-| `TRUSTED_PROXY_COUNT` | Proxy behind | Number of trusted reverse proxy hops (default 0) |
-| `CLIENT_IP_HEADER` | Custom proxy | Override X-Forwarded-For header name |
+| `TRUSTED_PROXY_COUNT` | Production (or `CLIENT_IP_HEADER`) | Number of trusted reverse proxy hops (Compose defaults to 1; production requires > 0 unless `CLIENT_IP_HEADER` is set) |
+| `CLIENT_IP_HEADER` | Production alternative | Override X-Forwarded-For header name |
 | `EVIDENCE_STORAGE_PATH` | Optional | Local file storage root (default: `./.storage/evidence`) |
-| `TEST_DATABASE_URL` | Testing | Separate DB for test suite (name must contain "test") |
+| `TEST_DATABASE_URL` | Testing | Separate DB for test suite (name must be `test`, or end with `_test`/`-test`, case-insensitive; override with `ALLOW_TESTS_ON_THIS_DB=1` only for an explicit non-test database) |
 
 ### 16.3 Boot Sequence
 
@@ -1875,7 +1879,7 @@ Delete Vendor
   │     ├── Cascade: All Comments
   │     ├── Cascade: All Evidence (assessmentId)
   │     ├── Cascade: All Findings (assessmentId)
-  │     └── Cascade: All NotificationLogs
+  │     └── SetNull: NotificationLogs (assessmentId)
   ├── Cascade: All VendorCertifications
   ├── Cascade: All CustomerResponsibilityActions
   ├── Explicit: All Attachment DB rows + storage files (Vendor +
@@ -1889,9 +1893,9 @@ Delete User
   └── SetNull: AnswerReviews (reviewerId)
   └── SetNull: Findings (resolvedById)
   └── SetNull: NotificationLogs (sentById)
-  └── Cascade: AuditLogs (userId)
+  └── SetNull: AuditLogs (userId)
   └── Cascade: SsoIdentities
-  └── Cascade: ApiKeys
+  └── SetNull: ApiKeys (createdBy)
   └── Cascade: PasswordResetTokens
 ```
 
@@ -2056,7 +2060,7 @@ emails at send time. Stored templates are never modified.
 
 - **Operational agility:** Change SMTP, scoring weights, RAG thresholds without restart
 - **Multi-tenancy ready:** Per-org settings in interest
-- **Encrypted secrets:** SMTP password, SSO secrets, cloud storage credentials — encrypted at rest
+- **Encrypted secrets:** SMTP password, SSO secrets, cloud storage credentials, webhook signing secrets — encrypted at rest
 - **Versioned:** Settings changes are auditable (AuditLog)
 
 ### 19.6 Why CSP Nonce with Strict-Dynamic (not hash-based)?
@@ -2089,6 +2093,18 @@ emails at send time. Stored templates are never modified.
 - **Settings changes rare:** Storage provider changes maybe once in lifetime
 - **Lazy re-resolution:** Next request picks up new provider automatically
 - **No background thread:** Simpler, no polling overhead
+
+### 19.11 Why do some Prisma queries live outside `lib/db/`?
+
+`lib/db/` is the canonical data-access layer, and every new or substantially
+changed feature should add its Prisma queries there. The codebase still has
+legacy direct `prisma.*` calls in a number of actions, pages, settings,
+scheduler, and auth paths from earlier iterations. They are a known,
+deliberately accepted legacy exception rather than a new pattern: moving them
+wholesale would be a broad mechanical refactor with little behavioral value,
+while the boundary remains enforced for new code and for any query whose
+invariants (ownership, cleanup, audit, or transaction behavior) are being
+changed.
 
 ---
 
@@ -2136,7 +2152,7 @@ components/                   React components
 
 lib/                          Business logic
   actions/                    Server Actions (15 modules)
-  db/                         Typed data-access layer (all Prisma queries)
+  db/                         Typed data-access layer (canonical home for Prisma queries)
   email/                      Nodemailer + React Email
   schemas/                    Zod validation schemas
   settings/                   DB-backed configuration

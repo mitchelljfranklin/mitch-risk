@@ -26,25 +26,28 @@ const DEFAULT_PAGE_SIZE = 25;
 
 function vendorOrderBy(
   sort: VendorSort | undefined,
-): Prisma.VendorOrderByWithRelationInput {
-  switch (sort) {
-    case "name-desc":
-      return { name: "desc" };
-    case "score-asc":
-      return { overallScore: { sort: "asc", nulls: "last" } };
-    case "score-desc":
-      return { overallScore: { sort: "desc", nulls: "last" } };
-    case "tier":
-      return { tier: { sort: "asc", nulls: "last" } };
-    case "tier-desc":
-      return { tier: { sort: "desc", nulls: "last" } };
-    case "last-assessed":
-      return { lastAssessedAt: { sort: "desc", nulls: "last" } };
-    case "assessments":
-      return { assessments: { _count: "desc" } };
-    default:
-      return { name: "asc" };
-  }
+): Prisma.VendorOrderByWithRelationInput[] {
+  const primary: Prisma.VendorOrderByWithRelationInput = (() => {
+    switch (sort) {
+      case "name-desc":
+        return { name: "desc" };
+      case "score-asc":
+        return { overallScore: { sort: "asc", nulls: "last" } };
+      case "score-desc":
+        return { overallScore: { sort: "desc", nulls: "last" } };
+      case "tier":
+        return { tier: { sort: "asc", nulls: "last" } };
+      case "tier-desc":
+        return { tier: { sort: "desc", nulls: "last" } };
+      case "last-assessed":
+        return { lastAssessedAt: { sort: "desc", nulls: "last" } };
+      case "assessments":
+        return { assessments: { _count: "desc" } };
+      default:
+        return { name: "asc" };
+    }
+  })();
+  return [primary, { id: "asc" }];
 }
 
 export type VendorListFilters = {
@@ -170,28 +173,92 @@ export async function getVendorListStats(
 
 export function listVendorOptions() {
   return prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true },
+  });
+}
+
+export function getVendorContactDetails(id: string) {
+  return prisma.vendor.findUnique({
+    where: { id },
+    select: { name: true, contactEmail: true },
+  });
+}
+
+export function listVendorAttachments(vendorId: string) {
+  return prisma.attachment.findMany({
+    where: { entityType: "Vendor", entityId: vendorId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+}
+
+export function findExistingVendorMatches(
+  ids: string[],
+  externalIds: string[],
+) {
+  return Promise.all([
+    ids.length > 0
+      ? prisma.vendor.findMany({
+          where: { id: { in: ids } },
+          select: { id: true },
+        })
+      : Promise.resolve([] as { id: string }[]),
+    externalIds.length > 0
+      ? prisma.vendor.findMany({
+          where: { externalId: { in: externalIds } },
+          select: { id: true, externalId: true },
+        })
+      : Promise.resolve([] as { id: string; externalId: string | null }[]),
+  ]);
+}
+
+export async function createVendorAttachmentWithLock(params: {
+  vendorId: string;
+  fileName: string;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+  displayName?: string;
+  notes?: string;
+}): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    if (!(await lockVendorRow(tx, params.vendorId))) {
+      throw new Error("Vendor not found");
+    }
+    await tx.attachment.create({
+      data: {
+        entityType: "Vendor",
+        entityId: params.vendorId,
+        fileName: params.fileName,
+        storageKey: params.storageKey,
+        mimeType: params.mimeType,
+        sizeBytes: params.sizeBytes,
+        ...(params.displayName !== undefined
+          ? { displayName: params.displayName }
+          : {}),
+        ...(params.notes !== undefined ? { notes: params.notes } : {}),
+      },
+    });
   });
 }
 
 export function listAllVendorsBasic() {
   return prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true, contactEmail: true, tier: true },
   });
 }
 
 export function listVendorDirectory() {
   return prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true, tier: true },
   });
 }
 
 export function exportAllVendors() {
   return prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       id: true,
       name: true,
@@ -218,11 +285,57 @@ export function getVendor(id: string) {
     include: {
       owner: { select: { id: true, name: true } },
       assessments: {
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: { template: { select: { name: true, version: true } } },
       },
     },
   });
+}
+
+export async function getVendorForPage(
+  id: string,
+  includeAssessmentData: boolean,
+) {
+  if (includeAssessmentData) {
+    return getVendor(id);
+  }
+  const vendor = await prisma.vendor.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      contactName: true,
+      contactEmail: true,
+      tier: true,
+      website: true,
+      serviceDescription: true,
+      externalId: true,
+      dataSensitivity: true,
+      contractRenewalDate: true,
+      contractValue: true,
+      geographicRisk: true,
+      tags: true,
+      owner: { select: { id: true, name: true } },
+    },
+  });
+  if (!vendor) {
+    return null;
+  }
+  type FullVendor = NonNullable<Awaited<ReturnType<typeof getVendor>>>;
+  return {
+    ...vendor,
+    overallScore: null,
+    lastAssessedAt: null,
+    assessments: [] as FullVendor["assessments"],
+  };
+}
+
+export function countAssessmentsForVendor(id: string): Promise<number> {
+  return prisma.assessment.count({ where: { vendorId: id } });
+}
+
+export function countAllVendors(): Promise<number> {
+  return prisma.vendor.count();
 }
 
 export function getVendorReportBase(id: string) {
@@ -254,7 +367,7 @@ export function getVendorReportBase(id: string) {
 export function getVendorReportAssessments(id: string) {
   return prisma.assessment.findMany({
     where: { vendorId: id },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       title: true,
@@ -304,7 +417,7 @@ export function getVendorByExternalId(externalId: string) {
     include: {
       owner: { select: { id: true, name: true } },
       assessments: {
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: { template: { select: { name: true, version: true } } },
       },
     },
@@ -351,100 +464,110 @@ export function updateVendor(id: string, input: VendorInput) {
   return prisma.vendor.update({ where: { id }, data: toVendorData(input) });
 }
 
+export async function lockVendorRow(
+  tx: Prisma.TransactionClient,
+  vendorId: string,
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "vendors" WHERE id = ${vendorId} FOR UPDATE
+  `;
+  return rows.length > 0;
+}
+
 export async function deleteVendor(id: string): Promise<void> {
-  const evidence = await prisma.evidence.findMany({
-    where: { assessment: { vendorId: id } },
-    select: { storageKey: true },
+  const storageKeys = await prisma.$transaction(async (tx) => {
+    await lockVendorRow(tx, id);
+    await tx.$queryRaw`
+      SELECT id FROM "assessments" WHERE "vendorId" = ${id} ORDER BY id FOR UPDATE
+    `;
+    const keys: string[] = [];
+    const evidence = await tx.evidence.findMany({
+      where: { assessment: { vendorId: id } },
+      select: { storageKey: true },
+    });
+    for (const item of evidence) {
+      keys.push(item.storageKey);
+    }
+
+    const vendorAttachments = await tx.attachment.findMany({
+      where: { entityType: "Vendor", entityId: id },
+      select: { storageKey: true },
+    });
+    for (const attachment of vendorAttachments) {
+      keys.push(attachment.storageKey);
+    }
+    await tx.attachment.deleteMany({
+      where: { entityType: "Vendor", entityId: id },
+    });
+
+    const vendorCertifications = await tx.vendorCertification.findMany({
+      where: { vendorId: id },
+      select: { id: true },
+    });
+    const certificationIds = vendorCertifications.map(
+      (certification) => certification.id,
+    );
+    if (certificationIds.length > 0) {
+      const certificationAttachments = await tx.attachment.findMany({
+        where: {
+          entityType: "VendorCertification",
+          entityId: { in: certificationIds },
+        },
+        select: { storageKey: true },
+      });
+      for (const attachment of certificationAttachments) {
+        keys.push(attachment.storageKey);
+      }
+      await tx.attachment.deleteMany({
+        where: {
+          entityType: "VendorCertification",
+          entityId: { in: certificationIds },
+        },
+      });
+    }
+
+    // Responsibility actions cascade with the vendor, but their polymorphic
+    // attachments have no FK — without this bucket they would survive as
+    // unreclaimable rows and files (the orphan sweep treats every attachment
+    // row as referenced).
+    const responsibilityActions =
+      await tx.customerResponsibilityAction.findMany({
+        where: { vendorId: id },
+        select: { id: true },
+      });
+    const responsibilityActionIds = responsibilityActions.map(
+      (action) => action.id,
+    );
+    if (responsibilityActionIds.length > 0) {
+      const actionAttachments = await tx.attachment.findMany({
+        where: {
+          entityType: "CustomerResponsibilityAction",
+          entityId: { in: responsibilityActionIds },
+        },
+        select: { storageKey: true },
+      });
+      for (const attachment of actionAttachments) {
+        keys.push(attachment.storageKey);
+      }
+      await tx.attachment.deleteMany({
+        where: {
+          entityType: "CustomerResponsibilityAction",
+          entityId: { in: responsibilityActionIds },
+        },
+      });
+    }
+
+    await tx.vendor.delete({ where: { id } });
+    return keys;
   });
-  for (const item of evidence) {
+
+  for (const storageKey of storageKeys) {
     try {
-      await storage.delete(item.storageKey);
+      await storage.delete(storageKey);
     } catch {
       // Best-effort; orphan-sweep cron cleans any leftovers.
     }
   }
-
-  const vendorAttachments = await prisma.attachment.findMany({
-    where: { entityType: "Vendor", entityId: id },
-    select: { storageKey: true },
-  });
-  for (const attachment of vendorAttachments) {
-    try {
-      await storage.delete(attachment.storageKey);
-    } catch {
-      // Best-effort.
-    }
-  }
-  await prisma.attachment.deleteMany({
-    where: { entityType: "Vendor", entityId: id },
-  });
-
-  const vendorCertifications = await prisma.vendorCertification.findMany({
-    where: { vendorId: id },
-    select: { id: true },
-  });
-  const certificationIds = vendorCertifications.map(
-    (certification) => certification.id,
-  );
-  if (certificationIds.length > 0) {
-    const certificationAttachments = await prisma.attachment.findMany({
-      where: {
-        entityType: "VendorCertification",
-        entityId: { in: certificationIds },
-      },
-      select: { storageKey: true },
-    });
-    for (const attachment of certificationAttachments) {
-      try {
-        await storage.delete(attachment.storageKey);
-      } catch {
-        // Best-effort.
-      }
-    }
-    await prisma.attachment.deleteMany({
-      where: {
-        entityType: "VendorCertification",
-        entityId: { in: certificationIds },
-      },
-    });
-  }
-
-  // Responsibility actions cascade with the vendor, but their polymorphic
-  // attachments have no FK — without this bucket they would survive as
-  // unreclaimable rows and files (the orphan sweep treats every attachment
-  // row as referenced).
-  const responsibilityActions =
-    await prisma.customerResponsibilityAction.findMany({
-      where: { vendorId: id },
-      select: { id: true },
-    });
-  const responsibilityActionIds = responsibilityActions.map(
-    (action) => action.id,
-  );
-  if (responsibilityActionIds.length > 0) {
-    const actionAttachments = await prisma.attachment.findMany({
-      where: {
-        entityType: "CustomerResponsibilityAction",
-        entityId: { in: responsibilityActionIds },
-      },
-      select: { storageKey: true },
-    });
-    for (const attachment of actionAttachments) {
-      try {
-        await storage.delete(attachment.storageKey);
-      } catch {
-        // Best-effort.
-      }
-    }
-    await prisma.attachment.deleteMany({
-      where: {
-        entityType: "CustomerResponsibilityAction",
-        entityId: { in: responsibilityActionIds },
-      },
-    });
-  }
-
-  await prisma.vendor.delete({ where: { id } });
 }
 
 export function getVendorForExport(id: string) {
@@ -453,7 +576,7 @@ export function getVendorForExport(id: string) {
     include: {
       owner: { select: { name: true } },
       certifications: {
-        orderBy: { expiresDate: "asc" },
+        orderBy: [{ expiresDate: "asc" }, { id: "asc" }],
         select: {
           name: true,
           issuer: true,
@@ -463,7 +586,7 @@ export function getVendorForExport(id: string) {
         },
       },
       assessments: {
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: {
           id: true,
           title: true,
@@ -477,7 +600,7 @@ export function getVendorForExport(id: string) {
         },
       },
       responsibilityActions: {
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: {
           controlCode: true,
           controlTitle: true,
@@ -492,27 +615,49 @@ export function getVendorForExport(id: string) {
   });
 }
 
+// Fixed default name for the internal self-assessment vendor record; it is
+// intentionally not localized so the record keeps a stable name across locales.
+export const INTERNAL_VENDOR_NAME = "My Organization";
+export const INTERNAL_VENDOR_CONTACT_EMAIL = "internal@local.invalid";
+const INTERNAL_VENDOR_KEY = "internal";
+const LEGACY_INTERNAL_VENDOR_CONTACT_EMAIL = "internal@local";
+
+export function findInternalVendor(): Promise<{ id: string } | null> {
+  return prisma.vendor.findUnique({
+    where: { internalKey: INTERNAL_VENDOR_KEY },
+    select: { id: true },
+  });
+}
+
 export async function findOrCreateInternalVendor(
   ownerId: string,
-  vendorName: string,
 ): Promise<{ id: string }> {
-  let vendor = await prisma.vendor.findFirst({
-    where: { name: vendorName },
+  const vendor = await prisma.vendor.upsert({
+    where: { internalKey: INTERNAL_VENDOR_KEY },
+    create: {
+      internalKey: INTERNAL_VENDOR_KEY,
+      name: INTERNAL_VENDOR_NAME,
+      contactEmail: INTERNAL_VENDOR_CONTACT_EMAIL,
+      tier: null,
+      ownerId,
+    },
+    update: {},
+    select: { id: true, ownerId: true, contactEmail: true },
   });
 
-  if (!vendor) {
-    vendor = await prisma.vendor.create({
-      data: {
-        name: vendorName,
-        contactEmail: "internal@local",
-        tier: null,
-        ownerId,
-      },
-    });
-  } else if (!vendor.ownerId) {
-    await prisma.vendor.update({
-      where: { id: vendor.id },
+  if (!vendor.ownerId) {
+    await prisma.vendor.updateMany({
+      where: { id: vendor.id, ownerId: null },
       data: { ownerId },
+    });
+  }
+  if (vendor.contactEmail === LEGACY_INTERNAL_VENDOR_CONTACT_EMAIL) {
+    await prisma.vendor.updateMany({
+      where: {
+        id: vendor.id,
+        contactEmail: LEGACY_INTERNAL_VENDOR_CONTACT_EMAIL,
+      },
+      data: { contactEmail: INTERNAL_VENDOR_CONTACT_EMAIL },
     });
   }
 

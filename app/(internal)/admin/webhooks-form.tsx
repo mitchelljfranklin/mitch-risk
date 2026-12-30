@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 
@@ -9,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { CopyLink } from "@/components/copy-link";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import type { WebhookPlatform } from "../../../prisma/generated/prisma/client";
 import {
   createWebhookAction,
@@ -58,15 +59,24 @@ type WebhooksFormProps = {
   endpoints: WebhookRow[];
 };
 
-export function WebhooksForm({ endpoints }: WebhooksFormProps) {
-  const router = useRouter();
+function WebhookCreateForm({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: (secret: string | undefined) => void;
+}) {
   const translations = useTranslations("Admin.webhooks");
-  const [showNew, setShowNew] = useState(false);
+  const [platform, setPlatform] = useState<WebhookPlatform>("GENERIC");
   const [createState, createAction, isCreating] = useActionState(
     createWebhookAction,
     undefined,
   );
-  useActionFeedback(createState);
+  useActionFeedback(createState, () => {
+    onCreated(createState?.secret);
+    onClose();
+  });
+  const handleCreateSubmit = usePreservedFormSubmit(createAction);
 
   function fieldError(field: string): string | undefined {
     if (!createState || createState.ok || createState.field !== field) {
@@ -75,15 +85,134 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
     return createState.message;
   }
 
-  const prevOkRef = useRef(createState?.ok);
+  return (
+    <form
+      onSubmit={handleCreateSubmit}
+      className="flex flex-col gap-3 rounded-md border p-4"
+    >
+      <h4 className="text-sm font-medium">{translations("newTitle")}</h4>
+      <div className="grid gap-3">
+        <FormField
+          label={translations("name")}
+          htmlFor="webhookName"
+          error={fieldError("name")}
+        >
+          <Input
+            id="webhookName"
+            name="name"
+            placeholder={translations("namePlaceholder")}
+          />
+        </FormField>
+        <FormField
+          label={translations("url")}
+          htmlFor="webhookUrl"
+          error={fieldError("url")}
+        >
+          <Input
+            id="webhookUrl"
+            name="url"
+            placeholder={translations("urlPlaceholder")}
+            required
+          />
+        </FormField>
+        <FormField
+          label={translations("platform")}
+          htmlFor="webhookPlatform"
+          error={fieldError("platform")}
+        >
+          {(controlProps) => (
+            <Select
+              name="platform"
+              value={platform}
+              onValueChange={(value) => setPlatform(value as WebhookPlatform)}
+            >
+              <SelectTrigger {...controlProps}>
+                <SelectValue
+                  placeholder={translations("platformPlaceholder")}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {PLATFORM_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {translations(`platforms.${option.value}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
+        {platform === "GENERIC" ? (
+          <FormField
+            label={
+              <>
+                {translations("secret")}{" "}
+                <span className="text-muted-foreground font-normal">
+                  {translations("optional")}
+                </span>
+              </>
+            }
+            htmlFor="webhookSecret"
+            helpText={translations("secretHint")}
+            error={fieldError("secret")}
+          >
+            <Input
+              id="webhookSecret"
+              name="secret"
+              autoComplete="new-password"
+              placeholder={translations("secretPlaceholder")}
+            />
+          </FormField>
+        ) : null}
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-xs font-medium">
+            {translations("events")}
+          </legend>
+          <div className="flex flex-wrap gap-3">
+            {EVENT_VALUES.map((event) => (
+              <div key={event} className="flex items-center gap-2">
+                <Checkbox
+                  id={`event-${event}`}
+                  name="events"
+                  value={event}
+                  defaultChecked
+                />
+                <Label
+                  htmlFor={`event-${event}`}
+                  className="text-xs font-normal"
+                >
+                  {translations(`eventLabels.${event}`)}
+                </Label>
+              </div>
+            ))}
+          </div>
+          {fieldError("events") ? (
+            <p className="text-destructive text-xs" role="alert">
+              {fieldError("events")}
+            </p>
+          ) : null}
+        </fieldset>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <SubmitButton
+          type="submit"
+          size="sm"
+          disabled={isCreating}
+          icon={<Plus aria-hidden="true" className="size-4" />}
+        >
+          {isCreating ? translations("creating") : translations("create")}
+        </SubmitButton>
+        <Button type="button" variant="outline" size="sm" onClick={onClose}>
+          {translations("cancel")}
+        </Button>
+      </div>
+    </form>
+  );
+}
 
-  useEffect(() => {
-    if (createState?.ok && !prevOkRef.current) {
-      setShowNew(false);
-      router.refresh();
-    }
-    prevOkRef.current = createState?.ok ?? false;
-  }, [createState, router]);
+export function WebhooksForm({ endpoints }: WebhooksFormProps) {
+  const translations = useTranslations("Admin.webhooks");
+  const [showNew, setShowNew] = useState(false);
+  const [createdSecret, setCreatedSecret] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -99,106 +228,35 @@ export function WebhooksForm({ endpoints }: WebhooksFormProps) {
         ) : null}
       </div>
 
+      {createdSecret ? (
+        <div className="border-success/30 bg-success/10 rounded-md border p-4">
+          <p className="text-success-text text-sm font-semibold">
+            {translations("secretCreatedTitle")}
+          </p>
+          <p className="text-muted-foreground mt-1 text-xs">
+            {translations("secretCreatedHint")}
+          </p>
+          <div className="mt-2">
+            <CopyLink value={createdSecret} />
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-3"
+            onClick={() => setCreatedSecret(null)}
+          >
+            {translations("done")}
+          </Button>
+        </div>
+      ) : null}
+
       {showNew ? (
-        <form
-          action={createAction}
-          className="flex flex-col gap-3 rounded-md border p-4"
-        >
-          <h4 className="text-sm font-medium">{translations("newTitle")}</h4>
-          <div className="grid gap-3">
-            <FormField
-              label={translations("name")}
-              htmlFor="webhookName"
-              error={fieldError("name")}
-            >
-              <Input
-                id="webhookName"
-                name="name"
-                placeholder={translations("namePlaceholder")}
-              />
-            </FormField>
-            <FormField
-              label={translations("url")}
-              htmlFor="webhookUrl"
-              error={fieldError("url")}
-            >
-              <Input
-                id="webhookUrl"
-                name="url"
-                placeholder={translations("urlPlaceholder")}
-                required
-              />
-            </FormField>
-            <FormField
-              label={translations("platform")}
-              htmlFor="webhookPlatform"
-              error={fieldError("platform")}
-            >
-              {(controlProps) => (
-                <Select name="platform" defaultValue="GENERIC">
-                  <SelectTrigger {...controlProps}>
-                    <SelectValue
-                      placeholder={translations("platformPlaceholder")}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PLATFORM_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {translations(`platforms.${option.value}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </FormField>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-xs font-medium">
-                {translations("events")}
-              </legend>
-              <div className="flex flex-wrap gap-3">
-                {EVENT_VALUES.map((event) => (
-                  <div key={event} className="flex items-center gap-2">
-                    <Checkbox
-                      id={`event-${event}`}
-                      name="events"
-                      value={event}
-                      defaultChecked
-                    />
-                    <Label
-                      htmlFor={`event-${event}`}
-                      className="text-xs font-normal"
-                    >
-                      {translations(`eventLabels.${event}`)}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-              {fieldError("events") ? (
-                <p className="text-destructive text-xs" role="alert">
-                  {fieldError("events")}
-                </p>
-              ) : null}
-            </fieldset>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <SubmitButton
-              type="submit"
-              size="sm"
-              disabled={isCreating}
-              icon={<Plus aria-hidden="true" className="size-4" />}
-            >
-              {isCreating ? translations("creating") : translations("create")}
-            </SubmitButton>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowNew(false)}
-            >
-              {translations("cancel")}
-            </Button>
-          </div>
-        </form>
+        <WebhookCreateForm
+          key="webhook-create-form"
+          onClose={() => setShowNew(false)}
+          onCreated={(secret) => setCreatedSecret(secret ?? null)}
+        />
       ) : null}
 
       {endpoints.length === 0 ? (

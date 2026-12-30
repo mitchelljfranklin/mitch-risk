@@ -4,9 +4,12 @@ import { CircleCheck } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getAssessmentByToken, isTokenExpired } from "@/lib/db/assessments";
 import { getClientIp } from "@/lib/client-ip";
-import { PORTAL_AUTH_COOKIE, isPortalGateSatisfied } from "@/lib/portal-access";
+import {
+  isPortalGateSatisfied,
+  portalAuthCookieName,
+} from "@/lib/portal-access";
 import { rateLimit } from "@/lib/rate-limit";
-import { isNoteVisibleToVendor } from "@/lib/portal";
+import { computeVisibleQuestionIds, isNoteVisibleToVendor } from "@/lib/portal";
 import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
 import { formatResponseValue } from "@/lib/utils";
 import {
@@ -186,7 +189,7 @@ export default async function PortalPage({ params }: PortalPageProps) {
 
   if (assessment.portalPasswordHash) {
     const cookieStore = await cookies();
-    const portalAuthCookie = cookieStore.get(PORTAL_AUTH_COOKIE);
+    const portalAuthCookie = cookieStore.get(portalAuthCookieName(token));
     if (
       !isPortalGateSatisfied(
         token,
@@ -217,11 +220,16 @@ export default async function PortalPage({ params }: PortalPageProps) {
         response,
       ]),
     );
+    const visibleQuestionIds = computeVisibleQuestionIds(
+      assessment.questions,
+      assessment.responses,
+    );
     const submittedSections = new Map<
       string,
       (typeof assessment.questions)[number][]
     >();
     for (const question of assessment.questions) {
+      if (!visibleQuestionIds.has(question.id)) continue;
       const sectionQuestions =
         submittedSections.get(question.sectionTitle) ?? [];
       sectionQuestions.push(question);
@@ -484,6 +492,7 @@ export default async function PortalPage({ params }: PortalPageProps) {
         title={assessment.title}
         vendorName={assessment.vendor.name}
         tokenExpiresAt={assessment.tokenExpiresAt?.toISOString() ?? null}
+        initialSaveRevision={assessment.saveRevision}
         questions={questions}
         initialAnswers={initialAnswers}
         initialEvidence={assessment.evidence}

@@ -5,14 +5,16 @@ import {
   ALL_PERMISSIONS,
   SYSTEM_ROLE_DEFINITIONS,
   SYSTEM_ROLE_NAMES,
+  findNewPermissionKeys,
   isValidPermission,
+  systemRolePermissionAdditions,
 } from "@/lib/permissions";
 
 export type RoleWithUserCount = Role & { _count: { users: number } };
 
 export function listRoles() {
   return prisma.role.findMany({
-    orderBy: [{ isSystem: "desc" }, { name: "asc" }],
+    orderBy: [{ isSystem: "desc" }, { name: "asc" }, { id: "asc" }],
     include: { _count: { select: { users: true } } },
   });
 }
@@ -116,30 +118,34 @@ export async function duplicateRole(id: string): Promise<Role> {
   });
 }
 
+function systemRoleFields(
+  definition: (typeof SYSTEM_ROLE_DEFINITIONS)[number],
+) {
+  return {
+    description: definition.description,
+    permissions: [...definition.permissions],
+    isSystem: true,
+  };
+}
+
 export async function ensureSystemRoles(): Promise<void> {
   for (const definition of SYSTEM_ROLE_DEFINITIONS) {
     await prisma.role.upsert({
       where: { name: definition.name },
-      update: {
-        description: definition.description,
-        permissions: [...definition.permissions],
-        isSystem: true,
-      },
+      update: systemRoleFields(definition),
       create: {
         name: definition.name,
-        description: definition.description,
-        permissions: [...definition.permissions],
-        isSystem: true,
+        ...systemRoleFields(definition),
       },
     });
   }
 }
 
-// Upgrades ship new permission keys, but the .seeded marker stops the seed
-// from re-running on an existing deployment — so existing databases would
-// keep the old Admin permission array forever and hide new features (this
-// bit a real customer upgrading to v1.4.0: the Trust Center stayed invisible
-// to admins). Additive-only convergence at boot closes that gap:
+// Upgrades ship new permission keys, and existing databases must gain them
+// even when they were seeded before the key existed (this bit a real customer
+// upgrading to v1.4.0: the Trust Center stayed invisible to admins). The Docker
+// seed runs on every start, and additive-only convergence at boot also covers
+// non-container deployments:
 //
 // - Admin is locked by design (updateRole refuses to edit it), so it is
 //   always reset to the full current catalog.
@@ -151,65 +157,66 @@ export async function ensureSystemRoles(): Promise<void> {
 //   in the stored Admin set, so it never gets re-added.
 // - Custom roles are never touched.
 export async function convergeSystemRolePermissions(): Promise<void> {
-  const adminName = SYSTEM_ROLE_NAMES.ADMIN;
-  const adminRole = await prisma.role.findUnique({
-    where: { name: adminName },
-  });
-
-  if (!adminRole) {
-    // Fresh database — create all system roles from their definitions.
-    await ensureSystemRoles();
-    return;
-  }
-
-  const storedAdminPermissions = adminRole.permissions;
-  const newKeys = ALL_PERMISSIONS.filter(
-    (permission) => !storedAdminPermissions.includes(permission),
-  );
-
-  const updates: Promise<unknown>[] = [
-    prisma.role.update({
-      where: { id: adminRole.id },
-      data: { permissions: [...ALL_PERMISSIONS] },
-    }),
-  ];
-
-  for (const definition of SYSTEM_ROLE_DEFINITIONS) {
-    if (definition.name === adminName) continue;
-
-    const role = await prisma.role.findUnique({
-      where: { name: definition.name },
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246442, 1)::text`;
+    const adminName = SYSTEM_ROLE_NAMES.ADMIN;
+    const adminRole = await tx.role.findUnique({
+      where: { name: adminName },
     });
-    if (!role) {
-      updates.push(
-        prisma.role.create({
-          data: {
+
+    if (!adminRole) {
+      // Fresh database — create all system roles from their definitions.
+      for (const definition of SYSTEM_ROLE_DEFINITIONS) {
+        await tx.role.upsert({
+          where: { name: definition.name },
+          update: systemRoleFields(definition),
+          create: {
             name: definition.name,
-            description: definition.description,
-            permissions: [...definition.permissions],
-            isSystem: true,
+            ...systemRoleFields(definition),
           },
-        }),
-      );
-      continue;
+        });
+      }
+      return;
     }
 
-    const permissionsToGain = definition.permissions.filter((permission) =>
-      newKeys.includes(permission),
-    );
-    if (permissionsToGain.length === 0) continue;
+    const storedAdminPermissions = adminRole.permissions;
+    const newKeys = findNewPermissionKeys(storedAdminPermissions);
 
-    updates.push(
-      prisma.role.update({
+    await tx.role.update({
+      where: { id: adminRole.id },
+      data: { permissions: [...ALL_PERMISSIONS] },
+    });
+
+    for (const definition of SYSTEM_ROLE_DEFINITIONS) {
+      if (definition.name === adminName) continue;
+
+      const role = await tx.role.findUnique({
+        where: { name: definition.name },
+      });
+      if (!role) {
+        await tx.role.create({
+          data: {
+            name: definition.name,
+            ...systemRoleFields(definition),
+          },
+        });
+        continue;
+      }
+
+      const permissionsToGain = systemRolePermissionAdditions(
+        definition.permissions,
+        newKeys,
+      );
+      if (permissionsToGain.length === 0) continue;
+
+      await tx.role.update({
         where: { id: role.id },
         data: {
           permissions: [
             ...new Set([...role.permissions, ...permissionsToGain]),
           ],
         },
-      }),
-    );
-  }
-
-  await Promise.all(updates);
+      });
+    }
+  });
 }

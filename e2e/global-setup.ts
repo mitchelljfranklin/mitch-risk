@@ -1,9 +1,9 @@
 import "dotenv/config";
 
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 
 import { createAssessment, sendAssessment } from "@/lib/db/assessments";
-import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
+import { convergeSystemRolePermissions, getRoleByName } from "@/lib/db/roles";
 import {
   addQuestion,
   addSection,
@@ -17,13 +17,34 @@ import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
 import {
   getAssessmentSettings,
+  getCronSettings,
   updateAssessmentSettings,
+  updateCronSettings,
 } from "@/lib/settings";
 
 const E2E_VENDOR = "E2E Vendor";
 const E2E_TEMPLATE = "E2E Template";
 const TOKEN_FILE = "e2e/.portal-token";
 const RATE_LIMIT_FILE = "e2e/.ratelimit-original";
+const PORTAL_RATE_LIMIT_FILE = "e2e/.portal-ratelimit-original";
+const PORTAL_UPLOAD_RATE_LIMIT_FILE = "e2e/.portal-upload-ratelimit-original";
+const PORTAL_SUBMIT_RATE_LIMIT_FILE = "e2e/.portal-submit-ratelimit-original";
+const PORTAL_COMMENT_RATE_LIMIT_FILE = "e2e/.portal-comment-ratelimit-original";
+const PORTAL_PASSWORD_RATE_LIMIT_FILE =
+  "e2e/.portal-password-ratelimit-original";
+const SCHEDULER_FILE = "e2e/.scheduler-original";
+
+const RATE_LIMIT_SNAPSHOTS = [
+  { field: "loginRateLimitPerMin", file: RATE_LIMIT_FILE },
+  { field: "portalPageLoadsPerMin", file: PORTAL_RATE_LIMIT_FILE },
+  { field: "portalUploadsPerMin", file: PORTAL_UPLOAD_RATE_LIMIT_FILE },
+  { field: "portalSubmitPerMin", file: PORTAL_SUBMIT_RATE_LIMIT_FILE },
+  { field: "portalCommentPerMin", file: PORTAL_COMMENT_RATE_LIMIT_FILE },
+  {
+    field: "portalPasswordAttemptsPerMin",
+    file: PORTAL_PASSWORD_RATE_LIMIT_FILE,
+  },
+] as const;
 
 export const E2E_VIEWER_EMAIL = "e2e-viewer@example.test";
 export const E2E_VIEWER_PASSWORD = "viewer-password-12345";
@@ -47,19 +68,69 @@ function buildQuestion(
   };
 }
 
+function readStaleSnapshot(file: string): string | null {
+  if (!existsSync(file)) return null;
+  const value = readFileSync(file, "utf8").trim();
+  unlinkSync(file);
+  return value;
+}
+
+function parseStalePositiveLimit(value: string | null): number | null {
+  if (!value) return null;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function parseStaleBoolean(value: string | null): boolean | null {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return null;
+}
+
 export default async function globalSetup() {
-  // The suite signs in many times from one IP; raise the login throttle so the
-  // per-IP rate limiter doesn't fail otherwise-unrelated tests. The original
-  // value is persisted for global-teardown to restore.
-  const assessmentSettings = await getAssessmentSettings();
-  writeFileSync(
-    RATE_LIMIT_FILE,
-    String(assessmentSettings.loginRateLimitPerMin),
-    "utf8",
-  );
+  // The suite signs in and loads portal pages many times from one IP; raise
+  // those throttles so the per-IP limiters don't fail unrelated tests. The
+  // original values are persisted for global-teardown to restore. If a prior
+  // run was interrupted, reuse its stale snapshots as the baseline instead of
+  // treating the already-mutated test settings as originals.
+  const storedAssessmentSettings = await getAssessmentSettings();
+  const assessmentSettings = { ...storedAssessmentSettings };
+  for (const snapshot of RATE_LIMIT_SNAPSHOTS) {
+    const stale = parseStalePositiveLimit(readStaleSnapshot(snapshot.file));
+    if (stale !== null) {
+      assessmentSettings[snapshot.field] = stale;
+    }
+    writeFileSync(
+      snapshot.file,
+      String(assessmentSettings[snapshot.field]),
+      "utf8",
+    );
+  }
   await updateAssessmentSettings({
     ...assessmentSettings,
     loginRateLimitPerMin: 1000,
+    portalPageLoadsPerMin: 1000,
+    portalUploadsPerMin: 1000,
+    portalSubmitPerMin: 1000,
+    portalCommentPerMin: 1000,
+    portalPasswordAttemptsPerMin: 1000,
+  });
+
+  const storedCronSettings = await getCronSettings();
+  const staleScheduler = parseStaleBoolean(readStaleSnapshot(SCHEDULER_FILE));
+  const cronSettings = {
+    ...storedCronSettings,
+    internalSchedulerEnabled:
+      staleScheduler ?? storedCronSettings.internalSchedulerEnabled,
+  };
+  writeFileSync(
+    SCHEDULER_FILE,
+    String(cronSettings.internalSchedulerEnabled),
+    "utf8",
+  );
+  await updateCronSettings({
+    ...cronSettings,
+    internalSchedulerEnabled: false,
   });
 
   await prisma.vendor.deleteMany({ where: { name: E2E_VENDOR } });
@@ -77,7 +148,7 @@ export default async function globalSetup() {
     },
   });
 
-  await ensureSystemRoles();
+  await convergeSystemRolePermissions();
   const viewerRole = await getRoleByName(SYSTEM_ROLE_NAMES.VIEWER);
   if (!viewerRole) {
     throw new Error("Viewer role not found during e2e setup.");

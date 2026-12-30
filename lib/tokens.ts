@@ -44,3 +44,10 @@ export function expiryFromNow(
   expiry.setDate(expiry.getDate() + days);
   return expiry;
 }
+
+export function isTokenExpired(
+  tokenExpiresAt: Date | null,
+  nowMs: number = Date.now(),
+): boolean {
+  return tokenExpiresAt === null || tokenExpiresAt.getTime() < nowMs;
+}

@@ -22,7 +22,7 @@ export async function generateMetadata() {
 }
 
 export default async function AdminSignInPage() {
-  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const user = await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.signIn");
 
   const [sso, ssoSecrets, roles, assessment] = await Promise.all([
@@ -34,6 +34,21 @@ export default async function AdminSignInPage() {
   const roleOptions = roles
     .filter((role) => arePermissionsSubset(role.permissions, user.permissions))
     .map((role) => ({ id: role.id, name: role.name }));
+  const storedAutoProvisionRole = roles.find(
+    (role) => role.id === sso.autoProvisionRoleId,
+  );
+  const autoProvisionRoleLocked = Boolean(
+    storedAutoProvisionRole &&
+    !arePermissionsSubset(
+      storedAutoProvisionRole.permissions,
+      user.permissions,
+    ),
+  );
+  const selectableAutoProvisionRoleId = roleOptions.some(
+    (role) => role.id === sso.autoProvisionRoleId,
+  )
+    ? sso.autoProvisionRoleId
+    : "";
   const breakGlassConfigured = (await getBreakGlassHash()) !== null;
 
   return (
@@ -61,7 +76,9 @@ export default async function AdminSignInPage() {
           oidcIssuer={sso.oidcIssuer}
           oidcClientId={sso.oidcClientId}
           oidcSecretConfigured={ssoSecrets.oidc}
-          autoProvisionRoleId={sso.autoProvisionRoleId}
+          autoProvisionRoleId={selectableAutoProvisionRoleId}
+          autoProvisionRoleLocked={autoProvisionRoleLocked}
+          autoProvisionRoleName={storedAutoProvisionRole?.name ?? ""}
           roles={roleOptions}
           allowedDomain={sso.allowedDomain}
           disableLocalAuth={sso.disableLocalAuth}

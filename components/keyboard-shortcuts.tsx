@@ -16,12 +16,17 @@ import {
   type AdminSection,
   canAccessAdminSection,
 } from "@/lib/admin-nav";
+import {
+  isCommandPaletteShortcut,
+  isEditableKeyboardTarget,
+} from "@/lib/keyboard";
 import { PERMISSIONS, hasPermission, type Permission } from "@/lib/permissions";
 
 type PaletteItem = {
   id: string;
   href: string;
   permission?: Permission;
+  permissions?: Permission[];
   labelKey?: string;
   subtitleKey?: string;
   section?: AdminSection;
@@ -69,7 +74,7 @@ const WORKSPACE_ITEMS: PaletteItem[] = [
   {
     id: "selfAssessment",
     href: "/self-assessment",
-    permission: PERMISSIONS.ASSESSMENTS_CREATE,
+    permissions: [PERMISSIONS.ASSESSMENTS_CREATE, PERMISSIONS.ASSESSMENTS_EDIT],
     labelKey: "workspace.selfAssessment",
     subtitleKey: "workspace.groups.risk",
   },
@@ -152,8 +157,11 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
           return false;
         }
       } else if (
-        item.permission &&
-        !hasPermission(permissions, item.permission)
+        (item.permission && !hasPermission(permissions, item.permission)) ||
+        (item.permissions &&
+          !item.permissions.every((permission) =>
+            hasPermission(permissions, permission),
+          ))
       ) {
         return false;
       }
@@ -197,22 +205,28 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      const isInput =
-        event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement ||
-        event.target instanceof HTMLSelectElement;
-
-      const meta = event.metaKey || event.ctrlKey;
-
-      if (meta && event.key === "k") {
+      if (isCommandPaletteShortcut(event)) {
         event.preventDefault();
-        setOpen((prev) => !prev);
+        if (open) {
+          close();
+        } else {
+          setOpen(true);
+        }
         return;
       }
 
-      if (event.key === "?" && !isInput) {
+      if (
+        event.key === "?" &&
+        !isEditableKeyboardTarget(event.target) &&
+        !event.repeat &&
+        !event.defaultPrevented
+      ) {
         event.preventDefault();
-        setOpen((prev) => !prev);
+        if (open) {
+          close();
+        } else {
+          setOpen(true);
+        }
         return;
       }
 

@@ -6,7 +6,13 @@ import {
 } from "./generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
-import { SYSTEM_ROLE_DEFINITIONS } from "../lib/permissions";
+import {
+  ALL_PERMISSIONS,
+  SYSTEM_ROLE_DEFINITIONS,
+  SYSTEM_ROLE_NAMES,
+  findNewPermissionKeys,
+  systemRolePermissionAdditions,
+} from "../lib/permissions";
 import { iso27001 } from "./seed-data/iso27001";
 import { soc2 } from "./seed-data/soc2";
 import { nistCsf } from "./seed-data/nist-csf";
@@ -15,6 +21,10 @@ import { nistCsfFullTemplate } from "./seed-data/templates/nist-csf";
 import { iso27001FullTemplate } from "./seed-data/templates/iso27001";
 import { soc2FullTemplate } from "./seed-data/templates/soc2";
 import { essentialEightFullTemplate } from "./seed-data/templates/essential-eight";
+import {
+  starterTemplateDefinitions,
+  type StarterQuestionSeed,
+} from "./seed-data/starter-templates";
 import { type FrameworkSeed, type TemplateSeed } from "./seed-data/types";
 
 const adapter = new PrismaPg({
@@ -22,6 +32,10 @@ const adapter = new PrismaPg({
 });
 
 const prisma = new PrismaClient({ adapter });
+
+type SeedDatabase = Prisma.TransactionClient;
+const SEED_LOCK_KEY = 1919246444;
+const SEED_LOCK_NAME = 2;
 
 type DefaultSetting = {
   category: string;
@@ -94,9 +108,9 @@ const defaultSettings: DefaultSetting[] = [
   { category: "trustcenter", key: "trustcenter.downloadsPerMin", value: 30 },
 ];
 
-async function seedDefaultSettings() {
+async function seedDefaultSettings(database: SeedDatabase) {
   for (const setting of defaultSettings) {
-    await prisma.appSetting.upsert({
+    await database.appSetting.upsert({
       where: { key: setting.key },
       update: {
         category: setting.category,
@@ -114,32 +128,75 @@ async function seedDefaultSettings() {
   console.log(`Seeded ${defaultSettings.length} default settings.`);
 }
 
-async function seedSystemRoles() {
-  for (const definition of SYSTEM_ROLE_DEFINITIONS) {
-    await prisma.role.upsert({
-      where: { name: definition.name },
-      update: {
-        description: definition.description,
-        permissions: [...definition.permissions],
-        isSystem: true,
-      },
-      create: {
-        name: definition.name,
-        description: definition.description,
-        permissions: [...definition.permissions],
-        isSystem: true,
-      },
-    });
+async function seedSystemRoles(database: SeedDatabase) {
+  const adminName = SYSTEM_ROLE_NAMES.ADMIN;
+  const adminRole = await database.role.findUnique({
+    where: { name: adminName },
+  });
+  if (!adminRole) {
+    for (const definition of SYSTEM_ROLE_DEFINITIONS) {
+      await database.role.create({
+        data: {
+          name: definition.name,
+          description: definition.description,
+          permissions: [...definition.permissions],
+          isSystem: true,
+        },
+      });
+    }
+    console.log(`Seeded ${SYSTEM_ROLE_DEFINITIONS.length} system roles.`);
+    return;
   }
-  console.log(`Seeded ${SYSTEM_ROLE_DEFINITIONS.length} system roles.`);
+
+  const newKeys = findNewPermissionKeys(adminRole.permissions);
+  await database.role.update({
+    where: { id: adminRole.id },
+    data: { permissions: [...ALL_PERMISSIONS], isSystem: true },
+  });
+  for (const definition of SYSTEM_ROLE_DEFINITIONS) {
+    if (definition.name === adminName) continue;
+    const role = await database.role.findUnique({
+      where: { name: definition.name },
+    });
+    if (!role) {
+      await database.role.create({
+        data: {
+          name: definition.name,
+          description: definition.description,
+          permissions: [...definition.permissions],
+          isSystem: true,
+        },
+      });
+      continue;
+    }
+    const permissionsToGain = systemRolePermissionAdditions(
+      definition.permissions,
+      newKeys,
+    );
+    if (permissionsToGain.length > 0) {
+      await database.role.update({
+        where: { id: role.id },
+        data: {
+          permissions: [
+            ...new Set([...role.permissions, ...permissionsToGain]),
+          ],
+          isSystem: true,
+        },
+      });
+    }
+  }
+  console.log(`Converged ${SYSTEM_ROLE_DEFINITIONS.length} system roles.`);
 }
 
-async function seedFramework(framework: FrameworkSeed): Promise<number> {
-  const record = await prisma.framework.upsert({
+async function seedFramework(
+  database: SeedDatabase,
+  framework: FrameworkSeed,
+): Promise<number> {
+  const record = await database.framework.upsert({
     where: {
       name_version: { name: framework.name, version: framework.version },
     },
-    update: { description: framework.description },
+    update: {},
     create: {
       name: framework.name,
       version: framework.version,
@@ -148,17 +205,11 @@ async function seedFramework(framework: FrameworkSeed): Promise<number> {
   });
 
   for (const [index, control] of framework.controls.entries()) {
-    await prisma.control.upsert({
+    await database.control.upsert({
       where: {
         frameworkId_code: { frameworkId: record.id, code: control.code },
       },
-      update: {
-        domain: control.domain,
-        title: control.title,
-        guidance: control.guidance,
-        order: index,
-        isSharedResponsibility: control.isSharedResponsibility ?? false,
-      },
+      update: {},
       create: {
         frameworkId: record.id,
         domain: control.domain,
@@ -174,524 +225,98 @@ async function seedFramework(framework: FrameworkSeed): Promise<number> {
   return framework.controls.length;
 }
 
-async function seedStarterTemplates() {
-  const isoControls = await prisma.control.findMany({
-    where: { framework: { name: "ISO 27001" } },
-    orderBy: { order: "asc" },
-    take: 18,
-  });
-  const soc2Controls = await prisma.control.findMany({
-    where: { framework: { name: "SOC 2" } },
-    orderBy: { order: "asc" },
-    take: 14,
-  });
-  const nistControls = await prisma.control.findMany({
-    where: { framework: { name: "NIST CSF" } },
-    orderBy: { order: "asc" },
-    take: 20,
-  });
-  const e8Controls = await prisma.control.findMany({
-    where: { framework: { name: "Essential Eight" } },
-    orderBy: { order: "asc" },
-    take: 12,
-  });
+type MappedStarterQuestion = {
+  question: StarterQuestionSeed;
+  expectedOrder: number;
+  controlId: string;
+};
 
-  const starterSetups = [
-    {
-      id: "starter-iso-27001",
-      name: "ISO 27001 Starter",
-      description:
-        "Starter questionnaire covering ~18 Annex A controls across all four themes.",
-      controls: isoControls,
-      questions: [
-        {
-          text: "Do you maintain an inventory of all information assets?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 0,
-        },
-        {
-          text: "Is information classified and labelled by sensitivity?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 8,
-        },
-        {
-          text: "Are access rights reviewed at least quarterly?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 14,
-        },
-        {
-          text: "Do you enforce MFA for all remote and privileged access?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 4,
-        },
-        {
-          text: "How often are vulnerability scans performed?",
-          type: "COMBOBOX",
-          options: ["Daily", "Weekly", "Monthly", "Quarterly", "Never"],
-          riskWeight: "HIGH" as const,
-          controlIndex: 7,
-        },
-        {
-          text: "Do you have a documented incident response plan?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 1,
-        },
-        {
-          text: "Which backup strategy do you use?",
-          type: "COMBOBOX",
-          options: [
-            "Off-site daily",
-            "Off-site weekly",
-            "Cloud based",
-            "Local only",
-            "None",
-          ],
-          riskWeight: "HIGH" as const,
-          controlIndex: 12,
-        },
-        {
-          text: "How do you encrypt data at rest? (select all that apply)",
-          type: "MULTI_SELECT",
-          options: [
-            "Full disk encryption",
-            "Database encryption",
-            "Application-level encryption",
-            "Field-level encryption",
-            "Not encrypted",
-          ],
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 15,
-        },
-        {
-          text: "Rate your patch management maturity (1 = ad‑hoc, 5 = fully automated)",
-          type: "RATING",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 6,
-        },
-        {
-          text: "Do you perform background checks on employees before hire?",
-          type: "YES_NO",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 9,
-        },
-        {
-          text: "What measures protect physical access to your data centres?",
-          type: "FREE_TEXT",
-          riskWeight: "HIGH" as const,
-          controlIndex: 12,
-        },
-        {
-          text: "Are development, test, and production environments separated?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 16,
-        },
-        {
-          text: "Do you conduct penetration tests annually?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 5,
-        },
-        {
-          text: "Which cloud services do you use? (select all that apply)",
-          type: "MULTI_SELECT",
-          options: ["AWS", "Azure", "GCP", "Private cloud", "On‑premise only"],
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 17,
-        },
-        {
-          text: "Describe your encryption key management process",
-          type: "FREE_TEXT",
-          riskWeight: "HIGH" as const,
-          controlIndex: 15,
-        },
-        {
-          text: "When was your last independent security review?",
-          type: "DATE",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 3,
-        },
-        {
-          text: "Are all employees required to complete annual security awareness training?",
-          type: "YES_NO",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 10,
-        },
-        {
-          text: "What is your target RTO for critical systems (hours)?",
-          type: "NUMERIC",
-          riskWeight: "HIGH" as const,
-          controlIndex: 11,
-        },
-      ],
-    },
-    {
-      id: "starter-soc-2",
-      name: "SOC 2 Starter",
-      description:
-        "Starter questionnaire covering ~14 SOC 2 Trust Services Criteria.",
-      controls: soc2Controls,
-      questions: [
-        {
-          text: "Is a formal risk assessment performed at least annually?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 8,
-        },
-        {
-          text: "Are logical access controls reviewed quarterly?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 0,
-        },
-        {
-          text: "Do you restrict access based on least privilege?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 2,
-        },
-        {
-          text: "Are system changes authorised, tested, and approved before deployment?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 6,
-        },
-        {
-          text: "Do you monitor systems for security anomalies 24×7?",
-          type: "COMBOBOX",
-          options: [
-            "24×7 SOC",
-            "Business hours only",
-            "Automated only",
-            "None",
-          ],
-          riskWeight: "HIGH" as const,
-          controlIndex: 4,
-        },
-        {
-          text: "Is an incident response plan documented and tested annually?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 5,
-        },
-        {
-          text: "Which of the following do you provide to customers? (select all)",
-          type: "MULTI_SELECT",
-          options: [
-            "SOC 2 Type II report",
-            "Penetration test summary",
-            "Vulnerability scan results",
-            "BCP / DR plan",
-            "None",
-          ],
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 7,
-        },
-        {
-          text: "Rate your vendor due‑diligence process (1 = informal, 5 = automated)",
-          type: "RATING",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 3,
-        },
-        {
-          text: "How are confidentiality commitments tracked and enforced?",
-          type: "FREE_TEXT",
-          riskWeight: "HIGH" as const,
-          controlIndex: 10,
-        },
-        {
-          text: "Is system capacity monitored and forecasted?",
-          type: "YES_NO",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 1,
-        },
-        {
-          text: "Are encryption keys rotated on a defined schedule?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 9,
-        },
-        {
-          text: "Describe your change management process for production systems",
-          type: "FREE_TEXT",
-          riskWeight: "HIGH" as const,
-          controlIndex: 6,
-        },
-        {
-          text: "When did you last test your disaster recovery plan?",
-          type: "DATE",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 11,
-        },
-        {
-          text: "What is the maximum acceptable downtime (hours)?",
-          type: "NUMERIC",
-          riskWeight: "HIGH" as const,
-          controlIndex: 13,
-        },
-      ],
-    },
-    {
-      id: "starter-nist-csf",
-      name: "NIST CSF 2.0 Starter",
-      description:
-        "Starter questionnaire covering ~20 NIST CSF 2.0 subcategories across all six functions.",
-      controls: nistControls,
-      questions: [
-        {
-          text: "Is your cybersecurity risk management program aligned with organizational strategy?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 0,
-        },
-        {
-          text: "Do you maintain a current inventory of all hardware and software assets?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 1,
-        },
-        {
-          text: "Are legal, regulatory, and contractual cybersecurity requirements documented?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 2,
-        },
-        {
-          text: "Is multi-factor authentication enforced for all remote and privileged access?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 5,
-        },
-        {
-          text: "How often are vulnerability scans performed on your environment?",
-          type: "COMBOBOX",
-          options: [
-            "Continuous",
-            "Daily",
-            "Weekly",
-            "Monthly",
-            "Quarterly",
-            "Never",
-          ],
-          riskWeight: "HIGH" as const,
-          controlIndex: 7,
-        },
-        {
-          text: "Do you have a documented and tested incident response plan?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 9,
-        },
-        {
-          text: "Are cybersecurity requirements included in supplier and third-party agreements?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 23,
-        },
-        {
-          text: "Which data protection measures do you have in place? (select all that apply)",
-          type: "MULTI_SELECT",
-          options: [
-            "Encryption at rest",
-            "Encryption in transit",
-            "Data loss prevention",
-            "Access controls",
-            "Classification and labelling",
-            "None",
-          ],
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 24,
-        },
-        {
-          text: "Rate your cybersecurity awareness training program (1 = ad‑hoc, 5 = continuous)",
-          type: "RATING",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 25,
-        },
-        {
-          text: "Do you conduct background checks on personnel with privileged access?",
-          type: "YES_NO",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 15,
-        },
-        {
-          text: "Describe your approach to supply chain cybersecurity risk management",
-          type: "FREE_TEXT",
-          riskWeight: "HIGH" as const,
-          controlIndex: 22,
-        },
-        {
-          text: "Are development, test, and production environments separated?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 26,
-        },
-        {
-          text: "Do you maintain and test data backups on a regular schedule?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 3,
-        },
-        {
-          text: "Which security monitoring capabilities do you operate? (select all)",
-          type: "MULTI_SELECT",
-          options: [
-            "Network monitoring",
-            "Endpoint detection",
-            "SIEM/SOAR",
-            "User behaviour analytics",
-            "File integrity monitoring",
-            "None",
-          ],
-          riskWeight: "HIGH" as const,
-          controlIndex: 4,
-        },
-        {
-          text: "Describe your secure software development lifecycle",
-          type: "FREE_TEXT",
-          riskWeight: "HIGH" as const,
-          controlIndex: 8,
-        },
-        {
-          text: "When was your last independent security assessment or penetration test?",
-          type: "DATE",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 6,
-        },
-        {
-          text: "Is access to systems based on least privilege and reviewed regularly?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 10,
-        },
-        {
-          text: "What is your maximum acceptable recovery time objective (RTO) in hours?",
-          type: "NUMERIC",
-          riskWeight: "HIGH" as const,
-          controlIndex: 21,
-        },
-        {
-          text: "Are recovery plans tested through exercises at least annually?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 19,
-        },
-        {
-          text: "Do you participate in threat intelligence sharing communities?",
-          type: "YES_NO",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 18,
-        },
-      ],
-    },
-    {
-      id: "starter-essential-eight",
-      name: "Essential Eight Starter",
-      description:
-        "Starter questionnaire covering ~12 Essential Eight controls across all eight mitigation strategies.",
-      controls: e8Controls,
-      questions: [
-        {
-          text: "Is application control implemented to prevent unapproved software execution?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 0,
-        },
-        {
-          text: "Are critical application vulnerabilities patched within 48 hours?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 2,
-        },
-        {
-          text: "Are Microsoft Office macros from the internet blocked?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 3,
-        },
-        {
-          text: "Is multi-factor authentication enforced for all users?",
-          type: "YES_NO",
-          riskWeight: "CRITICAL" as const,
-          controlIndex: 5,
-        },
-        {
-          text: "Which MFA methods do you support? (select all)",
-          type: "MULTI_SELECT",
-          options: [
-            "FIDO2 security keys",
-            "Authenticator app",
-            "SMS",
-            "Hardware token",
-            "Certificate-based",
-            "None",
-          ],
-          riskWeight: "HIGH" as const,
-          controlIndex: 6,
-        },
-        {
-          text: "How often do you verify the integrity and restorability of backups?",
-          type: "COMBOBOX",
-          options: [
-            "Daily",
-            "Weekly",
-            "Monthly",
-            "Quarterly",
-            "Annually",
-            "Never",
-          ],
-          riskWeight: "HIGH" as const,
-          controlIndex: 7,
-        },
-        {
-          text: "Are privileged admin accounts prevented from accessing the internet and email?",
-          type: "YES_NO",
-          riskWeight: "HIGH" as const,
-          controlIndex: 8,
-        },
-        {
-          text: "Are web browsers and Microsoft Office hardened per vendor guidance?",
-          type: "YES_NO",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 1,
-        },
-        {
-          text: "Rate your patch management maturity (1 = ad‑hoc, 5 = fully automated)",
-          type: "RATING",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 4,
-        },
-        {
-          text: "When did you last test your ability to restore critical systems from backups?",
-          type: "DATE",
-          riskWeight: "MEDIUM" as const,
-          controlIndex: 9,
-        },
-        {
-          text: "What percentage of your fleet runs supported operating systems?",
-          type: "NUMERIC",
-          riskWeight: "HIGH" as const,
-          controlIndex: 10,
-        },
-        {
-          text: "Describe your process for managing privileged administrative access",
-          type: "FREE_TEXT",
-          riskWeight: "HIGH" as const,
-          controlIndex: 11,
-        },
-      ],
-    },
+function starterQuestionMatchKey(text: string, controlId: string): string {
+  return `${text}\u0000${controlId}`;
+}
+
+function buildStarterQuestionCreateData(
+  sectionId: string,
+  entry: MappedStarterQuestion,
+) {
+  const { question } = entry;
+  const options = question.options ?? [];
+  let expectedAnswer: unknown = undefined;
+  if (question.type === "YES_NO") expectedAnswer = "YES";
+  else if (question.type === "COMBOBOX") expectedAnswer = options[0];
+  else if (question.type === "MULTI_SELECT")
+    expectedAnswer = options.slice(0, 2);
+  return {
+    sectionId,
+    text: question.text,
+    type: question.type as QuestionType,
+    riskWeight: question.riskWeight as RiskWeight,
+    required: true,
+    expectedAnswer:
+      expectedAnswer !== undefined
+        ? (expectedAnswer as Prisma.InputJsonValue)
+        : Prisma.DbNull,
+    options: options as Prisma.InputJsonValue,
+    order: entry.expectedOrder,
+    controls: { create: [{ controlId: entry.controlId }] },
+  };
+}
+
+function frameworkSeedKey(name: string, version: string): string {
+  return `${name}\u0000${version}`;
+}
+
+async function seedStarterTemplates(database: SeedDatabase) {
+  const frameworkPairs = [
+    ...new Map(
+      starterTemplateDefinitions.map((setup) => [
+        frameworkSeedKey(setup.frameworkName, setup.frameworkVersion),
+        { name: setup.frameworkName, version: setup.frameworkVersion },
+      ]),
+    ).values(),
   ];
+  const frameworks = await database.framework.findMany({
+    where: { OR: frameworkPairs },
+    select: { id: true, name: true, version: true },
+  });
+  const controls = await database.control.findMany({
+    where: { frameworkId: { in: frameworks.map((framework) => framework.id) } },
+    orderBy: { order: "asc" },
+    select: { id: true, code: true, frameworkId: true },
+  });
+  const controlsByFramework = new Map<string, { id: string; code: string }[]>();
+  for (const framework of frameworks) {
+    controlsByFramework.set(
+      frameworkSeedKey(framework.name, framework.version),
+      controls.filter((control) => control.frameworkId === framework.id),
+    );
+  }
 
-  for (const setup of starterSetups) {
-    // Create-only metadata: an admin may have edited the description or
-    // archived/unpublished the template — re-seeding must not revert that.
-    const template = await prisma.template.upsert({
+  const mappedSetups = starterTemplateDefinitions.map((setup) => {
+    const frameworkControls = controlsByFramework.get(
+      frameworkSeedKey(setup.frameworkName, setup.frameworkVersion),
+    );
+    if (!frameworkControls || frameworkControls.length === 0) {
+      throw new Error(
+        `Framework "${setup.frameworkName}" version "${setup.frameworkVersion}" has no controls for starter template "${setup.name}".`,
+      );
+    }
+    const mappedQuestions: MappedStarterQuestion[] = setup.questions.map(
+      (question, index) => {
+        const control = frameworkControls[question.controlIndex];
+        if (!control) {
+          throw new Error(
+            `Starter template "${setup.name}" question ${index + 1} references missing control index ${question.controlIndex} for framework "${setup.frameworkName}" version "${setup.frameworkVersion}".`,
+          );
+        }
+        return { question, expectedOrder: index, controlId: control.id };
+      },
+    );
+    return { setup, mappedQuestions };
+  });
+
+  for (const { setup, mappedQuestions } of mappedSetups) {
+    const template = await database.template.upsert({
       where: { id: setup.id },
       update: {},
       create: {
@@ -702,49 +327,116 @@ async function seedStarterTemplates() {
         version: 1,
       },
     });
-
-    const sectionCount = await prisma.section.count({
+    const existingSections = await database.section.findMany({
       where: { templateId: template.id },
-    });
-    if (sectionCount > 0) continue;
-
-    const section = await prisma.section.create({
-      data: { templateId: template.id, title: "Core controls", order: 0 },
-    });
-
-    let questionOrder = 0;
-    for (const question of setup.questions) {
-      const control = setup.controls[question.controlIndex];
-      if (!control) continue;
-
-      let expectedAnswer: unknown = undefined;
-      const options =
-        "options" in question ? (question.options as string[]) : [];
-      const type = question.type;
-
-      if (type === "YES_NO") expectedAnswer = "YES";
-      else if (type === "COMBOBOX") expectedAnswer = options[0];
-      else if (type === "MULTI_SELECT") expectedAnswer = options.slice(0, 2);
-
-      await prisma.question.create({
-        data: {
-          sectionId: section.id,
-          text: question.text,
-          type: question.type as QuestionType,
-          riskWeight: question.riskWeight as RiskWeight,
-          required: true,
-          expectedAnswer:
-            expectedAnswer !== undefined
-              ? (expectedAnswer as Prisma.InputJsonValue)
-              : Prisma.DbNull,
-          options: options as Prisma.InputJsonValue,
-          order: questionOrder++,
-          controls: { create: [{ controlId: control.id }] },
+      orderBy: [{ order: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        title: true,
+        order: true,
+        questions: {
+          orderBy: [{ order: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            text: true,
+            order: true,
+            controls: { select: { controlId: true } },
+          },
         },
-      });
+      },
+    });
+    const existingQuestions = existingSections.flatMap((section) =>
+      section.questions.map((question) => ({
+        ...question,
+        sectionId: section.id,
+      })),
+    );
+    if (existingQuestions.length === 0) {
+      const section =
+        existingSections[0] ??
+        (await database.section.create({
+          data: { templateId: template.id, title: "Core controls", order: 0 },
+        }));
+      for (const entry of mappedQuestions) {
+        await database.question.create({
+          data: buildStarterQuestionCreateData(section.id, entry),
+        });
+      }
+      console.log(
+        `Seeded starter template "${setup.name}" (${mappedQuestions.length} questions).`,
+      );
+      continue;
     }
 
-    console.log(`Seeded richer starter template for ${setup.name}.`);
+    const expectedOrderByKey = new Map(
+      mappedQuestions.map((entry) => [
+        starterQuestionMatchKey(entry.question.text, entry.controlId),
+        entry.expectedOrder,
+      ]),
+    );
+    const existingByKey = new Map<string, (typeof existingQuestions)[number]>();
+    const duplicateQuestionIds: string[] = [];
+    for (const question of existingQuestions) {
+      if (question.controls.length !== 1) continue;
+      const matchKey = starterQuestionMatchKey(
+        question.text,
+        question.controls[0]!.controlId,
+      );
+      const expectedOrder = expectedOrderByKey.get(matchKey);
+      if (expectedOrder === undefined) continue;
+      const current = existingByKey.get(matchKey);
+      if (!current) {
+        existingByKey.set(matchKey, question);
+        continue;
+      }
+      if (current.order !== expectedOrder && question.order === expectedOrder) {
+        existingByKey.set(matchKey, question);
+        duplicateQuestionIds.push(current.id);
+      } else {
+        duplicateQuestionIds.push(question.id);
+      }
+    }
+    if (duplicateQuestionIds.length > 0) {
+      await database.question.deleteMany({
+        where: { id: { in: duplicateQuestionIds } },
+      });
+    }
+    let repaired = duplicateQuestionIds.length > 0;
+    const sectionId = existingSections[0]?.id ?? null;
+    const targetSectionId =
+      sectionId ??
+      (
+        await database.section.create({
+          data: { templateId: template.id, title: "Core controls", order: 0 },
+          select: { id: true },
+        })
+      ).id;
+    for (const entry of mappedQuestions) {
+      const matchKey = starterQuestionMatchKey(
+        entry.question.text,
+        entry.controlId,
+      );
+      const existing = existingByKey.get(matchKey);
+      if (existing) {
+        if (existing.order !== entry.expectedOrder) {
+          await database.question.update({
+            where: { id: existing.id },
+            data: { order: entry.expectedOrder },
+          });
+          repaired = true;
+        }
+        continue;
+      }
+      await database.question.create({
+        data: buildStarterQuestionCreateData(targetSectionId, entry),
+      });
+      repaired = true;
+    }
+    if (repaired) {
+      console.log(
+        `Repaired starter template "${setup.name}" (${mappedQuestions.length} questions).`,
+      );
+    }
   }
 }
 
@@ -755,11 +447,43 @@ const fullTemplates: TemplateSeed[] = [
   essentialEightFullTemplate,
 ];
 
-async function seedFullTemplates() {
+async function seedFullTemplates(database: SeedDatabase) {
   for (const templateSeed of fullTemplates) {
-    // Create-only metadata — never resurrect an archived/unpublished template
-    // or clobber an admin-edited description on re-seed.
-    const template = await prisma.template.upsert({
+    const framework = await database.framework.findUnique({
+      where: {
+        name_version: {
+          name: templateSeed.frameworkName,
+          version: templateSeed.frameworkVersion,
+        },
+      },
+      select: { id: true },
+    });
+    if (!framework) {
+      throw new Error(
+        `Framework "${templateSeed.frameworkName}" version "${templateSeed.frameworkVersion}" not found for full template "${templateSeed.name}". Run db:seed prerequisites first.`,
+      );
+    }
+
+    const controlCodes = templateSeed.sections.flatMap((section) =>
+      section.questions.map((question) => question.controlCode),
+    );
+    const controls = await database.control.findMany({
+      where: { frameworkId: framework.id, code: { in: controlCodes } },
+      select: { id: true, code: true },
+    });
+    const controlByCode = new Map(
+      controls.map((control) => [control.code, control.id]),
+    );
+    const missingControlCodes = [...new Set(controlCodes)].filter(
+      (code) => !controlByCode.has(code),
+    );
+    if (missingControlCodes.length > 0) {
+      throw new Error(
+        `Full template "${templateSeed.name}" references missing controls: ${missingControlCodes.join(", ")}.`,
+      );
+    }
+
+    const template = await database.template.upsert({
       where: { id: templateSeed.id },
       update: {},
       create: {
@@ -770,80 +494,47 @@ async function seedFullTemplates() {
         version: 1,
       },
     });
-
-    // Repair-not-skip: a partial earlier seed (crash mid-transaction, a
-    // control that was missing at the time) must be completed rather than
-    // permanently skipped. Frozen assessment copies are unaffected.
-    const expectedQuestionCount = templateSeed.sections.reduce(
-      (sum, section) => sum + section.questions.length,
-      0,
-    );
-    const [existingSections, existingQuestions] = await Promise.all([
-      prisma.section.count({ where: { templateId: template.id } }),
-      prisma.question.count({
-        where: { section: { templateId: template.id } },
-      }),
-    ]);
-    if (existingQuestions > 0 || existingSections > 0) {
-      if (
-        existingQuestions === expectedQuestionCount &&
-        existingSections === templateSeed.sections.length
-      ) {
-        continue;
-      }
-      console.warn(
-        `Full template "${templateSeed.name}" is incomplete (${existingQuestions}/${expectedQuestionCount} questions) — reseeding.`,
-      );
-      await prisma.question.deleteMany({
-        where: { section: { templateId: template.id } },
-      });
-      await prisma.section.deleteMany({ where: { templateId: template.id } });
-    }
-
-    const framework = await prisma.framework.findFirst({
-      where: { name: templateSeed.frameworkName },
-      select: { id: true },
+    const existingSections = await database.section.findMany({
+      where: { templateId: template.id },
+      select: {
+        id: true,
+        title: true,
+        order: true,
+        questions: { select: { id: true, order: true } },
+      },
     });
-    if (!framework) {
-      console.warn(
-        `Framework "${templateSeed.frameworkName}" not found, skipping full template "${templateSeed.name}".`,
-      );
-      continue;
-    }
-
-    const controlCodes = templateSeed.sections.flatMap((section) =>
-      section.questions.map((question) => question.controlCode),
-    );
-    const controls = await prisma.control.findMany({
-      where: { frameworkId: framework.id, code: { in: controlCodes } },
-      select: { id: true, code: true },
-    });
-    const controlByCode = new Map(
-      controls.map((control) => [control.code, control.id]),
-    );
-
-    let questionCount = 0;
+    let createdSections = 0;
+    let createdQuestions = 0;
     for (const [sectionIndex, sectionSeed] of templateSeed.sections.entries()) {
-      const section = await prisma.section.create({
-        data: {
-          templateId: template.id,
-          title: sectionSeed.title,
-          order: sectionIndex,
-        },
-      });
-
-      for (const [questionIndex, question] of sectionSeed.questions.entries()) {
-        const controlId = controlByCode.get(question.controlCode);
-        if (!controlId) {
-          console.warn(
-            `Control "${question.controlCode}" not found for full template "${templateSeed.name}", skipping question.`,
-          );
-          continue;
-        }
-
-        await prisma.question.create({
+      const existingSection = existingSections.find(
+        (section) => section.order === sectionIndex,
+      );
+      let targetSectionId: string;
+      let existingQuestionOrders: Set<number>;
+      if (existingSection) {
+        targetSectionId = existingSection.id;
+        existingQuestionOrders = new Set(
+          existingSection.questions.map((question) => question.order),
+        );
+      } else {
+        const createdSection = await database.section.create({
           data: {
-            sectionId: section.id,
+            templateId: template.id,
+            title: sectionSeed.title,
+            order: sectionIndex,
+          },
+          select: { id: true },
+        });
+        targetSectionId = createdSection.id;
+        existingQuestionOrders = new Set();
+        createdSections += 1;
+      }
+      for (const [questionIndex, question] of sectionSeed.questions.entries()) {
+        if (existingQuestionOrders.has(questionIndex)) continue;
+        const controlId = controlByCode.get(question.controlCode)!;
+        await database.question.create({
+          data: {
+            sectionId: targetSectionId,
             text: question.text,
             type: question.type as QuestionType,
             riskWeight: question.riskWeight as RiskWeight,
@@ -854,27 +545,36 @@ async function seedFullTemplates() {
             controls: { create: [{ controlId }] },
           },
         });
-        questionCount += 1;
+        createdQuestions += 1;
       }
     }
-
-    console.log(
-      `Seeded full template "${templateSeed.name}" (${questionCount} questions).`,
-    );
+    if (createdSections > 0 || createdQuestions > 0) {
+      console.log(
+        `Repaired full template "${templateSeed.name}" (${createdSections} sections, ${createdQuestions} questions added).`,
+      );
+    }
   }
 }
 
 async function main() {
-  await seedSystemRoles();
-  await seedDefaultSettings();
-  const isoControls = await seedFramework(iso27001);
-  const soc2Controls = await seedFramework(soc2);
-  const nistControls = await seedFramework(nistCsf);
-  const e8Controls = await seedFramework(essentialEight);
-  await seedStarterTemplates();
-  await seedFullTemplates();
-  console.log(
-    `Seeded ${iso27001.name} (${isoControls} controls), ${soc2.name} (${soc2Controls} controls), ${nistCsf.name} (${nistControls} controls), ${essentialEight.name} (${e8Controls} controls).`,
+  await prisma.$transaction(
+    async (database) => {
+      await database.$queryRaw`
+        SELECT pg_advisory_xact_lock(${SEED_LOCK_KEY}, ${SEED_LOCK_NAME})::text
+      `;
+      await seedSystemRoles(database);
+      await seedDefaultSettings(database);
+      const isoControls = await seedFramework(database, iso27001);
+      const soc2Controls = await seedFramework(database, soc2);
+      const nistControls = await seedFramework(database, nistCsf);
+      const e8Controls = await seedFramework(database, essentialEight);
+      await seedStarterTemplates(database);
+      await seedFullTemplates(database);
+      console.log(
+        `Seeded ${iso27001.name} (${isoControls} controls), ${soc2.name} (${soc2Controls} controls), ${nistCsf.name} (${nistControls} controls), ${essentialEight.name} (${e8Controls} controls).`,
+      );
+    },
+    { maxWait: 120_000, timeout: 300_000 },
   );
 }
 

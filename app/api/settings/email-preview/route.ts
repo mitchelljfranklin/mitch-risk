@@ -4,11 +4,13 @@ import { marked } from "marked";
 import { authResultHasPermission } from "@/lib/api-auth";
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { readJsonBodyWithinLimit } from "@/lib/request-body";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   getEmailTemplateSettings,
   getOrganizationSettings,
 } from "@/lib/settings";
+import { localizeEmailTemplates } from "@/lib/settings/email-template-defaults";
 import { getEmailTemplateDefinition } from "@/lib/settings/email-templates";
 import { localeDirection } from "@/lib/i18n/config";
 import { DynamicEmail } from "@/emails/dynamic";
@@ -42,7 +44,7 @@ function buildSampleTokens(
     portalPassword: "sample-password",
     message: "Please review these items and respond by the due date.",
     appName: "Mitch‑Risk",
-    resetUrl: "https://mitch-risk.local/reset-password?token=sample-token",
+    resetUrl: "https://mitch-risk.local/reset-password#token=sample-token",
     expiresIn: "24 hours",
     itemName: "SOC 2 Type II",
     expiresDate: new Date(Date.now() + 60 * 86400000)
@@ -62,10 +64,14 @@ async function renderPreview(
     return apiError("Unknown template type", 400);
   }
 
-  const [settings, organization] = await Promise.all([
+  const [storedSettings, organization] = await Promise.all([
     getEmailTemplateSettings(),
     getOrganizationSettings(),
   ]);
+  const settings = localizeEmailTemplates(
+    storedSettings,
+    organization.defaultLocale,
+  );
   const rawSubject = String(
     settings[definition.subjectField] ?? definition.label,
   );
@@ -105,7 +111,7 @@ export async function GET(request: Request) {
   return runApiHandler(async () => {
     const auth = await authenticateRequestSafe(request);
     if (auth instanceof Response) return auth;
-    if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
+    if (!authResultHasPermission(auth, PERMISSIONS.SECURITY_MANAGE)) {
       return apiError("Forbidden", 403);
     }
     // Read-only preview renders must not invalidate the settings page cache.
@@ -124,23 +130,26 @@ export async function POST(request: Request) {
   return runApiHandler(async () => {
     const auth = await authenticateRequestSafe(request);
     if (auth instanceof Response) return auth;
-    if (!authResultHasPermission(auth, PERMISSIONS.SETTINGS_MANAGE)) {
+    if (!authResultHasPermission(auth, PERMISSIONS.SECURITY_MANAGE)) {
       return apiError("Forbidden", 403);
     }
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const bodyResult = await readJsonBodyWithinLimit(request, 64 * 1024);
+    if (!bodyResult.ok) {
       return apiError("Invalid JSON", 400);
     }
+    const body = bodyResult.data;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return apiError("Invalid request body", 400);
     }
 
     const record = body as Record<string, unknown>;
     const templateType = record.templateType;
-    if (typeof templateType !== "string" || templateType.length === 0) {
+    if (
+      typeof templateType !== "string" ||
+      templateType.length === 0 ||
+      templateType.length > 100
+    ) {
       return apiError("templateType is required", 400);
     }
 
@@ -153,12 +162,22 @@ export async function POST(request: Request) {
       ) {
         return apiError("Invalid tokens", 400);
       }
-      for (const [key, value] of Object.entries(
+      const tokenEntries = Object.entries(
         record.tokens as Record<string, unknown>,
-      )) {
-        if (typeof value === "string") {
-          overrides[key] = value;
-        }
+      );
+      if (
+        tokenEntries.length > 50 ||
+        tokenEntries.some(
+          ([key, value]) =>
+            key.length > 100 ||
+            typeof value !== "string" ||
+            value.length > 5000,
+        )
+      ) {
+        return apiError("Invalid tokens", 400);
+      }
+      for (const [key, value] of tokenEntries) {
+        overrides[key] = value as string;
       }
     }
 

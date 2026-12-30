@@ -30,6 +30,7 @@ export default async function ProfilePage() {
       />
 
       <ProfileForm
+        key={`${user.name ?? ""}:${user.email ?? ""}`}
         name={user.name ?? ""}
         email={user.email ?? ""}
         hasLocalPassword={hasLocalPassword}

@@ -8,6 +8,8 @@ import {
   FINDING_STATUS_LABELS,
   SEVERITY_LABELS,
 } from "@/lib/schemas/assessment";
+import { buildContentDisposition } from "@/lib/content-disposition";
+import { computeVisibleQuestionIds } from "@/lib/portal";
 import { QUESTION_TYPE_LABELS } from "@/lib/schemas/template";
 import { CSV_BOM, csvEscape, formatResponseValue } from "@/lib/utils";
 
@@ -95,7 +97,14 @@ export async function GET(
         .join(","),
     );
 
+    const visibleQuestionIds = computeVisibleQuestionIds(
+      assessment.questions,
+      assessment.questions.flatMap((question) =>
+        question.response ? [question.response] : [],
+      ),
+    );
     for (const question of assessment.questions) {
+      if (!visibleQuestionIds.has(question.id)) continue;
       const response = question.response;
       const maxScore = response?.maxScore ?? 0;
       const weightedScore = response?.weightedScore ?? 0;
@@ -172,7 +181,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${encodeURIComponent(filename)}"`,
+        "Content-Disposition": buildContentDisposition(filename),
         "Cache-Control": "private, no-store",
       },
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, SlidersHorizontal } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -28,6 +28,7 @@ import {
   VENDOR_SORTS,
   VENDOR_TIERS,
   type VendorSort,
+  vendorSortAllowed,
 } from "@/lib/schemas/vendor";
 import { VENDOR_VIEW_COOKIE, type ListView } from "@/lib/view-preference";
 
@@ -50,6 +51,7 @@ type VendorsListProps = {
   initialFilters: VendorListQuery;
   view: ListView;
   thresholds: ScoreThresholds;
+  canViewAssessments: boolean;
 };
 
 export function VendorsList({
@@ -57,12 +59,14 @@ export function VendorsList({
   initialFilters,
   view,
   thresholds,
+  canViewAssessments,
 }: VendorsListProps) {
   const translations = useTranslations("Vendors");
   const listTranslations = useTranslations("Vendors.list");
   const commonTranslations = useTranslations("Common");
   const paginationTranslations = useTranslations("Common.pagination");
   const dateFormatter = useFormatter();
+  const filterFormRef = useRef<HTMLFormElement>(null);
   const [inputResetKey, setInputResetKey] = useState(0);
   const {
     result,
@@ -96,10 +100,12 @@ export function VendorsList({
     },
     ["query", "tier", "sort", "page", "pageSize"],
   );
-  const sortOptions = Object.keys(VENDOR_SORTS).map((value) => ({
-    value,
-    label: translations(`sorts.${value}`),
-  }));
+  const sortOptions = (Object.keys(VENDOR_SORTS) as VendorSort[])
+    .filter((value) => vendorSortAllowed(value, canViewAssessments) === value)
+    .map((value) => ({
+      value,
+      label: translations(`sorts.${value}`),
+    }));
 
   function syncUrl(nextFilters: VendorListQuery, nextPage: number) {
     replaceFilterQuery(
@@ -113,9 +119,12 @@ export function VendorsList({
     );
   }
 
-  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  function readDraftFilters(): VendorListQuery {
+    const form = filterFormRef.current;
+    if (!form) {
+      return getLatestFilters();
+    }
+    const data = new FormData(form);
     const rawFilters = {
       query: String(data.get("query") ?? ""),
       tier: String(data.get("tier") ?? ""),
@@ -134,19 +143,21 @@ export function VendorsList({
     if (filtersChanged) {
       setInputResetKey((current) => current + 1);
     }
-    refresh(
-      {
-        query: safeFilters.query,
-        tier: safeFilters.tier,
-        sort: safeFilters.sort,
-        pageSize: safeFilters.pageSize,
-      },
-      1,
-    );
+    return {
+      query: safeFilters.query,
+      tier: safeFilters.tier,
+      sort: safeFilters.sort,
+      pageSize: safeFilters.pageSize,
+    };
+  }
+
+  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    refresh(readDraftFilters(), 1);
   }
 
   function changeSort(nextSort: VendorSort) {
-    refresh({ ...getLatestFilters(), sort: nextSort }, 1);
+    refresh({ ...readDraftFilters(), sort: nextSort }, 1);
   }
 
   function clearFilters() {
@@ -156,6 +167,7 @@ export function VendorsList({
   return (
     <div className="flex flex-col gap-6">
       <FilterBar
+        ref={filterFormRef}
         key={`${formResetKey}:${inputResetKey}`}
         onSubmit={handleFilterSubmit}
         trailing={
@@ -183,7 +195,7 @@ export function VendorsList({
               page={page}
               totalPages={totalPages}
               disabled={isPending}
-              onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+              onPageChange={(nextPage) => refresh(readDraftFilters(), nextPage)}
             />
           </>
         }
@@ -316,26 +328,30 @@ export function VendorsList({
                         ) : null}
                         <div className="flex items-end justify-between gap-2">
                           <div className="text-muted-foreground flex flex-col gap-0.5 text-xs">
-                            <span>
-                              {vendor.lastAssessedAt
-                                ? translations("assessed", {
-                                    date: dateFormatter.dateTime(
-                                      new Date(vendor.lastAssessedAt),
-                                      {
-                                        day: "2-digit",
-                                        month: "short",
-                                        year: "numeric",
-                                        timeZone: "UTC",
-                                      },
-                                    ),
-                                  })
-                                : translations("notAssessed")}
-                            </span>
-                            <span>
-                              {translations("assessmentCount", {
-                                count: vendor.assessmentCount,
-                              })}
-                            </span>
+                            {canViewAssessments ? (
+                              <>
+                                <span>
+                                  {vendor.lastAssessedAt
+                                    ? translations("assessed", {
+                                        date: dateFormatter.dateTime(
+                                          new Date(vendor.lastAssessedAt),
+                                          {
+                                            day: "2-digit",
+                                            month: "short",
+                                            year: "numeric",
+                                            timeZone: "UTC",
+                                          },
+                                        ),
+                                      })
+                                    : translations("notAssessed")}
+                                </span>
+                                <span>
+                                  {translations("assessmentCount", {
+                                    count: vendor.assessmentCount,
+                                  })}
+                                </span>
+                              </>
+                            ) : null}
                             {(vendorFindings?.openCount ?? 0) > 0 ? (
                               <span className="text-destructive flex items-center gap-1">
                                 <AlertTriangle
@@ -348,28 +364,30 @@ export function VendorsList({
                               </span>
                             ) : null}
                           </div>
-                          <div className="flex shrink-0 flex-col items-end gap-1.5">
-                            <ScoreRing
-                              score={vendor.overallScore}
-                              thresholds={thresholds}
-                              ariaLabel={scoreLabel}
-                            />
-                            {vendorFindings?.severityDots.length ? (
-                              <div className="flex gap-0.5">
-                                {vendorFindings.severityDots.map(
-                                  (severity, index) => (
-                                    <span
-                                      key={`${severity}-${index}`}
-                                      className={`size-1.5 rounded-full ${
-                                        SEVERITY_DOT_CLASSES[severity] ??
-                                        "bg-muted-foreground"
-                                      }`}
-                                    />
-                                  ),
-                                )}
-                              </div>
-                            ) : null}
-                          </div>
+                          {canViewAssessments ? (
+                            <div className="flex shrink-0 flex-col items-end gap-1.5">
+                              <ScoreRing
+                                score={vendor.overallScore}
+                                thresholds={thresholds}
+                                ariaLabel={scoreLabel}
+                              />
+                              {vendorFindings?.severityDots.length ? (
+                                <div className="flex gap-0.5">
+                                  {vendorFindings.severityDots.map(
+                                    (severity, index) => (
+                                      <span
+                                        key={`${severity}-${index}`}
+                                        className={`size-1.5 rounded-full ${
+                                          SEVERITY_DOT_CLASSES[severity] ??
+                                          "bg-muted-foreground"
+                                        }`}
+                                      />
+                                    ),
+                                  )}
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     </SectionCard>
@@ -383,7 +401,7 @@ export function VendorsList({
               totalCount={totalCount}
               itemLabel={listTranslations("items")}
               showRange
-              onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+              onPageChange={(nextPage) => refresh(readDraftFilters(), nextPage)}
             />
           </>
         ) : (
@@ -396,7 +414,8 @@ export function VendorsList({
             pageSize={pageSize}
             totalCount={totalCount}
             thresholds={thresholds}
-            onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+            showAssessmentData={canViewAssessments}
+            onPageChange={(nextPage) => refresh(readDraftFilters(), nextPage)}
           />
         )}
       </div>

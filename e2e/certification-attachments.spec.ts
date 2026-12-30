@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
+import { listFrameworksWithSharedControls } from "@/lib/db/frameworks";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
@@ -18,6 +19,83 @@ test.afterAll(async () => {
     await deleteVendor(vendor.id);
   }
   await prisma.$disconnect();
+});
+
+test("editing a certification hydrates its framework and compliance state", async ({
+  page,
+}) => {
+  const frameworks = await listFrameworksWithSharedControls();
+  expect(frameworks.length).toBeGreaterThan(0);
+  const framework = frameworks[0]!;
+  const vendor = await createVendor({
+    name: `${VENDOR_PREFIX} Hydrate ${Date.now()}`,
+    contactName: "",
+    contactEmail: "certification-hydrate@example.test",
+    tier: "",
+    website: "",
+    notes: "",
+  });
+  await prisma.vendorCertification.create({
+    data: {
+      vendorId: vendor.id,
+      name: "Hydrated Certification",
+      expiresDate: new Date("2030-01-01"),
+      frameworkName: framework.name,
+    },
+  });
+
+  try {
+    await signInAsAdmin(page);
+    await page.goto(`/vendors/${vendor.id}`);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+
+    const sheet = page.getByRole("dialog");
+    await expect(
+      sheet.getByRole("checkbox", { name: "Compliance actions required" }),
+    ).toBeChecked();
+    await expect(
+      sheet.getByRole("combobox", { name: "Select a framework..." }),
+    ).toContainText(framework.name);
+  } finally {
+    await deleteVendor(vendor.id);
+  }
+});
+
+test("editing a certification keeps a retired stored framework visible", async ({
+  page,
+}) => {
+  const vendor = await createVendor({
+    name: `${VENDOR_PREFIX} Retired ${Date.now()}`,
+    contactName: "",
+    contactEmail: "certification-retired@example.test",
+    tier: "",
+    website: "",
+    notes: "",
+  });
+  await prisma.vendorCertification.create({
+    data: {
+      vendorId: vendor.id,
+      name: "Retired Framework Certification",
+      expiresDate: new Date("2030-01-01"),
+      frameworkName: "Retired Framework Name",
+    },
+  });
+
+  try {
+    await signInAsAdmin(page);
+    await page.goto(`/vendors/${vendor.id}`);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+
+    const sheet = page.getByRole("dialog");
+    await expect(
+      sheet.getByRole("checkbox", { name: "Compliance actions required" }),
+    ).toBeChecked();
+    await expect(
+      sheet.getByRole("combobox", { name: "Select a framework..." }),
+    ).toContainText("Retired Framework Name");
+  } finally {
+    await deleteVendor(vendor.id);
+  }
 });
 
 test("removing a certification attachment deletes it from the editor", async ({

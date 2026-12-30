@@ -7,13 +7,13 @@ export const portalAnswerSchema = z.object({
     z.number(),
     z.boolean(),
     z.null(),
-    z.array(z.string()),
+    z.array(z.string().max(500)).max(200),
   ]),
   isNotApplicable: z.boolean().default(false),
 });
 
 export const saveProgressSchema = z.object({
-  answers: z.array(portalAnswerSchema),
+  answers: z.array(portalAnswerSchema).max(1000),
 });
 
 export type PortalAnswerInput = z.infer<typeof portalAnswerSchema>;

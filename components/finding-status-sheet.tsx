@@ -25,11 +25,13 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import {
   updateFindingStatusAction,
   type FindingStatusResult,
 } from "@/lib/actions/findings";
 import { FINDING_STATUSES, SEVERITY_STYLES } from "@/lib/schemas/assessment";
+import { FINDING_RESOLUTION_NOTE_MAX_LENGTH } from "@/lib/schemas/findings";
 
 const initialState: FindingStatusResult = undefined;
 
@@ -58,6 +60,7 @@ export function FindingStatusSheet({
     updateFindingStatusAction,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state, () => setOpen(false));
 
   function closeSheet() {
@@ -120,8 +123,9 @@ export function FindingStatusSheet({
             </div>
           </SheetHeader>
           <form
+            key={`${currentStatus}:${currentNote}`}
             id={formId}
-            action={formAction}
+            onSubmit={handleSubmit}
             className="flex flex-1 flex-col gap-4 px-4"
           >
             <input type="hidden" name="findingId" value={findingId} />
@@ -156,6 +160,7 @@ export function FindingStatusSheet({
                 name="resolutionNote"
                 defaultValue={currentNote}
                 rows={4}
+                maxLength={FINDING_RESOLUTION_NOTE_MAX_LENGTH}
                 placeholder={translations("resolutionNotePlaceholder")}
               />
             </FormField>

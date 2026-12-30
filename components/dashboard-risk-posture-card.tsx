@@ -25,7 +25,7 @@ import {
   type MonthlyFindingTrendPoint,
   type MonthlyScoreTrendPoint,
 } from "@/lib/dashboard-overview";
-import { ragBand } from "@/lib/dashboard-insights";
+import { ragBandPercent } from "@/lib/dashboard-insights";
 import { cn, type ScoreThresholds } from "@/lib/utils";
 
 type RiskPostureMode = "score" | "findings";
@@ -76,7 +76,7 @@ export function RiskPostureCard({
       latestScore = point.averageScore;
     }
   }
-  const scoreBand = ragBand(latestScore, thresholds);
+  const scoreBand = ragBandPercent(latestScore, thresholds);
   const scoreLineColor =
     scoreBand === "green"
       ? "var(--rag-green)"

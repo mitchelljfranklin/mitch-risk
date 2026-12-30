@@ -1,13 +1,17 @@
 import { createHmac } from "node:crypto";
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
 
 import {
   type WebhookEvent,
   type WebhookPlatform,
 } from "../prisma/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
+import { listEnabledWebhookEndpointsForEvent } from "@/lib/db/webhooks";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { fetchPinnedHttps, resolvePublicHttpsTarget } from "@/lib/public-fetch";
+import { decryptWebhookSecret } from "@/lib/webhook-crypto";
+import {
+  redactWebhookUrl,
+  webhookEndpointDisplayName,
+} from "@/lib/webhook-redaction";
 
 type WebhookPayload = Record<string, unknown>;
 
@@ -37,169 +41,12 @@ export const WEBHOOK_PLATFORM_VALUES = [
   "DISCORD",
 ] as const satisfies readonly WebhookPlatform[];
 
-// Admin-entered webhook URLs are fetched server-side by dispatchWebhook, so
-// the target must be a public HTTPS address — otherwise the webhook feature
-// becomes an SSRF pivot into whatever network the container sits on.
-export type WebhookTargetErrorCode =
-  "invalidUrl" | "httpsRequired" | "publicOnly";
-export type WebhookTargetValidation =
-  { ok: true } | { ok: false; reason: string; code: WebhookTargetErrorCode };
-
-export function validateWebhookTarget(rawUrl: string): WebhookTargetValidation {
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(rawUrl);
-  } catch {
-    return {
-      ok: false,
-      reason: "Enter a valid URL.",
-      code: "invalidUrl",
-    };
-  }
-
-  if (parsedUrl.protocol !== "https:") {
-    return {
-      ok: false,
-      reason: "Webhook URLs must use HTTPS.",
-      code: "httpsRequired",
-    };
-  }
-
-  const hostname = normalizeHostname(parsedUrl.hostname);
-  if (isBlockedHostname(hostname)) {
-    return {
-      ok: false,
-      reason:
-        "Webhook URLs must point to a public address — internal and loopback hosts are not allowed.",
-      code: "publicOnly",
-    };
-  }
-
-  return { ok: true };
-}
-
-export async function validateWebhookTargetWithDns(
-  rawUrl: string,
-): Promise<WebhookTargetValidation> {
-  const basicValidation = validateWebhookTarget(rawUrl);
-  if (!basicValidation.ok) {
-    return basicValidation;
-  }
-
-  const hostname = normalizeHostname(new URL(rawUrl).hostname);
-  if (isIP(hostname) !== 0) {
-    return basicValidation;
-  }
-
-  // Reserved test domains are not publicly resolvable and are used by the
-  // test suite; production hostnames still go through the resolver.
-  if (
-    process.env.NODE_ENV === "test" &&
-    /\.(test|example|invalid)$/i.test(hostname)
-  ) {
-    return basicValidation;
-  }
-
-  try {
-    const addresses = await lookup(hostname, { all: true, verbatim: true });
-    if (
-      addresses.length === 0 ||
-      addresses.some((entry) => isBlockedHostname(entry.address))
-    ) {
-      return publicTargetError();
-    }
-  } catch {
-    return publicTargetError();
-  }
-
-  return basicValidation;
-}
-
-function publicTargetError(): WebhookTargetValidation {
-  return {
-    ok: false,
-    reason:
-      "Webhook URLs must point to a public address — internal and loopback hosts are not allowed.",
-    code: "publicOnly",
-  };
-}
-
-function normalizeHostname(hostname: string): string {
-  return hostname.toLowerCase().replace(/^\[|\]$/g, "");
-}
-
-function isBlockedHostname(hostname: string): boolean {
-  if (
-    hostname === "localhost" ||
-    hostname.endsWith(".localhost") ||
-    hostname.endsWith(".local") ||
-    hostname.endsWith(".internal")
-  ) {
-    return true;
-  }
-
-  const ipVersion = isIP(hostname);
-  if (ipVersion === 4) {
-    return isBlockedIpv4(hostname);
-  }
-  if (ipVersion === 6) {
-    return isBlockedIpv6(hostname);
-  }
-
-  return false;
-}
-
-function isBlockedIpv4(address: string): boolean {
-  const octets = address.split(".").map(Number);
-  if (
-    octets.length !== 4 ||
-    octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)
-  ) {
-    return true;
-  }
-  const [first, second, third] = octets;
-  if (first === 0 || first === 10 || first === 127) return true;
-  if (first === 100 && second >= 64 && second <= 127) return true;
-  if (first === 169 && second === 254) return true;
-  if (first === 172 && second >= 16 && second <= 31) return true;
-  if (first === 192 && second === 0 && (third === 0 || third === 2)) {
-    return true;
-  }
-  if (first === 192 && second === 168) return true;
-  if (first === 198 && (second === 18 || second === 19)) return true;
-  if (first === 198 && second === 51 && third === 100) return true;
-  if (first === 203 && second === 0 && third === 113) return true;
-  if (first >= 224) return true;
-  return false;
-}
-
-function mappedIpv4FromIpv6(address: string): string | null {
-  const dotted = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address);
-  if (dotted) return dotted[1] ?? null;
-
-  const hexadecimal = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(address);
-  if (!hexadecimal) return null;
-  const high = Number.parseInt(hexadecimal[1] ?? "", 16);
-  const low = Number.parseInt(hexadecimal[2] ?? "", 16);
-  if (Number.isNaN(high) || Number.isNaN(low)) return null;
-  return `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
-}
-
-function isBlockedIpv6(address: string): boolean {
-  const normalized = address.toLowerCase();
-  if (normalized === "::" || normalized === "::1") return true;
-
-  const mappedIpv4 = mappedIpv4FromIpv6(normalized);
-  if (mappedIpv4) return isBlockedIpv4(mappedIpv4);
-
-  if (/^f[cd]/.test(normalized)) return true;
-  if (/^fe[89ab]/.test(normalized)) return true;
-  if (normalized.startsWith("ff")) return true;
-  if (normalized.startsWith("64:ff9b:")) return true;
-  if (normalized.startsWith("2001:db8:")) return true;
-
-  return false;
-}
+export {
+  validateWebhookTarget,
+  validateWebhookTargetWithDns,
+  type WebhookTargetErrorCode,
+  type WebhookTargetValidation,
+} from "@/lib/public-fetch";
 
 const EVENT_LABELS: Record<string, string> = {
   ASSESSMENT_SUBMITTED: "Assessment submitted",
@@ -325,15 +172,13 @@ async function deliverWebhook(
   secret: string,
   body: string,
   platform: WebhookPlatform,
-): Promise<boolean> {
-  const target = await validateWebhookTargetWithDns(url);
+  event: WebhookEvent,
+): Promise<string | null> {
+  const target = await resolvePublicHttpsTarget(url);
   if (!target.ok) {
     console.error(`Webhook target rejected: ${target.code}`);
-    return false;
+    return `webhook target rejected (${target.code})`;
   }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   const isGeneric = platform === "GENERIC";
   const headers: Record<string, string> = {
@@ -342,25 +187,25 @@ async function deliverWebhook(
 
   if (isGeneric) {
     headers["X-MitchRisk-Signature"] = `sha256=${signPayload(secret, body)}`;
-    headers["X-MitchRisk-Event"] = "webhook";
+    headers["X-MitchRisk-Event"] = event;
   }
 
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers,
-      body,
-      signal: controller.signal,
-      redirect: "error",
-    });
-
-    return response.ok;
-  } catch {
-    console.error(`Webhook dispatch to ${url} failed`);
-    return false;
-  } finally {
-    clearTimeout(timeout);
+  const result = await fetchPinnedHttps(target, {
+    method: "POST",
+    headers,
+    body,
+    maxBytes: 64 * 1024,
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    readBody: false,
+  });
+  if (!result.ok) {
+    console.error(`Webhook dispatch to ${redactWebhookUrl(url)} failed`);
+    return `webhook transport failed (${result.reason})`;
   }
+  if (result.status < 200 || result.status >= 300) {
+    return `webhook delivery returned HTTP ${result.status}`;
+  }
+  return null;
 }
 
 const PLATFORM_FORMATTERS: Record<
@@ -372,17 +217,40 @@ const PLATFORM_FORMATTERS: Record<
   DISCORD: formatDiscordMessage,
 };
 
+export type WebhookDispatchResult = {
+  attempted: number;
+  delivered: number;
+  failed: number;
+  firstError: string | null;
+};
+
 export async function dispatchWebhook(
   event: WebhookEvent,
   payload: WebhookPayload,
-): Promise<void> {
-  const endpoints = await prisma.webhookEndpoint.findMany({
-    where: { enabled: true, events: { has: event } },
-  });
-
-  if (endpoints.length === 0) return;
+): Promise<WebhookDispatchResult> {
+  const endpoints = await listEnabledWebhookEndpointsForEvent(event);
+  let delivered = 0;
+  let failed = 0;
+  let firstError: string | null = null;
+  const recordFailure = (message: string) => {
+    failed++;
+    firstError ??= message;
+  };
 
   for (const endpoint of endpoints) {
+    let signingSecret = "";
+    if (endpoint.platform === "GENERIC") {
+      const decryptedSecret = decryptWebhookSecret(endpoint.secret);
+      if (decryptedSecret === null) {
+        console.error(
+          `Webhook endpoint ${endpoint.id} has an unreadable signing secret; delivery skipped`,
+        );
+        recordFailure("webhook signing secret could not be decrypted");
+        continue;
+      }
+      signingSecret = decryptedSecret;
+    }
+
     const formatter = PLATFORM_FORMATTERS[endpoint.platform];
     const body = formatter
       ? formatter(event, payload)
@@ -392,17 +260,28 @@ export async function dispatchWebhook(
           data: payload,
         });
 
-    const delivered = await deliverWebhook(
+    const deliveryError = await deliverWebhook(
       endpoint.url,
-      endpoint.secret,
+      signingSecret,
       body,
       endpoint.platform,
+      event,
     );
 
-    if (!delivered) {
+    if (deliveryError) {
+      recordFailure(deliveryError);
       console.warn(
-        `Webhook delivery failed for ${endpoint.url} (event: ${event})`,
+        `Webhook delivery failed for ${webhookEndpointDisplayName(endpoint.name)} (${redactWebhookUrl(endpoint.url)}, event: ${event})`,
       );
+      continue;
     }
+    delivered++;
   }
+
+  return {
+    attempted: delivered + failed,
+    delivered,
+    failed,
+    firstError,
+  };
 }

@@ -16,9 +16,11 @@ describe("RTL and label typography guards", () => {
       expect(source, path).toContain("sm:text-start");
       expect(source, path).not.toContain("sm:text-left");
     }
-    expect(readSource("components/ui/stepper.tsx")).not.toMatch(
-      /\btext-left\b/,
-    );
+    const stepper = readSource("components/ui/stepper.tsx");
+    expect(stepper).not.toMatch(/\btext-left\b/);
+    expect(stepper).not.toMatch(/\b(?:left|right)-\[/);
+    expect(stepper).toContain("after:origin-left");
+    expect(stepper).toContain("rtl:after:origin-right");
   });
 
   it("uses logical sidebar and sheet positioning with active link semantics", () => {
@@ -43,6 +45,11 @@ describe("RTL and label typography guards", () => {
     expect(sheet).toContain("rounded-s-xl");
     expect(sheet).toContain("border-s");
     expect(sheet).not.toMatch(/\bright-0\b|\bleft-0\b/);
+  });
+
+  it("gives the English-only global error fallback an explicit language and direction", () => {
+    const globalError = readSource("app/global-error.tsx");
+    expect(globalError).toMatch(/<html\b[^>]*\blang="en"[^>]*\bdir="ltr"/);
   });
 
   it("disables label tracking in RTL and uses the subtext font in tables", () => {

@@ -7,6 +7,7 @@ export const essentialEightFullTemplate: TemplateSeed = {
   description:
     "Complete self-assessment questionnaire covering all 55 ASD Essential Eight controls across the eight mitigation strategies and maturity levels.",
   frameworkName: "Essential Eight",
+  frameworkVersion: "2024",
   sections: [
     {
       title: "Application Control",

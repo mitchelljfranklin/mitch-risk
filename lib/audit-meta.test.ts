@@ -47,6 +47,10 @@ const translator: AuditMetaTranslator = Object.assign(
         return `Browser: ${values?.userAgent}`;
       case "Admin.audit.attachmentLabel":
         return `Attachment: ${values?.name}`;
+      case "Admin.audit.viaResetLink":
+        return "Via password reset link";
+      case "Admin.audit.loginBreakGlass":
+        return "Break-glass login";
       default:
         return key;
     }
@@ -131,6 +135,28 @@ describe("buildAuditMetaSections", () => {
     );
     expect(formatAuditMetaRows(sections.details)).toBe(
       "Admin.audit.viaApi; External ID: ERP-1",
+    );
+  });
+
+  it("renders password reset link attribution", () => {
+    const sections = buildAuditMetaSections({ via: "reset_link" }, translator);
+    expect(formatAuditMetaRows(sections.details)).toBe(
+      "Via password reset link",
+    );
+  });
+
+  it("renders the break-glass login indicator in the client section", () => {
+    const sections = buildAuditMetaSections(
+      {
+        provider: "credentials",
+        ip: "203.0.113.10",
+        userAgent: "Mozilla/5.0",
+        breakGlass: true,
+      },
+      translator,
+    );
+    expect(formatAuditMetaRows(sections.client)).toBe(
+      "Provider: credentials; Break-glass login; IP address: 203.0.113.10; Browser: Mozilla/5.0",
     );
   });
 

@@ -6,7 +6,7 @@ import { listVendors } from "@/lib/db/vendors";
 import { type ListPageSize } from "@/lib/pagination";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { parseVendorListFilters } from "@/lib/schemas/list-filters";
-import { type VendorSort } from "@/lib/schemas/vendor";
+import { type VendorSort, vendorSortAllowed } from "@/lib/schemas/vendor";
 
 import {
   type VendorFindings,
@@ -34,22 +34,24 @@ export async function fetchVendorsAction(
 ): Promise<VendorListResult> {
   const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const safeInput = parseVendorListFilters(input);
+  const canViewAssessments = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
+  const sort = vendorSortAllowed(safeInput.sort, canViewAssessments);
   const { vendors, totalCount, page, pageSize } = await listVendors({
     query: safeInput.query || undefined,
     tier: safeInput.tier || undefined,
-    sort: safeInput.sort,
+    sort,
     page: safeInput.page,
     pageSize: safeInput.pageSize,
   });
-  const findingsByVendor = hasPermission(
-    user.permissions,
-    PERMISSIONS.ASSESSMENTS_VIEW,
-  )
+  const findingsByVendor = canViewAssessments
     ? await getOpenFindingsSummaryByVendor(vendors.map((vendor) => vendor.id))
     : {};
 
   return {
-    vendors: toVendorRows(vendors),
+    vendors: toVendorRows(vendors, canViewAssessments),
     findingsByVendor,
     totalCount,
     page,

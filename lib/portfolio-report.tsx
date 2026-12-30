@@ -1,16 +1,14 @@
-import {
-  Document,
-  Page,
-  Text,
-  View,
-  StyleSheet,
-  renderToBuffer,
-} from "@react-pdf/renderer";
+import { Document, Page, StyleSheet } from "@react-pdf/renderer";
 import { formatPercent } from "@/lib/utils";
 import { summarizeAttention, type AttentionCounts } from "@/lib/attention";
 import { type Locale } from "@/lib/i18n/config";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
-import { reportDocumentMetadata } from "@/lib/pdf/report-kit";
+import {
+  PdfText as Text,
+  PdfView as View,
+  renderPdfToBuffer,
+  reportDocumentMetadata,
+} from "@/lib/pdf/report-kit";
 import { ASSESSMENT_STATUS_PDF_COLORS, PDF_COLORS } from "@/lib/pdf/theme";
 import {
   createPdfRuntime,
@@ -910,7 +908,7 @@ function RiskByTierCard({
             </Text>
           </View>
           {data.riskByTier.map((row) => (
-            <View key={row.tier} style={styles.tableRow} wrap={false}>
+            <View key={row.tier} style={styles.tableRow}>
               <Text style={styles.colTierName}>
                 {translateOrRaw(
                   translations,
@@ -1073,7 +1071,6 @@ function NeedsAttentionPageContents({
               <View
                 key={`${entry.vendorName}-${index}`}
                 style={styles.tableRow}
-                wrap={false}
               >
                 <Text style={styles.colOverdueVendor}>{entry.vendorName}</Text>
                 <Text style={styles.colOverdueCount}>{entry.overdueCount}</Text>
@@ -1120,7 +1117,6 @@ function NeedsAttentionPageContents({
               <View
                 key={`${entry.vendorName}-${index}`}
                 style={styles.tableRow}
-                wrap={false}
               >
                 <Text style={styles.colThresholdVendor}>
                   {entry.vendorName}
@@ -1175,7 +1171,7 @@ function NeedsAttentionPageContents({
               </Text>
             </View>
             {data.reassessments.map((reassessment) => (
-              <View key={reassessment.id} style={styles.tableRow} wrap={false}>
+              <View key={reassessment.id} style={styles.tableRow}>
                 <Text style={styles.colReassessmentVendor}>
                   {reassessment.vendorName}
                 </Text>
@@ -1274,7 +1270,7 @@ function VendorsTable({
         </Text>
       </View>
       {sortedVendors.map((vendor) => (
-        <View key={vendor.id} style={styles.tableRow} wrap={false}>
+        <View key={vendor.id} style={styles.tableRow}>
           <Text style={styles.colVendor}>{vendor.name}</Text>
           <Text style={[styles.colTier, styles.tableText]}>
             {vendor.tier
@@ -1359,7 +1355,7 @@ function VendorRegisterTable({
             </Text>
           </View>
           {sortedVendors.map((vendor) => (
-            <View key={vendor.id} style={styles.tableRow} wrap={false}>
+            <View key={vendor.id} style={styles.tableRow}>
               <Text style={styles.colRegisterVendor}>{vendor.name}</Text>
               <Text style={[styles.colRegisterTier, styles.tableText]}>
                 {vendor.tier
@@ -1424,7 +1420,6 @@ function TopControlsCard({
             <View
               key={`${control.code}-${control.frameworkName ?? ""}-${control.domain ?? ""}-${control.title}`}
               style={styles.tableRow}
-              wrap={false}
             >
               <Text style={styles.colControlCode}>{control.code}</Text>
               <Text style={styles.colControlTitle}>{control.title}</Text>
@@ -1508,7 +1503,6 @@ function ObligationsCard({
               <View
                 key={`${obligation.type}-${obligation.id}`}
                 style={styles.tableRow}
-                wrap={false}
               >
                 <Text style={styles.colObligationItem}>{title}</Text>
                 <Text style={styles.colObligationVendor}>
@@ -1621,7 +1615,7 @@ function PortfolioPdfDocument({
         title: translations("portfolio.title"),
       })}
     >
-      <Page size="A4" style={[styles.coverPage, { fontFamily, direction }]}>
+      <Page size="A4" style={[styles.coverPage, { fontFamily }]}>
         <View style={styles.coverAccent} />
         <Text style={styles.orgName}>{data.organizationName}</Text>
         <Text style={styles.coverTitle}>{translations("portfolio.title")}</Text>
@@ -2100,7 +2094,7 @@ async function renderPortfolioPdf(
   runtime: PdfRuntime,
   includeAssessmentData: boolean,
 ): Promise<Buffer> {
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <PortfolioPdfDocument
       data={data}
       translations={runtime.translations}
@@ -2109,6 +2103,7 @@ async function renderPortfolioPdf(
       direction={runtime.direction}
       includeAssessmentData={includeAssessmentData}
     />,
+    runtime.direction,
   );
 }
 

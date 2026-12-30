@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { addUtcDays, utcDayStartOf } from "@/lib/calendar-dates";
 import { isValidIsoDateString } from "@/lib/utils";
 
 const optionalIsoDate = z
@@ -14,8 +15,12 @@ const optionalIsoDate = z
   );
 
 export const certificationSchema = z.object({
-  name: z.string().min(1, "Certification name is required"),
-  issuer: z.string().optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Certification name is required")
+    .max(200, "Certification name is too long"),
+  issuer: z.string().trim().max(200, "Issuer is too long").optional(),
   issuedDate: optionalIsoDate,
   expiresDate: z
     .string()
@@ -23,8 +28,12 @@ export const certificationSchema = z.object({
     .refine((value) => isValidIsoDateString(value), {
       message: "Enter a valid date",
     }),
-  notes: z.string().optional(),
-  frameworkName: z.string().optional(),
+  notes: z.string().trim().max(5000, "Notes are too long").optional(),
+  frameworkName: z
+    .string()
+    .trim()
+    .max(200, "Framework name is too long")
+    .optional(),
 });
 
 export type CertificationInput = z.infer<typeof certificationSchema>;
@@ -39,12 +48,13 @@ export function certificationStatus(
 ): CertificationStatus {
   const expiry =
     expiresDate instanceof Date ? expiresDate : new Date(expiresDate);
-  if (expiry.getTime() < now.getTime()) {
+  const today = utcDayStartOf(now);
+  const expiryDay = utcDayStartOf(expiry);
+  if (expiryDay.getTime() < today.getTime()) {
     return "expired";
   }
-  const threshold = new Date(now);
-  threshold.setDate(threshold.getDate() + CERTIFICATION_EXPIRING_DAYS);
-  return expiry.getTime() <= threshold.getTime() ? "expiring" : "valid";
+  const threshold = addUtcDays(today, CERTIFICATION_EXPIRING_DAYS);
+  return expiryDay.getTime() <= threshold.getTime() ? "expiring" : "valid";
 }
 
 export const CERTIFICATION_STATUS_LABELS: Record<CertificationStatus, string> =
@@ -60,6 +70,12 @@ export const CERTIFICATION_STATUS_STYLES: Record<CertificationStatus, string> =
     expiring: "bg-warning/10 text-warning-text",
     expired: "bg-destructive/10 text-destructive-text",
   };
+
+export const CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH = 5000;
+export const customerResponsibilityNotesSchema = z
+  .string()
+  .trim()
+  .max(CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH);
 
 export type CustomerResponsibilityStatus =
   "PENDING" | "IN_PROGRESS" | "COMPLETED" | "NOT_APPLICABLE";

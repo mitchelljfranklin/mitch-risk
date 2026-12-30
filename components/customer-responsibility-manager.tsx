@@ -1,7 +1,8 @@
 import { CustomerResponsibilityChecklist } from "@/components/customer-responsibility-checklist";
 import { listActionsByVendor } from "@/lib/db/customer-responsibility";
 import { listAssignableUsers } from "@/lib/db/users";
-import { prisma } from "@/lib/prisma";
+import { listAttachmentsForEntities } from "@/lib/db/certifications";
+import { groupResponsibilityActions } from "@/lib/customer-responsibility-grouping";
 
 export type ResponsibilityAction = {
   id: string;
@@ -16,6 +17,7 @@ export type ResponsibilityAction = {
 };
 
 export type ResponsibilityCertGroup = {
+  key: string;
   certificationName: string;
   certificationId: string | null;
   actions: ResponsibilityAction[];
@@ -34,17 +36,11 @@ export async function CustomerResponsibilityManager({
     return null;
   }
 
-  const actionsByCertification = new Map<
-    string | null,
-    ResponsibilityAction[]
-  >();
-
-  for (const action of actions) {
-    const certificationId = action.certificationId;
-    const certificationActions =
-      actionsByCertification.get(certificationId) ?? [];
-    certificationActions.push({
+  const groups: ResponsibilityCertGroup[] = groupResponsibilityActions(
+    actions.map((action) => ({
       id: action.id,
+      certificationId: action.certificationId,
+      certificationName: action.certificationName,
       frameworkName: action.frameworkName,
       controlCode: action.controlCode,
       controlTitle: action.controlTitle,
@@ -53,33 +49,13 @@ export async function CustomerResponsibilityManager({
       assignedToName: action.assignedToName,
       notes: action.notes,
       completedAt: action.completedAt,
-    });
-    actionsByCertification.set(certificationId, certificationActions);
-  }
-
-  const groups: ResponsibilityCertGroup[] = [];
-
-  for (const [
-    certificationId,
-    actionsForCertification,
-  ] of actionsByCertification) {
-    groups.push({
-      certificationId,
-      certificationName: actionsForCertification[0]?.frameworkName ?? "",
-      actions: actionsForCertification,
-    });
-  }
+    })),
+  );
 
   const actionIds = actions.map((action) => action.id);
   const [users, responsibilityAttachments] = await Promise.all([
     canEdit ? listAssignableUsers() : Promise.resolve([]),
-    prisma.attachment.findMany({
-      where: {
-        entityType: "CustomerResponsibilityAction",
-        entityId: { in: actionIds },
-      },
-      orderBy: { createdAt: "asc" },
-    }),
+    listAttachmentsForEntities("CustomerResponsibilityAction", actionIds),
   ]);
 
   const attachmentMap = new Map<

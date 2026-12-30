@@ -1,5 +1,6 @@
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { buildContentDisposition } from "@/lib/content-disposition";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAttachment } from "@/lib/db/certifications";
 import { storage } from "@/lib/storage";
@@ -34,11 +35,15 @@ export async function GET(
       auth.permissions,
       PERMISSIONS.VENDORS_VIEW,
     );
+    const canEditVendors = hasPermission(
+      auth.permissions,
+      PERMISSIONS.VENDORS_EDIT,
+    );
     const canManageTrustCenter = hasPermission(
       auth.permissions,
       PERMISSIONS.TRUSTCENTER_MANAGE,
     );
-    if (!canViewVendors && !canManageTrustCenter) {
+    if (!canViewVendors && !canEditVendors && !canManageTrustCenter) {
       return apiError("Forbidden", 403);
     }
 
@@ -50,7 +55,8 @@ export async function GET(
     const allowed =
       attachment.entityType === "TrustCenterDocument"
         ? canManageTrustCenter
-        : VENDOR_ENTITY_TYPES.has(attachment.entityType) && canViewVendors;
+        : VENDOR_ENTITY_TYPES.has(attachment.entityType) &&
+          (canViewVendors || canEditVendors);
     if (!allowed) {
       return apiError("Attachment not found", 404);
     }
@@ -70,7 +76,7 @@ export async function GET(
             : "application/octet-stream",
           "Content-Disposition": isInline
             ? "inline"
-            : `attachment; filename="${encodeURIComponent(attachment.fileName)}"`,
+            : buildContentDisposition(attachment.fileName),
           "Content-Length": String(file.length),
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "private, no-store",

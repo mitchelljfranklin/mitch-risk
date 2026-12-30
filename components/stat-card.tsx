@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useFormatter } from "next-intl";
 import { Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
@@ -39,10 +39,15 @@ const TONE_CLASSES: Record<StatTone, string> = {
 };
 
 function useCountUp(end: number, durationMs = 800) {
-  const [value, setValue] = useState(0);
+  const [value, setValue] = useState(end);
+  const previousEndRef = useRef(end);
 
   useEffect(() => {
-    if (end <= 0) {
+    const startValue = previousEndRef.current;
+    previousEndRef.current = end;
+
+    if (end <= 0 || startValue === end) {
+      setValue(end);
       return;
     }
 
@@ -61,7 +66,11 @@ function useCountUp(end: number, durationMs = 800) {
       const elapsed = now - start;
       const progress = Math.min(elapsed / durationMs, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(progress < 1 ? Math.round(eased * end) : end);
+      setValue(
+        progress < 1
+          ? Math.round(startValue + (end - startValue) * eased)
+          : end,
+      );
       if (progress < 1) {
         frame = requestAnimationFrame(tick);
       }

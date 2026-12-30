@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -58,6 +58,7 @@ export function AssessmentsList({
   const commonTranslations = useTranslations("Common");
   const paginationTranslations = useTranslations("Common.pagination");
   const router = useRouter();
+  const filterFormRef = useRef<HTMLFormElement>(null);
   const [inputResetKey, setInputResetKey] = useState(0);
   const {
     result,
@@ -140,10 +141,13 @@ export function AssessmentsList({
     );
   }
 
-  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  function readDraftFilters(): AssessmentListFilters {
+    const form = filterFormRef.current;
     const latest = getLatestFilters();
+    if (!form) {
+      return latest;
+    }
+    const data = new FormData(form);
     const rawFilters = {
       query: String(data.get("query") ?? ""),
       status: String(data.get("status") ?? ""),
@@ -168,28 +172,30 @@ export function AssessmentsList({
     if (filtersChanged) {
       setInputResetKey((current) => current + 1);
     }
-    refresh(
-      {
-        query: safeFilters.query,
-        status: safeFilters.status,
-        vendorId: safeFilters.vendorId,
-        from: safeFilters.from,
-        to: safeFilters.to,
-        scope: safeFilters.scope,
-        sort: safeFilters.sort,
-        pageSize: safeFilters.pageSize,
-      },
-      1,
-    );
+    return {
+      query: safeFilters.query,
+      status: safeFilters.status,
+      vendorId: safeFilters.vendorId,
+      from: safeFilters.from,
+      to: safeFilters.to,
+      scope: safeFilters.scope,
+      sort: safeFilters.sort,
+      pageSize: safeFilters.pageSize,
+    };
+  }
+
+  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    refresh(readDraftFilters(), 1);
   }
 
   function changeScope(nextScope: AssessmentScope) {
     if (nextScope === scope) return;
-    refresh({ ...getLatestFilters(), scope: nextScope }, 1);
+    refresh({ ...readDraftFilters(), scope: nextScope }, 1);
   }
 
   function changeSort(nextSort: AssessmentSort) {
-    refresh({ ...getLatestFilters(), sort: nextSort }, 1);
+    refresh({ ...readDraftFilters(), sort: nextSort }, 1);
   }
 
   function clearFilters() {
@@ -216,6 +222,7 @@ export function AssessmentsList({
   return (
     <div className="flex flex-col gap-6">
       <FilterBar
+        ref={filterFormRef}
         key={`${formResetKey}:${inputResetKey}`}
         onSubmit={handleFilterSubmit}
         trailing={
@@ -257,7 +264,7 @@ export function AssessmentsList({
               page={page}
               totalPages={totalPages}
               disabled={isPending}
-              onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+              onPageChange={(nextPage) => refresh(readDraftFilters(), nextPage)}
             />
           </>
         }
@@ -358,7 +365,7 @@ export function AssessmentsList({
             page={page}
             pageSize={pageSize}
             totalCount={totalCount}
-            onPageChange={(nextPage) => refresh(getLatestFilters(), nextPage)}
+            onPageChange={(nextPage) => refresh(readDraftFilters(), nextPage)}
           />
         )}
       </div>

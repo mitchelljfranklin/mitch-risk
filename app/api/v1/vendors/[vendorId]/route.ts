@@ -1,8 +1,12 @@
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { logApiAudit } from "@/lib/api-audit";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { readJsonBodyWithinLimit } from "@/lib/request-body";
 import { PERMISSIONS } from "@/lib/permissions";
-import { Prisma } from "../../../../../prisma/generated/prisma/client";
+import {
+  isPrismaForeignKeyConstraintError,
+  isPrismaUniqueConstraintError,
+} from "@/lib/prisma-errors";
 import {
   getVendor,
   getVendorAuditSnapshot,
@@ -12,8 +16,9 @@ import {
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getVendorProfile } from "@/lib/db/compliance";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
+import { getAssignableUser } from "@/lib/db/users";
 import { listAttachments } from "@/lib/db/certifications";
-import { vendorSchema } from "@/lib/schemas/vendor";
+import { type VendorInput, vendorUpdateSchema } from "@/lib/schemas/vendor";
 import { buildVendorDetailResponse } from "@/lib/api/vendor-detail";
 import {
   VENDOR_AUDIT_FIELDS,
@@ -73,76 +78,87 @@ export async function PUT(
     const existing = await getVendor(vendorId);
     if (!existing) return apiError("Not found", 404);
 
-    let data: unknown;
-    try {
-      data = await request.json();
-    } catch {
+    const body = await readJsonBodyWithinLimit(request, 64 * 1024);
+    if (!body.ok) {
       return apiError("Invalid JSON body.", 400);
     }
+    const data = body.data;
     if (!data || typeof data !== "object" || Array.isArray(data))
       return apiError("Invalid vendor structure.", 400);
 
     const record = data as Record<string, unknown>;
-    const parsed = vendorSchema.safeParse({
-      name: record.name !== undefined ? (record.name ?? "") : existing.name,
-      externalId:
-        record.externalId !== undefined
-          ? (record.externalId ?? "")
-          : (existing.externalId ?? ""),
-      contactName:
-        record.contactName !== undefined
-          ? (record.contactName ?? "")
-          : (existing.contactName ?? ""),
-      contactEmail:
-        record.contactEmail !== undefined
-          ? (record.contactEmail ?? "")
-          : existing.contactEmail,
-      tier:
-        record.tier !== undefined ? (record.tier ?? "") : (existing.tier ?? ""),
-      website:
-        record.website !== undefined
-          ? (record.website ?? "")
-          : (existing.website ?? ""),
-      notes:
-        record.notes !== undefined
-          ? (record.notes ?? "")
-          : (existing.notes ?? ""),
-      serviceDescription:
-        record.serviceDescription !== undefined
-          ? (record.serviceDescription ?? "")
-          : (existing.serviceDescription ?? ""),
-      dataSensitivity:
-        record.dataSensitivity !== undefined
-          ? (record.dataSensitivity ?? "")
-          : (existing.dataSensitivity ?? ""),
-      contractRenewalDate:
-        record.contractRenewalDate !== undefined
-          ? (record.contractRenewalDate ?? "")
-          : existing.contractRenewalDate
-            ? existing.contractRenewalDate.toISOString().slice(0, 10)
-            : "",
-      contractValue:
-        record.contractValue !== undefined
-          ? (record.contractValue ?? "")
-          : (existing.contractValue ?? ""),
-      geographicRisk:
-        record.geographicRisk !== undefined
-          ? (record.geographicRisk ?? "")
-          : (existing.geographicRisk ?? ""),
-      tags: record.tags !== undefined ? record.tags : (existing.tags ?? []),
-      ownerId:
-        record.ownerId !== undefined
-          ? (record.ownerId ?? "")
-          : (existing.ownerId ?? ""),
-    });
+    const hasField = (field: string): boolean =>
+      Object.prototype.hasOwnProperty.call(record, field);
+    const patch: Record<string, unknown> = {};
+    for (const field of [
+      "name",
+      "externalId",
+      "contactName",
+      "contactEmail",
+      "tier",
+      "website",
+      "notes",
+      "serviceDescription",
+      "dataSensitivity",
+      "contractRenewalDate",
+      "contractValue",
+      "geographicRisk",
+      "ownerId",
+    ]) {
+      if (hasField(field)) {
+        patch[field] = record[field] ?? "";
+      }
+    }
+    if (hasField("tags")) {
+      patch.tags = record.tags;
+    }
 
+    const parsed = vendorUpdateSchema.safeParse(patch);
     if (!parsed.success) return apiError("Invalid vendor data.", 400);
 
+    const existingRenewalDate = existing.contractRenewalDate
+      ? existing.contractRenewalDate.toISOString().slice(0, 10)
+      : "";
+    const updateData: VendorInput = {
+      name: parsed.data.name ?? existing.name,
+      externalId: parsed.data.externalId ?? existing.externalId ?? "",
+      contactName: parsed.data.contactName ?? existing.contactName ?? "",
+      contactEmail: parsed.data.contactEmail ?? existing.contactEmail,
+      tier: parsed.data.tier ?? existing.tier ?? "",
+      website: parsed.data.website ?? existing.website ?? "",
+      notes: parsed.data.notes ?? existing.notes ?? "",
+      serviceDescription:
+        parsed.data.serviceDescription ?? existing.serviceDescription ?? "",
+      dataSensitivity:
+        parsed.data.dataSensitivity ?? existing.dataSensitivity ?? "",
+      contractRenewalDate:
+        parsed.data.contractRenewalDate !== undefined
+          ? parsed.data.contractRenewalDate
+          : existingRenewalDate,
+      contractValue: parsed.data.contractValue ?? existing.contractValue ?? "",
+      geographicRisk:
+        parsed.data.geographicRisk ?? existing.geographicRisk ?? "",
+      tags: parsed.data.tags ?? existing.tags ?? [],
+      ownerId: parsed.data.ownerId ?? existing.ownerId ?? "",
+    };
+    const ownerChanged = updateData.ownerId !== (existing.ownerId ?? "");
+    if (
+      updateData.ownerId &&
+      ownerChanged &&
+      !(await getAssignableUser(updateData.ownerId))
+    ) {
+      return apiError("Owner not found.", 400);
+    }
+
+    const includeAssessmentData = authResultHasPermission(
+      auth,
+      PERMISSIONS.ASSESSMENTS_VIEW,
+    );
     try {
       const before = await getVendorAuditSnapshot(vendorId);
-      const updated = await updateVendor(vendorId, parsed.data);
+      const updated = await updateVendor(vendorId, updateData);
       const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
-      const afterValues = parsed.data as unknown as Record<string, unknown>;
+      const afterValues = updateData as unknown as Record<string, unknown>;
       const changes = before
         ? changedAuditFields(beforeValues, afterValues, VENDOR_AUDIT_FIELDS)
         : [...VENDOR_AUDIT_FIELDS];
@@ -159,18 +175,16 @@ export async function PUT(
           meta,
         );
       }
-      return Response.json(updated);
+      return Response.json({
+        ...updated,
+        overallScore: includeAssessmentData ? updated.overallScore : null,
+        lastAssessedAt: includeAssessmentData ? updated.lastAssessedAt : null,
+      });
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         return apiError("A vendor with this external ID already exists.", 409);
       }
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2003"
-      ) {
+      if (isPrismaForeignKeyConstraintError(error)) {
         return apiError("Owner not found.", 400);
       }
       throw error;

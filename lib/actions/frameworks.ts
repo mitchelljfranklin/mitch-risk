@@ -4,18 +4,23 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { Prisma } from "../../prisma/generated/prisma/client";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { getField } from "@/lib/utils";
 import {
-  deleteFrameworkIfUnmapped,
+  isPrismaNotFoundOrReferenceError,
+  isPrismaUniqueConstraintError,
+} from "@/lib/prisma-errors";
+import {
+  deleteFrameworkWithResponsibilityCleanup,
   createFrameworkWithControls,
   getFramework,
   getMappedControlCountForFramework,
-  updateControlSharedResponsibility,
 } from "@/lib/db/frameworks";
+import { setControlSharedResponsibilityAndReconcile } from "@/lib/db/customer-responsibility";
+import { storage } from "@/lib/storage";
 import { parseCsvRows } from "@/lib/csv-parser";
 import {
   frameworkCsvRowSchema,
@@ -36,10 +41,11 @@ export async function importFrameworkAction(
   const translations = await getTranslations("Frameworks.import");
   const errorTranslations = await getTranslations("Frameworks.import.errors");
 
-  const name = (formData.get("name") as string)?.trim();
-  const version = (formData.get("version") as string)?.trim();
-  const description = (formData.get("description") as string)?.trim() || "";
-  const file = formData.get("csvFile") as File | null;
+  const name = getField(formData, "name").trim();
+  const version = getField(formData, "version").trim();
+  const description = getField(formData, "description").trim();
+  const rawFile = formData.get("csvFile");
+  const file = rawFile instanceof File ? rawFile : null;
 
   const meta = frameworkImportSchema.safeParse({ name, version, description });
   if (!meta.success) {
@@ -69,7 +75,7 @@ export async function importFrameworkAction(
     return { ok: false, message: errorTranslations("invalidInput") };
   }
 
-  if (!file || !(file instanceof File)) {
+  if (!file) {
     return { ok: false, message: errorTranslations("noFile") };
   }
 
@@ -192,10 +198,7 @@ export async function importFrameworkAction(
       })),
     });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (isPrismaUniqueConstraintError(error)) {
       return {
         ok: false,
         message: errorTranslations("duplicateFramework", {
@@ -207,7 +210,7 @@ export async function importFrameworkAction(
     throw error;
   }
 
-  await logAudit(
+  await logAuditBestEffort(
     user.id,
     AUDIT_ACTIONS.CREATE_FRAMEWORK,
     "Framework",
@@ -242,7 +245,8 @@ export async function deleteFrameworkAction(formData: FormData) {
     );
   }
 
-  const deleted = await deleteFrameworkIfUnmapped(frameworkId);
+  const { deleted, removedAttachmentKeys } =
+    await deleteFrameworkWithResponsibilityCleanup(frameworkId);
   if (!deleted) {
     const currentMappedCount =
       await getMappedControlCountForFramework(frameworkId);
@@ -256,7 +260,18 @@ export async function deleteFrameworkAction(formData: FormData) {
     redirect("/frameworks");
   }
 
-  await logAudit(
+  for (const storageKey of removedAttachmentKeys) {
+    try {
+      await storage.delete(storageKey);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to delete stale responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }
+
+  await logAuditBestEffort(
     user.id,
     AUDIT_ACTIONS.DELETE_FRAMEWORK,
     "Framework",
@@ -272,26 +287,53 @@ export async function toggleSharedResponsibilityAction(formData: FormData) {
 
   const controlId = getField(formData, "controlId");
   const value = getField(formData, "isShared");
-  const frameworkId = getField(formData, "frameworkId");
 
   if (!controlId) {
     return;
   }
 
   const isShared = value === "true";
-  const control = await updateControlSharedResponsibility(controlId, isShared);
+  let result: Awaited<
+    ReturnType<typeof setControlSharedResponsibilityAndReconcile>
+  >;
+  try {
+    result = await setControlSharedResponsibilityAndReconcile(
+      controlId,
+      isShared,
+    );
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) {
+      return;
+    }
+    throw error;
+  }
 
-  await logAudit(
+  for (const storageKey of result.removedAttachmentKeys) {
+    try {
+      await storage.delete(storageKey);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to delete stale responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }
+
+  await logAuditBestEffort(
     user.id,
     isShared
       ? AUDIT_ACTIONS.MARK_CONTROL_SHARED
       : AUDIT_ACTIONS.UNMARK_CONTROL_SHARED,
     "Control",
     controlId,
-    { code: control.code, framework: control.frameworkId },
+    { code: result.control.code, framework: result.control.frameworkId },
   );
 
-  if (frameworkId) {
-    revalidatePath(`/frameworks/${frameworkId}`);
+  revalidatePath(`/frameworks/${result.control.frameworkId}`);
+  revalidatePath(
+    `/frameworks/${result.control.frameworkId}/controls/${controlId}`,
+  );
+  for (const vendorId of result.affectedVendorIds) {
+    revalidatePath(`/vendors/${vendorId}`);
   }
 }

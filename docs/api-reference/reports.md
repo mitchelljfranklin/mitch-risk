@@ -22,7 +22,7 @@ Authenticated report endpoints return PDF binaries (`application/pdf`) with an a
 |---|---|---|
 | `status` | string | `OPEN`, `REMEDIATED`, or `RISK_ACCEPTED` |
 | `severity` | string | `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` |
-| `vendorId` | string | Restrict to one vendor; ignored unless the caller has `vendors:view` |
+| `vendorId` | string | Restrict to one vendor; honored with `assessments:view` |
 
 Invalid query values return `400 { "error": "Invalid query" }` after authentication and permission checks.
 

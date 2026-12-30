@@ -37,6 +37,8 @@ jobs:
 
       - name: Determine tags
         id: tags
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             TAG="${GITHUB_REF#refs/tags/}"
@@ -47,7 +49,12 @@ jobs:
             fi
             echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
           else
-            echo "tags=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+            TAG="$INPUT_TAG"
+            if ! [[ "$TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
+              echo "Invalid image tag: $TAG" >&2
+              exit 1
+            fi
+            echo "tags=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build and push
@@ -65,11 +72,17 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Verify published image runtime
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             TAG="${GITHUB_REF#refs/tags/}"
           else
-            TAG="${{ inputs.tag }}"
+            TAG="$INPUT_TAG"
+            if ! [[ "$TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
+              echo "Invalid image tag: $TAG" >&2
+              exit 1
+            fi
           fi
           IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG}"
           docker pull "$IMAGE"

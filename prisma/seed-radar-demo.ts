@@ -12,7 +12,7 @@ import "dotenv/config";
 import { prisma } from "../lib/prisma";
 import {
   createAssessment,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "../lib/db/assessments";
@@ -22,11 +22,14 @@ import {
   createTemplate,
   publishTemplate,
 } from "../lib/db/templates";
-import { createVendor } from "../lib/db/vendors";
+import { createVendor, deleteVendor } from "../lib/db/vendors";
 import { scoreAssessment } from "../lib/db/scoring";
 import { RISK_WEIGHTS } from "../lib/schemas/template";
+import { iso27001 } from "./seed-data/iso27001";
+import { nistCsf } from "./seed-data/nist-csf";
 
 const PREFIX = "Radar Demo";
+const TEMPLATE_PREFIX = `${PREFIX} `;
 const SHOULD_RESET = process.argv.includes("--reset");
 
 type Profile = "predictable" | "random";
@@ -35,24 +38,41 @@ function monthsAgo(months: number): Date {
   return new Date(Date.now() - months * 30.44 * 24 * 60 * 60 * 1000);
 }
 
+async function deleteRadarDemoTemplates() {
+  const deleted = await prisma.template.deleteMany({
+    where: { name: { startsWith: TEMPLATE_PREFIX } },
+  });
+  if (deleted.count > 0) {
+    console.log(`Deleted ${deleted.count} radar demo templates.`);
+  }
+}
+
 async function resetIfRequested() {
   if (!SHOULD_RESET) return;
-  const deleted = await prisma.vendor.deleteMany({
+  const vendors = await prisma.vendor.findMany({
     where: { name: { startsWith: PREFIX } },
+    select: { id: true },
   });
-  console.log(`Deleted ${deleted.count} radar demo vendors.`);
+  for (const vendor of vendors) {
+    await deleteVendor(vendor.id);
+  }
+  console.log(`Deleted ${vendors.length} radar demo vendors.`);
+  await deleteRadarDemoTemplates();
 }
 
 async function createFullFrameworkTemplate(
   frameworkName: string,
+  frameworkVersion: string,
   label: string,
 ): Promise<{ templateId: string }> {
-  const framework = await prisma.framework.findFirst({
-    where: { name: frameworkName },
+  const framework = await prisma.framework.findUnique({
+    where: {
+      name_version: { name: frameworkName, version: frameworkVersion },
+    },
   });
   if (!framework) {
     throw new Error(
-      `Framework "${frameworkName}" not found. Run db:seed first.`,
+      `Framework "${frameworkName}" version "${frameworkVersion}" not found. Run db:seed first.`,
     );
   }
 
@@ -142,7 +162,7 @@ async function createCompletedAssessment(
     isNotApplicable: false,
   }));
 
-  await saveResponses(accessToken, answers);
+  await saveResponsesForInternalUse(accessToken, answers);
   await submitAssessment(accessToken);
 
   await prisma.assessment.update({
@@ -154,7 +174,7 @@ async function createCompletedAssessment(
 
 async function createDemoVendor(name: string, note: string): Promise<string> {
   const admin = await prisma.user.findFirst({
-    where: { role: { permissions: { has: "settings:manage" } } },
+    where: { role: { permissions: { has: "security:manage" } } },
     select: { id: true },
   });
 
@@ -215,9 +235,18 @@ async function main() {
     return;
   }
 
+  await deleteRadarDemoTemplates();
   console.log("Creating full-framework templates...");
-  const iso = await createFullFrameworkTemplate("ISO 27001", "ISO 27001");
-  const nist = await createFullFrameworkTemplate("NIST CSF", "NIST CSF");
+  const iso = await createFullFrameworkTemplate(
+    "ISO 27001",
+    iso27001.version,
+    "ISO 27001",
+  );
+  const nist = await createFullFrameworkTemplate(
+    "NIST CSF",
+    nistCsf.version,
+    "NIST CSF",
+  );
 
   console.log("\nCreating vendors and assessments...");
 

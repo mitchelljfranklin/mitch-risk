@@ -21,6 +21,7 @@ import { InfoCallout } from "@/components/info-callout";
 import { parseSchedulerTimestamp } from "@/lib/scheduler-status";
 import { saveSchedulingSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type BoardPackFormValues = {
   enabled: boolean;
@@ -76,15 +77,24 @@ export function SchedulingForm({
   const lastSentLabel = lastSentDate
     ? dateFormatter.format(lastSentDate)
     : null;
-  const [state, action, isPending] = useActionState(
-    saveSchedulingSettings,
-    undefined,
-  );
-  useActionFeedback(state);
-
   const [reminderDays, setReminderDays] = useState<string>(
     reminderOffsetDays.join(", "),
   );
+  const [state, action, isPending] = useActionState(
+    async (
+      previousState: Parameters<typeof saveSchedulingSettings>[0],
+      formData: FormData,
+    ) => {
+      const result = await saveSchedulingSettings(previousState, formData);
+      if (result?.ok && result.reminderOffsetDays) {
+        setReminderDays(result.reminderOffsetDays.join(", "));
+      }
+      return result;
+    },
+    undefined,
+  );
+  const handleSubmit = usePreservedFormSubmit(action);
+  useActionFeedback(state);
 
   function fieldError(field: string): string | undefined {
     if (!state || state.ok || state.field !== field) return undefined;
@@ -92,7 +102,7 @@ export function SchedulingForm({
   }
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <input
         type="hidden"
         name="reminderDays"
@@ -301,7 +311,7 @@ export function SchedulingForm({
                       name="boardPackDayOfMonth"
                       type="number"
                       min={1}
-                      max={28}
+                      max={31}
                       defaultValue={boardPack.dayOfMonth}
                     />
                   </FormField>

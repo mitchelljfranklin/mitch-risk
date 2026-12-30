@@ -16,7 +16,11 @@ import {
   getTrustCenterSettings,
 } from "@/lib/settings";
 import { localizeEmailTemplates } from "@/lib/settings/email-template-defaults";
-import { prisma } from "@/lib/prisma";
+import {
+  createNotificationLogForMailer,
+  updateClaimedNotificationLogRecord,
+  updateNotificationLogRecord,
+} from "@/lib/db/notifications";
 
 async function getTransporter(): Promise<Transporter | null> {
   const settings = await getEmailSettings();
@@ -65,13 +69,16 @@ export type SendEmailOptions = {
   assessmentId?: string;
   sentById?: string;
   updateLogId?: string;
+  updateLogClaimedAt?: Date;
+  dedupeKey?: string;
+  reserveDedupe?: boolean;
 };
 
 async function createNotificationLog(
   data: Prisma.NotificationLogCreateInput,
 ): Promise<string> {
   try {
-    const created = await prisma.notificationLog.create({ data });
+    const created = await createNotificationLogForMailer(data);
     return created.id;
   } catch (logError: unknown) {
     console.error(
@@ -82,25 +89,49 @@ async function createNotificationLog(
   }
 }
 
+const NOTIFICATION_LOG_UPDATE_ATTEMPTS = 3;
+
 async function updateNotificationLogStatus(
   notificationLogId: string,
   status: string,
   errorMessageValue: string | null,
+  claimedAt?: Date,
 ): Promise<void> {
   if (!notificationLogId) return;
-  await prisma.notificationLog
-    .update({
-      where: { id: notificationLogId },
-      data: { status, errorMessage: errorMessageValue },
-    })
-    .catch((updateError: unknown) => {
-      console.warn(
-        "Failed to update notification log status:",
-        updateError instanceof Error
-          ? updateError.message
-          : String(updateError),
-      );
-    });
+  const data: Prisma.NotificationLogUpdateInput = {
+    status,
+    errorMessage: errorMessageValue,
+    ...(status === "SENT" ? { sentAt: new Date() } : {}),
+  };
+  for (
+    let attempt = 1;
+    attempt <= NOTIFICATION_LOG_UPDATE_ATTEMPTS;
+    attempt += 1
+  ) {
+    try {
+      if (claimedAt) {
+        await updateClaimedNotificationLogRecord(
+          notificationLogId,
+          claimedAt,
+          data,
+        );
+      } else {
+        await updateNotificationLogRecord(notificationLogId, data);
+      }
+      return;
+    } catch (updateError: unknown) {
+      if (attempt === NOTIFICATION_LOG_UPDATE_ATTEMPTS) {
+        console.warn(
+          "Failed to update notification log status:",
+          updateError instanceof Error
+            ? updateError.message
+            : String(updateError),
+        );
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, attempt * 50));
+    }
+  }
 }
 
 export async function sendEmail(
@@ -146,9 +177,10 @@ export async function sendEmail(
 
   const subject = subjectByType[templateType];
   const body = bodyByType[templateType];
+  const tokenValues = { appName: organization.name, ...tokens };
 
-  const resolvedSubject = replaceTokens(subject, tokens);
-  let resolvedBody = replaceTokens(body, tokens);
+  const resolvedSubject = replaceTokens(subject, tokenValues);
+  let resolvedBody = replaceTokens(body, tokenValues);
 
   // Trust center footer: injected at send time (stored templates are never
   // mutated) for invite types when the organisation opts in and the public
@@ -175,11 +207,17 @@ export async function sendEmail(
         type: templateType.toUpperCase(),
         sentTo: to,
         subject: resolvedSubject,
-        status: "FAILED",
+        // Reserve scheduler dedupe sends before SMTP so a failed post-send
+        // status write cannot cause the same window to send again.
+        status: options?.reserveDedupe ? "SENT" : "FAILED",
+        ...(options?.dedupeKey ? { dedupeKey: options.dedupeKey } : {}),
         sentBy: options?.sentById
           ? { connect: { id: options.sentById } }
           : undefined,
       });
+  if (!notificationLogId && options?.dedupeKey) {
+    return { ok: false, subject: resolvedSubject, notificationLogId: "" };
+  }
 
   const transport = await getTransporter();
   if (!transport) {
@@ -187,6 +225,7 @@ export async function sendEmail(
       notificationLogId,
       "FAILED",
       translations("smtpNotConfigured"),
+      options?.updateLogClaimedAt,
     );
     return { ok: false, subject: resolvedSubject, notificationLogId };
   }
@@ -214,7 +253,12 @@ export async function sendEmail(
       html,
     });
 
-    await updateNotificationLogStatus(notificationLogId, "SENT", null);
+    await updateNotificationLogStatus(
+      notificationLogId,
+      "SENT",
+      null,
+      options?.updateLogClaimedAt,
+    );
     return { ok: true, subject: resolvedSubject, notificationLogId };
   } catch (sendError: unknown) {
     const reason =
@@ -224,6 +268,7 @@ export async function sendEmail(
       notificationLogId,
       "FAILED",
       translations("sendFailed", { reason }),
+      options?.updateLogClaimedAt,
     );
     return { ok: false, subject: resolvedSubject, notificationLogId };
   }
@@ -268,8 +313,13 @@ export async function sendBoardPackEmail(
     type: "BOARD_PACK",
     sentTo: to,
     subject,
-    status: "FAILED",
+    // Reserve delivery before SMTP so board-pack dedupe does not depend on a
+    // post-send status update; failures below still flip the row to FAILED.
+    status: "SENT",
   });
+  if (!notificationLogId) {
+    return { ok: false, subject, notificationLogId: "" };
+  }
   const transport = await getTransporter();
   if (!transport) {
     await updateNotificationLogStatus(
@@ -328,6 +378,7 @@ export async function sendTestEmail(
   to: string,
   sentById?: string,
   updateLogId?: string,
+  updateLogClaimedAt?: Date,
 ): Promise<{ ok: boolean; message: string }> {
   const settings = await getEmailSettings();
   const organization = await getOrganizationSettings();
@@ -339,12 +390,30 @@ export async function sendTestEmail(
     namespace: "Email",
   }) as unknown as Translate;
   if (!settings.smtpHost) {
-    return { ok: false, message: translations("smtpNotConfigured") };
+    const message = translations("smtpNotConfigured");
+    if (updateLogId) {
+      await updateNotificationLogStatus(
+        updateLogId,
+        "FAILED",
+        message,
+        updateLogClaimedAt,
+      );
+    }
+    return { ok: false, message };
   }
 
   const transport = await getTransporter();
   if (!transport) {
-    return { ok: false, message: translations("transporterFailed") };
+    const message = translations("transporterFailed");
+    if (updateLogId) {
+      await updateNotificationLogStatus(
+        updateLogId,
+        "FAILED",
+        message,
+        updateLogClaimedAt,
+      );
+    }
+    return { ok: false, message };
   }
 
   const subject = translations("testSubject", { appName: organization.name });
@@ -359,15 +428,23 @@ export async function sendTestEmail(
         sentBy: sentById ? { connect: { id: sentById } } : undefined,
       });
 
+  const emailFrom =
+    settings.fromAddress || settings.smtpUser || resolveDefaultEmailFrom();
+
   try {
     await transport.sendMail({
-      from: `${settings.fromName} <${settings.fromAddress || settings.smtpUser}>`,
+      from: `${settings.fromName} <${emailFrom}>`,
       to,
       subject,
       text: translations("testBody"),
     });
 
-    await updateNotificationLogStatus(notificationLogId, "SENT", null);
+    await updateNotificationLogStatus(
+      notificationLogId,
+      "SENT",
+      null,
+      updateLogClaimedAt,
+    );
     return { ok: true, message: translations("testSent") };
   } catch (sendError: unknown) {
     const reason =
@@ -377,6 +454,7 @@ export async function sendTestEmail(
       notificationLogId,
       "FAILED",
       errorMessage,
+      updateLogClaimedAt,
     );
     return { ok: false, message: errorMessage };
   }

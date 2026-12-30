@@ -520,7 +520,8 @@
       "riskAccepted": "Risk accepted",
       "certificationAdded": "Certification added",
       "certificationExpiring": "Certification expiring",
-      "certificationExpiringDescription": "{name} — expires {date}"
+      "certificationExpiringDescription": "{name} — expires {date}",
+      "upcoming": "Upcoming"
     },
     "certifications": {
       "empty": "No certifications tracked yet.",
@@ -534,7 +535,7 @@
       "edit": "Edit",
       "delete": "Delete",
       "deleteTitle": "Delete certification?",
-      "deleteDescription": "\"{name}\" will be permanently removed.",
+      "deleteDescription": "This will permanently remove \"{name}\" and delete its linked responsibility actions and attached evidence. This action cannot be undone.",
       "editor": {
         "addTitle": "Add certification",
         "description": "Track an attestation (SOC 2, ISO 27001, …) and its expiry.",
@@ -558,6 +559,7 @@
         "missingVendor": "Missing vendor.",
         "invalidInput": "Invalid input.",
         "wrongVendor": "Certification does not belong to this vendor.",
+        "saveFailed": "Could not save the certification. Please try again.",
         "saved": "Certification saved.",
         "attachmentFailed": " Attachment failed: {reason}",
         "fileType": "File type not allowed.",
@@ -602,7 +604,9 @@
         "invalidStatus": "Invalid status.",
         "noChanges": "No changes provided.",
         "saved": "Saved.",
-        "invalidAssignee": "Selected user is not available."
+        "invalidAssignee": "Selected user is not available.",
+        "uploadFailed": "The attachment could not be uploaded. Check its type and size.",
+        "notesTooLong": "Notes must be at most {max} characters."
       },
       "overviewTitle": "Responsibility overview",
       "overviewSubtitle": "Progress across customer-owned controls.",
@@ -961,8 +965,14 @@
       "saved": "Saved.",
       "started": "Assessment started.",
       "portalLinkFailed": "Assessment created but portal link could not be generated.",
+      "startFailed": "Could not start the self-assessment. Please try again.",
       "missingReviews": "{count, plural, one {# response still needs to be reviewed.} other {# responses still need to be reviewed.}}",
-      "vendorRequired": "Select a vendor."
+      "vendorRequired": "Select a vendor.",
+      "passwordTooLong": "Portal password must be 72 bytes or fewer.",
+      "emailFailed": "Could not send the email. Check email tracking for details.",
+      "noAnsweredResponses": "No answered responses are available to finalize. Wait for the vendor to submit answers or review the assessment.",
+      "emailFailedRetry": "The assessment was sent back to the vendor, but some clarification emails could not be sent. Try again to resend only to the failed recipients.",
+      "created": "Assessment created."
     }
   },
   "Templates": {
@@ -989,6 +999,7 @@
         "description": "Description",
         "creating": "Creating…",
         "create": "Create template",
+        "created": "Template created.",
         "cancel": "Cancel"
       }
     },
@@ -1003,7 +1014,8 @@
         "unpublish": "Unpublish",
         "delete": "Delete",
         "deleteTitle": "Delete template?",
-        "deleteDescription": "This will permanently delete \"{name}\" and all its sections and questions. Assessments using this template will lose the template link. This action cannot be undone.",
+        "deleteDescription": "This will permanently delete \"{name}\" and all its sections and questions. Templates used by assessments cannot be deleted. This action cannot be undone.",
+        "deleteBlocked": "{count, plural, one {Cannot delete: # assessment uses this template.} other {Cannot delete: # assessments use this template.}}",
         "menuAriaLabel": "Template actions",
         "preview": "Preview",
         "duplicate": "Duplicate",
@@ -1173,15 +1185,19 @@
           "multiSelectArray": "{where}: expectedAnswer must be an array of strings.",
           "choiceStringOrArray": "{where}: expectedAnswer must be a string or an array of strings.",
           "numeric": "{where}: expectedAnswer must be a number.",
-          "yesNoCheckboxString": "{where}: expectedAnswer must be a string."
+          "yesNoCheckboxString": "{where}: expectedAnswer must be a string.",
+          "optionMissing": "{where}: expectedAnswer must match one of the configured options."
         },
         "controlAmbiguous": "Control codes {codes} are ambiguous — the same code exists in multiple frameworks. Remove the duplicate or rename one of the controls.",
         "controlNotFound": "Control code not found: {code}",
         "invalidStructure": "Invalid template structure.",
         "descriptionType": "Template: description must be a string when provided.",
         "conditionalLogicType": "{where}: conditionalLogic must be a valid object with rules.",
-        "conditionalLogicReference": "{where}: conditionalLogic references unknown question id \"{id}\"."
-      }
+        "conditionalLogicReference": "{where}: conditionalLogic references unknown question id \"{id}\".",
+        "conditionalLogicCycle": "{where}: conditional logic cannot reference itself or form a cycle.",
+        "tooLong": "{where}: {field} exceeds the maximum allowed ({max})."
+      },
+      "importAnother": "Import another file"
     },
     "preview": {
       "notFound": "Template not found",
@@ -1214,8 +1230,10 @@
       "invalidInput": "Invalid input.",
       "nameRequired": "Template name is required",
       "questionTextRequired": "Question text is required",
+      "optionsRequired": "Choice questions need at least one option.",
       "conditionalTooLarge": "Conditional logic payload is too large.",
-      "conditionalInvalid": "Invalid conditional logic."
+      "conditionalInvalid": "Invalid conditional logic.",
+      "nameTooLong": "Template name must be 200 characters or fewer"
     }
   },
   "Frameworks": {
@@ -1444,6 +1462,7 @@
       "errors": {
         "invalidStatus": "Invalid status.",
         "invalidSelection": "Invalid selection data.",
+        "conflict": "One or more findings changed while updating. Refresh and try again.",
         "noFindings": "No findings selected.",
         "updated": "{count, plural, one {# finding updated} other {# findings updated}}",
         "alreadyRemoved": "({count} already removed)."
@@ -1705,7 +1724,8 @@
       },
       "statuses": {
         "SENT": "Sent",
-        "FAILED": "Failed"
+        "FAILED": "Failed",
+        "RETRYING": "Retrying"
       },
       "types": {
         "INVITE": "Invite",
@@ -1745,9 +1765,10 @@
         "onlyFailed": "Only failed emails can be retried.",
         "resetSingleUse": "Reset links are single-use and cannot be resent. Ask the user to request a new reset.",
         "resendFailed": "Failed to resend email. Check the tracking tab for details.",
-        "retentionInvalid": "Email log retention must be 0 or a positive number.",
+        "retentionInvalid": "Email log retention must be between 0 and 3650 days.",
         "retentionSaved": "Email log retention saved.",
-        "boardPackAutoRetry": "Board pack deliveries are retried automatically by the scheduler and cannot be resent from here."
+        "boardPackAutoRetry": "Board pack deliveries are retried automatically by the scheduler and cannot be resent from here.",
+        "retryInProgress": "This email is already being retried. Wait for the current attempt to finish."
       }
     },
     "scoring": {
@@ -1766,7 +1787,8 @@
       "success": "Scoring settings saved.",
       "errors": {
         "invalidInput": "Invalid input.",
-        "thresholdOrder": "Amber threshold must be lower than the green threshold."
+        "thresholdOrder": "Amber threshold must be lower than the green threshold.",
+        "rescoreFailed": "Risk weights were saved, but rescoring existing assessments failed. Retry from this page or wait for the scheduler."
       },
       "riskWeightsHint": "Higher weights give compliant answers more influence on scores; finding severity follows the question's risk tier.",
       "amberHint": "Must be lower than the green threshold.",
@@ -1776,7 +1798,13 @@
       "redBand": "Red < {value}%",
       "amberBand": "Amber {amber}–{green}%",
       "greenBand": "Green ≥ {value}%",
-      "appliesImmediately": "Applies to existing scores immediately; no recalculation job is needed."
+      "appliesImmediately": "Applies to existing scores immediately; failed recalculations are retried automatically.",
+      "rescorePendingTitle": "Scoring recalculation pending",
+      "rescorePendingDescription": "Risk weights were saved, but existing assessment scores and findings have not all been recalculated. The scheduler retries automatically every five minutes.",
+      "rescoreRetry": "Retry recalculation",
+      "rescoreRetrySuccess": "Existing assessment scores have been recalculated.",
+      "rescoreRetryPending": "Recalculation is still pending because risk weights changed. It will be retried automatically.",
+      "rescoreRetryFailed": "Recalculation failed again. Check the server logs and try again."
     },
     "scheduling": {
       "metaTitle": "Admin — Scheduling",
@@ -1806,13 +1834,13 @@
       "daysAgo": "{count} days ago",
       "success": "Configuration saved.",
       "errors": {
-        "escalationInvalid": "Escalation days must be at least 1.",
-        "defaultDueInvalid": "Default due days must be at least 1.",
+        "escalationInvalid": "Escalation days must be between 1 and 3650.",
+        "defaultDueInvalid": "Default due days must be between 1 and 3650.",
         "boardPackRecipientsRequired": "Enter at least one recipient email address when the board pack is enabled.",
         "boardPackRecipientsInvalid": "Invalid recipient email address: {emails}",
-        "boardPackDayInvalid": "Choose a valid day of the week and a day of the month from 1 to 28.",
+        "boardPackDayInvalid": "Choose a valid day of the week and a day of the month from 1 to 31.",
         "boardPackPermission": "You need permission to view assessments and vendors to configure the board pack.",
-        "remindersInvalid": "Enter reminder offsets as non-negative whole days separated by commas."
+        "remindersInvalid": "Enter reminder offsets as whole days from 0 to 3650 separated by commas."
       },
       "boardPack": {
         "enabledLabel": "Email scheduled portfolio board pack",
@@ -1823,7 +1851,7 @@
         "frequencyWeekly": "Weekly",
         "frequencyMonthly": "Monthly",
         "dayOfWeekLabel": "Day of week",
-        "dayOfMonthLabel": "Day of month (1–28)",
+        "dayOfMonthLabel": "Day of month (1–31)",
         "lastSent": "Last sent: {date}",
         "neverSent": "Not sent yet.",
         "statusLabel": "Status",
@@ -1884,7 +1912,8 @@
       "uploadsSuccess": "Upload constraints saved.",
       "errors": {
         "invalidInput": "Invalid input.",
-        "maxUploadInvalid": "Maximum upload size must be at least 1 MB."
+        "maxUploadInvalid": "Maximum upload size must be at least 1 MB.",
+        "extensionsRequired": "Select at least one file extension."
       }
     },
     "signIn": {
@@ -1910,10 +1939,11 @@
         "issuerUrl": "Issuer URL",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "Default role for new SSO users",
-        "allowedDomain": "Restrict to domain (optional)",
+        "noAutoProvision": "None (no auto-provisioning)",
+        "allowedDomain": "Restrict to domain",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "Disable email/password sign-in (SSO only)",
-        "disableLocalAuthHint": "Hides the local login form so staff can only sign in via SSO. Ignored unless at least one SSO provider is enabled, so a misconfiguration cannot lock everyone out. Use the break-glass URL below for emergency access.",
+        "disableLocalAuthHint": "Hides the local login form and rejects password sign-in; requires at least one complete SSO provider. If SSO later becomes unavailable, local sign-in stays disabled and a break-glass URL is required.",
         "saving": "Saving...",
         "save": "Save SSO"
       },
@@ -1940,7 +1970,10 @@
       "errors": {
         "invalidInput": "Invalid input.",
         "loginRateInvalid": "Login rate limit must be at least 1 per minute.",
-        "autoLogoutInvalid": "Auto-logout must be 0 (disabled) or at least 5 minutes."
+        "autoLogoutInvalid": "Auto-logout must be 0 (disabled) or at least 5 minutes.",
+        "disableLocalAuthRequiresSso": "Configure at least one SSO provider with a usable client secret before disabling email/password sign-in.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID requires a pinned tenant issuer. Set AUTH_MICROSOFT_ENTRA_ID_ISSUER to https://login.microsoftonline.com/[tenant-id]/v2.0 before enabling it.",
+        "oidcIssuerInvalid": "Enter a valid public HTTPS issuer URL without credentials, query parameters, or a fragment."
       }
     },
     "rateLimits": {
@@ -1993,7 +2026,7 @@
       "cardTitle": "API access",
       "cardDescription": "Generate API keys for programmatic access to the REST API. Keys use Bearer authentication, are limited to permissions you hold, and can be restricted by IP address and rate limit. Keys are shown only once when created.",
       "enabled": "Enable API key authentication",
-      "enabledHint": "API keys allow external tools to call the REST API without a browser login. Each key carries the permissions selected at creation, which can never exceed the creator's permissions, and stays valid until revoked, deleted, or expired. Keys are shown only once and cannot be retrieved later.",
+      "enabledHint": "API keys allow external tools to call the REST API without a browser login. Each key carries the permissions selected at creation, which can never exceed the creator's current role permissions, and is rejected while the creator is disabled or missing. Keys are shown only once and cannot be retrieved later.",
       "saving": "Saving...",
       "save": "Save",
       "docs": "API documentation →",
@@ -2095,8 +2128,16 @@
         "publicOnly": "Webhook URLs must point to a public address — internal and loopback hosts are not allowed.",
         "unknownPlatform": "Unknown platform.",
         "eventRequired": "At least one event must be selected.",
-        "invalidInput": "Invalid input."
-      }
+        "invalidInput": "Invalid input.",
+        "invalidSecret": "Signing secret must be 32-256 characters with no spaces."
+      },
+      "secret": "Signing secret",
+      "optional": "(optional)",
+      "secretHint": "Used to sign Generic webhook deliveries. Leave blank to generate a random 32-byte secret. It is shown once after creation.",
+      "secretPlaceholder": "Leave blank to generate a random secret",
+      "secretCreatedTitle": "Webhook endpoint created",
+      "secretCreatedHint": "Copy this signing secret now. It will not be shown again.",
+      "done": "Done"
     },
     "trustCenter": {
       "metaTitle": "Admin — Trust Center",
@@ -2156,10 +2197,11 @@
         "frameworks_view": "View frameworks",
         "frameworks_edit": "Edit frameworks",
         "frameworks_delete": "Delete frameworks",
-        "audit_view": "View audit & email logs",
+        "audit_view": "View audit log",
         "users_manage": "Manage users",
         "roles_manage": "Manage roles",
         "settings_manage": "Manage settings",
+        "security_manage": "Manage security settings (SSO, SMTP)",
         "api_manage": "Manage API access",
         "webhooks_manage": "Manage webhooks",
         "trustcenter_manage": "Manage trust center content",
@@ -2209,7 +2251,7 @@
       "reviewingAssessments": "{count, plural, one {# assessment will lose its reviewer} other {# assessments will lose their reviewer}}",
       "resolvedFindings": "{count, plural, one {# finding will have its resolver cleared} other {# findings will have their resolver cleared}}",
       "answerReviews": "{count, plural, one {# answer review will be anonymized} other {# answer reviews will be anonymized}}",
-      "createdApiKeys": "{count, plural, one {# API key will lose its creator reference} other {# API keys will lose their creator reference}}",
+      "createdApiKeys": "{count, plural, one {# API key will be disabled} other {# API keys will be disabled}}",
       "auditPreserved": "Audit history is preserved (shown as \"Deleted user\").",
       "delete": "Delete",
       "deleteUser": "Delete user",
@@ -2223,7 +2265,11 @@
         "invalidInput": "Invalid input.",
         "roleNotFound": "Selected role does not exist.",
         "emailExists": "A user with this email already exists.",
-        "createFailed": "Could not create the user. Please try again."
+        "createFailed": "Could not create the user. Please try again.",
+        "forbidden": "You do not have permission to change this user.",
+        "lastAdmin": "At least one active administrator must remain.",
+        "userNotFound": "User not found.",
+        "nameTooLong": "Name must be 200 characters or fewer."
       },
       "user": "User",
       "status": "Status",
@@ -2284,7 +2330,8 @@
         "duplicateFailed": "Could not duplicate the role: {reason}",
         "deleteFailed": "Could not delete the role: {reason}",
         "systemCannotDelete": "System roles cannot be deleted.",
-        "assignedUsers": "This role is assigned to one or more users. Reassign them before deleting."
+        "assignedUsers": "This role is assigned to one or more users. Reassign them before deleting.",
+        "genericFailure": "An unexpected error occurred."
       }
     },
     "audit": {
@@ -2322,7 +2369,7 @@
       "success": "Audit retention saved.",
       "clarificationRequested": "clarification requested",
       "errors": {
-        "retentionInvalid": "Audit retention must be 0 or a positive number.",
+        "retentionInvalid": "Audit retention must be between 0 and 3650 days.",
         "invalidInput": "Invalid input."
       },
       "actions": {
@@ -2429,7 +2476,9 @@
       },
       "details": "Details",
       "client": "Client",
-      "viaApi": "Via API (key {keyId})"
+      "viaApi": "Via API (key {keyId})",
+      "loginBreakGlass": "Break-glass login",
+      "viaResetLink": "Via password reset link"
     },
     "health": {
       "metaTitle": "Admin — Health",
@@ -2485,7 +2534,41 @@
       "updatesOff": "Off",
       "updatesCheckHint": "“Check now” contacts GitHub immediately. The result is cached; it never downloads or installs an update.",
       "healthy": "Healthy",
-      "needsAttention": "Needs attention"
+      "needsAttention": "Needs attention",
+      "jobFailuresTitle": "Scheduled job failures ({count})",
+      "schedulerKpiFailures": "Last run had job failures",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "Assessment overdue webhooks",
+        "reminders": "Reminders",
+        "escalations": "Escalations",
+        "expiryNotices": "Expiry notices",
+        "pendingScoringRescore": "Pending scoring rescore",
+        "boardPack": "Board pack",
+        "recurringAssessments": "Recurring assessments",
+        "auditLogPruning": "Audit log pruning",
+        "emailLogPruning": "Email log pruning",
+        "webhookTriggerPruning": "Webhook trigger pruning",
+        "orphanFileSweep": "Orphan file sweep",
+        "updateCheck": "Update check"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} overdue webhook dispatch(es) failed: {detail}",
+        "certificationWebhookDispatchFailed": "{count} certification webhook dispatch(es) failed: {detail}",
+        "reminderFailed": "{count} reminder email(s) failed to send",
+        "escalationFailed": "{count} escalation email(s) failed to send",
+        "expiryNoticeFailed": "{count} expiry notice email(s) failed to send",
+        "boardPackFailed": "{count} board pack email(s) failed to send",
+        "recurringAssessmentFailed": "{count} recurring assessment failure(s): {detail}",
+        "orphanFileDeleteFailed": "{count} orphaned file(s) could not be deleted: {detail}",
+        "unexpectedFailure": "Unexpected error: {detail}",
+        "webhookTransportFailed": "webhook transport failed ({reason})",
+        "webhookTargetRejected": "webhook target rejected ({code})",
+        "webhookDeliveryHttpStatus": "webhook delivery returned HTTP {status}",
+        "webhookSecretUnreadable": "webhook signing secret could not be decrypted",
+        "webhookDeliveriesFailed": "{count} webhook deliveries failed: {detail}",
+        "recurringCreationFailed": "creation failed for {id}: {detail}",
+        "recurringInviteFailed": "invite email failed for assessment {id}"
+      }
     }
   },
   "NotFound": {
@@ -2569,7 +2652,8 @@
       "updated": "{count} updated",
       "skipped": "{count, plural, one {# row skipped} other {# rows skipped}}",
       "rowInvalidField": "Row {row}: invalid {field}.",
-      "rowOwnerNotFound": "Row {row}: risk owner email \"{email}\" was not found."
+      "rowOwnerNotFound": "Row {row}: risk owner email \"{email}\" was not found.",
+      "createRequiresCreate": "This import would create new vendors. Creating requires vendor create permission."
     }
   },
   "CompareVendors": {
@@ -2618,7 +2702,8 @@
     "notEnoughAssessmentsForVendor": "This vendor needs at least two assessments before you can compare them side by side.",
     "backToVendor": "Back to vendor",
     "improved": "Compliance improved",
-    "degraded": "Compliance degraded"
+    "degraded": "Compliance degraded",
+    "notInOtherAssessment": "Not in other assessment"
   },
   "Profile": {
     "metaTitle": "Profile",
@@ -2643,6 +2728,7 @@
       "notAuthenticated": "Not authenticated.",
       "accountNotFound": "Account not found.",
       "currentPasswordIncorrect": "Current password is incorrect.",
+      "tooManyAttempts": "Too many password attempts. Please wait a minute and try again.",
       "emailTaken": "This email is already taken.",
       "nameRequired": "Name is required.",
       "emailInvalid": "Enter a valid email address.",
@@ -2650,8 +2736,10 @@
       "passwordTooShort": "New password must be at least 12 characters.",
       "passwordMismatch": "Passwords do not match.",
       "invalidInput": "Invalid input.",
-      "success": "Profile updated."
-    }
+      "success": "Profile updated.",
+      "nameTooLong": "Name must be 200 characters or fewer."
+    },
+    "linkedDescription": "You can sign in with single sign-on or your local email and password. Your name, email, and password can be managed here."
   },
   "TrustCenterManager": {
     "metaTitle": "Trust Center",
@@ -2694,7 +2782,8 @@
       "expiresDate": "Expiry date",
       "issuedOn": "Issued {date}",
       "expiresOn": "Expires {date}",
-      "orderSummary": "Shown in this order on /trust · {published} of {total} published"
+      "orderSummary": "Shown in this order on /trust · {published} of {total} published",
+      "removeImage": "Remove current image"
     },
     "documents": {
       "cardTitle": "Security documents",
@@ -2759,7 +2848,8 @@
       "logoUrl": "…or fetch a logo from a URL",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "The image is downloaded and stored with the other trust center files — the public page never loads external hosts. An uploaded file takes priority over a URL.",
-      "save": "Save subprocessor"
+      "save": "Save subprocessor",
+      "removeLogo": "Remove current logo"
     },
     "errors": {
       "invalidInput": "Invalid input.",
@@ -2782,7 +2872,9 @@
       "fileType": "This file type is not accepted.",
       "imageFetchFailed": "Image URL could not be fetched.",
       "imageContent": "Image URL must return PNG, JPG, GIF or WebP content.",
-      "invalidDate": "Enter a valid date."
+      "invalidDate": "Enter a valid date.",
+      "titleTooLong": "Title is too long.",
+      "nameTooLong": "Name is too long."
     },
     "disabled": "Disabled",
     "tabContent": "Content",
@@ -2904,7 +2996,7 @@
     },
     "idle": {
       "title": "Session expiring",
-      "description": "You will be signed out in {countdown, plural, one {# second} other {# seconds}} due to inactivity. Move your mouse or press any key to stay signed in.",
+      "description": "You will be signed out in {countdown, plural, one {# second} other {# seconds}} due to inactivity. Select Stay signed in to keep your session active.",
       "staySignedIn": "Stay signed in"
     },
     "scrollToTop": "Scroll to top",
@@ -2985,6 +3077,7 @@
       "badType": "Files of type .{ext} are not allowed.",
       "dangerousType": "This file type is not allowed.",
       "mismatch": "The file content does not match a .{ext} file.",
+      "tooManyFiles": "You can attach up to {max} files per question.",
       "failed": "Upload failed. Please try again."
     },
     "questionnaire": {
@@ -3031,7 +3124,12 @@
       "submitConfirm": "Submit",
       "missingRequired": "{count, plural, one {Please answer # required question before submitting.} other {Please answer # required questions before submitting.}}",
       "linkInvalid": "This link is no longer valid.",
-      "vendorAuthor": "Vendor"
+      "rateLimited": "Too many attempts. Please wait a minute and try again.",
+      "locked": "This questionnaire is no longer editable. It may already have been submitted or the link has expired.",
+      "conflict": "This questionnaire was updated in another tab or window. Reload the page to get the latest answers.",
+      "submitFailed": "We couldn't submit the questionnaire. Check your connection and try again.",
+      "vendorAuthor": "Vendor",
+      "commentFailed": "Comment failed. Please try again."
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "Submitted evidence: {fileName}"
@@ -3402,7 +3500,7 @@
       "submitting": "Sending...",
       "back": "Back to sign in",
       "invalidEmail": "Enter a valid email address.",
-      "rateLimited": "If an account with that email exists, a reset link has already been sent recently.",
+      "rateLimited": "Too many reset requests. Please wait a minute and try again.",
       "sent": "If an account with that email exists, a reset link has been sent."
     },
     "reset": {

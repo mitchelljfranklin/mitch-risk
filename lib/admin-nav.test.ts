@@ -59,6 +59,21 @@ describe("admin nav definition", () => {
     expect(accessible.map((section) => section.href)).toEqual(["/admin/users"]);
   });
 
+  it("separates security settings from general settings", () => {
+    const settingsOnly = listAccessibleAdminSections([
+      PERMISSIONS.SETTINGS_MANAGE,
+    ]).map((section) => section.href);
+    expect(settingsOnly).toContain("/admin/general");
+    expect(settingsOnly).toContain("/admin/email-tracking");
+    expect(settingsOnly).not.toContain("/admin/email");
+    expect(settingsOnly).not.toContain("/admin/sign-in");
+
+    const securityOnly = listAccessibleAdminSections([
+      PERMISSIONS.SECURITY_MANAGE,
+    ]).map((section) => section.href);
+    expect(securityOnly).toEqual(["/admin/email", "/admin/sign-in"]);
+  });
+
   it("hides webhooks from a role without vendor and assessment read access", () => {
     expect(
       listAccessibleAdminSections([PERMISSIONS.WEBHOOKS_MANAGE]).map(

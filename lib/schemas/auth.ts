@@ -1,5 +1,17 @@
 import { z } from "zod";
 
+import {
+  isPasswordWithinMaxBytes,
+  PASSWORD_MAX_BYTES,
+} from "@/lib/password-limits";
+
+export { isPasswordWithinMaxBytes, PASSWORD_MAX_BYTES };
+
+const passwordLengthLimit = {
+  message: "passwordTooLong",
+  check: isPasswordWithinMaxBytes,
+};
+
 export const credentialsSchema = z.object({
   email: z.email(),
   password: z.string().min(1),
@@ -11,7 +23,10 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z
   .object({
-    password: z.string().min(12, "Use at least 12 characters"),
+    password: z
+      .string()
+      .min(12, "Use at least 12 characters")
+      .refine(passwordLengthLimit.check, passwordLengthLimit.message),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -21,10 +36,17 @@ export const resetPasswordSchema = z
 
 export const profileUpdateSchema = z
   .object({
-    name: z.string().min(1, "Name is required"),
-    email: z.email("Enter a valid email address"),
+    name: z.string().trim().min(1, "Name is required").max(200),
+    email: z.string().trim().pipe(z.email("Enter a valid email address")),
     currentPassword: z.string().min(1, "Current password is required"),
-    newPassword: z.string().optional().default(""),
+    newPassword: z
+      .string()
+      .optional()
+      .default("")
+      .refine(
+        (value) => value.length === 0 || isPasswordWithinMaxBytes(value),
+        passwordLengthLimit.message,
+      ),
     confirmNewPassword: z.string().optional().default(""),
   })
   .refine(
@@ -49,20 +71,26 @@ export const profileUpdateSchema = z
   );
 
 export const profileNameSchema = z.object({
-  name: z.string().min(1, "Name is required"),
+  name: z.string().trim().min(1, "Name is required").max(200),
 });
 
 export const userCreateSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.email("Enter a valid email address"),
-  password: z.string().min(12, "Use at least 12 characters"),
+  name: z.string().trim().min(1, "Name is required").max(200),
+  email: z.string().trim().pipe(z.email("Enter a valid email address")),
+  password: z
+    .string()
+    .min(12, "Use at least 12 characters")
+    .refine(passwordLengthLimit.check, passwordLengthLimit.message),
   roleId: z.string().min(1, "Role is required"),
 });
 
 export const setupAdminSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.email("Enter a valid email address"),
-  password: z.string().min(12, "Use at least 12 characters"),
+  name: z.string().trim().min(1, "Name is required").max(200),
+  email: z.string().trim().pipe(z.email("Enter a valid email address")),
+  password: z
+    .string()
+    .min(12, "Use at least 12 characters")
+    .refine(passwordLengthLimit.check, passwordLengthLimit.message),
 });
 
 export type CredentialsInput = z.infer<typeof credentialsSchema>;

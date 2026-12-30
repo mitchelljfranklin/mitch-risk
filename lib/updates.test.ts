@@ -116,6 +116,15 @@ describe("fetchLatestRelease", () => {
       "fetch",
       vi.fn(async () => ({
         ok: true,
+        json: async () => ({ tag_name: "v1.8.0-rc.1", prerelease: false }),
+      })),
+    );
+    await expect(fetchLatestRelease()).rejects.toThrow("not a stable release");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
         json: async () => ({ tag_name: "latest" }),
       })),
     );

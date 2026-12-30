@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { applySecurityHeaders } from "@/lib/security-headers";
+
 const SWAGGER_CDN = "https://cdn.jsdelivr.net";
 
 function buildContentSecurityPolicy(
@@ -36,20 +38,6 @@ function buildContentSecurityPolicy(
   return directives.join("; ");
 }
 
-function applySecurityHeaders(headers: Headers): void {
-  // Strict-Transport-Security (HSTS) and upgrade-insecure-requests are
-  // intentionally NOT set here. HSTS is delegated to the reverse proxy
-  // (Caddy/nginx) which handles TLS termination. upgrade-insecure-requests
-  // breaks same-origin Server Actions on HTTP-accessed self-hosted deployments.
-  headers.set("x-frame-options", "DENY");
-  headers.set("referrer-policy", "strict-origin-when-cross-origin");
-  headers.set("x-content-type-options", "nosniff");
-  headers.set(
-    "permissions-policy",
-    "camera=(), microphone=(), geolocation=(), browsing-topics=()",
-  );
-}
-
 function isDocumentRequest(request: NextRequest): boolean {
   if (request.method !== "GET") return false;
   // Server Actions and RSC navigations reuse the loaded document's scripts and
@@ -60,15 +48,9 @@ function isDocumentRequest(request: NextRequest): boolean {
 }
 
 export function proxy(request: NextRequest) {
-  // Baseline security headers on API responses: nosniff prevents MIME-type
-  // confusion on file-serving routes; frame-options / referrer-policy /
-  // permissions-policy round out the set. CSP is intentionally absent here
-  // (PT-FP4): JSON/PDF responses don't execute scripts.
-  if (request.nextUrl.pathname.startsWith("/api/")) {
-    const apiResponse = NextResponse.next();
-    applySecurityHeaders(apiResponse.headers);
-    return apiResponse;
-  }
+  // /api/** is excluded from the proxy matcher so Next does not buffer API
+  // request bodies before route-level caps run; baseline security headers for
+  // API responses come from next.config.ts headers() instead.
 
   // Only full HTML document loads get the nonce-based CSP: the nonce is injected
   // into the server-rendered scripts, so it only applies to a fresh document.
@@ -97,6 +79,12 @@ export function proxy(request: NextRequest) {
 
   response.headers.set("content-security-policy", contentSecurityPolicy);
   applySecurityHeaders(response.headers);
+  if (
+    request.nextUrl.pathname === "/login" ||
+    request.nextUrl.pathname === "/reset-password"
+  ) {
+    response.headers.set("referrer-policy", "no-referrer");
+  }
 
   return response;
 }
@@ -104,7 +92,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      source: "/((?!_next/static|_next/image|favicon.ico|api/).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

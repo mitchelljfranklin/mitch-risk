@@ -1,3 +1,5 @@
+import { utcDayStartOf } from "@/lib/calendar-dates";
+
 export type ScoreTrendPoint = {
   id: string;
   title: string;
@@ -80,6 +82,16 @@ export function buildScoreTrendSeries(
   return points.slice(-limit);
 }
 
+export function isContractRenewalOverdue(
+  contractRenewalDate: Date | null,
+  now: Date = new Date(),
+): boolean {
+  if (!contractRenewalDate) return false;
+  return (
+    utcDayStartOf(contractRenewalDate).getTime() < utcDayStartOf(now).getTime()
+  );
+}
+
 export function getNextReviewDate(
   assessments: {
     status: string;
@@ -89,11 +101,12 @@ export function getNextReviewDate(
   }[],
   now: Date = new Date(),
 ): Date | null {
+  const today = utcDayStartOf(now);
   const candidates: Date[] = [];
   for (const assessment of assessments) {
     if (
       assessment.dueDate &&
-      assessment.dueDate.getTime() >= now.getTime() &&
+      assessment.dueDate.getTime() >= today.getTime() &&
       assessment.status !== "COMPLETED" &&
       assessment.status !== "DRAFT"
     ) {
@@ -102,7 +115,7 @@ export function getNextReviewDate(
     if (
       assessment.recurrence !== "NONE" &&
       assessment.nextRunAt &&
-      assessment.nextRunAt.getTime() >= now.getTime()
+      utcDayStartOf(assessment.nextRunAt).getTime() >= today.getTime()
     ) {
       candidates.push(assessment.nextRunAt);
     }

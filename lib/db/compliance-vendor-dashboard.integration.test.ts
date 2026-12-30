@@ -48,4 +48,50 @@ describe("getDashboardData vendor-only scope (integration)", () => {
       ),
     ).toBe(true);
   });
+
+  it("keeps vendor-level score metrics available with vendors:view", async () => {
+    const assessedAt = new Date("2026-01-15T00:00:00.000Z");
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `Vendor-only dashboard ${Date.now()}`,
+        contactEmail: "vendor-only-dashboard@example.test",
+        tier: "HIGH",
+        overallScore: 0.2,
+        lastAssessedAt: assessedAt,
+      },
+      select: { id: true, name: true },
+    });
+
+    try {
+      const dashboard = await getDashboardData({
+        includeAssessmentData: false,
+        includeFailedEmails: false,
+      });
+      const row = dashboard.vendors.find((entry) => entry.id === vendor.id);
+      expect(row).toMatchObject({
+        id: vendor.id,
+        name: vendor.name,
+        tier: "HIGH",
+        overallScore: 0.2,
+        lastAssessedAt: assessedAt,
+        assessmentCount: 0,
+        overdueCount: 0,
+        latestAssessmentTitle: null,
+        latestAssessmentDate: null,
+      });
+      expect(dashboard.averageScore).not.toBeNull();
+      expect(
+        dashboard.scoreDistribution.green +
+          dashboard.scoreDistribution.amber +
+          dashboard.scoreDistribution.red +
+          dashboard.scoreDistribution.unscored,
+      ).toBe(dashboard.vendorCount);
+      const highTier = dashboard.riskByTier.find(
+        (entry) => entry.tier === "HIGH",
+      );
+      expect(highTier?.total ?? 0).toBeGreaterThan(0);
+    } finally {
+      await prisma.vendor.delete({ where: { id: vendor.id } });
+    }
+  });
 });

@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -19,13 +20,18 @@ import { StatCard } from "@/components/stat-card";
 import { VendorExportButton } from "@/components/vendor-export-button";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { getVendorListStats, listVendors } from "@/lib/db/vendors";
+import {
+  countAllVendors,
+  getVendorListStats,
+  listVendors,
+} from "@/lib/db/vendors";
 import { buildScoreDeltaNote } from "@/lib/dashboard-overview";
 import {
   getFindingSummary,
   getOpenFindingsSummaryByVendor,
 } from "@/lib/db/findings";
 import { parseVendorListFilters } from "@/lib/schemas/list-filters";
+import { vendorSortAllowed } from "@/lib/schemas/vendor";
 import { getScoringSettings } from "@/lib/settings";
 import { parseListView, VENDOR_VIEW_COOKIE } from "@/lib/view-preference";
 
@@ -40,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type VendorsPageProps = {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export default async function VendorsPage({ searchParams }: VendorsPageProps) {
@@ -51,6 +57,9 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     user.permissions,
     PERMISSIONS.VENDORS_CREATE,
   );
+  const canImportVendors =
+    canCreateVendor ||
+    hasPermission(user.permissions, PERMISSIONS.VENDORS_EDIT);
   const canSendAssessment = hasPermission(
     user.permissions,
     PERMISSIONS.ASSESSMENTS_CREATE,
@@ -60,18 +69,23 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     PERMISSIONS.ASSESSMENTS_VIEW,
   );
 
-  const searchParameters = await searchParams;
-  const safeFilters = parseVendorListFilters({
+  const searchParameters = coerceSearchParams(await searchParams);
+  const parsedFilters = parseVendorListFilters({
     query: searchParameters.query,
     tier: searchParameters.tier,
     sort: searchParameters.sort,
     pageSize: searchParameters.pageSize,
     page: searchParameters.page,
   });
+  const safeFilters = {
+    ...parsedFilters,
+    sort: vendorSortAllowed(parsedFilters.sort, canViewFindings),
+  };
 
   const [
     { vendors, totalCount, page: resolvedPage, pageSize },
     vendorStats,
+    allVendorCount,
     findingSummary,
     scoringSettings,
   ] = await Promise.all([
@@ -82,16 +96,20 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
       page: safeFilters.page,
       pageSize: safeFilters.pageSize,
     }),
-    getVendorListStats(),
+    canViewFindings ? getVendorListStats() : Promise.resolve(null),
+    canViewFindings ? Promise.resolve(null) : countAllVendors(),
     canViewFindings ? getFindingSummary() : Promise.resolve(null),
     getScoringSettings(),
   ]);
+  const totalVendorCount = vendorStats
+    ? vendorStats.totalVendors
+    : (allVendorCount ?? totalCount);
   const findingsByVendor = canViewFindings
     ? await getOpenFindingsSummaryByVendor(vendors.map((vendor) => vendor.id))
     : {};
 
   const averageScoreNote =
-    vendorStats.averageScorePercent === null
+    !vendorStats || vendorStats.averageScorePercent === null
       ? undefined
       : buildScoreDeltaNote(vendorStats.averageScoreQuarterDeltaPoints, {
           noPriorQuarter: statsTranslations("noPriorQuarter"),
@@ -131,7 +149,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
               </Button>
             ) : null}
             <VendorExportButton />
-            {canCreateVendor ? (
+            {canImportVendors ? (
               <Button asChild variant="outline">
                 <Link href="/vendors/import">
                   <Upload aria-hidden="true" className="size-4" />
@@ -161,35 +179,47 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
 
       <div
         className={`grid gap-4 sm:grid-cols-2 ${
-          showOpenFindingsCard ? "xl:grid-cols-4" : "xl:grid-cols-3"
+          showOpenFindingsCard
+            ? "xl:grid-cols-4"
+            : vendorStats
+              ? "xl:grid-cols-3"
+              : "xl:grid-cols-1"
         }`}
       >
         <StatCard
           label={statsTranslations("totalVendors")}
-          value={vendorStats.totalVendors}
-          note={statsTranslations("addedThisQuarter", {
-            count: vendorStats.vendorsAddedThisQuarter,
-          })}
+          value={totalVendorCount}
+          note={
+            vendorStats
+              ? statsTranslations("addedThisQuarter", {
+                  count: vendorStats.vendorsAddedThisQuarter,
+                })
+              : undefined
+          }
           icon={<Building2 aria-hidden="true" className="size-4" />}
           tone="accent"
         />
-        <StatCard
-          label={statsTranslations("assessed")}
-          value={vendorStats.assessedVendors}
-          note={statsTranslations("neverAssessedCount", {
-            count: vendorStats.neverAssessedVendors,
-          })}
-          icon={<CheckCircle2 aria-hidden="true" className="size-4" />}
-          tone="success"
-        />
-        <StatCard
-          label={statsTranslations("averageScore")}
-          value={vendorStats.averageScorePercent}
-          format="percent"
-          note={averageScoreNote}
-          icon={<Gauge aria-hidden="true" className="size-4" />}
-          tone="accent"
-        />
+        {vendorStats ? (
+          <>
+            <StatCard
+              label={statsTranslations("assessed")}
+              value={vendorStats.assessedVendors}
+              note={statsTranslations("neverAssessedCount", {
+                count: vendorStats.neverAssessedVendors,
+              })}
+              icon={<CheckCircle2 aria-hidden="true" className="size-4" />}
+              tone="success"
+            />
+            <StatCard
+              label={statsTranslations("averageScore")}
+              value={vendorStats.averageScorePercent}
+              format="percent"
+              note={averageScoreNote}
+              icon={<Gauge aria-hidden="true" className="size-4" />}
+              tone="accent"
+            />
+          </>
+        ) : null}
         {showOpenFindingsCard && findingSummary ? (
           <StatCard
             label={statsTranslations("openFindings")}
@@ -203,7 +233,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
 
       <VendorsList
         initialResult={{
-          vendors: toVendorRows(vendors),
+          vendors: toVendorRows(vendors, canViewFindings),
           findingsByVendor,
           totalCount,
           page: resolvedPage,
@@ -217,6 +247,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
         }}
         view={view}
         thresholds={scoringSettings.ragThresholds}
+        canViewAssessments={canViewFindings}
       />
     </div>
   );

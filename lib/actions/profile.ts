@@ -2,19 +2,23 @@
 
 import bcrypt from "bcryptjs";
 import { getTranslations } from "next-intl/server";
-import { type Prisma } from "../../prisma/generated/prisma/client";
 
 import { getCurrentUser, requirePermission, signOut } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   findUserByEmail,
+  getUserPasswordHash,
   hasLocalPassword,
-  resetUserPassword,
+  updateUserDisplayName,
+  updateUserProfileDetails,
 } from "@/lib/db/users";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { auditChangesMeta, auditChangeValues } from "@/lib/audit-changes";
-import { prisma } from "@/lib/prisma";
+import { isPrismaUniqueConstraintError } from "@/lib/prisma-errors";
+import { rateLimit } from "@/lib/rate-limit";
 import { profileNameSchema, profileUpdateSchema } from "@/lib/schemas/auth";
+import { getAssessmentSettings } from "@/lib/settings";
 
 export type ProfileState =
   { ok: boolean; message: string; field?: string } | undefined;
@@ -30,13 +34,11 @@ export async function updateProfileAction(
     return { ok: false, message: translations("errors.notAuthenticated") };
   }
 
-  const existing = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { passwordHash: true },
-  });
-  if (!existing) {
+  const passwordHash = await getUserPasswordHash(user.id);
+  if (passwordHash === undefined) {
     return { ok: false, message: translations("errors.accountNotFound") };
   }
+  const existing = { passwordHash };
 
   // SSO-only accounts have no local password; their credentials (and email) are
   // managed by the identity provider. Allow updating the display name only.
@@ -50,18 +52,21 @@ export async function updateProfileAction(
         ok: false,
         message:
           nameIssue?.path[0] === "name"
-            ? translations("errors.nameRequired")
+            ? translations(
+                nameIssue.code === "too_big"
+                  ? "errors.nameTooLong"
+                  : "errors.nameRequired",
+              )
             : translations("errors.invalidInput"),
         field: nameIssue?.path[0] === "name" ? "name" : undefined,
       };
     }
 
     if (parsedName.data.name !== user.name) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { name: parsedName.data.name },
-      });
-      await logAudit(
+      if (!(await updateUserDisplayName(user.id, parsedName.data.name))) {
+        return { ok: false, message: translations("errors.accountNotFound") };
+      }
+      await logAuditBestEffort(
         user.id,
         AUDIT_ACTIONS.UPDATE_PROFILE,
         "User",
@@ -93,16 +98,23 @@ export async function updateProfileAction(
     let messageKey = "errors.invalidInput";
     let field: string | undefined;
     if (issue?.path[0] === "name") {
-      messageKey = "errors.nameRequired";
+      messageKey =
+        issue.code === "too_big" ? "errors.nameTooLong" : "errors.nameRequired";
       field = "name";
     } else if (issue?.path[0] === "email") {
       messageKey = "errors.emailInvalid";
       field = "email";
     } else if (issue?.path[0] === "currentPassword") {
-      messageKey = "errors.currentPasswordRequired";
+      messageKey =
+        issue.message === "passwordTooLong"
+          ? "errors.invalidInput"
+          : "errors.currentPasswordRequired";
       field = "currentPassword";
     } else if (issue?.path[0] === "newPassword") {
-      messageKey = "errors.passwordTooShort";
+      messageKey =
+        issue.message === "passwordTooLong"
+          ? "errors.invalidInput"
+          : "errors.passwordTooShort";
       field = "newPassword";
     } else if (issue?.path[0] === "confirmNewPassword") {
       messageKey = "errors.passwordMismatch";
@@ -113,6 +125,15 @@ export async function updateProfileAction(
 
   const { name, email, currentPassword, newPassword } = parsed.data;
 
+  const { loginRateLimitPerMin } = await getAssessmentSettings();
+  if (!rateLimit("profile-password", user.id, loginRateLimitPerMin)) {
+    return {
+      ok: false,
+      message: translations("errors.tooManyAttempts"),
+      field: "currentPassword",
+    };
+  }
+
   // Verify current password.
   if (!(await bcrypt.compare(currentPassword, existing.passwordHash))) {
     return {
@@ -122,7 +143,6 @@ export async function updateProfileAction(
     };
   }
 
-  // Update name/email if changed.
   const updates: Record<string, unknown> = {};
   if (name !== user.name) updates.name = name;
   if (email.toLowerCase() !== user.email?.toLowerCase()) {
@@ -137,16 +157,26 @@ export async function updateProfileAction(
     updates.email = email.toLowerCase();
   }
 
-  if (Object.keys(updates).length > 0) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: updates as Prisma.UserUpdateInput,
+  let updated = false;
+  try {
+    updated = await updateUserProfileDetails({
+      userId: user.id,
+      ...(updates.name !== undefined ? { name: String(updates.name) } : {}),
+      ...(updates.email !== undefined ? { email: String(updates.email) } : {}),
+      ...(newPassword && newPassword.length > 0 ? { newPassword } : {}),
     });
+  } catch (error: unknown) {
+    if (updates.email !== undefined && isPrismaUniqueConstraintError(error)) {
+      return {
+        ok: false,
+        message: translations("errors.emailTaken"),
+        field: "email",
+      };
+    }
+    throw error;
   }
-
-  // Update password if provided.
-  if (newPassword && newPassword.length > 0) {
-    await resetUserPassword(user.id, newPassword);
+  if (!updated) {
+    return { ok: false, message: translations("errors.accountNotFound") };
   }
 
   const changes: string[] = [];
@@ -162,7 +192,7 @@ export async function updateProfileAction(
     ),
   );
   if (meta) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_PROFILE,
       "User",

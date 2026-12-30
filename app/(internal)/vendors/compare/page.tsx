@@ -1,3 +1,4 @@
+import { firstSearchParam, type RawSearchParams } from "@/lib/search-params";
 import { ArrowDown, ArrowUp, Scale } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ComparePairForm } from "@/components/compare-pair-form";
@@ -22,8 +23,14 @@ import { getAssessment } from "@/lib/db/assessments";
 import { getVendor, listVendorOptions } from "@/lib/db/vendors";
 import { ScoreBadge } from "@/components/score-badge";
 import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
+import { computeVisibleQuestionIds } from "@/lib/portal";
 import { formatResponseValue } from "@/lib/utils";
-import { compareResponses, compareRowToneClassName } from "@/lib/compare";
+import {
+  alignComparisonQuestions,
+  compareResponses,
+  compareRowToneClassName,
+  isComparisonRowChanged,
+} from "@/lib/compare";
 import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +41,7 @@ export async function generateMetadata() {
 }
 
 type ComparePageProps = {
-  searchParams: Promise<{ a?: string; b?: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export default async function CompareVendorsPage({
@@ -48,7 +55,9 @@ export default async function CompareVendorsPage({
     "Common.questionTypes",
   );
   const statusTranslations = await getTranslations("Common.assessmentStatuses");
-  const { a: vendorAId, b: vendorBId } = await searchParams;
+  const searchParameters = await searchParams;
+  const vendorAId = firstSearchParam(searchParameters.a);
+  const vendorBId = firstSearchParam(searchParameters.b);
   const vendorOptions = await listVendorOptions();
   const pickerOptions = vendorOptions.map((vendor) => ({
     value: vendor.id,
@@ -165,30 +174,37 @@ export default async function CompareVendorsPage({
   const aScore = assessmentA.score;
   const bScore = assessmentB.score;
 
+  const visibleAQuestionIds = computeVisibleQuestionIds(
+    assessmentA.questions,
+    assessmentA.responses,
+  );
+  const visibleBQuestionIds = computeVisibleQuestionIds(
+    assessmentB.questions,
+    assessmentB.responses,
+  );
   const aResponseMap = new Map(
-    assessmentA.responses.map((response) => [
-      response.assessmentQuestionId,
-      response,
-    ]),
+    assessmentA.responses
+      .filter((response) =>
+        visibleAQuestionIds.has(response.assessmentQuestionId),
+      )
+      .map((response) => [response.assessmentQuestionId, response]),
   );
   const bResponseMap = new Map(
-    assessmentB.responses.map((response) => [
-      response.assessmentQuestionId,
-      response,
-    ]),
+    assessmentB.responses
+      .filter((response) =>
+        visibleBQuestionIds.has(response.assessmentQuestionId),
+      )
+      .map((response) => [response.assessmentQuestionId, response]),
   );
 
-  // Match questions by text content for cross-template comparison
-  const aQuestionsByText = new Map(
-    assessmentA.questions.map((question) => [question.text, question]),
+  const questionPairs = alignComparisonQuestions(
+    assessmentA.questions.filter((question) =>
+      visibleAQuestionIds.has(question.id),
+    ),
+    assessmentB.questions.filter((question) =>
+      visibleBQuestionIds.has(question.id),
+    ),
   );
-  const bQuestionsByText = new Map(
-    assessmentB.questions.map((question) => [question.text, question]),
-  );
-  const allTexts = new Set([
-    ...aQuestionsByText.keys(),
-    ...bQuestionsByText.keys(),
-  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -264,9 +280,8 @@ export default async function CompareVendorsPage({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {[...allTexts].sort().map((text) => {
-              const aq = aQuestionsByText.get(text);
-              const bq = bQuestionsByText.get(text);
+            {questionPairs.map(({ key, left: aq, right: bq }) => {
+              const text = aq?.text ?? bq?.text ?? "";
               const ar = aq ? aResponseMap.get(aq.id) : undefined;
               const br = bq ? bResponseMap.get(bq.id) : undefined;
               const aCompliant = ar?.isCompliant;
@@ -278,17 +293,29 @@ export default async function CompareVendorsPage({
               const bAnswer = br?.isNotApplicable
                 ? translations("notApplicable")
                 : formatResponseValue(br?.value);
-              const answersDiffer = aq && bq && aAnswer !== bAnswer;
 
-              const diff = compareResponses(
-                { value: ar?.value, isCompliant: ar?.isCompliant ?? null },
-                { value: br?.value, isCompliant: br?.isCompliant ?? null },
-              );
+              const diff =
+                aq && bq
+                  ? compareResponses(
+                      {
+                        value: ar?.value,
+                        isCompliant: ar?.isCompliant ?? null,
+                        isNotApplicable: ar?.isNotApplicable ?? false,
+                      },
+                      {
+                        value: br?.value,
+                        isCompliant: br?.isCompliant ?? null,
+                        isNotApplicable: br?.isNotApplicable ?? false,
+                      },
+                    )
+                  : null;
 
               return (
                 <TableRow
-                  key={text}
-                  className={compareRowToneClassName(Boolean(answersDiffer))}
+                  key={key}
+                  className={compareRowToneClassName(
+                    isComparisonRowChanged(diff),
+                  )}
                 >
                   <TableCell className="whitespace-normal">
                     <span dir="auto" className="text-muted-foreground text-xs">
@@ -320,7 +347,7 @@ export default async function CompareVendorsPage({
                         >
                           {aAnswer}
                         </span>
-                        {diff.complianceDegraded ? (
+                        {diff?.complianceDegraded ? (
                           <Badge
                             variant="secondary"
                             className="bg-destructive/10 text-destructive-text ms-1 text-xs"
@@ -330,7 +357,7 @@ export default async function CompareVendorsPage({
                               {translations("degraded")}
                             </span>
                           </Badge>
-                        ) : diff.complianceImproved ? (
+                        ) : diff?.complianceImproved ? (
                           <Badge
                             variant="secondary"
                             className="bg-success/10 text-success-text ms-1 text-xs"
@@ -361,7 +388,7 @@ export default async function CompareVendorsPage({
                         >
                           {bAnswer}
                         </span>
-                        {diff.complianceChanged ? (
+                        {diff?.complianceChanged ? (
                           <Badge variant="outline" className="ms-1 text-xs">
                             {translations("changed")}
                           </Badge>

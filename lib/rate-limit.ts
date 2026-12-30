@@ -1,4 +1,7 @@
-const store = new Map<string, { count: number; resetAt: number }>();
+const store = new Map<
+  string,
+  { count: number; limit: number; resetAt: number; lastSeenAt: number }
+>();
 
 const WINDOW_MS = 60_000;
 const MAX_TRACKED_KEYS = 100_000;
@@ -32,20 +35,33 @@ function namespaceCount(namespace: string): number {
   return count;
 }
 
-function evictOldest(namespace?: string): void {
-  if (namespace) {
-    const prefix = `${namespace}:`;
-    for (const key of store.keys()) {
-      if (key.startsWith(prefix)) {
-        store.delete(key);
-        return;
-      }
+function evictOldest(now: number, namespace?: string): void {
+  const prefix = namespace ? `${namespace}:` : null;
+  let oldestNonBlockedKey: string | null = null;
+  let oldestNonBlockedSeenAt = Number.POSITIVE_INFINITY;
+  let oldestKey: string | null = null;
+  let oldestSeenAt = Number.POSITIVE_INFINITY;
+  for (const [key, entry] of store) {
+    if (prefix && !key.startsWith(prefix)) continue;
+    if (entry.resetAt <= now) {
+      store.delete(key);
+      return;
+    }
+    if (
+      entry.count < entry.limit &&
+      entry.lastSeenAt < oldestNonBlockedSeenAt
+    ) {
+      oldestNonBlockedSeenAt = entry.lastSeenAt;
+      oldestNonBlockedKey = key;
+    }
+    if (entry.lastSeenAt < oldestSeenAt) {
+      oldestSeenAt = entry.lastSeenAt;
+      oldestKey = key;
     }
   }
-
-  const oldestKey = store.keys().next().value;
-  if (oldestKey) {
-    store.delete(oldestKey);
+  const keyToDelete = oldestNonBlockedKey ?? oldestKey;
+  if (keyToDelete) {
+    store.delete(keyToDelete);
   }
 }
 
@@ -71,16 +87,18 @@ export function rateLimitWithRetryAfter(
   const entry = store.get(key);
   if (!entry || now >= entry.resetAt) {
     if (store.size >= MAX_TRACKED_KEYS) {
-      evictOldest();
+      evictOldest(now);
     }
     if (namespaceCount(namespace) >= MAX_PER_NAMESPACE) {
-      evictOldest(namespace);
+      evictOldest(now, namespace);
     }
     const resetAt = now + WINDOW_MS;
-    store.set(key, { count: 1, resetAt });
+    store.set(key, { count: 1, limit, resetAt, lastSeenAt: now });
     return { allowed: true, retryAfterSeconds: secondsUntil(resetAt, now) };
   }
 
+  entry.limit = limit;
+  entry.lastSeenAt = now;
   if (entry.count < limit) {
     entry.count += 1;
     return {
@@ -101,6 +119,29 @@ export function rateLimit(
   limit: number,
 ): boolean {
   return rateLimitWithRetryAfter(namespace, identifier, limit).allowed;
+}
+
+export function peekRateLimit(
+  namespace: string,
+  identifier: string,
+  limit: number,
+): RateLimitResult {
+  const key = getKey(namespace, identifier);
+  const now = Date.now();
+  const entry = store.get(key);
+  if (!entry || now >= entry.resetAt) {
+    return { allowed: true, retryAfterSeconds: 60 };
+  }
+  if (entry.count < limit) {
+    return {
+      allowed: true,
+      retryAfterSeconds: secondsUntil(entry.resetAt, now),
+    };
+  }
+  return {
+    allowed: false,
+    retryAfterSeconds: secondsUntil(entry.resetAt, now),
+  };
 }
 
 export function resetRateLimitStore(): void {

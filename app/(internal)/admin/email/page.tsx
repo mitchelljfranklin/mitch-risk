@@ -16,7 +16,7 @@ export async function generateMetadata() {
 }
 
 export default async function AdminEmailPage() {
-  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const user = await requirePermission(PERMISSIONS.SECURITY_MANAGE);
   const translations = await getTranslations("Admin.email");
   const [email, templates] = await Promise.all([
     getEmailSettings(),

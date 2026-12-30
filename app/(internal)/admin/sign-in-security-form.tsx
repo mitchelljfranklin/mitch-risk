@@ -9,6 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { saveSignInSecuritySettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type SignInSecurityFormProps = {
   loginRateLimitPerMin: number;
@@ -24,6 +25,7 @@ export function SignInSecurityForm({
     saveSignInSecuritySettings,
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(action);
   useActionFeedback(state);
 
   function fieldError(field: string): string | undefined {
@@ -32,7 +34,7 @@ export function SignInSecurityForm({
   }
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <FormField
         label={translations("loginRateLimit")}
         htmlFor="loginRateLimit"

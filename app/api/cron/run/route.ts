@@ -9,14 +9,20 @@ import { runScheduledJobsOnce } from "@/lib/scheduler";
 export async function GET(request: Request) {
   return runApiHandler(async () => {
     const providedSecret = request.headers.get("x-cron-secret");
-    // Throttle attempts so a short/guessable secret can't be brute-forced
-    // online even though the comparison itself is constant-time.
-    const clientIp = getClientIp(request.headers);
-    const limit = rateLimitWithRetryAfter("cron-secret", clientIp, 10);
-    if (!limit.allowed) {
-      return rateLimitedResponse(new RateLimitedError(limit.retryAfterSeconds));
-    }
     if (!timingSafeEqualString(providedSecret, env.CRON_SECRET)) {
+      // Throttle failed attempts only, so unauthenticated traffic cannot
+      // exhaust a shared bucket and lock out the legitimate external trigger.
+      const clientIp = getClientIp(request.headers);
+      const limit = rateLimitWithRetryAfter(
+        "cron-secret-failure",
+        clientIp,
+        10,
+      );
+      if (!limit.allowed) {
+        return rateLimitedResponse(
+          new RateLimitedError(limit.retryAfterSeconds),
+        );
+      }
       return apiError("Unauthorized", 401);
     }
 

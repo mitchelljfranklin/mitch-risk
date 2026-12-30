@@ -20,6 +20,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { attachEvidenceToCertificationAction } from "@/lib/actions/vendors";
 import { getFrameworkOptionsAction } from "@/lib/actions/certifications";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import {
+  ATTACHMENT_DISPLAY_NAME_MAX_LENGTH,
+  ATTACHMENT_NOTES_MAX_LENGTH,
+} from "@/lib/schemas/vendor";
 import { Paperclip } from "lucide-react";
 
 const initialState: { ok: boolean; message: string } | undefined = undefined;
@@ -42,24 +46,46 @@ export function AttachEvidenceButton({
     [],
   );
   const [state, formAction, isPending] = useActionState(
-    attachEvidenceToCertificationAction,
+    async (
+      previousState: { ok: boolean; message: string } | undefined,
+      formData: FormData,
+    ) => {
+      const result = await attachEvidenceToCertificationAction(
+        previousState,
+        formData,
+      );
+      if (result?.ok) {
+        setOpen(false);
+        setAttachType("certification");
+        setComplianceEnabled(false);
+        setSelectedFramework("");
+      }
+      return result;
+    },
     initialState,
   );
   useActionFeedback(state);
 
   useEffect(() => {
-    if (attachType === "certification") {
-      getFrameworkOptionsAction().then(setFrameworkOptions);
+    if (
+      !open ||
+      attachType !== "certification" ||
+      frameworkOptions.length > 0
+    ) {
+      return;
     }
-  }, [attachType]);
-
-  if (state?.ok && open) {
-    return (
-      <p className="text-muted-foreground text-xs">
-        {translations("refreshing", { message: state.message })}
-      </p>
-    );
-  }
+    let cancelled = false;
+    void getFrameworkOptionsAction()
+      .then((options) => {
+        if (!cancelled) setFrameworkOptions(options);
+      })
+      .catch(() => {
+        if (!cancelled) setFrameworkOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, attachType, frameworkOptions.length]);
 
   if (!open) {
     return (
@@ -155,6 +181,7 @@ export function AttachEvidenceButton({
               id={`displayName-${evidenceId}`}
               name="displayName"
               defaultValue={fileName}
+              maxLength={ATTACHMENT_DISPLAY_NAME_MAX_LENGTH}
               className="h-7 text-xs"
             />
           </FormField>
@@ -165,6 +192,7 @@ export function AttachEvidenceButton({
             <Textarea
               id={`notes-${evidenceId}`}
               name="notes"
+              maxLength={ATTACHMENT_NOTES_MAX_LENGTH}
               rows={2}
               className="min-h-12 text-xs"
               placeholder={translations("notesPlaceholder")}
@@ -226,6 +254,7 @@ export function AttachEvidenceButton({
               id={`displayName-${evidenceId}`}
               name="displayName"
               defaultValue={fileName}
+              maxLength={ATTACHMENT_DISPLAY_NAME_MAX_LENGTH}
               className="h-7 text-xs"
             />
           </FormField>
@@ -236,6 +265,7 @@ export function AttachEvidenceButton({
             <Textarea
               id={`notes-${evidenceId}`}
               name="notes"
+              maxLength={ATTACHMENT_NOTES_MAX_LENGTH}
               rows={2}
               className="min-h-12 text-xs"
               placeholder={translations("generalNotesPlaceholder")}

@@ -135,6 +135,7 @@ export default async function TrustCenterPublicPage() {
                       <img
                         src={`/api/trust/badges/${badge.id}/image?v=${badge.imageKey}`}
                         alt={translations("badgeAlt", { title: badge.title })}
+                        loading="lazy"
                         className="size-12 shrink-0 object-contain"
                       />
                     ) : (
@@ -284,6 +285,7 @@ export default async function TrustCenterPublicPage() {
                             alt={translations("logoAlt", {
                               name: subprocessor.name,
                             })}
+                            loading="lazy"
                             className="size-6 shrink-0 object-contain"
                           />
                         ) : null}

@@ -1,8 +1,13 @@
 import { config } from "dotenv";
 
-// Load base env, then an optional test-only override file.
-config();
-config({ path: ".env.test", override: true });
+import { looksLikeTestDatabase } from "./lib/test-database-guard";
+
+// Load base env, then an optional test-only override file. The deployment
+// TZ probe sets VITEST_SKIP_DOTENV=1 so it never reads local secrets.
+if (process.env.VITEST_SKIP_DOTENV !== "1") {
+  config();
+  config({ path: ".env.test", override: true });
+}
 
 // Integration tests hit a real database. Point them at a dedicated test
 // database when TEST_DATABASE_URL is provided so they never touch dev/prod data.
@@ -18,10 +23,9 @@ function redactDatabaseUrl(url: string): string {
 // database. The integration tests delete and reset data (settings, notification
 // logs, etc.), so running them against a dev/prod database wipes real state.
 const databaseUrl = process.env.DATABASE_URL ?? "";
-const looksLikeTestDatabase = /test/i.test(databaseUrl);
 const explicitlyAllowed = process.env.ALLOW_TESTS_ON_THIS_DB === "1";
 
-if (databaseUrl && !looksLikeTestDatabase && !explicitlyAllowed) {
+if (databaseUrl && !looksLikeTestDatabase(databaseUrl) && !explicitlyAllowed) {
   throw new Error(
     [
       "Refusing to run tests against a non-test database.",

@@ -3,11 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  revokeAssessmentToken,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
 import {
+  applyReviewDecision,
   finalizeAssessment,
   markUnderReview,
   reopenReview,
@@ -68,10 +70,25 @@ async function cleanup() {
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 2" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 3" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 4" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Hidden" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Race" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Empty" } });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Reopen" } });
+  await prisma.vendor.deleteMany({
+    where: { name: VENDOR_NAME + " Duplicate" },
+  });
+  await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " N/A" } });
+  await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " N/A" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 2" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 3" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " 4" } });
+  await prisma.template.deleteMany({
+    where: { name: TEMPLATE_NAME + " Hidden" },
+  });
+  await prisma.template.deleteMany({
+    where: { name: TEMPLATE_NAME + " Empty" },
+  });
   await prisma.user.deleteMany({
     where: { email: "p18-test-reviewer@example.test" },
   });
@@ -85,6 +102,113 @@ afterAll(async () => {
 });
 
 describe("collaboration finalize and reopen (integration)", () => {
+  it("rejects finalizing an unsent empty assessment", async () => {
+    const template = await createTemplate({
+      name: TEMPLATE_NAME + " Empty",
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Q1?", type: "YES_NO", expectedAnswer: "YES" }),
+    );
+    await publishTemplate(template.id);
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Empty",
+      contactName: "",
+      contactEmail: "collab-empty@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const draft = await createAssessment(vendor.id, {
+        title: "Empty draft",
+        templateId: template.id,
+        dueDate: "",
+        reviewerId: "",
+      });
+      expect(await finalizeAssessment(draft.id)).toEqual({
+        ok: false,
+        missing: 0,
+      });
+      expect(await reopenReview(draft.id)).toBe(false);
+      const unchanged = await prisma.assessment.findUniqueOrThrow({
+        where: { id: draft.id },
+      });
+      expect(unchanged.status).toBe("DRAFT");
+
+      await prisma.assessment.update({
+        where: { id: draft.id },
+        data: { status: "UNDER_REVIEW" },
+      });
+      expect(await finalizeAssessment(draft.id)).toEqual({
+        ok: false,
+        missing: 0,
+        reason: "unanswered",
+      });
+      const stillUnderReview = await prisma.assessment.findUniqueOrThrow({
+        where: { id: draft.id },
+      });
+      expect(stillUnderReview.status).toBe("UNDER_REVIEW");
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+      await prisma.template.deleteMany({ where: { id: template.id } });
+    }
+  });
+
+  it("only reopens completed assessments", async () => {
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Reopen",
+      contactName: "",
+      contactEmail: "collab-reopen@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      for (const status of [
+        "DRAFT",
+        "SENT",
+        "IN_PROGRESS",
+        "SUBMITTED",
+        "UNDER_REVIEW",
+      ] as const) {
+        const assessment = await prisma.assessment.create({
+          data: {
+            vendorId: vendor.id,
+            title: `Status ${status}`,
+            status,
+          },
+          select: { id: true },
+        });
+        expect(await reopenReview(assessment.id)).toBe(false);
+        const unchanged = await prisma.assessment.findUniqueOrThrow({
+          where: { id: assessment.id },
+        });
+        expect(unchanged.status).toBe(status);
+      }
+
+      const completed = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Completed assessment",
+          status: "COMPLETED",
+          completedAt: new Date(),
+        },
+        select: { id: true },
+      });
+      expect(await reopenReview(completed.id)).toBe(true);
+      const reopened = await prisma.assessment.findUniqueOrThrow({
+        where: { id: completed.id },
+      });
+      expect(reopened.status).toBe("UNDER_REVIEW");
+      expect(reopened.completedAt).toBeNull();
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+    }
+  });
+
   it("blocks finalize when answers are unreviewed", async () => {
     const template = await createTemplate({
       name: TEMPLATE_NAME,
@@ -121,7 +245,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     if (!portal) throw new Error("portal not found");
 
     for (const question of portal.questions) {
-      await saveResponses(token, [
+      await saveResponsesForInternalUse(token, [
         {
           assessmentQuestionId: question.id,
           value: question.type === "YES_NO" ? "YES" : "text",
@@ -134,6 +258,249 @@ describe("collaboration finalize and reopen (integration)", () => {
     const result = await finalizeAssessment(assessment.id);
     expect(result.ok).toBe(false);
     expect(result.missing).toBeGreaterThan(0);
+  });
+
+  it("serializes finalize and review decisions and rejects decisions after completion", async () => {
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Race",
+      contactName: "",
+      contactEmail: "collab-race@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Concurrent finalize and review",
+        status: "SUBMITTED",
+      },
+    });
+    const question = await prisma.assessmentQuestion.create({
+      data: {
+        assessmentId: assessment.id,
+        sectionTitle: "General",
+        text: "Concurrent question?",
+        type: "YES_NO",
+        riskWeight: "HIGH",
+        required: true,
+        order: 0,
+      },
+    });
+    const response = await prisma.response.create({
+      data: {
+        assessmentId: assessment.id,
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    });
+    const reviewerId = await getOrCreateReviewer();
+
+    const [firstFinalize, applied] = await Promise.all([
+      finalizeAssessment(assessment.id),
+      applyReviewDecision({
+        assessmentId: assessment.id,
+        responseId: response.id,
+        reviewerId,
+        reviewerName: "Test Reviewer",
+        decision: "APPROVED",
+      }),
+    ]);
+    expect(applied).toBe(true);
+    if (!firstFinalize.ok) {
+      expect(await finalizeAssessment(assessment.id)).toEqual({
+        ok: true,
+        missing: 0,
+      });
+    }
+    const completed = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+    });
+    expect(completed.status).toBe("COMPLETED");
+
+    const lateDecision = await applyReviewDecision({
+      assessmentId: assessment.id,
+      responseId: response.id,
+      reviewerId,
+      reviewerName: "Test Reviewer",
+      decision: "CLARIFICATION_REQUESTED",
+      note: "Too late",
+    });
+    expect(lateDecision).toBe(false);
+    const review = await prisma.answerReview.findUniqueOrThrow({
+      where: { responseId: response.id },
+    });
+    expect(review.decision).toBe("APPROVED");
+  });
+
+  it("does not duplicate vendor-visible comments on repeat review decisions", async () => {
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Duplicate",
+      contactName: "",
+      contactEmail: "collab-duplicate@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Repeat review comments",
+        status: "SUBMITTED",
+      },
+    });
+    const question = await prisma.assessmentQuestion.create({
+      data: {
+        assessmentId: assessment.id,
+        sectionTitle: "General",
+        text: "Repeat question?",
+        type: "YES_NO",
+        riskWeight: "HIGH",
+        required: true,
+        order: 0,
+      },
+    });
+    const response = await prisma.response.create({
+      data: {
+        assessmentId: assessment.id,
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    });
+    const reviewerId = await getOrCreateReviewer();
+    const applyDecision = (decision: string, note: string) =>
+      applyReviewDecision({
+        assessmentId: assessment.id,
+        responseId: response.id,
+        reviewerId,
+        reviewerName: "Test Reviewer",
+        decision,
+        note,
+        previousReviewComment: ({
+          decision: previousDecision,
+          note: previousNote,
+        }) => `Previous ${previousDecision}: ${previousNote}`,
+      });
+    const vendorCommentBodies = async () => {
+      const comments = await prisma.comment.findMany({
+        where: { assessmentId: assessment.id, visibility: "VENDOR" },
+        orderBy: { createdAt: "asc" },
+      });
+      return comments.map((comment) => comment.body);
+    };
+
+    expect(await applyDecision("CLARIFICATION_REQUESTED", "Need MFA")).toBe(
+      true,
+    );
+    expect(await vendorCommentBodies()).toEqual([]);
+    expect(await applyDecision("CLARIFICATION_REQUESTED", "Need MFA")).toBe(
+      true,
+    );
+    expect(await vendorCommentBodies()).toEqual([]);
+
+    expect(
+      await applyDecision("CLARIFICATION_REQUESTED", "Need MFA and logs"),
+    ).toBe(true);
+    expect(await vendorCommentBodies()).toEqual([
+      "Previous CLARIFICATION_REQUESTED: Need MFA",
+    ]);
+    expect(
+      await applyDecision("CLARIFICATION_REQUESTED", "Need MFA and logs"),
+    ).toBe(true);
+    expect(await vendorCommentBodies()).toEqual([
+      "Previous CLARIFICATION_REQUESTED: Need MFA",
+    ]);
+
+    expect(await applyDecision("APPROVED", "Looks good")).toBe(true);
+    expect(await vendorCommentBodies()).toEqual([
+      "Previous CLARIFICATION_REQUESTED: Need MFA",
+      "Previous CLARIFICATION_REQUESTED: Need MFA and logs",
+    ]);
+  });
+
+  it("ignores unreviewed hidden conditional responses when finalizing", async () => {
+    const template = await createTemplate({
+      name: TEMPLATE_NAME + " Hidden",
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    const gateQuestion = await addQuestion(
+      section.id,
+      buildQuestion({ text: "Gate?", type: "YES_NO", expectedAnswer: "YES" }),
+    );
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Hidden follow-up?",
+        type: "FREE_TEXT",
+        required: false,
+        conditionalLogic: {
+          match: "all",
+          rules: [
+            { questionId: gateQuestion.id, operator: "equals", value: "YES" },
+          ],
+        },
+      }),
+    );
+    await publishTemplate(template.id);
+
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Hidden",
+      contactName: "",
+      contactEmail: "collab-hidden@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await createAssessment(vendor.id, {
+      title: "Collab assessment hidden",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal not found");
+    const gate = portal.questions.find((question) => question.text === "Gate?");
+    const hidden = portal.questions.find(
+      (question) => question.text === "Hidden follow-up?",
+    );
+    if (!gate || !hidden) throw new Error("questions not found");
+
+    await saveResponsesForInternalUse(token, [
+      {
+        assessmentQuestionId: gate.id,
+        value: "NO",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: hidden.id,
+        value: "Stale answer",
+        isNotApplicable: false,
+      },
+    ]);
+    expect((await submitAssessment(token)).ok).toBe(true);
+
+    const gateResponse = await prisma.response.findUniqueOrThrow({
+      where: { assessmentQuestionId: gate.id },
+    });
+    const reviewerId = await getOrCreateReviewer();
+    await setReviewDecision({
+      responseId: gateResponse.id,
+      reviewerId,
+      decision: "APPROVED",
+    });
+
+    expect(await finalizeAssessment(assessment.id)).toEqual({
+      ok: true,
+      missing: 0,
+    });
+    const finalized = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+    });
+    expect(finalized.status).toBe("COMPLETED");
   });
 
   it("finalizes successfully when all answers are approved", async () => {
@@ -168,7 +535,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     if (!portal) throw new Error("portal not found");
 
     const q = portal.questions[0];
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: q.id,
         value: "YES",
@@ -247,7 +614,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     if (!answerableQuestion || !optionalQuestion) {
       throw new Error("questions not found");
     }
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: answerableQuestion.id,
         value: "YES",
@@ -277,6 +644,80 @@ describe("collaboration finalize and reopen (integration)", () => {
 
     const result = await finalizeAssessment(assessment.id);
     expect(result).toEqual({ ok: true, missing: 0 });
+  });
+
+  it("finalizes an assessment whose answers are all not applicable", async () => {
+    const template = await createTemplate({
+      name: TEMPLATE_NAME + " N/A",
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({
+        text: "Q1?",
+        type: "YES_NO",
+        riskWeight: "MEDIUM",
+        required: false,
+        expectedAnswer: "YES",
+      }),
+    );
+    await publishTemplate(template.id);
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " N/A",
+      contactName: "",
+      contactEmail: "collab-na@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await createAssessment(vendor.id, {
+      title: "Collab assessment N/A",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal not found");
+
+    await saveResponsesForInternalUse(token, [
+      {
+        assessmentQuestionId: portal.questions[0].id,
+        value: null,
+        isNotApplicable: true,
+      },
+    ]);
+    const submitted = await submitAssessment(token);
+    expect(submitted.ok).toBe(true);
+
+    const result = await finalizeAssessment(assessment.id);
+    expect(result).toEqual({ ok: true, missing: 0 });
+
+    const blankAssessment = await createAssessment(vendor.id, {
+      title: "Collab assessment blank",
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: blankToken } = await sendAssessment(
+      blankAssessment.id,
+    );
+    const blankPortal = await getAssessmentByToken(blankToken);
+    if (!blankPortal) throw new Error("portal not found");
+    await saveResponsesForInternalUse(blankToken, [
+      {
+        assessmentQuestionId: blankPortal.questions[0].id,
+        value: null,
+        isNotApplicable: false,
+      },
+    ]);
+    expect(await submitAssessment(blankToken)).toMatchObject({ ok: true });
+    expect(await finalizeAssessment(blankAssessment.id)).toEqual({
+      ok: false,
+      missing: 0,
+      reason: "unanswered",
+    });
   });
 
   it("send back to vendor and reopen review transition correctly", async () => {
@@ -310,7 +751,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     const portal = await getAssessmentByToken(token);
     if (!portal) throw new Error("portal not found");
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: portal.questions[0].id,
         value: "YES",
@@ -340,7 +781,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     await finalizeAssessment(assessment.id);
 
     // Reopen review returns COMPLETED -> UNDER_REVIEW without touching the portal.
-    await reopenReview(assessment.id);
+    expect(await reopenReview(assessment.id)).toBe(true);
     const reopened = await prisma.assessment.findUniqueOrThrow({
       where: { id: assessment.id },
     });
@@ -355,7 +796,7 @@ describe("collaboration finalize and reopen (integration)", () => {
     expect(sentBack.tokenExpiresAt).not.toBeNull();
 
     // A vendor edit invalidates the reviewer approval for that answer.
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: responses[0].assessmentQuestionId,
         value: "NO",
@@ -369,6 +810,20 @@ describe("collaboration finalize and reopen (integration)", () => {
 
     // Sending back an assessment that is no longer submitted is a no-op.
     expect(await sendBackToVendor(assessment.id)).toBe(false);
+
+    await prisma.assessment.update({
+      where: { id: assessment.id },
+      data: { status: "SUBMITTED" },
+    });
+    await revokeAssessmentToken(assessment.id);
+    expect(
+      await sendBackToVendor(assessment.id, 30, { requireUsableToken: true }),
+    ).toBe(false);
+    const notSentBack = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessment.id },
+      select: { status: true },
+    });
+    expect(notSentBack.status).toBe("SUBMITTED");
 
     await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " 3" } });
     await prisma.template.deleteMany({

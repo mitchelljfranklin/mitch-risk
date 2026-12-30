@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildBackParam,
   buildFilterQueryString,
+  filterQueryDiffers,
   replaceFilterQuery,
   resolveBackHref,
   resolveTab,
@@ -107,6 +108,46 @@ describe("buildFilterQueryString", () => {
     expect(buildFilterQueryString({ recipient: "a@b.com" })).toBe(
       `recipient=${encodeURIComponent("a@b.com")}`,
     );
+  });
+});
+
+describe("filterQueryDiffers", () => {
+  it("detects parsed values that differ from raw query values", () => {
+    expect(
+      filterQueryDiffers(
+        {
+          fromDate: "2026-02-31",
+          toDate: "2026-03-01",
+          auditPageSize: "37",
+          auditPage: "2",
+          unrelated: "keep",
+        },
+        {
+          fromDate: "",
+          toDate: "2026-03-01",
+          auditPageSize: undefined,
+          auditPage: "2",
+        },
+      ),
+    ).toBe(true);
+  });
+
+  it("treats null, undefined, and empty values as equivalent", () => {
+    expect(
+      filterQueryDiffers(
+        { action: null, fromDate: undefined, toDate: "" },
+        { action: "", fromDate: undefined, toDate: "" },
+      ),
+    ).toBe(false);
+  });
+
+  it("detects whitespace or default values that should be omitted", () => {
+    expect(
+      filterQueryDiffers(
+        { recipient: "  ops@example.test  ", emailLogPageSize: "10" },
+        { recipient: "ops@example.test", emailLogPageSize: undefined },
+      ),
+    ).toBe(true);
   });
 });
 

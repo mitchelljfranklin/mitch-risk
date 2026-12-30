@@ -5,6 +5,14 @@ import {
 } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import {
+  deleteResponsibilityActionsWithAttachments,
+  listSharedControlsForFrameworkVersion,
+  lockFrameworkName,
+  lockLinkedVendorSnapshots,
+  reconcileSharedResponsibilityActions,
+  RESPONSIBILITY_RECONCILIATION_TIMEOUT_MS,
+} from "@/lib/db/shared-responsibility";
 
 export type FrameworkWithCount = Framework & {
   _count: { controls: number };
@@ -12,7 +20,7 @@ export type FrameworkWithCount = Framework & {
 
 export function listFrameworks(): Promise<FrameworkWithCount[]> {
   return prisma.framework.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     include: { _count: { select: { controls: true } } },
   });
 }
@@ -59,7 +67,7 @@ export function listControls(
           }
         : {}),
     },
-    orderBy: { order: "asc" },
+    orderBy: [{ order: "asc" }, { id: "asc" }],
   });
 }
 
@@ -84,15 +92,47 @@ export async function listSharedResponsibilityControlIds(
   return controls.map((control) => control.id);
 }
 
+export function getLatestFramework(
+  frameworkName: string,
+  client: typeof prisma | Prisma.TransactionClient = prisma,
+) {
+  return client.framework.findFirst({
+    where: { name: frameworkName },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { id: true },
+  });
+}
+
+export function getLatestFrameworkWithSharedControls(
+  frameworkName: string,
+  client: typeof prisma | Prisma.TransactionClient = prisma,
+) {
+  return client.framework.findFirst({
+    where: {
+      name: frameworkName,
+      controls: { some: { isSharedResponsibility: true } },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { id: true },
+  });
+}
+
 export async function listFrameworksWithSharedControls(): Promise<
   { name: string }[]
 > {
-  return prisma.framework.findMany({
+  const frameworks = await prisma.framework.findMany({
     where: { controls: { some: { isSharedResponsibility: true } } },
     select: { name: true },
-    orderBy: { name: "asc" },
-    distinct: ["name"],
+    orderBy: [{ name: "asc" }, { createdAt: "desc" }, { id: "desc" }],
   });
+  const seenNames = new Set<string>();
+  const names: string[] = [];
+  for (const framework of frameworks) {
+    if (seenNames.has(framework.name)) continue;
+    seenNames.add(framework.name);
+    names.push(framework.name);
+  }
+  return names.map((name) => ({ name }));
 }
 
 export async function listControlOptions(): Promise<
@@ -100,7 +140,7 @@ export async function listControlOptions(): Promise<
 > {
   const controls = await prisma.control.findMany({
     include: { framework: { select: { name: true, version: true } } },
-    orderBy: [{ framework: { name: "asc" } }, { order: "asc" }],
+    orderBy: [{ framework: { name: "asc" } }, { order: "asc" }, { id: "asc" }],
   });
 
   return controls.map((control) => ({
@@ -122,14 +162,120 @@ export function getControl(
   });
 }
 
-export async function deleteFrameworkIfUnmapped(id: string): Promise<boolean> {
-  const result = await prisma.framework.deleteMany({
-    where: {
-      id,
-      controls: { none: { questionControls: { some: {} } } },
+export type FrameworkDeletionResult = {
+  deleted: boolean;
+  removedAttachmentKeys: string[];
+};
+
+export async function deleteFrameworkWithResponsibilityCleanup(
+  id: string,
+): Promise<FrameworkDeletionResult> {
+  return prisma.$transaction(
+    async (tx) => {
+      const framework = await tx.framework.findUnique({
+        where: { id },
+        select: { id: true, name: true },
+      });
+      if (!framework) {
+        return { deleted: false, removedAttachmentKeys: [] };
+      }
+      await lockFrameworkName(tx, framework.name);
+      const lockedFramework = await tx.framework.findUnique({
+        where: { id },
+        select: { id: true, name: true },
+      });
+      if (!lockedFramework) {
+        return { deleted: false, removedAttachmentKeys: [] };
+      }
+      const frameworkName = lockedFramework.name;
+      const result = await tx.framework.deleteMany({
+        where: {
+          id,
+          controls: { none: { questionControls: { some: {} } } },
+        },
+      });
+      if (result.count === 0) {
+        return { deleted: false, removedAttachmentKeys: [] };
+      }
+
+      const findLinkedCertifications = () =>
+        tx.vendorCertification.findMany({
+          where: {
+            OR: [
+              { frameworkName },
+              { responsibilityActions: { some: { frameworkName } } },
+            ],
+          },
+          select: { id: true, vendorId: true, frameworkName: true },
+          orderBy: [{ vendorId: "asc" }, { id: "asc" }],
+        });
+      await lockLinkedVendorSnapshots(tx, async () => {
+        const [certifications, actions] = await Promise.all([
+          findLinkedCertifications(),
+          tx.customerResponsibilityAction.findMany({
+            where: { frameworkName },
+            select: { vendorId: true },
+          }),
+        ]);
+        return [...certifications, ...actions];
+      });
+      const linkedCertifications = await findLinkedCertifications();
+      const remainingFramework = await getLatestFrameworkWithSharedControls(
+        frameworkName,
+        tx,
+      );
+      const removedAttachmentKeys: string[] = [];
+      for (const certification of linkedCertifications) {
+        if (remainingFramework && certification.frameworkName === null) {
+          await tx.vendorCertification.update({
+            where: { id: certification.id },
+            data: { frameworkName },
+          });
+        }
+        const removedKeys = await reconcileSharedResponsibilityActions(
+          certification.vendorId,
+          certification.id,
+          frameworkName,
+          remainingFramework?.id ?? null,
+          tx,
+        );
+        removedAttachmentKeys.push(...removedKeys);
+      }
+
+      const remainingControls = remainingFramework
+        ? await listSharedControlsForFrameworkVersion(remainingFramework.id, tx)
+        : [];
+      const remainingTitles = new Map(
+        remainingControls.map((control) => [control.code, control.title]),
+      );
+      const orphanActions = await tx.customerResponsibilityAction.findMany({
+        where: { frameworkName, certificationId: null },
+        select: { id: true, controlCode: true, controlTitle: true },
+      });
+      const staleOrphanIds: string[] = [];
+      for (const action of orphanActions) {
+        const remainingTitle = remainingTitles.get(action.controlCode);
+        if (remainingTitle === undefined) {
+          staleOrphanIds.push(action.id);
+        } else if (remainingTitle !== action.controlTitle) {
+          await tx.customerResponsibilityAction.update({
+            where: { id: action.id },
+            data: { controlTitle: remainingTitle },
+          });
+        }
+      }
+      if (staleOrphanIds.length > 0) {
+        removedAttachmentKeys.push(
+          ...(await deleteResponsibilityActionsWithAttachments(
+            tx,
+            staleOrphanIds,
+          )),
+        );
+      }
+      return { deleted: true, removedAttachmentKeys };
     },
-  });
-  return result.count > 0;
+    { timeout: RESPONSIBILITY_RECONCILIATION_TIMEOUT_MS },
+  );
 }
 
 export function getMappedControlCountForFramework(
@@ -143,7 +289,7 @@ export function getMappedControlCountForFramework(
 export function listAllFrameworks() {
   return prisma.framework.findMany({
     select: { id: true, name: true, version: true },
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
   });
 }
 
@@ -164,7 +310,7 @@ export function listControlsForGapAnalysis() {
       title: true,
       domain: true,
     },
-    orderBy: [{ domain: "asc" }, { code: "asc" }],
+    orderBy: [{ domain: "asc" }, { code: "asc" }, { id: "asc" }],
   });
 }
 
@@ -175,6 +321,7 @@ export async function createFrameworkWithControls(input: {
   controls: Omit<Control, "id" | "createdAt" | "updatedAt" | "frameworkId">[];
 }): Promise<Framework> {
   return prisma.$transaction(async (tx) => {
+    await lockFrameworkName(tx, input.name);
     const framework = await tx.framework.create({
       data: {
         name: input.name,

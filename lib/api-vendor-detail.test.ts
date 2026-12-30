@@ -163,10 +163,12 @@ describe("GET /v1/vendors/{vendorId} and external lookup", () => {
       contractRenewalDate: "2026-12-31T00:00:00.000Z",
       ownerId: "owner-1",
       owner: { id: "owner-1", name: "Owner" },
+      overallScore: null,
+      lastAssessedAt: null,
       assessments: [],
       history: [],
     });
-    expect(body.domainBreakdown).toHaveLength(1);
+    expect(body.domainBreakdown).toEqual([]);
     expect(body.attachments).toEqual([
       {
         id: "att1",
@@ -191,8 +193,11 @@ describe("GET /v1/vendors/{vendorId} and external lookup", () => {
     );
     expect(response.status).toBe(200);
     const body = await response.json();
+    expect(body.overallScore).toBe(0.8);
+    expect(body.lastAssessedAt).toBe("2026-06-01T00:00:00.000Z");
     expect(body.assessments).toHaveLength(2);
     expect(body.history).toHaveLength(1);
+    expect(body.domainBreakdown).toHaveLength(1);
   });
 
   it("applies the same scoping to external ID lookup", async () => {
@@ -232,11 +237,12 @@ describe("GET /v1/vendors/{vendorId}/score", () => {
     const body = await response.json();
     expect(body).toMatchObject({
       id: "v1",
-      overallScore: 0.8,
+      overallScore: null,
+      lastAssessedAt: null,
     });
     expect(body).not.toHaveProperty("assessmentCount");
     expect(body).not.toHaveProperty("latestScore");
-    expect(body.domainBreakdown).toHaveLength(1);
+    expect(body.domainBreakdown).toEqual([]);
   });
 
   it("includes total assessment count and latest score with assessments:view", async () => {
@@ -250,7 +256,10 @@ describe("GET /v1/vendors/{vendorId}/score", () => {
     );
     expect(response.status).toBe(200);
     const body = await response.json();
+    expect(body.overallScore).toBe(0.8);
+    expect(body.lastAssessedAt).toBe("2026-06-01T00:00:00.000Z");
     expect(body.assessmentCount).toBe(2);
     expect(body.latestScore).toBe(0.8);
+    expect(body.domainBreakdown).toHaveLength(1);
   });
 });

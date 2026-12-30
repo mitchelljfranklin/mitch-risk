@@ -28,3 +28,18 @@ export function resolveSettingsTabHref(tab: string | undefined): string | null {
   if (!tab) return null;
   return SETTINGS_TAB_REDIRECTS[tab] ?? null;
 }
+
+export function buildSettingsRedirectHref(
+  tab: string | undefined,
+  query: Record<string, string | undefined>,
+): string {
+  const target = resolveSettingsTabHref(tab) ?? "/admin";
+  const [pathname, existingQuery = ""] = target.split("?", 2);
+  const searchParams = new URLSearchParams(existingQuery);
+  for (const [name, value] of Object.entries(query)) {
+    if (name === "tab" || value === undefined || value === "") continue;
+    searchParams.set(name, value);
+  }
+  const serializedQuery = searchParams.toString();
+  return serializedQuery ? `${pathname}?${serializedQuery}` : pathname;
+}

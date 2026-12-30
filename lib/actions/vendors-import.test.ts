@@ -5,11 +5,16 @@ const mocks = vi.hoisted(() => ({
   updateVendor: vi.fn(),
   getVendorAuditSnapshot: vi.fn(),
   logAudit: vi.fn(),
-  vendorFindMany: vi.fn(),
+  findExistingVendorMatches: vi.fn(),
   findAssignableUsersByEmails: vi.fn(),
+  actorPermissions: ["vendors:create", "vendors:edit"],
   requirePermission: vi.fn(async () => ({
     id: "user-1",
     permissions: ["vendors:create", "vendors:edit"],
+  })),
+  requireAnyPermission: vi.fn(async () => ({
+    id: "user-1",
+    permissions: mocks.actorPermissions,
   })),
   getCurrentUser: vi.fn(async () => ({ id: "user-1" })),
   translator: Object.assign(
@@ -24,6 +29,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/auth", () => ({
   requirePermission: mocks.requirePermission,
+  requireAnyPermission: mocks.requireAnyPermission,
   getCurrentUser: mocks.getCurrentUser,
 }));
 vi.mock("@/lib/db/audit", () => ({
@@ -37,17 +43,13 @@ vi.mock("@/lib/db/vendors", () => ({
   createVendor: mocks.createVendor,
   updateVendor: mocks.updateVendor,
   exportAllVendors: vi.fn(),
+  findExistingVendorMatches: mocks.findExistingVendorMatches,
   getVendorAuditSnapshot: mocks.getVendorAuditSnapshot,
   getVendorName: vi.fn(),
   listVendors: vi.fn(),
 }));
 vi.mock("@/lib/db/users", () => ({
   findAssignableUsersByEmails: mocks.findAssignableUsersByEmails,
-}));
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
-    vendor: { findMany: mocks.vendorFindMany },
-  },
 }));
 
 import { importVendorsAction } from "@/lib/actions/vendors";
@@ -77,18 +79,20 @@ const existingSnapshot = {
 
 describe("importVendorsAction", () => {
   beforeEach(() => {
+    mocks.actorPermissions = ["vendors:create", "vendors:edit"];
     mocks.createVendor.mockReset();
     mocks.updateVendor.mockReset();
     mocks.getVendorAuditSnapshot.mockReset();
     mocks.logAudit.mockReset();
-    mocks.vendorFindMany.mockReset();
+    mocks.findExistingVendorMatches.mockReset();
     mocks.findAssignableUsersByEmails.mockReset();
     mocks.createVendor.mockResolvedValue({ id: "v-new" });
     mocks.findAssignableUsersByEmails.mockResolvedValue([]);
+    mocks.findExistingVendorMatches.mockResolvedValue([[], []]);
   });
 
   it("preserves omitted fields and owner when updating with a partial CSV", async () => {
-    mocks.vendorFindMany.mockResolvedValueOnce([{ id: "v1" }]);
+    mocks.findExistingVendorMatches.mockResolvedValueOnce([[{ id: "v1" }], []]);
     mocks.getVendorAuditSnapshot.mockResolvedValue(existingSnapshot);
 
     const result = await importVendorsAction(
@@ -154,6 +158,68 @@ describe("importVendorsAction", () => {
     expect(mocks.createVendor).not.toHaveBeenCalled();
   });
 
+  it("allows edit-only users to import updates but not new vendors", async () => {
+    mocks.actorPermissions = ["vendors:edit"];
+    mocks.findExistingVendorMatches.mockResolvedValueOnce([[{ id: "v1" }], []]);
+    mocks.getVendorAuditSnapshot.mockResolvedValue(existingSnapshot);
+    const updateResult = await importVendorsAction(
+      undefined,
+      formForCsv(
+        "id,name,contactemail\nv1,Existing Updated,existing@example.test\n",
+      ),
+    );
+    expect(updateResult?.ok).toBe(true);
+    expect(mocks.updateVendor).toHaveBeenCalledWith(
+      "v1",
+      expect.objectContaining({ name: "Existing Updated" }),
+    );
+
+    mocks.createVendor.mockClear();
+    const createResult = await importVendorsAction(
+      undefined,
+      formForCsv("name,contactemail\nNew Vendor,new@example.test\n"),
+    );
+    expect(createResult).toEqual({
+      ok: false,
+      error: "errors.createRequiresCreate",
+    });
+    expect(mocks.createVendor).not.toHaveBeenCalled();
+  });
+
+  it("does not leak internal exception messages to the client", async () => {
+    mocks.createVendor.mockRejectedValueOnce(
+      new Error("Prisma secret internal constraint detail"),
+    );
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      const result = await importVendorsAction(
+        undefined,
+        formForCsv("name,contactemail\nAcme,a@example.test\n"),
+      );
+      expect(result?.ok).toBe(false);
+      const serialized = JSON.stringify(result);
+      expect(serialized).not.toContain("Prisma secret internal constraint");
+      expect(serialized).toContain("errors.unknown");
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("rejects CSV rows that exceed vendor field bounds", async () => {
+    const result = await importVendorsAction(
+      undefined,
+      formForCsv(
+        `name,contactemail,notes\nAcme,a@example.test,${"x".repeat(5001)}\n`,
+      ),
+    );
+    expect(result?.ok).toBe(false);
+    expect(result?.errors?.[0]).toContain("rowInvalidField");
+    expect(mocks.createVendor).not.toHaveBeenCalled();
+  });
+
   it("returns row errors instead of success when every row is invalid", async () => {
     const result = await importVendorsAction(
       undefined,
@@ -165,5 +231,26 @@ describe("importVendorsAction", () => {
     expect(result?.ok).toBe(false);
     expect(result?.errors).toHaveLength(2);
     expect(mocks.createVendor).not.toHaveBeenCalled();
+  });
+
+  it("completes the import and returns success when audit writes fail", async () => {
+    mocks.logAudit.mockRejectedValue(new Error("audit down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const result = await importVendorsAction(
+        undefined,
+        formForCsv(
+          "name,contactemail\nAcme,a@example.test\nBeta,b@example.test\n",
+        ),
+      );
+
+      expect(result).toMatchObject({ ok: true, count: 2 });
+      expect(mocks.createVendor).toHaveBeenCalledTimes(2);
+      expect(mocks.logAudit).toHaveBeenCalledTimes(2);
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

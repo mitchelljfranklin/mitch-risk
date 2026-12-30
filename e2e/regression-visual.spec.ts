@@ -181,7 +181,22 @@ test.describe("visual regression guards", () => {
       await removeButton.click();
       const confirmDialog = page.getByRole("alertdialog");
       await expect(confirmDialog).toBeVisible();
+      await expect
+        .poll(() =>
+          page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+        )
+        .toBe(true);
+      await expect
+        .poll(() =>
+          page.evaluate(() => getComputedStyle(document.body).overflow),
+        )
+        .toBe("hidden");
       await confirmDialog.getByRole("button", { name: "Cancel" }).click();
+      await expect
+        .poll(() =>
+          page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+        )
+        .toBe(false);
       await expect(confirmDialog).toBeHidden();
       await expect(currentLogo).toBeVisible();
 
@@ -194,12 +209,151 @@ test.describe("visual regression guards", () => {
         timeout: 30000,
       });
       await expect(currentLogo).toHaveCount(0);
+
+      await page.locator("#logoFile").setInputFiles({
+        name: "replacement.png",
+        mimeType: "image/png",
+        buffer: minimalPng,
+      });
+      await page
+        .getByRole("button", { name: /Save appearance|Save/i })
+        .first()
+        .click();
+      await expect(page.getByText("Appearance settings saved.")).toBeVisible({
+        timeout: 30000,
+      });
+      await expect(page.getByAltText("Current logo")).toBeVisible();
+      const afterUpload = await getAppearanceSettings();
+      expect(afterUpload.logoKey).not.toBe("");
+      expect(afterUpload.logoKey).not.toBe(logoKey);
       await page.reload();
-      await expect(page.getByAltText("Current logo")).toHaveCount(0);
+      await expect(page.getByAltText("Current logo")).toBeVisible();
     } finally {
+      const current = await getAppearanceSettings();
+      if (current.logoKey && current.logoKey !== original.logoKey) {
+        await storage.delete(current.logoKey).catch(() => undefined);
+      }
       await updateAppearanceSettings(original);
       await storage.delete(logoKey).catch(() => undefined);
     }
+  });
+
+  test("not-found page exposes the main-content landmark", async ({ page }) => {
+    const response = await page.goto("/this-route-does-not-exist");
+    expect(response?.status()).toBe(404);
+    await expect(page.locator("main#main-content")).toHaveCount(1);
+  });
+
+  test("internal shell renders a single main landmark", async ({ page }) => {
+    await signInAsAdmin(page);
+    await page.goto("/dashboard");
+    await expect(page.locator("main")).toHaveCount(1);
+    await expect(page.locator("#main-content")).toHaveJSProperty(
+      "tagName",
+      "MAIN",
+    );
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-slot="sidebar-inset"]')
+          .evaluate((element) => element.tagName),
+      )
+      .toBe("DIV");
+  });
+
+  test("sidebar shortcut ignores editable targets and persists collapsed state", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/admin/general");
+
+    const sidebar = page.locator('[data-slot="sidebar"][data-state]');
+    await expect(sidebar).toHaveAttribute("data-state", "expanded");
+
+    const orgName = page.locator("#org-name");
+    await orgName.focus();
+    await page.keyboard.press("Control+b");
+    await expect(sidebar).toHaveAttribute("data-state", "expanded");
+
+    await orgName.evaluate((element) => {
+      if (element instanceof HTMLElement) {
+        element.blur();
+      }
+    });
+    await page.keyboard.press("Control+b");
+    await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+
+    await page.reload();
+    await expect(
+      page.locator('[data-slot="sidebar"][data-state]'),
+    ).toHaveAttribute("data-state", "collapsed");
+
+    await page.keyboard.press("Control+b");
+    await expect(
+      page.locator('[data-slot="sidebar"][data-state]'),
+    ).toHaveAttribute("data-state", "expanded");
+  });
+
+  test("mobile sidebar is modal and closes after navigation", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard");
+
+    const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+    await toggle.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+      )
+      .toBe(true);
+
+    await sheet.getByRole("link", { name: "Vendors" }).click();
+    await page.waitForURL("**/vendors");
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+      )
+      .toBe(false);
+
+    await toggle.click();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("link", { name: "Vendors" }).click();
+    await expect(sheet).toBeHidden();
+  });
+
+  test("mobile sidebar closes when the viewport crosses the breakpoint", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard");
+
+    const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+    await toggle.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+      )
+      .toBe(false);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.body.hasAttribute("data-scroll-locked")),
+      )
+      .toBe(false);
   });
 
   test("appearance controls reflect saved values without a reload", async ({
@@ -257,32 +411,60 @@ test.describe("visual regression guards", () => {
   test("vendor table sorting rewrites the URL and reloads ordered rows", async ({
     page,
   }) => {
-    await signInAsAdmin(page);
-    await page.goto("/vendors");
-
-    await page.getByRole("button", { name: "Row view" }).click();
-
-    const table = page.locator("table").first();
-    await expect(table).toBeVisible({ timeout: 15000 });
-
-    await page.getByRole("button", { name: "Vendor" }).click();
-    await expect(page).toHaveURL(/sort=name-desc/, { timeout: 15000 });
-
-    await expect
-      .poll(
-        async () => {
-          const names = await table
-            .locator("tbody tr td:first-child a span:first-child")
-            .allTextContents();
-          if (names.length < 2) return false;
-          const descendingNames = [...names].sort((first, second) =>
-            second.localeCompare(first, "en", { sensitivity: "base" }),
-          );
-          return names.join("\u0000") === descendingNames.join("\u0000");
+    const suffix = Date.now();
+    const createdVendors = await Promise.all([
+      prisma.vendor.create({
+        data: {
+          name: `E2E Sort A ${suffix}`,
+          contactEmail: `e2e-sort-a-${suffix}@example.test`,
         },
-        { timeout: 15000 },
-      )
-      .toBe(true);
+        select: { id: true },
+      }),
+      prisma.vendor.create({
+        data: {
+          name: `E2E Sort B ${suffix}`,
+          contactEmail: `e2e-sort-b-${suffix}@example.test`,
+        },
+        select: { id: true },
+      }),
+    ]);
+    try {
+      await signInAsAdmin(page);
+      await page.goto("/vendors");
+
+      await page.getByRole("button", { name: "Row view" }).click();
+
+      const table = page.locator("table").first();
+      await expect(table).toBeVisible({ timeout: 15000 });
+
+      await page.getByRole("button", { name: "Vendor" }).click();
+      await expect(page).toHaveURL(/sort=name-desc/, { timeout: 15000 });
+
+      const expectedNames = (
+        await prisma.vendor.findMany({
+          orderBy: [{ name: "desc" }, { id: "asc" }],
+          take: 25,
+          select: { name: true },
+        })
+      ).map((vendor) => vendor.name);
+
+      await expect
+        .poll(
+          async () => {
+            const names = await table
+              .locator("tbody tr td:first-child a span:first-child")
+              .allTextContents();
+            if (names.length < 2) return false;
+            return names.join("\u0000") === expectedNames.join("\u0000");
+          },
+          { timeout: 15000 },
+        )
+        .toBe(true);
+    } finally {
+      await prisma.vendor.deleteMany({
+        where: { id: { in: createdVendors.map((vendor) => vendor.id) } },
+      });
+    }
   });
 
   test("dark mode swaps status chrome to token-based colours", async ({

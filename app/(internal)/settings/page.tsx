@@ -1,7 +1,7 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { redirect } from "next/navigation";
 
-import { resolveSettingsTabHref } from "@/lib/admin-redirect";
-import { buildFilterQueryString } from "@/lib/nav";
+import { buildSettingsRedirectHref } from "@/lib/admin-redirect";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +13,8 @@ export const metadata = { title: "Settings" };
 export default async function LegacySettingsRedirect({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 }) {
-  const sp = await searchParams;
-  const target = resolveSettingsTabHref(sp.tab) ?? "/admin";
-
-  const { tab: _tab, ...rest } = sp;
-  const forwardQuery = buildFilterQueryString(rest);
-
-  redirect(forwardQuery ? `${target}?${forwardQuery}` : target);
+  const sp = coerceSearchParams(await searchParams);
+  redirect(buildSettingsRedirectHref(sp.tab, sp));
 }

@@ -7,14 +7,13 @@ import { getTranslations } from "next-intl/server";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
-  createCertification,
   deleteCertification,
   getCertification,
-  deleteAttachmentsForEntity,
-  listAttachments,
-  updateCertification,
+  saveCertificationWithAttachment,
+  type CertificationAttachmentInput,
 } from "@/lib/db/certifications";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   auditChangesMeta,
   auditChangeValues,
@@ -22,27 +21,67 @@ import {
 } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
 import { certificationSchema } from "@/lib/schemas/certification";
-import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
 import { listFrameworksWithSharedControls } from "@/lib/db/frameworks";
-import { prisma } from "@/lib/prisma";
+import { deleteAttachment, getAttachment } from "@/lib/db/certifications";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
+  getUploadExtension,
+  normalizeUploadFileName,
+} from "@/lib/upload-filename";
+import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
+  isDangerousUploadMime,
+  mimeTypeForExtension,
   validateMagicBytes,
 } from "@/lib/upload-validation";
 
 export type CertificationActionState =
   { ok: boolean; message: string } | undefined;
 
-type AttachmentMessages = {
-  fileType: string;
-  fileTooLarge: string;
-  fileInvalid: string;
-  fileRecordFailed: string;
-  fileUploaded: string;
-};
+async function prepareAttachment(
+  formData: FormData,
+  messages: { fileType: string; fileTooLarge: string; fileInvalid: string },
+): Promise<
+  | {
+      ok: true;
+      attachment: CertificationAttachmentInput | null;
+      buffer: Buffer | null;
+    }
+  | { ok: false; message: string }
+> {
+  const rawFile = formData.get("attachmentFile");
+  if (!(rawFile instanceof File) || rawFile.size === 0) {
+    return { ok: true, attachment: null, buffer: null };
+  }
+  const ext = getUploadExtension(rawFile.name);
+  if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) {
+    return { ok: false, message: messages.fileType };
+  }
+  if (rawFile.size > MAX_ATTACHMENT_BYTES) {
+    return { ok: false, message: messages.fileTooLarge };
+  }
+  if (isDangerousUploadMime(rawFile.type)) {
+    return { ok: false, message: messages.fileType };
+  }
+  const buffer = Buffer.from(await rawFile.arrayBuffer());
+  if (!validateMagicBytes(ext, buffer)) {
+    return { ok: false, message: messages.fileInvalid };
+  }
+  return {
+    ok: true,
+    buffer,
+    attachment: {
+      fileName: normalizeUploadFileName(rawFile.name),
+      storageKey: toManagedStorageKey(
+        `attachment-${randomBytes(12).toString("hex")}.${ext}`,
+      ),
+      mimeType: mimeTypeForExtension(ext),
+      sizeBytes: rawFile.size,
+    },
+  };
+}
 
 export async function saveCertificationAction(
   previousState: CertificationActionState,
@@ -68,20 +107,103 @@ export async function saveCertificationAction(
     return { ok: false, message: translations("errors.invalidInput") };
   }
 
+  const existingCert = certificationId
+    ? await getCertification(certificationId)
+    : null;
+  if (
+    certificationId &&
+    (!existingCert || existingCert.vendorId !== vendorId)
+  ) {
+    return { ok: false, message: translations("errors.wrongVendor") };
+  }
+
   const user = await getCurrentUser();
+  const prepared = await prepareAttachment(formData, {
+    fileType: translations("errors.fileType"),
+    fileTooLarge: translations("errors.fileTooLarge", {
+      max: MAX_ATTACHMENT_BYTES / (1024 * 1024),
+    }),
+    fileInvalid: translations("errors.fileInvalid"),
+  });
+  if (!prepared.ok) {
+    return { ok: false, message: prepared.message };
+  }
 
-  let savedId: string | undefined;
-
-  if (certificationId) {
-    const existingCert = await getCertification(certificationId);
-    if (!existingCert || existingCert.vendorId !== vendorId) {
-      return { ok: false, message: translations("errors.wrongVendor") };
+  let pendingFileKey: string | null = prepared.attachment?.storageKey ?? null;
+  if (prepared.attachment && prepared.buffer) {
+    try {
+      await storage.save(prepared.attachment.storageKey, prepared.buffer);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to store certification attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return { ok: false, message: translations("errors.fileRecordFailed") };
     }
-    await updateCertification(certificationId, parsed.data);
-    savedId = certificationId;
-    if (user) {
-      const beforeValues = existingCert as unknown as Record<string, unknown>;
-      const afterValues = parsed.data as unknown as Record<string, unknown>;
+  }
+
+  const submittedFrameworkName = getField(formData, "frameworkName").trim();
+  let savedId: string;
+  let created: boolean;
+  let removedAttachmentKeys: string[] = [];
+  let savedFrameworkName: string | null | undefined;
+  try {
+    const saved = await saveCertificationWithAttachment({
+      vendorId,
+      certificationId: certificationId || undefined,
+      input: parsed.data,
+      frameworkName: submittedFrameworkName,
+      attachment: prepared.attachment ?? undefined,
+    });
+    savedId = saved.id;
+    created = saved.created;
+    removedAttachmentKeys = saved.removedAttachmentKeys;
+    savedFrameworkName = saved.frameworkName;
+    pendingFileKey = null;
+  } catch (error: unknown) {
+    console.error(
+      "Failed to save certification:",
+      error instanceof Error ? error.message : String(error),
+    );
+    if (pendingFileKey) {
+      await storage.delete(pendingFileKey).catch(() => undefined);
+    }
+    return { ok: false, message: translations("errors.saveFailed") };
+  }
+
+  for (const storageKey of removedAttachmentKeys) {
+    try {
+      await storage.delete(storageKey);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to delete stale responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }
+
+  if (user) {
+    if (created) {
+      await logAuditBestEffort(
+        user.id,
+        AUDIT_ACTIONS.CREATE_CERTIFICATION,
+        "VendorCertification",
+        savedId,
+      );
+    } else if (existingCert) {
+      const existingFrameworkName = existingCert.frameworkName ?? null;
+      const afterFrameworkName =
+        savedFrameworkName !== undefined
+          ? savedFrameworkName
+          : submittedFrameworkName || existingFrameworkName;
+      const beforeValues = {
+        ...existingCert,
+        frameworkName: existingFrameworkName,
+      } as unknown as Record<string, unknown>;
+      const afterValues = {
+        ...parsed.data,
+        frameworkName: afterFrameworkName,
+      } as unknown as Record<string, unknown>;
       const changes = changedAuditFields(beforeValues, afterValues, [
         "name",
         "issuer",
@@ -95,68 +217,29 @@ export async function saveCertificationAction(
         auditChangeValues(beforeValues, afterValues, changes),
       );
       if (meta) {
-        await logAudit(
+        await logAuditBestEffort(
           user.id,
           AUDIT_ACTIONS.UPDATE_CERTIFICATION,
           "VendorCertification",
-          certificationId,
+          savedId,
           meta,
         );
       }
     }
-  } else {
-    const created = await createCertification(vendorId, parsed.data);
-    savedId = created.id;
-    if (user) {
-      await logAudit(
+    if (prepared.attachment) {
+      await logAuditBestEffort(
         user.id,
-        AUDIT_ACTIONS.CREATE_CERTIFICATION,
+        AUDIT_ACTIONS.UPDATE_CERTIFICATION,
         "VendorCertification",
-        created.id,
+        savedId,
+        { changes: ["attachment"], fileName: prepared.attachment.fileName },
       );
     }
   }
 
-  await applySharedResponsibilityActions(
-    vendorId,
-    savedId,
-    getField(formData, "frameworkName"),
-  );
-
-  const attachmentFile = formData.get("attachmentFile");
-  const attachmentResult = await handleAttachmentUpload(
-    formData,
-    "VendorCertification",
-    savedId,
-    {
-      fileType: translations("errors.fileType"),
-      fileTooLarge: translations("errors.fileTooLarge", {
-        max: MAX_ATTACHMENT_BYTES / (1024 * 1024),
-      }),
-      fileInvalid: translations("errors.fileInvalid"),
-      fileRecordFailed: translations("errors.fileRecordFailed"),
-      fileUploaded: translations("errors.fileUploaded"),
-    },
-  );
-  if (user && attachmentResult?.ok && attachmentFile instanceof File) {
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.UPDATE_CERTIFICATION,
-      "VendorCertification",
-      savedId,
-      { changes: ["attachment"], fileName: attachmentFile.name },
-    );
-  }
-  const attachmentNote =
-    attachmentResult && !attachmentResult.ok
-      ? translations("errors.attachmentFailed", {
-          reason: attachmentResult.message,
-        })
-      : "";
-
   return {
     ok: true,
-    message: `${translations("errors.saved")}${attachmentNote}`,
+    message: translations("errors.saved"),
   };
 }
 
@@ -171,27 +254,24 @@ export async function deleteCertificationAction(formData: FormData) {
     return;
   }
 
-  const attachments = await listAttachments(
-    "VendorCertification",
-    certificationId,
-  );
-  for (const attachment of attachments) {
+  const attachmentKeys = await deleteCertification(certificationId);
+  if (attachmentKeys === null) {
+    return;
+  }
+  for (const storageKey of attachmentKeys) {
     try {
-      await storage.delete(attachment.storageKey);
+      await storage.delete(storageKey);
     } catch (error: unknown) {
       console.error(
         "Failed to delete certification attachment:",
         error instanceof Error ? error.message : String(error),
       );
-      // file already gone
+      // file already gone; orphan sweep is the backstop
     }
   }
-
-  await deleteAttachmentsForEntity("VendorCertification", certificationId);
-  await deleteCertification(certificationId);
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.DELETE_CERTIFICATION,
       "VendorCertification",
@@ -203,66 +283,6 @@ export async function deleteCertificationAction(formData: FormData) {
   revalidatePath(`/vendors/${existing.vendorId}`);
 }
 
-async function handleAttachmentUpload(
-  formData: FormData,
-  entityType: string,
-  entityId: string,
-  messages: AttachmentMessages,
-): Promise<{ ok: boolean; message: string } | undefined> {
-  const file = formData.get("attachmentFile") as File | null;
-  if (!file || !(file instanceof File) || file.size === 0) return undefined;
-
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) {
-    return { ok: false, message: messages.fileType };
-  }
-
-  if (file.size > MAX_ATTACHMENT_BYTES) {
-    return { ok: false, message: messages.fileTooLarge };
-  }
-
-  const buffer = Buffer.from(await file.arrayBuffer());
-  if (!validateMagicBytes(ext, buffer)) {
-    return { ok: false, message: messages.fileInvalid };
-  }
-  const storageKey = toManagedStorageKey(
-    `attachment-${randomBytes(12).toString("hex")}.${ext}`,
-  );
-
-  await storage.save(storageKey, buffer);
-
-  try {
-    await prisma.attachment.create({
-      data: {
-        entityType,
-        entityId,
-        fileName: file.name,
-        storageKey,
-        mimeType: file.type || "application/octet-stream",
-        sizeBytes: file.size,
-      },
-    });
-  } catch (error: unknown) {
-    console.error(
-      "Failed to create attachment record:",
-      error instanceof Error ? error.message : String(error),
-    );
-    try {
-      await storage.delete(storageKey);
-    } catch (cleanupError: unknown) {
-      console.error(
-        "Failed to clean up attachment storage:",
-        cleanupError instanceof Error
-          ? cleanupError.message
-          : String(cleanupError),
-      );
-    }
-    return { ok: false, message: messages.fileRecordFailed };
-  }
-
-  return { ok: true, message: messages.fileUploaded };
-}
-
 export async function removeAttachmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.VENDORS_EDIT);
 
@@ -270,9 +290,7 @@ export async function removeAttachmentAction(formData: FormData) {
   const vendorId = getField(formData, "vendorId");
   if (!attachmentId || !vendorId) return;
 
-  const attachment = await prisma.attachment.findUnique({
-    where: { id: attachmentId },
-  });
+  const attachment = await getAttachment(attachmentId);
   if (!attachment) return;
 
   if (attachment.entityType === "Vendor") {
@@ -284,6 +302,7 @@ export async function removeAttachmentAction(formData: FormData) {
     return;
   }
 
+  if (!(await deleteAttachment(attachmentId))) return;
   try {
     await storage.delete(attachment.storageKey);
   } catch (error: unknown) {
@@ -293,11 +312,9 @@ export async function removeAttachmentAction(formData: FormData) {
     );
     // file already gone
   }
-
-  await prisma.attachment.delete({ where: { id: attachmentId } });
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       attachment.entityType === "VendorCertification"
         ? AUDIT_ACTIONS.UPDATE_CERTIFICATION
@@ -315,6 +332,6 @@ export async function removeAttachmentAction(formData: FormData) {
 }
 
 export async function getFrameworkOptionsAction(): Promise<{ name: string }[]> {
-  await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  await requirePermission(PERMISSIONS.VENDORS_EDIT);
   return listFrameworksWithSharedControls();
 }

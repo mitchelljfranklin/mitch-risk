@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 import path from "node:path";
 
+import { looksLikeTestDatabase } from "./lib/test-database-guard";
+
 // The standalone server chdirs to .next/standalone, so a relative
 // EVIDENCE_STORAGE_PATH would make the server use a different storage root
 // than the specs (whose cwd is the repo root). Pin an absolute path for
@@ -13,8 +15,10 @@ process.env.EVIDENCE_STORAGE_PATH ??= path.resolve(".storage/evidence");
 // against a non-test database mutates real state. The webServer pin below
 // only fixes the server process — the guard protects the spec process.
 const databaseUrl = process.env.DATABASE_URL ?? "";
-const looksLikeTestDatabase = /test/i.test(databaseUrl);
-if (!looksLikeTestDatabase && process.env.ALLOW_TESTS_ON_THIS_DB !== "1") {
+if (
+  !looksLikeTestDatabase(databaseUrl) &&
+  process.env.ALLOW_TESTS_ON_THIS_DB !== "1"
+) {
   throw new Error(
     [
       "Refusing to run e2e against a non-test database.",
@@ -73,12 +77,16 @@ export default defineConfig({
         process.env.CRON_SECRET ?? "e2e-only-cron-secret-0123456789abcdef",
       APP_URL: "http://localhost:3000",
       AUTH_URL: "http://localhost:3000",
+      AUTH_MICROSOFT_ENTRA_ID_ISSUER:
+        process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER ??
+        "https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0",
       // Pin the app to the same database the specs use (the ambient
       // DATABASE_URL, guarded above). Without this the standalone server
       // loads the repo .env (dev DB) at runtime and server-side writes
       // silently land in dev instead of the isolated test DB.
       DATABASE_URL: databaseUrl,
       EVIDENCE_STORAGE_PATH: process.env.EVIDENCE_STORAGE_PATH,
+      TRUSTED_PROXY_COUNT: "1",
     },
   },
 });

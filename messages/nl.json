@@ -406,7 +406,7 @@
       "exportCsv": "CSV exporteren",
       "delete": "Verwijderen",
       "deleteTitle": "Leverancier verwijderen?",
-      "deleteDescription": "Dit wordt definitief verwijderd {vendorName} en alles {count,plural,one{# onderzoek} other{# beoordelingen}}. Deze actie kan niet ongedaan worden gemaakt.",
+      "deleteDescription": "Hierdoor worden \"{vendorName}\" en alle {count,plural,one{# beoordeling} other{# beoordelingen}} definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "tabs": {
         "overview": "Overzicht",
         "compliance": "Naleving",
@@ -520,7 +520,8 @@
       "riskAccepted": "Risico geaccepteerd",
       "certificationAdded": "Certificering toegevoegd",
       "certificationExpiring": "Certificering verloopt",
-      "certificationExpiringDescription": "{name} - verloopt {date}"
+      "certificationExpiringDescription": "{name} - verloopt {date}",
+      "upcoming": "Gepland"
     },
     "certifications": {
       "empty": "Er zijn nog geen certificeringen bijgehouden.",
@@ -534,7 +535,7 @@
       "edit": "Bewerking",
       "delete": "Verwijderen",
       "deleteTitle": "Certificering verwijderen?",
-      "deleteDescription": "\"{name}\" wordt definitief verwijderd.",
+      "deleteDescription": "Hierdoor worden \"{name}\" en de gekoppelde verantwoordelijkheidsacties en bijgevoegd bewijs permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "editor": {
         "addTitle": "Certificering toevoegen",
         "description": "Volg een attest (SOC 2, ISO 27001, …) en de vervaldatum ervan.",
@@ -558,6 +559,7 @@
         "missingVendor": "Ontbrekende leverancier.",
         "invalidInput": "Ongeldige invoer.",
         "wrongVendor": "Certificering behoort niet toe aan deze leverancier.",
+        "saveFailed": "De certificering kon niet worden opgeslagen. Probeer het opnieuw.",
         "saved": "Certificering opgeslagen.",
         "attachmentFailed": " Bijlage mislukt: {reason}",
         "fileType": "Bestandstype niet toegestaan.",
@@ -602,7 +604,9 @@
         "invalidStatus": "Ongeldige status.",
         "noChanges": "Geen wijzigingen opgegeven.",
         "saved": "Opgeslagen.",
-        "invalidAssignee": "De geselecteerde gebruiker is niet beschikbaar."
+        "invalidAssignee": "De geselecteerde gebruiker is niet beschikbaar.",
+        "uploadFailed": "De bijlage kon niet worden geüpload. Controleer het type en de grootte.",
+        "notesTooLong": "Notities mogen maximaal {max} tekens bevatten."
       },
       "overviewTitle": "Overzicht verantwoordelijkheden",
       "overviewSubtitle": "Voortgang van klantverantwoordelijke controles.",
@@ -961,8 +965,14 @@
       "saved": "Opgeslagen.",
       "started": "Beoordeling gestart.",
       "portalLinkFailed": "Beoordeling gemaakt, maar portallink kan niet worden gegenereerd.",
+      "startFailed": "De zelfbeoordeling kon niet worden gestart. Probeer het opnieuw.",
       "missingReviews": "{count,plural,one{# reactie moet nog worden beoordeeld.} other{# De reacties moeten nog worden beoordeeld.}}",
-      "vendorRequired": "Selecteer een leverancier."
+      "vendorRequired": "Selecteer een leverancier.",
+      "passwordTooLong": "Het portaalwachtwoord mag maximaal 72 bytes zijn.",
+      "emailFailed": "E-mail kon niet worden verzonden. Controleer de e-mailtracering.",
+      "noAnsweredResponses": "Er zijn geen beantwoorde reacties beschikbaar om af te ronden. Wacht tot de leverancier antwoorden indient of bekijk de beoordeling.",
+      "emailFailedRetry": "De beoordeling is teruggestuurd naar de leverancier, maar sommige verduidelijkings-e-mails konden niet worden verzonden. Probeer het opnieuw om alleen naar de mislukte ontvangers te verzenden.",
+      "created": "Beoordeling gemaakt."
     }
   },
   "Templates": {
@@ -989,6 +999,7 @@
         "description": "Beschrijving",
         "creating": "Creëren…",
         "create": "Sjabloon maken",
+        "created": "Sjabloon gemaakt.",
         "cancel": "Annuleren"
       }
     },
@@ -1003,7 +1014,8 @@
         "unpublish": "Publicatie ongedaan maken",
         "delete": "Verwijderen",
         "deleteTitle": "Sjabloon verwijderen?",
-        "deleteDescription": "Hierdoor wordt permanent verwijderd \"{name}\" en alle bijbehorende secties en vragen. Bij beoordelingen waarbij dit sjabloon wordt gebruikt, raakt de sjabloonlink verloren. Deze actie kan niet ongedaan worden gemaakt.",
+        "deleteDescription": "Hierdoor worden \"{name}\" en alle bijbehorende secties en vragen permanent verwijderd. Sjablonen die door beoordelingen worden gebruikt, kunnen niet worden verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
+        "deleteBlocked": "{count, plural, one {Kan niet verwijderen: # beoordeling gebruikt dit sjabloon.} other {Kan niet verwijderen: # beoordelingen gebruiken dit sjabloon.}}",
         "menuAriaLabel": "Sjabloonacties",
         "preview": "Voorbeeld",
         "duplicate": "Duplicaat",
@@ -1021,7 +1033,7 @@
         "moveUp": "Verplaats sectie naar boven",
         "moveDown": "Verplaats sectie naar beneden",
         "deleteTitle": "Sectie verwijderen?",
-        "deleteDescription": "Hierdoor wordt permanent verwijderd \"{title}'' en alle vragen daarin.",
+        "deleteDescription": "Hierdoor wordt \"{title}\" permanent verwijderd, samen met alle vragen daarin.",
         "delete": "Sectie verwijderen",
         "noQuestionsTitle": "Geen vragen",
         "noQuestionsDescription": "Voeg een vraag toe om aan de slag te gaan met deze sectie.",
@@ -1173,15 +1185,19 @@
           "multiSelectArray": "{where}: het veld \"expectedAnswer\" moet een array van tekenreeksen zijn.",
           "choiceStringOrArray": "{where}: het veld \"expectedAnswer\" moet een tekenreeks of een array van tekenreeksen zijn.",
           "numeric": "{where}: het veld \"expectedAnswer\" moet een getal zijn.",
-          "yesNoCheckboxString": "{where}: het veld \"expectedAnswer\" moet een tekenreeks zijn."
+          "yesNoCheckboxString": "{where}: het veld \"expectedAnswer\" moet een tekenreeks zijn.",
+          "optionMissing": "{where}: expectedAnswer moet overeenkomen met een van de geconfigureerde opties."
         },
         "controlAmbiguous": "Controlecodes {codes} zijn dubbelzinnig: dezelfde code bestaat in meerdere raamwerken. Verwijder het duplicaat of hernoem een ​​van de besturingselementen.",
         "controlNotFound": "Controlecode niet gevonden: {code}",
         "invalidStructure": "Ongeldige sjabloonstructuur.",
         "descriptionType": "Sjabloon: beschrijving moet een tekst zijn wanneer opgegeven.",
         "conditionalLogicType": "{where}: conditionalLogic moet een geldig object met regels zijn.",
-        "conditionalLogicReference": "{where}: conditionalLogic verwijst naar een onbekende vraag-ID \"{id}\"."
-      }
+        "conditionalLogicReference": "{where}: conditionalLogic verwijst naar een onbekende vraag-ID \"{id}\".",
+        "conditionalLogicCycle": "{where}: voorwaardelijke logica kan niet naar zichzelf verwijzen of een cyclus vormen.",
+        "tooLong": "{where}: {field} overschrijdt het toegestane maximum ({max})."
+      },
+      "importAnother": "Nog een bestand importeren"
     },
     "preview": {
       "notFound": "Sjabloon niet gevonden",
@@ -1214,8 +1230,10 @@
       "invalidInput": "Ongeldige invoer.",
       "nameRequired": "Sjabloonnaam is vereist",
       "questionTextRequired": "Vraagtekst is vereist",
+      "optionsRequired": "Keuzevragen hebben minstens één optie nodig.",
       "conditionalTooLarge": "Voorwaardelijke logica-payload is te groot.",
-      "conditionalInvalid": "Ongeldige voorwaardelijke logica."
+      "conditionalInvalid": "Ongeldige voorwaardelijke logica.",
+      "nameTooLong": "De sjabloonnaam mag maximaal 200 tekens bevatten"
     }
   },
   "Frameworks": {
@@ -1229,7 +1247,7 @@
       "emptyDescription": "Importeer een framework-CSV om controles aan vragenlijstvragen te koppelen.",
       "controls": "{count,plural,one{# controle} other{# controles}}",
       "deleteTitle": "Kader verwijderen \"{name} v{version}\"?",
-      "deleteDescription": "Hierdoor worden dit raamwerk en de bijbehorende bestanden permanent verwijderd {count,plural,one{# controle} other{# controles}}. Sjabloonvragen die aan deze besturingselementen zijn toegewezen, verliezen hun toewijzingen. Bestaande beoordelingen en bevindingen worden niet beïnvloed.",
+      "deleteDescription": "Hierdoor worden dit raamwerk en de bijbehorende {count,plural,one{# controle} other{# controles}} permanent verwijderd. Sjabloonvragen die aan deze controles zijn toegewezen, verliezen hun toewijzingen. Bestaande beoordelingen en bevindingen worden niet beïnvloed.",
       "delete": "Verwijderen"
     },
     "detail": {
@@ -1295,7 +1313,7 @@
         "back": "← Terug",
         "importing": "Importeren…",
         "import": "Kader importeren",
-        "reviewIntro": "Je staat op het punt een raamwerk te creëren {name} v{version} met {count,plural,one{# controle} other{# controles}}.",
+        "reviewIntro": "Je staat op het punt het raamwerk \"{name} v{version}\" te creëren met {count,plural,one{# controle} other{# controles}}.",
         "success": "Geïmporteerd \"{name} v{version}\" met {count,plural,one{# controle} other{# controles}}."
       },
       "errors": {
@@ -1315,7 +1333,7 @@
         "rowTitleRequired": "Rij {row}: controletitel is vereist",
         "rowInvalid": "Rij {row}: ongeldige invoer.",
         "duplicateCode": "Rij {row}: dubbele controlecode \"{code}\".",
-        "duplicateFramework": "Een raamwerk met de naam \"{name}\"versie\"{version}\"bestaat al."
+        "duplicateFramework": "Een raamwerk met de naam \"{name}\" en versie \"{version}\" bestaat al."
       }
     },
     "shared": "Gedeeld",
@@ -1434,7 +1452,7 @@
       "statusRemediated": "Gesaneerd",
       "statusRiskAccepted": "Risico geaccepteerd",
       "statusReopen": "Heropenen",
-      "updateTitle": "{count,plural,one{Update # vinden?} other{Update # bevindingen?}}",
+      "updateTitle": "{count,plural,one{# bevinding bijwerken?} other{# bevindingen bijwerken?}}",
       "updateDescription": "{count, plural, one {# bevinding instellen op \"{status}\".} other {# bevindingen instellen op \"{status}\".}}",
       "apply": "Toepassen",
       "applying": "Toepassen...",
@@ -1444,6 +1462,7 @@
       "errors": {
         "invalidStatus": "Ongeldige status.",
         "invalidSelection": "Ongeldige selectiegegevens.",
+        "conflict": "Een of meer bevindingen zijn gewijzigd tijdens het bijwerken. Vernieuw en probeer het opnieuw.",
         "noFindings": "Geen bevindingen geselecteerd.",
         "updated": "{count,plural,one{# bijgewerkt vinden} other{# bevindingen bijgewerkt}}",
         "alreadyRemoved": "({count} al verwijderd)."
@@ -1616,12 +1635,12 @@
       "templatesTitle": "E-mailsjablonen",
       "templatesDescription": "Selecteer een sjabloon om het onderwerp en de hoofdtekst ervan te bewerken. Dynamische waarden maken gebruik van tokens met dubbele accolades.",
       "subject": "Onderwerp",
-      "body": "Lichaam",
+      "body": "Hoofdtekst",
       "editorHint": "Markdown-opmaak wordt ondersteund: gebruik **vet**, *cursief*, lijsten en links. Tokens: {tokens}.",
-      "savingChanges": "Besparing...",
+      "savingChanges": "Opslaan...",
       "saveChanges": "Wijzigingen opslaan",
       "resetTitle": "Terugzetten naar standaard?",
-      "resetDescription": "De \"{name}\"onderwerp en hoofdtekst worden vervangen door de ingebouwde standaard. Eventuele aanpassingen gaan verloren.",
+      "resetDescription": "De titel en hoofdtekst van \"{name}\" worden vervangen door de ingebouwde standaard. Eventuele aanpassingen gaan verloren.",
       "reset": "Opnieuw instellen",
       "resetting": "Resetten...",
       "resetToDefault": "Resetten naar standaard",
@@ -1705,7 +1724,8 @@
       },
       "statuses": {
         "SENT": "Verstuurd",
-        "FAILED": "Mislukt"
+        "FAILED": "Mislukt",
+        "RETRYING": "Opnieuw proberen"
       },
       "types": {
         "INVITE": "Uitnodiging",
@@ -1745,9 +1765,10 @@
         "onlyFailed": "Alleen mislukte e-mails kunnen opnieuw worden geprobeerd.",
         "resetSingleUse": "Resetlinks zijn voor eenmalig gebruik en kunnen niet opnieuw worden verzonden. Vraag de gebruiker om een ​​nieuwe reset aan te vragen.",
         "resendFailed": "Het opnieuw verzenden van e-mail is mislukt. Controleer het tabblad tracking voor meer informatie.",
-        "retentionInvalid": "Het bewaren van e-maillogboeken moet 0 of een positief getal zijn.",
+        "retentionInvalid": "Het bewaren van e-maillogboeken moet tussen 0 en 3650 dagen liggen.",
         "retentionSaved": "Het bewaren van e-maillogboeken is opgeslagen.",
-        "boardPackAutoRetry": "Bezorgingen van het portfoliopakket worden automatisch opnieuw geprobeerd door de scheduler en kunnen hier niet opnieuw worden verzonden."
+        "boardPackAutoRetry": "Bezorgingen van het portfoliopakket worden automatisch opnieuw geprobeerd door de scheduler en kunnen hier niet opnieuw worden verzonden.",
+        "retryInProgress": "Deze e-mail wordt al opnieuw verzonden. Wacht tot de huidige poging is voltooid."
       }
     },
     "scoring": {
@@ -1766,7 +1787,8 @@
       "success": "Score-instellingen opgeslagen.",
       "errors": {
         "invalidInput": "Ongeldige invoer.",
-        "thresholdOrder": "De amberdrempel moet lager zijn dan de groene drempel."
+        "thresholdOrder": "De amberdrempel moet lager zijn dan de groene drempel.",
+        "rescoreFailed": "De risicogewichten zijn opgeslagen, maar het herberekenen van bestaande beoordelingen is mislukt. Probeer het op deze pagina opnieuw of wacht op de planner."
       },
       "riskWeightsHint": "Hogere gewichten geven conforme antwoorden meer invloed op scores; de ernst van bevindingen volgt het risiconiveau van de vraag.",
       "amberHint": "Moet lager zijn dan de groene drempel.",
@@ -1776,7 +1798,13 @@
       "redBand": "Rood < {value}%",
       "amberBand": "Amberkleurig {amber}–{green}%",
       "greenBand": "Groen ≥ {value}%",
-      "appliesImmediately": "Geldt direct voor bestaande scores; er is geen herberekeningstaak nodig."
+      "appliesImmediately": "Geldt direct voor bestaande scores; mislukte herberekeningen worden automatisch opnieuw geprobeerd.",
+      "rescorePendingTitle": "Score-herberekening in behandeling",
+      "rescorePendingDescription": "De risicogewichten zijn opgeslagen, maar de scores en bevindingen van bestaande beoordelingen zijn nog niet allemaal herberekend. De planner probeert het elke vijf minuten automatisch opnieuw.",
+      "rescoreRetry": "Herberekening opnieuw proberen",
+      "rescoreRetrySuccess": "De scores van bestaande beoordelingen zijn herberekend.",
+      "rescoreRetryPending": "De herberekening is nog in behandeling omdat de risicogewichten zijn gewijzigd. Deze wordt automatisch opnieuw geprobeerd.",
+      "rescoreRetryFailed": "De herberekening is opnieuw mislukt. Controleer de serverlogboeken en probeer het opnieuw."
     },
     "scheduling": {
       "metaTitle": "Beheerder — Planning",
@@ -1806,13 +1834,13 @@
       "daysAgo": "{count} dagen geleden",
       "success": "Configuratie opgeslagen.",
       "errors": {
-        "escalationInvalid": "Escalatiedagen moeten minimaal 1 zijn.",
-        "defaultDueInvalid": "De standaard vervaldagen moeten minimaal 1 zijn.",
+        "escalationInvalid": "Escalatiedagen moeten tussen 1 en 3650 liggen.",
+        "defaultDueInvalid": "Standaard vervaldagen moeten tussen 1 en 3650 liggen.",
         "boardPackRecipientsRequired": "Voer ten minste één ontvanger in wanneer het portfoliopakket is ingeschakeld.",
         "boardPackRecipientsInvalid": "Ongeldig e-mailadres van ontvanger: {emails}",
-        "boardPackDayInvalid": "Kies een geldige dag van de week en een dag van de maand van 1 tot 28.",
+        "boardPackDayInvalid": "Kies een geldige dag van de week en een dag van de maand van 1 tot 31.",
         "boardPackPermission": "U hebt toestemming nodig om beoordelingen en leveranciers te bekijken om het portfoliopakket te configureren.",
-        "remindersInvalid": "Voer herinneringsverschuivingen in als niet-negatieve hele dagen, gescheiden door komma's."
+        "remindersInvalid": "Voer herinneringsverschillen in als hele dagen van 0 tot 3650, gescheiden door komma's."
       },
       "boardPack": {
         "enabledLabel": "Gepland portfoliopakket per e-mail verzenden",
@@ -1823,7 +1851,7 @@
         "frequencyWeekly": "Wekelijks",
         "frequencyMonthly": "Maandelijks",
         "dayOfWeekLabel": "Dag van de week",
-        "dayOfMonthLabel": "Dag van de maand (1–28)",
+        "dayOfMonthLabel": "Dag van de maand (1–31)",
         "lastSent": "Laatst verzonden: {date}",
         "neverSent": "Nog niet verzonden.",
         "statusLabel": "Status",
@@ -1884,7 +1912,8 @@
       "uploadsSuccess": "Uploadbeperkingen opgeslagen.",
       "errors": {
         "invalidInput": "Ongeldige invoer.",
-        "maxUploadInvalid": "De maximale uploadgrootte moet minimaal 1 MB zijn."
+        "maxUploadInvalid": "De maximale uploadgrootte moet minimaal 1 MB zijn.",
+        "extensionsRequired": "Selecteer minstens één bestandsextensie."
       }
     },
     "signIn": {
@@ -1910,10 +1939,11 @@
         "issuerUrl": "Uitgever-URL",
         "issuerPlaceholder": "https://voorbeeld.okta.com",
         "defaultRole": "Standaardrol voor nieuwe SSO-gebruikers",
-        "allowedDomain": "Beperken tot domein (optioneel)",
+        "noAutoProvision": "Geen (geen automatische inrichting)",
+        "allowedDomain": "Beperken tot domein",
         "allowedDomainPlaceholder": "@bedrijf.com",
         "disableLocalAuth": "Aanmelden via e-mail/wachtwoord uitschakelen (alleen SSO)",
-        "disableLocalAuthHint": "Verbergt het lokale inlogformulier zodat medewerkers alleen kunnen inloggen via SSO. Genegeerd tenzij ten minste één SSO-provider is ingeschakeld. Een verkeerde configuratie kan dus niet iedereen buitensluiten. Gebruik de onderstaande breekglas-URL voor noodtoegang.",
+        "disableLocalAuthHint": "Verbergt het lokale inlogformulier en weigert wachtwoordaanmelding; vereist ten minste één volledige SSO-provider. Als SSO later niet beschikbaar is, blijft lokale aanmelding uitgeschakeld en is een break-glass-URL nodig.",
         "saving": "Besparing...",
         "save": "SSO opslaan"
       },
@@ -1940,7 +1970,10 @@
       "errors": {
         "invalidInput": "Ongeldige invoer.",
         "loginRateInvalid": "De inlogsnelheidslimiet moet minimaal 1 per minuut zijn.",
-        "autoLogoutInvalid": "Automatisch uitloggen moet 0 zijn (uitgeschakeld) of minimaal 5 minuten duren."
+        "autoLogoutInvalid": "Automatisch uitloggen moet 0 zijn (uitgeschakeld) of minimaal 5 minuten duren.",
+        "disableLocalAuthRequiresSso": "Configureer ten minste één SSO-provider met een geldig clientgeheim voordat u aanmelden met e-mail/wachtwoord uitschakelt.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID vereist een vastgezette tenant-issuer. Stel AUTH_MICROSOFT_ENTRA_ID_ISSUER in op https://login.microsoftonline.com/[tenant-id]/v2.0 voordat je het inschakelt.",
+        "oidcIssuerInvalid": "Voer een geldige openbare HTTPS-uitgever-URL in zonder inloggegevens, queryparameters of fragment."
       }
     },
     "rateLimits": {
@@ -1993,7 +2026,7 @@
       "cardTitle": "API-toegang",
       "cardDescription": "Genereer API-sleutels voor programmatische toegang tot de REST-API. Sleutels gebruiken Bearer-authenticatie, zijn beperkt tot rechten die u bezit en kunnen worden beperkt op IP-adres en frequentielimiet. Sleutels worden slechts één keer bij aanmaak getoond.",
       "enabled": "Schakel API-sleutelverificatie in",
-      "enabledHint": "API-sleutels laten externe tools de REST-API aanroepen zonder browseraanmelding. Elke sleutel draagt de bij aanmaak gekozen rechten, die nooit meer mogen zijn dan die van de maker, en blijft geldig tot intrekking, verwijdering of vervaldatum. Sleutels worden slechts één keer getoond en kunnen niet worden opgehaald.",
+      "enabledHint": "API-sleutels laten externe tools de REST-API aanroepen zonder browseraanmelding. Elke sleutel draagt de bij aanmaak gekozen rechten, die nooit meer mogen zijn dan de huidige rechten van de maker, en wordt geweigerd zolang de maker is uitgeschakeld of ontbreekt. Sleutels worden slechts één keer getoond en kunnen niet worden opgehaald.",
       "saving": "Besparing...",
       "save": "Redden",
       "docs": "API-documentatie →",
@@ -2031,7 +2064,7 @@
       "rateLimitSuffix": "Tarieflimiet: {value}/min",
       "enable": "Inschakelen",
       "revokeTitle": "API-sleutel intrekken?",
-      "revokeDescription": "Eventuele integraties met \"{name}\" stopt onmiddellijk met werken. Dit kan later opnieuw worden ingeschakeld.",
+      "revokeDescription": "Eventuele integraties die \"{name}\" gebruiken, stoppen onmiddellijk met werken. Dit kan later opnieuw worden ingeschakeld.",
       "revoke": "Herroepen",
       "deleteTitle": "API-sleutel verwijderen?",
       "deleteDescription": "\"{name}\" wordt definitief verwijderd. Alle integraties die deze sleutel gebruiken, worden definitief verbroken. Dit kan niet ongedaan worden gemaakt.",
@@ -2095,8 +2128,16 @@
         "publicOnly": "Webhook-URL's moeten naar een openbaar adres verwijzen. Interne en loopback-hosts zijn niet toegestaan.",
         "unknownPlatform": "Onbekend platform.",
         "eventRequired": "Er moet minimaal één gebeurtenis worden geselecteerd.",
-        "invalidInput": "Ongeldige invoer."
-      }
+        "invalidInput": "Ongeldige invoer.",
+        "invalidSecret": "Het signeringsgeheim moet 32-256 tekens zonder spaties zijn."
+      },
+      "secret": "Signeringsgeheim",
+      "optional": "(optioneel)",
+      "secretHint": "Gebruikt om generieke webhookleveringen te ondertekenen. Laat leeg om een willekeurig geheim van 32 bytes te genereren. Het wordt eenmalig getoond na aanmaak.",
+      "secretPlaceholder": "Laat leeg om een willekeurig geheim te genereren",
+      "secretCreatedTitle": "Webhook-endpoint aangemaakt",
+      "secretCreatedHint": "Kopieer dit signeringsgeheim nu. Het wordt niet opnieuw getoond.",
+      "done": "Klaar"
     },
     "trustCenter": {
       "metaTitle": "Beheerder — Vertrouwenscentrum",
@@ -2156,10 +2197,11 @@
         "frameworks_view": "Bekijk kaders",
         "frameworks_edit": "Kaders bewerken",
         "frameworks_delete": "Kaders verwijderen",
-        "audit_view": "Bekijk audit- en e-maillogboeken",
+        "audit_view": "Auditlog bekijken",
         "users_manage": "Beheer gebruikers",
         "roles_manage": "Beheer rollen",
         "settings_manage": "Beheer instellingen",
+        "security_manage": "Beveiligingsinstellingen beheren (SSO, SMTP)",
         "api_manage": "Beheer API-toegang",
         "webhooks_manage": "Beheer webhooks",
         "trustcenter_manage": "Beheer de inhoud van het vertrouwenscentrum",
@@ -2199,7 +2241,7 @@
       "disable": "Uitzetten",
       "newPasswordPlaceholder": "Nieuw wachtwoord",
       "resetTitle": "Wachtwoord opnieuw instellen?",
-      "resetDescription": "Dit overschrijft {name}''s huidige wachtwoord. Ze moeten het nieuwe wachtwoord gebruiken om in te loggen.",
+      "resetDescription": "Dit overschrijft het huidige wachtwoord van {name}. Die persoon moet het nieuwe wachtwoord gebruiken om in te loggen.",
       "reset": "Opnieuw instellen",
       "ssoPassword": "Dit account logt in via SSO. Het wachtwoord wordt beheerd door de identiteitsprovider.",
       "dangerZone": "Gevarenzone",
@@ -2209,7 +2251,7 @@
       "reviewingAssessments": "{count,plural,one{# beoordeling verliest zijn beoordelaar} other{# beoordelingen verliezen hun beoordelaar}}",
       "resolvedFindings": "{count,plural,one{# Bij het vinden van de vondst wordt de oplosser gewist} other{# Bij bevindingen wordt de oplosser gewist}}",
       "answerReviews": "{count,plural,one{# antwoordbeoordeling wordt geanonimiseerd} other{# antwoordrecensies worden geanonimiseerd}}",
-      "createdApiKeys": "{count,plural,one{# De API-sleutel verliest de referentie van de maker} other{# API-sleutels verliezen hun makerreferentie}}",
+      "createdApiKeys": "{count,plural,one{# De API-sleutel wordt uitgeschakeld} other{# API-sleutels worden uitgeschakeld}}",
       "auditPreserved": "De auditgeschiedenis blijft behouden (weergegeven als 'Verwijderde gebruiker').",
       "delete": "Verwijderen",
       "deleteUser": "Gebruiker verwijderen",
@@ -2223,7 +2265,11 @@
         "invalidInput": "Ongeldige invoer.",
         "roleNotFound": "Geselecteerde rol bestaat niet.",
         "emailExists": "Er bestaat al een gebruiker met dit e-mailadres.",
-        "createFailed": "Kan de gebruiker niet aanmaken. Probeer het opnieuw."
+        "createFailed": "Kan de gebruiker niet aanmaken. Probeer het opnieuw.",
+        "forbidden": "U heeft geen toestemming om deze gebruiker te wijzigen.",
+        "lastAdmin": "Er moet minstens één actieve beheerder overblijven.",
+        "userNotFound": "Gebruiker niet gevonden.",
+        "nameTooLong": "De naam mag maximaal 200 tekens bevatten."
       },
       "user": "Gebruiker",
       "status": "Status",
@@ -2257,7 +2303,7 @@
       "edit": "Bewerking",
       "duplicate": "Duplicaat",
       "deleteTitle": "Rol verwijderen?",
-      "deleteDescription": "De \"{name}De rol \" wordt definitief verwijderd. Dit is alleen mogelijk als er geen gebruikers aan zijn toegewezen.",
+      "deleteDescription": "De rol \"{name}\" wordt definitief verwijderd. Dit is alleen mogelijk als er geen gebruikers aan zijn toegewezen.",
       "delete": "Verwijderen",
       "createTitle": "Rol creëren",
       "adminLocked": "De beheerdersrol heeft altijd alle rechten en kan niet worden gewijzigd.",
@@ -2284,7 +2330,8 @@
         "duplicateFailed": "Kan de rol niet dupliceren: {reason}",
         "deleteFailed": "Kan de rol niet verwijderen: {reason}",
         "systemCannotDelete": "Systeemrollen kunnen niet worden verwijderd.",
-        "assignedUsers": "Deze rol wordt toegewezen aan een of meer gebruikers. Wijs ze opnieuw toe voordat u ze verwijdert."
+        "assignedUsers": "Deze rol wordt toegewezen aan een of meer gebruikers. Wijs ze opnieuw toe voordat u ze verwijdert.",
+        "genericFailure": "Er is een onverwachte fout opgetreden."
       }
     },
     "audit": {
@@ -2322,7 +2369,7 @@
       "success": "Auditretentie opgeslagen.",
       "clarificationRequested": "opheldering gevraagd",
       "errors": {
-        "retentionInvalid": "Auditretentie moet 0 of een positief getal zijn.",
+        "retentionInvalid": "Auditretentie moet tussen 0 en 3650 dagen liggen.",
         "invalidInput": "Ongeldige invoer."
       },
       "actions": {
@@ -2429,7 +2476,9 @@
       },
       "details": "Details",
       "client": "Client",
-      "viaApi": "Via API (sleutel {keyId})"
+      "viaApi": "Via API (sleutel {keyId})",
+      "loginBreakGlass": "Break-glass-aanmelding",
+      "viaResetLink": "Via link voor wachtwoord opnieuw instellen"
     },
     "health": {
       "metaTitle": "Beheerder — Gezondheid",
@@ -2485,7 +2534,41 @@
       "updatesOff": "Uit",
       "updatesCheckHint": "‘Nu controleren’ neemt direct contact op met GitHub. Het resultaat wordt bewaard; er wordt nooit een update gedownload of geïnstalleerd.",
       "healthy": "Gezond",
-      "needsAttention": "Aandacht vereist"
+      "needsAttention": "Aandacht vereist",
+      "jobFailuresTitle": "Mislukte geplande taken ({count})",
+      "schedulerKpiFailures": "Laatste run had taakfouten",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "Webhooks voor achterstallige beoordelingen",
+        "reminders": "Herinneringen",
+        "escalations": "Escalaties",
+        "expiryNotices": "Vervalwaarschuwingen",
+        "pendingScoringRescore": "Openstaande herbeoordeling",
+        "boardPack": "Bestuursrapport",
+        "recurringAssessments": "Terugkerende beoordelingen",
+        "auditLogPruning": "Opschonen auditlogboek",
+        "emailLogPruning": "Opschonen e-maillogboek",
+        "webhookTriggerPruning": "Opschonen webhooktriggers",
+        "orphanFileSweep": "Opschonen verweesde bestanden",
+        "updateCheck": "Updatecontrole"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} webhookverzending(en) voor achterstallige beoordelingen mislukt: {detail}",
+        "certificationWebhookDispatchFailed": "{count} certificerings-webhookverzending(en) mislukt: {detail}",
+        "reminderFailed": "{count} herinnerings-e-mail(s) konden niet worden verzonden",
+        "escalationFailed": "{count} escalatie-e-mail(s) konden niet worden verzonden",
+        "expiryNoticeFailed": "{count} vervalwaarschuwing(en) konden niet worden verzonden",
+        "boardPackFailed": "{count} bestuursrapport-e-mail(s) konden niet worden verzonden",
+        "recurringAssessmentFailed": "{count} fout(en) bij terugkerende beoordelingen: {detail}",
+        "orphanFileDeleteFailed": "{count} verweesde bestand(en) konden niet worden verwijderd: {detail}",
+        "unexpectedFailure": "Onverwachte fout: {detail}",
+        "webhookTransportFailed": "webhooktransport mislukt ({reason})",
+        "webhookTargetRejected": "webhookdoel afgewezen ({code})",
+        "webhookDeliveryHttpStatus": "webhookbezorging gaf HTTP {status}",
+        "webhookSecretUnreadable": "webhook-ondertekeningsgeheim kon niet worden ontsleuteld",
+        "webhookDeliveriesFailed": "{count} webhookbezorging(en) mislukt: {detail}",
+        "recurringCreationFailed": "aanmaken voor {id} mislukt: {detail}",
+        "recurringInviteFailed": "uitnodigings-e-mail voor beoordeling {id} mislukt"
+      }
     }
   },
   "NotFound": {
@@ -2569,7 +2652,8 @@
       "updated": "{count} bijgewerkt",
       "skipped": "{count,plural,one{# rij overgeslagen} other{# rijen overgeslagen}}",
       "rowInvalidField": "Rij {row}: {field} is ongeldig.",
-      "rowOwnerNotFound": "Rij {row}: e-mailadres van risicobeheerder \"{email}\" is niet gevonden."
+      "rowOwnerNotFound": "Rij {row}: e-mailadres van risicobeheerder \"{email}\" is niet gevonden.",
+      "createRequiresCreate": "Deze import zou nieuwe leveranciers aanmaken. Voor aanmaken is toestemming voor leveranciers aanmaken vereist."
     }
   },
   "CompareVendors": {
@@ -2618,7 +2702,8 @@
     "notEnoughAssessmentsForVendor": "Deze leverancier heeft minstens twee assessments nodig om ze naast elkaar te vergelijken.",
     "backToVendor": "Terug naar leverancier",
     "improved": "Naleving verbeterd",
-    "degraded": "Naleving verslechterd"
+    "degraded": "Naleving verslechterd",
+    "notInOtherAssessment": "Niet in de andere beoordeling"
   },
   "Profile": {
     "metaTitle": "Profiel",
@@ -2643,6 +2728,7 @@
       "notAuthenticated": "Niet geauthenticeerd.",
       "accountNotFound": "Account niet gevonden.",
       "currentPasswordIncorrect": "Het huidige wachtwoord is onjuist.",
+      "tooManyAttempts": "Te veel wachtwoordpogingen. Wacht een minuut en probeer het opnieuw.",
       "emailTaken": "Deze e-mail is al in gebruik.",
       "nameRequired": "Naam is vereist.",
       "emailInvalid": "Voer een geldig e-mailadres in.",
@@ -2650,8 +2736,10 @@
       "passwordTooShort": "Nieuw wachtwoord moet minimaal 12 tekens lang zijn.",
       "passwordMismatch": "Wachtwoorden komen niet overeen.",
       "invalidInput": "Ongeldige invoer.",
-      "success": "Profiel bijgewerkt."
-    }
+      "success": "Profiel bijgewerkt.",
+      "nameTooLong": "De naam mag maximaal 200 tekens bevatten."
+    },
+    "linkedDescription": "Je kunt inloggen met single sign-on of met je lokale e-mailadres en wachtwoord. Je naam, e-mailadres en wachtwoord kun je hier beheren."
   },
   "TrustCenterManager": {
     "metaTitle": "Vertrouwenscentrum",
@@ -2694,7 +2782,8 @@
       "expiresDate": "Vervaldatum",
       "issuedOn": "Uitgegeven op {date}",
       "expiresOn": "Verloopt op {date}",
-      "orderSummary": "In deze volgorde getoond op /trust · {published} van {total} gepubliceerd"
+      "orderSummary": "In deze volgorde getoond op /trust · {published} van {total} gepubliceerd",
+      "removeImage": "Huidige afbeelding verwijderen"
     },
     "documents": {
       "cardTitle": "Beveiligingsdocumenten",
@@ -2759,7 +2848,8 @@
       "logoUrl": "…of haal een logo op van een URL",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "De afbeelding wordt gedownload en opgeslagen met de andere bestanden van het vertrouwenscentrum; de openbare pagina laadt nooit externe hosts. Een geüpload bestand heeft voorrang op een URL.",
-      "save": "Subverwerker opslaan"
+      "save": "Subverwerker opslaan",
+      "removeLogo": "Huidig logo verwijderen"
     },
     "errors": {
       "invalidInput": "Ongeldige invoer.",
@@ -2782,7 +2872,9 @@
       "fileType": "Dit bestandstype wordt niet geaccepteerd.",
       "imageFetchFailed": "Afbeeldings-URL kan niet worden opgehaald.",
       "imageContent": "Afbeeldings-URL moet PNG-, JPG-, GIF- of WebP-inhoud retourneren.",
-      "invalidDate": "Voer een geldige datum in."
+      "invalidDate": "Voer een geldige datum in.",
+      "titleTooLong": "De titel is te lang.",
+      "nameTooLong": "De naam is te lang."
     },
     "disabled": "Uitgeschakeld",
     "tabContent": "Inhoud",
@@ -2904,7 +2996,7 @@
     },
     "idle": {
       "title": "Sessie verloopt",
-      "description": "U wordt afgemeld {countdown,plural,one{# seconde} other{# seconden}} wegens inactiviteit. Beweeg uw muis of druk op een willekeurige toets om aangemeld te blijven.",
+      "description": "U wordt over {countdown,plural,one{# seconde} other{# seconden}} afgemeld wegens inactiviteit. Selecteer Blijf ingelogd om uw sessie actief te houden.",
       "staySignedIn": "Blijf ingelogd"
     },
     "scrollToTop": "Scroll naar boven",
@@ -2985,6 +3077,7 @@
       "badType": "Bestanden van het type .{ext} zijn niet toegestaan.",
       "dangerousType": "Dit bestandstype is niet toegestaan.",
       "mismatch": "De bestandsinhoud komt niet overeen met een .{ext} bestand.",
+      "tooManyFiles": "Je kunt maximaal {max} bestanden per vraag bijvoegen.",
       "failed": "Uploaden mislukt. Probeer het opnieuw."
     },
     "questionnaire": {
@@ -3031,7 +3124,12 @@
       "submitConfirm": "Indienen",
       "missingRequired": "{count,plural,one{Geef alstublieft antwoord # verplichte vraag voordat u deze indient.} other{Geef alstublieft antwoord # vereiste vragen voordat u deze indient.}}",
       "linkInvalid": "Deze link is niet langer geldig.",
-      "vendorAuthor": "Leverancier"
+      "rateLimited": "Te veel pogingen. Wacht een minuut en probeer het opnieuw.",
+      "locked": "Deze vragenlijst kan niet meer worden bewerkt. Deze is mogelijk al ingediend of de link is verlopen.",
+      "conflict": "Deze vragenlijst is bijgewerkt in een ander tabblad of venster. Herlaad de pagina om de nieuwste antwoorden te krijgen.",
+      "submitFailed": "De vragenlijst kon niet worden ingediend. Controleer je verbinding en probeer het opnieuw.",
+      "vendorAuthor": "Leverancier",
+      "commentFailed": "Opmerking toevoegen mislukt. Probeer het opnieuw."
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "Ingediend bewijs: {fileName}"
@@ -3402,7 +3500,7 @@
       "submitting": "Verzenden...",
       "back": "Terug naar inloggen",
       "invalidEmail": "Voer een geldig e-mailadres in.",
-      "rateLimited": "Als er een account met dat e-mailadres bestaat, is er onlangs al een resetlink verzonden.",
+      "rateLimited": "Te veel aanvragen voor opnieuw instellen. Wacht een minuut en probeer het opnieuw.",
       "sent": "Als er een account met dat e-mailadres bestaat, is er een resetlink verzonden."
     },
     "reset": {

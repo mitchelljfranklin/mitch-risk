@@ -18,6 +18,9 @@ export function AdminNavButton({
   const translations = useTranslations("Shell.header");
   const pathname = usePathname();
   const isActive = pathname === "/admin" || pathname.startsWith("/admin/");
+  const accessibleLabel = updateAvailable
+    ? `${translations("admin")} — ${translations("updateAvailable")}`
+    : translations("admin");
 
   return (
     <Button
@@ -25,7 +28,7 @@ export function AdminNavButton({
       size="icon"
       type="button"
       asChild
-      aria-label={translations("admin")}
+      aria-label={accessibleLabel}
     >
       <Link
         href="/admin"
@@ -36,11 +39,12 @@ export function AdminNavButton({
         <Settings aria-hidden="true" className="size-4" />
         {updateAvailable ? (
           <span
+            aria-hidden="true"
             className="bg-destructive absolute -end-1 -top-1 size-2 rounded-full"
             title={translations("updateAvailable")}
           />
         ) : null}
-        <span className="sr-only">{translations("admin")}</span>
+        <span className="sr-only">{accessibleLabel}</span>
       </Link>
     </Button>
   );

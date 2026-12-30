@@ -1,27 +1,41 @@
 "use server";
 
-import bcrypt from "bcryptjs";
+import { createHash } from "node:crypto";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { signOut } from "@/lib/auth";
+import { getCurrentUser, signOut } from "@/lib/auth";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   createPasswordResetToken,
-  consumeResetToken,
   findUserByEmail,
+  findValidResetToken,
   hasLocalPassword,
-  resetUserPassword,
+  markUserActive,
+  resetPasswordUsingToken,
 } from "@/lib/db/users";
+import { buildResetPasswordUrl } from "@/lib/auth-token-fragment";
 import { getClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
 import { forgotPasswordSchema, resetPasswordSchema } from "@/lib/schemas/auth";
 import { getAssessmentSettings, getOrganizationSettings } from "@/lib/settings";
-import { generateAccessToken } from "@/lib/tokens";
+import { getField } from "@/lib/utils";
 import { redirect } from "next/navigation";
 
 export async function signOutAction() {
   await signOut({ redirectTo: "/login" });
+}
+
+export async function refreshSessionActivityAction(): Promise<boolean> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return false;
+  }
+  await markUserActive(user.id);
+  return true;
 }
 
 export type ForgotPasswordState = { ok: boolean; message: string } | undefined;
@@ -47,45 +61,48 @@ export async function sendResetEmailAction(
   const clientIp = getClientIp(requestHeaders);
   if (!rateLimit("resetPasswordIp", clientIp, 10)) {
     return {
-      ok: true,
+      ok: false,
       message: translations("rateLimited"),
     };
   }
 
   const { passwordResetPerMin } = await getAssessmentSettings();
+  const normalizedEmail = email.toLowerCase();
   if (
     !rateLimit(
       "resetPassword",
-      `${email.toLowerCase()}:${clientIp}`,
+      `${normalizedEmail}:${clientIp}`,
       passwordResetPerMin,
-    )
+    ) ||
+    !rateLimit("resetPasswordTarget", normalizedEmail, passwordResetPerMin)
   ) {
     return {
-      ok: true,
+      ok: false,
       message: translations("rateLimited"),
     };
   }
 
   const user = await findUserByEmail(email);
-  if (!user || !hasLocalPassword(user.passwordHash)) {
-    await bcrypt.hash(generateAccessToken(), 12);
-    // Silent — don't leak account existence or whether it is SSO-managed.
-    // SSO-only accounts have no local password to reset; that is the IdP's role.
-    return {
-      ok: true,
-      message: translations("sent"),
-    };
+  if (user && hasLocalPassword(user.passwordHash)) {
+    const userId = user.id;
+    after(async () => {
+      try {
+        const token = await createPasswordResetToken(userId);
+        const organization = await getOrganizationSettings();
+        const resetUrl = buildResetPasswordUrl(env.APP_URL, token);
+        await sendEmail(email, "reset", {
+          appName: organization.name,
+          resetUrl,
+          expiresIn: "1 hour",
+        });
+      } catch (error: unknown) {
+        console.error(
+          "Failed to issue password reset email:",
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+    });
   }
-
-  const token = await createPasswordResetToken(user.id);
-  const organization = await getOrganizationSettings();
-  const resetUrl = `${env.APP_URL}/reset-password?token=${token}`;
-
-  await sendEmail(email, "reset", {
-    appName: organization.name,
-    resetUrl,
-    expiresIn: "1 hour",
-  });
 
   return {
     ok: true,
@@ -95,12 +112,57 @@ export async function sendResetEmailAction(
 
 export type ResetPasswordState = { ok: boolean; message: string } | undefined;
 
+export type ResetTokenValidation =
+  | { status: "missing" }
+  | { status: "rateLimited" }
+  | { status: "expired" }
+  | { status: "valid"; email: string };
+
+const RESET_TOKEN_VALIDATION_PER_MINUTE = 30;
+const RESET_TOKEN_VALIDATION_PER_TOKEN_PER_MINUTE = 10;
+const RESET_PASSWORD_SUBMISSION_PER_MINUTE = 10;
+const RESET_PASSWORD_SUBMISSION_PER_TOKEN_PER_MINUTE = 5;
+
+function resetTokenRateLimitKey(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export async function validateResetPasswordTokenAction(
+  rawToken: unknown,
+): Promise<ResetTokenValidation> {
+  const token = typeof rawToken === "string" ? rawToken.trim() : "";
+  if (!token) {
+    return { status: "missing" };
+  }
+  const requestHeaders = await headers();
+  const clientIp = getClientIp(requestHeaders);
+  if (
+    !rateLimit(
+      "resetTokenValidationIp",
+      clientIp,
+      RESET_TOKEN_VALIDATION_PER_MINUTE,
+    ) ||
+    !rateLimit(
+      "resetTokenValidationToken",
+      resetTokenRateLimitKey(token),
+      RESET_TOKEN_VALIDATION_PER_TOKEN_PER_MINUTE,
+    )
+  ) {
+    return { status: "rateLimited" };
+  }
+  const user = await findValidResetToken(token);
+  if (!user) {
+    return { status: "expired" };
+  }
+  return { status: "valid", email: user.email };
+}
+
 export async function resetPasswordAction(
   previousState: ResetPasswordState,
   formData: FormData,
 ): Promise<ResetPasswordState> {
   const translations = await getTranslations("Auth.reset");
-  const token = formData.get("token") as string;
+  const token = getField(formData, "token");
   if (!token) {
     return { ok: false, message: translations("invalidLink") };
   }
@@ -116,11 +178,42 @@ export async function resetPasswordAction(
     };
   }
 
-  const userId = await consumeResetToken(token);
-  if (!userId) {
+  const requestHeaders = await headers();
+  const clientIp = getClientIp(requestHeaders);
+  if (
+    !rateLimit(
+      "resetPasswordSubmissionIp",
+      clientIp,
+      RESET_PASSWORD_SUBMISSION_PER_MINUTE,
+    ) ||
+    !rateLimit(
+      "resetPasswordSubmissionToken",
+      resetTokenRateLimitKey(token),
+      RESET_PASSWORD_SUBMISSION_PER_TOKEN_PER_MINUTE,
+    )
+  ) {
+    const forgotTranslations = await getTranslations("Auth.forgot");
+    return {
+      ok: false,
+      message: forgotTranslations("rateLimited"),
+    };
+  }
+
+  const resetUserId = await resetPasswordUsingToken(
+    token,
+    parsed.data.password,
+  );
+  if (!resetUserId) {
     return { ok: false, message: translations("expiredToken") };
   }
 
-  await resetUserPassword(userId, parsed.data.password);
+  await logAuditBestEffort(
+    resetUserId,
+    AUDIT_ACTIONS.RESET_PASSWORD,
+    "User",
+    resetUserId,
+    { via: "reset_link" },
+  );
+
   redirect("/login?reset=1");
 }

@@ -19,6 +19,9 @@ vi.mock("@/lib/db/vendors", () => ({
 }));
 vi.mock("@/lib/db/certifications", () => ({ listAttachments: vi.fn() }));
 vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
+vi.mock("@/lib/db/users", () => ({
+  getAssignableUser: vi.fn(async (id: string) => ({ id })),
+}));
 
 import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
 import { PUT, DELETE } from "@/app/api/v1/vendors/[vendorId]/route";
@@ -31,6 +34,7 @@ import {
   listVendors,
 } from "@/lib/db/vendors";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { getAssignableUser } from "@/lib/db/users";
 import { logApiAudit } from "@/lib/api-audit";
 import { RateLimitedError } from "@/lib/api-errors";
 
@@ -90,7 +94,7 @@ describe("GET /v1/vendors", () => {
     );
   });
 
-  it("sanitizes an invalid tier instead of passing an invalid enum to Prisma", async () => {
+  it("sanitizes invalid tier and coerces assessment sorts without assessments:view", async () => {
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_VIEW]));
     mockedListVendors.mockResolvedValueOnce({
       vendors: [],
@@ -109,10 +113,29 @@ describe("GET /v1/vendors", () => {
       tier: undefined,
       tag: undefined,
       externalId: undefined,
-      sort: "score-desc",
+      sort: "name",
       page: 1,
       pageSize: 50,
     });
+  });
+
+  it("allows assessment-derived sorting with assessments:view", async () => {
+    mockedAuth.mockResolvedValueOnce(
+      auth([PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW]),
+    );
+    mockedListVendors.mockResolvedValueOnce({
+      vendors: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 25,
+    });
+    const response = await listVendorsHandler(
+      new Request("http://localhost/api/v1/vendors?sort=score-desc"),
+    );
+    expect(response.status).toBe(200);
+    expect(mockedListVendors).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: "score-desc" }),
+    );
   });
 
   it("returns 429 with Retry-After when the client is rate limited", async () => {
@@ -200,6 +223,8 @@ describe("PUT /v1/vendors/{vendorId}", () => {
     mockedUpdateVendor.mockResolvedValueOnce({
       ...mockVendor,
       name: "UpdatedCo",
+      overallScore: 0.8,
+      lastAssessedAt: new Date("2026-06-01T00:00:00.000Z"),
     } as any);
     const response = await PUT(
       new Request("http://localhost/api/v1/vendors/v1", {
@@ -211,6 +236,8 @@ describe("PUT /v1/vendors/{vendorId}", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.name).toBe("UpdatedCo");
+    expect(body.overallScore).toBeNull();
+    expect(body.lastAssessedAt).toBeNull();
     expect(mockedLogApiAudit).toHaveBeenCalledWith(
       expect.anything(),
       AUDIT_ACTIONS.UPDATE_VENDOR,
@@ -221,6 +248,31 @@ describe("PUT /v1/vendors/{vendorId}", () => {
         values: { name: { from: "TestCo", to: "UpdatedCo" } },
       },
     );
+  });
+
+  it("preserves overallScore and lastAssessedAt when the caller has assessments:view", async () => {
+    mockedAuth.mockResolvedValueOnce(
+      auth([PERMISSIONS.VENDORS_EDIT, PERMISSIONS.ASSESSMENTS_VIEW]),
+    );
+    mockedGetVendor.mockResolvedValueOnce(mockVendor as any);
+    mockedUpdateVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      name: "UpdatedCo",
+      overallScore: 0.8,
+      lastAssessedAt: new Date("2026-06-01T00:00:00.000Z"),
+    } as any);
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({ name: "UpdatedCo" }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.name).toBe("UpdatedCo");
+    expect(body.overallScore).toBe(0.8);
+    expect(body.lastAssessedAt).toBe("2026-06-01T00:00:00.000Z");
   });
 
   it("rejects a non-array tags value instead of silently ignoring it", async () => {
@@ -261,6 +313,98 @@ describe("PUT /v1/vendors/{vendorId}", () => {
       { params: Promise.resolve({ vendorId: "v1" }) },
     );
     expect(response.status).toBe(400);
+  });
+
+  it("allows partial updates to the internal vendor with a legacy contact email", async () => {
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
+    mockedGetVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      name: "My Organization",
+      contactEmail: "internal@local",
+    } as any);
+    mockedGetVendorAuditSnapshot.mockResolvedValueOnce({
+      name: "My Organization",
+      externalId: null,
+      contactName: "Jane",
+      contactEmail: "internal@local",
+      tier: "MEDIUM",
+      website: "",
+      notes: "",
+      serviceDescription: "",
+      dataSensitivity: "",
+      contractRenewalDate: null,
+      contractValue: "",
+      geographicRisk: "",
+      ownerId: "",
+      tags: [],
+    } as any);
+    mockedUpdateVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      name: "My Organization Updated",
+      contactEmail: "internal@local",
+    } as any);
+
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({ name: "My Organization Updated" }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockedUpdateVendor).toHaveBeenCalledWith(
+      "v1",
+      expect.objectContaining({
+        name: "My Organization Updated",
+        contactEmail: "internal@local",
+        contactName: "Jane",
+        tier: "MEDIUM",
+      }),
+    );
+  });
+
+  it("rejects assigning a disabled or missing owner through the API", async () => {
+    vi.mocked(getAssignableUser).mockResolvedValueOnce(null);
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
+    mockedGetVendor.mockResolvedValueOnce(mockVendor as any);
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({ ownerId: "disabled-owner" }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Owner not found." });
+    expect(mockedUpdateVendor).not.toHaveBeenCalled();
+  });
+
+  it("preserves an unchanged existing owner without re-validating availability", async () => {
+    const assignableMock = vi.mocked(getAssignableUser);
+    assignableMock.mockClear();
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
+    mockedGetVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      ownerId: "disabled-owner",
+    } as any);
+    mockedUpdateVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      ownerId: "disabled-owner",
+      name: "UpdatedCo",
+    } as any);
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({
+          name: "UpdatedCo",
+          ownerId: "disabled-owner",
+        }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(200);
+    expect(assignableMock).not.toHaveBeenCalled();
   });
 
   it("passes the externalId through on update", async () => {

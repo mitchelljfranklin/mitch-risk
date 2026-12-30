@@ -4,12 +4,19 @@ import { type Prisma } from "../../prisma/generated/prisma/client";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
 import {
+  getCachedRateLimitConfig,
+  rememberRateLimitConfig,
+} from "@/lib/rate-limit-config";
+import {
   getAppearanceSettings,
   getAssessmentSettings,
+  getAuditRetention,
+  getEmailLogRetention,
   getEmailSecret,
   getEmailSettings,
   getOrganizationSettings,
   getSsoSecret,
+  getSsoSecretConfigured,
   getTrustCenterSettings,
   getUpdateSettings,
   updateAppearanceSettings,
@@ -29,6 +36,7 @@ const MUTATED_CATEGORIES = [
   "appearance",
   "sso",
   "assessments",
+  "audit",
   "trustcenter",
   "updates",
 ];
@@ -92,6 +100,21 @@ describe("settings persistence (integration)", () => {
     expect(organization.name).toBe("Acme Risk");
   });
 
+  it("falls back to the default name when a legacy stored organization name is whitespace only", async () => {
+    await prisma.appSetting.upsert({
+      where: { key: "organization.name" },
+      update: { value: "   " },
+      create: {
+        key: "organization.name",
+        category: "organization",
+        value: "   ",
+      },
+    });
+
+    const organization = await getOrganizationSettings();
+    expect(organization.name).toBe("mitch-risk");
+  });
+
   it("persists the default language", async () => {
     await updateOrganizationSettings({
       name: "Acme Risk",
@@ -150,6 +173,29 @@ describe("settings persistence (integration)", () => {
     expect(email.smtpHost).toBe("smtp.changed.test");
     expect(email.smtpPasswordConfigured).toBe(true);
   });
+
+  it("keeps the existing secret when the password is whitespace only", async () => {
+    const before = await prisma.appSetting.findUnique({
+      where: { key: "email.smtpPassword" },
+    });
+
+    await updateEmailSettings({
+      smtpHost: "smtp.changed.test",
+      smtpPort: 2525,
+      smtpUser: "mailer",
+      fromAddress: "",
+      fromName: "mitch-risk",
+      smtpPassword: "   ",
+    });
+
+    const after = await prisma.appSetting.findUnique({
+      where: { key: "email.smtpPassword" },
+    });
+    expect(after?.value).toBe(before?.value);
+
+    const email = await getEmailSettings();
+    expect(email.smtpPasswordConfigured).toBe(true);
+  });
 });
 
 describe("secret decryption failure degrades gracefully (integration)", () => {
@@ -174,6 +220,25 @@ describe("secret decryption failure degrades gracefully (integration)", () => {
     });
 
     await expect(getEmailSecret()).resolves.toBeNull();
+    const email = await getEmailSettings();
+    expect(email.smtpPasswordConfigured).toBe(false);
+  });
+
+  it("treats a whitespace-only stored SMTP secret as unconfigured", async () => {
+    await prisma.appSetting.upsert({
+      where: { key: "email.smtpPassword" },
+      update: { value: encryptSecret("   ") },
+      create: {
+        key: "email.smtpPassword",
+        category: "email",
+        value: encryptSecret("   "),
+        isSecret: true,
+      },
+    });
+
+    await expect(getEmailSecret()).resolves.toBeNull();
+    const email = await getEmailSettings();
+    expect(email.smtpPasswordConfigured).toBe(false);
   });
 
   it("returns null (not throw) when an SSO secret can't be decrypted", async () => {
@@ -189,6 +254,25 @@ describe("secret decryption failure degrades gracefully (integration)", () => {
     });
 
     await expect(getSsoSecret("entraId")).resolves.toBeNull();
+    const configured = await getSsoSecretConfigured();
+    expect(configured.entraId).toBe(false);
+  });
+
+  it("treats a whitespace-only stored SSO secret as unconfigured", async () => {
+    await prisma.appSetting.upsert({
+      where: { key: "sso.entraIdClientSecret" },
+      update: { value: encryptSecret("   ") },
+      create: {
+        key: "sso.entraIdClientSecret",
+        category: "sso",
+        value: encryptSecret("   "),
+        isSecret: true,
+      },
+    });
+
+    await expect(getSsoSecret("entraId")).resolves.toBeNull();
+    const configured = await getSsoSecretConfigured();
+    expect(configured.entraId).toBe(false);
   });
 });
 
@@ -222,6 +306,116 @@ describe("configurable rate limits (integration)", () => {
     expect(defaults.portalPageLoadsPerMin).toBe(30);
     expect(defaults.passwordResetPerMin).toBe(1);
     expect(defaults.breakGlassPerMin).toBe(10);
+  });
+
+  it("clamps legacy out-of-range scheduling and retention values on read", async () => {
+    for (const [key, value] of [
+      ["assessments.defaultDueInDays", 999_999],
+      ["assessments.escalationAfterDays", 999_999],
+      ["assessments.reminderOffsetDays", [7, 999_999]],
+      ["assessments.emailLogRetentionDays", 999_999],
+    ] as const) {
+      await prisma.appSetting.upsert({
+        where: { key },
+        update: { value: value as Prisma.InputJsonValue },
+        create: {
+          key,
+          category: "assessments",
+          value: value as Prisma.InputJsonValue,
+        },
+      });
+    }
+    await prisma.appSetting.upsert({
+      where: { key: "audit.retentionDays" },
+      update: { value: 999_999 },
+      create: {
+        key: "audit.retentionDays",
+        category: "audit",
+        value: 999_999,
+      },
+    });
+
+    const settings = await getAssessmentSettings();
+    expect(settings.defaultDueInDays).toBe(3650);
+    expect(settings.escalationAfterDays).toBe(3650);
+    expect(settings.reminderOffsetDays).toEqual([7, 3650]);
+    expect(settings.emailLogRetentionDays).toBe(3650);
+    expect(await getEmailLogRetention()).toBe(3650);
+    expect(await getAuditRetention()).toBe(3650);
+
+    await prisma.appSetting.upsert({
+      where: { key: "audit.retentionDays" },
+      update: { value: -5 },
+      create: {
+        key: "audit.retentionDays",
+        category: "audit",
+        value: -5,
+      },
+    });
+    expect(await getAuditRetention()).toBe(0);
+
+    await prisma.appSetting.upsert({
+      where: { key: "assessments.emailLogRetentionDays" },
+      update: { value: -5 },
+      create: {
+        key: "assessments.emailLogRetentionDays",
+        category: "assessments",
+        value: -5,
+      },
+    });
+    expect((await getAssessmentSettings()).emailLogRetentionDays).toBe(0);
+    expect(await getEmailLogRetention()).toBe(0);
+
+    await prisma.appSetting.upsert({
+      where: { key: "assessments.emailLogRetentionDays" },
+      update: { value: 1.9 },
+      create: {
+        key: "assessments.emailLogRetentionDays",
+        category: "assessments",
+        value: 1.9,
+      },
+    });
+    expect((await getAssessmentSettings()).emailLogRetentionDays).toBe(1);
+    expect(await getEmailLogRetention()).toBe(1);
+  });
+
+  it("persists only the assessment setting keys supplied", async () => {
+    await prisma.appSetting.deleteMany({
+      where: { key: { startsWith: "assessments." } },
+    });
+    await updateAssessmentSettings({ loginRateLimitPerMin: 8 });
+
+    const rows = await prisma.appSetting.findMany({
+      where: { category: "assessments" },
+      select: { key: true },
+    });
+    expect(rows.map((row) => row.key)).toEqual([
+      "assessments.loginRateLimitPerMin",
+    ]);
+
+    await updateAssessmentSettings({
+      loginRateLimitPerMin: undefined,
+      sessionTimeoutMinutes: 25,
+    });
+    const merged = await getAssessmentSettings();
+    expect(merged.loginRateLimitPerMin).toBe(8);
+    expect(merged.sessionTimeoutMinutes).toBe(25);
+  });
+
+  it("clears cached pre-auth rate limits after settings writes", async () => {
+    rememberRateLimitConfig("portalUploadsPerMin", 77);
+    rememberRateLimitConfig("trustDownloadsPerMin", 55);
+    expect(getCachedRateLimitConfig("portalUploadsPerMin", 10)).toBe(77);
+    expect(getCachedRateLimitConfig("trustDownloadsPerMin", 30)).toBe(55);
+
+    await updateAssessmentSettings({ portalUploadsPerMin: 7 });
+    expect(getCachedRateLimitConfig("portalUploadsPerMin", 10)).toBe(10);
+    expect(getCachedRateLimitConfig("trustDownloadsPerMin", 30)).toBe(30);
+
+    rememberRateLimitConfig("trustDownloadsPerMin", 55);
+    const current = await getTrustCenterSettings();
+    await updateTrustCenterSettings({ ...current, downloadsPerMin: 9 });
+    expect(getCachedRateLimitConfig("trustDownloadsPerMin", 30)).toBe(30);
   });
 });
 
@@ -276,6 +470,34 @@ describe("update settings persistence (integration)", () => {
     );
     expect(saved.checkedAt).toBe("2026-12-04T00:00:00.000Z");
     expect(saved.lastError).toBe("Unable to check for updates.");
+  });
+
+  it("updates only provided fields so concurrent writes do not clobber each other", async () => {
+    await updateUpdateSettings({
+      enabled: true,
+      latestVersion: "1.8.0",
+      releaseUrl: "https://github.com/mitchelljfranklin/mitch-risk/releases",
+      checkedAt: "2026-12-04T00:00:00.000Z",
+      lastError: "",
+    });
+
+    await updateUpdateSettings({ enabled: false });
+    let saved = await getUpdateSettings();
+    expect(saved.enabled).toBe(false);
+    expect(saved.latestVersion).toBe("1.8.0");
+    expect(saved.checkedAt).toBe("2026-12-04T00:00:00.000Z");
+
+    await updateUpdateSettings({
+      latestVersion: "1.9.0",
+      checkedAt: "2026-12-05T00:00:00.000Z",
+    });
+    saved = await getUpdateSettings();
+    expect(saved.enabled).toBe(false);
+    expect(saved.latestVersion).toBe("1.9.0");
+    expect(saved.releaseUrl).toBe(
+      "https://github.com/mitchelljfranklin/mitch-risk/releases",
+    );
+    expect(saved.checkedAt).toBe("2026-12-05T00:00:00.000Z");
   });
 
   it("defaults automatic checks to enabled when unset", async () => {

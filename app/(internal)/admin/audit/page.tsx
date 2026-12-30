@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { ScrollText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
@@ -5,6 +6,7 @@ import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAuditRetention } from "@/lib/settings";
+import { MAX_RETENTION_DAYS } from "@/lib/settings/schema";
 import { listAuditLogs, listAuditActions } from "@/lib/db/audit";
 import { listStaffAccounts } from "@/lib/db/users";
 import { parseAuditLogFilters } from "@/lib/schemas/list-filters";
@@ -22,11 +24,11 @@ export async function generateMetadata() {
 export default async function AdminAuditPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 }) {
   const user = await requirePermission(PERMISSIONS.AUDIT_VIEW);
   const translations = await getTranslations("Admin.audit");
-  const sp = await searchParams;
+  const sp = coerceSearchParams(await searchParams);
   const safeFilters = parseAuditLogFilters({
     action: sp.action,
     userId: sp.userId,
@@ -75,7 +77,12 @@ export default async function AdminAuditPage({
         title={translations("cardTitle")}
         description={translations("cardDescription")}
       >
-        <AuditForm result={auditLogs} actions={actions} users={users} />
+        <AuditForm
+          result={auditLogs}
+          actions={actions}
+          users={users}
+          permissions={user.permissions}
+        />
       </SettingsSection>
 
       {canManageRetention ? (
@@ -90,6 +97,7 @@ export default async function AdminAuditPage({
             label={translations("retentionLabel")}
             help={translations("retentionHelp")}
             value={auditRetention}
+            max={MAX_RETENTION_DAYS}
           />
         </SettingsSection>
       ) : null}

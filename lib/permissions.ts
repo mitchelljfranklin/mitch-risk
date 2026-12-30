@@ -19,6 +19,7 @@ export const PERMISSIONS = {
   USERS_MANAGE: "users:manage",
   ROLES_MANAGE: "roles:manage",
   SETTINGS_MANAGE: "settings:manage",
+  SECURITY_MANAGE: "security:manage",
   API_MANAGE: "api:manage",
   WEBHOOKS_MANAGE: "webhooks:manage",
   TRUSTCENTER_MANAGE: "trustcenter:manage",
@@ -84,10 +85,14 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     resource: "administration",
     label: "Administration",
     permissions: [
-      { key: PERMISSIONS.AUDIT_VIEW, label: "View audit & email logs" },
+      { key: PERMISSIONS.AUDIT_VIEW, label: "View audit log" },
       { key: PERMISSIONS.USERS_MANAGE, label: "Manage users" },
       { key: PERMISSIONS.ROLES_MANAGE, label: "Manage roles" },
       { key: PERMISSIONS.SETTINGS_MANAGE, label: "Manage settings" },
+      {
+        key: PERMISSIONS.SECURITY_MANAGE,
+        label: "Manage security settings (SSO, SMTP)",
+      },
       { key: PERMISSIONS.API_MANAGE, label: "Manage API access" },
     ],
   },
@@ -204,6 +209,22 @@ export function countValidPermissions(
   userPermissions: readonly string[],
 ): number {
   return userPermissions.filter(isValidPermission).length;
+}
+
+export function findNewPermissionKeys(
+  storedAdminPermissions: readonly string[],
+): Permission[] {
+  return ALL_PERMISSIONS.filter(
+    (permission) => !storedAdminPermissions.includes(permission),
+  );
+}
+
+export function systemRolePermissionAdditions(
+  defaultPermissions: readonly Permission[],
+  newKeys: readonly Permission[],
+): Permission[] {
+  const newKeySet = new Set(newKeys);
+  return defaultPermissions.filter((permission) => newKeySet.has(permission));
 }
 
 export type PermissionCoverage = "none" | "partial" | "full";

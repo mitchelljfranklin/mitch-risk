@@ -42,16 +42,22 @@ import {
   removePortalEvidenceAction,
   saveProgressAction,
   submitPortalAction,
-  uploadEvidenceAction,
   vendorAddCommentAction,
+  type SaveProgressResult,
 } from "@/lib/actions/portal";
 import {
+  COMMENT_MAX_LENGTH,
+  computeQuestionVisibility,
   findMissingRequiredQuestions,
   hasAnswer,
-  isQuestionVisible,
   type PortalAnswers,
   type PortalAnswerValue,
+  portalEvidenceAnswer,
+  type PortalUploadResult,
 } from "@/lib/portal";
+import { createPortalSaveRevisionTracker } from "@/lib/portal-save-revision";
+import { createSerialTaskQueue } from "@/lib/serial-task-queue";
+import { getUploadExtension } from "@/lib/upload-filename";
 
 type PortalQuestion = {
   id: string;
@@ -95,6 +101,7 @@ type PortalQuestionnaireProps = {
   title: string;
   vendorName: string;
   tokenExpiresAt: string | null;
+  initialSaveRevision: number;
   questions: PortalQuestion[];
   initialAnswers: PortalInitialAnswer[];
   initialEvidence: PortalEvidence[];
@@ -149,9 +156,10 @@ function groupVisibleSections(
   questions: PortalQuestion[],
   answers: PortalAnswers,
 ): VisibleSection[] {
+  const visibility = computeQuestionVisibility(questions, answers);
   const questionsBySection = new Map<string, PortalQuestion[]>();
   for (const question of questions) {
-    if (!isQuestionVisible(question.conditionalLogic, answers)) {
+    if (visibility.get(question.id) === false) {
       continue;
     }
     const questionsForSection =
@@ -174,6 +182,7 @@ export function PortalQuestionnaire({
   title,
   vendorName,
   tokenExpiresAt,
+  initialSaveRevision,
   questions,
   initialAnswers,
   initialEvidence,
@@ -193,7 +202,7 @@ export function PortalQuestionnaire({
     buildInitialEvidence(initialEvidence),
   );
   const [saveStatus, setSaveStatus] = useState<
-    "idle" | "saving" | "saved" | "error"
+    "idle" | "saving" | "saved" | "error" | "conflict"
   >("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -230,6 +239,9 @@ export function PortalQuestionnaire({
 
   const [comments, setComments] = useState<PortalComment[]>(initialComments);
   const [commentText, setCommentText] = useState<Record<string, string>>({});
+  const [commentError, setCommentError] = useState<
+    Record<string, string | undefined>
+  >({});
   const [sendingComment, setSendingComment] = useState(false);
   const [expiry, setExpiry] = useState<
     { kind: "expired" } | { kind: "hours" | "minutes"; value: number } | null
@@ -242,8 +254,16 @@ export function PortalQuestionnaire({
       return;
     }
     setSendingComment(true);
-    const result = await vendorAddCommentAction(token, questionId, body);
-    if (result.ok) {
+    setCommentError((previous) => ({ ...previous, [questionId]: undefined }));
+    try {
+      const result = await vendorAddCommentAction(token, questionId, body);
+      if (!result.ok) {
+        setCommentError((previous) => ({
+          ...previous,
+          [questionId]: translations("commentFailed"),
+        }));
+        return;
+      }
       setComments((previous) => [
         ...previous,
         {
@@ -256,47 +276,96 @@ export function PortalQuestionnaire({
         },
       ]);
       setCommentText((previous) => ({ ...previous, [questionId]: "" }));
+    } catch {
+      setCommentError((previous) => ({
+        ...previous,
+        [questionId]: translations("commentFailed"),
+      }));
+    } finally {
+      setSendingComment(false);
     }
-    setSendingComment(false);
   }
 
   async function handleRemoveEvidence(evidenceId: string, questionId: string) {
+    setUploadError(null);
+    const result = await removePortalEvidenceAction(evidenceId, token);
+    if (!result.ok) {
+      setUploadError(uploadTranslations("failed"));
+      return;
+    }
     setEvidence((current) => ({
       ...current,
       [questionId]: (current[questionId] ?? []).filter(
         (file) => file.id !== evidenceId,
       ),
     }));
-    await removePortalEvidenceAction(evidenceId, token);
+    setAnswer(questionId, portalEvidenceAnswer(result.fileNames));
+    router.refresh();
   }
 
   const answersRef = useRef(answers);
+  const [saveRevisionTracker] = useState(() =>
+    createPortalSaveRevisionTracker(initialSaveRevision),
+  );
+  const [enqueueSave] = useState(createSerialTaskQueue);
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
+  useEffect(() => {
+    saveRevisionTracker.syncFromServer(initialSaveRevision);
+  }, [initialSaveRevision, saveRevisionTracker]);
 
-  async function performSave() {
-    setSaveStatus("saving");
-    if (isLinkExpired) {
-      // Nothing can be persisted on an expired link — surface it instead of
-      // silently failing on every keystroke.
-      setSaveStatus("error");
-      return;
-    }
-    const payload = Object.entries(answersRef.current).map(
-      ([assessmentQuestionId, answer]) => ({
-        assessmentQuestionId,
-        value: answer.value,
-        isNotApplicable: answer.isNotApplicable,
-      }),
-    );
-    const result = await saveProgressAction(token, payload);
-    if (result.ok) {
-      setSaveStatus("saved");
-      setLastSavedAt(new Date());
-    } else {
-      setSaveStatus("error");
-    }
+  type PortalSaveOutcome =
+    | { ok: true }
+    | {
+        ok: false;
+        reason: Exclude<SaveProgressResult, { ok: true }>["reason"] | "network";
+      };
+
+  function performSave(): Promise<PortalSaveOutcome> {
+    return enqueueSave(async (): Promise<PortalSaveOutcome> => {
+      if (saveRevisionTracker.isConflicted()) {
+        setSaveStatus("conflict");
+        return { ok: false, reason: "stale" };
+      }
+      setSaveStatus("saving");
+      if (isLinkExpired) {
+        // Nothing can be persisted on an expired link — surface it instead of
+        // silently failing on every keystroke.
+        setSaveStatus("error");
+        return { ok: false, reason: "linkInvalid" };
+      }
+      const payload = Object.entries(answersRef.current).map(
+        ([assessmentQuestionId, answer]) => ({
+          assessmentQuestionId,
+          value: answer.value,
+          isNotApplicable: answer.isNotApplicable,
+        }),
+      );
+      const revision = saveRevisionTracker.nextRevision();
+      if (revision === null) {
+        setSaveStatus("conflict");
+        return { ok: false, reason: "stale" };
+      }
+      try {
+        const result = await saveProgressAction(token, payload, revision);
+        if (result.ok) {
+          setSaveStatus("saved");
+          setLastSavedAt(new Date());
+          return { ok: true };
+        }
+        if (result.reason === "stale") {
+          saveRevisionTracker.markStale(revision);
+          setSaveStatus("conflict");
+        } else {
+          setSaveStatus("error");
+        }
+        return { ok: false, reason: result.reason };
+      } catch {
+        setSaveStatus("error");
+        return { ok: false, reason: "network" };
+      }
+    });
   }
 
   useEffect(() => {
@@ -373,11 +442,8 @@ export function PortalQuestionnaire({
     }
     setUploadError(null);
 
-    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (
-      allowedExtensions.length > 0 &&
-      !allowedExtensions.includes(extension)
-    ) {
+    const extension = getUploadExtension(file.name);
+    if (!allowedExtensions.includes(extension)) {
       setUploadError(uploadTranslations("badType", { ext: extension }));
       input.value = "";
       return;
@@ -390,12 +456,18 @@ export function PortalQuestionnaire({
 
     setUploadingQuestion(questionId);
     const formData = new FormData();
-    formData.set("token", token);
     formData.set("assessmentQuestionId", questionId);
     formData.set("file", file);
 
     try {
-      const result = await uploadEvidenceAction(formData);
+      const response = await fetch(
+        `/api/portal/${encodeURIComponent(token)}/evidence`,
+        {
+          method: "POST",
+          body: formData,
+        },
+      );
+      const result = (await response.json()) as PortalUploadResult;
       if (result.ok) {
         setEvidence((current) => ({
           ...current,
@@ -404,7 +476,8 @@ export function PortalQuestionnaire({
             { id: result.evidence.id, fileName: result.evidence.fileName },
           ],
         }));
-        setAnswer(questionId, { value: result.evidence.fileName });
+        setAnswer(questionId, portalEvidenceAnswer(result.fileNames));
+        router.refresh();
       } else {
         setUploadError(result.error);
       }
@@ -419,44 +492,73 @@ export function PortalQuestionnaire({
   async function handleSubmit() {
     setIsSubmitting(true);
     setSubmitError(null);
+    let saveCompleted = false;
+    let didSubmit = false;
 
-    const payload = Object.entries(answers).map(
-      ([assessmentQuestionId, answer]) => ({
-        assessmentQuestionId,
-        value: answer.value,
-        isNotApplicable: answer.isNotApplicable,
-      }),
-    );
-    await saveProgressAction(token, payload);
-
-    const result = await submitPortalAction(token);
-    if (result.ok) {
-      router.refresh();
-      return;
-    }
-
-    setIsSubmitting(false);
-
-    if (result.missingQuestionIds.length > 0) {
-      setSubmitError(
-        translations("missingRequired", { count: result.missing }),
-      );
-      // Jump to the section containing the first missing answer and highlight
-      // it so the vendor never has to hunt.
-      const firstMissingId = result.missingQuestionIds[0]!;
-      const ownerIndex = steppedSections.findIndex((group) =>
-        group.questions.some((question) => question.id === firstMissingId),
-      );
-      if (ownerIndex !== -1) {
-        setSectionCursor(ownerIndex);
-        setShowReview(false);
-        setContinueWarned(false);
+    try {
+      const saved = await performSave();
+      if (!saved.ok) {
+        if (saved.reason === "rateLimited") {
+          setSubmitError(translations("rateLimited"));
+        } else if (saved.reason === "linkInvalid") {
+          setSubmitError(translations("linkInvalid"));
+        } else if (saved.reason === "locked") {
+          setSubmitError(translations("locked"));
+        } else if (saved.reason === "stale") {
+          setSubmitError(translations("conflict"));
+        } else {
+          setSubmitError(translations("saveError"));
+        }
+        return;
       }
-      setHighlightedQuestionId(firstMissingId);
-      return;
-    }
+      saveCompleted = true;
 
-    setSubmitError(translations("linkInvalid"));
+      const result = await submitPortalAction(token);
+      if (result.ok) {
+        didSubmit = true;
+        router.refresh();
+        return;
+      }
+
+      if (result.reason === "missingRequired") {
+        setSubmitError(
+          translations("missingRequired", { count: result.missing }),
+        );
+        // Jump to the section containing the first missing answer and highlight
+        // it so the vendor never has to hunt.
+        const firstMissingId = result.missingQuestionIds[0];
+        if (!firstMissingId) {
+          return;
+        }
+        const ownerIndex = steppedSections.findIndex((group) =>
+          group.questions.some((question) => question.id === firstMissingId),
+        );
+        if (ownerIndex !== -1) {
+          setSectionCursor(ownerIndex);
+          setShowReview(false);
+          setContinueWarned(false);
+        }
+        setHighlightedQuestionId(firstMissingId);
+        return;
+      }
+      if (result.reason === "rateLimited") {
+        setSubmitError(translations("rateLimited"));
+        return;
+      }
+      if (result.reason === "locked") {
+        setSubmitError(translations("locked"));
+        return;
+      }
+      setSubmitError(translations("linkInvalid"));
+    } catch {
+      setSubmitError(
+        translations(saveCompleted ? "submitFailed" : "saveError"),
+      );
+    } finally {
+      if (!didSubmit) {
+        setIsSubmitting(false);
+      }
+    }
   }
 
   function renderInput(question: PortalQuestion) {
@@ -836,9 +938,11 @@ export function PortalQuestionnaire({
           <Checkbox
             id={`${question.id}-na`}
             checked={answer?.isNotApplicable ?? false}
+            disabled={uploadingQuestion === question.id}
             onCheckedChange={(checked) =>
               setAnswer(question.id, {
                 isNotApplicable: Boolean(checked),
+                ...(checked ? { value: null } : {}),
               })
             }
           />
@@ -889,6 +993,7 @@ export function PortalQuestionnaire({
                     className="min-h-16 text-xs"
                     aria-label={translations("commentPlaceholder")}
                     placeholder={translations("commentPlaceholder")}
+                    maxLength={COMMENT_MAX_LENGTH}
                     value={commentText[question.id] ?? ""}
                     onChange={(event) =>
                       setCommentText((previous) => ({
@@ -911,6 +1016,11 @@ export function PortalQuestionnaire({
                   </Button>
                 </div>
               ) : null}
+              {commentError[question.id] ? (
+                <p className="text-destructive text-xs" role="alert">
+                  {commentError[question.id]}
+                </p>
+              ) : null}
             </div>
           );
         })()}
@@ -923,16 +1033,13 @@ export function PortalQuestionnaire({
     sectionQuestions: PortalQuestion[],
     footer?: ReactNode,
   ) {
-    const visible = sectionQuestions.filter((question) =>
-      isQuestionVisible(question.conditionalLogic, answers),
-    );
-    if (visible.length === 0) {
+    if (sectionQuestions.length === 0) {
       return null;
     }
     return (
       <SectionCard key={title} title={<span dir="auto">{title}</span>} flush>
         <div className="divide-border/60 flex flex-col divide-y">
-          {visible.map(renderQuestionRow)}
+          {sectionQuestions.map(renderQuestionRow)}
         </div>
         {footer ? (
           <div className="border-border/60 border-t px-4 py-4 sm:px-6">
@@ -997,10 +1104,16 @@ export function PortalQuestionnaire({
     );
   }, 0);
 
+  const missingRequiredQuestions = findMissingRequiredQuestions(
+    questions,
+    answers,
+  );
   const currentSection =
     steppedSections[Math.min(sectionCursor, steppedSections.length - 1)];
   const currentMissingCount = currentSection
-    ? findMissingRequiredQuestions(currentSection.questions, answers).length
+    ? missingRequiredQuestions.filter(
+        (question) => question.sectionTitle === currentSection.title,
+      ).length
     : 0;
   const isLastStep = sectionCursor >= steppedSections.length - 1;
 
@@ -1051,6 +1164,8 @@ export function PortalQuestionnaire({
     saveStatusMessage = translations("saving");
   } else if (saveStatus === "error") {
     saveStatusMessage = translations("saveFailed");
+  } else if (saveStatus === "conflict") {
+    saveStatusMessage = translations("conflict");
   } else if (saveStatus === "saved" && formattedLastSavedAt) {
     saveStatusMessage = translations("savedAt", {
       time: formattedLastSavedAt,
@@ -1081,17 +1196,19 @@ export function PortalQuestionnaire({
         <p className="text-muted-foreground font-subtext text-xs">
           {translations("autosaveHint")}
         </p>
-        {saveStatus === "error" ? (
+        {saveStatus === "error" || saveStatus === "conflict" ? (
           <div
             className="border-destructive/50 bg-destructive/10 flex flex-wrap items-center justify-between gap-2 rounded-md border px-4 py-2"
             role="alert"
           >
             <p className="text-destructive text-xs font-medium">
-              {isLinkExpired
-                ? translations("saveExpired")
-                : translations("saveError")}
+              {saveStatus === "conflict"
+                ? translations("conflict")
+                : isLinkExpired
+                  ? translations("saveExpired")
+                  : translations("saveError")}
             </p>
-            {!isLinkExpired ? (
+            {saveStatus === "error" && !isLinkExpired ? (
               <Button
                 type="button"
                 size="sm"
@@ -1147,7 +1264,7 @@ export function PortalQuestionnaire({
         ) : null}
         <span
           className={
-            saveStatus === "error"
+            saveStatus === "error" || saveStatus === "conflict"
               ? "text-destructive font-subtext shrink-0 text-xs font-medium"
               : "text-muted-foreground font-subtext shrink-0 text-xs"
           }
@@ -1218,9 +1335,8 @@ export function PortalQuestionnaire({
               const answered = group.questions.filter((question) =>
                 isAnswered(answers[question.id]),
               ).length;
-              const missing = findMissingRequiredQuestions(
-                group.questions,
-                answers,
+              const missing = missingRequiredQuestions.filter(
+                (question) => question.sectionTitle === group.title,
               ).length;
               return (
                 <div

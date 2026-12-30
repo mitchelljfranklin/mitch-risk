@@ -11,6 +11,7 @@ import { FormField } from "@/components/ui/form-field";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import {
+  CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH,
   CUSTOMER_RESPONSIBILITY_STATUS_STYLES,
   type CustomerResponsibilityStatus,
 } from "@/lib/schemas/certification";
@@ -27,6 +28,7 @@ import {
   removeResponsibilityAttachment,
 } from "@/lib/actions/customer-responsibility";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronUp, Paperclip, Save, Trash2 } from "lucide-react";
 
@@ -39,6 +41,7 @@ const STATUS_OPTIONS = [
 
 type ActionView = {
   id: string;
+  frameworkName: string;
   controlCode: string;
   controlTitle: string;
   status: string;
@@ -54,6 +57,7 @@ type AssignableUser = {
 };
 
 type CertGroup = {
+  key: string;
   certificationName: string;
   certificationId: string | null;
   actions: ActionView[];
@@ -82,7 +86,7 @@ export function CustomerResponsibilityChecklist({
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
         <ChecklistCard
-          key={group.certificationId ?? "unlinked"}
+          key={group.key}
           group={group}
           vendorId={vendorId}
           canEdit={canEdit}
@@ -221,9 +225,10 @@ function ActionRow({
     updateResponsibilityAction,
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
 
-  const metaParts: string[] = [];
+  const metaParts: string[] = [action.frameworkName];
   if (action.assignedToName) {
     metaParts.push(translations("assignedTo", { name: action.assignedToName }));
   }
@@ -348,7 +353,11 @@ function ActionRow({
           ) : null}
 
           {canEdit ? (
-            <form action={formAction} className="flex flex-col gap-3">
+            <form
+              key={`${action.status}:${action.assignedToId ?? ""}:${action.assignedToName ?? ""}:${action.notes ?? ""}:${existingAttachments.map((attachment) => attachment.id).join(",")}`}
+              onSubmit={handleSubmit}
+              className="flex flex-col gap-3"
+            >
               <input type="hidden" name="actionId" value={action.id} />
               <input type="hidden" name="vendorId" value={vendorId} />
 
@@ -440,6 +449,7 @@ function ActionRow({
                   id={`responsibility-notes-${action.id}`}
                   name="notes"
                   defaultValue={action.notes ?? ""}
+                  maxLength={CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH}
                   dir="auto"
                   rows={3}
                   placeholder={translations("notesPlaceholder")}

@@ -67,12 +67,14 @@ type ConditionalRulesEditorProps = {
   questions: ControllingQuestion[];
   defaultMatch: "all" | "any";
   defaultRules: Rule[];
+  onDirty?: () => void;
 };
 
 export function ConditionalRulesEditor({
   questions,
   defaultMatch,
   defaultRules,
+  onDirty,
 }: ConditionalRulesEditorProps) {
   const translations = useTranslations("Templates.conditions.editing");
   const operators = useTranslations("Templates.conditions.operators");
@@ -85,12 +87,14 @@ export function ConditionalRulesEditor({
   });
 
   function updateRule(index: number, patch: Partial<Rule>) {
+    onDirty?.();
     setRules((prev) =>
       prev.map((rule, i) => (i === index ? { ...rule, ...patch } : rule)),
     );
   }
 
   function addRule() {
+    onDirty?.();
     setRules((prev) => [
       ...prev,
       { questionId: "", operator: "equals", value: "" },
@@ -98,6 +102,7 @@ export function ConditionalRulesEditor({
   }
 
   function removeRule(index: number) {
+    onDirty?.();
     setRules((prev) => prev.filter((_, i) => i !== index));
   }
 
@@ -111,7 +116,10 @@ export function ConditionalRulesEditor({
             {translations("match")}
             <Select
               value={match}
-              onValueChange={(value) => setMatch(value as "all" | "any")}
+              onValueChange={(value) => {
+                onDirty?.();
+                setMatch(value as "all" | "any");
+              }}
             >
               <SelectTrigger
                 aria-label={translations("match")}

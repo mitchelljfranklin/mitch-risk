@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { saveTrustCenterSettings } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { trustCenterFieldError } from "@/lib/trust-center-form";
 
 type TrustCenterSettingsFormProps = {
@@ -36,12 +37,13 @@ export function TrustCenterSettingsForm({
     saveTrustCenterSettings,
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(action);
   useActionFeedback(state);
   const enabledHintId = useId();
   const includeInInvitesHintId = useId();
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
           <Checkbox

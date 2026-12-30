@@ -20,6 +20,8 @@ export function UrlTabs({
   allowedTabs,
   paramName = "tab",
   scrollable = false,
+  className,
+  children,
   ...props
 }: UrlTabsProps) {
   const router = useRouter();
@@ -47,20 +49,15 @@ export function UrlTabs({
       value={currentTab}
       onValueChange={handleValueChange}
       className={
-        scrollable ? cn("max-w-full", props.className) : props.className
+        scrollable
+          ? cn(
+              "max-w-full [&>[data-slot=tabs-list]]:max-w-full [&>[data-slot=tabs-list]]:overflow-x-auto [&>[data-slot=tabs-list]]:pb-0.5",
+              className,
+            )
+          : className
       }
     >
-      {/*
-        TabsList is inline-flex w-fit by default; wrapping it in a full-width
-        overflow container keeps every trigger reachable on narrow screens.
-      */}
-      {scrollable ? (
-        <div className="max-w-full overflow-x-auto pb-0.5">
-          {props.children}
-        </div>
-      ) : (
-        props.children
-      )}
+      {children}
     </Tabs>
   );
 }

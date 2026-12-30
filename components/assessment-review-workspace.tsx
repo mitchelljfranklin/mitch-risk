@@ -82,7 +82,15 @@ export function AssessmentReviewWorkspace({
   const translations = useTranslations("Assessments.detail.responses");
   const commonTranslations = useTranslations("Common");
   const reviewTranslations = useTranslations("Assessments.detail.review");
-  const [filter, setFilter] = useState<ReviewFilter>(initialFilter);
+  const [filterState, setFilterState] = useState({
+    source: initialFilter,
+    value: initialFilter,
+  });
+  if (filterState.source !== initialFilter) {
+    setFilterState({ source: initialFilter, value: initialFilter });
+  }
+  const filter =
+    filterState.source === initialFilter ? filterState.value : initialFilter;
   const [query, setQuery] = useState("");
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(
     new Set(),
@@ -174,7 +182,7 @@ export function AssessmentReviewWorkspace({
   });
 
   function selectFilter(nextFilter: ReviewFilter) {
-    setFilter(nextFilter);
+    setFilterState({ source: initialFilter, value: nextFilter });
     replaceFilterQuery({
       review: nextFilter === "all" ? undefined : nextFilter,
     });
@@ -211,6 +219,11 @@ export function AssessmentReviewWorkspace({
     setCollapsedSections((previous) => {
       const next = new Set(previous);
       next.delete(nextPendingQuestion.sectionTitle);
+      return next;
+    });
+    setExpandedQuestions((previous) => {
+      const next = new Set(previous);
+      next.add(nextPendingQuestion.id);
       return next;
     });
     window.setTimeout(() => {
@@ -335,7 +348,10 @@ export function AssessmentReviewWorkspace({
               onClick={goToNextPending}
             >
               {translations("nextPending")}
-              <ArrowRight aria-hidden="true" className="size-3.5" />
+              <ArrowRight
+                aria-hidden="true"
+                className="size-3.5 rtl:rotate-180"
+              />
             </Button>
           ) : null}
         </div>

@@ -82,4 +82,144 @@ describe("assessment review totals", () => {
       { sectionTitle: "Access", score: 1, questionCount: 3 },
     ]);
   });
+
+  it("excludes negative-condition children of hidden controllers from counts and scores", () => {
+    const conditionalQuestions = [
+      {
+        id: "q1",
+        sectionTitle: "General",
+        riskWeight: "HIGH" as const,
+        conditionalLogic: null,
+      },
+      {
+        id: "q2",
+        sectionTitle: "General",
+        riskWeight: "HIGH" as const,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+        },
+      },
+      {
+        id: "q3",
+        sectionTitle: "Access",
+        riskWeight: "MEDIUM" as const,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q2", operator: "notEquals", value: "YES" }],
+        },
+      },
+    ];
+    const conditionalResponses: ReviewResponseInput[] = [
+      {
+        assessmentQuestionId: "q1",
+        value: "NO",
+        isNotApplicable: false,
+        isCompliant: false,
+        review: { decision: "APPROVED" },
+      },
+      {
+        assessmentQuestionId: "q2",
+        value: "YES",
+        isNotApplicable: false,
+        isCompliant: true,
+        review: null,
+      },
+      {
+        assessmentQuestionId: "q3",
+        value: "YES",
+        isNotApplicable: false,
+        isCompliant: true,
+        review: null,
+      },
+    ];
+    expect(
+      computeReviewCounts(conditionalQuestions, conditionalResponses),
+    ).toEqual({
+      total: 1,
+      approved: 1,
+      clarification: 0,
+      pending: 0,
+      unanswered: 0,
+      notApplicable: 0,
+    });
+    expect(
+      computeSectionScores(conditionalQuestions, conditionalResponses, {
+        CRITICAL: 10,
+        HIGH: 6,
+        MEDIUM: 3,
+        LOW: 1,
+      }),
+    ).toEqual([{ sectionTitle: "General", score: 0, questionCount: 1 }]);
+  });
+
+  it("excludes hidden and cascaded-hidden conditional responses from counts and section scores", () => {
+    const conditionalQuestions = [
+      {
+        id: "q1",
+        sectionTitle: "General",
+        riskWeight: "HIGH" as const,
+        conditionalLogic: null,
+      },
+      {
+        id: "q2",
+        sectionTitle: "General",
+        riskWeight: "HIGH" as const,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+        },
+      },
+      {
+        id: "q3",
+        sectionTitle: "Access",
+        riskWeight: "MEDIUM" as const,
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q2", operator: "equals", value: "YES" }],
+        },
+      },
+    ];
+    const conditionalResponses: ReviewResponseInput[] = [
+      {
+        assessmentQuestionId: "q1",
+        value: "NO",
+        isNotApplicable: false,
+        isCompliant: false,
+        review: { decision: "APPROVED" },
+      },
+      {
+        assessmentQuestionId: "q2",
+        value: "YES",
+        isNotApplicable: false,
+        isCompliant: false,
+        review: null,
+      },
+      {
+        assessmentQuestionId: "q3",
+        value: "YES",
+        isNotApplicable: false,
+        isCompliant: true,
+        review: null,
+      },
+    ];
+    expect(
+      computeReviewCounts(conditionalQuestions, conditionalResponses),
+    ).toEqual({
+      total: 1,
+      approved: 1,
+      clarification: 0,
+      pending: 0,
+      unanswered: 0,
+      notApplicable: 0,
+    });
+    expect(
+      computeSectionScores(conditionalQuestions, conditionalResponses, {
+        CRITICAL: 10,
+        HIGH: 6,
+        MEDIUM: 3,
+        LOW: 1,
+      }),
+    ).toEqual([{ sectionTitle: "General", score: 0, questionCount: 1 }]);
+  });
 });

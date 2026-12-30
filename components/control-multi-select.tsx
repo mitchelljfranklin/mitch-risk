@@ -29,11 +29,13 @@ type ControlOption = {
 type ControlMultiSelectProps = {
   controls: ControlOption[];
   selectedIds: string[];
+  onDirty?: () => void;
 };
 
 export function ControlMultiSelect({
   controls,
   selectedIds,
+  onDirty,
 }: ControlMultiSelectProps) {
   const translations = useTranslations("Templates.controls");
   const idPrefix = useId();
@@ -59,6 +61,7 @@ export function ControlMultiSelect({
   }, [controls]);
 
   function toggle(id: string, checked: boolean | "indeterminate") {
+    onDirty?.();
     setSelected((current) => {
       const next = new Set(current);
       if (checked === true) {
@@ -71,6 +74,7 @@ export function ControlMultiSelect({
   }
 
   function toggleFramework(frameworkName: string, select: boolean) {
+    onDirty?.();
     const groupIds = frameworkControlIds.get(frameworkName) ?? [];
     setSelected((current) => applyGroupToggle(current, groupIds, select));
   }

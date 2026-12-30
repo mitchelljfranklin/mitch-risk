@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -90,7 +90,7 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
       (question) => question.text === requiredQuestion,
     );
     if (!required) throw new Error("required question not found");
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: required.id,
         value: "YES",

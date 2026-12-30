@@ -14,6 +14,7 @@ declare module "next-auth" {
     roleId: string;
     roleName?: string;
     sessionVersion?: number;
+    breakGlass?: boolean;
   }
 }
 

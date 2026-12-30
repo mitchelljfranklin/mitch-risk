@@ -109,7 +109,15 @@ describe("attachment delete authorization", () => {
     ).not.toBeNull();
   });
 
-  it("still deletes a vendor attachment for a vendor editor", async () => {
+  it("still deletes a vendor attachment for a vendor editor after the row is removed", async () => {
+    const { storage } = await import("@/lib/storage");
+    vi.mocked(storage.delete).mockImplementationOnce(async () => {
+      expect(
+        await prisma.attachment.findUnique({
+          where: { id: vendorAttachmentId },
+        }),
+      ).toBeNull();
+    });
     await removeAttachmentAction(
       formDataWith({ attachmentId: vendorAttachmentId, vendorId }),
     );
@@ -118,5 +126,67 @@ describe("attachment delete authorization", () => {
         where: { id: vendorAttachmentId },
       }),
     ).toBeNull();
+  });
+
+  it("keeps the stored file when deleting the attachment row fails", async () => {
+    const attachment = await prisma.attachment.create({
+      data: {
+        entityType: "Vendor",
+        entityId: vendorId,
+        fileName: "keep.txt",
+        storageKey: `${PREFIX}/keep.txt`,
+        mimeType: "text/plain",
+        sizeBytes: 4,
+      },
+    });
+    const { storage } = await import("@/lib/storage");
+    const deleteSpy = vi
+      .spyOn(prisma.attachment, "deleteMany")
+      .mockRejectedValueOnce(new Error("delete failed"));
+    try {
+      await expect(
+        removeAttachmentAction(
+          formDataWith({ attachmentId: attachment.id, vendorId }),
+        ),
+      ).rejects.toThrow("delete failed");
+      expect(vi.mocked(storage.delete)).not.toHaveBeenCalledWith(
+        attachment.storageKey,
+      );
+      expect(
+        await prisma.attachment.findUnique({ where: { id: attachment.id } }),
+      ).not.toBeNull();
+    } finally {
+      deleteSpy.mockRestore();
+      await prisma.attachment.deleteMany({ where: { id: attachment.id } });
+    }
+  });
+
+  it("handles concurrent attachment deletions without throwing or double-deleting storage", async () => {
+    const attachment = await prisma.attachment.create({
+      data: {
+        entityType: "Vendor",
+        entityId: vendorId,
+        fileName: "race.txt",
+        storageKey: `${PREFIX}/race.txt`,
+        mimeType: "text/plain",
+        sizeBytes: 4,
+      },
+    });
+    const { storage } = await import("@/lib/storage");
+    vi.mocked(storage.delete).mockClear();
+
+    await Promise.all([
+      removeAttachmentAction(
+        formDataWith({ attachmentId: attachment.id, vendorId }),
+      ),
+      removeAttachmentAction(
+        formDataWith({ attachmentId: attachment.id, vendorId }),
+      ),
+    ]);
+
+    expect(
+      await prisma.attachment.findUnique({ where: { id: attachment.id } }),
+    ).toBeNull();
+    expect(vi.mocked(storage.delete)).toHaveBeenCalledTimes(1);
   });
 });

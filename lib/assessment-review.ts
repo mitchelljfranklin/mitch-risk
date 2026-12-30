@@ -1,4 +1,9 @@
 import { type RiskWeight } from "../prisma/generated/prisma/client";
+import {
+  computeQuestionVisibility,
+  toPortalAnswerValue,
+  type PortalAnswers,
+} from "@/lib/portal";
 
 export const REVIEW_FILTERS = [
   "all",
@@ -32,6 +37,12 @@ export type ReviewQuestionInput = {
   id: string;
   sectionTitle: string;
   riskWeight: RiskWeight;
+  conditionalLogic?: unknown;
+};
+
+export type ReviewCountQuestionInput = {
+  id: string;
+  conditionalLogic?: unknown;
 };
 
 export type ReviewResponseState = {
@@ -52,12 +63,29 @@ export function hasStoredAnswer(value: unknown): boolean {
   return true;
 }
 
+function buildReviewAnswers(
+  responses: readonly ReviewResponseInput[],
+): PortalAnswers {
+  const answers: PortalAnswers = {};
+  for (const response of responses) {
+    answers[response.assessmentQuestionId] = {
+      value: toPortalAnswerValue(response.value),
+      isNotApplicable: response.isNotApplicable,
+    };
+  }
+  return answers;
+}
+
 export function computeReviewCounts(
-  questions: readonly { id: string }[],
+  questions: readonly ReviewCountQuestionInput[],
   responses: readonly ReviewResponseInput[],
 ): ReviewCounts {
   const responseByQuestion = new Map(
     responses.map((response) => [response.assessmentQuestionId, response]),
+  );
+  const visibility = computeQuestionVisibility(
+    questions,
+    buildReviewAnswers(responses),
   );
   const counts: ReviewCounts = {
     total: 0,
@@ -69,6 +97,9 @@ export function computeReviewCounts(
   };
 
   for (const question of questions) {
+    if (visibility.get(question.id) === false) {
+      continue;
+    }
     const response = responseByQuestion.get(question.id);
     if (response?.isNotApplicable) {
       counts.notApplicable += 1;
@@ -124,12 +155,19 @@ export function computeSectionScores(
   const responseByQuestion = new Map(
     responses.map((response) => [response.assessmentQuestionId, response]),
   );
+  const visibility = computeQuestionVisibility(
+    questions,
+    buildReviewAnswers(responses),
+  );
   const bySection = new Map<
     string,
     { compliantWeight: number; totalWeight: number; questionCount: number }
   >();
 
   for (const question of questions) {
+    if (visibility.get(question.id) === false) {
+      continue;
+    }
     const entry = bySection.get(question.sectionTitle) ?? {
       compliantWeight: 0,
       totalWeight: 0,

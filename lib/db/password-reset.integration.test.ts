@@ -7,6 +7,8 @@ import {
   deleteUser,
   findUserByEmail,
   findValidResetToken,
+  resetPasswordUsingToken,
+  verifyUserCredentials,
 } from "@/lib/db/users";
 import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { SYSTEM_ROLE_NAMES } from "@/lib/permissions";
@@ -88,6 +90,18 @@ describe("password reset tokens (integration)", () => {
     expect(await consumeResetToken("not-a-real-token")).toBeNull();
   });
 
+  it("resets the password and consumes the token atomically", async () => {
+    const rawToken = await createPasswordResetToken(testUserId);
+    const newPassword = "new-correct-horse-battery-staple";
+
+    expect(await verifyUserCredentials(TEST_EMAIL, newPassword)).toBeNull();
+    expect(await resetPasswordUsingToken(rawToken, newPassword)).toBe(
+      testUserId,
+    );
+    expect(await resetPasswordUsingToken(rawToken, newPassword)).toBeNull();
+    expect(await verifyUserCredentials(TEST_EMAIL, newPassword)).not.toBeNull();
+  });
+
   it("retires an older token when a new one is issued", async () => {
     const firstToken = await createPasswordResetToken(testUserId);
     const secondToken = await createPasswordResetToken(testUserId);
@@ -96,5 +110,27 @@ describe("password reset tokens (integration)", () => {
     expect(await consumeResetToken(firstToken)).toBeNull();
     expect(await findValidResetToken(secondToken)).not.toBeNull();
     expect(await consumeResetToken(secondToken)).toBe(testUserId);
+  });
+
+  it("leaves only one usable token after concurrent issuance", async () => {
+    const issuedTokens = await Promise.all([
+      createPasswordResetToken(testUserId),
+      createPasswordResetToken(testUserId),
+      createPasswordResetToken(testUserId),
+    ]);
+
+    const validTokens: string[] = [];
+    for (const token of issuedTokens) {
+      if (await findValidResetToken(token)) {
+        validTokens.push(token);
+      }
+    }
+    expect(validTokens).toHaveLength(1);
+    expect(
+      await prisma.passwordResetToken.count({
+        where: { userId: testUserId, used: false },
+      }),
+    ).toBe(1);
+    expect(await consumeResetToken(validTokens[0]!)).toBe(testUserId);
   });
 });

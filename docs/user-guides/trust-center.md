@@ -39,7 +39,7 @@ Free markdown blocks for anything the structured types don't cover — an overvi
 
 ## Public page
 
-Visit `/trust` (or click **View public page** in the manager). The page is branded with your logo and theme colours, has a light/dark theme selector, is rate-limited against abuse, and shows **only published** content. The **View public page** button is hidden while the Trust Center is disabled.
+Visit `/trust` (or click **View public page** in the manager). The page is branded with your logo and theme colours, has a light/dark theme selector, is rate-limited against abuse, and shows **only published** content. The **View public page** button is hidden while the Trust Center is disabled. Published badge and subprocessor images are served `private, no-store` (URLs are versioned when images change), so unpublishing or disabling the Trust Center takes effect immediately; draft previews remain private and uncached.
 
 ## Invite emails
 
@@ -47,7 +47,7 @@ Tick **Link to the trust center in vendor invite emails** and every assessment i
 
 ## Rate limits
 
-The public page loads and document downloads are rate-limited per IP (defaults: 30/min each). Adjust both in the Trust Center **Settings** tab. All Trust Center settings are saved together with audit logging of changed key names.
+The public page loads and document downloads are rate-limited per IP (defaults: 30/min each; both adjustable in the Trust Center **Settings** tab). Public badge images and subprocessor logos use separate dedicated per-IP buckets (120/min each), and authenticated manager previews use their own 240/min bucket, so viewing badges, logos, or draft previews does not consume the document download quota or another image bucket. Public and manager images load lazily. All Trust Center settings are saved together with audit logging of changed key names.
 
 ## Multi-instance note
 

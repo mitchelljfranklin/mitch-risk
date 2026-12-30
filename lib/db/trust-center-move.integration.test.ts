@@ -40,7 +40,7 @@ async function orderedTitles(
       findMany: (args: unknown) => Promise<Record<string, string>[]>;
     }
   ).findMany({
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
   return rows.map((row) => row[nameField]);
 }
@@ -151,7 +151,7 @@ describe("trust center reorder (integration)", () => {
 
     const names = (
       await prisma.trustCenterSubprocessor.findMany({
-        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
       })
     ).map((row) => row.name);
     expect(names).toEqual([
@@ -166,7 +166,7 @@ describe("trust center reorder (integration)", () => {
     await moveTrustSection(firstId, "up");
 
     const rows = await prisma.trustCenterSection.findMany({
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     });
     expect(rows.map((row) => row.title)).toEqual([
       `${PREFIX} Section 1`,
@@ -183,14 +183,14 @@ describe("trust center reorder (integration)", () => {
     });
 
     const remaining = await prisma.trustCenterSection.findMany({
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     });
     // After a delete the sortOrders may be non-sequential (0 and 2); a move
     // must still swap against the ordered neighbour, not the numeric one.
     await moveTrustSection(remaining[0]!.id, "down");
 
     const after = await prisma.trustCenterSection.findMany({
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     });
     expect(after.map((row) => row.title)).toEqual([
       `${PREFIX} Section 2`,

@@ -8,9 +8,9 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { ScoreBadge } from "@/components/score-badge";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
-import { findOrCreateInternalVendor } from "@/lib/db/vendors";
-import { prisma } from "@/lib/prisma";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
+import { findInternalVendor } from "@/lib/db/vendors";
+import { listAssessmentsForVendor } from "@/lib/db/assessments";
 import { getScoringSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -22,22 +22,24 @@ export async function generateMetadata() {
 
 export default async function SelfAssessmentPage() {
   const user = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const translations = await getTranslations("SelfAssessment");
   const dateFormatter = await getFormatter();
+  const canViewAssessments = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
+  const canStart = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_EDIT,
+  );
+  const scoringSettings = await getScoringSettings();
 
-  const vendor = await findOrCreateInternalVendor(user.id, "My Organization");
-
-  const [assessments, scoringSettings] = await Promise.all([
-    prisma.assessment.findMany({
-      where: { vendorId: vendor.id },
-      orderBy: { createdAt: "desc" },
-      include: {
-        template: { select: { name: true, version: true } },
-      },
-      take: 50,
-    }),
-    getScoringSettings(),
-  ]);
+  const internalVendor = canViewAssessments ? await findInternalVendor() : null;
+  const assessments =
+    canViewAssessments && internalVendor
+      ? await listAssessmentsForVendor(internalVendor.id, 50)
+      : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -46,12 +48,14 @@ export default async function SelfAssessmentPage() {
         title={translations("title")}
         description={translations("subtitle")}
         actions={
-          <Button asChild size="sm">
-            <Link href="/self-assessment/new">
-              <Plus aria-hidden="true" className="size-4" />
-              {translations("start")}
-            </Link>
-          </Button>
+          canStart ? (
+            <Button asChild size="sm">
+              <Link href="/self-assessment/new">
+                <Plus aria-hidden="true" className="size-4" />
+                {translations("start")}
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 

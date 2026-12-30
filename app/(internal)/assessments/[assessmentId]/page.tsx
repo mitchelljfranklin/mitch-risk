@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -29,7 +30,6 @@ import { InfoCallout } from "@/components/info-callout";
 import { ProgressBar, StackedProgressBar } from "@/components/progress-bar";
 import { PendingLink } from "@/components/pending-link";
 import { SectionCard } from "@/components/section-card";
-import { prisma } from "@/lib/prisma";
 import {
   deleteAssessmentAction,
   extendAssessmentAction,
@@ -45,8 +45,10 @@ import { FindingStatusSheet } from "@/components/finding-status-sheet";
 import { FindingBadges } from "@/components/finding-badges";
 import { ScoreBadge } from "@/components/score-badge";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { getAssessment } from "@/lib/db/assessments";
+import { getAssessment, getAssessmentTitle } from "@/lib/db/assessments";
+import { hasRetryableClarificationEmails } from "@/lib/db/collaboration";
 import { env } from "@/lib/env";
 import { decryptAccessToken } from "@/lib/tokens";
 import { ragBand } from "@/lib/dashboard-insights";
@@ -58,6 +60,11 @@ import {
   computeSectionScores,
   isReviewFilter,
 } from "@/lib/assessment-review";
+import {
+  computeQuestionVisibility,
+  toPortalAnswerValue,
+  type PortalAnswers,
+} from "@/lib/portal";
 import { cn, formatResponseValue, ragProgressClass } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -73,22 +80,21 @@ const LIFECYCLE_STATUSES = [
 
 type AssessmentDetailPageProps = {
   params: Promise<{ assessmentId: string }>;
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
   params,
 }: AssessmentDetailPageProps): Promise<Metadata> {
-  const { assessmentId } = await params;
-  const assessment = await prisma.assessment.findUnique({
-    where: { id: assessmentId },
-    select: { title: true },
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.ASSESSMENTS_VIEW],
+    namespace: "Assessments.detail",
+    load: async () => {
+      const { assessmentId } = await params;
+      return getAssessmentTitle(assessmentId);
+    },
+    formatTitle: (assessment) => assessment.title,
   });
-  if (!assessment) {
-    const translations = await getTranslations("Assessments.detail");
-    return { title: translations("notFound") };
-  }
-  return { title: assessment.title };
 }
 
 export default async function AssessmentDetailPage({
@@ -117,6 +123,10 @@ export default async function AssessmentDetailPage({
     user.permissions,
     PERMISSIONS.VENDORS_EDIT,
   );
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
   const { assessmentId } = await params;
   const [assessment, scoringSettings] = await Promise.all([
     getAssessment(assessmentId),
@@ -126,7 +136,7 @@ export default async function AssessmentDetailPage({
     notFound();
   }
 
-  const searchParameters = await searchParams;
+  const searchParameters = coerceSearchParams(await searchParams);
   const reviewFilter = isReviewFilter(searchParameters.review)
     ? searchParameters.review
     : "all";
@@ -136,6 +146,10 @@ export default async function AssessmentDetailPage({
   const isReviewable =
     assessment.status === "SUBMITTED" || assessment.status === "UNDER_REVIEW";
   const isCompleted = assessment.status === "COMPLETED";
+  const canRetryClarification =
+    assessment.status === "IN_PROGRESS" &&
+    canReview &&
+    (await hasRetryableClarificationEmails(assessment.id));
   const hasAccessToken = Boolean(assessment.accessToken);
   const portalToken =
     canEdit && assessment.accessToken
@@ -148,6 +162,20 @@ export default async function AssessmentDetailPage({
       response.assessmentQuestionId,
       response,
     ]),
+  );
+  const reviewAnswers: PortalAnswers = {};
+  for (const response of assessment.responses) {
+    reviewAnswers[response.assessmentQuestionId] = {
+      value: toPortalAnswerValue(response.value),
+      isNotApplicable: response.isNotApplicable,
+    };
+  }
+  const questionVisibility = computeQuestionVisibility(
+    assessment.questions,
+    reviewAnswers,
+  );
+  const visibleQuestions = assessment.questions.filter(
+    (question) => questionVisibility.get(question.id) !== false,
   );
   const evidenceByQuestion = new Map<string, typeof assessment.evidence>();
   for (const item of assessment.evidence) {
@@ -187,7 +215,7 @@ export default async function AssessmentDetailPage({
     };
   }
 
-  const workspaceQuestions: WorkspaceQuestion[] = assessment.questions
+  const workspaceQuestions: WorkspaceQuestion[] = visibleQuestions
     .map((question) => {
       const response = responseByQuestion.get(question.id);
       const topLevelComments = assessment.comments.filter(
@@ -335,11 +363,13 @@ export default async function AssessmentDetailPage({
             : [
                 {
                   label: translations("breadcrumbs.vendors"),
-                  href: "/vendors",
+                  href: canViewVendors ? "/vendors" : undefined,
                 },
                 {
                   label: assessment.vendor.name,
-                  href: `/vendors/${assessment.vendorId}`,
+                  href: canViewVendors
+                    ? `/vendors/${assessment.vendorId}`
+                    : undefined,
                 },
                 { label: assessment.title },
               ]
@@ -355,12 +385,16 @@ export default async function AssessmentDetailPage({
         }
         description={
           <>
-            <Link
-              href={`/vendors/${assessment.vendorId}`}
-              className="hover:underline"
-            >
-              {assessment.vendor.name}
-            </Link>
+            {canViewVendors ? (
+              <Link
+                href={`/vendors/${assessment.vendorId}`}
+                className="hover:underline"
+              >
+                {assessment.vendor.name}
+              </Link>
+            ) : (
+              <span dir="auto">{assessment.vendor.name}</span>
+            )}
             {assessment.template
               ? ` · ${assessment.template.name} v${assessment.template.version}`
               : ""}
@@ -378,6 +412,8 @@ export default async function AssessmentDetailPage({
                 <SendBackDialog assessmentId={assessment.id} />
                 <FinalizeButton assessmentId={assessment.id} />
               </>
+            ) : canRetryClarification ? (
+              <SendBackDialog assessmentId={assessment.id} />
             ) : null}
             {isCompleted && canReview ? (
               <form action={reopenReviewAction}>
@@ -564,7 +600,7 @@ export default async function AssessmentDetailPage({
               title={translations("vendorAccess.title")}
               description={translations("vendorAccess.draftDescription")}
             >
-              <SendForms assessmentId={assessment.id} />
+              <SendForms assessmentId={assessment.id} canEdit={canEdit} />
             </SectionCard>
           ) : null}
         </div>
@@ -757,12 +793,14 @@ export default async function AssessmentDetailPage({
                   open: openFindings,
                 })}
                 actions={
-                  <Link
-                    href={`/risk-register?vendorId=${assessment.vendorId}`}
-                    className="text-primary-text text-xs font-medium hover:underline"
-                  >
-                    {translations("findings.viewInRegister")}
-                  </Link>
+                  canViewVendors ? (
+                    <Link
+                      href={`/risk-register?vendorId=${assessment.vendorId}`}
+                      className="text-primary-text text-xs font-medium hover:underline"
+                    >
+                      {translations("findings.viewInRegister")}
+                    </Link>
+                  ) : null
                 }
               >
                 <div className="flex flex-col gap-3">

@@ -1,5 +1,6 @@
 import { authenticateRequest, authResultHasPermission } from "@/lib/api-auth";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { buildContentDisposition } from "@/lib/content-disposition";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getVendorProfile } from "@/lib/db/compliance";
 import { listAllFindingsForReport } from "@/lib/db/findings";
@@ -51,7 +52,9 @@ export async function GET(
     return new Response(csv, {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${encodeURIComponent(vendor.name.replaceAll(" ", "-") + ".csv")}"`,
+        "Content-Disposition": buildContentDisposition(
+          `${vendor.name.replaceAll(" ", "-")}.csv`,
+        ),
       },
     });
   });

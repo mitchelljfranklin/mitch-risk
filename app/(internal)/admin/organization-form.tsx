@@ -18,6 +18,7 @@ import { LOCALE_LABELS, LOCALES, type Locale } from "@/lib/i18n/config";
 
 import { saveOrganizationSettings, type SettingsActionState } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type OrganizationFormProps = {
   name: string;
@@ -37,6 +38,7 @@ export function OrganizationForm({
     saveOrganizationSettings,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
 
   function fieldError(field: string): string | undefined {
@@ -45,7 +47,7 @@ export function OrganizationForm({
   }
 
   return (
-    <form action={formAction} className="grid max-w-md gap-4">
+    <form onSubmit={handleSubmit} className="grid max-w-md gap-4">
       <FormField
         label={translations("name")}
         htmlFor="org-name"

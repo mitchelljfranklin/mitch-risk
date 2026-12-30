@@ -9,12 +9,10 @@ import { toggleSharedResponsibilityAction } from "@/lib/actions/frameworks";
 
 export function SharedResponsibilityToggle({
   controlId,
-  frameworkId,
   defaultValue,
   controlLabel,
 }: {
   controlId: string;
-  frameworkId: string;
   defaultValue: boolean;
   controlLabel: string;
 }) {
@@ -28,7 +26,6 @@ export function SharedResponsibilityToggle({
       className="flex shrink-0 items-center gap-1.5"
     >
       <input type="hidden" name="controlId" value={controlId} />
-      <input type="hidden" name="frameworkId" value={frameworkId} />
       <input
         type="hidden"
         name="isShared"

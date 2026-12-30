@@ -520,7 +520,8 @@
       "riskAccepted": "Risiko akzeptiert",
       "certificationAdded": "Zertifizierung hinzugefügt",
       "certificationExpiring": "Zertifizierung läuft ab",
-      "certificationExpiringDescription": "{name} – läuft ab {date}"
+      "certificationExpiringDescription": "{name} – läuft ab {date}",
+      "upcoming": "Bevorstehend"
     },
     "certifications": {
       "empty": "Es wurden noch keine Zertifizierungen erfasst.",
@@ -534,7 +535,7 @@
       "edit": "Bearbeiten",
       "delete": "Löschen",
       "deleteTitle": "Zertifizierung löschen?",
-      "deleteDescription": "\"{name}„wird dauerhaft entfernt.",
+      "deleteDescription": "Dadurch wird \"{name}\" dauerhaft entfernt und die zugehörigen Verantwortlichkeitsaktionen sowie angehängte Nachweise werden gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "editor": {
         "addTitle": "Zertifizierung hinzufügen",
         "description": "Verfolgen Sie ein Attest (SOC 2, ISO 27001, …) und dessen Ablauf.",
@@ -558,6 +559,7 @@
         "missingVendor": "Fehlender Anbieter.",
         "invalidInput": "Ungültige Eingabe.",
         "wrongVendor": "Die Zertifizierung gehört nicht diesem Anbieter.",
+        "saveFailed": "Die Zertifizierung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
         "saved": "Zertifizierung gespeichert.",
         "attachmentFailed": " Anhang fehlgeschlagen: {reason}",
         "fileType": "Dateityp nicht zulässig.",
@@ -602,7 +604,9 @@
         "invalidStatus": "Ungültiger Status.",
         "noChanges": "Keine Änderungen vorgesehen.",
         "saved": "Gespeichert.",
-        "invalidAssignee": "Der ausgewählte Benutzer ist nicht verfügbar."
+        "invalidAssignee": "Der ausgewählte Benutzer ist nicht verfügbar.",
+        "uploadFailed": "Der Anhang konnte nicht hochgeladen werden. Prüfen Sie Typ und Größe.",
+        "notesTooLong": "Notizen dürfen höchstens {max} Zeichen lang sein."
       },
       "overviewTitle": "Übersicht der Zuständigkeiten",
       "overviewSubtitle": "Fortschritt der kundenverantworteten Kontrollen.",
@@ -961,8 +965,14 @@
       "saved": "Gespeichert.",
       "started": "Die Bewertung hat begonnen.",
       "portalLinkFailed": "Die Bewertung wurde erstellt, aber der Portallink konnte nicht generiert werden.",
+      "startFailed": "Die Selbstbewertung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
       "missingReviews": "{count,plural,one{# Die Antwort muss noch überprüft werden.} other{# Die Antworten müssen noch überprüft werden.}}",
-      "vendorRequired": "Wählen Sie einen Anbieter aus."
+      "vendorRequired": "Wählen Sie einen Anbieter aus.",
+      "passwordTooLong": "Das Portal-Passwort darf höchstens 72 Bytes lang sein.",
+      "emailFailed": "E-Mail konnte nicht gesendet werden. Prüfen Sie die E-Mail-Protokollierung.",
+      "noAnsweredResponses": "Es sind keine beantworteten Antworten zum Abschließen verfügbar. Warten Sie auf die Antworten des Anbieters oder prüfen Sie die Bewertung.",
+      "emailFailedRetry": "Die Bewertung wurde an den Anbieter zurückgesendet, aber einige Klarstellungs-E-Mails konnten nicht gesendet werden. Versuche es erneut, um nur an die fehlgeschlagenen Empfänger zu senden.",
+      "created": "Bewertung erstellt."
     }
   },
   "Templates": {
@@ -989,6 +999,7 @@
         "description": "Beschreibung",
         "creating": "Erstellen…",
         "create": "Vorlage erstellen",
+        "created": "Vorlage erstellt.",
         "cancel": "Stornieren"
       }
     },
@@ -1003,7 +1014,8 @@
         "unpublish": "Veröffentlichung aufheben",
         "delete": "Löschen",
         "deleteTitle": "Vorlage löschen?",
-        "deleteDescription": "Dadurch wird „unwiderruflich gelöscht“{name}\" und alle zugehörigen Abschnitte und Fragen. Bei Beurteilungen, die diese Vorlage verwenden, geht der Vorlagenlink verloren. Diese Aktion kann nicht rückgängig gemacht werden.",
+        "deleteDescription": "Dadurch werden \"{name}\" und alle zugehörigen Abschnitte und Fragen dauerhaft gelöscht. Vorlagen, die von Bewertungen verwendet werden, können nicht gelöscht werden. Diese Aktion kann nicht rückgängig gemacht werden.",
+        "deleteBlocked": "{count, plural, one {Kann nicht gelöscht werden: # Bewertung verwendet diese Vorlage.} other {Kann nicht gelöscht werden: # Bewertungen verwenden diese Vorlage.}}",
         "menuAriaLabel": "Vorlagenaktionen",
         "preview": "Vorschau",
         "duplicate": "Duplikat",
@@ -1173,15 +1185,19 @@
           "multiSelectArray": "{where}: Das Feld „expectedAnswer“ muss ein Array von Zeichenfolgen sein.",
           "choiceStringOrArray": "{where}: Das Feld „expectedAnswer“ muss eine Zeichenfolge oder ein Array von Zeichenfolgen sein.",
           "numeric": "{where}: Das Feld „expectedAnswer“ muss eine Zahl sein.",
-          "yesNoCheckboxString": "{where}: Das Feld „expectedAnswer“ muss eine Zeichenfolge sein."
+          "yesNoCheckboxString": "{where}: Das Feld „expectedAnswer“ muss eine Zeichenfolge sein.",
+          "optionMissing": "{where}: expectedAnswer muss einer der konfigurierten Optionen entsprechen."
         },
         "controlAmbiguous": "Steuercodes {codes} sind mehrdeutig – derselbe Code existiert in mehreren Frameworks. Entfernen Sie das Duplikat oder benennen Sie eines der Steuerelemente um.",
         "controlNotFound": "Steuercode nicht gefunden: {code}",
         "invalidStructure": "Ungültige Vorlagenstruktur.",
         "descriptionType": "Vorlage: Beschreibung muss ein Text sein, wenn angegeben.",
         "conditionalLogicType": "{where}: conditionalLogic muss ein gültiges Objekt mit Regeln sein.",
-        "conditionalLogicReference": "{where}: conditionalLogic verweist auf eine unbekannte Frage-ID \"{id}\"."
-      }
+        "conditionalLogicReference": "{where}: conditionalLogic verweist auf eine unbekannte Frage-ID \"{id}\".",
+        "conditionalLogicCycle": "{where}: Die Bedingungslogik kann sich nicht selbst referenzieren oder einen Zyklus bilden.",
+        "tooLong": "{where}: {field} überschreitet den zulässigen Höchstwert ({max})."
+      },
+      "importAnother": "Weitere Datei importieren"
     },
     "preview": {
       "notFound": "Vorlage nicht gefunden",
@@ -1214,8 +1230,10 @@
       "invalidInput": "Ungültige Eingabe.",
       "nameRequired": "Der Name der Vorlage ist erforderlich",
       "questionTextRequired": "Fragetext ist erforderlich",
+      "optionsRequired": "Auswahlfragen benötigen mindestens eine Option.",
       "conditionalTooLarge": "Die Nutzlast der bedingten Logik ist zu groß.",
-      "conditionalInvalid": "Ungültige bedingte Logik."
+      "conditionalInvalid": "Ungültige bedingte Logik.",
+      "nameTooLong": "Der Vorlagenname darf höchstens 200 Zeichen lang sein"
     }
   },
   "Frameworks": {
@@ -1444,6 +1462,7 @@
       "errors": {
         "invalidStatus": "Ungültiger Status.",
         "invalidSelection": "Ungültige Auswahldaten.",
+        "conflict": "Mindestens ein Finding wurde während der Aktualisierung geändert. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
         "noFindings": "Keine Ergebnisse ausgewählt.",
         "updated": "{count,plural,one{# Befund aktualisiert} other{# Erkenntnisse aktualisiert}}",
         "alreadyRemoved": "({count} bereits entfernt)."
@@ -1705,7 +1724,8 @@
       },
       "statuses": {
         "SENT": "Gesendet",
-        "FAILED": "Fehlgeschlagen"
+        "FAILED": "Fehlgeschlagen",
+        "RETRYING": "Wird erneut versucht"
       },
       "types": {
         "INVITE": "Einladen",
@@ -1745,9 +1765,10 @@
         "onlyFailed": "Nur fehlgeschlagene E-Mails können erneut versucht werden.",
         "resetSingleUse": "Links zum Zurücksetzen sind nur für den einmaligen Gebrauch bestimmt und können nicht erneut gesendet werden. Bitten Sie den Benutzer, einen erneuten Reset anzufordern.",
         "resendFailed": "E-Mail konnte nicht erneut gesendet werden. Weitere Informationen finden Sie auf der Registerkarte „Tracking“.",
-        "retentionInvalid": "Die Aufbewahrung des E-Mail-Protokolls muss 0 oder eine positive Zahl sein.",
+        "retentionInvalid": "Die Aufbewahrung des E-Mail-Protokolls muss zwischen 0 und 3650 Tagen liegen.",
         "retentionSaved": "Aufbewahrung des E-Mail-Protokolls gespeichert.",
-        "boardPackAutoRetry": "Board-Paket-Zustellungen werden vom Scheduler automatisch erneut versucht und können hier nicht erneut gesendet werden."
+        "boardPackAutoRetry": "Board-Paket-Zustellungen werden vom Scheduler automatisch erneut versucht und können hier nicht erneut gesendet werden.",
+        "retryInProgress": "Diese E-Mail wird bereits erneut gesendet. Warte, bis der aktuelle Versuch abgeschlossen ist."
       }
     },
     "scoring": {
@@ -1766,7 +1787,8 @@
       "success": "Bewertungseinstellungen gespeichert.",
       "errors": {
         "invalidInput": "Ungültige Eingabe.",
-        "thresholdOrder": "Der gelbe Schwellenwert muss unter dem grünen Schwellenwert liegen."
+        "thresholdOrder": "Der gelbe Schwellenwert muss unter dem grünen Schwellenwert liegen.",
+        "rescoreFailed": "Die Risikogewichte wurden gespeichert, aber die Neubewertung bestehender Bewertungen ist fehlgeschlagen. Versuche es auf dieser Seite erneut oder warte auf den Scheduler."
       },
       "riskWeightsHint": "Höhere Gewichte geben konformen Antworten mehr Einfluss auf die Bewertung; die Schwere von Feststellungen folgt der Risikostufe der Frage.",
       "amberHint": "Muss unter dem grünen Schwellenwert liegen.",
@@ -1776,7 +1798,13 @@
       "redBand": "Rot < {value} %",
       "amberBand": "Gelb {amber}–{green} %",
       "greenBand": "Grün ≥ {value} %",
-      "appliesImmediately": "Gilt sofort für bestehende Bewertungen; kein Neuberechnungsjob erforderlich."
+      "appliesImmediately": "Gilt sofort für bestehende Bewertungen; fehlgeschlagene Neuberechnungen werden automatisch erneut versucht.",
+      "rescorePendingTitle": "Neuberechnung der Wertung ausstehend",
+      "rescorePendingDescription": "Die Risikogewichte wurden gespeichert, aber die vorhandenen Bewertungsergebnisse und Feststellungen wurden noch nicht vollständig neu berechnet. Der Scheduler versucht es alle fünf Minuten automatisch erneut.",
+      "rescoreRetry": "Neuberechnung erneut versuchen",
+      "rescoreRetrySuccess": "Die vorhandenen Bewertungsergebnisse wurden neu berechnet.",
+      "rescoreRetryPending": "Die Neuberechnung ist noch ausstehend, da sich die Risikogewichte geändert haben. Sie wird automatisch erneut versucht.",
+      "rescoreRetryFailed": "Die Neuberechnung ist erneut fehlgeschlagen. Prüfe die Serverprotokolle und versuche es noch einmal."
     },
     "scheduling": {
       "metaTitle": "Admin – Terminplanung",
@@ -1806,13 +1834,13 @@
       "daysAgo": "{count} vor Tagen",
       "success": "Konfiguration gespeichert.",
       "errors": {
-        "escalationInvalid": "Eskalationstage müssen mindestens 1 sein.",
-        "defaultDueInvalid": "Die Standardfälligkeitstage müssen mindestens 1 betragen.",
+        "escalationInvalid": "Eskalationstage müssen zwischen 1 und 3650 liegen.",
+        "defaultDueInvalid": "Standard-Fälligkeitstage müssen zwischen 1 und 3650 liegen.",
         "boardPackRecipientsRequired": "Geben Sie mindestens einen Empfänger an, wenn das Board-Paket aktiviert ist.",
         "boardPackRecipientsInvalid": "Ungültige Empfänger-E-Mail-Adresse: {emails}",
-        "boardPackDayInvalid": "Wählen Sie einen gültigen Wochentag und einen Tag des Monats von 1 bis 28.",
+        "boardPackDayInvalid": "Wählen Sie einen gültigen Wochentag und einen Tag des Monats von 1 bis 31.",
         "boardPackPermission": "Sie benötigen die Berechtigung zur Anzeige von Bewertungen und Anbietern, um das Board-Paket zu konfigurieren.",
-        "remindersInvalid": "Geben Sie Erinnerungsversätze als nichtnegative ganze Tage getrennt durch Kommas ein."
+        "remindersInvalid": "Geben Sie Erinnerungsversätze als ganze Tage von 0 bis 3650 durch Kommas getrennt ein."
       },
       "boardPack": {
         "enabledLabel": "Geplantes Portfolio-Board-Paket per E-Mail senden",
@@ -1823,7 +1851,7 @@
         "frequencyWeekly": "Wöchentlich",
         "frequencyMonthly": "Monatlich",
         "dayOfWeekLabel": "Wochentag",
-        "dayOfMonthLabel": "Tag des Monats (1–28)",
+        "dayOfMonthLabel": "Tag des Monats (1–31)",
         "lastSent": "Zuletzt gesendet: {date}",
         "neverSent": "Noch nicht gesendet.",
         "statusLabel": "Status",
@@ -1884,7 +1912,8 @@
       "uploadsSuccess": "Upload-Einschränkungen gespeichert.",
       "errors": {
         "invalidInput": "Ungültige Eingabe.",
-        "maxUploadInvalid": "Die maximale Upload-Größe muss mindestens 1 MB betragen."
+        "maxUploadInvalid": "Die maximale Upload-Größe muss mindestens 1 MB betragen.",
+        "extensionsRequired": "Wählen Sie mindestens eine Dateierweiterung aus."
       }
     },
     "signIn": {
@@ -1910,10 +1939,11 @@
         "issuerUrl": "Emittenten-URL",
         "issuerPlaceholder": "https://example.okta.com",
         "defaultRole": "Standardrolle für neue SSO-Benutzer",
-        "allowedDomain": "Auf Domäne beschränken (optional)",
+        "noAutoProvision": "Keine (keine automatische Bereitstellung)",
+        "allowedDomain": "Auf Domäne beschränken",
         "allowedDomainPlaceholder": "@company.com",
         "disableLocalAuth": "E-Mail-/Passwort-Anmeldung deaktivieren (nur SSO)",
-        "disableLocalAuthHint": "Blendet das lokale Anmeldeformular aus, sodass sich Mitarbeiter nur über SSO anmelden können. Wird ignoriert, es sei denn, mindestens ein SSO-Anbieter ist aktiviert, sodass eine Fehlkonfiguration nicht alle aussperren kann. Verwenden Sie für den Notfallzugriff die untenstehende Break-Glass-URL.",
+        "disableLocalAuthHint": "Blendet das lokale Anmeldeformular aus und lehnt die Passwort-Anmeldung ab; erfordert mindestens einen vollständig eingerichteten SSO-Anbieter. Falls SSO später nicht verfügbar ist, bleibt die lokale Anmeldung deaktiviert und eine Break-Glass-URL ist erforderlich.",
         "saving": "Sparen...",
         "save": "Speichern Sie SSO"
       },
@@ -1940,7 +1970,10 @@
       "errors": {
         "invalidInput": "Ungültige Eingabe.",
         "loginRateInvalid": "Das Limit für die Anmelderate muss mindestens 1 pro Minute betragen.",
-        "autoLogoutInvalid": "Die automatische Abmeldung muss 0 (deaktiviert) oder mindestens 5 Minuten betragen."
+        "autoLogoutInvalid": "Die automatische Abmeldung muss 0 (deaktiviert) oder mindestens 5 Minuten betragen.",
+        "disableLocalAuthRequiresSso": "Konfigurieren Sie mindestens einen SSO-Anbieter mit einem gültigen Client-Secret, bevor Sie die Anmeldung mit E-Mail/Passwort deaktivieren.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID erfordert einen festgelegten Mandanten-Aussteller. Setze AUTH_MICROSOFT_ENTRA_ID_ISSUER vor dem Aktivieren auf https://login.microsoftonline.com/[tenant-id]/v2.0.",
+        "oidcIssuerInvalid": "Geben Sie eine gültige öffentliche HTTPS-Aussteller-URL ohne Zugangsdaten, Abfrageparameter oder Fragment ein."
       }
     },
     "rateLimits": {
@@ -1993,7 +2026,7 @@
       "cardTitle": "API-Zugriff",
       "cardDescription": "Erzeugen Sie API-Schlüssel für den programmatischen Zugriff auf die REST-API. Schlüssel verwenden Bearer-Authentifizierung, sind auf Ihre Berechtigungen beschränkt und lassen sich per IP-Adresse und Rate-Limit einschränken. Schlüssel werden nur einmal bei der Erstellung angezeigt.",
       "enabled": "Aktivieren Sie die API-Schlüsselauthentifizierung",
-      "enabledHint": "API-Schlüssel ermöglichen externen Tools den Aufruf der REST-API ohne Browser-Anmeldung. Jeder Schlüssel trägt die bei der Erstellung gewählten Berechtigungen, die niemals die des Erstellers überschreiten, und bleibt gültig, bis er widerrufen, gelöscht oder abgelaufen ist. Schlüssel werden nur einmal angezeigt und können nicht abgerufen werden.",
+      "enabledHint": "API-Schlüssel ermöglichen externen Tools den Aufruf der REST-API ohne Browser-Anmeldung. Jeder Schlüssel trägt die bei der Erstellung gewählten Berechtigungen, die niemals die aktuellen Berechtigungen des Erstellers überschreiten, und wird abgelehnt, solange der Ersteller deaktiviert ist oder fehlt. Schlüssel werden nur einmal angezeigt und können nicht abgerufen werden.",
       "saving": "Sparen...",
       "save": "Speichern",
       "docs": "API-Dokumentation →",
@@ -2095,8 +2128,16 @@
         "publicOnly": "Webhook-URLs müssen auf eine öffentliche Adresse verweisen – interne Hosts und Loopback-Hosts sind nicht zulässig.",
         "unknownPlatform": "Unbekannte Plattform.",
         "eventRequired": "Es muss mindestens ein Ereignis ausgewählt werden.",
-        "invalidInput": "Ungültige Eingabe."
-      }
+        "invalidInput": "Ungültige Eingabe.",
+        "invalidSecret": "Das Signatur-Geheimnis muss 32-256 Zeichen ohne Leerzeichen lang sein."
+      },
+      "secret": "Signatur-Geheimnis",
+      "optional": "(optional)",
+      "secretHint": "Wird zum Signieren generischer Webhook-Zustellungen verwendet. Leer lassen, um ein zufälliges 32-Byte-Geheimnis zu erzeugen. Es wird nach dem Erstellen einmal angezeigt.",
+      "secretPlaceholder": "Leer lassen, um ein zufälliges Geheimnis zu erzeugen",
+      "secretCreatedTitle": "Webhook-Endpunkt erstellt",
+      "secretCreatedHint": "Kopieren Sie dieses Signatur-Geheimnis jetzt. Es wird nicht erneut angezeigt.",
+      "done": "Fertig"
     },
     "trustCenter": {
       "metaTitle": "Admin – Trust Center",
@@ -2156,10 +2197,11 @@
         "frameworks_view": "Frameworks anzeigen",
         "frameworks_edit": "Bearbeiten Sie Frameworks",
         "frameworks_delete": "Frameworks löschen",
-        "audit_view": "Audit- und E-Mail-Protokolle anzeigen",
+        "audit_view": "Audit-Protokoll anzeigen",
         "users_manage": "Benutzer verwalten",
         "roles_manage": "Rollen verwalten",
         "settings_manage": "Einstellungen verwalten",
+        "security_manage": "Sicherheitseinstellungen verwalten (SSO, SMTP)",
         "api_manage": "API-Zugriff verwalten",
         "webhooks_manage": "Webhooks verwalten",
         "trustcenter_manage": "Verwalten Sie den Inhalt des Trust Centers",
@@ -2209,7 +2251,7 @@
       "reviewingAssessments": "{count,plural,one{# Die Bewertung verliert ihren Gutachter} other{# Beurteilungen verlieren ihren Gutachter}}",
       "resolvedFindings": "{count,plural,one{# Bei der Feststellung wird der Resolver gelöscht} other{# Bei Befunden wird der Resolver gelöscht}}",
       "answerReviews": "{count,plural,one{# Die Überprüfung der Antworten wird anonymisiert} other{# Antwortbewertungen werden anonymisiert}}",
-      "createdApiKeys": "{count,plural,one{# Der API-Schlüssel verliert seine Erstellerreferenz} other{# API-Schlüssel verlieren ihre Erstellerreferenz}}",
+      "createdApiKeys": "{count,plural,one{# Der API-Schlüssel wird deaktiviert} other{# API-Schlüssel werden deaktiviert}}",
       "auditPreserved": "Der Audit-Verlauf bleibt erhalten (wird als „Gelöschter Benutzer“ angezeigt).",
       "delete": "Löschen",
       "deleteUser": "Benutzer löschen",
@@ -2223,7 +2265,11 @@
         "invalidInput": "Ungültige Eingabe.",
         "roleNotFound": "Die ausgewählte Rolle existiert nicht.",
         "emailExists": "Ein Benutzer mit dieser E-Mail-Adresse existiert bereits.",
-        "createFailed": "Der Benutzer konnte nicht erstellt werden. Bitte versuchen Sie es erneut."
+        "createFailed": "Der Benutzer konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+        "forbidden": "Sie haben keine Berechtigung, diesen Benutzer zu ändern.",
+        "lastAdmin": "Mindestens ein aktiver Administrator muss verbleiben.",
+        "userNotFound": "Benutzer nicht gefunden.",
+        "nameTooLong": "Der Name darf höchstens 200 Zeichen lang sein."
       },
       "user": "Benutzer",
       "status": "Status",
@@ -2284,7 +2330,8 @@
         "duplicateFailed": "Die Rolle konnte nicht dupliziert werden: {reason}",
         "deleteFailed": "Die Rolle konnte nicht gelöscht werden: {reason}",
         "systemCannotDelete": "Systemrollen können nicht gelöscht werden.",
-        "assignedUsers": "Diese Rolle wird einem oder mehreren Benutzern zugewiesen. Weisen Sie sie vor dem Löschen neu zu."
+        "assignedUsers": "Diese Rolle wird einem oder mehreren Benutzern zugewiesen. Weisen Sie sie vor dem Löschen neu zu.",
+        "genericFailure": "Ein unerwarteter Fehler ist aufgetreten."
       }
     },
     "audit": {
@@ -2322,7 +2369,7 @@
       "success": "Audit-Aufbewahrung gespeichert.",
       "clarificationRequested": "um Klarstellung gebeten",
       "errors": {
-        "retentionInvalid": "Die Audit-Aufbewahrung muss 0 oder eine positive Zahl sein.",
+        "retentionInvalid": "Die Audit-Aufbewahrung muss zwischen 0 und 3650 Tagen liegen.",
         "invalidInput": "Ungültige Eingabe."
       },
       "actions": {
@@ -2429,7 +2476,9 @@
       },
       "details": "Details",
       "client": "Client",
-      "viaApi": "Über API (Schlüssel {keyId})"
+      "viaApi": "Über API (Schlüssel {keyId})",
+      "loginBreakGlass": "Notfallzugriff-Anmeldung",
+      "viaResetLink": "Über Passwort-Zurücksetzungslink"
     },
     "health": {
       "metaTitle": "Admin – Gesundheit",
@@ -2485,7 +2534,41 @@
       "updatesOff": "Aus",
       "updatesCheckHint": "„Jetzt prüfen“ kontaktiert GitHub sofort. Das Ergebnis wird zwischengespeichert; es wird nie ein Update heruntergeladen oder installiert.",
       "healthy": "Gesund",
-      "needsAttention": "Aktion erforderlich"
+      "needsAttention": "Aktion erforderlich",
+      "jobFailuresTitle": "Fehlgeschlagene geplante Aufgaben ({count})",
+      "schedulerKpiFailures": "Letzter Lauf mit Aufgabenfehlern",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "Webhooks für überfällige Bewertungen",
+        "reminders": "Erinnerungen",
+        "escalations": "Eskalationen",
+        "expiryNotices": "Ablaufhinweise",
+        "pendingScoringRescore": "Ausstehende Neubewertung",
+        "boardPack": "Vorstandsbericht",
+        "recurringAssessments": "Wiederkehrende Bewertungen",
+        "auditLogPruning": "Bereinigung des Audit-Protokolls",
+        "emailLogPruning": "Bereinigung des E-Mail-Protokolls",
+        "webhookTriggerPruning": "Bereinigung der Webhook-Auslöser",
+        "orphanFileSweep": "Bereinigung verwaister Dateien",
+        "updateCheck": "Update-Prüfung"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} Webhook-Versand(e) für überfällige Bewertungen fehlgeschlagen: {detail}",
+        "certificationWebhookDispatchFailed": "{count} Zertifizierungs-Webhook-Versand(e) fehlgeschlagen: {detail}",
+        "reminderFailed": "{count} Erinnerungs-E-Mail(s) konnten nicht gesendet werden",
+        "escalationFailed": "{count} Eskalations-E-Mail(s) konnten nicht gesendet werden",
+        "expiryNoticeFailed": "{count} Ablaufhinweis-E-Mail(s) konnten nicht gesendet werden",
+        "boardPackFailed": "{count} Vorstandsbericht-E-Mail(s) konnten nicht gesendet werden",
+        "recurringAssessmentFailed": "{count} Fehler bei wiederkehrenden Bewertungen: {detail}",
+        "orphanFileDeleteFailed": "{count} verwaiste Datei(en) konnten nicht gelöscht werden: {detail}",
+        "unexpectedFailure": "Unerwarteter Fehler: {detail}",
+        "webhookTransportFailed": "Webhook-Transport fehlgeschlagen ({reason})",
+        "webhookTargetRejected": "Webhook-Ziel abgelehnt ({code})",
+        "webhookDeliveryHttpStatus": "Webhook-Zustellung lieferte HTTP {status}",
+        "webhookSecretUnreadable": "Webhook-Signaturgeheimnis konnte nicht entschlüsselt werden",
+        "webhookDeliveriesFailed": "{count} Webhook-Zustellung(en) fehlgeschlagen: {detail}",
+        "recurringCreationFailed": "Erstellung für {id} fehlgeschlagen: {detail}",
+        "recurringInviteFailed": "Einladungs-E-Mail für Bewertung {id} fehlgeschlagen"
+      }
     }
   },
   "NotFound": {
@@ -2569,7 +2652,8 @@
       "updated": "{count} aktualisiert",
       "skipped": "{count,plural,one{# Zeile übersprungen} other{# Zeilen übersprungen}}",
       "rowInvalidField": "Zeile {row}: {field} ist ungültig.",
-      "rowOwnerNotFound": "Zeile {row}: E-Mail des Risikoverantwortlichen \"{email}\" wurde nicht gefunden."
+      "rowOwnerNotFound": "Zeile {row}: E-Mail des Risikoverantwortlichen \"{email}\" wurde nicht gefunden.",
+      "createRequiresCreate": "Dieser Import würde neue Anbieter erstellen. Zum Erstellen ist die Berechtigung zum Erstellen von Anbietern erforderlich."
     }
   },
   "CompareVendors": {
@@ -2618,7 +2702,8 @@
     "notEnoughAssessmentsForVendor": "Dieser Anbieter benötigt mindestens zwei Erhebungen, um sie nebeneinander zu vergleichen.",
     "backToVendor": "Zurück zum Anbieter",
     "improved": "Compliance verbessert",
-    "degraded": "Compliance verschlechtert"
+    "degraded": "Compliance verschlechtert",
+    "notInOtherAssessment": "Nicht in der anderen Bewertung"
   },
   "Profile": {
     "metaTitle": "Profil",
@@ -2643,6 +2728,7 @@
       "notAuthenticated": "Nicht authentifiziert.",
       "accountNotFound": "Konto nicht gefunden.",
       "currentPasswordIncorrect": "Das aktuelle Passwort ist falsch.",
+      "tooManyAttempts": "Zu viele Passwortversuche. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
       "emailTaken": "Diese E-Mail ist bereits vergeben.",
       "nameRequired": "Name ist erforderlich.",
       "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein.",
@@ -2650,8 +2736,10 @@
       "passwordTooShort": "Das neue Passwort muss mindestens 12 Zeichen lang sein.",
       "passwordMismatch": "Passwörter stimmen nicht überein.",
       "invalidInput": "Ungültige Eingabe.",
-      "success": "Profil aktualisiert."
-    }
+      "success": "Profil aktualisiert.",
+      "nameTooLong": "Der Name darf höchstens 200 Zeichen lang sein."
+    },
+    "linkedDescription": "Sie können sich per Single Sign-On oder mit Ihrer lokalen E-Mail-Adresse und Ihrem Passwort anmelden. Name, E-Mail-Adresse und Passwort können hier verwaltet werden."
   },
   "TrustCenterManager": {
     "metaTitle": "Vertrauenszentrum",
@@ -2694,7 +2782,8 @@
       "expiresDate": "Ablaufdatum",
       "issuedOn": "Ausgestellt am {date}",
       "expiresOn": "Läuft ab am {date}",
-      "orderSummary": "In dieser Reihenfolge auf /trust angezeigt · {published} von {total} veröffentlicht"
+      "orderSummary": "In dieser Reihenfolge auf /trust angezeigt · {published} von {total} veröffentlicht",
+      "removeImage": "Aktuelles Bild entfernen"
     },
     "documents": {
       "cardTitle": "Sicherheitsdokumente",
@@ -2759,7 +2848,8 @@
       "logoUrl": "…oder ein Logo von einer URL abrufen",
       "logoUrlPlaceholder": "https://example.com/logo.png",
       "logoUrlHint": "Das Bild wird heruntergeladen und zusammen mit den anderen Trustcenter-Dateien gespeichert – die öffentliche Seite lädt niemals externe Hosts. Eine hochgeladene Datei hat Vorrang vor einer URL.",
-      "save": "Unterauftragsverarbeiter speichern"
+      "save": "Unterauftragsverarbeiter speichern",
+      "removeLogo": "Aktuelles Logo entfernen"
     },
     "errors": {
       "invalidInput": "Ungültige Eingabe.",
@@ -2782,7 +2872,9 @@
       "fileType": "Dieser Dateityp wird nicht akzeptiert.",
       "imageFetchFailed": "Die Bild-URL konnte nicht abgerufen werden.",
       "imageContent": "Die Bild-URL muss PNG-, JPG-, GIF- oder WebP-Inhalte zurückgeben.",
-      "invalidDate": "Geben Sie ein gültiges Datum ein."
+      "invalidDate": "Geben Sie ein gültiges Datum ein.",
+      "titleTooLong": "Der Titel ist zu lang.",
+      "nameTooLong": "Der Name ist zu lang."
     },
     "disabled": "Deaktiviert",
     "tabContent": "Inhalt",
@@ -2904,7 +2996,7 @@
     },
     "idle": {
       "title": "Sitzung läuft ab",
-      "description": "Sie werden abgemeldet {countdown,plural,one{# zweite} other{# Sekunden}} wegen Inaktivität. Bewegen Sie Ihre Maus oder drücken Sie eine beliebige Taste, um angemeldet zu bleiben.",
+      "description": "Sie werden wegen Inaktivität in {countdown,plural,one{# Sekunde} other{# Sekunden}} abgemeldet. Wählen Sie Bleiben Sie angemeldet, um Ihre Sitzung aktiv zu halten.",
       "staySignedIn": "Bleiben Sie angemeldet"
     },
     "scrollToTop": "Scrollen Sie nach oben",
@@ -2985,6 +3077,7 @@
       "badType": "Dateien vom Typ .{ext} sind nicht erlaubt.",
       "dangerousType": "Dieser Dateityp ist nicht zulässig.",
       "mismatch": "Der Dateiinhalt stimmt nicht mit einer .{ext} Datei.",
+      "tooManyFiles": "Sie können bis zu {max} Dateien pro Frage anhängen.",
       "failed": "Hochladen fehlgeschlagen. Bitte versuchen Sie es erneut."
     },
     "questionnaire": {
@@ -3031,7 +3124,12 @@
       "submitConfirm": "Einreichen",
       "missingRequired": "{count,plural,one{Bitte antworten Sie # erforderliche Frage vor dem Absenden.} other{Bitte antworten Sie # Bitte stellen Sie vor dem Absenden die erforderlichen Fragen.}}",
       "linkInvalid": "Dieser Link ist nicht mehr gültig.",
-      "vendorAuthor": "Anbieter"
+      "rateLimited": "Zu viele Versuche. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
+      "locked": "Dieser Fragebogen kann nicht mehr bearbeitet werden. Er wurde möglicherweise bereits übermittelt oder der Link ist abgelaufen.",
+      "conflict": "Dieser Fragebogen wurde in einem anderen Tab oder Fenster aktualisiert. Laden Sie die Seite neu, um die neuesten Antworten zu erhalten.",
+      "submitFailed": "Der Fragebogen konnte nicht übermittelt werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      "vendorAuthor": "Anbieter",
+      "commentFailed": "Kommentar konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut."
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "Eingereichter Nachweis: {fileName}"
@@ -3402,7 +3500,7 @@
       "submitting": "Senden...",
       "back": "Zurück zur Anmeldung",
       "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
-      "rateLimited": "Wenn ein Konto mit dieser E-Mail-Adresse vorhanden ist, wurde kürzlich bereits ein Link zum Zurücksetzen gesendet.",
+      "rateLimited": "Zu viele Zurücksetzungsanfragen. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
       "sent": "Wenn ein Konto mit dieser E-Mail-Adresse vorhanden ist, wurde ein Link zum Zurücksetzen gesendet."
     },
     "reset": {

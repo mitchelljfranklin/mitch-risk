@@ -29,6 +29,7 @@ import {
 } from "@/lib/schemas/template";
 import { type ConditionOperator } from "@/lib/portal";
 import { useFormToast } from "@/hooks/use-form-toast";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type RiskWeight = (typeof RISK_WEIGHTS)[number];
 
@@ -76,6 +77,13 @@ function toggleListEntry(list: string[], option: string): string[] {
   return list.includes(option)
     ? list.filter((entry) => entry !== option)
     : [...list, option];
+}
+
+function selectionGroup(questionType: QuestionType): string {
+  if (questionType === "MULTIPLE_CHOICE" || questionType === "COMBOBOX") {
+    return "choice";
+  }
+  return questionType;
 }
 
 type OptionChecklistProps = {
@@ -132,6 +140,7 @@ export function QuestionForm({
     saveQuestionAction,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useFormToast(state);
   const [type, setType] = useState<QuestionType>(defaults?.type ?? "YES_NO");
   const [liveHelpText, setLiveHelpText] = useState(defaults?.helpText ?? "");
@@ -148,16 +157,14 @@ export function QuestionForm({
     const expected = defaults?.expectedAnswer;
     return Array.isArray(expected) ? expected : [];
   });
+  const [formDirty, setFormDirty] = useState(false);
 
-  // Switching answer type clears the scoring key (different semantics per
-  // type), but stashes the previous selections so toggling back restores them
-  // instead of silently losing the author's work.
-  const selectionSnapshot = useRef<{
-    accepted?: string[];
-    selections?: string[];
-  }>({});
+  const selectionByType = useRef<
+    Record<string, { accepted: string[]; selections: string[] }>
+  >({});
 
   const isDirty =
+    formDirty ||
     liveHelpText !== (defaults?.helpText ?? "") ||
     optionsText !== (defaults?.options.join("\n") ?? "");
 
@@ -176,7 +183,11 @@ export function QuestionForm({
     .filter((line) => line.length > 0);
 
   return (
-    <form action={formAction} className="grid gap-5">
+    <form
+      onSubmit={handleSubmit}
+      className="grid gap-5"
+      onChange={() => setFormDirty(true)}
+    >
       <input type="hidden" name="templateId" value={templateId} />
       <input type="hidden" name="sectionId" value={sectionId} />
       {questionId ? (
@@ -203,7 +214,10 @@ export function QuestionForm({
             <input type="hidden" name="helpText" value={liveHelpText} />
             <MDEditor
               value={liveHelpText}
-              onChange={(value) => setLiveHelpText(value ?? "")}
+              onChange={(value) => {
+                setFormDirty(true);
+                setLiveHelpText(value ?? "");
+              }}
               textareaProps={{
                 id: controlProps.id,
                 "aria-describedby": controlProps["aria-describedby"],
@@ -236,22 +250,22 @@ export function QuestionForm({
               value={type}
               onValueChange={(value) => {
                 const nextType = value as QuestionType;
-                // Stash the outgoing key, restore any stashed key for the
-                // incoming type.
-                selectionSnapshot.current = {
+                setFormDirty(true);
+                if (nextType === type) return;
+                selectionByType.current[selectionGroup(type)] = {
                   accepted: acceptedAnswers,
                   selections: expectedSelections,
                 };
+                const stashed =
+                  selectionByType.current[selectionGroup(nextType)];
                 if (nextType === "MULTI_SELECT") {
-                  setExpectedSelections(
-                    selectionSnapshot.current.selections ?? [],
-                  );
+                  setExpectedSelections(stashed?.selections ?? []);
                   setAcceptedAnswers([]);
                 } else if (
                   nextType === "MULTIPLE_CHOICE" ||
                   nextType === "COMBOBOX"
                 ) {
-                  setAcceptedAnswers(selectionSnapshot.current.accepted ?? []);
+                  setAcceptedAnswers(stashed?.accepted ?? []);
                   setExpectedSelections([]);
                 } else {
                   setAcceptedAnswers([]);
@@ -332,6 +346,7 @@ export function QuestionForm({
                   ? defaults.expectedAnswer
                   : ""
               }
+              onValueChange={() => setFormDirty(true)}
             >
               <SelectTrigger id={controlProps.id}>
                 <SelectValue placeholder={translations("noExpectedAnswer")} />
@@ -364,9 +379,10 @@ export function QuestionForm({
           <OptionChecklist
             options={parsedOptions}
             selected={acceptedAnswers}
-            onToggle={(option) =>
-              setAcceptedAnswers((current) => toggleListEntry(current, option))
-            }
+            onToggle={(option) => {
+              setFormDirty(true);
+              setAcceptedAnswers((current) => toggleListEntry(current, option));
+            }}
             emptyMessage={translations("acceptedEmpty")}
           />
         </div>
@@ -408,11 +424,12 @@ export function QuestionForm({
           <OptionChecklist
             options={parsedOptions}
             selected={expectedSelections}
-            onToggle={(option) =>
+            onToggle={(option) => {
+              setFormDirty(true);
               setExpectedSelections((current) =>
                 toggleListEntry(current, option),
-              )
-            }
+              );
+            }}
             emptyMessage={translations("selectionsEmpty")}
           />
         </div>
@@ -439,6 +456,7 @@ export function QuestionForm({
               defaultValue={
                 defaults?.expectedAnswer === "false" ? "false" : "true"
               }
+              onValueChange={() => setFormDirty(true)}
             >
               <SelectTrigger id={controlProps.id}>
                 <SelectValue placeholder={translations("checked")} />
@@ -460,6 +478,7 @@ export function QuestionForm({
           questions={otherQuestions}
           defaultMatch={defaults?.conditionMatch ?? "all"}
           defaultRules={defaults?.conditionRules ?? []}
+          onDirty={() => setFormDirty(true)}
         />
       </fieldset>
 
@@ -468,10 +487,11 @@ export function QuestionForm({
         <ControlMultiSelect
           controls={controls}
           selectedIds={selectedControlIds}
+          onDirty={() => setFormDirty(true)}
         />
       </fieldset>
 
-      {state?.error ? (
+      {state && "error" in state ? (
         <p className="text-destructive text-sm" role="alert">
           {state.error}
         </p>

@@ -95,7 +95,7 @@ Show or hide questions based on previous answers using condition rules stored as
 | `operator` | `equals`, `notEquals`, `contains`, `notContains`, `gt`, `lt`, `gte`, `lte`, `answered`, `notAnswered` |
 | `value` | The value to compare against |
 
-Conditional logic is evaluated client-side in the portal and server-side during submission — hidden questions cannot be answered or submitted. `equals` / `notEquals` comparisons are case-insensitive, and when the controlling question is a choice type (Yes/No, single choice, combobox) the builder offers its valid answers as a dropdown so condition values always match what vendors submit.
+Conditional logic is evaluated client-side in the portal and server-side during submission — hidden questions cannot be answered or submitted. Hidden answers are also excluded from scoring and auto-generated findings until their controlling conditions are satisfied again. `equals` / `notEquals` / `contains` / `notContains` comparisons are case-insensitive and trimmed, and when the controlling question is a choice type (Yes/No, single choice, combobox) the builder offers its valid answers as a dropdown so condition values always match what vendors submit. For multi-select answers, `contains` / `notContains` match an exact option (case-insensitive), while `equals` matches only when exactly one option is selected and it matches the value; use `contains` for membership.
 
 ## Control Mapping
 
@@ -126,7 +126,7 @@ Import a complete template definition from a JSON file using a step-by-step wiza
 
 1. Navigate to **Templates → Import**.
 2. **Upload** — Select a JSON file, or download the JSON template from the link provided on the page. The app parses the file and shows a preview with section and question counts.
-3. **Review** — Confirm the import. Click **Import template** to create the template.
+3. **Review** — Confirm the import. Click **Import template** to create the template. Users who can view templates are returned to the template list; users without `templates:view` see an in-page confirmation and an **Import another file** action instead of navigating to a forbidden page.
 
 The JSON structure must match the template schema (`name`, optional `description`, `sections` array with `questions`). Each question requires `text`, `type`, and `riskWeight` at minimum. Optional per-question fields are `id`, `helpText`, `required`, `options`, `expectedAnswer`, `conditionalLogic`, and `controlCodes`. Exported templates include each question's `id` (used on import to remap `conditionalLogic` rules to the new question IDs); optional `id` values must be unique and any conditional-logic rule must reference one. Null optional fields in exported files are accepted on import. Control codes in questions must reference existing control codes (from seeded frameworks or custom frameworks). Codes are unique per framework rather than globally, so a code that exists in more than one framework is rejected as ambiguous, as is an unknown code. Max file size: 1 MB.
 

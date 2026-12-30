@@ -12,6 +12,8 @@ const LANDING_ROLE_PREFIX = "E2E Landing Role";
 const LANDING_EMAIL_PREFIX = "e2e-landing-";
 const VENDORS_ONLY_ROLE_PREFIX = "E2E Vendors Only Role";
 const VENDORS_ONLY_EMAIL_PREFIX = "e2e-vendors-only-";
+const NO_PROFILE_ROLE_PREFIX = "E2E No Profile Role";
+const NO_PROFILE_EMAIL_PREFIX = "e2e-no-profile-";
 const roleName = `${ROLE_PREFIX} ${Date.now()}`;
 
 test.afterAll(async () => {
@@ -25,11 +27,17 @@ test.afterAll(async () => {
   await prisma.user.deleteMany({
     where: { email: { startsWith: VENDORS_ONLY_EMAIL_PREFIX } },
   });
+  await prisma.user.deleteMany({
+    where: { email: { startsWith: NO_PROFILE_EMAIL_PREFIX } },
+  });
   await prisma.role.deleteMany({
     where: { name: { startsWith: LANDING_ROLE_PREFIX } },
   });
   await prisma.role.deleteMany({
     where: { name: { startsWith: VENDORS_ONLY_ROLE_PREFIX } },
+  });
+  await prisma.role.deleteMany({
+    where: { name: { startsWith: NO_PROFILE_ROLE_PREFIX } },
   });
   await prisma.role.deleteMany({
     where: { name: { startsWith: ROLE_PREFIX } },
@@ -146,10 +154,10 @@ test("assessment widgets are hidden on dashboard and vendors without assessments
     await expect(
       page.getByText("Total vendors", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Assessed", { exact: true })).toBeVisible();
-    await expect(
-      page.getByText("Average score", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText("Assessed", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Average score", { exact: true })).toHaveCount(
+      0,
+    );
     await expect(page.getByText("Open findings", { exact: true })).toHaveCount(
       0,
     );
@@ -226,8 +234,25 @@ test("assessment widgets are hidden on dashboard and vendors without assessments
 test("command palette lists admin sections", async ({ page }) => {
   await signInAsAdmin(page);
   await waitForAppHydrated(page);
-  await page.keyboard.press("Control+k");
   const search = page.getByPlaceholder("Search pages...");
+  await page.keyboard.press("Control+Shift+k");
+  await expect(search).toHaveCount(0);
+  await page.keyboard.press("Control+Alt+k");
+  await expect(search).toHaveCount(0);
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "k",
+        ctrlKey: true,
+        repeat: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(search).toHaveCount(0);
+
+  await page.keyboard.press("Control+k");
   await expect(search).toBeVisible();
   await expect(
     page.getByRole("combobox", { name: "Search pages..." }),
@@ -236,6 +261,99 @@ test("command palette lists admin sections", async ({ page }) => {
   // the entries are generated from ADMIN_SECTION_GROUPS.
   await search.fill("Webhooks");
   await expect(page.getByText("Webhooks", { exact: true })).toBeVisible();
+
+  await page.keyboard.press("Control+k");
+  await expect(search).toBeHidden();
+  await page.keyboard.press("Control+k");
+  await expect(search).toBeVisible();
+  await expect(search).toHaveValue("");
+});
+
+test("a role without profile:view does not see the profile link", async ({
+  browser,
+}) => {
+  const suffix = Date.now();
+  const role = await prisma.role.create({
+    data: {
+      name: `${NO_PROFILE_ROLE_PREFIX} ${suffix}`,
+      description: "no-profile",
+      permissions: [PERMISSIONS.VENDORS_VIEW],
+    },
+  });
+  const email = `${NO_PROFILE_EMAIL_PREFIX}${suffix}@example.test`;
+  await createUser({
+    name: "E2E No Profile",
+    email,
+    password: "no-profile-password-12345",
+    roleId: role.id,
+  });
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("no-profile-password-12345");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/dashboard");
+
+    await page
+      .locator("header")
+      .getByRole("button", { name: /E2E No Profile/ })
+      .click();
+    await expect(
+      page.getByRole("menuitem", { name: "Profile", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.locator(
+        'header a[href="/profile"], [role="menu"] a[href="/profile"]',
+      ),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+    await prisma.user.deleteMany({ where: { email } });
+    await prisma.role.deleteMany({ where: { id: role.id } });
+  }
+});
+
+test("admin-only role is not offered a dead-end workspace link", async ({
+  browser,
+}) => {
+  const suffix = Date.now();
+  const role = await prisma.role.create({
+    data: {
+      name: `E2E Admin Only Role ${suffix}`,
+      description: "admin-only",
+      permissions: [PERMISSIONS.AUDIT_VIEW],
+    },
+  });
+  const email = `e2e-admin-only-${suffix}@example.test`;
+  await createUser({
+    name: "E2E Admin Only",
+    email,
+    password: "admin-only-password-12345",
+    roleId: role.id,
+  });
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("admin-only-password-12345");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/admin/audit");
+    await expect(
+      page.getByRole("heading", { name: "Audit log", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Back to workspace" }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+    await prisma.user.deleteMany({ where: { email } });
+    await prisma.role.deleteMany({ where: { id: role.id } });
+  }
 });
 
 test("a role without vendors:view lands on an accessible page", async ({

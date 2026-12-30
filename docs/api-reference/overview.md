@@ -36,7 +36,7 @@ Authorization: Bearer mrk_<prefix>.<secret>
 
 **Key format:** `mrk_<8-hex-prefix>.<48-hex-secret>`
 
-API keys can be created with **full access** (a snapshot of the creator's current permissions) or **scoped** to a specific subset of permissions (e.g., read-only audit access). A key can never carry permissions its creator did not hold at creation time. After creation, a key's permissions remain fixed even if the creator's role changes, and the key survives deletion of the creating user.
+API keys can be created with **full access** (a snapshot of the creator's current permissions) or **scoped** to a specific subset of permissions (e.g., read-only audit access). A key can never carry permissions its creator did not hold at creation time, and its effective permissions are intersected with the creator's current role permissions on every request. Disabling or deleting a user disables their API keys, and a key whose creator is disabled or missing is rejected.
 
 > **Important:** The full key is shown **only once** at creation. Copy it immediately — only the key prefix is displayed afterward.
 
@@ -44,7 +44,7 @@ API keys can be created with **full access** (a snapshot of the creator's curren
 
 Authenticated API requests are rate-limited per minute in memory:
 
-- **API keys:** each key has its own limit (`rateLimitPerMin`, or the built-in default of 30/min). Failed authentication attempts are tracked in a separate per-IP bucket so failed attempts do not consume a valid key's quota. Keys can also be restricted to allowed IPv4/IPv6 addresses or CIDR ranges.
+- **API keys:** requests are rate-limited per key prefix (`rateLimitPerMin`, or the built-in default of 30/min), so keys sharing a prefix share a bucket. Failed authentication attempts are tracked in separate per-IP, per-IP+prefix, and per-IP cached-prefix buckets, and cached valid prefixes skip the general per-IP failed-attempt precheck so failed attempts do not consume a valid key's quota. Keys can also be restricted to allowed IPv4/IPv6 addresses or CIDR ranges.
 - **Browser sessions:** session-authenticated API calls share a per-user limit using the built-in default. Binary media downloads (`/api/files/{evidenceId}` and `/api/attachments/{attachmentId}`) are exempt from the session API limiter so inline previews are not interrupted by preview volume.
 - **PDF reports:** additionally limited to 10 reports per minute per user or API key.
 

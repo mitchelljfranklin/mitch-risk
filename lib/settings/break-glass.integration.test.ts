@@ -1,8 +1,23 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+const breakGlassOriginal = vi.hoisted(() => ({
+  verify: null as
+    null | ((rawToken: string, storedHash: string) => Promise<boolean>),
+}));
+
+vi.mock("@/lib/break-glass", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/break-glass")>();
+  breakGlassOriginal.verify = actual.verifyBreakGlassToken;
+  return {
+    ...actual,
+    verifyBreakGlassToken: vi.fn(actual.verifyBreakGlassToken),
+  };
+});
 
 import {
   generateBreakGlassToken,
   hashBreakGlassToken,
+  verifyBreakGlassToken,
 } from "@/lib/break-glass";
 import { prisma } from "@/lib/prisma";
 import {
@@ -70,5 +85,23 @@ describe("break-glass token consumption (integration)", () => {
     expect(await consumeBreakGlassToken(token)).toBe(true);
     expect(await consumeBreakGlassToken(token)).toBe(false);
     expect(await getBreakGlassHash()).toBeNull();
+  });
+
+  it("does not clobber a rotated token during concurrent consumption", async () => {
+    const oldToken = generateBreakGlassToken();
+    const oldHash = await hashBreakGlassToken(oldToken);
+    const newToken = generateBreakGlassToken();
+    const newHash = await hashBreakGlassToken(newToken);
+    await setBreakGlassHash(oldHash);
+
+    const verifyMock = vi.mocked(verifyBreakGlassToken);
+    verifyMock.mockImplementationOnce(async (rawToken, storedHash) => {
+      await setBreakGlassHash(newHash);
+      return breakGlassOriginal.verify!(rawToken, storedHash);
+    });
+
+    expect(await consumeBreakGlassToken(oldToken)).toBe(false);
+    expect(await getBreakGlassHash()).toBe(newHash);
+    expect(await consumeBreakGlassToken(newToken)).toBe(true);
   });
 });

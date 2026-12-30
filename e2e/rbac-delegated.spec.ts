@@ -10,6 +10,8 @@ import {
 } from "@/lib/db/templates";
 import { PERMISSIONS } from "@/lib/permissions";
 
+import { waitForAppHydrated } from "./helpers";
+
 const ROLE_PREFIX = "E2E Delegated Role";
 const USER_PREFIX = "e2e-delegated-";
 const TEMPLATE_PREFIX = "E2E Delegated Template";
@@ -190,6 +192,46 @@ test("a template editor without create cannot start a new version", async ({
   }
 });
 
+test("a template editor without templates:view cannot open question edit routes", async ({
+  browser,
+}) => {
+  const template = await createTemplate({
+    name: `${TEMPLATE_PREFIX} No View ${uniqueSuffix()}`,
+    description: "",
+  });
+  const section = await addSection(template.id, "General");
+  const question = await addQuestion(section.id, {
+    text: "Guarded question?",
+    helpText: "",
+    type: "YES_NO",
+    riskWeight: "LOW",
+    required: true,
+    options: [],
+    expectedAnswer: "YES",
+    conditionalLogic: { match: "all", rules: [] },
+    controlIds: [],
+  });
+  const actor = await createActor([
+    PERMISSIONS.TEMPLATES_EDIT,
+    PERMISSIONS.PROFILE_VIEW,
+  ]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/profile");
+    await page.goto(`/templates/${template.id}/questions/${question.id}/edit`);
+    await expect(page).toHaveURL(/\/profile$/);
+    await page.goto(
+      `/templates/${template.id}/sections/${section.id}/questions/new`,
+    );
+    await expect(page).toHaveURL(/\/profile$/);
+  } finally {
+    await context.close();
+    await removeActor(actor);
+    await prisma.template.deleteMany({ where: { id: template.id } });
+  }
+});
+
 test("an assessments-only role cannot see responsibility data", async ({
   browser,
 }) => {
@@ -240,11 +282,23 @@ test("an assessments-create role without vendors:view cannot open vendor catalog
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await signIn(page, actor.email, "**/self-assessment");
+    await signIn(page, actor.email, "**/profile");
+    await expect(
+      page.getByRole("link", { name: "Self-assessment" }),
+    ).toHaveCount(0);
+    await waitForAppHydrated(page);
+    await page.keyboard.press("Control+k");
+    await page.getByPlaceholder("Search pages...").fill("Self-assessment");
+    await expect(
+      page.getByRole("option", { name: /Self-assessment/ }),
+    ).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.goto("/self-assessment/new");
+    await expect(page).toHaveURL(/\/profile$/);
     await page.goto("/assessments/new");
-    await expect(page).toHaveURL(/\/self-assessment$/);
+    await expect(page).toHaveURL(/\/profile$/);
     await page.goto("/vendors/bulk-send");
-    await expect(page).toHaveURL(/\/self-assessment$/);
+    await expect(page).toHaveURL(/\/profile$/);
   } finally {
     await context.close();
     await removeActor(actor);
@@ -298,6 +352,60 @@ test("a settings-only role cannot see board-pack health or configuration", async
     await expect(page.locator('input[name="boardPackConfigured"]')).toHaveCount(
       0,
     );
+
+    await page.goto("/admin/email-tracking");
+    await expect(
+      page.getByRole("heading", { name: "Email tracking", level: 1 }),
+    ).toBeVisible();
+    await expect(page.locator('a[href^="/assessments/"]')).toHaveCount(0);
+
+    await expect(
+      page.getByRole("link", { name: "Email", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Sign-in", exact: true }),
+    ).toHaveCount(0);
+    await page.goto("/admin/email");
+    await page.waitForURL("**/admin/general");
+    await page.goto("/admin/sign-in");
+    await page.waitForURL("**/admin/general");
+    const previewResponse = await page.request.get(
+      "/api/settings/email-preview?templateType=invite",
+    );
+    expect(previewResponse.status()).toBe(403);
+  } finally {
+    await context.close();
+    await removeActor(actor);
+  }
+});
+
+test("a security-only role can manage sign-in and email but not general settings", async ({
+  browser,
+}) => {
+  const actor = await createActor([PERMISSIONS.SECURITY_MANAGE]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/admin/email");
+    await expect(
+      page.getByRole("heading", { name: "Email", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "General", exact: true }),
+    ).toHaveCount(0);
+
+    await page.goto("/admin/sign-in");
+    await expect(
+      page.getByRole("heading", { name: "Sign-in", level: 1 }),
+    ).toBeVisible();
+
+    const previewResponse = await page.request.get(
+      "/api/settings/email-preview?templateType=invite",
+    );
+    expect(previewResponse.status()).toBe(200);
+
+    await page.goto("/admin/general");
+    await page.waitForURL("**/admin/email");
   } finally {
     await context.close();
     await removeActor(actor);

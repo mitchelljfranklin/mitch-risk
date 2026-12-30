@@ -3,7 +3,7 @@
   "info": {
     "title": "mitch-risk API",
     "version": "1.0.0",
-    "description": "REST API for mitch-risk — a white-label, lightweight third party vendor risk management solution. Supports two authentication methods: browser session cookies (log in via the web app) and API keys (generated in Admin → API). API keys use Bearer token authentication and must be enabled by an admin before they can be used. API keys carry a scoped subset of the creating user's permissions and remain valid independently of the account that created them. Keys can be IP-restricted and have configurable expiry.\n\nNon-REST infrastructure endpoints (interactive Swagger at /api/docs, brand logo, health probe, CSP report sink and the settings email preview) are intentionally undocumented here.",
+    "description": "REST API for mitch-risk — a white-label, lightweight third party vendor risk management solution. Supports two authentication methods: browser session cookies (log in via the web app) and API keys (generated in Admin → API). API keys use Bearer token authentication and must be enabled by an admin before they can be used. API keys carry a scoped subset of the creating user's permissions, are intersected with the creator's current role permissions on every request, and are rejected while the creator is disabled or missing (disabling/deleting a user also disables their keys). Keys can be IP-restricted and have configurable expiry.\n\nNon-REST infrastructure endpoints (interactive Swagger at /api/docs, brand logo, health probe, CSP report sink and the settings email preview) are intentionally undocumented here.",
     "contact": {
       "name": "mitch-risk",
       "url": "https://github.com/mitchelljfranklin/mitch-risk"
@@ -70,13 +70,13 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "List and search vendors",
-        "description": "Returns a paginated list of vendors, optionally filtered by search query, tier, tag, sort, or external ID. Invalid tier values are ignored. Requires vendors:view.",
+        "description": "Returns a paginated list of vendors, optionally filtered by search query, tier, tag, sort, or external ID. Invalid tier values are ignored. Requires vendors:view. overallScore and lastAssessedAt are null and assessmentCount is 0 unless the caller also has assessments:view.",
         "operationId": "listVendors",
         "parameters": [
           {
             "name": "query",
             "in": "query",
-            "description": "Case-insensitive search across vendor name, contact email, external ID, and tags",
+            "description": "Case-insensitive substring search across vendor name, contact email, and external ID, plus exact tag match",
             "schema": {
               "type": "string"
             },
@@ -136,7 +136,7 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "Sort order for the vendor list",
+            "description": "Sort order for the vendor list. score-*, last-assessed, and assessments require assessments:view and otherwise fall back to name.",
             "schema": {
               "type": "string",
               "enum": [
@@ -212,6 +212,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -220,7 +223,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Get vendor detail",
-        "description": "Returns the vendor profile including contact, owner, attachment, and domain compliance fields. The assessments and history arrays are populated only when the caller also has assessments:view; otherwise they are empty.",
+        "description": "Returns the vendor profile including contact, owner, attachment, and customer-responsibility fields. Assessment-derived fields (overallScore, lastAssessedAt, domainBreakdown, assessments, and history) are populated only when the caller also has assessments:view; otherwise scores are null, arrays are empty.",
         "operationId": "getVendor",
         "parameters": [
           {
@@ -255,6 +258,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       },
@@ -332,6 +338,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       },
@@ -373,6 +382,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -416,6 +428,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -424,7 +439,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Get vendor score summary",
-        "description": "Returns a lightweight score summary for a vendor. overallScore, lastAssessedAt, and domainBreakdown are available with vendors:view; assessmentCount and latestScore are included only when the caller also has assessments:view.",
+        "description": "Returns a lightweight score summary for a vendor. overallScore, lastAssessedAt, domainBreakdown, assessmentCount, and latestScore require assessments:view; without it overallScore and lastAssessedAt are null and domainBreakdown is empty.",
         "operationId": "getVendorScore",
         "parameters": [
           {
@@ -458,6 +473,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -466,7 +484,7 @@
       "get": {
         "tags": ["Vendors"],
         "summary": "Export vendor as CSV",
-        "description": "Downloads a CSV file containing a vendor risk summary (profile, overall score, inherent risk, residual band, trend, next review, open findings, and responsibility compliance), assessment summaries (including recurrence and next run), certifications, customer responsibility actions, framework coverage, and findings. Assessment and finding sections require assessments:view; without it only the summary (without assessment-derived rows), certifications, and customer responsibility actions are included. This human-readable multi-section export is not re-importable by the vendor CSV importer. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
+        "description": "Downloads a CSV file containing a vendor risk summary (profile, overall score, inherent risk, residual band, trend, next review, open findings, and responsibility compliance), assessment summaries (including recurrence and next run), certifications, customer responsibility actions, framework coverage, and findings. Assessment and finding sections require assessments:view; without it only the profile summary (omitting overall score, residual band, last assessed, trend, next review, and open findings), certifications, and customer responsibility actions are included. This human-readable multi-section export is not re-importable by the vendor CSV importer. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "exportVendor",
         "parameters": [
           {
@@ -508,6 +526,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -578,6 +599,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -586,15 +610,77 @@
       "get": {
         "tags": ["Audit"],
         "summary": "Query audit log",
-        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Paginated (default 10 results per page, maximum 100). Authenticated API requests are rate-limited per key (default 30/min) and browser-session requests per user; failed API-key authentication attempts use a separate per-IP bucket. Set `format=csv` to export every matching audit entry (paging is ignored). Exports are capped at 100,000 rows. CSV columns mirror the admin audit table (Date, User, Action, Entity, Details, Client) with human-readable values. CSV headers and labels are always English; use `format=json` for entity identifiers and raw meta. The CSV body is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
+        "description": "Returns audit trail entries with optional filters for activity type, user, date range, and pagination. Supports both JSON and CSV output. Paginated (default 10 results per page, maximum 100). Authenticated API requests are rate-limited per key prefix (default 30/min) and browser-session requests per user; failed API-key authentication attempts use separate per-IP, per-IP+prefix, and per-IP cached-prefix buckets, with cached valid prefixes bypassing the general per-IP precheck. Set `format=csv` to export every matching audit entry (paging is ignored). Exports are capped at 100,000 rows. CSV columns mirror the admin audit table (Date, User, Action, Entity, Details, Client) with human-readable values. CSV headers and labels are always English; use `format=json` for entity identifiers and raw meta. The CSV body is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "listAuditLogs",
         "parameters": [
           {
             "name": "action",
             "in": "query",
-            "description": "Filter by audit action type (e.g. LOGIN, CREATE_VENDOR, PUBLISH_TEMPLATE)",
+            "description": "Filter by audit action type (one of the documented audit action values)",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "LOGIN",
+                "CREATE_ASSESSMENT",
+                "UPDATE_ASSESSMENT",
+                "DELETE_ASSESSMENT",
+                "SEND_ASSESSMENT",
+                "REVOKE_ASSESSMENT",
+                "EXTEND_ASSESSMENT",
+                "REGENERATE_ASSESSMENT",
+                "SUBMIT_ASSESSMENT",
+                "REVIEW_DECISION",
+                "ADD_COMMENT",
+                "REOPEN_ASSESSMENT",
+                "FINALIZE_ASSESSMENT",
+                "CREATE_VENDOR",
+                "UPDATE_VENDOR",
+                "DELETE_VENDOR",
+                "IMPORT_VENDOR",
+                "CREATE_TEMPLATE",
+                "UPDATE_TEMPLATE",
+                "DELETE_TEMPLATE",
+                "PUBLISH_TEMPLATE",
+                "UNPUBLISH_TEMPLATE",
+                "CREATE_TEMPLATE_VERSION",
+                "IMPORT_TEMPLATE",
+                "CREATE_USER",
+                "DISABLE_USER",
+                "ENABLE_USER",
+                "CHANGE_ROLE",
+                "RESET_PASSWORD",
+                "UPDATE_SETTINGS",
+                "API_KEY_CREATED",
+                "API_KEY_REVOKED",
+                "API_KEY_ENABLED",
+                "API_KEY_DELETED",
+                "CREATE_ROLE",
+                "UPDATE_ROLE",
+                "DELETE_ROLE",
+                "DUPLICATE_ROLE",
+                "DELETE_USER",
+                "SEND_BACK_TO_VENDOR",
+                "REOPEN_REVIEW",
+                "UPDATE_FINDING",
+                "DUPLICATE_TEMPLATE",
+                "UPDATE_PROFILE",
+                "CREATE_CERTIFICATION",
+                "UPDATE_CERTIFICATION",
+                "DELETE_CERTIFICATION",
+                "CREATE_FRAMEWORK",
+                "UPDATE_RESPONSIBILITY_ACTION",
+                "MARK_CONTROL_SHARED",
+                "UNMARK_CONTROL_SHARED",
+                "DELETE_FRAMEWORK",
+                "RETRY_EMAIL_SEND",
+                "CREATE_WEBHOOK",
+                "DELETE_WEBHOOK",
+                "ENABLE_WEBHOOK",
+                "DISABLE_WEBHOOK",
+                "UPDATE_TRUST_CENTER",
+                "DELETE_TRUST_CENTER",
+                "MOVE_TRUST_CENTER"
+              ]
             },
             "example": "LOGIN"
           },
@@ -727,6 +813,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -735,7 +824,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Export assessment as CSV",
-        "description": "Downloads a CSV file containing all responses (with compliance status) and findings for an assessment. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
+        "description": "Downloads a CSV file containing visible responses (with compliance status) and findings for an assessment; responses for conditionally hidden questions are omitted. The file is UTF-8 with a byte-order mark so spreadsheet apps detect the encoding.",
         "operationId": "exportAssessmentCsv",
         "parameters": [
           {
@@ -778,6 +867,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -786,7 +878,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Export assessment as PDF",
-        "description": "Generates and downloads a PDF report for submitted, under-review, or completed assessments (returns 404 for draft, sent, or in-progress assessments). Contains vendor details, responses with section titles, stored per-question score percentages, findings with status and resolution details, and the vendor-wide customer responsibility summary. Branded with the organisation name.",
+        "description": "Generates and downloads a PDF report for submitted, under-review, or completed assessments (returns 404 for draft, sent, or in-progress assessments). Contains vendor details, visible responses with section titles, stored per-question score percentages, findings with status and resolution details, and the vendor-wide customer responsibility summary; responses, evidence, and comments for conditionally hidden questions are omitted. Branded with the organisation name.",
         "operationId": "exportAssessmentPdf",
         "parameters": [
           {
@@ -823,7 +915,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -874,6 +966,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1004,6 +1099,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1012,7 +1110,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Get assessment detail",
-        "description": "Returns full assessment detail: vendor info, template, questions with responses, review decisions, findings, and threaded comments.",
+        "description": "Returns full assessment detail: vendor info, template, questions with responses, review decisions, findings, and threaded comments. Responses, evidence, and comments for conditionally hidden questions are omitted.",
         "operationId": "getAssessment",
         "parameters": [
           {
@@ -1047,6 +1145,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1129,6 +1230,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1172,6 +1276,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1262,6 +1369,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1322,6 +1432,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1354,6 +1467,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1362,7 +1478,7 @@
       "get": {
         "tags": ["Frameworks"],
         "summary": "Get framework detail",
-        "description": "Returns a framework with all its controls. Supports optional search query to filter controls by code, title, domain, or guidance.",
+        "description": "Returns a framework with all its controls. Supports optional search query (max 200 characters) to filter controls by code, title, domain, or guidance. Returns 400 when the search query exceeds 200 characters.",
         "operationId": "getFramework",
         "parameters": [
           {
@@ -1379,7 +1495,8 @@
             "in": "query",
             "description": "Search controls by text (code, title, domain, guidance)",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200
             }
           }
         ],
@@ -1394,6 +1511,9 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
@@ -1405,13 +1525,16 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       },
       "delete": {
         "tags": ["Frameworks"],
         "summary": "Delete a framework",
-        "description": "Deletes a framework when none of its controls are mapped to template questions. Returns 409 Conflict while any control is mapped (unmap those questions first). Once unmapped, permanently deletes the framework and all its controls. Existing assessments and findings are unaffected. Requires frameworks:delete permission.",
+        "description": "Deletes a framework when none of its controls are mapped to template questions. Returns 409 Conflict while any control is mapped (unmap those questions first). Once unmapped, permanently deletes the framework and all its controls. Responsibility actions for that framework name are reconciled against any remaining shared-control version; actions whose controls are no longer shared (or have no remaining framework version) are deleted with their attachments and stored evidence. Existing assessments and findings are unaffected. Requires frameworks:delete permission.",
         "operationId": "deleteFramework",
         "parameters": [
           {
@@ -1449,6 +1572,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1478,6 +1604,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1523,7 +1652,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1532,7 +1661,7 @@
       "get": {
         "tags": ["Assessments"],
         "summary": "Download audit evidence pack PDF",
-        "description": "Generates an audit-oriented PDF evidence pack for one assessment, including assessment details, response summary, responses and review decisions, findings, evidence file metadata (files are not embedded), comments, and methodology notes.",
+        "description": "Generates an audit-oriented PDF evidence pack for one assessment, including assessment details, response summary, responses and review decisions, findings, evidence file metadata (files are not embedded), comments, and methodology notes. Responses, evidence, and comments for conditionally hidden questions are omitted.",
         "operationId": "downloadAssessmentEvidencePack",
         "parameters": [
           {
@@ -1569,7 +1698,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1602,7 +1731,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1611,7 +1740,7 @@
       "get": {
         "tags": ["Findings"],
         "summary": "Download risk register PDF",
-        "description": "Generates a findings-only PDF report with summary counts, severity breakdown, and remediation notes. Customer responsibility actions are excluded (they are available in the vendor report and single-vendor export). Requires assessments:view. Optional status, severity, and vendorId filters apply to the findings report.",
+        "description": "Generates a findings-only PDF report with summary counts, severity breakdown, and remediation notes. Customer responsibility actions are excluded (they are available in the vendor report and single-vendor export). Requires assessments:view. Optional status, severity, and vendorId filters apply directly to the findings report; vendorId is honored with assessments:view alone.",
         "operationId": "downloadRiskRegisterReport",
         "parameters": [
           {
@@ -1666,7 +1795,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1699,7 +1828,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1732,7 +1861,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1765,7 +1894,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1819,7 +1948,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1828,7 +1957,7 @@
       "get": {
         "tags": ["Automation"],
         "summary": "Trigger all scheduled jobs",
-        "description": "Runs vendor reminders, overdue escalations, certification/contract expiry notices, scheduled portfolio board pack delivery, audit/email log pruning, the orphaned-file sweep, and (once per day, when automatic checks are enabled) the GitHub release update check. Intended for external schedulers when the built-in scheduler (default) is disabled in Admin → Scheduling. Safe to call more often than every five minutes: notification dedupe prevents duplicate emails.",
+        "description": "Runs assessment-overdue webhooks, vendor reminders, overdue escalations, certification-expiring webhooks and certification/contract expiry notices, pending scoring recalculation retries, scheduled portfolio board pack delivery, legacy recurring assessment creation, audit/email log pruning, webhook trigger pruning, the orphaned-file sweep, and (once per day, when automatic checks are enabled) the GitHub release update check. Isolated job failures are returned in the failures array and persisted for Admin Health. Intended for external schedulers when the built-in scheduler (default) is disabled in Admin → Scheduling. Safe to call more often than every five minutes: scheduled notification dedupe suppresses repeat sends within reminder/expiry windows, reserves board-pack delivery per recipient/day, and records escalation attempts (failed escalations can be retried manually from Email tracking).",
         "operationId": "runScheduledJobs",
         "parameters": [
           {
@@ -1843,7 +1972,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Jobs executed; per-job counters returned",
+            "description": "Jobs executed; per-job counters and any isolated job failures returned",
             "content": {
               "application/json": {
                 "schema": {
@@ -1860,6 +1989,10 @@
                     },
                     "expiryNotices": {
                       "type": "integer"
+                    },
+                    "rescoredAssessments": {
+                      "type": "integer",
+                      "description": "Assessments rescored while retrying a pending scoring recalculation (present when a pending rescore was retried)"
                     },
                     "boardPacks": {
                       "type": "integer",
@@ -1886,6 +2019,22 @@
                     "updateChecked": {
                       "type": "boolean",
                       "description": "True when the release update check ran during this invocation"
+                    },
+                    "failures": {
+                      "type": "array",
+                      "description": "Isolated jobs that failed during this run (present when > 0)",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "job": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["job", "message"]
+                      }
                     }
                   }
                 },
@@ -1909,7 +2058,7 @@
             }
           },
           "409": {
-            "description": "A scheduled job run is already in progress in this instance",
+            "description": "A scheduled job run is already in progress",
             "content": {
               "application/json": {
                 "schema": {
@@ -1919,7 +2068,7 @@
             }
           },
           "429": {
-            "description": "Rate limited: more than 10 attempts per minute from one IP",
+            "description": "Rate limited: more than 10 failed x-cron-secret attempts per minute from one IP",
             "content": {
               "application/json": {
                 "schema": {
@@ -1935,6 +2084,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "security": []
@@ -1943,8 +2095,8 @@
     "/attachments/{attachmentId}": {
       "get": {
         "tags": ["Files"],
-        "summary": "Download a vendor/certification attachment",
-        "description": "Streams the stored attachment binary. Inline-safe types (PDF/images) are served with their original content type; everything else downloads as application/octet-stream. Requires vendors:view for vendor, certification, and customer-responsibility attachments, or trustcenter:manage for trust-center document attachments.",
+        "summary": "Download a vendor/certification/customer-responsibility attachment or trust-center document",
+        "description": "Streams the stored attachment binary. Inline-safe types (PDF/images) are served with their original content type; everything else downloads as application/octet-stream. Requires vendors:view or vendors:edit for vendor, certification, and customer-responsibility attachments, or trustcenter:manage for trust-center document attachments.",
         "operationId": "downloadAttachment",
         "security": [
           {
@@ -1974,6 +2126,36 @@
                   "type": "string",
                   "format": "binary"
                 }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -1995,6 +2177,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -2003,7 +2188,7 @@
       "get": {
         "tags": ["Files"],
         "summary": "Download an assessment evidence file",
-        "description": "Streams the evidence file uploaded against a questionnaire response. Requires ASSESSMENTS_VIEW.",
+        "description": "Streams the evidence file uploaded against a questionnaire response. Requires assessments:view. With ?inline=true, inline-safe types (PDF/PNG/JPEG/GIF/WebP) are served inline with their original content type; otherwise all files download as application/octet-stream. Evidence attached to conditionally hidden questions returns 404.",
         "operationId": "downloadEvidence",
         "security": [
           {
@@ -2022,6 +2207,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "inline",
+            "in": "query",
+            "required": false,
+            "description": "When true, inline-safe types (PDF/images) are served inline with their original content type; otherwise all files download as application/octet-stream",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -2029,6 +2224,36 @@
             "description": "Evidence file bytes",
             "content": {
               "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -2054,6 +2279,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -2083,6 +2311,36 @@
                   "type": "string",
                   "format": "binary"
                 }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -2095,6 +2353,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "operationId": "downloadTrustDocument"
@@ -2137,6 +2398,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "operationId": "getTrustBadgeImage"
@@ -2146,8 +2410,16 @@
       "get": {
         "tags": ["Trust Center"],
         "summary": "Public trust-center subprocessor logo image",
-        "description": "Public endpoint. Returns the image only while the trust center is enabled and the item is published; otherwise 404.",
-        "security": [],
+        "description": "Public endpoint. Returns the image while the trust center is enabled and the item is published; otherwise 404. Trust-center managers authenticated with `trustcenter:manage` can also fetch drafts/unpublished logos for admin preview (private, no-store).",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
         "parameters": [
           {
             "name": "id",
@@ -2179,6 +2451,12 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "operationId": "getTrustSubprocessorLogo"
@@ -2196,7 +2474,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "API key authentication. Generate keys in Admin → API. Keys have the form `mrk_<prefix>.<secret>`; use the full value in the `Authorization` header as `Bearer mrk_<prefix>.<secret>`. Each key carries a scoped subset of its creator's permissions (and may only be granted permissions the creator holds) and remains valid independently of the account that created it. Keys can be IP-restricted and have configurable expiry. API key auth must be enabled by an admin first."
+        "description": "API key authentication. Generate keys in Admin → API. Keys have the form `mrk_<prefix>.<secret>`; use the full value in the `Authorization` header as `Bearer mrk_<prefix>.<secret>`. Each key carries a scoped subset of its creator's permissions (and may only be granted permissions the creator holds), is bounded by the creator's current role permissions, and is rejected while the creator is disabled or missing. Keys can be IP-restricted and have configurable expiry. API key auth must be enabled by an admin first."
       }
     },
     "responses": {
@@ -2269,6 +2547,19 @@
             },
             "example": {
               "error": "Too many requests"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unexpected server error. Details are logged server-side; the response body is generic.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Internal error"
             }
           }
         }
@@ -2377,18 +2668,18 @@
             "type": "number",
             "nullable": true,
             "format": "float",
-            "description": "Latest scored assessment compliance score (0–1). null when no assessments have been scored.",
+            "description": "Latest scored assessment compliance score (0–1). null when no assessments have been scored or the caller lacks assessments:view.",
             "example": 0.72
           },
           "lastAssessedAt": {
             "type": "string",
             "nullable": true,
             "format": "date-time",
-            "description": "When the vendor was last assessed"
+            "description": "When the vendor was last assessed; null when the caller lacks assessments:view."
           },
           "assessmentCount": {
             "type": "integer",
-            "description": "Total number of assessments"
+            "description": "Total number of assessments; 0 when the caller lacks assessments:view."
           },
           "tags": {
             "type": "array",
@@ -2401,7 +2692,7 @@
       },
       "VendorDetail": {
         "type": "object",
-        "description": "Vendor profile including contact, owner, attachments, and domain compliance. Assessment and history fields require assessments:view.",
+        "description": "Vendor profile including contact, owner, attachments, and customer responsibility. Assessment-derived fields (overallScore, lastAssessedAt, domainBreakdown, assessments, history) require assessments:view and are null/empty otherwise.",
         "properties": {
           "id": {
             "type": "string"
@@ -2639,7 +2930,7 @@
       },
       "VendorScore": {
         "type": "object",
-        "description": "Lightweight score summary for dashboards and integrations. assessmentCount and latestScore are included only when the caller has assessments:view.",
+        "description": "Lightweight score summary for dashboards and integrations. overallScore, lastAssessedAt, domainBreakdown, assessmentCount, and latestScore require assessments:view; scores are null and domainBreakdown is empty without it.",
         "properties": {
           "id": {
             "type": "string"
@@ -2704,68 +2995,90 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "description": "Vendor name (required)"
+            "description": "Vendor name (required)",
+            "maxLength": 200
           },
           "externalId": {
             "type": "string",
-            "description": "Optional reference ID from an external system"
+            "description": "Optional reference ID from an external system",
+            "nullable": true,
+            "maxLength": 100
           },
           "contactName": {
             "type": "string",
-            "description": "Primary contact person's full name"
+            "description": "Primary contact person's full name",
+            "nullable": true,
+            "maxLength": 200
           },
           "contactEmail": {
             "type": "string",
             "format": "email",
-            "description": "Valid contact email address (required)"
+            "description": "Valid contact email address (required)",
+            "maxLength": 320
           },
           "ownerId": {
             "type": "string",
-            "description": "Optional internal user ID for the vendor risk owner"
+            "description": "Optional internal user ID for the vendor risk owner",
+            "nullable": true,
+            "maxLength": 100
           },
           "tier": {
             "type": "string",
-            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
-            "description": "Risk tier classification"
+            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", ""],
+            "description": "Risk tier classification",
+            "nullable": true
           },
           "website": {
             "type": "string",
-            "description": "Vendor website URL"
+            "description": "Vendor website URL",
+            "nullable": true,
+            "maxLength": 500
           },
           "notes": {
             "type": "string",
-            "description": "Free-text notes about the vendor"
+            "description": "Free-text notes about the vendor",
+            "nullable": true,
+            "maxLength": 5000
           },
           "serviceDescription": {
             "type": "string",
-            "description": "What the vendor provides (e.g. cloud email hosting)"
+            "description": "What the vendor provides (e.g. cloud email hosting)",
+            "nullable": true,
+            "maxLength": 5000
           },
           "dataSensitivity": {
             "type": "string",
-            "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"],
-            "description": "Classification of the data the vendor handles"
+            "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED", ""],
+            "description": "Classification of the data the vendor handles",
+            "nullable": true
           },
           "contractRenewalDate": {
             "type": "string",
             "format": "date",
-            "description": "Contract renewal / review date (YYYY-MM-DD)"
+            "description": "Contract renewal / review date (YYYY-MM-DD)",
+            "nullable": true
           },
           "contractValue": {
             "type": "string",
-            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
-            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", ""],
+            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)",
+            "nullable": true
           },
           "geographicRisk": {
             "type": "string",
-            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
-            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", ""],
+            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)",
+            "nullable": true
           },
           "tags": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100
             },
-            "description": "User-defined labels for grouping and filtering"
+            "description": "User-defined labels for grouping and filtering",
+            "nullable": true,
+            "maxItems": 50
           }
         }
       },
@@ -2928,7 +3241,8 @@
                         "items": {
                           "type": "string"
                         },
-                        "description": "Available options for COMBOBOX/MULTIPLE_CHOICE/MULTI_SELECT"
+                        "description": "Available options for COMBOBOX/MULTIPLE_CHOICE/MULTI_SELECT",
+                        "nullable": true
                       },
                       "expectedAnswer": {
                         "description": "The expected compliant answer (type varies by question type)"
@@ -2967,60 +3281,80 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "contactName": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
           },
           "contactEmail": {
             "type": "string",
-            "format": "email"
+            "format": "email",
+            "maxLength": 320
           },
           "tier": {
             "type": "string",
-            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", ""],
+            "nullable": true
           },
           "website": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
           },
           "notes": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 5000
           },
           "serviceDescription": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 5000
           },
           "dataSensitivity": {
             "type": "string",
-            "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
+            "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED", ""],
+            "nullable": true
           },
           "contractRenewalDate": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "nullable": true
           },
           "contractValue": {
             "type": "string",
-            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
-            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", ""],
+            "description": "Contract value risk level (NONE, LOW, MEDIUM, HIGH)",
+            "nullable": true
           },
           "geographicRisk": {
             "type": "string",
-            "enum": ["NONE", "LOW", "MEDIUM", "HIGH"],
-            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)"
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", ""],
+            "description": "Geographic risk level (NONE, LOW, MEDIUM, HIGH)",
+            "nullable": true
           },
           "tags": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100
             },
-            "description": "User-defined labels"
+            "description": "User-defined labels",
+            "maxItems": 50
           },
           "ownerId": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
           },
           "externalId": {
             "type": "string",
             "nullable": true,
-            "description": "External system identifier (unique when set)"
+            "description": "External system identifier (unique when set)",
+            "maxLength": 100
           }
         }
       },
@@ -3094,7 +3428,8 @@
           "overallScore": {
             "type": "number",
             "nullable": true,
-            "format": "float"
+            "format": "float",
+            "description": "Latest scored assessment compliance score (0-1); null without assessments:view."
           },
           "createdAt": {
             "type": "string",
@@ -3111,7 +3446,8 @@
           "lastAssessedAt": {
             "type": "string",
             "nullable": true,
-            "format": "date-time"
+            "format": "date-time",
+            "description": "When the vendor was last assessed; null without assessments:view."
           }
         }
       },
@@ -3767,7 +4103,8 @@
           },
           "resolutionNote": {
             "type": "string",
-            "description": "Explanation for the status change"
+            "description": "Explanation for the status change",
+            "maxLength": 2000
           }
         }
       },
@@ -3879,11 +4216,11 @@
       },
       "DashboardSummary": {
         "type": "object",
-        "description": "Aggregated portfolio metrics for dashboards and BI tools. Assessment/finding-derived fields are zeroed or empty when the caller lacks assessments:view.",
+        "description": "Aggregated portfolio metrics for dashboards and BI tools. Vendor-level score metrics (averageScore, scoreDistribution, riskByTier, vendorsByTier, vendorTrend, per-vendor overallScore/lastAssessedAt, and attentionBreakdown.belowThreshold) are available with vendors:view. Assessment/finding detail fields (openFindings, assessmentStatusCounts, topDeficientControls, portfolioScoreTrend, scoreTrend, findingTrend, per-vendor assessment counts/overdue/latest assessment fields, and assessment attention categories/lists) are zeroed, null, or empty when the caller lacks assessments:view. Failed-email fields require settings:manage.",
         "properties": {
           "vendors": {
             "type": "array",
-            "description": "Per-vendor portfolio summary rows; assessment-derived fields are zero/default unless the caller has assessments:view",
+            "description": "Per-vendor portfolio summary rows; identity, tier, overallScore, and lastAssessedAt are available with vendors:view, while assessment activity/count fields are zero/default and latest assessment metadata is null unless the caller has assessments:view",
             "items": {
               "type": "object",
               "properties": {
@@ -3937,7 +4274,7 @@
             "type": "number",
             "nullable": true,
             "format": "float",
-            "description": "Portfolio-wide average score (0–1)"
+            "description": "Portfolio-wide average score (0–1) from vendor scores, available with vendors:view"
           },
           "openFindings": {
             "type": "integer",
@@ -3949,7 +4286,7 @@
           },
           "attentionBreakdown": {
             "type": "object",
-            "description": "Per-category counts used to compute needsAttention; assessment categories are 0 without assessments:view, failedEmails is 0 without settings:manage, and belowThreshold is derived from vendor scores",
+            "description": "Per-category counts used to compute needsAttention; assessment categories are 0 without assessments:view, failedEmails is 0 without settings:manage, and belowThreshold is derived from vendor scores available with vendors:view",
             "properties": {
               "unreviewed": {
                 "type": "integer"
@@ -3973,7 +4310,7 @@
           },
           "scoreDistribution": {
             "type": "object",
-            "description": "RAG score distribution counts",
+            "description": "RAG score distribution counts from vendor scores, available with vendors:view",
             "properties": {
               "green": {
                 "type": "integer"
@@ -4021,7 +4358,7 @@
           },
           "riskByTier": {
             "type": "array",
-            "description": "Vendor counts by risk tier and RAG score band",
+            "description": "Vendor counts by risk tier and RAG score band from vendor scores, available with vendors:view",
             "items": {
               "type": "object",
               "properties": {
@@ -4214,7 +4551,7 @@
               },
               "failedEmails": {
                 "type": "array",
-                "description": "Failed email delivery attempts in the last 24 hours; empty unless the caller has settings:manage",
+                "description": "Failed or stale retrying email delivery attempts in the last 24 hours; empty unless the caller has settings:manage",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -4225,6 +4562,9 @@
                       "type": "string"
                     },
                     "subject": {
+                      "type": "string"
+                    },
+                    "status": {
                       "type": "string"
                     },
                     "sentAt": {

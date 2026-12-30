@@ -16,6 +16,58 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
 
+vi.mock("@/lib/public-fetch", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/public-fetch")>();
+  return {
+    ...actual,
+    fetchPinnedHttps: vi.fn(async (target: { url: URL }) => {
+      const href = target.url.href;
+      if (href.includes("oversize")) {
+        return { ok: false, reason: "tooLarge" };
+      }
+      if (href.includes("failed")) {
+        return { ok: false, reason: "network" };
+      }
+      if (href.includes("crash")) {
+        throw new Error("synchronous https request failure");
+      }
+      if (href.includes("status404")) {
+        return {
+          ok: true,
+          status: 404,
+          headers: new Headers({ "content-type": "image/png" }),
+          body: minimalPng,
+        };
+      }
+      if (href.includes("largeheader")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({
+            "content-type": "image/png",
+            "content-length": String(3 * 1024 * 1024),
+          }),
+          body: minimalPng,
+        };
+      }
+      if (href.includes("notimage")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "text/plain" }),
+          body: Buffer.from("just text"),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "image/png" }),
+        body: minimalPng,
+      };
+    }),
+  };
+});
+
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 import { MANAGED_STORAGE_PREFIX } from "@/lib/storage/keys";
@@ -63,27 +115,10 @@ function testFile(name: string, buffer: Buffer): File {
 
 beforeAll(async () => {
   await cleanup();
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string | URL | RequestInfo) => {
-      const target = String(url);
-      if (target.includes("notimage")) {
-        return new Response("just text", {
-          status: 200,
-          headers: { "Content-Type": "text/plain" },
-        });
-      }
-      return new Response(new Uint8Array(minimalPng), {
-        status: 200,
-        headers: { "Content-Type": "image/png" },
-      });
-    }) as never,
-  );
 });
 
 afterAll(async () => {
   await cleanup();
-  vi.unstubAllGlobals();
   await prisma.$disconnect();
 });
 
@@ -164,5 +199,59 @@ describe("subprocessor logo (integration)", () => {
       where: { name: `${PREFIX} NotImage` },
     });
     expect(stored).toBeNull();
+  });
+
+  it("maps fetch size, status, and network failures to errors without storing", async () => {
+    for (const slug of ["oversize", "largeheader", "status404", "failed"]) {
+      const created = await saveTrustSubprocessorAction(
+        undefined,
+        formDataWith({
+          name: `${PREFIX} ${slug}`,
+          published: true,
+          logoUrl: `https://cdn.example.test/${slug}`,
+        }),
+      );
+      expect(created?.ok).toBe(false);
+    }
+    expect(
+      await prisma.trustCenterSubprocessor.count({
+        where: {
+          name: {
+            in: ["oversize", "largeheader", "status404", "failed"].map(
+              (slug) => `${PREFIX} ${slug}`,
+            ),
+          },
+        },
+      }),
+    ).toBe(0);
+  });
+
+  it("returns a logoUrl field error when fetching a malformed URL throws", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      const created = await saveTrustSubprocessorAction(
+        undefined,
+        formDataWith({
+          name: `${PREFIX} Malformed`,
+          published: true,
+          logoUrl: "https://cdn.example.test:0/crash",
+        }),
+      );
+      expect(created).toEqual({
+        ok: false,
+        message: "errors.imageFetchFailed",
+        field: "logoUrl",
+      });
+      expect(consoleError).toHaveBeenCalled();
+      expect(
+        await prisma.trustCenterSubprocessor.count({
+          where: { name: `${PREFIX} Malformed` },
+        }),
+      ).toBe(0);
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

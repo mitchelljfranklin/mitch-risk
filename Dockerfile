@@ -38,5 +38,7 @@ RUN npm prune --production --legacy-peer-deps
 RUN mkdir -p /app/.storage/evidence /app/data/uploads && chown -R node:node /app/.storage /app/data
 EXPOSE 3000
 USER node
-# Use npx prisma for migrations since the prisma CLI is in node_modules
-CMD ["sh", "-c", "npx prisma migrate deploy && ( [ \"$SKIP_SEED\" = true ] && echo 'Seed skipped (SKIP_SEED=true).' || ( [ -f /app/.storage/.seeded ] && echo 'Seed already applied.' || ( npx prisma db seed && touch /app/.storage/.seeded || echo 'Seed failed — continuing anyway' ) ) ) && echo 'Starting server...' && node server.js"]
+# Use npx prisma for migrations since the prisma CLI is in node_modules.
+# Fail startup if migrations or the idempotent seed fail, and exec node so it
+# receives SIGTERM directly as PID 1 for graceful shutdown.
+CMD ["sh", "-c", "npx prisma migrate deploy && ( [ \"$SKIP_SEED\" = true ] && echo 'Seed skipped (SKIP_SEED=true).' || npx prisma db seed ) && echo 'Starting server...' && exec node server.js"]

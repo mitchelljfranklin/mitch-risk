@@ -25,7 +25,7 @@ import {
 } from "@/lib/schemas/vendor";
 import { isValidIsoDateString } from "@/lib/utils";
 
-export const EMAIL_LOG_STATUSES = ["SENT", "FAILED"] as const;
+export const EMAIL_LOG_STATUSES = ["SENT", "FAILED", "RETRYING"] as const;
 
 export const EMAIL_LOG_TYPES = [
   "INVITE",
@@ -386,6 +386,23 @@ export type AuditLogFilterInput = z.infer<typeof auditLogFilterShape>;
 
 export function parseAuditLogFilters(input: unknown): AuditLogFilterInput {
   return auditLogFilterShape.parse(asRecord(input));
+}
+
+const auditLogApiFilterShape = z.object({
+  action: boundedText(100),
+  userId: boundedText(100),
+  fromDate: dateOnlyValue(),
+  toDate: dateOnlyValue(),
+  page: pageValue(),
+  pageSize: apiPageSizeValue(10, 100),
+});
+
+export type AuditLogApiFilterInput = z.infer<typeof auditLogApiFilterShape>;
+
+export function parseAuditLogApiFilters(
+  input: unknown,
+): AuditLogApiFilterInput {
+  return auditLogApiFilterShape.parse(asRecord(input));
 }
 
 const emailLogFilterShape = z.object({

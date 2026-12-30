@@ -5,6 +5,7 @@ import {
   computeRiskByTier,
   computeScoreTrend,
   ragBand,
+  ragBandPercent,
   selectLargestGapDomain,
 } from "@/lib/dashboard-insights";
 
@@ -23,6 +24,16 @@ describe("ragBand", () => {
     expect(ragBand(0.85, thresholds)).toBe("amber");
     expect(ragBand(0.9, thresholds)).toBe("green");
     expect(ragBand(0.74, thresholds)).toBe("red");
+  });
+
+  it("classifies 0-100 percentage scores against the 0-1 thresholds", () => {
+    expect(ragBandPercent(null)).toBe("unscored");
+    expect(ragBandPercent(50)).toBe("red");
+    expect(ragBandPercent(60)).toBe("amber");
+    expect(ragBandPercent(84)).toBe("amber");
+    expect(ragBandPercent(85)).toBe("green");
+    expect(ragBandPercent(90)).toBe("green");
+    expect(ragBandPercent(70, { green: 0.8, amber: 0.75 })).toBe("red");
   });
 });
 
@@ -271,6 +282,62 @@ describe("computeDomainCompliance", () => {
     expect(domains[0].domain).toBe("Organizational");
     expect(domains[0].ratio).toBe(1);
     expect(domains[0].controlCount).toBe(2);
+  });
+
+  it("counts distinct controls and question weights once per domain", () => {
+    const controlDomainMap = new Map([
+      ["c1", "Organizational"],
+      ["c2", "Organizational"],
+    ]);
+
+    const domains = computeDomainCompliance(
+      [
+        {
+          controlIds: ["c1", "c2"],
+          riskWeight: "CRITICAL",
+          isNotApplicable: false,
+          isCompliant: true,
+        },
+        {
+          controlIds: ["c1"],
+          riskWeight: "LOW",
+          isNotApplicable: false,
+          isCompliant: false,
+        },
+      ],
+      controlDomainMap,
+      riskWeights,
+    );
+
+    expect(domains).toHaveLength(1);
+    expect(domains[0]?.controlCount).toBe(2);
+    expect(domains[0]?.ratio).toBeCloseTo(10 / 11);
+  });
+
+  it("counts a shared control once across multiple questions", () => {
+    const controlDomainMap = new Map([["c1", "Organizational"]]);
+    const domains = computeDomainCompliance(
+      [
+        {
+          controlIds: ["c1"],
+          riskWeight: "HIGH",
+          isNotApplicable: false,
+          isCompliant: true,
+        },
+        {
+          controlIds: ["c1"],
+          riskWeight: "HIGH",
+          isNotApplicable: false,
+          isCompliant: false,
+        },
+      ],
+      controlDomainMap,
+      riskWeights,
+    );
+
+    expect(domains).toHaveLength(1);
+    expect(domains[0]?.controlCount).toBe(1);
+    expect(domains[0]?.ratio).toBe(0.5);
   });
 
   it("omits domains with zero weighted total and sorts alphabetically", () => {

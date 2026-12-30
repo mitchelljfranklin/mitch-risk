@@ -1,6 +1,7 @@
 import { authResultHasPermission } from "@/lib/api-auth";
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { buildContentDisposition } from "@/lib/content-disposition";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getTemplateForBuilder } from "@/lib/db/templates";
 
@@ -42,10 +43,9 @@ export async function GET(
     };
 
     const filename = `${template.name}.json`;
-    const fallbackFilename = filename.replace(/[^A-Za-z0-9._-]/g, "_");
     return Response.json(json, {
       headers: {
-        "Content-Disposition": `attachment; filename="${fallbackFilename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+        "Content-Disposition": buildContentDisposition(filename),
         "Cache-Control": "private, no-store",
       },
     });

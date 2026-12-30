@@ -1,3 +1,9 @@
+import {
+  BRAND_LOGO_RATE_LIMIT_PER_MIN,
+  BRAND_LOGO_RATE_NAMESPACE,
+} from "@/lib/brand-logo-rate-limits";
+import { getClientIp } from "@/lib/client-ip";
+import { rateLimitWithRetryAfter } from "@/lib/rate-limit";
 import { getAppearanceSettings } from "@/lib/settings";
 import { storage } from "@/lib/storage";
 
@@ -11,7 +17,27 @@ const MIME_TYPES: Record<string, string> = {
   webp: "image/webp",
 };
 
-export async function GET() {
+function rateLimitedResponse(retryAfterSeconds: number): Response {
+  return new Response("Too many requests", {
+    status: 429,
+    headers: {
+      "Cache-Control": "private, no-store",
+      "Retry-After": String(retryAfterSeconds),
+    },
+  });
+}
+
+export async function GET(request: Request) {
+  const clientIp = getClientIp(request.headers);
+  const limitResult = rateLimitWithRetryAfter(
+    BRAND_LOGO_RATE_NAMESPACE,
+    clientIp,
+    BRAND_LOGO_RATE_LIMIT_PER_MIN,
+  );
+  if (!limitResult.allowed) {
+    return rateLimitedResponse(limitResult.retryAfterSeconds);
+  }
+
   const appearance = await getAppearanceSettings();
   if (!appearance.logoKey) {
     return new Response("No logo configured", { status: 404 });

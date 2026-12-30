@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -17,12 +17,15 @@ import { createVendor } from "@/lib/db/vendors";
 import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
 import { createUser } from "@/lib/db/users";
 import {
+  FindingStatusConflictError,
   getFindingSummary,
   getVendorOpenFindingsPreview,
   listAllFindingsForReport,
   listFindings,
   listVendorFindings,
   updateFindingStatus,
+  updateFindingStatusWithOutcome,
+  updateFindingStatuses,
 } from "@/lib/db/findings";
 import { scoreAssessment } from "@/lib/db/scoring";
 import { SYSTEM_ROLE_NAMES } from "@/lib/permissions";
@@ -103,7 +106,7 @@ describe("finding status workflow (integration)", () => {
     if (!portal) throw new Error("portal not found");
 
     // Answer non-compliant (expected YES) so scoring generates a finding.
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: portal.questions[0].id,
         value: "NO",
@@ -160,6 +163,39 @@ describe("finding status workflow (integration)", () => {
     );
     expect(listedFinding?.expectedAnswer).toBe("YES");
     expect(listedFinding?.openDays).toBeGreaterThanOrEqual(0);
+
+    const resolvedState = await prisma.finding.findUniqueOrThrow({
+      where: { id: finding.id },
+    });
+    await updateFindingStatus({
+      findingId: finding.id,
+      status: "REMEDIATED",
+      resolvedById: "different-reviewer",
+    });
+    const preserved = await prisma.finding.findUniqueOrThrow({
+      where: { id: finding.id },
+    });
+    expect(preserved.resolutionNote).toBe("Vendor provided MFA evidence.");
+    expect(preserved.resolvedAt).toEqual(resolvedState.resolvedAt);
+    expect(preserved.resolvedById).toBe(reviewer.id);
+
+    const terminalTransition = await updateFindingStatuses([
+      {
+        findingId: finding.id,
+        status: "RISK_ACCEPTED",
+        resolvedById: "different-reviewer",
+      },
+    ]);
+    expect(terminalTransition).toHaveLength(1);
+    expect(terminalTransition[0]?.transitionedToResolved).toBe(false);
+    expect(terminalTransition[0]?.statusChanged).toBe(true);
+    const accepted = await prisma.finding.findUniqueOrThrow({
+      where: { id: finding.id },
+    });
+    expect(accepted.status).toBe("RISK_ACCEPTED");
+    expect(accepted.resolutionNote).toBe("Vendor provided MFA evidence.");
+    expect(accepted.resolvedAt).toEqual(resolvedState.resolvedAt);
+    expect(accepted.resolvedById).toBe(reviewer.id);
   });
 
   it("clears resolver fields when a finding is reopened", async () => {
@@ -177,6 +213,82 @@ describe("finding status workflow (integration)", () => {
     expect(reopened.status).toBe("OPEN");
     expect(reopened.resolvedAt).toBeNull();
     expect(reopened.resolvedById).toBeNull();
+  });
+
+  it("returns null instead of throwing when the finding does not exist", async () => {
+    await expect(
+      updateFindingStatusWithOutcome({
+        findingId: "missing-finding-id",
+        status: "REMEDIATED",
+        resolvedById: "reviewer-id",
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      updateFindingStatus({
+        findingId: "missing-finding-id",
+        status: "REMEDIATED",
+        resolvedById: "reviewer-id",
+      }),
+    ).resolves.toBeNull();
+  });
+
+  it("reports transitions and preserves notes in bulk status updates", async () => {
+    const assessment = await prisma.assessment.findFirstOrThrow({
+      where: { vendor: { name: VENDOR } },
+      select: { id: true },
+    });
+    const openFinding = await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "HIGH",
+        status: "OPEN",
+        title: "Bulk open finding",
+        description: "Bulk transition fixture",
+        controlCodes: [],
+      },
+    });
+    const existingResolvedAt = new Date("2026-06-01T10:00:00.000Z");
+    const resolvedFinding = await prisma.finding.create({
+      data: {
+        assessmentId: assessment.id,
+        severity: "MEDIUM",
+        status: "REMEDIATED",
+        title: "Bulk resolved finding",
+        description: "Bulk note fixture",
+        controlCodes: [],
+        resolutionNote: "Original note",
+        resolvedAt: existingResolvedAt,
+      },
+    });
+
+    const outcomes = await updateFindingStatuses([
+      {
+        findingId: openFinding.id,
+        status: "REMEDIATED",
+        resolvedById: null,
+      },
+      {
+        findingId: resolvedFinding.id,
+        status: "REMEDIATED",
+        resolvedById: null,
+      },
+    ]);
+
+    expect(outcomes).toHaveLength(2);
+    const openOutcome = outcomes.find(
+      (outcome) => outcome.finding.id === openFinding.id,
+    );
+    const resolvedOutcome = outcomes.find(
+      (outcome) => outcome.finding.id === resolvedFinding.id,
+    );
+    expect(openOutcome?.transitionedToResolved).toBe(true);
+    expect(resolvedOutcome?.transitionedToResolved).toBe(false);
+
+    const stored = await prisma.finding.findUniqueOrThrow({
+      where: { id: resolvedFinding.id },
+    });
+    expect(stored.resolutionNote).toBe("Original note");
+    expect(stored.resolvedAt).toEqual(existingResolvedAt);
   });
 });
 
@@ -308,6 +420,96 @@ describe("risk register queries (integration)", () => {
     expect(vendorFindings).toHaveLength(3);
     expect(vendorFindings[0].status).toBe("OPEN");
     expect(vendorFindings[0].severity).toBe("CRITICAL");
+  });
+});
+
+describe("finding status transitions (integration)", () => {
+  it("allows only one concurrent transition from OPEN", async () => {
+    await ensureSystemRoles();
+    const reviewerRole = await getRoleByName(SYSTEM_ROLE_NAMES.REVIEWER);
+    if (!reviewerRole) throw new Error("reviewer role missing");
+    const suffix = Date.now();
+    const reviewerOne = await createUser({
+      name: "P53 Race Reviewer One",
+      email: `p53-race-1-${suffix}@example.test`,
+      password: "correct-horse-battery-staple",
+      roleId: reviewerRole.id,
+    });
+    const reviewerTwo = await createUser({
+      name: "P53 Race Reviewer Two",
+      email: `p53-race-2-${suffix}@example.test`,
+      password: "correct-horse-battery-staple",
+      roleId: reviewerRole.id,
+    });
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PAGING_VENDOR} Race ${suffix}`,
+        contactEmail: "finding-race@example.test",
+      },
+    });
+    try {
+      const assessment = await prisma.assessment.create({
+        data: { vendorId: vendor.id, title: "Finding race assessment" },
+      });
+      const finding = await prisma.finding.create({
+        data: {
+          assessmentId: assessment.id,
+          severity: "HIGH",
+          status: "OPEN",
+          title: "Race finding",
+          description: "Fixture",
+          controlCodes: [],
+        },
+      });
+
+      const results = await Promise.allSettled([
+        updateFindingStatusWithOutcome({
+          findingId: finding.id,
+          status: "REMEDIATED",
+          resolutionNote: "First",
+          resolvedById: reviewerOne.id,
+          expectedStatus: "OPEN",
+        }),
+        updateFindingStatusWithOutcome({
+          findingId: finding.id,
+          status: "RISK_ACCEPTED",
+          resolutionNote: "Second",
+          resolvedById: reviewerTwo.id,
+          expectedStatus: "OPEN",
+        }),
+      ]);
+      const fulfilled = results.filter(
+        (
+          result,
+        ): result is PromiseFulfilledResult<
+          Awaited<ReturnType<typeof updateFindingStatusWithOutcome>>
+        > => result.status === "fulfilled",
+      );
+      const rejected = results.filter(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      );
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect(rejected[0]?.reason).toBeInstanceOf(FindingStatusConflictError);
+      const fulfilledOutcome = fulfilled[0]?.value;
+      expect(fulfilledOutcome).not.toBeNull();
+      if (!fulfilledOutcome) throw new Error("Expected fulfilled outcome");
+      expect(fulfilledOutcome.transitionedToResolved).toBe(true);
+
+      const stored = await prisma.finding.findUniqueOrThrow({
+        where: { id: finding.id },
+      });
+      expect(stored.status).toBe(fulfilledOutcome.finding.status);
+      expect(stored.resolutionNote).toBe(
+        fulfilledOutcome.finding.resolutionNote,
+      );
+    } finally {
+      await prisma.user.deleteMany({
+        where: { id: { in: [reviewerOne.id, reviewerTwo.id] } },
+      });
+      await prisma.vendor.delete({ where: { id: vendor.id } });
+    }
   });
 });
 

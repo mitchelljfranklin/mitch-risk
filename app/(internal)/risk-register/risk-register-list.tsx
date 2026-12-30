@@ -549,6 +549,7 @@ export function RiskRegisterList({
                 key={`${result.page}-${filters.status}-${filters.severity}-${filters.vendorId}-${filters.sort}`}
                 findings={result.findings}
                 canReview={canReview}
+                canViewVendors={canViewVendors}
                 backParam={backParam}
               />
             )
@@ -614,14 +615,21 @@ export function RiskRegisterList({
                           </Badge>
                         </div>
                         <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-                          <Link
-                            href={`/vendors/${action.vendorId}?tab=responsibilities${backSuffix}`}
-                            dir="auto"
-                            className="text-primary-text font-medium underline-offset-4 hover:underline"
-                          >
-                            {action.vendorName ??
-                              translations("responsibility.vendorFallback")}
-                          </Link>
+                          {canViewVendors ? (
+                            <Link
+                              href={`/vendors/${action.vendorId}?tab=responsibilities${backSuffix}`}
+                              dir="auto"
+                              className="text-primary-text font-medium underline-offset-4 hover:underline"
+                            >
+                              {action.vendorName ??
+                                translations("responsibility.vendorFallback")}
+                            </Link>
+                          ) : (
+                            <span dir="auto" className="font-medium">
+                              {action.vendorName ??
+                                translations("responsibility.vendorFallback")}
+                            </span>
+                          )}
                           {action.frameworkName ? (
                             <span>
                               · <span dir="auto">{action.frameworkName}</span>

@@ -1,3 +1,5 @@
+import { buildContentDisposition } from "@/lib/content-disposition";
+
 const INLINE_SAFE_MIME_TYPES = new Set([
   "application/pdf",
   "image/png",
@@ -27,7 +29,10 @@ export function buildEvidenceFileResponse({
   evidence: EvidenceFileRecord;
   data: Buffer;
 }): Response {
-  const isInline = new URL(request.url).searchParams.get("inline") === "true";
+  const inlineRequested =
+    new URL(request.url).searchParams.get("inline") === "true";
+  const isInline =
+    inlineRequested && INLINE_SAFE_MIME_TYPES.has(evidence.mimeType);
   const contentType = isInline
     ? inlineSafeContentType(evidence.mimeType)
     : "application/octet-stream";
@@ -36,9 +41,9 @@ export function buildEvidenceFileResponse({
     status: 200,
     headers: {
       "Content-Type": contentType,
-      "Content-Disposition": isInline
-        ? `inline; filename="${encodeURIComponent(evidence.fileName)}"`
-        : `attachment; filename="${encodeURIComponent(evidence.fileName)}"`,
+      "Content-Disposition": buildContentDisposition(evidence.fileName, {
+        inline: isInline,
+      }),
       "Content-Length": String(data.length),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",

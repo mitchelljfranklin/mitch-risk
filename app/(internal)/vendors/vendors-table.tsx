@@ -65,32 +65,38 @@ type VendorsTableProps = {
   pageSize: number;
   totalCount: number;
   thresholds: ScoreThresholds;
+  showAssessmentData: boolean;
   onPageChange: (page: number) => void;
 };
 
-export function VendorsTable({
-  rows,
-  backParam,
-  sort,
-  onSortChange,
-  page,
-  pageSize,
-  totalCount,
+type VendorTableTranslator = (key: string) => string;
+type VendorCommonTranslator = VendorTableTranslator & {
+  has: (key: string) => boolean;
+};
+
+export function buildVendorTableColumns({
+  listTranslations,
+  commonTranslations,
   thresholds,
-  onPageChange,
-}: VendorsTableProps) {
-  const translations = useTranslations("Vendors.list");
-  const commonTranslations = useTranslations("Common");
-
-  const sorting = sortParamToState(sort);
-
-  const columns: ColumnDef<StockFeatures, VendorRow>[] = [
+  showAssessmentData,
+  backParam,
+}: {
+  listTranslations: VendorTableTranslator;
+  commonTranslations: VendorCommonTranslator;
+  thresholds: ScoreThresholds;
+  showAssessmentData: boolean;
+  backParam: string;
+}): ColumnDef<StockFeatures, VendorRow>[] {
+  return [
     {
       id: "name",
       accessorKey: "name",
       enableSorting: true,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={translations("vendor")} />
+        <DataTableColumnHeader
+          column={column}
+          title={listTranslations("vendor")}
+        />
       ),
       cell: ({ row }) => {
         const vendor = row.original;
@@ -111,7 +117,10 @@ export function VendorsTable({
       accessorKey: "tier",
       enableSorting: true,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={translations("tier")} />
+        <DataTableColumnHeader
+          column={column}
+          title={listTranslations("tier")}
+        />
       ),
       cell: ({ row }) => {
         const tier = row.original.tier;
@@ -127,22 +136,55 @@ export function VendorsTable({
         ) : null;
       },
     },
-    {
-      id: "score",
-      accessorKey: "overallScore",
-      enableSorting: true,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={translations("score")} />
-      ),
-      cell: ({ row }) => (
-        <ScoreBadge
-          score={row.original.overallScore}
-          thresholds={thresholds}
-          size="sm"
-        />
-      ),
-    },
+    ...(showAssessmentData
+      ? ([
+          {
+            id: "score",
+            accessorKey: "overallScore",
+            enableSorting: true,
+            header: ({ column }) => (
+              <DataTableColumnHeader
+                column={column}
+                title={listTranslations("score")}
+              />
+            ),
+            cell: ({ row }) => (
+              <ScoreBadge
+                score={row.original.overallScore}
+                thresholds={thresholds}
+                size="sm"
+              />
+            ),
+          },
+        ] satisfies ColumnDef<StockFeatures, VendorRow>[])
+      : []),
   ];
+}
+
+export function VendorsTable({
+  rows,
+  backParam,
+  sort,
+  onSortChange,
+  page,
+  pageSize,
+  totalCount,
+  thresholds,
+  showAssessmentData,
+  onPageChange,
+}: VendorsTableProps) {
+  const translations = useTranslations("Vendors.list");
+  const commonTranslations = useTranslations("Common");
+
+  const sorting = sortParamToState(sort);
+
+  const columns = buildVendorTableColumns({
+    listTranslations: translations,
+    commonTranslations,
+    thresholds,
+    showAssessmentData,
+    backParam,
+  });
 
   const table = useTable({
     data: rows,

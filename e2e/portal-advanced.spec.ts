@@ -9,7 +9,7 @@ import {
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -157,6 +157,168 @@ test("uploads a multi-megabyte file through the portal", async ({ page }) => {
   }
 });
 
+test("supports multiple evidence files and keeps removal in sync", async ({
+  page,
+}) => {
+  const fixture = await createPortalFixture([
+    buildQuestion({
+      text: "Upload your security policies",
+      type: "FILE_UPLOAD",
+    }),
+  ]);
+  const firstFile = {
+    name: "access-policy.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\naccess policy\n"),
+  };
+  const secondFile = {
+    name: "retention-policy.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\nretention policy\n"),
+  };
+
+  try {
+    await page.goto(`/portal/${fixture.token}`);
+    await page.waitForLoadState("networkidle");
+    const fileInput = page.locator('input[type="file"]');
+
+    for (const file of [firstFile, secondFile]) {
+      await fileInput.setInputFiles(file);
+      await expect(page.getByText(`Uploaded: ${file.name}`)).toBeVisible({
+        timeout: 15_000,
+      });
+    }
+
+    const evidenceRows = await prisma.evidence.findMany({
+      where: { assessmentId: fixture.assessmentId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { id: true, fileName: true, assessmentQuestionId: true },
+    });
+    expect(evidenceRows.map((row) => row.fileName)).toEqual([
+      firstFile.name,
+      secondFile.name,
+    ]);
+    const evidenceQuestionId = evidenceRows[0]!.assessmentQuestionId!;
+
+    const responseAfterUploads = await prisma.response.findUnique({
+      where: {
+        assessmentQuestionId: evidenceQuestionId,
+      },
+    });
+    expect(responseAfterUploads?.value).toEqual([
+      firstFile.name,
+      secondFile.name,
+    ]);
+
+    const fileStatus = await page.evaluate(async (url) => {
+      const response = await fetch(url);
+      return response.status;
+    }, `/api/portal/${fixture.token}/files/${evidenceRows[0]!.id}?inline=true`);
+    expect(fileStatus).toBe(200);
+
+    await page
+      .locator("span", { hasText: `Uploaded: ${firstFile.name}` })
+      .getByRole("button", { name: "Remove" })
+      .click();
+    await expect(page.getByText(`Uploaded: ${firstFile.name}`)).toHaveCount(0);
+    await expect(page.getByText(`Uploaded: ${secondFile.name}`)).toBeVisible();
+
+    const responseAfterFirstRemoval = await prisma.response.findUnique({
+      where: {
+        assessmentQuestionId: evidenceQuestionId,
+      },
+    });
+    expect(responseAfterFirstRemoval?.value).toEqual([secondFile.name]);
+
+    await page
+      .locator("span", { hasText: `Uploaded: ${secondFile.name}` })
+      .getByRole("button", { name: "Remove" })
+      .click();
+    await expect(page.getByText(`Uploaded: ${secondFile.name}`)).toHaveCount(0);
+
+    const responseAfterFinalRemoval = await prisma.response.findUnique({
+      where: {
+        assessmentQuestionId: evidenceQuestionId,
+      },
+    });
+    expect(responseAfterFinalRemoval?.value).toBeNull();
+  } finally {
+    await deleteVendor(fixture.vendorId);
+  }
+});
+
+test("keeps not-applicable in sync with evidence upload and removal", async ({
+  page,
+}) => {
+  const fixture = await createPortalFixture([
+    buildQuestion({
+      text: "Upload your security policy",
+      type: "FILE_UPLOAD",
+    }),
+  ]);
+  const file = {
+    name: "access-policy.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\naccess policy\n"),
+  };
+  const findResponse = () =>
+    prisma.response.findFirst({
+      where: { assessmentId: fixture.assessmentId },
+    });
+
+  try {
+    await page.goto(`/portal/${fixture.token}`);
+    await page.waitForLoadState("networkidle");
+    const fileInput = page.locator('input[type="file"]');
+    const notApplicable = page.getByRole("checkbox", {
+      name: "Not applicable",
+    });
+
+    await fileInput.setInputFiles(file);
+    await expect(page.getByText(`Uploaded: ${file.name}`)).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(notApplicable).not.toBeChecked();
+
+    await notApplicable.click();
+    await expect(notApplicable).toBeChecked();
+    await expect
+      .poll(async () => (await findResponse())?.isNotApplicable)
+      .toBe(true);
+
+    await page
+      .locator("span", { hasText: `Uploaded: ${file.name}` })
+      .getByRole("button", { name: "Remove" })
+      .click();
+    await expect(page.getByText(`Uploaded: ${file.name}`)).toHaveCount(0);
+    await expect(notApplicable).not.toBeChecked();
+    await expect
+      .poll(async () => (await findResponse())?.isNotApplicable)
+      .toBe(false);
+
+    let releaseUpload: (() => void) | null = null;
+    await page.route("**/api/portal/**/evidence", async (route) => {
+      if (route.request().method() === "POST") {
+        await new Promise<void>((resolve) => {
+          releaseUpload = resolve;
+        });
+      }
+      await route.continue();
+    });
+
+    await fileInput.setInputFiles({ ...file, name: "second-policy.pdf" });
+    await expect.poll(() => releaseUpload !== null).toBe(true);
+    await expect(notApplicable).toBeDisabled();
+    releaseUpload!();
+    await expect(page.getByText("Uploaded: second-policy.pdf")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(notApplicable).not.toBeChecked();
+  } finally {
+    await deleteVendor(fixture.vendorId);
+  }
+});
+
 test("a failed evidence upload clears the uploading state", async ({
   page,
 }) => {
@@ -174,7 +336,8 @@ test("a failed evidence upload clears the uploading state", async ({
       const request = route.request();
       if (
         request.method() === "POST" &&
-        request.headers()["next-action"] !== undefined
+        request.url().includes("/api/portal/") &&
+        request.url().includes("/evidence")
       ) {
         return route.abort();
       }
@@ -352,7 +515,7 @@ test("submitted portal shows formatted answers, comments and evidence without lo
     if (!mfaQuestion || !frameworksQuestion) {
       throw new Error("questions not found");
     }
-    await saveResponses(fixture.token, [
+    await saveResponsesForInternalUse(fixture.token, [
       {
         assessmentQuestionId: mfaQuestion.id,
         value: "YES",

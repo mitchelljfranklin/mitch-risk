@@ -10,9 +10,8 @@ import {
   SYSTEM_ROLE_NAMES,
 } from "@/lib/permissions";
 
-// This suite replaces an older file that duplicated session.test.ts and
-// exercised nothing from lib/auth.ts at all. The gate logic shared by every
-// page/action/route lives here, so its invariants belong under test.
+// Permission catalog and system-role defaults live here; auth callbacks and
+// route gates are covered in auth-jwt-sso.test.ts.
 describe("permission catalog integrity", () => {
   it("has a non-empty catalog with unique keys", () => {
     expect(ALL_PERMISSIONS.length).toBeGreaterThan(0);
@@ -69,6 +68,7 @@ describe("system role defaults", () => {
       PERMISSIONS.USERS_MANAGE,
       PERMISSIONS.ROLES_MANAGE,
       PERMISSIONS.SETTINGS_MANAGE,
+      PERMISSIONS.SECURITY_MANAGE,
       PERMISSIONS.API_MANAGE,
       PERMISSIONS.AUDIT_VIEW,
       PERMISSIONS.WEBHOOKS_MANAGE,

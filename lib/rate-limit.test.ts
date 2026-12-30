@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  peekRateLimit,
   rateLimit,
   rateLimitWithRetryAfter,
   resetRateLimitStore,
@@ -72,6 +73,49 @@ describe("rate limiter", () => {
     }
     expect(getRateLimitStoreSize()).toBeLessThanOrEqual(5000);
     expect(rateLimit("cap", "new-key", 1)).toBe(true);
+  });
+
+  it("preserves blocked buckets while non-blocked buckets can be evicted", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    expect(rateLimit("priority", "locked", 2)).toBe(true);
+    expect(rateLimit("priority", "locked", 2)).toBe(true);
+    expect(rateLimit("priority", "locked", 2)).toBe(false);
+
+    vi.setSystemTime(new Date("2026-01-01T00:00:01Z"));
+    for (let index = 0; index < 4999; index++) {
+      expect(rateLimit("priority", `key-${index}`, 10)).toBe(true);
+    }
+    vi.setSystemTime(new Date("2026-01-01T00:00:02Z"));
+    expect(rateLimit("priority", "new-key", 10)).toBe(true);
+
+    expect(peekRateLimit("priority", "locked", 2).allowed).toBe(false);
+    expect(getRateLimitStoreSize()).toBe(5000);
+    expect(rateLimit("priority", "key-0", 1)).toBe(true);
+  });
+
+  it("evicts the least recently used blocked bucket when every bucket is blocked", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    for (let index = 0; index < 5000; index++) {
+      rateLimit("lru", `key-${index}`, 1);
+    }
+    vi.setSystemTime(new Date("2026-01-01T00:00:01Z"));
+    expect(rateLimit("lru", "key-0", 1)).toBe(false);
+    vi.setSystemTime(new Date("2026-01-01T00:00:02Z"));
+    expect(rateLimit("lru", "new-key", 1)).toBe(true);
+
+    expect(peekRateLimit("lru", "key-0", 1).allowed).toBe(false);
+    expect(peekRateLimit("lru", "key-1", 1).allowed).toBe(true);
+  });
+
+  it("peeks at a bucket without consuming it", () => {
+    expect(peekRateLimit("peek", "id", 1)).toMatchObject({ allowed: true });
+    expect(rateLimitWithRetryAfter("peek", "id", 1)).toMatchObject({
+      allowed: true,
+    });
+    expect(peekRateLimit("peek", "id", 1)).toMatchObject({ allowed: false });
+    expect(peekRateLimit("peek", "id", 1)).toMatchObject({ allowed: false });
   });
 
   it("reports remaining retry-after seconds for rate-limited callers", () => {

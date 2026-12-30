@@ -94,13 +94,29 @@ describe("attachment entity authorization", () => {
     authState.permissions = [PERMISSIONS.VENDORS_VIEW];
     const response = await requestAttachment(vendorAttachmentId);
     expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename=\"Vendor.txt\"; filename*=UTF-8''Vendor.txt",
+    );
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(response.headers.get("vary")).toBe("Cookie");
+    expect(response.headers.get("vary")).toBe("Authorization, Cookie");
+  });
+
+  it("allows a vendor editor without view permission to download a vendor attachment", async () => {
+    authState.permissions = [PERMISSIONS.VENDORS_EDIT];
+    const response = await requestAttachment(vendorAttachmentId);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("attachment-body");
   });
 
   it("denies a trust-center manager access to a vendor attachment", async () => {
     authState.permissions = [PERMISSIONS.TRUSTCENTER_MANAGE];
     const response = await requestAttachment(vendorAttachmentId);
+    expect(response.status).toBe(404);
+  });
+
+  it("denies a vendor editor without view permission access to a trust-center document", async () => {
+    authState.permissions = [PERMISSIONS.VENDORS_EDIT];
+    const response = await requestAttachment(trustDocumentId);
     expect(response.status).toBe(404);
   });
 

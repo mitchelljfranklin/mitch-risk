@@ -21,11 +21,18 @@ vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string): never => {
+    throw new Error(`REDIRECT:${url}`);
+  }),
+}));
+
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
 
 import { prisma } from "@/lib/prisma";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import {
   createRole,
   deleteRole,
@@ -50,6 +57,8 @@ const DELEGATED_EMAIL = "delegated@rbac-containment.test";
 const ADMIN_EMAIL = "admin@rbac-containment.test";
 const REVIEWER_EMAIL = "reviewer@rbac-containment.test";
 const LIMITED_EMAIL = "limited@rbac-containment.test";
+const SSO_EMAIL = "sso@rbac-containment.test";
+const ESCALATED_EMAIL = "escalated@rbac-containment.test";
 
 let delegatedRoleId = "";
 let limitedRoleId = "";
@@ -71,6 +80,10 @@ function formDataWith(fields: Record<string, string | string[]>): FormData {
     }
   }
   return formData;
+}
+
+async function expectUserErrorRedirect(promise: Promise<unknown>) {
+  await expect(promise).rejects.toThrow(/^REDIRECT:\/admin\/users\?/);
 }
 
 beforeAll(async () => {
@@ -139,7 +152,14 @@ afterAll(async () => {
   await prisma.user.deleteMany({
     where: {
       email: {
-        in: [DELEGATED_EMAIL, ADMIN_EMAIL, REVIEWER_EMAIL, LIMITED_EMAIL],
+        in: [
+          DELEGATED_EMAIL,
+          ADMIN_EMAIL,
+          REVIEWER_EMAIL,
+          LIMITED_EMAIL,
+          SSO_EMAIL,
+          ESCALATED_EMAIL,
+        ],
       },
     },
   });
@@ -149,8 +169,10 @@ afterAll(async () => {
 
 describe("delegated administration containment", () => {
   it("prevents a delegated manager from changing their own role", async () => {
-    await changeRoleAction(
-      formDataWith({ userId: delegatedUserId, roleId: adminRoleId }),
+    await expectUserErrorRedirect(
+      changeRoleAction(
+        formDataWith({ userId: delegatedUserId, roleId: adminRoleId }),
+      ),
     );
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: delegatedUserId },
@@ -160,8 +182,10 @@ describe("delegated administration containment", () => {
   });
 
   it("prevents assigning a role that holds permissions the actor lacks", async () => {
-    await changeRoleAction(
-      formDataWith({ userId: reviewerUserId, roleId: adminRoleId }),
+    await expectUserErrorRedirect(
+      changeRoleAction(
+        formDataWith({ userId: reviewerUserId, roleId: adminRoleId }),
+      ),
     );
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: reviewerUserId },
@@ -179,6 +203,19 @@ describe("delegated administration containment", () => {
       select: { roleId: true },
     });
     expect(user.roleId).toBe(delegatedRoleId);
+  });
+
+  it("prevents a manager from disabling their own account", async () => {
+    await expectUserErrorRedirect(
+      toggleUserAction(
+        formDataWith({ userId: delegatedUserId, disabled: "true" }),
+      ),
+    );
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { id: delegatedUserId },
+      select: { disabled: true },
+    });
+    expect(user.disabled).toBe(false);
   });
 
   it("prevents creating a user with a more privileged role", async () => {
@@ -204,11 +241,13 @@ describe("delegated administration containment", () => {
       where: { id: adminUserId },
       select: { passwordHash: true },
     });
-    await resetPasswordAction(
-      formDataWith({
-        userId: adminUserId,
-        password: "attacker-password-12345",
-      }),
+    await expectUserErrorRedirect(
+      resetPasswordAction(
+        formDataWith({
+          userId: adminUserId,
+          password: "attacker-password-12345",
+        }),
+      ),
     );
     const after = await prisma.user.findUniqueOrThrow({
       where: { id: adminUserId },
@@ -217,9 +256,54 @@ describe("delegated administration containment", () => {
     expect(after.passwordHash).toBe(before.passwordHash);
   });
 
+  it("prevents resetting the actor's own password through the admin action", async () => {
+    const before = await prisma.user.findUniqueOrThrow({
+      where: { id: delegatedUserId },
+      select: { passwordHash: true },
+    });
+    await expectUserErrorRedirect(
+      resetPasswordAction(
+        formDataWith({
+          userId: delegatedUserId,
+          password: "self-reset-password-12345",
+        }),
+      ),
+    );
+    const after = await prisma.user.findUniqueOrThrow({
+      where: { id: delegatedUserId },
+      select: { passwordHash: true },
+    });
+    expect(after.passwordHash).toBe(before.passwordHash);
+  });
+
+  it("prevents resetting the password of an SSO-only account", async () => {
+    const ssoUser = await prisma.user.create({
+      data: {
+        name: "SSO Only Target",
+        email: SSO_EMAIL,
+        passwordHash: "",
+        roleId: limitedRoleId,
+      },
+      select: { id: true },
+    });
+    await expectUserErrorRedirect(
+      resetPasswordAction(
+        formDataWith({
+          userId: ssoUser.id,
+          password: "sso-reset-password-12345",
+        }),
+      ),
+    );
+    const after = await prisma.user.findUniqueOrThrow({
+      where: { id: ssoUser.id },
+      select: { passwordHash: true },
+    });
+    expect(after.passwordHash).toBe("");
+  });
+
   it("prevents disabling or deleting a more privileged account", async () => {
-    await toggleUserAction(
-      formDataWith({ userId: adminUserId, disabled: "true" }),
+    await expectUserErrorRedirect(
+      toggleUserAction(formDataWith({ userId: adminUserId, disabled: "true" })),
     );
     const disabled = await prisma.user.findUniqueOrThrow({
       where: { id: adminUserId },
@@ -227,7 +311,9 @@ describe("delegated administration containment", () => {
     });
     expect(disabled.disabled).toBe(false);
 
-    await deleteUserAction(formDataWith({ userId: adminUserId }));
+    await expectUserErrorRedirect(
+      deleteUserAction(formDataWith({ userId: adminUserId })),
+    );
     expect(
       await prisma.user.findUnique({ where: { id: adminUserId } }),
     ).not.toBeNull();
@@ -273,6 +359,149 @@ describe("delegated administration containment", () => {
     );
     expect(result?.ok).toBe(false);
     expect(await getRoleByName(`${PREFIX} Escalated`)).toBeNull();
+  });
+
+  it("prevents a settings administrator from granting or assigning security:manage", async () => {
+    const previousActor = authState.actor;
+    const privilegedRole = await createRole({
+      name: `${PREFIX} Security`,
+      description: "",
+      permissions: [PERMISSIONS.SECURITY_MANAGE],
+    });
+    authState.actor = {
+      id: delegatedUserId,
+      roleId: delegatedRoleId,
+      permissions: [
+        PERMISSIONS.USERS_MANAGE,
+        PERMISSIONS.ROLES_MANAGE,
+        PERMISSIONS.SETTINGS_MANAGE,
+      ],
+    };
+
+    try {
+      const limitedRoleBefore = (
+        await prisma.user.findUniqueOrThrow({
+          where: { id: limitedUserId },
+          select: { roleId: true },
+        })
+      ).roleId;
+      const updateResult = await updateRoleAction(
+        undefined,
+        formDataWith({
+          roleId: limitedRoleId,
+          name: `${PREFIX} Limited`,
+          description: "",
+          permissions: [
+            PERMISSIONS.USERS_MANAGE,
+            PERMISSIONS.SETTINGS_MANAGE,
+            PERMISSIONS.SECURITY_MANAGE,
+          ],
+        }),
+      );
+      expect(updateResult?.ok).toBe(false);
+      expect((await getRole(limitedRoleId))?.permissions).not.toContain(
+        PERMISSIONS.SECURITY_MANAGE,
+      );
+
+      const createResult = await createRoleAction(
+        undefined,
+        formDataWith({
+          name: `${PREFIX} Security Escalated`,
+          description: "",
+          permissions: [
+            PERMISSIONS.SETTINGS_MANAGE,
+            PERMISSIONS.SECURITY_MANAGE,
+          ],
+        }),
+      );
+      expect(createResult?.ok).toBe(false);
+      expect(await getRoleByName(`${PREFIX} Security Escalated`)).toBeNull();
+
+      await expectUserErrorRedirect(
+        changeRoleAction(
+          formDataWith({ userId: limitedUserId, roleId: privilegedRole.id }),
+        ),
+      );
+      expect(
+        (
+          await prisma.user.findUniqueOrThrow({
+            where: { id: limitedUserId },
+            select: { roleId: true },
+          })
+        ).roleId,
+      ).toBe(limitedRoleBefore);
+
+      const addResult = await addUserAction(
+        undefined,
+        formDataWith({
+          name: "Escalated User",
+          email: ESCALATED_EMAIL,
+          password: "valid-password-12345",
+          roleId: privilegedRole.id,
+        }),
+      );
+      expect(addResult?.ok).toBe(false);
+      expect(
+        await prisma.user.findUnique({
+          where: { email: ESCALATED_EMAIL },
+        }),
+      ).toBeNull();
+    } finally {
+      authState.actor = previousActor;
+      await prisma.role.deleteMany({
+        where: { name: { startsWith: `${PREFIX} Security` } },
+      });
+    }
+  });
+
+  it("keeps system role names immutable while allowing other edits", async () => {
+    const reviewer = await getRoleByName(SYSTEM_ROLE_NAMES.REVIEWER);
+    const admin = await getRole(adminRoleId);
+    if (!reviewer || !admin) {
+      throw new Error("System roles missing.");
+    }
+    const previousDescription = reviewer.description;
+    const description = `${PREFIX} Reviewer updated ${Date.now()}`;
+    const previousActor = authState.actor;
+    authState.actor = {
+      id: adminUserId,
+      roleId: adminRoleId,
+      permissions: admin.permissions,
+    };
+
+    try {
+      const result = await updateRoleAction(
+        undefined,
+        formDataWith({
+          roleId: reviewer.id,
+          name: `${PREFIX} Tampered Reviewer`,
+          description,
+          permissions: reviewer.permissions,
+        }),
+      );
+      expect(result?.ok).toBe(true);
+
+      const updated = await getRole(reviewer.id);
+      expect(updated?.name).toBe(SYSTEM_ROLE_NAMES.REVIEWER);
+      expect(updated?.description).toBe(description);
+
+      const audit = await prisma.auditLog.findFirst({
+        where: {
+          action: AUDIT_ACTIONS.UPDATE_ROLE,
+          entityId: reviewer.id,
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      const changes = (audit?.meta as { changes?: string[] } | null)?.changes;
+      expect(changes).toContain("description");
+      expect(changes).not.toContain("name");
+    } finally {
+      authState.actor = previousActor;
+      await prisma.role.update({
+        where: { id: reviewer.id },
+        data: { description: previousDescription },
+      });
+    }
   });
 
   it("prevents a role manager from editing or deleting their own role", async () => {

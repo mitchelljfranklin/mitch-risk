@@ -53,6 +53,6 @@ curl -X DELETE -H "Authorization: Bearer mrk_<prefix>.<secret>" \
   http://localhost:3000/api/v1/frameworks/{framework-id}
 ```
 
-Deleting a framework is blocked with `409 Conflict` while any of its controls is mapped to a template question; unmap those questions first. Once unmapped, deletion permanently removes the framework and all its controls. Existing assessments and findings are not affected — the scoring engine handles missing control references gracefully. Returns `204 No Content` on success.
+Deleting a framework is blocked with `409 Conflict` while any of its controls is mapped to a template question; unmap those questions first. Once unmapped, deletion permanently removes the framework and all its controls. Responsibility actions for that framework name are reconciled against any remaining shared-control version; actions whose controls are no longer shared (or have no remaining framework version) are deleted with their attachments and stored evidence. Existing assessments and findings are not affected — the scoring engine handles missing control references gracefully. Returns `204 No Content` on success.
 
 > Full request/response schemas are available in the Swagger UI at `/docs` on your running instance.

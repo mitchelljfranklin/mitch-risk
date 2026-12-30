@@ -28,12 +28,14 @@ import { cn } from "@/lib/utils";
 type BulkFindingsWrapperProps = {
   findings: RegisterFinding[];
   canReview: boolean;
+  canViewVendors: boolean;
   backParam?: string;
 };
 
 export function BulkFindingsWrapper({
   findings,
   canReview,
+  canViewVendors,
   backParam = "",
 }: BulkFindingsWrapperProps) {
   const translations = useTranslations("RiskRegister.bulk");
@@ -257,12 +259,18 @@ export function BulkFindingsWrapper({
                 </div>
 
                 <div className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-                  <Link
-                    href={`/vendors/${finding.vendorId}${backParam}`}
-                    className="text-primary-text font-medium hover:underline"
-                  >
-                    {finding.vendorName}
-                  </Link>
+                  {canViewVendors ? (
+                    <Link
+                      href={`/vendors/${finding.vendorId}${backParam}`}
+                      className="text-primary-text font-medium hover:underline"
+                    >
+                      {finding.vendorName}
+                    </Link>
+                  ) : (
+                    <span dir="auto" className="font-medium">
+                      {finding.vendorName}
+                    </span>
+                  )}
                   <span aria-hidden="true">·</span>
                   <Link
                     href={`/assessments/${finding.assessmentId}`}

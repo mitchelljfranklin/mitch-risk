@@ -102,14 +102,12 @@ async function resolveStorage(settings: StorageSettings): Promise<FileStorage> {
         secretAccessKey: settings.s3SecretAccessKey,
       });
     } catch (error: unknown) {
-      console.error(
-        "Failed to initialise S3 storage client:",
-        error instanceof Error ? error.message : String(error),
-      );
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`Failed to initialise S3 storage client: ${message}`);
+      throw new Error(`Failed to initialise S3 storage client: ${message}`, {
+        cause: error,
+      });
     }
-    console.warn(
-      "S3 storage configured but failed to initialise — falling back to local storage.",
-    );
   }
 
   if (settings.provider === "azure") {
@@ -120,45 +118,68 @@ async function resolveStorage(settings: StorageSettings): Promise<FileStorage> {
         containerName: settings.azureContainerName,
       });
     } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
       console.error(
-        "Failed to initialise Azure Blob storage client:",
-        error instanceof Error ? error.message : String(error),
+        `Failed to initialise Azure Blob storage client: ${message}`,
+      );
+      throw new Error(
+        `Failed to initialise Azure Blob storage client: ${message}`,
+        { cause: error },
       );
     }
-    console.warn(
-      "Azure Blob storage configured but failed to initialise — falling back to local storage.",
-    );
   }
 
   return localDiskStorage;
 }
 
-function settingsFingerprint(settings: StorageSettings): string {
-  const raw = `${settings.provider}|${settings.s3Bucket}|${settings.s3Region}|${settings.azureContainerName}|${settings.azureConnectionString}`;
-  return createHash("sha256").update(raw).digest("hex").slice(0, 8);
+export function storageSettingsFingerprint(settings: StorageSettings): string {
+  const raw = JSON.stringify([
+    settings.provider,
+    settings.s3Bucket,
+    settings.s3Region,
+    settings.s3AccessKeyId,
+    settings.s3SecretAccessKey,
+    settings.azureContainerName,
+    settings.azureConnectionString,
+  ]);
+  return createHash("sha256").update(raw).digest("hex");
 }
 
 let _storage: FileStorage | null = null;
 let _fingerprint: string | null = null;
 let _initPromise: Promise<FileStorage> | null = null;
+let _initFingerprint: string | null = null;
 
 export async function getStorage(): Promise<FileStorage> {
   const { getStorageSettings } = await import("@/lib/settings/index");
   const settings = await getStorageSettings();
-  const fp = settingsFingerprint(settings);
+  const fp = storageSettingsFingerprint(settings);
 
   if (_storage && _fingerprint === fp) return _storage;
+  if (_initPromise && _initFingerprint === fp) return _initPromise;
 
-  if (!_initPromise) {
-    _initPromise = resolveStorage(settings).then((storageSettings) => {
-      _storage = storageSettings;
-      _fingerprint = fp;
-      _initPromise = null;
-      return storageSettings;
+  _initFingerprint = fp;
+  const initPromise = resolveStorage(settings)
+    .then((resolvedStorage) => {
+      if (_initFingerprint === fp) {
+        _storage = resolvedStorage;
+        _fingerprint = fp;
+      }
+      if (_initPromise === initPromise) {
+        _initPromise = null;
+        _initFingerprint = null;
+      }
+      return resolvedStorage;
+    })
+    .catch((error: unknown) => {
+      if (_initPromise === initPromise) {
+        _initPromise = null;
+        _initFingerprint = null;
+      }
+      throw error;
     });
-  }
-
-  return _initPromise;
+  _initPromise = initPromise;
+  return initPromise;
 }
 
 export const storage: FileStorage = {

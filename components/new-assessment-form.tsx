@@ -21,6 +21,8 @@ import {
   createAssessmentAction,
 } from "@/lib/actions/assessments";
 import { useFormToast } from "@/hooks/use-form-toast";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { UNASSIGNED_SELECT_VALUE } from "@/lib/select-values";
 
 type Option = { id: string; label: string };
 
@@ -32,6 +34,7 @@ type NewAssessmentFormProps = VendorSelection & {
   templates: Option[];
   reviewers: Option[];
   defaultReviewerId?: string;
+  defaultDueDate?: string;
   cancelHref: string;
 };
 
@@ -43,6 +46,7 @@ export function NewAssessmentForm({
   templates,
   reviewers,
   defaultReviewerId,
+  defaultDueDate,
   cancelHref,
 }: NewAssessmentFormProps) {
   const translations = useTranslations("Assessments.new.form");
@@ -50,13 +54,14 @@ export function NewAssessmentForm({
     createAssessmentAction,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useFormToast(state);
 
   const hasNoVendors = vendors !== undefined && vendors.length === 0;
   const submitDisabled = isPending || templates.length === 0 || hasNoVendors;
 
   return (
-    <form action={formAction} className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
       {vendorId ? (
         <input type="hidden" name="vendorId" value={vendorId} />
       ) : (
@@ -94,15 +99,26 @@ export function NewAssessmentForm({
         />
       </FormField>
       <FormField label={translations("dueDate")} htmlFor="dueDate">
-        <Input id="dueDate" name="dueDate" type="date" />
+        <Input
+          id="dueDate"
+          name="dueDate"
+          type="date"
+          defaultValue={defaultDueDate}
+        />
       </FormField>
       <FormField label={translations("reviewer")} htmlFor="reviewerId">
         {(controlProps) => (
-          <Select name="reviewerId" defaultValue={defaultReviewerId ?? ""}>
+          <Select
+            name="reviewerId"
+            defaultValue={defaultReviewerId || UNASSIGNED_SELECT_VALUE}
+          >
             <SelectTrigger id={controlProps.id}>
               <SelectValue placeholder={translations("unassigned")} />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value={UNASSIGNED_SELECT_VALUE}>
+                {translations("unassigned")}
+              </SelectItem>
               {reviewers.map((reviewer) => (
                 <SelectItem key={reviewer.id} value={reviewer.id}>
                   {reviewer.label}

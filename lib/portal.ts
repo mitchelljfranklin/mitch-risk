@@ -32,6 +32,21 @@ export const VALUELESS_OPERATORS: ConditionOperator[] = [
   "notAnswered",
 ];
 
+export const MAX_EVIDENCE_FILES_PER_QUESTION = 10;
+export const PORTAL_FILE_RATE_LIMIT_PER_MIN = 240;
+
+export type PortalUploadResult =
+  | {
+      ok: true;
+      evidence: {
+        id: string;
+        fileName: string;
+        assessmentQuestionId: string;
+      };
+      fileNames: string[];
+    }
+  | { ok: false; error: string };
+
 export type ConditionRule = {
   questionId: string;
   operator: ConditionOperator;
@@ -107,13 +122,42 @@ export function parseConditionalLogic(
   return null;
 }
 
-function evaluateRule(rule: ConditionRule, answers: PortalAnswers): boolean {
-  const controllingAnswer = answers[rule.questionId];
+function normalizeConditionString(value: unknown): string {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase();
+}
 
+function arrayAnswerContains(rawValue: unknown[], target: string): boolean {
+  const normalizedTarget = normalizeConditionString(target);
+  return rawValue.some(
+    (entry) => normalizeConditionString(entry) === normalizedTarget,
+  );
+}
+
+function parseConditionNumber(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function evaluateRule(
+  rule: ConditionRule,
+  controllingAnswer: PortalAnswerValue | undefined,
+): boolean {
   if (rule.operator === "answered") return hasAnswer(controllingAnswer);
   if (rule.operator === "notAnswered") return !hasAnswer(controllingAnswer);
 
-  const rawValue = controllingAnswer?.value;
+  const rawValue = controllingAnswer?.isNotApplicable
+    ? undefined
+    : controllingAnswer?.value;
 
   switch (rule.operator) {
     case "equals":
@@ -121,33 +165,34 @@ function evaluateRule(rule: ConditionRule, answers: PortalAnswers): boolean {
       // Case-insensitive by design: authors type condition values as free
       // text ("Yes") while the portal emits canonical tokens ("YES") — the
       // intent is unmistakably the same answer.
-      const left = String(rawValue ?? "")
-        .trim()
-        .toLowerCase();
-      const right = rule.value.trim().toLowerCase();
-      return rule.operator === "equals" ? left === right : left !== right;
+      const right = normalizeConditionString(rule.value);
+      const isEqual = Array.isArray(rawValue)
+        ? rawValue.length === 1 &&
+          normalizeConditionString(rawValue[0]) === right
+        : normalizeConditionString(rawValue) === right;
+      return rule.operator === "equals" ? isEqual : !isEqual;
     }
     case "contains":
       if (Array.isArray(rawValue)) {
-        return rawValue.map(String).includes(rule.value);
+        return arrayAnswerContains(rawValue, rule.value);
       }
-      return String(rawValue ?? "")
-        .toLowerCase()
-        .includes(rule.value.toLowerCase());
+      return normalizeConditionString(rawValue).includes(
+        normalizeConditionString(rule.value),
+      );
     case "notContains":
       if (Array.isArray(rawValue)) {
-        return !rawValue.map(String).includes(rule.value);
+        return !arrayAnswerContains(rawValue, rule.value);
       }
-      return !String(rawValue ?? "")
-        .toLowerCase()
-        .includes(rule.value.toLowerCase());
+      return !normalizeConditionString(rawValue).includes(
+        normalizeConditionString(rule.value),
+      );
     case "gt":
     case "lt":
     case "gte":
     case "lte": {
-      const left = Number(rawValue);
-      const right = Number(rule.value);
-      if (!Number.isFinite(left) || !Number.isFinite(right)) return false;
+      const left = parseConditionNumber(rawValue);
+      const right = parseConditionNumber(rule.value);
+      if (left === null || right === null) return false;
       if (rule.operator === "gt") return left > right;
       if (rule.operator === "lt") return left < right;
       if (rule.operator === "gte") return left >= right;
@@ -158,17 +203,168 @@ function evaluateRule(rule: ConditionRule, answers: PortalAnswers): boolean {
   }
 }
 
+type QuestionVisibilityInput = {
+  id: string;
+  conditionalLogic?: unknown;
+};
+
+const CURRENT_QUESTION_VISIBILITY_ID = "__current_question__";
+
 export function isQuestionVisible(
   conditionalLogic: unknown,
   answers: PortalAnswers,
+  questions?: readonly QuestionVisibilityInput[],
 ): boolean {
   const logic = parseConditionalLogic(conditionalLogic);
   if (!logic || logic.rules.length === 0) {
     return true;
   }
-  return logic.match === "any"
-    ? logic.rules.some((rule) => evaluateRule(rule, answers))
-    : logic.rules.every((rule) => evaluateRule(rule, answers));
+  if (!questions || questions.length === 0) {
+    return logic.match === "any"
+      ? logic.rules.some((rule) => evaluateRule(rule, answers[rule.questionId]))
+      : logic.rules.every((rule) =>
+          evaluateRule(rule, answers[rule.questionId]),
+        );
+  }
+  const otherQuestions = questions.filter(
+    (question) => question.id !== CURRENT_QUESTION_VISIBILITY_ID,
+  );
+  const visibility = computeQuestionVisibility(
+    [
+      ...otherQuestions,
+      {
+        id: CURRENT_QUESTION_VISIBILITY_ID,
+        conditionalLogic,
+      },
+    ],
+    answers,
+  );
+  return visibility.get(CURRENT_QUESTION_VISIBILITY_ID) ?? true;
+}
+
+function findCyclicQuestionIds(
+  questionIds: string[],
+  adjacency: Map<string, string[]>,
+): Set<string> {
+  const cycleIds = new Set<string>();
+  const visited = new Set<string>();
+  const onStack = new Set<string>();
+  const path: string[] = [];
+
+  const visit = (questionId: string): void => {
+    if (onStack.has(questionId)) {
+      const cycleStart = path.indexOf(questionId);
+      for (let index = cycleStart; index < path.length; index += 1) {
+        cycleIds.add(path[index]);
+      }
+      return;
+    }
+    if (visited.has(questionId)) {
+      return;
+    }
+    onStack.add(questionId);
+    path.push(questionId);
+    for (const controllerId of adjacency.get(questionId) ?? []) {
+      visit(controllerId);
+    }
+    path.pop();
+    onStack.delete(questionId);
+    visited.add(questionId);
+  };
+
+  for (const questionId of questionIds) {
+    visit(questionId);
+  }
+  return cycleIds;
+}
+
+export function hasConditionalLogicCycle(
+  questions: readonly { id: string; conditionalLogic?: unknown }[],
+): boolean {
+  const questionIds = questions.map((question) => question.id);
+  const knownIds = new Set(questionIds);
+  const adjacency = new Map<string, string[]>();
+  for (const question of questions) {
+    const logic = parseConditionalLogic(question.conditionalLogic);
+    const controllers = (logic?.rules ?? [])
+      .map((rule) => rule.questionId)
+      .filter((questionId) => knownIds.has(questionId));
+    adjacency.set(question.id, [...new Set(controllers)]);
+  }
+  return findCyclicQuestionIds(questionIds, adjacency).size > 0;
+}
+
+export function computeQuestionVisibility(
+  questions: readonly QuestionVisibilityInput[],
+  answers: PortalAnswers,
+): Map<string, boolean> {
+  const questionsById = new Map(
+    questions.map((question) => [question.id, question]),
+  );
+  const logicById = new Map<string, PortalConditionalLogic | null>();
+  const adjacency = new Map<string, string[]>();
+  for (const question of questions) {
+    const logic = parseConditionalLogic(question.conditionalLogic);
+    logicById.set(question.id, logic);
+    const controllerIds = new Set<string>();
+    for (const rule of logic?.rules ?? []) {
+      if (questionsById.has(rule.questionId)) {
+        controllerIds.add(rule.questionId);
+      }
+    }
+    adjacency.set(question.id, [...controllerIds]);
+  }
+  const cycleIds = findCyclicQuestionIds(
+    questions.map((question) => question.id),
+    adjacency,
+  );
+
+  const visibility = new Map<string, boolean>();
+  const resolving = new Set<string>();
+
+  const resolveVisibility = (questionId: string): boolean => {
+    if (cycleIds.has(questionId)) {
+      visibility.set(questionId, false);
+      return false;
+    }
+    const cached = visibility.get(questionId);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const question = questionsById.get(questionId);
+    if (!question) {
+      return true;
+    }
+    if (resolving.has(questionId)) {
+      return false;
+    }
+    resolving.add(questionId);
+
+    const logic = logicById.get(questionId) ?? null;
+    let visible = true;
+    if (logic && logic.rules.length > 0) {
+      const evaluate = (rule: ConditionRule): boolean => {
+        const controller = questionsById.get(rule.questionId);
+        if (controller && !resolveVisibility(rule.questionId)) {
+          return false;
+        }
+        return evaluateRule(rule, answers[rule.questionId]);
+      };
+      visible =
+        logic.match === "any"
+          ? logic.rules.some(evaluate)
+          : logic.rules.every(evaluate);
+    }
+
+    resolving.delete(questionId);
+    visibility.set(questionId, visible);
+    return visible;
+  };
+
+  for (const question of questions) {
+    resolveVisibility(question.id);
+  }
+  return visibility;
 }
 
 /**
@@ -223,6 +419,57 @@ export function summarizeConditionalLogic(
   return `${shownIf} ${parts.join(` ${joiner} `)}`;
 }
 
+export function toPortalAnswerValue(
+  value: unknown,
+): PortalAnswerValue["value"] {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (Array.isArray(value)) {
+    return value.map(String);
+  }
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return value;
+  }
+  return String(value);
+}
+
+export function computeVisibleQuestionIds(
+  questions: readonly QuestionVisibilityInput[],
+  responses: readonly {
+    assessmentQuestionId: string;
+    value: unknown;
+    isNotApplicable: boolean;
+  }[],
+): Set<string> {
+  const answers: PortalAnswers = {};
+  for (const response of responses) {
+    answers[response.assessmentQuestionId] = {
+      value: toPortalAnswerValue(response.value),
+      isNotApplicable: response.isNotApplicable,
+    };
+  }
+  const visibility = computeQuestionVisibility(questions, answers);
+  return new Set(
+    questions
+      .filter((question) => visibility.get(question.id) !== false)
+      .map((question) => question.id),
+  );
+}
+
+export function portalEvidenceAnswer(
+  fileNames: string[],
+): Pick<PortalAnswerValue, "value" | "isNotApplicable"> {
+  return {
+    value: fileNames.length > 0 ? fileNames : null,
+    isNotApplicable: false,
+  };
+}
+
 export function hasAnswer(answer: PortalAnswerValue | undefined): boolean {
   if (!answer) {
     return false;
@@ -247,11 +494,12 @@ export function findMissingRequiredQuestions<T extends PortalQuestionSummary>(
   questions: T[],
   answers: PortalAnswers,
 ): T[] {
+  const visibility = computeQuestionVisibility(questions, answers);
   return questions.filter((question) => {
     if (!question.required) {
       return false;
     }
-    if (!isQuestionVisible(question.conditionalLogic, answers)) {
+    if (visibility.get(question.id) === false) {
       return false;
     }
     return !hasAnswer(answers[question.id]);
@@ -268,3 +516,4 @@ export function isNoteVisibleToVendor(decision: string): boolean {
 // Maximum length of any comment body - enforced identically on the vendor
 // portal and for internal reviewers.
 export const COMMENT_MAX_LENGTH = 2000;
+export const REVIEW_NOTE_MAX_LENGTH = 2000;

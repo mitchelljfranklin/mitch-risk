@@ -5,55 +5,109 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { Prisma } from "../../prisma/generated/prisma/client";
-
-import { requirePermission, getCurrentUser } from "@/lib/auth";
+import {
+  requirePermission,
+  requireAnyPermission,
+  getCurrentUser,
+} from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   createVendor,
+  createVendorAttachmentWithLock,
   deleteVendor,
   exportAllVendors,
+  findExistingVendorMatches,
   getVendorAuditSnapshot,
   getVendorName,
   listVendors,
   updateVendor,
 } from "@/lib/db/vendors";
 import {
+  createCertificationWithAttachmentAndLock,
+  deleteAttachment,
+  getAttachment,
+} from "@/lib/db/certifications";
+import { getEvidenceWithAssessmentVendor } from "@/lib/db/assessments";
+import {
   VENDOR_AUDIT_FIELDS,
   auditChangesMeta,
   auditChangeValues,
   changedAuditFields,
 } from "@/lib/audit-changes";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
-import { findAssignableUsersByEmails } from "@/lib/db/users";
-import { getField, isValidIsoDateString } from "@/lib/utils";
-import { prisma } from "@/lib/prisma";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
+import { findAssignableUsersByEmails, getAssignableUser } from "@/lib/db/users";
+import { getField } from "@/lib/utils";
+import {
+  isPrismaForeignKeyConstraintError,
+  isPrismaNotFoundOrReferenceError,
+  isPrismaUniqueConstraintError,
+} from "@/lib/prisma-errors";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
+  getUploadExtension,
+  normalizeUploadFileName,
+} from "@/lib/upload-filename";
+import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
+  isDangerousUploadMime,
+  mimeTypeForExtension,
   validateMagicBytes,
 } from "@/lib/upload-validation";
 import { parseCsvWithHeaders } from "@/lib/csv-parser";
-import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
 import { buildVendorCsv } from "@/lib/vendor-csv";
 import { parseVendorListFilters } from "@/lib/schemas/list-filters";
 import {
   vendorSchema,
   vendorCsvRowSchema,
+  vendorSortAllowed,
+  attachmentDisplayNameSchema,
+  attachmentNotesSchema,
   type VendorCsvRow,
   type VendorInput,
 } from "@/lib/schemas/vendor";
+import { certificationSchema } from "@/lib/schemas/certification";
+import {
+  normalizeOptionalSelectValue,
+  UNASSIGNED_SELECT_VALUE,
+  UNSPECIFIED_SELECT_VALUE,
+} from "@/lib/select-values";
 
 export type VendorFormState =
   { error: string } | { ok: true; message: string } | undefined;
 
-function isDuplicateExternalId(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2002"
+function normalizeOwnerIdField(formData: FormData): string {
+  return normalizeOptionalSelectValue(
+    getField(formData, "ownerId"),
+    UNASSIGNED_SELECT_VALUE,
   );
+}
+
+function normalizeUnspecifiedField(formData: FormData, field: string): string {
+  return normalizeOptionalSelectValue(
+    getField(formData, field),
+    UNSPECIFIED_SELECT_VALUE,
+  );
+}
+
+function isDuplicateExternalId(error: unknown): boolean {
+  return isPrismaUniqueConstraintError(error);
+}
+
+function isInvalidVendorReference(error: unknown): boolean {
+  return (
+    isPrismaForeignKeyConstraintError(error) ||
+    isPrismaNotFoundOrReferenceError(error)
+  );
+}
+
+async function hasAssignableOwner(
+  ownerId: string | undefined,
+): Promise<boolean> {
+  if (!ownerId) return true;
+  return Boolean(await getAssignableUser(ownerId));
 }
 
 export async function createVendorAction(
@@ -67,21 +121,24 @@ export async function createVendorAction(
     externalId: getField(formData, "externalId"),
     contactName: getField(formData, "contactName"),
     contactEmail: getField(formData, "contactEmail"),
-    tier: getField(formData, "tier"),
+    tier: normalizeUnspecifiedField(formData, "tier"),
     website: getField(formData, "website"),
     notes: getField(formData, "notes"),
     serviceDescription: getField(formData, "serviceDescription"),
-    dataSensitivity: getField(formData, "dataSensitivity"),
+    dataSensitivity: normalizeUnspecifiedField(formData, "dataSensitivity"),
     contractRenewalDate: getField(formData, "contractRenewalDate"),
-    contractValue: getField(formData, "contractValue"),
-    geographicRisk: getField(formData, "geographicRisk"),
+    contractValue: normalizeUnspecifiedField(formData, "contractValue"),
+    geographicRisk: normalizeUnspecifiedField(formData, "geographicRisk"),
     tags: getField(formData, "tags")
       .split(",")
       .map((tag) => tag.trim())
       .filter(Boolean),
-    ownerId: getField(formData, "ownerId"),
+    ownerId: normalizeOwnerIdField(formData),
   });
   if (!parsed.success) {
+    return { error: translations("invalidInput") };
+  }
+  if (!(await hasAssignableOwner(parsed.data.ownerId))) {
     return { error: translations("invalidInput") };
   }
 
@@ -94,12 +151,23 @@ export async function createVendorAction(
         error: translations("duplicateExternalId"),
       };
     }
+    if (isInvalidVendorReference(error)) {
+      return { error: translations("invalidInput") };
+    }
     throw error;
   }
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.CREATE_VENDOR, "Vendor", vendor.id);
+    await logAuditBestEffort(
+      user.id,
+      AUDIT_ACTIONS.CREATE_VENDOR,
+      "Vendor",
+      vendor.id,
+    );
+    if (!hasPermission(user.permissions, PERMISSIONS.VENDORS_VIEW)) {
+      return { ok: true, message: translations("vendorCreated") };
+    }
   }
   redirect(`/vendors/${vendor.id}?created=1`);
 }
@@ -116,24 +184,32 @@ export async function updateVendorAction(
     externalId: getField(formData, "externalId"),
     contactName: getField(formData, "contactName"),
     contactEmail: getField(formData, "contactEmail"),
-    tier: getField(formData, "tier"),
+    tier: normalizeUnspecifiedField(formData, "tier"),
     website: getField(formData, "website"),
     notes: getField(formData, "notes"),
     serviceDescription: getField(formData, "serviceDescription"),
-    dataSensitivity: getField(formData, "dataSensitivity"),
+    dataSensitivity: normalizeUnspecifiedField(formData, "dataSensitivity"),
     contractRenewalDate: getField(formData, "contractRenewalDate"),
-    contractValue: getField(formData, "contractValue"),
-    geographicRisk: getField(formData, "geographicRisk"),
+    contractValue: normalizeUnspecifiedField(formData, "contractValue"),
+    geographicRisk: normalizeUnspecifiedField(formData, "geographicRisk"),
     tags: getField(formData, "tags")
       .split(",")
       .map((tag) => tag.trim())
       .filter(Boolean),
-    ownerId: getField(formData, "ownerId"),
+    ownerId: normalizeOwnerIdField(formData),
   });
   if (!parsed.success) {
     return { error: translations("invalidInput") };
   }
   const before = await getVendorAuditSnapshot(vendorId);
+  const ownerChanged = parsed.data.ownerId !== (before?.ownerId ?? "");
+  if (
+    parsed.data.ownerId &&
+    ownerChanged &&
+    !(await hasAssignableOwner(parsed.data.ownerId))
+  ) {
+    return { error: translations("invalidInput") };
+  }
   try {
     await updateVendor(vendorId, parsed.data);
   } catch (error: unknown) {
@@ -141,6 +217,9 @@ export async function updateVendorAction(
       return {
         error: translations("duplicateExternalId"),
       };
+    }
+    if (isInvalidVendorReference(error)) {
+      return { error: translations("invalidInput") };
     }
     throw error;
   }
@@ -155,7 +234,7 @@ export async function updateVendorAction(
   );
   const user = await getCurrentUser();
   if (user && meta) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_VENDOR,
       "Vendor",
@@ -170,18 +249,24 @@ export async function deleteVendorAction(formData: FormData) {
   await requirePermission(PERMISSIONS.VENDORS_DELETE);
   const vendorId = getField(formData, "vendorId");
   const vendor = await getVendorName(vendorId);
+  if (!vendor) return;
+  try {
+    await deleteVendor(vendorId);
+  } catch (error: unknown) {
+    if (isInvalidVendorReference(error)) return;
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.DELETE_VENDOR,
       "Vendor",
       vendorId,
       undefined,
-      vendor?.name ?? vendorId,
+      vendor.name,
     );
   }
-  await deleteVendor(vendorId);
   redirect("/vendors");
 }
 
@@ -199,12 +284,16 @@ export async function exportAllVendorsCsvAction(): Promise<string> {
 export async function exportVendorsPageCsvAction(
   input: unknown,
 ): Promise<string> {
-  await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const safeInput = parseVendorListFilters(input);
+  const sort = vendorSortAllowed(
+    safeInput.sort,
+    hasPermission(user.permissions, PERMISSIONS.ASSESSMENTS_VIEW),
+  );
   const { vendors } = await listVendors({
     query: safeInput.query || undefined,
     tier: safeInput.tier || undefined,
-    sort: safeInput.sort,
+    sort,
     pageSize: safeInput.pageSize,
     page: safeInput.page,
   });
@@ -300,7 +389,10 @@ export async function importVendorsAction(
   previousState: VendorsImportState,
   formData: FormData,
 ): Promise<VendorsImportState> {
-  const actor = await requirePermission(PERMISSIONS.VENDORS_CREATE);
+  const actor = await requireAnyPermission([
+    PERMISSIONS.VENDORS_CREATE,
+    PERMISSIONS.VENDORS_EDIT,
+  ]);
   const translations = await getTranslations("VendorImport");
 
   const file = formData.get("file");
@@ -450,20 +542,8 @@ export async function importVendorsAction(
         .filter((externalId): externalId is string => Boolean(externalId)),
     ),
   ];
-  const [existingByIdRows, existingByExternalRows] = await Promise.all([
-    explicitIds.length > 0
-      ? prisma.vendor.findMany({
-          where: { id: { in: explicitIds } },
-          select: { id: true },
-        })
-      : Promise.resolve([] as { id: string }[]),
-    externalIdCandidates.length > 0
-      ? prisma.vendor.findMany({
-          where: { externalId: { in: externalIdCandidates } },
-          select: { id: true, externalId: true },
-        })
-      : Promise.resolve([] as { id: string; externalId: string | null }[]),
-  ]);
+  const [existingByIdRows, existingByExternalRows] =
+    await findExistingVendorMatches(explicitIds, externalIdCandidates);
   const vendorsById = new Set(existingByIdRows.map((vendor) => vendor.id));
   const vendorIdsByExternalId = new Map(
     existingByExternalRows.flatMap((vendor) =>
@@ -475,20 +555,36 @@ export async function importVendorsAction(
     externalIdCandidates.some((externalId) =>
       vendorIdsByExternalId.has(externalId),
     );
-  if (touchesExistingVendors) {
-    const canEdit = actor.permissions.includes(PERMISSIONS.VENDORS_EDIT);
-    if (!canEdit) {
-      return {
-        ok: false,
-        error: translations("errors.updateRequiresEdit"),
-      };
-    }
+  const hasEdit = hasPermission(actor.permissions, PERMISSIONS.VENDORS_EDIT);
+  if (touchesExistingVendors && !hasEdit) {
+    return {
+      ok: false,
+      error: translations("errors.updateRequiresEdit"),
+    };
+  }
+  const hasCreate = hasPermission(
+    actor.permissions,
+    PERMISSIONS.VENDORS_CREATE,
+  );
+  const createsVendors = vendorRows.some((row) => {
+    const matchesExisting =
+      Boolean(row.id && vendorsById.has(row.id)) ||
+      Boolean(
+        row.data.externalId && vendorIdsByExternalId.has(row.data.externalId),
+      );
+    return !matchesExisting;
+  });
+  if (createsVendors && !hasCreate) {
+    return {
+      ok: false,
+      error: translations("errors.createRequiresCreate"),
+    };
   }
 
   let createdCount = 0;
   let updatedCount = 0;
   const user = await getCurrentUser();
-  const auditWrites: Promise<unknown>[] = [];
+  const auditWrites: Promise<void>[] = [];
 
   for (const { id, data, ownerId } of vendorRows) {
     try {
@@ -521,7 +617,7 @@ export async function importVendorsAction(
             auditChangeValues(beforeValues, afterValues, changes),
           );
           auditWrites.push(
-            logAudit(
+            logAuditBestEffort(
               user.id,
               AUDIT_ACTIONS.UPDATE_VENDOR,
               "Vendor",
@@ -542,7 +638,12 @@ export async function importVendorsAction(
       const vendor = await createVendor(input);
       if (user) {
         auditWrites.push(
-          logAudit(user.id, AUDIT_ACTIONS.IMPORT_VENDOR, "Vendor", vendor.id),
+          logAuditBestEffort(
+            user.id,
+            AUDIT_ACTIONS.IMPORT_VENDOR,
+            "Vendor",
+            vendor.id,
+          ),
         );
       }
       createdCount++;
@@ -552,19 +653,20 @@ export async function importVendorsAction(
           translations("errors.duplicateExternalId", { name: data.name }),
         );
       } else {
+        console.error(
+          `[vendors] import failed for ${data.name}:`,
+          error instanceof Error ? error.message : String(error),
+        );
         rowErrors.push(
           translations("errors.rowFailed", {
             name: data.name,
-            reason:
-              error instanceof Error
-                ? error.message
-                : translations("errors.unknown"),
+            reason: translations("errors.unknown"),
           }),
         );
       }
     }
   }
-  await Promise.all(auditWrites);
+  await Promise.allSettled(auditWrites);
 
   if (createdCount + updatedCount === 0) {
     return {
@@ -609,9 +711,16 @@ export async function addVendorAttachmentAction(
   if (!vendorId || !file || !(file instanceof File) || file.size === 0) {
     return { ok: false, message: translations("noFile") };
   }
+  const vendor = await getVendorName(vendorId);
+  if (!vendor) {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!ALLOWED_ATTACHMENT_EXTS.includes(extension)) {
+  const extension = getUploadExtension(file.name);
+  if (
+    !ALLOWED_ATTACHMENT_EXTS.includes(extension) ||
+    isDangerousUploadMime(file.type)
+  ) {
     return { ok: false, message: translations("fileTypeNotAllowed") };
   }
 
@@ -628,31 +737,60 @@ export async function addVendorAttachmentAction(
   if (!validateMagicBytes(extension, buffer)) {
     return { ok: false, message: translations("fileTypeNotAccepted") };
   }
+  const normalizedFileName = normalizeUploadFileName(file.name);
   const storageKey = toManagedStorageKey(
     `attachment-${randomBytes(12).toString("hex")}.${extension}`,
   );
 
-  await storage.save(storageKey, buffer);
+  try {
+    await storage.save(storageKey, buffer);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to store vendor attachment:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: translations("invalidInput") };
+  }
 
-  await prisma.attachment.create({
-    data: {
-      entityType: "Vendor",
-      entityId: vendorId,
-      fileName: file.name,
+  try {
+    await createVendorAttachmentWithLock({
+      vendorId,
+      fileName: normalizedFileName,
       storageKey,
-      mimeType: file.type || "application/octet-stream",
+      mimeType: mimeTypeForExtension(extension),
       sizeBytes: file.size,
-    },
-  });
+    });
+  } catch (error: unknown) {
+    await storage.delete(storageKey).catch(() => undefined);
+    console.error(
+      "Failed to save vendor attachment:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
-      changes: ["attachment"],
-      fileName: file.name,
-    });
+    try {
+      await logAuditBestEffort(
+        user.id,
+        AUDIT_ACTIONS.UPDATE_VENDOR,
+        "Vendor",
+        vendorId,
+        {
+          changes: ["attachment"],
+          fileName: normalizedFileName,
+        },
+      );
+    } catch (error: unknown) {
+      console.error(
+        "Failed to audit vendor attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 
   revalidatePath(`/vendors/${vendorId}`);
+  revalidatePath(`/vendors/${vendorId}/edit`);
   return { ok: true, message: translations("fileUploaded") };
 }
 
@@ -663,9 +801,7 @@ export async function removeVendorAttachmentAction(formData: FormData) {
   const vendorId = getField(formData, "vendorId");
   if (!attachmentId || !vendorId) return;
 
-  const attachment = await prisma.attachment.findUnique({
-    where: { id: attachmentId },
-  });
+  const attachment = await getAttachment(attachmentId);
   if (
     !attachment ||
     attachment.entityType !== "Vendor" ||
@@ -674,24 +810,33 @@ export async function removeVendorAttachmentAction(formData: FormData) {
     return;
   }
 
+  if (!(await deleteAttachment(attachmentId))) return;
   try {
     await storage.delete(attachment.storageKey);
-  } catch {
-    // file already gone
+  } catch (error: unknown) {
+    console.error(
+      "Failed to delete vendor attachment storage:",
+      error instanceof Error ? error.message : String(error),
+    );
   }
-
-  await prisma.attachment.delete({ where: { id: attachmentId } });
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
-      changes: ["attachment"],
-      fileName: attachment.fileName,
-    });
+    await logAuditBestEffort(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_VENDOR,
+      "Vendor",
+      vendorId,
+      {
+        changes: ["attachment"],
+        fileName: attachment.fileName,
+      },
+    );
   }
   revalidatePath(`/vendors/${vendorId}`);
+  revalidatePath(`/vendors/${vendorId}/edit`);
 }
 async function handleGeneralAttachment(
-  formData: FormData,
+  data: { displayName: string; notes?: string },
   vendorId: string,
   evidenceId: string,
   evidence: {
@@ -704,27 +849,36 @@ async function handleGeneralAttachment(
   user: { id: string } | null,
   message: string,
 ) {
-  const displayName = getField(formData, "displayName").trim();
-  const notes = getField(formData, "notes").trim() || undefined;
+  const normalizedFileName = normalizeUploadFileName(evidence.fileName);
 
-  await prisma.attachment.create({
-    data: {
-      entityType: "Vendor",
-      entityId: vendorId,
-      fileName: evidence.fileName,
-      storageKey: newKey,
-      mimeType: evidence.mimeType,
-      sizeBytes: evidence.sizeBytes,
-      displayName: displayName || evidence.fileName,
-      notes,
-    },
+  await createVendorAttachmentWithLock({
+    vendorId,
+    fileName: normalizedFileName,
+    storageKey: newKey,
+    mimeType: mimeTypeForExtension(getUploadExtension(evidence.fileName)),
+    sizeBytes: evidence.sizeBytes,
+    displayName: data.displayName || normalizedFileName,
+    ...(data.notes !== undefined ? { notes: data.notes } : {}),
   });
 
   if (user) {
-    await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
-      note: "Attached evidence to vendor",
-      evidenceId,
-    });
+    try {
+      await logAuditBestEffort(
+        user.id,
+        AUDIT_ACTIONS.UPDATE_VENDOR,
+        "Vendor",
+        vendorId,
+        {
+          note: "Attached evidence to vendor",
+          evidenceId,
+        },
+      );
+    } catch (error) {
+      console.error(
+        "Failed to write audit log for vendor evidence attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 
   return { ok: true, message } as const;
@@ -734,11 +888,73 @@ type CertificationAttachmentMessages = {
   nameRequired: string;
   expiryRequired: string;
   invalidExpiry: string;
+  invalidInput: string;
   added: (name: string) => string;
 };
 
-async function handleCertificationAttachment(
+type PreparedCertificationAttachment = {
+  name: string;
+  issuer?: string;
+  expiresDate: Date;
+  notes?: string;
+  displayName: string;
+  frameworkName?: string;
+};
+
+function parseCertificationAttachmentForm(
   formData: FormData,
+  messages: CertificationAttachmentMessages,
+):
+  | { ok: true; data: PreparedCertificationAttachment }
+  | { ok: false; message: string } {
+  const expiresDate = getField(formData, "expiresDate");
+  const parsed = certificationSchema.safeParse({
+    name: getField(formData, "name"),
+    issuer: getField(formData, "issuer"),
+    expiresDate,
+    notes: getField(formData, "notes"),
+    frameworkName: getField(formData, "frameworkName"),
+  });
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    if (issue?.path[0] === "name") {
+      return {
+        ok: false,
+        message: getField(formData, "name").trim()
+          ? messages.invalidInput
+          : messages.nameRequired,
+      };
+    }
+    if (issue?.path[0] === "expiresDate") {
+      return {
+        ok: false,
+        message: expiresDate.trim()
+          ? messages.invalidExpiry
+          : messages.expiryRequired,
+      };
+    }
+    return { ok: false, message: messages.invalidInput };
+  }
+  const displayName = attachmentDisplayNameSchema.safeParse(
+    getField(formData, "displayName"),
+  );
+  if (!displayName.success) {
+    return { ok: false, message: messages.invalidInput };
+  }
+  return {
+    ok: true,
+    data: {
+      name: parsed.data.name,
+      issuer: parsed.data.issuer || undefined,
+      expiresDate: new Date(parsed.data.expiresDate),
+      notes: parsed.data.notes || undefined,
+      displayName: displayName.data,
+      frameworkName: parsed.data.frameworkName || undefined,
+    },
+  };
+}
+
+async function handleCertificationAttachment(
   vendorId: string,
   evidence: {
     fileName: string;
@@ -748,64 +964,53 @@ async function handleCertificationAttachment(
   },
   newKey: string,
   user: { id: string } | null,
+  data: PreparedCertificationAttachment,
   messages: CertificationAttachmentMessages,
 ) {
-  const name = getField(formData, "name").trim();
-  const issuer = getField(formData, "issuer").trim() || undefined;
-  const expiresDate = getField(formData, "expiresDate");
-  const notes = getField(formData, "notes").trim() || undefined;
-  const displayName = getField(formData, "displayName").trim();
-  const frameworkName = getField(formData, "frameworkName").trim() || undefined;
-
-  if (!name) return { ok: false, message: messages.nameRequired };
-  if (!expiresDate) return { ok: false, message: messages.expiryRequired };
-  // Validate before any write - a garbage date previously crashed after the
-  // storage copy had already happened.
-  if (!isValidIsoDateString(expiresDate)) {
-    return { ok: false, message: messages.invalidExpiry };
-  }
-
-  await prisma.$transaction(async (tx) => {
-    const certification = await tx.vendorCertification.create({
-      data: {
-        vendorId,
-        name,
-        issuer,
-        expiresDate: new Date(expiresDate),
-        notes,
-      },
-    });
-
-    await applySharedResponsibilityActions(
-      vendorId,
-      certification.id,
-      frameworkName,
-      tx,
-    );
-
-    await tx.attachment.create({
-      data: {
-        entityType: "VendorCertification",
-        entityId: certification.id,
-        fileName: evidence.fileName,
-        storageKey: newKey,
-        mimeType: evidence.mimeType,
-        sizeBytes: evidence.sizeBytes,
-        displayName: displayName || evidence.fileName,
-      },
-    });
-
-    if (user) {
-      await logAudit(user.id, AUDIT_ACTIONS.UPDATE_VENDOR, "Vendor", vendorId, {
-        note: "Created certification with attached evidence",
-        certificationId: certification.id,
-      });
-    }
+  const normalizedFileName = normalizeUploadFileName(evidence.fileName);
+  const certification = await createCertificationWithAttachmentAndLock({
+    vendorId,
+    data: {
+      name: data.name,
+      ...(data.issuer !== undefined ? { issuer: data.issuer } : {}),
+      expiresDate: data.expiresDate,
+      ...(data.notes !== undefined ? { notes: data.notes } : {}),
+      ...(data.frameworkName !== undefined
+        ? { frameworkName: data.frameworkName }
+        : {}),
+    },
+    attachment: {
+      fileName: normalizedFileName,
+      storageKey: newKey,
+      mimeType: mimeTypeForExtension(getUploadExtension(evidence.fileName)),
+      sizeBytes: evidence.sizeBytes,
+      displayName: data.displayName || normalizedFileName,
+    },
   });
+
+  if (user) {
+    try {
+      await logAuditBestEffort(
+        user.id,
+        AUDIT_ACTIONS.UPDATE_VENDOR,
+        "Vendor",
+        vendorId,
+        {
+          note: "Created certification with attached evidence",
+          certificationId: certification.id,
+        },
+      );
+    } catch (error) {
+      console.error(
+        "Failed to write audit log for certification evidence attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }
 
   return {
     ok: true,
-    message: messages.added(name),
+    message: messages.added(data.name),
   };
 }
 
@@ -829,10 +1034,7 @@ export async function attachEvidenceToCertificationAction(
     };
   }
 
-  const evidence = await prisma.evidence.findUnique({
-    where: { id: evidenceId },
-    include: { assessment: { select: { vendorId: true } } },
-  });
+  const evidence = await getEvidenceWithAssessmentVendor(evidenceId);
   if (!evidence) {
     return {
       ok: false,
@@ -847,37 +1049,110 @@ export async function attachEvidenceToCertificationAction(
   }
 
   const vendorId = evidence.assessment.vendorId;
-  const file = await storage.read(evidence.storageKey);
-  const ext = evidence.fileName.split(".").pop() ?? "dat";
+  if (evidence.sizeBytes > MAX_ATTACHMENT_BYTES) {
+    return {
+      ok: false,
+      message: translations("fileTooLarge", {
+        max: MAX_ATTACHMENT_BYTES / (1024 * 1024),
+      }),
+    };
+  }
+  const certificationMessages: CertificationAttachmentMessages = {
+    nameRequired: certificationTranslations("errors.nameRequired"),
+    expiryRequired: certificationTranslations("errors.expiryRequired"),
+    invalidExpiry: certificationTranslations("errors.invalidExpiry"),
+    invalidInput: certificationTranslations("errors.invalidInput"),
+    added: (name) => certificationTranslations("errors.added", { name }),
+  };
+  let certificationData: PreparedCertificationAttachment | undefined;
+  let generalAttachmentData:
+    { displayName: string; notes?: string } | undefined;
+  if (attachType === "general") {
+    const displayName = attachmentDisplayNameSchema.safeParse(
+      getField(formData, "displayName"),
+    );
+    const notes = attachmentNotesSchema.safeParse(getField(formData, "notes"));
+    if (!displayName.success || !notes.success) {
+      return { ok: false, message: translations("invalidInput") };
+    }
+    generalAttachmentData = {
+      displayName: displayName.data,
+      ...(notes.data ? { notes: notes.data } : {}),
+    };
+  } else {
+    const prepared = parseCertificationAttachmentForm(
+      formData,
+      certificationMessages,
+    );
+    if (!prepared.ok) {
+      return { ok: false, message: prepared.message };
+    }
+    certificationData = prepared.data;
+  }
+
+  const rawExtension = getUploadExtension(evidence.fileName);
+  if (!ALLOWED_ATTACHMENT_EXTS.includes(rawExtension)) {
+    return { ok: false, message: translations("invalidInput") };
+  }
+  const ext = rawExtension;
+  let file: Buffer;
+  try {
+    file = await storage.read(evidence.storageKey);
+  } catch (error) {
+    console.error(
+      "Failed to read evidence file for attachment:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: translations("invalidInput") };
+  }
+  if (file.length > MAX_ATTACHMENT_BYTES) {
+    return {
+      ok: false,
+      message: translations("fileTooLarge", {
+        max: MAX_ATTACHMENT_BYTES / (1024 * 1024),
+      }),
+    };
+  }
+  const attachmentEvidence = { ...evidence, sizeBytes: file.length };
   const newKey = toManagedStorageKey(
     `attachment-${randomBytes(12).toString("hex")}.${ext}`,
   );
 
-  await storage.save(newKey, file);
-
-  if (attachType === "general") {
-    return handleGeneralAttachment(
-      formData,
+  try {
+    await storage.save(newKey, file);
+  } catch (error) {
+    console.error(
+      "Failed to copy evidence into storage:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: translations("invalidInput") };
+  }
+  try {
+    if (attachType === "general") {
+      return await handleGeneralAttachment(
+        generalAttachmentData!,
+        vendorId,
+        evidenceId,
+        attachmentEvidence,
+        newKey,
+        user,
+        translations("fileAttached"),
+      );
+    }
+    return await handleCertificationAttachment(
       vendorId,
-      evidenceId,
-      evidence,
+      attachmentEvidence,
       newKey,
       user,
-      translations("fileAttached"),
+      certificationData!,
+      certificationMessages,
     );
+  } catch (error) {
+    await storage.delete(newKey).catch(() => undefined);
+    console.error(
+      "Failed to attach evidence:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: translations("invalidInput") };
   }
-
-  return handleCertificationAttachment(
-    formData,
-    vendorId,
-    evidence,
-    newKey,
-    user,
-    {
-      nameRequired: certificationTranslations("errors.nameRequired"),
-      expiryRequired: certificationTranslations("errors.expiryRequired"),
-      invalidExpiry: certificationTranslations("errors.invalidExpiry"),
-      added: (name) => certificationTranslations("errors.added", { name }),
-    },
-  );
 }

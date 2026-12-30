@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/prisma";
-import { getNotificationCounts } from "@/lib/db/notifications";
+import { getNotificationCounts, listEmailLogs } from "@/lib/db/notifications";
 import { hashToken } from "@/lib/tokens";
 
 const VENDOR_NAME = "P27 Notif Vendor";
@@ -60,6 +62,190 @@ describe("notification counts (integration)", () => {
         counts.clarificationsAwaitingVendor +
         counts.failedEmails,
     );
+  });
+
+  it("counts stale RETRYING logs as failed attention items but not fresh retries", async () => {
+    const before = await getNotificationCounts();
+    const staleLog = await prisma.notificationLog.create({
+      data: {
+        type: "TEST",
+        sentTo: "attention-stale-retry@example.test",
+        subject: "Stale retry",
+        status: "RETRYING",
+        sentAt: new Date(Date.now() - 10 * 60 * 1000),
+      },
+      select: { id: true },
+    });
+    const freshLog = await prisma.notificationLog.create({
+      data: {
+        type: "TEST",
+        sentTo: "attention-fresh-retry@example.test",
+        subject: "Fresh retry",
+        status: "RETRYING",
+        sentAt: new Date(),
+      },
+      select: { id: true },
+    });
+    try {
+      const afterBoth = await getNotificationCounts();
+      expect(afterBoth.failedEmails).toBe(before.failedEmails + 1);
+    } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: { in: [staleLog.id, freshLog.id] } },
+      });
+    }
+  });
+
+  it("computes retry availability from claims, assessment context, and portal-token usability", async () => {
+    const recipient = `retry-availability-${Date.now()}@example.test`;
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `Retry Availability Vendor ${randomUUID()}`,
+        contactEmail: recipient,
+      },
+      select: { id: true },
+    });
+    const usableAssessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Retry availability usable",
+        status: "SENT",
+        accessToken: `retry-token-${randomUUID()}`,
+        tokenHash: `retry-hash-${randomUUID()}`,
+        tokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+      select: { id: true },
+    });
+    const expiredAssessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Retry availability expired",
+        status: "SENT",
+        accessToken: `retry-token-${randomUUID()}`,
+        tokenHash: `retry-hash-${randomUUID()}`,
+        tokenExpiresAt: new Date(Date.now() - 1000),
+      },
+      select: { id: true },
+    });
+    const olderSentAt = new Date(Date.now() - 10 * 60 * 1000);
+    const logs = await prisma.notificationLog.createManyAndReturn({
+      data: [
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Failed retryable",
+          status: "FAILED",
+          assessmentId: usableAssessment.id,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Fresh retrying",
+          status: "RETRYING",
+          assessmentId: usableAssessment.id,
+          sentAt: new Date(),
+        },
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Stale retrying",
+          status: "RETRYING",
+          assessmentId: usableAssessment.id,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Missing assessment",
+          status: "FAILED",
+          assessmentId: null,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Expired portal token",
+          status: "FAILED",
+          assessmentId: expiredAssessment.id,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "ESCALATION",
+          sentTo: recipient,
+          subject: "Escalation without usable token",
+          status: "FAILED",
+          assessmentId: expiredAssessment.id,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "TEST",
+          sentTo: recipient,
+          subject: "Test without assessment",
+          status: "FAILED",
+          assessmentId: null,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "EXPIRY",
+          sentTo: recipient,
+          subject: "Non-retryable failed",
+          status: "FAILED",
+          assessmentId: usableAssessment.id,
+          sentAt: olderSentAt,
+        },
+      ],
+      select: { id: true },
+    });
+    try {
+      const result = await listEmailLogs({ recipient, pageSize: 10 });
+      const retryBySubject = Object.fromEntries(
+        result.entries.map((entry) => [entry.subject, entry.canRetry]),
+      );
+      expect(retryBySubject).toEqual({
+        "Failed retryable": true,
+        "Fresh retrying": false,
+        "Stale retrying": true,
+        "Missing assessment": false,
+        "Expired portal token": false,
+        "Escalation without usable token": true,
+        "Test without assessment": true,
+        "Non-retryable failed": false,
+      });
+    } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: { in: logs.map((log) => log.id) } },
+      });
+      await prisma.vendor.delete({ where: { id: vendor.id } });
+    }
+  });
+
+  it("counts only vendor-pending assessments as overdue", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${VENDOR_NAME} overdue ${Date.now()}`,
+        contactEmail: "notif-overdue@example.test",
+      },
+    });
+    try {
+      const assessment = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: "Overdue notification test",
+          status: "SUBMITTED",
+          dueDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        },
+      });
+      const before = await getNotificationCounts();
+      await prisma.assessment.update({
+        where: { id: assessment.id },
+        data: { status: "SENT" },
+      });
+      const after = await getNotificationCounts();
+      expect(after.overdueAssessments).toBe(before.overdueAssessments + 1);
+    } finally {
+      await prisma.vendor.delete({ where: { id: vendor.id } });
+    }
   });
 
   it("counts unreviewed submissions", async () => {

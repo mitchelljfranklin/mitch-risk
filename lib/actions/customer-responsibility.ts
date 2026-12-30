@@ -6,10 +6,12 @@ import { getTranslations } from "next-intl/server";
 
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   getActionForAudit,
-  updateAction,
+  removeResponsibilityActionAttachment,
+  updateResponsibilityActionWithAttachment,
 } from "@/lib/db/customer-responsibility";
 import {
   auditChangesMeta,
@@ -17,13 +19,22 @@ import {
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { getAssignableUser } from "@/lib/db/users";
+import {
+  CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH,
+  customerResponsibilityNotesSchema,
+} from "@/lib/schemas/certification";
 import { getField } from "@/lib/utils";
-import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import {
+  getUploadExtension,
+  normalizeUploadFileName,
+} from "@/lib/upload-filename";
+import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
+  isDangerousUploadMime,
+  mimeTypeForExtension,
   validateMagicBytes,
 } from "@/lib/upload-validation";
 
@@ -46,6 +57,11 @@ export async function updateResponsibilityAction(
     return { ok: false, message: translations("errors.missingFields") };
   }
 
+  const existing = await getActionForAudit(actionId);
+  if (!existing || existing.vendorId !== vendorId) {
+    return { ok: false, message: translations("errors.missingFields") };
+  }
+
   const data: Record<string, unknown> = {};
 
   if (status) {
@@ -57,11 +73,13 @@ export async function updateResponsibilityAction(
       return { ok: false, message: translations("errors.invalidStatus") };
     }
     data.status = status;
-    data.completedAt = status === "COMPLETED" ? new Date() : null;
+    if (status !== existing.status) {
+      data.completedAt = status === "COMPLETED" ? new Date() : null;
+    }
   }
 
   if (formData.has("assignedToId")) {
-    if (assignedToId) {
+    if (assignedToId && assignedToId !== existing.assignedToId) {
       const assignee = await getAssignableUser(assignedToId);
       if (!assignee) {
         return { ok: false, message: translations("errors.invalidAssignee") };
@@ -71,22 +89,31 @@ export async function updateResponsibilityAction(
   }
 
   if (formData.has("notes")) {
-    data.notes = notes || null;
+    const parsedNotes = customerResponsibilityNotesSchema.safeParse(notes);
+    if (!parsedNotes.success) {
+      return {
+        ok: false,
+        message: translations("errors.notesTooLong", {
+          max: CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH,
+        }),
+      };
+    }
+    data.notes = parsedNotes.data || null;
   }
 
-  const existing = await getActionForAudit(actionId);
-  if (!existing) {
-    return { ok: false, message: translations("errors.missingFields") };
+  const preparedAttachment = await prepareAttachmentUpload(formData);
+  if (!preparedAttachment.ok) {
+    return { ok: false, message: translations("errors.uploadFailed") };
   }
 
   const after: Record<string, unknown> = {};
   if ("status" in data) after.status = data.status;
+  if ("completedAt" in data) after.completedAt = data.completedAt;
   if ("assignedToId" in data) after.assignedToId = data.assignedToId;
   if ("notes" in data) after.notes = data.notes;
   const beforeValues = existing as unknown as Record<string, unknown>;
   const changes = changedAuditFields(beforeValues, after, Object.keys(after));
-  const attachment = formData.get("attachmentFile");
-  if (attachment instanceof File && attachment.size > 0) {
+  if (preparedAttachment.attachment) {
     changes.push("attachment");
   }
 
@@ -94,25 +121,62 @@ export async function updateResponsibilityAction(
     return { ok: false, message: translations("errors.noChanges") };
   }
 
-  if (Object.keys(data).length > 0) {
-    await updateAction(actionId, data);
+  const attachment = preparedAttachment.attachment;
+  if (attachment) {
+    try {
+      await storage.save(attachment.storageKey, attachment.buffer);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to store responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return { ok: false, message: translations("errors.uploadFailed") };
+    }
   }
 
-  const uploaded = await handleAttachmentUpload(
-    formData,
-    "CustomerResponsibilityAction",
-    actionId,
-  );
-  if (!uploaded) {
-    const attachmentIndex = changes.indexOf("attachment");
-    if (attachmentIndex !== -1) {
-      changes.splice(attachmentIndex, 1);
-    }
-  } else {
-    await prisma.customerResponsibilityAction.updateMany({
-      where: { id: actionId },
-      data: { updatedAt: new Date() },
+  let updated = false;
+  try {
+    updated = await updateResponsibilityActionWithAttachment({
+      actionId,
+      vendorId: existing.vendorId,
+      data: data as Parameters<
+        typeof updateResponsibilityActionWithAttachment
+      >[0]["data"],
+      ...(attachment
+        ? {
+            attachment: {
+              fileName: attachment.fileName,
+              storageKey: attachment.storageKey,
+              mimeType: mimeTypeForExtension(attachment.extension),
+              sizeBytes: attachment.file.size,
+            },
+          }
+        : {}),
     });
+  } catch (error: unknown) {
+    if (attachment) {
+      console.error(
+        "Failed to save responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+      try {
+        await storage.delete(attachment.storageKey);
+      } catch {
+        // storage cleanup failed - orphaned file will be swept by cron
+      }
+      return { ok: false, message: translations("errors.uploadFailed") };
+    }
+    throw error;
+  }
+  if (!updated) {
+    if (attachment) {
+      try {
+        await storage.delete(attachment.storageKey);
+      } catch {
+        // storage cleanup failed - orphaned file will be swept by cron
+      }
+    }
+    return { ok: false, message: translations("errors.missingFields") };
   }
 
   const user = await getCurrentUser();
@@ -122,7 +186,7 @@ export async function updateResponsibilityAction(
       auditChangeValues(beforeValues, after, changes),
     );
     if (meta) {
-      await logAudit(
+      await logAuditBestEffort(
         user.id,
         AUDIT_ACTIONS.UPDATE_RESPONSIBILITY_ACTION,
         "CustomerResponsibilityAction",
@@ -135,53 +199,47 @@ export async function updateResponsibilityAction(
   return { ok: true, message: translations("errors.saved") };
 }
 
-async function handleAttachmentUpload(
+type PreparedAttachment = {
+  file: File;
+  fileName: string;
+  buffer: Buffer;
+  storageKey: string;
+  extension: string;
+};
+
+type PreparedAttachmentResult =
+  { ok: true; attachment: PreparedAttachment | null } | { ok: false };
+
+async function prepareAttachmentUpload(
   formData: FormData,
-  entityType: string,
-  entityId: string,
-): Promise<boolean> {
-  const file = formData.get("attachmentFile") as File | null;
-  if (!file || !(file instanceof File) || file.size === 0) return false;
+): Promise<PreparedAttachmentResult> {
+  const file = formData.get("attachmentFile");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: true, attachment: null };
+  }
 
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) return false;
+  const ext = getUploadExtension(file.name);
+  if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) return { ok: false };
 
-  if (file.size > MAX_ATTACHMENT_BYTES) return false;
+  if (isDangerousUploadMime(file.type)) return { ok: false };
+
+  if (file.size > MAX_ATTACHMENT_BYTES) return { ok: false };
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  if (!validateMagicBytes(ext, buffer)) return false;
+  if (!validateMagicBytes(ext, buffer)) return { ok: false };
 
-  const storageKey = toManagedStorageKey(
-    `responsibility-${randomBytes(12).toString("hex")}.${ext}`,
-  );
-
-  await storage.save(storageKey, buffer);
-
-  try {
-    await prisma.attachment.create({
-      data: {
-        entityType,
-        entityId,
-        fileName: file.name,
-        displayName: file.name,
-        storageKey,
-        mimeType: file.type || "application/octet-stream",
-        sizeBytes: file.size,
-      },
-    });
-    return true;
-  } catch (error: unknown) {
-    console.error(
-      "Failed to create responsibility attachment:",
-      error instanceof Error ? error.message : String(error),
-    );
-    try {
-      await storage.delete(storageKey);
-    } catch {
-      // storage cleanup failed — orphaned file will be swept by cron
-    }
-    return false;
-  }
+  return {
+    ok: true,
+    attachment: {
+      file,
+      fileName: normalizeUploadFileName(file.name),
+      buffer,
+      storageKey: toManagedStorageKey(
+        `responsibility-${randomBytes(12).toString("hex")}.${ext}`,
+      ),
+      extension: ext,
+    },
+  };
 }
 
 export async function removeResponsibilityAttachment(formData: FormData) {
@@ -191,12 +249,11 @@ export async function removeResponsibilityAttachment(formData: FormData) {
   const vendorId = getField(formData, "vendorId");
   if (!attachmentId || !vendorId) return;
 
-  const attachment = await prisma.attachment.findUnique({
-    where: { id: attachmentId },
+  const attachment = await removeResponsibilityActionAttachment({
+    attachmentId,
+    vendorId,
   });
   if (!attachment) return;
-
-  if (attachment.entityType !== "CustomerResponsibilityAction") return;
 
   try {
     await storage.delete(attachment.storageKey);
@@ -204,14 +261,9 @@ export async function removeResponsibilityAttachment(formData: FormData) {
     // file already gone
   }
 
-  await prisma.attachment.delete({ where: { id: attachmentId } });
-  await prisma.customerResponsibilityAction.updateMany({
-    where: { id: attachment.entityId },
-    data: { updatedAt: new Date() },
-  });
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_RESPONSIBILITY_ACTION,
       "CustomerResponsibilityAction",

@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   getBoardPackSettings: vi.fn(),
   getBoardPackLastSentOn: vi.fn(),
   setBoardPackLastSentOn: vi.fn(),
+  getEmailSettings: vi.fn(),
   getOrganizationSettings: vi.fn(),
   sendBoardPackEmail: vi.fn(),
   generatePortfolioPdfForLocale: vi.fn(),
@@ -14,7 +15,7 @@ vi.mock("@/lib/settings", () => ({
   getAssessmentSettings: vi.fn(),
   getBoardPackLastSentOn: mocks.getBoardPackLastSentOn,
   getBoardPackSettings: mocks.getBoardPackSettings,
-  getEmailSettings: vi.fn(),
+  getEmailSettings: mocks.getEmailSettings,
   getOrganizationSettings: mocks.getOrganizationSettings,
   getAuditRetention: vi.fn(),
   getEmailLogRetention: vi.fn(),
@@ -42,6 +43,10 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/db/assessments", () => ({
   createAssessment: vi.fn(),
   sendAssessment: vi.fn(),
+}));
+
+vi.mock("@/lib/scoring-recovery", () => ({
+  retryPendingScoringRescore: vi.fn(),
 }));
 
 vi.mock("@/lib/db/certifications", () => ({
@@ -75,6 +80,10 @@ describe("runBoardPackJob", () => {
     mocks.getBoardPackSettings.mockReset();
     mocks.getBoardPackLastSentOn.mockReset();
     mocks.setBoardPackLastSentOn.mockReset();
+    mocks.getEmailSettings.mockReset();
+    mocks.getEmailSettings.mockResolvedValue({
+      smtpHost: "smtp.example.test",
+    });
     mocks.getOrganizationSettings.mockReset();
     mocks.sendBoardPackEmail.mockReset();
     mocks.generatePortfolioPdfForLocale.mockReset();
@@ -144,9 +153,9 @@ describe("runBoardPackJob", () => {
         notificationLogId: "log-2",
       });
 
-    const sent = await runBoardPackJob(dueDate);
-
-    expect(sent).toBe(1);
+    await expect(runBoardPackJob(dueDate)).rejects.toThrow(
+      "1 board pack email(s) failed to send",
+    );
     expect(mocks.setBoardPackLastSentOn).not.toHaveBeenCalled();
   });
 
@@ -180,6 +189,71 @@ describe("runBoardPackJob", () => {
     expect(mocks.setBoardPackLastSentOn).toHaveBeenCalledWith("2026-01-05");
   });
 
+  it("does not generate a PDF or send when SMTP is not configured", async () => {
+    mocks.getBoardPackSettings.mockResolvedValue(dueSettings);
+    mocks.getBoardPackLastSentOn.mockResolvedValue("");
+    mocks.getEmailSettings.mockResolvedValue({ smtpHost: "" });
+    mocks.getOrganizationSettings.mockResolvedValue({
+      name: "Test",
+      supportEmail: "",
+      defaultLocale: "en",
+    });
+
+    expect(await runBoardPackJob(dueDate)).toBeNull();
+    expect(mocks.generatePortfolioPdfForLocale).not.toHaveBeenCalled();
+    expect(mocks.sendBoardPackEmail).not.toHaveBeenCalled();
+    expect(mocks.setBoardPackLastSentOn).not.toHaveBeenCalled();
+  });
+
+  it("uses the caller-provided SMTP state without re-querying settings", async () => {
+    mocks.getBoardPackSettings.mockResolvedValue(dueSettings);
+    mocks.getBoardPackLastSentOn.mockResolvedValue("");
+    mocks.getOrganizationSettings.mockResolvedValue({
+      name: "Test",
+      supportEmail: "",
+      defaultLocale: "en",
+    });
+    mocks.generatePortfolioPdfForLocale.mockResolvedValue(Buffer.from("%PDF"));
+    mocks.sendBoardPackEmail.mockResolvedValue({
+      ok: true,
+      subject: "Board pack",
+      notificationLogId: "log-1",
+    });
+
+    const sent = await runBoardPackJob(dueDate, { smtpConfigured: true });
+
+    expect(sent).toBe(2);
+    expect(mocks.getEmailSettings).not.toHaveBeenCalled();
+  });
+
+  it("stops sending remaining recipients when the lease guard turns false", async () => {
+    mocks.getBoardPackSettings.mockResolvedValue(dueSettings);
+    mocks.getBoardPackLastSentOn.mockResolvedValue("");
+    mocks.getOrganizationSettings.mockResolvedValue({
+      name: "Test",
+      supportEmail: "",
+      defaultLocale: "en",
+    });
+    mocks.generatePortfolioPdfForLocale.mockResolvedValue(Buffer.from("%PDF"));
+    mocks.sendBoardPackEmail.mockResolvedValue({
+      ok: true,
+      subject: "Board pack",
+      notificationLogId: "log-1",
+    });
+    let checks = 0;
+
+    const sent = await runBoardPackJob(dueDate, {
+      shouldContinue: () => {
+        checks += 1;
+        return checks <= 1;
+      },
+    });
+
+    expect(sent).toBe(1);
+    expect(mocks.sendBoardPackEmail).toHaveBeenCalledTimes(1);
+    expect(mocks.setBoardPackLastSentOn).not.toHaveBeenCalled();
+  });
+
   it("does not mark the day sent when PDF generation fails", async () => {
     mocks.getBoardPackSettings.mockResolvedValue(dueSettings);
     mocks.getBoardPackLastSentOn.mockResolvedValue("");
@@ -191,10 +265,8 @@ describe("runBoardPackJob", () => {
     mocks.generatePortfolioPdfForLocale.mockRejectedValue(
       new Error("generation failed"),
     );
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(await runBoardPackJob(dueDate)).toBeNull();
+    await expect(runBoardPackJob(dueDate)).rejects.toThrow("generation failed");
     expect(mocks.setBoardPackLastSentOn).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
   });
 });

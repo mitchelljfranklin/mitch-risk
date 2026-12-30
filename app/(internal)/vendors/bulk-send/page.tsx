@@ -4,10 +4,12 @@ import { PageHeader } from "@/components/page-header";
 
 import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
+import { defaultDueDateInput } from "@/lib/calendar-dates";
 import { PERMISSIONS } from "@/lib/permissions";
 import { listPublishedTemplates } from "@/lib/db/templates";
 import { listAllVendorsBasic } from "@/lib/db/vendors";
-import { listUsersFull } from "@/lib/db/users";
+import { listAssignableUsers } from "@/lib/db/users";
+import { getAssessmentSettings } from "@/lib/settings";
 
 import { BulkSendForm } from "./bulk-send-form";
 
@@ -24,11 +26,16 @@ export default async function BulkSendPage() {
   const translations = await getTranslations("BulkSend");
   const shellTranslations = await getTranslations("Shell.workspace");
 
-  const [vendors, templates, users] = await Promise.all([
+  const [vendors, templates, users, assessmentSettings] = await Promise.all([
     listAllVendorsBasic(),
     listPublishedTemplates(),
-    listUsersFull(),
+    listAssignableUsers(),
+    getAssessmentSettings(),
   ]);
+  const defaultDueDate = defaultDueDateInput(
+    new Date(),
+    assessmentSettings.defaultDueInDays,
+  );
 
   const reviewers = users.map((user) => ({ id: user.id, label: user.name }));
   const templateOptions = templates.map((template) => ({
@@ -59,6 +66,7 @@ export default async function BulkSendPage() {
         }))}
         templates={templateOptions}
         reviewers={reviewers}
+        defaultDueDate={defaultDueDate}
       />
     </div>
   );

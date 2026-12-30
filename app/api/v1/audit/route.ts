@@ -6,6 +6,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTION_LABELS, listAuditLogs } from "@/lib/db/audit";
 import { buildAuditCsv, type AuditMetaTranslator } from "@/lib/audit-meta";
 import { loadMessages } from "@/lib/i18n/messages";
+import { parseAuditLogApiFilters } from "@/lib/schemas/list-filters";
 import { CSV_BOM } from "@/lib/utils";
 
 export async function GET(request: Request) {
@@ -19,22 +20,24 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const action = searchParams.get("action") ?? undefined;
-    const userId = searchParams.get("userId") ?? undefined;
-    const fromDate = searchParams.get("fromDate") ?? undefined;
-    const toDate = searchParams.get("toDate") ?? undefined;
+    const filters = parseAuditLogApiFilters({
+      action: searchParams.get("action"),
+      userId: searchParams.get("userId"),
+      fromDate: searchParams.get("fromDate"),
+      toDate: searchParams.get("toDate"),
+      page: searchParams.get("page"),
+      pageSize: searchParams.get("pageSize"),
+    });
     const format = searchParams.get("format") ?? "json";
     const isCsv = format === "csv";
-    const page = isCsv ? 1 : parseInt(searchParams.get("page") ?? "1", 10) || 1;
-    const pageSize = isCsv
-      ? 100_000
-      : Math.min(parseInt(searchParams.get("pageSize") ?? "10", 10) || 10, 100);
+    const page = isCsv ? 1 : filters.page;
+    const pageSize = isCsv ? 100_000 : filters.pageSize;
 
     const result = await listAuditLogs({
-      action,
-      userId,
-      fromDate,
-      toDate,
+      action: filters.action || undefined,
+      userId: filters.userId || undefined,
+      fromDate: filters.fromDate || undefined,
+      toDate: filters.toDate || undefined,
       page,
       pageSize,
     });

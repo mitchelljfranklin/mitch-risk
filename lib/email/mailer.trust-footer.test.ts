@@ -26,7 +26,11 @@ vi.mock("nodemailer", () => ({
 }));
 
 vi.mock("@/lib/env", () => ({
-  env: { APP_URL: "https://trust.test" },
+  env: {
+    APP_URL: "https://trust.test",
+    APP_ENCRYPTION_KEY: "test-encryption-key-000000000000000000",
+    AUTH_SECRET: "test-auth-secret-000000000000000000000",
+  },
 }));
 
 // SMTP configured baseline; individual tests override per test.

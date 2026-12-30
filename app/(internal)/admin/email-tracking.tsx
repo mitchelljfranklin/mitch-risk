@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useActionState, useState } from "react";
+import { type FormEvent, useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/table";
 import { type EmailLogEntry } from "@/lib/db/notifications-types";
 import type { EmailLogResult } from "@/lib/db/notifications-types";
-import { replaceFilterQuery } from "@/lib/nav";
+import { filterQueryDiffers, replaceFilterQuery } from "@/lib/nav";
 import { LIST_PAGE_SIZES, serialiseListPageSize } from "@/lib/pagination";
 import { parseEmailLogFilters } from "@/lib/schemas/list-filters";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
@@ -37,6 +37,7 @@ type EmailTrackingFormProps = {
   result: EmailLogResult;
   statuses: string[];
   types: string[];
+  canViewAssessments: boolean;
 };
 
 const TYPE_VARIANT: Record<
@@ -54,11 +55,21 @@ export function EmailTrackingForm({
   result,
   statuses,
   types,
+  canViewAssessments,
 }: EmailTrackingFormProps) {
   const translations = useTranslations("Admin.emailTracking");
   const adminTranslations = useTranslations("Admin");
   const searchParams = useSearchParams();
   const [inputResetKey, setInputResetKey] = useState(0);
+  const rawInitialFilters = {
+    status: searchParams.get("status") ?? "",
+    type: searchParams.get("type") ?? "",
+    recipient: searchParams.get("recipient") ?? "",
+    fromDate: searchParams.get("fromDate") ?? "",
+    toDate: searchParams.get("toDate") ?? "",
+    emailLogPageSize: searchParams.get("emailLogPageSize") ?? "",
+    emailLogPage: searchParams.get("emailLogPage") ?? "",
+  };
   const safeInitialFilters = parseEmailLogFilters({
     status: searchParams.get("status"),
     type: searchParams.get("type"),
@@ -75,6 +86,30 @@ export function EmailTrackingForm({
     toDate: safeInitialFilters.toDate,
     pageSize: safeInitialFilters.pageSize,
   };
+  const normalisedInitialFilters = {
+    status: initialFilters.status,
+    type: initialFilters.type,
+    recipient: initialFilters.recipient,
+    fromDate: initialFilters.fromDate,
+    toDate: initialFilters.toDate,
+    emailLogPageSize: serialiseListPageSize(initialFilters.pageSize) ?? "",
+    emailLogPage: result.page > 1 ? String(result.page) : "",
+  };
+  const [initialUrlNormalization] = useState(() => ({
+    shouldNormalize: filterQueryDiffers(
+      rawInitialFilters,
+      normalisedInitialFilters,
+    ),
+    filters: {
+      status: initialFilters.status,
+      type: initialFilters.type,
+      recipient: initialFilters.recipient,
+      fromDate: initialFilters.fromDate,
+      toDate: initialFilters.toDate,
+      emailLogPageSize: serialiseListPageSize(initialFilters.pageSize),
+    },
+    page: result.page,
+  }));
   const {
     result: current,
     filters,
@@ -122,6 +157,14 @@ export function EmailTrackingForm({
       { page: nextPage, pageParam: "emailLogPage" },
     );
   }
+
+  useEffect(() => {
+    if (!initialUrlNormalization.shouldNormalize) return;
+    replaceFilterQuery(initialUrlNormalization.filters, {
+      page: initialUrlNormalization.page,
+      pageParam: "emailLogPage",
+    });
+  }, [initialUrlNormalization]);
 
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -306,7 +349,11 @@ export function EmailTrackingForm({
               </TableHeader>
               <TableBody>
                 {entries.map((log) => (
-                  <EmailLogRow key={log.id} log={log} />
+                  <EmailLogRow
+                    key={log.id}
+                    log={log}
+                    canViewAssessments={canViewAssessments}
+                  />
                 ))}
               </TableBody>
             </Table>
@@ -330,7 +377,13 @@ export function EmailTrackingForm({
   );
 }
 
-function EmailLogRow({ log }: { log: EmailLogEntry }) {
+function EmailLogRow({
+  log,
+  canViewAssessments,
+}: {
+  log: EmailLogEntry;
+  canViewAssessments: boolean;
+}) {
   const translations = useTranslations("Admin.emailTracking");
   const dateFormatter = useFormatter();
   const [retryState, action, isPending] = useActionState(
@@ -396,12 +449,16 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
       </TableCell>
       <TableCell className="hidden text-xs xl:table-cell">
         {log.assessmentId && log.assessmentTitle ? (
-          <a
-            href={`/assessments/${log.assessmentId}`}
-            className="text-primary-text hover:underline"
-          >
-            {log.assessmentTitle}
-          </a>
+          canViewAssessments ? (
+            <a
+              href={`/assessments/${log.assessmentId}`}
+              className="text-primary-text hover:underline"
+            >
+              {log.assessmentTitle}
+            </a>
+          ) : (
+            <span className="text-muted-foreground">{log.assessmentTitle}</span>
+          )
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
@@ -410,9 +467,7 @@ function EmailLogRow({ log }: { log: EmailLogEntry }) {
         {log.sentBy?.name ?? translations("system")}
       </TableCell>
       <TableCell>
-        {log.status === "FAILED" &&
-        log.type !== "RESET" &&
-        log.type !== "BOARD_PACK" ? (
+        {log.canRetry ? (
           <form action={action} className="inline">
             <input type="hidden" name="logId" value={log.id} />
             <Button

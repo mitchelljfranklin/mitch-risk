@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -39,18 +40,29 @@ export function VendorAttachments({
 }) {
   const translations = useTranslations("Vendors.attachments");
   const dateFormatter = useFormatter();
+  const router = useRouter();
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputId = useId();
 
   async function submitUpload(formData: FormData) {
     setUploadError(null);
+    setUploadMessage(null);
     setIsUploading(true);
     const result = await addVendorAttachmentAction(formData);
     setIsUploading(false);
-    if (!result.ok) setUploadError(result.message);
+    if (!result.ok) {
+      setUploadError(result.message);
+      return;
+    }
+    setUploadMessage(result.message);
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+    router.refresh();
   }
 
   function handleDrag(event: React.DragEvent) {
@@ -178,6 +190,11 @@ export function VendorAttachments({
         {uploadError ? (
           <p className="text-destructive text-xs" role="alert">
             {uploadError}
+          </p>
+        ) : null}
+        {uploadMessage ? (
+          <p className="text-success-text text-xs" role="status">
+            {uploadMessage}
           </p>
         ) : null}
 

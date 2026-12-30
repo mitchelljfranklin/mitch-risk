@@ -19,6 +19,7 @@ const ESCAPED_GLYPH_PATTERN = new RegExp(
   "\\\\u(?:" + GLYPHS.join("|") + ")\\b",
   "i",
 );
+const REPLACEMENT_CHARACTER_PATTERN = /\uFFFD/;
 
 const SCAN_ROOTS = [
   "app",
@@ -30,6 +31,8 @@ const SCAN_ROOTS = [
   "scripts",
 ];
 const SCANNED_EXTENSIONS = [".ts", ".tsx", ".md", ".mjs", ".cjs"];
+const CATALOG_DIRECTORY = "messages";
+const CATALOG_EXTENSION = ".json";
 const SKIPPED_SEGMENTS = new Set([
   "generated",
   "node_modules",
@@ -58,6 +61,13 @@ function isScannedFile(name: string): boolean {
   return SCANNED_EXTENSIONS.some((extension) => name.endsWith(extension));
 }
 
+function collectCatalogFiles(): string[] {
+  return readdirSync(CATALOG_DIRECTORY)
+    .filter((entry) => entry.endsWith(CATALOG_EXTENSION))
+    .map((entry) => join(CATALOG_DIRECTORY, entry))
+    .filter((filePath) => statSync(filePath).isFile());
+}
+
 // Root-level docs (README.md, AGENTS.md, …) are part of the same surface and
 // are discovered dynamically so new ones are covered automatically.
 function collectRootFiles(): string[] {
@@ -67,18 +77,23 @@ function collectRootFiles(): string[] {
 }
 
 describe("source encoding guard", () => {
-  it("no source file contains cp1252-mojibake sequences", () => {
+  it("no source or message catalog file contains corruption sequences", () => {
     const violations: string[] = [];
 
     const files = [
       ...SCAN_ROOTS.flatMap((root) => collectSourceFiles(root)),
       ...collectRootFiles(),
+      ...collectCatalogFiles(),
     ];
 
     for (const file of files) {
       const lines = readFileSync(file, "utf8").split("\n");
       for (const [index, line] of lines.entries()) {
-        if (MOJIBAKE_PATTERN.test(line) || ESCAPED_GLYPH_PATTERN.test(line)) {
+        if (
+          MOJIBAKE_PATTERN.test(line) ||
+          ESCAPED_GLYPH_PATTERN.test(line) ||
+          REPLACEMENT_CHARACTER_PATTERN.test(line)
+        ) {
           violations.push(`${file}:${index + 1}`);
         }
       }

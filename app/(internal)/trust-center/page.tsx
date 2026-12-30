@@ -15,6 +15,7 @@ import { SectionsManager } from "@/components/trust-center/sections-manager";
 import { TrustCenterSettingsForm } from "@/components/trust-center/settings-form";
 import { SubprocessorsManager } from "@/components/trust-center/subprocessors-manager";
 import { requirePermission } from "@/lib/auth";
+import { hasWorkspaceLandingPage } from "@/lib/landing";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   listTrustCenterBadges,
@@ -31,7 +32,8 @@ export async function generateMetadata() {
 }
 
 export default async function TrustCenterPage() {
-  await requirePermission(PERMISSIONS.TRUSTCENTER_MANAGE);
+  const user = await requirePermission(PERMISSIONS.TRUSTCENTER_MANAGE);
+  const canReturnToWorkspace = hasWorkspaceLandingPage(user.permissions);
   const translations = await getTranslations("TrustCenterManager");
   const settingsTranslations = await getTranslations("Admin.trustCenter");
   const shellTranslations = await getTranslations("Shell.admin");
@@ -93,15 +95,17 @@ export default async function TrustCenterPage() {
                 </Link>
               </Button>
             ) : null}
-            <Button asChild variant="outline" size="sm">
-              <Link href="/">
-                <ArrowLeft
-                  aria-hidden="true"
-                  className="size-4 rtl:rotate-180"
-                />
-                {shellTranslations("backToWorkspace")}
-              </Link>
-            </Button>
+            {canReturnToWorkspace ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/">
+                  <ArrowLeft
+                    aria-hidden="true"
+                    className="size-4 rtl:rotate-180"
+                  />
+                  {shellTranslations("backToWorkspace")}
+                </Link>
+              </Button>
+            ) : null}
           </>
         }
       />

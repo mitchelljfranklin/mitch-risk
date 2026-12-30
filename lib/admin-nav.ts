@@ -52,7 +52,7 @@ export const ADMIN_SECTION_GROUPS: readonly AdminSectionGroup[] = [
         key: "email",
         label: "Email",
         href: "/admin/email",
-        permission: PERMISSIONS.SETTINGS_MANAGE,
+        permission: PERMISSIONS.SECURITY_MANAGE,
       },
       {
         key: "emailTracking",
@@ -112,7 +112,7 @@ export const ADMIN_SECTION_GROUPS: readonly AdminSectionGroup[] = [
         key: "signIn",
         label: "Sign-in",
         href: "/admin/sign-in",
-        permission: PERMISSIONS.SETTINGS_MANAGE,
+        permission: PERMISSIONS.SECURITY_MANAGE,
       },
       {
         key: "rateLimits",

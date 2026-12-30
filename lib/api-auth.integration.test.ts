@@ -8,6 +8,7 @@ import { authenticateRequest } from "@/lib/api-auth";
 import { RateLimitedError } from "@/lib/api-errors";
 import { generateApiKey, hashApiKey } from "@/lib/api-keys";
 import { ensureSystemRoles, getRoleByName } from "@/lib/db/roles";
+import { deleteUser } from "@/lib/db/users";
 import {
   ALL_PERMISSIONS,
   PERMISSIONS,
@@ -17,8 +18,10 @@ import { prisma } from "@/lib/prisma";
 import { resetRateLimitStore } from "@/lib/rate-limit";
 
 const VIEWER_EMAIL = "apikey-viewer@example.test";
+const DELETED_CREATOR_EMAIL = "apikey-deleted-creator@example.test";
 const KEY_NAME = "P64 full-access key";
 const SCOPED_KEY_NAME = "P64 scoped key";
+const DELETED_CREATOR_KEY_NAME = "P64 deleted-creator key";
 const LIFECYCLE_KEY_NAMES = [
   "P64 disabled key",
   "P64 expired key",
@@ -30,6 +33,7 @@ let fullKey = "";
 let keyId = "";
 let scopedKey = "";
 let viewerId = "";
+let viewerRoleId = "";
 // Restored in afterAll so a pre-existing api.enabled value (e.g. someone
 // running the suite against their own database) survives the run.
 let previousApiEnabled: {
@@ -41,10 +45,19 @@ let previousApiEnabled: {
 async function cleanup() {
   await prisma.apiKey.deleteMany({
     where: {
-      name: { in: [KEY_NAME, SCOPED_KEY_NAME, ...LIFECYCLE_KEY_NAMES] },
+      name: {
+        in: [
+          KEY_NAME,
+          SCOPED_KEY_NAME,
+          DELETED_CREATOR_KEY_NAME,
+          ...LIFECYCLE_KEY_NAMES,
+        ],
+      },
     },
   });
-  await prisma.user.deleteMany({ where: { email: VIEWER_EMAIL } });
+  await prisma.user.deleteMany({
+    where: { email: { in: [VIEWER_EMAIL, DELETED_CREATOR_EMAIL] } },
+  });
 }
 
 beforeAll(async () => {
@@ -62,6 +75,7 @@ beforeAll(async () => {
   await ensureSystemRoles();
   const viewerRole = await getRoleByName(SYSTEM_ROLE_NAMES.VIEWER);
   if (!viewerRole) throw new Error("viewer role not found");
+  viewerRoleId = viewerRole.id;
 
   const viewer = await prisma.user.create({
     data: {
@@ -96,7 +110,7 @@ beforeAll(async () => {
       keyPrefix: scopedGenerated.keyPrefix,
       prefix: scopedGenerated.displayPrefix,
       createdBy: viewer.id,
-      permissions: [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.AUDIT_VIEW],
+      permissions: [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW],
     },
   });
   await prisma.appSetting.upsert({
@@ -139,37 +153,95 @@ function scopedBearerRequest(): Request {
 }
 
 describe("API key authentication (integration)", () => {
-  it("grants full access regardless of the creator's role", async () => {
+  it("limits a full-access key to the creator's current permissions", async () => {
     const auth = await authenticateRequest(bearerRequest());
     expect(auth).not.toBeNull();
     expect(auth?.method).toBe("apikey");
     expect(auth?.userId).toBe(viewerId);
-    // Viewer creator, but the key can reach admin-only endpoints.
-    expect(auth?.permissions).toContain(PERMISSIONS.API_MANAGE);
-    expect(auth?.permissions).toContain(PERMISSIONS.ASSESSMENTS_DELETE);
     expect(auth?.permissions).toContain(PERMISSIONS.VENDORS_VIEW);
+    expect(auth?.permissions).toContain(PERMISSIONS.PROFILE_VIEW);
+    // Stored key had ALL_PERMISSIONS, but the Viewer creator bounds it.
+    expect(auth?.permissions).not.toContain(PERMISSIONS.API_MANAGE);
+    expect(auth?.permissions).not.toContain(PERMISSIONS.AUDIT_VIEW);
+    expect(auth?.permissions).not.toContain(PERMISSIONS.ASSESSMENTS_DELETE);
+    expect(auth?.permissions).not.toContain(PERMISSIONS.SETTINGS_MANAGE);
   });
 
-  it("keeps working after the creating user is disabled", async () => {
+  it("rejects keys while the creator is disabled", async () => {
     await prisma.user.update({
       where: { id: viewerId },
       data: { disabled: true },
     });
-    const auth = await authenticateRequest(bearerRequest());
-    expect(auth).not.toBeNull();
-    expect(auth?.permissions).toContain(PERMISSIONS.API_MANAGE);
+    try {
+      await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
+    } finally {
+      await prisma.user.update({
+        where: { id: viewerId },
+        data: { disabled: false },
+      });
+      resetRateLimitStore();
+    }
   });
 
-  it("survives deletion of the creating user (createdBy set to null)", async () => {
-    await prisma.user.delete({ where: { id: viewerId } });
-    const orphaned = await prisma.apiKey.findUnique({ where: { id: keyId } });
+  it("intersects key permissions with a narrowed creator role", async () => {
+    const narrowedRole = await prisma.role.create({
+      data: {
+        name: `P64 narrowed role ${Date.now()}`,
+        permissions: [PERMISSIONS.VENDORS_VIEW],
+      },
+    });
+    await prisma.user.update({
+      where: { id: viewerId },
+      data: { roleId: narrowedRole.id },
+    });
+    try {
+      const auth = await authenticateRequest(bearerRequest());
+      expect(auth).not.toBeNull();
+      expect(auth?.permissions).toEqual([PERMISSIONS.VENDORS_VIEW]);
+    } finally {
+      await prisma.user.update({
+        where: { id: viewerId },
+        data: { roleId: viewerRoleId },
+      });
+      await prisma.role.delete({ where: { id: narrowedRole.id } });
+      resetRateLimitStore();
+    }
+  });
+
+  it("disables and rejects keys when the creator is deleted", async () => {
+    const creator = await prisma.user.create({
+      data: {
+        name: "API Deleted Creator",
+        email: DELETED_CREATOR_EMAIL,
+        passwordHash: "x",
+        roleId: viewerRoleId,
+      },
+    });
+    const generated = generateApiKey();
+    const key = await prisma.apiKey.create({
+      data: {
+        name: DELETED_CREATOR_KEY_NAME,
+        keyHash: await hashApiKey(generated.fullKey),
+        keyPrefix: generated.keyPrefix,
+        prefix: generated.displayPrefix,
+        createdBy: creator.id,
+        permissions: [PERMISSIONS.VENDORS_VIEW],
+      },
+    });
+    const request = new Request("http://localhost/api/v1/vendors", {
+      headers: { authorization: `Bearer ${generated.fullKey}` },
+    });
+    await expect(authenticateRequest(request)).resolves.toMatchObject({
+      userId: creator.id,
+    });
+
+    await deleteUser(creator.id);
+
+    const orphaned = await prisma.apiKey.findUnique({ where: { id: key.id } });
     expect(orphaned).not.toBeNull();
     expect(orphaned?.createdBy).toBeNull();
-
-    const auth = await authenticateRequest(bearerRequest());
-    expect(auth).not.toBeNull();
-    expect(auth?.userId).toBeNull();
-    expect(auth?.permissions).toContain(PERMISSIONS.API_MANAGE);
+    expect(orphaned?.disabled).toBe(true);
+    await expect(authenticateRequest(request)).resolves.toBeNull();
   });
 
   it("rejects disabled, expired, and IP-blocked keys", async () => {
@@ -183,7 +255,7 @@ describe("API key authentication (integration)", () => {
           keyHash: await hashApiKey(disabledGenerated.fullKey),
           keyPrefix: disabledGenerated.keyPrefix,
           prefix: disabledGenerated.displayPrefix,
-          createdBy: null,
+          createdBy: viewerId,
           disabled: true,
           permissions: [PERMISSIONS.VENDORS_VIEW],
         },
@@ -192,7 +264,7 @@ describe("API key authentication (integration)", () => {
           keyHash: await hashApiKey(expiredGenerated.fullKey),
           keyPrefix: expiredGenerated.keyPrefix,
           prefix: expiredGenerated.displayPrefix,
-          createdBy: null,
+          createdBy: viewerId,
           expiresAt: new Date(Date.now() - 1000),
           permissions: [PERMISSIONS.VENDORS_VIEW],
         },
@@ -201,7 +273,7 @@ describe("API key authentication (integration)", () => {
           keyHash: await hashApiKey(ipBlockedGenerated.fullKey),
           keyPrefix: ipBlockedGenerated.keyPrefix,
           prefix: ipBlockedGenerated.displayPrefix,
-          createdBy: null,
+          createdBy: viewerId,
           allowedIps: "203.0.113.10",
           permissions: [PERMISSIONS.VENDORS_VIEW],
         },
@@ -236,7 +308,7 @@ describe("API key authentication (integration)", () => {
         keyHash: await hashApiKey(generated.fullKey),
         keyPrefix: generated.keyPrefix,
         prefix: generated.displayPrefix,
-        createdBy: null,
+        createdBy: viewerId,
         rateLimitPerMin: 2,
         permissions: [PERMISSIONS.VENDORS_VIEW],
       },
@@ -269,7 +341,7 @@ describe("API key authentication (integration)", () => {
     expect(auth).not.toBeNull();
     expect(auth?.method).toBe("apikey");
     expect(auth?.permissions).toContain(PERMISSIONS.VENDORS_VIEW);
-    expect(auth?.permissions).toContain(PERMISSIONS.AUDIT_VIEW);
+    expect(auth?.permissions).toContain(PERMISSIONS.ASSESSMENTS_VIEW);
     expect(auth?.permissions).not.toContain(PERMISSIONS.VENDORS_CREATE);
     expect(auth?.permissions).not.toContain(PERMISSIONS.API_MANAGE);
     expect(auth?.permissions).not.toContain(PERMISSIONS.ASSESSMENTS_DELETE);

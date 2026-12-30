@@ -1,3 +1,4 @@
+import { firstSearchParam, type RawSearchParams } from "@/lib/search-params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -13,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   countControlsForFramework,
@@ -26,19 +28,21 @@ export const dynamic = "force-dynamic";
 
 type FrameworkDetailPageProps = {
   params: Promise<{ frameworkId: string }>;
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
   params,
 }: FrameworkDetailPageProps): Promise<Metadata> {
-  const { frameworkId } = await params;
-  const framework = await getFramework(frameworkId);
-  if (!framework) {
-    const translations = await getTranslations("Frameworks.detail");
-    return { title: translations("notFound") };
-  }
-  return { title: framework.name };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.FRAMEWORKS_VIEW],
+    namespace: "Frameworks.detail",
+    load: async () => {
+      const { frameworkId } = await params;
+      return getFramework(frameworkId);
+    },
+    formatTitle: (framework) => framework.name,
+  });
 }
 
 export default async function FrameworkDetailPage({
@@ -49,7 +53,7 @@ export default async function FrameworkDetailPage({
   const translations = await getTranslations("Frameworks.detail");
   const listTranslations = await getTranslations("Frameworks.list");
   const { frameworkId } = await params;
-  const { q: searchQuery } = await searchParams;
+  const searchQuery = firstSearchParam((await searchParams).q);
   const hasSearch = Boolean(searchQuery?.trim());
 
   const framework = await getFramework(frameworkId);
@@ -206,7 +210,6 @@ export default async function FrameworkDetailPage({
                     {canEdit ? (
                       <SharedResponsibilityToggle
                         controlId={control.id}
-                        frameworkId={frameworkId}
                         defaultValue={control.isSharedResponsibility}
                         controlLabel={`${control.code} ${control.title}`}
                       />

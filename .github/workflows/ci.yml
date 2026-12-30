@@ -95,7 +95,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # The database name contains "test" so playwright.config's guard allows
+      # The database name ends with "_test" so playwright.config's guard allows
       # the run — e2e mutates and resets data.
       DATABASE_URL: "postgresql://mitch:mitch@localhost:5432/mitch_risk_test?schema=public"
       AUTH_SECRET: "ci-e2e-auth-secret-0000000000000000000000"

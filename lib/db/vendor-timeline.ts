@@ -4,6 +4,7 @@ type TimelineEvent = {
   action: string;
   description: string;
   createdAt: Date;
+  upcoming?: boolean;
   link?: string;
 };
 
@@ -44,7 +45,7 @@ export function buildVendorTimeline(
       title: string;
       status: string;
       createdAt: Date;
-      accessToken: string | null;
+      sentAt: Date | null;
       submittedAt: Date | null;
     }[];
     findings: {
@@ -78,13 +79,13 @@ export function buildVendorTimeline(
       link: `/assessments/${assessment.id}`,
     });
 
-    if (assessment.accessToken) {
+    if (assessment.sentAt) {
       events.push({
         id: `assessment-sent-${assessment.id}`,
         type: "assessment",
         action: translate("assessmentSent"),
         description: assessment.title,
-        createdAt: assessment.createdAt,
+        createdAt: assessment.sentAt,
         link: `/assessments/${assessment.id}`,
       });
     }
@@ -149,7 +150,7 @@ export function buildVendorTimeline(
       );
       const thirtyOneDayHorizon = todayUtcStart + 31 * 86_400_000;
       if (
-        certification.expiresDate.getTime() > todayUtcStart &&
+        certification.expiresDate.getTime() >= todayUtcStart &&
         certification.expiresDate.getTime() < thirtyOneDayHorizon
       ) {
         events.push({
@@ -160,7 +161,8 @@ export function buildVendorTimeline(
             name: certification.name,
             date: formatDate(certification.expiresDate),
           }),
-          createdAt: certification.expiresDate,
+          createdAt: new Date(nowUtc),
+          upcoming: true,
         });
       }
     }

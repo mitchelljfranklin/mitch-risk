@@ -1,6 +1,5 @@
-import { Text, renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent } from "@/lib/utils";
+import { utcDayStartOf } from "@/lib/calendar-dates";
 import { type AssessmentOperationRow } from "@/lib/db/reports";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import { type PdfTranslate } from "@/lib/pdf-i18n";
@@ -19,6 +18,8 @@ import {
   percentOf,
   scoreColor,
   translateStatus,
+  renderPdfToBuffer,
+  PdfText as Text,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 
@@ -201,12 +202,13 @@ function OperationsReportDocument({
   formatDate: (value: Date) => string;
 }) {
   const now = data.generatedDate;
+  const today = utcDayStartOf(now);
   const overdue = data.assessments
     .filter(
       (assessment) =>
         (assessment.status === "SENT" || assessment.status === "IN_PROGRESS") &&
         assessment.dueDate !== null &&
-        assessment.dueDate.getTime() < now.getTime(),
+        assessment.dueDate.getTime() < today.getTime(),
     )
     .sort(
       (first, second) =>
@@ -218,7 +220,7 @@ function OperationsReportDocument({
       (assessment) =>
         (assessment.status === "SENT" || assessment.status === "IN_PROGRESS") &&
         (assessment.dueDate === null ||
-          assessment.dueDate.getTime() >= now.getTime()),
+          assessment.dueDate.getTime() >= today.getTime()),
     )
     .sort(
       (first, second) =>
@@ -446,7 +448,7 @@ export async function generateAssessmentOperationsReportPdf(): Promise<Buffer> {
   };
 
   ensurePdfFontsRegistered();
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <OperationsReportDocument
       data={data}
       translations={runtime.translations}
@@ -454,5 +456,6 @@ export async function generateAssessmentOperationsReportPdf(): Promise<Buffer> {
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

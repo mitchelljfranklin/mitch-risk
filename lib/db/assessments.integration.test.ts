@@ -11,7 +11,7 @@ import {
   listAssessments,
   listAssessmentsForExport,
   revokeAssessmentToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -59,14 +59,24 @@ async function cleanup() {
   await prisma.vendor.deleteMany({
     where: {
       name: {
-        in: [VENDOR_NAME, REVIEW_VENDOR_NAME, SCORE_VENDOR_NAME],
+        in: [
+          VENDOR_NAME,
+          `${VENDOR_NAME} Concurrent`,
+          REVIEW_VENDOR_NAME,
+          SCORE_VENDOR_NAME,
+        ],
       },
     },
   });
   await prisma.template.deleteMany({
     where: {
       name: {
-        in: [TEMPLATE_NAME, REVIEW_TEMPLATE_NAME, SCORE_TEMPLATE_NAME],
+        in: [
+          TEMPLATE_NAME,
+          `${TEMPLATE_NAME} Concurrent`,
+          REVIEW_TEMPLATE_NAME,
+          SCORE_TEMPLATE_NAME,
+        ],
       },
     },
   });
@@ -94,7 +104,7 @@ describe("assessment lifecycle (integration)", () => {
         expectedAnswer: "YES",
       }),
     );
-    await addQuestion(
+    const method = await addQuestion(
       section.id,
       buildQuestion({
         text: "MFA method?",
@@ -151,8 +161,10 @@ describe("assessment lifecycle (integration)", () => {
     ).rules[0];
     expect(snapshotRule.questionId).toBe(snapshotMfa.id);
     expect(snapshotRule.questionId).not.toBe(mfa.id);
+    expect(snapshotMfa.sourceQuestionId).toBe(mfa.id);
+    expect(snapshotMethod.sourceQuestionId).toBe(method.id);
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: snapshotMfa.id,
         value: "YES",
@@ -165,7 +177,7 @@ describe("assessment lifecycle (integration)", () => {
     expect(incomplete.ok).toBe(false);
     expect(incomplete.missing).toBe(1);
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: snapshotMethod.id,
         value: "Authenticator app",
@@ -176,7 +188,7 @@ describe("assessment lifecycle (integration)", () => {
     expect(submitted.ok).toBe(true);
     expect((await getAssessmentForToken(token))?.status).toBe("SUBMITTED");
 
-    const afterSubmit = await saveResponses(token, [
+    const afterSubmit = await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: snapshotMfa.id,
         value: "NO",
@@ -190,6 +202,66 @@ describe("assessment lifecycle (integration)", () => {
 
     await revokeAssessmentToken(assessment.id);
     expect(await getAssessmentByToken(token)).toBeNull();
+  });
+
+  it("issues only one token when sendAssessment is called concurrently", async () => {
+    const template = await createTemplate({
+      name: `${TEMPLATE_NAME} Concurrent`,
+      description: "",
+    });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Concurrent Q1?", type: "YES_NO" }),
+    );
+    await publishTemplate(template.id);
+    const vendor = await createVendor({
+      name: `${VENDOR_NAME} Concurrent`,
+      contactName: "",
+      contactEmail: "concurrent@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const assessment = await createAssessment(vendor.id, {
+        title: "Concurrent send assessment",
+        templateId: template.id,
+        dueDate: "",
+        reviewerId: "",
+      });
+      const results = await Promise.allSettled([
+        sendAssessment(assessment.id),
+        sendAssessment(assessment.id),
+      ]);
+      const fulfilled = results.filter(
+        (result): result is PromiseFulfilledResult<{ accessToken: string }> =>
+          result.status === "fulfilled",
+      );
+      const rejected = results.filter(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      );
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect(String(rejected[0]?.reason)).toContain(
+        "Assessment has already been sent",
+      );
+
+      const token = fulfilled[0]!.value.accessToken;
+      expect(await getAssessmentByToken(token)).not.toBeNull();
+      const questions = await prisma.assessmentQuestion.count({
+        where: { assessmentId: assessment.id },
+      });
+      expect(questions).toBe(1);
+      const stored = await prisma.assessment.findUniqueOrThrow({
+        where: { id: assessment.id },
+      });
+      expect(stored.status).toBe("SENT");
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+      await prisma.template.deleteMany({ where: { id: template.id } });
+    }
   });
 
   it("preserves reviews for answers the vendor did not change", async () => {
@@ -244,7 +316,7 @@ describe("assessment lifecycle (integration)", () => {
       throw new Error("snapshot questions missing");
     }
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: firstQuestion.id,
         value: "YES",
@@ -286,7 +358,7 @@ describe("assessment lifecycle (integration)", () => {
       ],
     });
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: firstQuestion.id,
         value: "YES",
@@ -305,7 +377,7 @@ describe("assessment lifecycle (integration)", () => {
     });
     expect(preservedReviews).toHaveLength(2);
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: firstQuestion.id,
         value: "NO",
@@ -367,7 +439,7 @@ describe("assessment lifecycle (integration)", () => {
     );
     if (!question) throw new Error("snapshot question missing");
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: question.id,
         value: "YES",
@@ -786,7 +858,7 @@ describe("assessment tracking queries (integration)", () => {
       percent: 0,
     });
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: gate.id,
         value: "YES",
@@ -800,7 +872,7 @@ describe("assessment tracking queries (integration)", () => {
       percent: 33,
     });
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: gate.id,
         value: "YES",
@@ -824,7 +896,7 @@ describe("assessment tracking queries (integration)", () => {
       percent: 33,
     });
 
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: gate.id,
         value: "YES",
@@ -849,12 +921,61 @@ describe("assessment tracking queries (integration)", () => {
     });
   });
 
+  it("normalizes not-applicable answers to a null stored value", async () => {
+    const assessment = await createAssessment(vendorId, {
+      title: "Tracking not applicable normalization",
+      templateId,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const question = await prisma.assessmentQuestion.findFirstOrThrow({
+      where: { assessmentId: assessment.id },
+      select: { id: true },
+    });
+
+    await saveResponsesForInternalUse(token, [
+      {
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: true,
+      },
+    ]);
+
+    const response = await prisma.response.findUniqueOrThrow({
+      where: { assessmentQuestionId: question.id },
+      select: { value: true, isNotApplicable: true },
+    });
+    expect(response.isNotApplicable).toBe(true);
+    expect(response.value).toBeNull();
+  });
+
   it("tracks completedAt when finalising and clears it when reopening", async () => {
     const assessment = await createAssessment(vendorId, {
       title: "Tracking finalize",
       templateId,
       dueDate: "",
       reviewerId: reviewerUserId,
+    });
+    await sendAssessment(assessment.id);
+    const question = await prisma.assessmentQuestion.findFirstOrThrow({
+      where: { assessmentId: assessment.id },
+      select: { id: true },
+    });
+    const response = await prisma.response.create({
+      data: {
+        assessmentId: assessment.id,
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    });
+    await prisma.answerReview.create({
+      data: {
+        responseId: response.id,
+        reviewerId: reviewerUserId,
+        decision: "APPROVED",
+      },
     });
     await prisma.assessment.update({
       where: { id: assessment.id },
@@ -870,13 +991,14 @@ describe("assessment tracking queries (integration)", () => {
     expect(completed?.status).toBe("COMPLETED");
     expect(completed?.completedAt).toBeInstanceOf(Date);
 
-    await reopenReview(assessment.id);
+    expect(await reopenReview(assessment.id)).toBe(true);
     const reopened = await prisma.assessment.findUnique({
       where: { id: assessment.id },
       select: { status: true, completedAt: true },
     });
     expect(reopened?.status).toBe("UNDER_REVIEW");
     expect(reopened?.completedAt).toBeNull();
+    expect(await reopenReview(assessment.id)).toBe(false);
 
     await prisma.assessment.update({
       where: { id: assessment.id },
@@ -922,5 +1044,43 @@ describe("assessment tracking queries (integration)", () => {
       status: "COMPLETED",
     });
     expect(overdueCompleted).toHaveLength(0);
+  });
+});
+
+describe("assessment send guards (integration)", () => {
+  it("refuses to send an assessment for a published template with no questions", async () => {
+    const suffix = Date.now();
+    const template = await prisma.template.create({
+      data: {
+        name: `P3 Empty Send Template ${suffix}`,
+        description: "",
+        status: "PUBLISHED",
+        version: 1,
+      },
+      select: { id: true },
+    });
+    const vendor = await createVendor({
+      name: `P3 Empty Send Vendor ${suffix}`,
+      contactName: "",
+      contactEmail: "empty-send@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    try {
+      const assessment = await createAssessment(vendor.id, {
+        title: "Empty template send",
+        templateId: template.id,
+        dueDate: "",
+        reviewerId: "",
+      });
+
+      await expect(sendAssessment(assessment.id)).rejects.toThrow(
+        "Template has no questions",
+      );
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: vendor.id } });
+      await prisma.template.deleteMany({ where: { id: template.id } });
+    }
   });
 });

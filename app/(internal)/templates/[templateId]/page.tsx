@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ControlCodePills } from "@/components/control-code-pills";
 import { EmptyState } from "@/components/empty-state";
 import { DuplicateTemplateMenuItem } from "@/components/duplicate-template-menu-item";
+import { FlashToast } from "@/components/flash-toast";
 import { InfoCallout } from "@/components/info-callout";
 import { SectionCard } from "@/components/section-card";
 import { TemplateStatusBadge } from "@/components/template-status-badge";
@@ -21,7 +22,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import {
   BadgeCheck,
@@ -33,7 +33,6 @@ import {
   EyeOff,
   Pencil,
   Plus,
-  Save,
   Trash2,
   MoreHorizontal,
 } from "lucide-react";
@@ -49,41 +48,44 @@ import {
   publishTemplateAction,
   unpublishTemplateAction,
   updateSectionAction,
-  updateTemplateAction,
 } from "@/lib/actions/templates";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   getTemplateForBuilder,
+  getTemplateMetadata,
   getTemplateVersionChain,
 } from "@/lib/db/templates";
 import { summarizeConditionalLogic } from "@/lib/portal";
-import { prisma } from "@/lib/prisma";
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { SEVERITY_STYLES } from "@/lib/schemas/assessment";
+import { TemplateDetailsForm } from "./template-details-form";
 
 export const dynamic = "force-dynamic";
 
 type BuilderPageProps = {
   params: Promise<{ templateId: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
   params,
 }: BuilderPageProps): Promise<Metadata> {
-  const { templateId } = await params;
-  const template = await prisma.template.findUnique({
-    where: { id: templateId },
-    select: { name: true },
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.TEMPLATES_VIEW],
+    namespace: "Templates.builder",
+    load: async () => {
+      const { templateId } = await params;
+      return getTemplateMetadata(templateId);
+    },
+    formatTitle: (template) => template.name,
   });
-  if (!template) {
-    const translations = await getTranslations("Templates.builder");
-    return { title: translations("notFound") };
-  }
-  return { title: template.name };
 }
 
 export default async function TemplateBuilderPage({
   params,
+  searchParams,
 }: BuilderPageProps) {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const translations = await getTranslations("Templates.builder");
@@ -110,7 +112,16 @@ export default async function TemplateBuilderPage({
 
   const isDraft = template.status === "DRAFT";
   const canEditDraft = isDraft && canEditTemplate;
-  const versionChain = await getTemplateVersionChain(templateId);
+  const questionCount = template.sections.reduce(
+    (count, section) => count + section.questions.length,
+    0,
+  );
+  const [versionChain, rawSearchParams] = await Promise.all([
+    getTemplateVersionChain(templateId),
+    searchParams,
+  ]);
+  const sp = coerceSearchParams(rawSearchParams);
+  const deleteBlockedCount = sp.deleteBlocked ? Number(sp.deleteBlocked) : 0;
 
   const questionText = new Map<string, string>();
   for (const section of template.sections) {
@@ -121,6 +132,15 @@ export default async function TemplateBuilderPage({
 
   return (
     <div className="flex w-full flex-col gap-6">
+      {deleteBlockedCount > 0 ? (
+        <FlashToast
+          variant="error"
+          message={translations("actions.deleteBlocked", {
+            count: deleteBlockedCount,
+          })}
+          clearQueryParams={["deleteBlocked"]}
+        />
+      ) : null}
       <Breadcrumbs
         segments={[
           { label: translations("breadcrumbs.templates"), href: "/templates" },
@@ -139,7 +159,7 @@ export default async function TemplateBuilderPage({
         description={template.description || undefined}
         actions={
           <ActionGroup>
-            {canEditTemplate && isDraft ? (
+            {canEditTemplate && isDraft && questionCount > 0 ? (
               <form action={publishTemplateAction}>
                 <input type="hidden" name="templateId" value={template.id} />
                 <Button type="submit">
@@ -259,40 +279,11 @@ export default async function TemplateBuilderPage({
 
       {canEditDraft ? (
         <SectionCard title={translations("details")}>
-          <form
-            action={updateTemplateAction}
-            className="grid gap-4 sm:grid-cols-2"
-          >
-            <input type="hidden" name="templateId" value={template.id} />
-            <FormField label={translations("name")} htmlFor="name">
-              <Input
-                id="name"
-                name="name"
-                defaultValue={template.name}
-                dir="auto"
-                required
-              />
-            </FormField>
-            <FormField
-              label={translations("description")}
-              htmlFor="description"
-            >
-              <Input
-                id="description"
-                name="description"
-                defaultValue={template.description ?? ""}
-                dir="auto"
-              />
-            </FormField>
-            <Button
-              type="submit"
-              variant="secondary"
-              className="w-fit sm:col-span-2"
-            >
-              <Save aria-hidden="true" className="size-4" />
-              {translations("saveDetails")}
-            </Button>
-          </form>
+          <TemplateDetailsForm
+            templateId={template.id}
+            name={template.name}
+            description={template.description ?? ""}
+          />
         </SectionCard>
       ) : !isDraft ? (
         <InfoCallout tone="neutral">

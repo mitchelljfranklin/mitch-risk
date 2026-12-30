@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { isSessionActive, isSessionIdle } from "@/lib/session";
+import {
+  isIdleWarningDue,
+  isSessionActive,
+  isSessionIdle,
+} from "@/lib/session";
 
 describe("isSessionIdle", () => {
   const now = new Date("2026-01-01T12:00:00Z");
@@ -48,6 +52,58 @@ describe("isSessionIdle", () => {
         lastActiveAt: new Date("2026-01-01T10:00:00Z"),
         timeoutMinutes: 30,
         now,
+      }),
+    ).toBe(true);
+  });
+});
+
+describe("isIdleWarningDue", () => {
+  const lastServerPingAt = new Date("2026-01-01T12:00:00Z");
+
+  it("does not warn before the timeout minus the countdown window", () => {
+    expect(
+      isIdleWarningDue({
+        lastServerPingAt,
+        timeoutMinutes: 30,
+        now: new Date("2026-01-01T12:28:59Z"),
+      }),
+    ).toBe(false);
+  });
+
+  it("starts the countdown exactly one minute before timeout", () => {
+    expect(
+      isIdleWarningDue({
+        lastServerPingAt,
+        timeoutMinutes: 30,
+        now: new Date("2026-01-01T12:29:00Z"),
+      }),
+    ).toBe(true);
+  });
+
+  it("stays due after the timeout and never warns when disabled", () => {
+    expect(
+      isIdleWarningDue({
+        lastServerPingAt,
+        timeoutMinutes: 30,
+        now: new Date("2026-01-01T12:35:00Z"),
+      }),
+    ).toBe(true);
+    expect(
+      isIdleWarningDue({
+        lastServerPingAt,
+        timeoutMinutes: 0,
+        now: new Date("2026-01-01T13:00:00Z"),
+      }),
+    ).toBe(false);
+  });
+
+  it("warns immediately for timeouts shorter than the countdown window", () => {
+    expect(
+      isIdleWarningDue({
+        lastServerPingAt,
+        timeoutMinutes: 0.5,
+        countdownSeconds: 60,
+        now: lastServerPingAt,
       }),
     ).toBe(true);
   });

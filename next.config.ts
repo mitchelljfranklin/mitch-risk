@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
-import { MAX_UPLOAD_MB } from "./lib/upload-limits";
+import { securityHeaderConfigEntries } from "./lib/security-headers";
+import { MAX_ATTACHMENT_MB, MULTIPART_OVERHEAD_MB } from "./lib/upload-limits";
 
 function resolveAllowedDevOrigins(): string[] {
   const rawAppUrl = process.env.APP_URL?.trim();
@@ -18,6 +19,7 @@ function resolveAllowedDevOrigins(): string[] {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   // Dev-only: Next blocks HMR and dev resources from hostnames other than
   // localhost. Allow the configured APP_URL hostname so testing through a local
   // proxy or custom hostname works out of the box.
@@ -25,16 +27,25 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/**/*": ["./lib/pdf/fonts/**/*"],
   },
+  async headers() {
+    return [
+      {
+        source: "/api/:path*",
+        headers: securityHeaderConfigEntries(),
+      },
+    ];
+  },
   experimental: {
     serverActions: {
-      // Server Actions default to a 1 MB body. Evidence and trust-center
-      // uploads are capped at MAX_UPLOAD_MB in settings, so leave room for
-      // multipart boundaries and field metadata.
-      bodySizeLimit: `${MAX_UPLOAD_MB + 5}mb`,
+      // Server Actions handle authenticated admin/vendor/trust-center
+      // attachments capped at MAX_ATTACHMENT_MB, not the portal upload limit.
+      // Portal evidence goes through /api/portal/[token]/evidence, which is
+      // excluded from the proxy and enforces maxUploadMb before parsing.
+      bodySizeLimit: `${MAX_ATTACHMENT_MB + MULTIPART_OVERHEAD_MB}mb`,
     },
-    // Next buffers request bodies for the proxy; the default 10 MB cap would
-    // silently truncate larger uploads before the Server Action sees them.
-    proxyClientMaxBodySize: `${MAX_UPLOAD_MB + 5}mb`,
+    // Keep proxy-buffered bodies aligned with the Server Action ceiling so
+    // public page actions do not receive the full portal upload allowance.
+    proxyClientMaxBodySize: `${MAX_ATTACHMENT_MB + MULTIPART_OVERHEAD_MB}mb`,
   },
 };
 

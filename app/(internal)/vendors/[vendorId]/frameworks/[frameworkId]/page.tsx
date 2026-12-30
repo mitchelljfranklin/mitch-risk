@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,11 +27,12 @@ import { PendingLink } from "@/components/pending-link";
 import { SectionCard } from "@/components/section-card";
 import { StackedProgressBar } from "@/components/progress-bar";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { ragBand, selectLargestGapDomain } from "@/lib/dashboard-insights";
 import { getVendorDomainRadar, getVendorHeatmap } from "@/lib/db/compliance";
 import { getFramework } from "@/lib/db/frameworks";
-import { getVendor } from "@/lib/db/vendors";
+import { getVendorName } from "@/lib/db/vendors";
 import { getScoringSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +40,7 @@ export const dynamic = "force-dynamic";
 
 type HeatmapPageProps = {
   params: Promise<{ vendorId: string; frameworkId: string }>;
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 const STATUS_BADGE_CLASSES: Record<string, string> = {
@@ -102,16 +104,17 @@ function FrameworkMetricCard({
 export async function generateMetadata({
   params,
 }: HeatmapPageProps): Promise<Metadata> {
-  const { vendorId } = await params;
-  const vendor = await getVendor(vendorId);
-  if (!vendor) {
-    const translations = await getTranslations("Frameworks.heatmap");
-    return { title: translations("metadataNotFound") };
-  }
-  const translations = await getTranslations("Frameworks.heatmap");
-  return {
-    title: translations("metadataTitle", { name: vendor.name }),
-  };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW],
+    namespace: "Frameworks.heatmap",
+    notFoundKey: "metadataNotFound",
+    load: async () => {
+      const { vendorId } = await params;
+      return getVendorName(vendorId);
+    },
+    formatTitle: (vendor, translations) =>
+      translations("metadataTitle", { name: vendor.name }),
+  });
 }
 
 export default async function VendorHeatmapPage({
@@ -119,6 +122,7 @@ export default async function VendorHeatmapPage({
   searchParams,
 }: HeatmapPageProps) {
   const user = await requirePermission(PERMISSIONS.VENDORS_VIEW);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_VIEW);
   const canViewFrameworks = hasPermission(
     user.permissions,
     PERMISSIONS.FRAMEWORKS_VIEW,
@@ -131,7 +135,7 @@ export default async function VendorHeatmapPage({
   const bandTranslations = await getTranslations("Dashboard.charts.rag");
   const formatter = await getFormatter();
   const { vendorId, frameworkId } = await params;
-  const searchParameters = await searchParams;
+  const searchParameters = coerceSearchParams(await searchParams);
   const returnTab = searchParameters.tab ?? "";
   const vendorBackParam = searchParameters.back
     ? `&back=${encodeURIComponent(searchParameters.back)}`
@@ -139,7 +143,7 @@ export default async function VendorHeatmapPage({
 
   const [vendor, framework, controls, radar, scoringSettings] =
     await Promise.all([
-      getVendor(vendorId),
+      getVendorName(vendorId),
       getFramework(frameworkId),
       getVendorHeatmap(vendorId, frameworkId),
       getVendorDomainRadar(vendorId, frameworkId),

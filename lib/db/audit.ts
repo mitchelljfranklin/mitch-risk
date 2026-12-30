@@ -2,6 +2,8 @@ import { type Prisma } from "../../prisma/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { parseFilterDate } from "@/lib/filter-values";
+import { endOfUtcDay, utcDayStartOf } from "@/lib/calendar-dates";
+import { webhookEndpointDisplayName } from "@/lib/webhook-redaction";
 import {
   clampPageToTotal,
   normalisePage,
@@ -68,24 +70,6 @@ async function resolveAuditEntityName(
   }
 }
 
-export function logAuditSafe(
-  userId: string | null,
-  action: string,
-  entityType?: string,
-  entityId?: string,
-  meta?: Prisma.InputJsonValue,
-  entityName?: string,
-): void {
-  logAudit(userId, action, entityType, entityId, meta, entityName).catch(
-    (error: unknown) => {
-      console.error(
-        `Audit log failed (${action}):`,
-        error instanceof Error ? error.message : String(error),
-      );
-    },
-  );
-}
-
 const DEFAULT_AUDIT_PAGE_SIZE = 10;
 
 export async function listAuditLogs(
@@ -111,8 +95,7 @@ export async function listAuditLogs(
 
   const toDate = parseFilterDate(filters?.toDate);
   if (toDate) {
-    const endOfDay = new Date(toDate);
-    endOfDay.setHours(23, 59, 59, 999);
+    const endOfDay = endOfUtcDay(utcDayStartOf(toDate));
     if (!where.createdAt) {
       where.createdAt = { lte: endOfDay };
     } else {
@@ -131,7 +114,7 @@ export async function listAuditLogs(
       where,
       take: pageSize,
       skip: (pageNumber - 1) * pageSize,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: { user: { select: { id: true, name: true } } },
     });
 
@@ -343,10 +326,10 @@ async function resolveEntityNames(
         } else if (type === "Webhook") {
           const endpoints = await prisma.webhookEndpoint.findMany({
             where: { id: { in: uniqueIds } },
-            select: { id: true, name: true, url: true },
+            select: { id: true, name: true },
           });
           for (const endpoint of endpoints) {
-            map.set(endpoint.id, endpoint.name || endpoint.url);
+            map.set(endpoint.id, webhookEndpointDisplayName(endpoint.name));
           }
         } else if (type === "NotificationLog") {
           const logs = await prisma.notificationLog.findMany({

@@ -2,7 +2,7 @@
 
 Deploy Mitch‑Risk on Azure Container Apps with Azure Database for
 PostgreSQL Flexible Server. The app runs as a single container, auto‑applies
-Prisma migrations, and optionally seeds the database on first start.
+Prisma migrations, and runs the idempotent seed on every start unless `SKIP_SEED=true`.
 
 ## Prerequisites
 
@@ -141,12 +141,14 @@ az containerapp create \
     TRUSTED_PROXY_COUNT="1"
 ```
 
-> **First-run warning:** The seed will run on first startup and create the
-> initial frameworks, controls, and settings. This can take 30–60 seconds.
-> The container will become healthy once the seed finishes and the app
-> starts listening on port 3000. If you're using a managed database and
-> want to run the seed manually, set `SKIP_SEED=true` and run it from a
-> machine with network access to the database (see `scripts/setup-db.sh`).
+> **Seed timing:** The idempotent seed runs on every startup, creates the
+> initial frameworks, controls, and settings on a fresh database, and repairs
+> missing seeded data on existing databases without overwriting user edits.
+> The first run can take 30–60 seconds; later runs are fast. The container will
+> become healthy once the seed finishes and the app starts listening on port
+> 3000. If you're using a managed database and want to run the seed manually,
+> set `SKIP_SEED=true` and run it from a machine with network access to the
+> database (see `scripts/setup-db.sh`).
 
 ## 5. After deployment
 
@@ -156,7 +158,7 @@ az containerapp create \
 
 ## 6. Scheduled tasks
 
-Scheduled jobs run inside the app by default — no Azure Function or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run).
+Scheduled jobs run inside the app by default — no Azure Function or external scheduler is required. Verify under Admin → Health (Scheduler card and Scheduled jobs) or Admin → Scheduling (scheduler status and Last run). Environment variables in Azure Container Apps apply to every replica of a revision, so the database-backed lease prevents overlapping runs under normal operation when all replicas keep the internal scheduler enabled and aborts remaining jobs if lease renewal is lost or the lease expires; lease timing uses the application clock, so keep hosts synchronized. If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling (or set `SCHEDULER_ENABLED=false` on the app) and use an Azure Function or another service. To isolate the internal scheduler from a scaled web app, deploy a separate Container App with `SCHEDULER_ENABLED=true` sharing the same database and set `SCHEDULER_ENABLED=false` on the web app.
 
 If you prefer external scheduling, disable the built-in scheduler in Admin → Scheduling and call the cron endpoint every 5 minutes from an Azure Function (timer trigger) or a separate lightweight service:
 
@@ -166,7 +168,7 @@ curl -H "x-cron-secret: <cron-secret>" https://<app-url>/api/cron/run
 
 ## 7. Persistent storage
 
-Evidence files and the seed marker are written to `/app/.storage`.
+Evidence files are written to `/app/.storage`.
 Container Apps restarts discard the container filesystem. To persist
 data across restarts, mount an Azure File share:
 
@@ -379,12 +381,14 @@ az storage account network-rule add \
 ## 9. Scaling
 
 The default config limits the app to 1 replica - sufficient for most
-deployments. To scale beyond 1 replica, add a Redis-backed rate limiter
-and run scheduled jobs from exactly one instance (or use external
-scheduling). Auth.js JWT sessions are stateless and validated against the
-database on each request (`sessionVersion` and `lastActiveAt`), so no
-shared session store is required. See [Docker Deployment](./docker) for
-details.
+deployments. To scale beyond 1 replica, add a Redis-backed rate limiter;
+scheduled jobs are serialized across instances by a database-backed lease
+under normal operation (a run aborts remaining jobs if lease renewal is lost or
+the lease expires; keep host clocks synchronized), or you can use external
+scheduling. Auth.js JWT sessions are stateless
+and validated against the database on each request (`sessionVersion` and
+`lastActiveAt`), so no shared session store is required. See
+[Docker Deployment](./docker) for details.
 
 ---
 
@@ -603,6 +607,8 @@ Under **Environment variables → + Add**, set each variable:
 | `APP_URL` | `https://mitch-risk.<region>.azurecontainerapps.io` (update after deployment with the exact URL) |
 | `EVIDENCE_STORAGE_PATH` | `/app/.storage/evidence` |
 | `TRUSTED_PROXY_COUNT` | `1` |
+| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | Optional: required to enable built-in Microsoft Entra ID sign-in (`https://login.microsoftonline.com/<tenant-guid>/v2.0`, GUID tenant ID only) |
+| `SCHEDULER_ENABLED` | Optional: defaults to `true`; set to `false` to disable the internal scheduler timer for this Container App revision (applies to all its replicas) |
 
 > Generate secrets with `openssl rand -hex 32` (or use the [Docker guide](./docker#generate-strong-secrets)).
 

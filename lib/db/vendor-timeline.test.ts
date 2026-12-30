@@ -22,7 +22,7 @@ describe("buildVendorTimeline", () => {
           title: "Older assessment",
           status: "SENT",
           createdAt: new Date(1000),
-          accessToken: null,
+          sentAt: null,
           submittedAt: null,
         },
         {
@@ -30,7 +30,7 @@ describe("buildVendorTimeline", () => {
           title: "Newer assessment",
           status: "SUBMITTED",
           createdAt: new Date(5000),
-          accessToken: "token-2",
+          sentAt: new Date(6000),
           submittedAt: new Date(9000),
         },
       ],
@@ -55,12 +55,11 @@ describe("buildVendorTimeline", () => {
     });
 
     const ids = timeline.map((event) => event.id);
-    // Newest first across event types, with the submitted event (t=9000)
-    // ahead of its own created event (t=5000).
     expect(ids[0]).toBe("assessment-submitted-a2");
-    expect(ids[1]).toBe("assessment-created-a2");
+    expect(ids[1]).toBe("assessment-sent-a2");
+    expect(ids[2]).toBe("assessment-created-a2");
     expect(ids).toContain("cert-created-c1");
-    expect(ids).toContain("assessment-sent-a2");
+    expect(ids).not.toContain("assessment-sent-a1");
     for (let i = 1; i < timeline.length; i++) {
       expect(timeline[i]!.createdAt.getTime()).toBeLessThanOrEqual(
         timeline[i - 1]!.createdAt.getTime(),
@@ -68,7 +67,7 @@ describe("buildVendorTimeline", () => {
     }
   });
 
-  it("emits both created and sent when a portal link exists", () => {
+  it("dates the sent event at sentAt and keeps it after token revocation", () => {
     const timeline = buildVendorTimeline({
       vendorId: "v",
       assessments: [
@@ -77,23 +76,37 @@ describe("buildVendorTimeline", () => {
           title: "T",
           status: "SENT",
           createdAt: new Date(0),
-          accessToken: "tok",
+          sentAt: new Date(5000),
           submittedAt: null,
         },
       ],
       findings: [],
       certifications: [],
     });
-    const actions = timeline.map((event) => event.action);
-    // Both moments share the assessment's createdAt, so ordering between
-    // them is insertion-stable; what matters is that both exist.
-    expect([...actions].sort()).toEqual([
-      "Assessment created",
-      "Assessment sent",
-    ]);
-    expect(timeline.map((e) => e.id).sort()).toEqual([
+    const created = timeline.find((e) => e.id === "assessment-created-a1");
+    const sent = timeline.find((e) => e.id === "assessment-sent-a1");
+    expect(created?.createdAt.getTime()).toBe(0);
+    expect(sent?.createdAt.getTime()).toBe(5000);
+  });
+
+  it("omits the sent event for an assessment that has not been sent", () => {
+    const timeline = buildVendorTimeline({
+      vendorId: "v",
+      assessments: [
+        {
+          id: "a1",
+          title: "Draft",
+          status: "DRAFT",
+          createdAt: new Date(1000),
+          sentAt: null,
+          submittedAt: null,
+        },
+      ],
+      findings: [],
+      certifications: [],
+    });
+    expect(timeline.map((event) => event.id)).toEqual([
       "assessment-created-a1",
-      "assessment-sent-a1",
     ]);
   });
 
@@ -161,9 +174,11 @@ describe("buildVendorTimeline", () => {
         },
       ],
     });
-    expect(expiringSoon.some((e) => e.id === "cert-expiring-c-soon")).toBe(
-      true,
+    const expiringEvent = expiringSoon.find(
+      (e) => e.id === "cert-expiring-c-soon",
     );
+    expect(expiringEvent).toMatchObject({ upcoming: true });
+    expect(expiringEvent?.createdAt.getTime()).not.toBe(utcDay(14).getTime());
 
     const farFuture = buildVendorTimeline({
       vendorId: "v",
@@ -198,6 +213,24 @@ describe("buildVendorTimeline", () => {
       ],
     });
     expect(edgeOfWindow.some((e) => e.id === "cert-expiring-c-edge")).toBe(
+      true,
+    );
+
+    const expiresToday = buildVendorTimeline({
+      vendorId: "v",
+      assessments: [],
+      findings: [],
+      certifications: [
+        {
+          id: "c-today",
+          name: "Expires today",
+          issuedDate: null,
+          expiresDate: utcDay(0),
+          createdAt: utcDay(-90),
+        },
+      ],
+    });
+    expect(expiresToday.some((e) => e.id === "cert-expiring-c-today")).toBe(
       true,
     );
   });

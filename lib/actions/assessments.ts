@@ -8,21 +8,23 @@ import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
-import { decryptAccessToken } from "@/lib/tokens";
-import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import {
   auditChangesMeta,
   auditChangeValues,
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { getField } from "@/lib/utils";
-import { prisma } from "@/lib/prisma";
+import { isPrismaNotFoundOrReferenceError } from "@/lib/prisma-errors";
+import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
 import {
   createAssessment,
   deleteAssessment,
   extendAssessmentToken,
   getAssessmentAuditSnapshot,
   getAssessmentForEmail,
+  getAssessmentPortalToken,
   getAssessmentProgressByIds,
   getAssessmentTitle,
   listAssessmentsForExport,
@@ -35,8 +37,25 @@ import {
 import {
   assessmentSchema,
   assessmentValidationErrorKey,
+  selfAssessmentSchema,
   updateAssessmentSchema,
 } from "@/lib/schemas/assessment";
+import { isPasswordWithinMaxBytes } from "@/lib/schemas/auth";
+import {
+  normalizeOptionalSelectValue,
+  UNASSIGNED_SELECT_VALUE,
+} from "@/lib/select-values";
+import {
+  countTemplateQuestions,
+  getTemplateMetadata,
+  getTemplateStatus,
+} from "@/lib/db/templates";
+import {
+  findOrCreateInternalVendor,
+  getVendorContactDetails,
+  getVendorName,
+} from "@/lib/db/vendors";
+import { getAssignableUser } from "@/lib/db/users";
 import { buildAssessmentFilters } from "@/lib/assessment-filters";
 import {
   buildAssessmentCsv,
@@ -50,7 +69,7 @@ export async function createAssessmentAction(
   previousState: AssessmentFormState,
   formData: FormData,
 ): Promise<AssessmentFormState> {
-  await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  const actor = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("Assessments.errors");
   const parsed = assessmentSchema.safeParse({
@@ -58,7 +77,10 @@ export async function createAssessmentAction(
     title: getField(formData, "title"),
     templateId: getField(formData, "templateId"),
     dueDate: getField(formData, "dueDate"),
-    reviewerId: getField(formData, "reviewerId"),
+    reviewerId: normalizeOptionalSelectValue(
+      getField(formData, "reviewerId"),
+      UNASSIGNED_SELECT_VALUE,
+    ),
   });
   if (!parsed.success) {
     return {
@@ -66,15 +88,36 @@ export async function createAssessmentAction(
     };
   }
   const { vendorId, ...input } = parsed.data;
+  const [vendor, template, templateQuestionCount] = await Promise.all([
+    getVendorName(vendorId),
+    getTemplateStatus(input.templateId),
+    countTemplateQuestions(input.templateId),
+  ]);
+  if (!vendor) {
+    return { error: translations("vendorRequired") };
+  }
+  if (
+    !template ||
+    template.status !== "PUBLISHED" ||
+    templateQuestionCount === 0
+  ) {
+    return { error: translations("invalidInput") };
+  }
+  if (input.reviewerId) {
+    const reviewer = await getAssignableUser(input.reviewerId);
+    if (!reviewer) {
+      return { error: translations("invalidInput") };
+    }
+  }
   const assessment = await createAssessment(vendorId, input);
-  const user = await getCurrentUser();
-  if (user) {
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.CREATE_ASSESSMENT,
-      "Assessment",
-      assessment.id,
-    );
+  await logAuditBestEffort(
+    actor.id,
+    AUDIT_ACTIONS.CREATE_ASSESSMENT,
+    "Assessment",
+    assessment.id,
+  );
+  if (!hasPermission(actor.permissions, PERMISSIONS.ASSESSMENTS_VIEW)) {
+    return { ok: true, message: translations("created") };
   }
   redirect(`/assessments/${assessment.id}`);
 }
@@ -114,16 +157,31 @@ export async function exportAssessmentsCsvAction(
   return buildAssessmentCsv(rows);
 }
 
-export async function sendAssessmentAction(formData: FormData) {
+export type SendActionState = {
+  ok: boolean;
+  message?: string;
+  warning?: boolean;
+};
+
+export async function sendAssessmentAction(
+  formData: FormData,
+): Promise<SendActionState> {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  const translations = await getTranslations("Assessments.errors");
   const assessmentId = getField(formData, "assessmentId");
   const portalPassword = getField(formData, "portalPassword") || undefined;
-  await sendAssessment(assessmentId, portalPassword);
-  revalidatePath(`/assessments/${assessmentId}`);
+  if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
+    return { ok: false, message: translations("passwordTooLong") };
+  }
+  try {
+    await sendAssessment(assessmentId, portalPassword);
+  } catch {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.SEND_ASSESSMENT,
       "Assessment",
@@ -132,10 +190,18 @@ export async function sendAssessmentAction(formData: FormData) {
   }
 
   const sent = await getAssessmentForEmail(assessmentId);
-  if (sent && sent.accessToken) {
-    const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
-    const templateType = portalPassword ? "invite-password" : "invite";
-    await sendEmail(
+  if (!sent?.accessToken) {
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
+  }
+  const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
+  const templateType = portalPassword ? "invite-password" : "invite";
+  let result: Awaited<ReturnType<typeof sendEmail>>;
+  try {
+    result = await sendEmail(
       sent.vendorContactEmail,
       templateType,
       {
@@ -147,42 +213,100 @@ export async function sendAssessmentAction(formData: FormData) {
       },
       { assessmentId, sentById: user?.id },
     );
-    await setAssessmentRecipients(assessmentId, [sent.vendorContactEmail]);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to send assessment invitation:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
   }
+  if (!result.ok) {
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
+  }
+  try {
+    await setAssessmentRecipients(assessmentId, [sent.vendorContactEmail]);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to record assessment recipients:",
+      error instanceof Error ? error.message : String(error),
+    );
+    throw error;
+  }
+  return { ok: true };
 }
 
-export async function generateLinkAction(formData: FormData) {
-  await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+export async function generateLinkAction(
+  formData: FormData,
+): Promise<SendActionState> {
+  await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
+  const translations = await getTranslations("Assessments.errors");
   const assessmentId = getField(formData, "assessmentId");
   const portalPassword = getField(formData, "portalPassword") || undefined;
-  await sendAssessment(assessmentId, portalPassword);
-  revalidatePath(`/assessments/${assessmentId}`);
+  if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
+    return { ok: false, message: translations("passwordTooLong") };
+  }
+  try {
+    await sendAssessment(assessmentId, portalPassword);
+  } catch {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.SEND_ASSESSMENT,
       "Assessment",
       assessmentId,
     );
   }
+  return { ok: true };
 }
 
-export async function sendToCustomEmailAction(formData: FormData) {
+const MAX_CUSTOM_EMAIL_RECIPIENTS = 20;
+
+export async function sendToCustomEmailAction(
+  formData: FormData,
+): Promise<SendActionState> {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  const translations = await getTranslations("Assessments.errors");
   const assessmentId = getField(formData, "assessmentId");
   const customEmail = getField(formData, "customEmail").trim();
 
-  if (!customEmail) return;
+  if (!customEmail) {
+    return { ok: false, message: translations("invalidInput") };
+  }
+
+  const emails = parseEmailList(customEmail);
+  if (
+    emails.length === 0 ||
+    emails.length > MAX_CUSTOM_EMAIL_RECIPIENTS ||
+    invalidEmailList(emails).length > 0
+  ) {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   const portalPassword = getField(formData, "portalPassword") || undefined;
-  await sendAssessment(assessmentId, portalPassword);
-  revalidatePath(`/assessments/${assessmentId}`);
+  if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
+    return { ok: false, message: translations("passwordTooLong") };
+  }
+  try {
+    await sendAssessment(assessmentId, portalPassword);
+  } catch {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.SEND_ASSESSMENT,
       "Assessment",
@@ -191,15 +315,19 @@ export async function sendToCustomEmailAction(formData: FormData) {
   }
 
   const sent = await getAssessmentForEmail(assessmentId);
-  if (sent && sent.accessToken) {
-    const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
-    const emails = customEmail
-      .split(",")
-      .map((email) => email.trim())
-      .filter(Boolean);
-    const templateType = portalPassword ? "invite-password" : "invite";
-    for (const email of emails) {
-      await sendEmail(
+  if (!sent?.accessToken) {
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
+  }
+  const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
+  const templateType = portalPassword ? "invite-password" : "invite";
+  const delivered: string[] = [];
+  for (const email of emails) {
+    try {
+      const result = await sendEmail(
         email,
         templateType,
         {
@@ -211,11 +339,27 @@ export async function sendToCustomEmailAction(formData: FormData) {
         },
         { assessmentId, sentById: user?.id },
       );
-    }
-    if (emails.length > 0) {
-      await setAssessmentRecipients(assessmentId, emails);
+      if (result.ok) {
+        delivered.push(email);
+      }
+    } catch (error: unknown) {
+      console.error(
+        "Failed to send custom assessment invitation:",
+        error instanceof Error ? error.message : String(error),
+      );
     }
   }
+  if (delivered.length > 0) {
+    await setAssessmentRecipients(assessmentId, delivered);
+  }
+  if (delivered.length < emails.length) {
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
+  }
+  return { ok: true };
 }
 
 export type UpdateAssessmentState =
@@ -243,19 +387,26 @@ export async function updateAssessmentAction(
   }
 
   const before = await getAssessmentAuditSnapshot(assessmentId);
-  await updateAssessment(assessmentId, parsed.data);
-  const beforeValues = (before ?? {}) as unknown as Record<string, unknown>;
+  if (!before || before.status !== "DRAFT") {
+    return { ok: false, message: translations("invalidInput") };
+  }
+  const updated = await updateAssessment(assessmentId, parsed.data);
+  if (updated.count === 0) {
+    return { ok: false, message: translations("invalidInput") };
+  }
+  const beforeValues = before as unknown as Record<string, unknown>;
   const afterValues = parsed.data as unknown as Record<string, unknown>;
-  const changes = before
-    ? changedAuditFields(beforeValues, afterValues, ["title", "dueDate"])
-    : ["title", "dueDate"];
+  const changes = changedAuditFields(beforeValues, afterValues, [
+    "title",
+    "dueDate",
+  ]);
   const meta = auditChangesMeta(
     changes,
     auditChangeValues(beforeValues, afterValues, changes),
   );
   const user = await getCurrentUser();
   if (user && meta) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.UPDATE_ASSESSMENT,
       "Assessment",
@@ -269,10 +420,15 @@ export async function updateAssessmentAction(
 export async function revokeAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const assessmentId = getField(formData, "assessmentId");
-  await revokeAssessmentToken(assessmentId);
+  try {
+    await revokeAssessmentToken(assessmentId);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.REVOKE_ASSESSMENT,
       "Assessment",
@@ -285,10 +441,15 @@ export async function revokeAssessmentAction(formData: FormData) {
 export async function extendAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const assessmentId = getField(formData, "assessmentId");
-  await extendAssessmentToken(assessmentId);
+  try {
+    await extendAssessmentToken(assessmentId);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.EXTEND_ASSESSMENT,
       "Assessment",
@@ -301,10 +462,15 @@ export async function extendAssessmentAction(formData: FormData) {
 export async function regenerateAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const assessmentId = getField(formData, "assessmentId");
-  await regenerateAssessmentToken(assessmentId);
+  try {
+    await regenerateAssessmentToken(assessmentId);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.REGENERATE_ASSESSMENT,
       "Assessment",
@@ -318,20 +484,28 @@ export async function deleteAssessmentAction(formData: FormData) {
   await requirePermission(PERMISSIONS.ASSESSMENTS_DELETE);
   const assessmentId = getField(formData, "assessmentId");
   const assessment = await getAssessmentTitle(assessmentId);
-  // Record the audit entry before the delete so a crash mid-operation can't
-  // erase the assessment without leaving a trace of who removed it.
+  if (!assessment) {
+    return;
+  }
+  try {
+    await deleteAssessment(assessmentId);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) {
+      return;
+    }
+    throw error;
+  }
   const user = await getCurrentUser();
   if (user) {
-    await logAudit(
+    await logAuditBestEffort(
       user.id,
       AUDIT_ACTIONS.DELETE_ASSESSMENT,
       "Assessment",
       assessmentId,
       undefined,
-      assessment?.title ?? assessmentId,
+      assessment.title || assessmentId,
     );
   }
-  await deleteAssessment(assessmentId);
   redirect("/assessments");
 }
 
@@ -342,6 +516,7 @@ export type BulkSendState =
       sent?: number;
       skipped?: number;
       emailFailed?: number;
+      sentVendorIds?: string[];
     }
   | undefined;
 
@@ -357,14 +532,8 @@ async function processBulkVendorSend(params: {
   user: { id: string } | null;
 }): Promise<BulkVendorResult> {
   const [vendor, template] = await Promise.all([
-    prisma.vendor.findUnique({
-      where: { id: params.vendorId },
-      select: { name: true, contactEmail: true },
-    }),
-    prisma.template.findUnique({
-      where: { id: params.templateId },
-      select: { name: true },
-    }),
+    getVendorContactDetails(params.vendorId),
+    getTemplateMetadata(params.templateId),
   ]);
   if (!vendor) {
     console.error(`[bulk-send] vendor not found: ${params.vendorId}`);
@@ -378,10 +547,30 @@ async function processBulkVendorSend(params: {
     reviewerId: params.reviewerId || "",
   });
 
-  await sendAssessment(assessment.id, params.portalPassword);
+  try {
+    await sendAssessment(assessment.id, params.portalPassword);
+  } catch (error: unknown) {
+    try {
+      await deleteAssessment(assessment.id);
+    } catch (cleanupError: unknown) {
+      console.error(
+        `[bulk-send] failed to remove draft after send failure (assessment ${assessment.id}):`,
+        cleanupError instanceof Error
+          ? cleanupError.message
+          : String(cleanupError),
+      );
+    }
+    throw error;
+  }
 
   if (params.user) {
-    await logAudit(
+    await logAuditBestEffort(
+      params.user.id,
+      AUDIT_ACTIONS.CREATE_ASSESSMENT,
+      "Assessment",
+      assessment.id,
+    );
+    await logAuditBestEffort(
       params.user.id,
       AUDIT_ACTIONS.SEND_ASSESSMENT,
       "Assessment",
@@ -391,11 +580,23 @@ async function processBulkVendorSend(params: {
 
   let hasEmailFailed = false;
   if (vendor.contactEmail) {
+    let sent: Awaited<ReturnType<typeof getAssessmentForEmail>> = null;
     try {
-      const sent = await getAssessmentForEmail(assessment.id);
-      if (sent?.accessToken) {
-        const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
-        await sendEmail(
+      sent = await getAssessmentForEmail(assessment.id);
+    } catch (error: unknown) {
+      hasEmailFailed = true;
+      console.error(
+        `[bulk-send] failed to load invitation token for vendor ${params.vendorId} (assessment ${assessment.id}):`,
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+    if (!sent?.accessToken) {
+      hasEmailFailed = true;
+    } else {
+      const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
+      let emailResult: Awaited<ReturnType<typeof sendEmail>> | null = null;
+      try {
+        emailResult = await sendEmail(
           vendor.contactEmail,
           params.portalPassword ? "invite-password" : "invite",
           {
@@ -407,19 +608,25 @@ async function processBulkVendorSend(params: {
           },
           { assessmentId: assessment.id, sentById: params.user?.id },
         );
-        await setAssessmentRecipients(assessment.id, [vendor.contactEmail]);
+      } catch (error: unknown) {
+        hasEmailFailed = true;
+        console.error(
+          `[bulk-send] email failed for vendor ${params.vendorId} (assessment ${assessment.id}):`,
+          error instanceof Error ? error.message : String(error),
+        );
       }
-    } catch (emailError) {
-      hasEmailFailed = true;
-      console.error(
-        `[bulk-send] email failed for vendor ${params.vendorId} (assessment ${assessment.id}):`,
-        emailError instanceof Error ? emailError.message : String(emailError),
-      );
+      if (emailResult?.ok) {
+        await setAssessmentRecipients(assessment.id, [vendor.contactEmail]);
+      } else if (emailResult) {
+        hasEmailFailed = true;
+      }
     }
   }
 
   return { status: "sent", emailFailed: hasEmailFailed };
 }
+
+const MAX_BULK_VENDORS = 500;
 
 export async function sendBulkAssessmentsAction(
   previousState: BulkSendState,
@@ -428,38 +635,79 @@ export async function sendBulkAssessmentsAction(
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("BulkSend");
+  const errorTranslations = await getTranslations("Assessments.errors");
 
   const templateId = getField(formData, "templateId");
   const dueDate = getField(formData, "dueDate");
-  const reviewerId = getField(formData, "reviewerId") || "";
+  const reviewerId = normalizeOptionalSelectValue(
+    getField(formData, "reviewerId"),
+    UNASSIGNED_SELECT_VALUE,
+  );
   const portalPassword = getField(formData, "portalPassword") || undefined;
-  const vendorIds = formData.getAll("vendorIds").map(String);
+  const rawVendorIds = formData
+    .getAll("vendorIds")
+    .map((value) => String(value).trim())
+    .filter(Boolean);
+  const vendorIds = [...new Set(rawVendorIds)];
 
+  if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
+    return { ok: false, message: errorTranslations("passwordTooLong") };
+  }
   if (!templateId) {
     return { ok: false, message: translations("errors.noTemplate") };
   }
+  const parsed = assessmentSchema
+    .pick({ templateId: true, dueDate: true, reviewerId: true })
+    .safeParse({ templateId, dueDate, reviewerId });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: errorTranslations(assessmentValidationErrorKey(parsed.error)),
+    };
+  }
   if (vendorIds.length === 0) {
     return { ok: false, message: translations("errors.noVendors") };
+  }
+  if (vendorIds.length > MAX_BULK_VENDORS) {
+    return { ok: false, message: errorTranslations("invalidInput") };
+  }
+  const [template, templateQuestionCount] = await Promise.all([
+    getTemplateStatus(parsed.data.templateId),
+    countTemplateQuestions(parsed.data.templateId),
+  ]);
+  if (!template || template.status !== "PUBLISHED") {
+    return { ok: false, message: translations("errors.noTemplate") };
+  }
+  if (templateQuestionCount === 0) {
+    return { ok: false, message: errorTranslations("invalidInput") };
+  }
+  if (parsed.data.reviewerId) {
+    const reviewer = await getAssignableUser(parsed.data.reviewerId);
+    if (!reviewer) {
+      return { ok: false, message: errorTranslations("invalidInput") };
+    }
   }
 
   const user = await getCurrentUser();
   let sentCount = 0;
   let skippedCount = 0;
   let emailFailedCount = 0;
+  const sentVendorIds: string[] = [];
 
   for (const vendorId of vendorIds) {
     try {
       const result = await processBulkVendorSend({
         vendorId,
-        templateId,
-        dueDate,
-        reviewerId,
+        templateId: parsed.data.templateId,
+        dueDate: parsed.data.dueDate,
+        reviewerId: parsed.data.reviewerId,
         portalPassword,
         user,
       });
 
       if (result.status === "sent") {
         sentCount++;
+        sentVendorIds.push(vendorId);
         if (result.emailFailed) {
           emailFailedCount++;
         }
@@ -486,26 +734,26 @@ export async function sendBulkAssessmentsAction(
   }
 
   return {
-    ok: true,
+    ok: sentCount > 0,
     message: `${messageParts.join(". ")}.`,
     sent: sentCount,
     skipped: skippedCount,
     emailFailed: emailFailedCount,
+    sentVendorIds,
   };
 }
 
 export async function createAndStartSelfAssessmentAction(
   formData: FormData,
 ): Promise<AssessmentFormState & { portalUrl?: string }> {
-  await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  const actor = await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
   const translations = await getTranslations("Assessments.errors");
 
-  const parsed = assessmentSchema.safeParse({
-    vendorId: getField(formData, "vendorId"),
+  const parsed = selfAssessmentSchema.safeParse({
     title: getField(formData, "title"),
     templateId: getField(formData, "templateId"),
     dueDate: getField(formData, "dueDate"),
-    reviewerId: "",
   });
   if (!parsed.success) {
     return {
@@ -513,21 +761,56 @@ export async function createAndStartSelfAssessmentAction(
     };
   }
 
-  const { vendorId, ...input } = parsed.data;
-  const assessment = await createAssessment(vendorId, input);
-  await sendAssessment(assessment.id);
-
-  const user = await getCurrentUser();
-  if (user) {
-    await logAudit(
-      user.id,
-      AUDIT_ACTIONS.SEND_ASSESSMENT,
-      "Assessment",
-      assessment.id,
-    );
+  const [template, templateQuestionCount] = await Promise.all([
+    getTemplateStatus(parsed.data.templateId),
+    countTemplateQuestions(parsed.data.templateId),
+  ]);
+  if (
+    !template ||
+    template.status !== "PUBLISHED" ||
+    templateQuestionCount === 0
+  ) {
+    return { error: translations("invalidInput") };
   }
 
-  const sent = await getAssessmentForPortalToken(assessment.id);
+  const vendor = await findOrCreateInternalVendor(actor.id);
+  const assessment = await createAssessment(vendor.id, {
+    ...parsed.data,
+    reviewerId: "",
+  });
+  try {
+    await sendAssessment(assessment.id);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to start self-assessment; removing draft:",
+      error instanceof Error ? error.message : String(error),
+    );
+    try {
+      await deleteAssessment(assessment.id);
+    } catch (cleanupError: unknown) {
+      console.error(
+        "Failed to remove orphaned self-assessment draft:",
+        cleanupError instanceof Error
+          ? cleanupError.message
+          : String(cleanupError),
+      );
+    }
+    return { error: translations("startFailed") };
+  }
+  await logAuditBestEffort(
+    actor.id,
+    AUDIT_ACTIONS.CREATE_ASSESSMENT,
+    "Assessment",
+    assessment.id,
+  );
+  await logAuditBestEffort(
+    actor.id,
+    AUDIT_ACTIONS.SEND_ASSESSMENT,
+    "Assessment",
+    assessment.id,
+  );
+
+  const sent = await getAssessmentPortalToken(assessment.id);
   const portalUrl = sent ? `${env.APP_URL}/portal/${sent}` : null;
 
   if (!portalUrl) {
@@ -541,14 +824,4 @@ export async function createAndStartSelfAssessmentAction(
     message: translations("started"),
     portalUrl,
   };
-}
-
-async function getAssessmentForPortalToken(
-  assessmentId: string,
-): Promise<string | null> {
-  const assessment = await prisma.assessment.findUnique({
-    where: { id: assessmentId },
-    select: { accessToken: true },
-  });
-  return decryptAccessToken(assessment?.accessToken);
 }

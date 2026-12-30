@@ -97,6 +97,9 @@ export async function fetchLatestRelease(): Promise<{
     if (!version) {
       throw new Error("GitHub release tag was not a valid version");
     }
+    if (version.prerelease) {
+      throw new Error("GitHub release response was not a stable release");
+    }
 
     const releaseUrl = parsed.data.html_url?.startsWith("https://github.com/")
       ? parsed.data.html_url
@@ -129,6 +132,7 @@ export async function getUpdateState(): Promise<UpdateState> {
 
 export async function runUpdateCheck(options?: {
   force?: boolean;
+  shouldContinue?: () => boolean;
 }): Promise<UpdateState> {
   const settings = await getUpdateSettings();
   const currentVersion = getBuildInfo().version;
@@ -153,13 +157,20 @@ export async function runUpdateCheck(options?: {
     );
   }
 
-  const nextSettings: UpdateSettings = {
-    ...settings,
+  if (options?.shouldContinue && !options.shouldContinue()) {
+    return stateFrom(settings, currentVersion);
+  }
+
+  const checkResult = {
     latestVersion,
     releaseUrl,
     checkedAt: new Date().toISOString(),
     lastError,
   };
-  await updateUpdateSettings(nextSettings);
+  await updateUpdateSettings(checkResult);
+  const nextSettings: UpdateSettings = {
+    ...settings,
+    ...checkResult,
+  };
   return stateFrom(nextSettings, currentVersion);
 }

@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { TemplatePreview } from "@/components/template-preview";
 import { TemplateStatusBadge } from "@/components/template-status-badge";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getTemplateForBuilder } from "@/lib/db/templates";
 
@@ -21,16 +22,16 @@ type PreviewPageProps = {
 export async function generateMetadata({
   params,
 }: PreviewPageProps): Promise<Metadata> {
-  const { templateId } = await params;
-  const template = await getTemplateForBuilder(templateId);
-  if (!template) {
-    const translations = await getTranslations("Templates.preview");
-    return { title: translations("notFound") };
-  }
-  const translations = await getTranslations("Templates.preview");
-  return {
-    title: translations("title", { name: template.name }),
-  };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.TEMPLATES_VIEW],
+    namespace: "Templates.preview",
+    load: async () => {
+      const { templateId } = await params;
+      return getTemplateForBuilder(templateId);
+    },
+    formatTitle: (template, translations) =>
+      translations("title", { name: template.name }),
+  });
 }
 
 export default async function TemplatePreviewPage({

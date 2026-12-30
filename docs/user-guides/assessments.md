@@ -53,6 +53,8 @@ The vendor receives an email with the portal link: `https://app.example.com/port
 Tokens can be revoked, extended by 30 days, or regenerated at any time from the assessment detail
 page. Revoking or regenerating invalidates the previous link immediately.
 
+When upgrading from a release that did not enforce portal token expiry, active legacy links that were already past their original 30-day expiry receive a one-time 30-day grace window so in-flight questionnaires are not cut off immediately. Expired links outside that upgrade repair still require a staff extension or regeneration.
+
 ## Bulk Send
 
 Send the same questionnaire to multiple vendors at once from **Vendors → Bulk Send**. The process uses a 3-step wizard:
@@ -74,7 +76,7 @@ The vendor portal is a no-login experience:
 - **Optional password gate** — bcrypt-hashed, rate-limited (5 attempts/min default)
 - **Rich help text** — questions display formatted Markdown guidance (bold, italic, lists, links) to help vendors understand requirements
 - **Auto-save** — progress is persisted as the vendor answers, with a visible save indicator and retry banner if saving fails
-- **Conditional logic** — only relevant questions are shown; `equals`/`notEquals` comparisons are case-insensitive
+- **Conditional logic** — only relevant questions are shown; `equals`/`notEquals`/`contains`/`notContains` comparisons are case-insensitive and trimmed; on multi-select answers `contains` matches an option and `equals` matches a single selected option
 - **Section stepping** — multi-section questionnaires show one section per page with Back/Continue navigation and a review page before submission
 - **Read-only after submission** — vendors can view formatted answers, submitted evidence files (images inline, other files linked), and vendor-visible comments. Submitted evidence files are served through a token-scoped portal route, so vendors can open them without a staff login.
 - **Vendor-visible comments while editable** — clarification notes and vendor-visible comments appear in the editable portal; vendors can post a new comment on a question that has a clarification request or existing vendor-visible comments (vendor comments are added per question rather than nested replies)
@@ -113,7 +115,7 @@ After scoring, the engine reconciles findings:
 - **Auto-findings** are upserted for each non-compliant auto-scored response (keyed by `responseId`)
 - **Manual findings** (created by reviewers) are untouched — they have no `responseId`
 - **Reviewer decisions** (`status`, `resolutionNote`, `resolvedById`) are preserved on upsert
-- **Responses that become compliant** — auto-findings still `OPEN` are removed; `REMEDIATED` and `RISK_ACCEPTED` findings are preserved
+- **Responses that become compliant** — auto-findings still `OPEN` are removed; `REMEDIATED` and `RISK_ACCEPTED` findings are preserved as history. A resolved finding is not re-raised while the response stays non-compliant; a new `OPEN` finding is created only if a compliant (or hidden/not-applicable) response later becomes non-compliant again
 - **Vendor overall score** is updated after reconciliation
 
 ## Assessment Detail View

@@ -42,6 +42,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   ADMIN_SECTION_GROUPS,
@@ -49,6 +50,7 @@ import {
   canAccessAdminArea,
   canAccessAdminSection,
 } from "@/lib/admin-nav";
+import { hasWorkspaceLandingPage } from "@/lib/landing";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
@@ -84,6 +86,7 @@ export function AppSidebar({
   logoKey,
 }: AppSidebarProps) {
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   const inAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
 
@@ -108,7 +111,15 @@ export function AppSidebar({
           </span>
         </div>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent
+        onClick={(event) => {
+          if (!isMobile) return;
+          const target = event.target;
+          if (target instanceof Element && target.closest("a")) {
+            setOpenMobile(false);
+          }
+        }}
+      >
         {inAdminArea ? (
           <AdminNav permissions={permissions} />
         ) : (
@@ -151,42 +162,53 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
       key: "vendors",
       href: "/vendors",
       icon: Building2,
-      permission: PERMISSIONS.VENDORS_VIEW,
+      permissions: [PERMISSIONS.VENDORS_VIEW],
     },
     {
       key: "assessments",
       href: "/assessments",
       icon: ClipboardCheck,
-      permission: PERMISSIONS.ASSESSMENTS_VIEW,
+      permissions: [PERMISSIONS.ASSESSMENTS_VIEW],
     },
     {
       key: "riskRegister",
       href: "/risk-register",
       icon: ShieldAlert,
-      permission: PERMISSIONS.ASSESSMENTS_VIEW,
+      permissions: [PERMISSIONS.ASSESSMENTS_VIEW],
     },
     {
       key: "selfAssessment",
       href: "/self-assessment",
       icon: ClipboardPenLine,
-      permission: PERMISSIONS.ASSESSMENTS_CREATE,
+      permissions: [
+        PERMISSIONS.ASSESSMENTS_CREATE,
+        PERMISSIONS.ASSESSMENTS_EDIT,
+      ],
     },
-  ].filter((item) => hasPermission(permissions, item.permission));
+  ].filter((item) =>
+    item.permissions.every((permission) =>
+      hasPermission(permissions, permission),
+    ),
+  );
 
   const frameworkItems = [
     {
       key: "frameworks",
       href: "/frameworks",
       icon: Library,
-      permission: PERMISSIONS.FRAMEWORKS_VIEW,
+      permissions: [PERMISSIONS.FRAMEWORKS_VIEW],
     },
     {
       key: "templates",
       href: "/templates",
       icon: ClipboardList,
-      permission: PERMISSIONS.TEMPLATES_VIEW,
+      permissions: [PERMISSIONS.TEMPLATES_VIEW],
     },
-  ].filter((item) => hasPermission(permissions, item.permission));
+  ].filter((item) =>
+    item.permissions.every((permission) =>
+      hasPermission(permissions, permission),
+    ),
+  );
 
   const canManage = canAccessAdminArea(permissions);
   const canManageTrustCenter = hasPermission(
@@ -323,6 +345,7 @@ function WorkspaceNav({ permissions, pathname }: NavProps) {
 function AdminNav({ permissions }: { permissions: string[] }) {
   const translations = useTranslations("Shell.admin");
   const pathname = usePathname();
+  const canReturnToWorkspace = hasWorkspaceLandingPage(permissions);
 
   const groups = ADMIN_SECTION_GROUPS.map((group) => ({
     ...group,
@@ -337,26 +360,28 @@ function AdminNav({ permissions }: { permissions: string[] }) {
 
   return (
     <>
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                tooltip={translations("backToWorkspace")}
-              >
-                <Link href="/">
-                  <ArrowLeft
-                    aria-hidden="true"
-                    className="size-4 rtl:rotate-180"
-                  />
-                  <span>{translations("backToWorkspace")}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+      {canReturnToWorkspace ? (
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip={translations("backToWorkspace")}
+                >
+                  <Link href="/">
+                    <ArrowLeft
+                      aria-hidden="true"
+                      className="size-4 rtl:rotate-180"
+                    />
+                    <span>{translations("backToWorkspace")}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ) : null}
 
       {groups.map((group) => (
         <SidebarGroup key={group.key}>

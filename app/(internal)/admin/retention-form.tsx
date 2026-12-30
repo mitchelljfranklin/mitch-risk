@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type SettingsActionState =
   { ok: boolean; message: string; field?: string } | undefined;
@@ -23,6 +24,7 @@ type RetentionFormProps = {
   label: string;
   help: string;
   value: number;
+  max: number;
 };
 
 export function RetentionForm({
@@ -31,16 +33,18 @@ export function RetentionForm({
   label,
   help,
   value,
+  max,
 }: RetentionFormProps) {
   const translations = useTranslations("Admin.retention");
   const [state, formAction, isPending] = useActionState(action, undefined);
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
   const error =
     state && !state.ok && state.field === fieldName ? state.message : undefined;
 
   return (
     <form
-      action={formAction}
+      onSubmit={handleSubmit}
       className="flex flex-col items-start gap-3 sm:flex-row sm:items-end"
     >
       <FormField
@@ -54,6 +58,7 @@ export function RetentionForm({
           name={fieldName}
           type="number"
           min={0}
+          max={max}
           defaultValue={value}
           className="w-32"
         />

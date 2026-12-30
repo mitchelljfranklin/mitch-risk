@@ -1,7 +1,9 @@
 import { Prisma, type RiskWeight } from "../../prisma/generated/prisma/client";
 
 import { summarizeAttention } from "@/lib/attention";
+import { utcDayStartOf } from "@/lib/calendar-dates";
 import { prisma } from "@/lib/prisma";
+import { failedEmailAttentionWhere } from "@/lib/db/notifications";
 import {
   assessmentTimestamp,
   compareAssessmentsByLatest,
@@ -13,7 +15,12 @@ import {
   computeScoreTrend,
   ragBand,
 } from "@/lib/dashboard-insights";
-import { subtractUtcMonthsClamped } from "@/lib/dashboard-overview";
+import {
+  computeLatestCompletedScoreTrend,
+  lastTwelveUtcMonthStarts,
+  subtractUtcMonthsClamped,
+  type CompletedScoreSample,
+} from "@/lib/dashboard-overview";
 
 export type DomainScore = {
   domain: string;
@@ -199,7 +206,7 @@ export async function getVendorHeatmap(
 ): Promise<HeatmapControl[]> {
   const controls = await prisma.control.findMany({
     where: { frameworkId },
-    orderBy: [{ order: "asc" }, { code: "asc" }],
+    orderBy: [{ order: "asc" }, { code: "asc" }, { id: "asc" }],
     select: {
       id: true,
       code: true,
@@ -523,11 +530,12 @@ async function computeTopDeficientControls(
     JOIN assessment_questions aq ON aq.id = r."assessmentQuestionId"
     JOIN assessments a ON a.id = r."assessmentId"
     CROSS JOIN LATERAL unnest(aq."controlIds") AS u(ctrl)
+    JOIN "controls" c ON c.id = u.ctrl
     WHERE r."isCompliant" = false
       AND a."status" NOT IN ('DRAFT', 'SENT', 'IN_PROGRESS')
       AND a."id" IN (${Prisma.join(latestIds)})
     GROUP BY u.ctrl
-    ORDER BY vendor_count DESC
+    ORDER BY vendor_count DESC, u.ctrl ASC
     LIMIT ${TOP_DEFICIENT_CONTROL_LIMIT}
   `;
 
@@ -549,17 +557,27 @@ async function computeTopDeficientControls(
     topControls.map((control) => [control.id, control]),
   );
 
-  return rows.map((row) => {
+  const deficientControls: {
+    code: string;
+    title: string;
+    vendorCount: number;
+    frameworkName: string;
+    frameworkVersion: string;
+    domain: string;
+  }[] = [];
+  for (const row of rows) {
     const control = controlMap.get(row.control_id);
-    return {
-      code: control?.code ?? "?",
-      title: control?.title ?? "Unknown",
+    if (!control) continue;
+    deficientControls.push({
+      code: control.code,
+      title: control.title,
       vendorCount: Number(row.vendor_count),
-      frameworkName: control?.framework.name ?? null,
-      frameworkVersion: control?.framework.version ?? null,
-      domain: control?.domain ?? null,
-    };
-  });
+      frameworkName: control.framework.name,
+      frameworkVersion: control.framework.version,
+      domain: control.domain,
+    });
+  }
+  return deficientControls;
 }
 
 export async function getDashboardData(
@@ -575,11 +593,12 @@ export async function getDashboardData(
     options.includeAssessmentAttentionLists ?? true;
   const includeAssessmentData = options.includeAssessmentData ?? true;
   const now = options.now ?? new Date();
+  const todayStart = utcDayStartOf(now);
 
   if (!includeAssessmentData) {
     const [vendorRows, scoringSettings] = await Promise.all([
       prisma.vendor.findMany({
-        orderBy: { name: "asc" },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
         select: {
           id: true,
           name: true,
@@ -618,17 +637,18 @@ export async function getDashboardData(
           : "Unspecified";
       vendorsByTier[tier] += 1;
     }
-    const sixMonthsAgo = subtractUtcMonthsClamped(now, 6);
-    const vendorTrend = computeTrendDirection(
-      vendorRows.length,
-      vendorRows.filter((vendor) => vendor.createdAt > sixMonthsAgo).length,
-    );
-    const failedEmailSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const vendorTrend = computeVendorTrend(vendorRows, now);
     const failedEmails = includeFailedEmails
       ? await prisma.notificationLog.findMany({
-          where: { status: "FAILED", sentAt: { gte: failedEmailSince } },
-          select: { id: true, sentTo: true, subject: true, sentAt: true },
-          orderBy: { sentAt: "desc" },
+          where: failedEmailAttentionWhere(now),
+          select: {
+            id: true,
+            sentTo: true,
+            subject: true,
+            status: true,
+            sentAt: true,
+          },
+          orderBy: [{ sentAt: "desc" }, { id: "desc" }],
         })
       : [];
     const belowThreshold = vendorRows.filter(
@@ -692,6 +712,7 @@ export async function getDashboardData(
           id: email.id,
           sentTo: email.sentTo,
           subject: email.subject,
+          status: email.status,
           sentAt: email.sentAt,
         })),
         amberThreshold: ragThresholds.amber,
@@ -700,7 +721,7 @@ export async function getDashboardData(
   }
 
   const allVendors = await prisma.vendor.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       id: true,
       name: true,
@@ -724,7 +745,7 @@ export async function getDashboardData(
           assessments: {
             where: {
               status: { in: ["SENT", "IN_PROGRESS"] },
-              dueDate: { lt: now },
+              dueDate: { lt: todayStart },
             },
           },
         },
@@ -736,16 +757,27 @@ export async function getDashboardData(
     vendor.assessments.sort(compareAssessmentsByLatest);
   }
 
-  const [openFindings, statusGroups, overdueCount] = await Promise.all([
-    prisma.finding.count({ where: { status: "OPEN" } }),
-    prisma.assessment.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.assessment.count({
-      where: {
-        status: { in: ["SENT", "IN_PROGRESS"] },
-        dueDate: { lt: now },
-      },
-    }),
-  ]);
+  const findingTrendCutoff = subtractUtcMonthsClamped(now, 6);
+  const [openFindings, priorOpenFindings, statusGroups, overdueCount] =
+    await Promise.all([
+      prisma.finding.count({ where: { status: "OPEN" } }),
+      prisma.finding.count({
+        where: {
+          createdAt: { lte: findingTrendCutoff },
+          OR: [
+            { resolvedAt: { gt: findingTrendCutoff } },
+            { resolvedAt: null, status: "OPEN" },
+          ],
+        },
+      }),
+      prisma.assessment.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.assessment.count({
+        where: {
+          status: { in: ["SENT", "IN_PROGRESS"] },
+          dueDate: { lt: todayStart },
+        },
+      }),
+    ]);
 
   const assessmentStatusCounts: Record<string, number> = {
     DRAFT: 0,
@@ -768,15 +800,26 @@ export async function getDashboardData(
   const reassessmentHorizon = new Date(
     now.getTime() + 60 * 24 * 60 * 60 * 1000,
   );
-  const failedEmailSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const failedEmailsPromise = includeFailedEmails
     ? prisma.notificationLog.findMany({
-        where: { status: "FAILED", sentAt: { gte: failedEmailSince } },
-        select: { id: true, sentTo: true, subject: true, sentAt: true },
-        orderBy: { sentAt: "desc" },
+        where: failedEmailAttentionWhere(now),
+        select: {
+          id: true,
+          sentTo: true,
+          subject: true,
+          status: true,
+          sentAt: true,
+        },
+        orderBy: [{ sentAt: "desc" }, { id: "desc" }],
       })
     : Promise.resolve(
-        [] as { id: string; sentTo: string; subject: string; sentAt: Date }[],
+        [] as {
+          id: string;
+          sentTo: string;
+          subject: string;
+          status: string;
+          sentAt: Date;
+        }[],
       );
   const [
     reassessmentCount,
@@ -801,7 +844,7 @@ export async function getDashboardData(
         createdAt: true,
         vendor: { select: { name: true } },
       },
-      orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     }),
     prisma.assessment.findMany({
       where: {
@@ -816,7 +859,7 @@ export async function getDashboardData(
         vendorId: true,
         vendor: { select: { name: true } },
       },
-      orderBy: { updatedAt: "desc" },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     }),
     failedEmailsPromise,
   ]);
@@ -848,32 +891,33 @@ export async function getDashboardData(
     ragThresholds,
   );
 
-  const sixMonthsAgo = subtractUtcMonthsClamped(now, 6);
-  const completedScores = allVendors.flatMap((vendor) =>
-    vendor.assessments
-      .filter((assessment) => assessment.score !== null)
-      .map((assessment) => ({
-        score: assessment.score as number,
-        month: new Date(assessmentTimestamp(assessment))
-          .toISOString()
-          .slice(0, 7),
-      })),
-  );
-
-  const scoresByMonth = new Map<string, number[]>();
-  for (const entry of completedScores) {
-    if (!scoresByMonth.has(entry.month)) {
-      scoresByMonth.set(entry.month, []);
+  const completedSamples: CompletedScoreSample[] = [];
+  for (const vendor of allVendors) {
+    for (const assessment of vendor.assessments) {
+      if (assessment.score === null) {
+        continue;
+      }
+      const completedAt = new Date(assessmentTimestamp(assessment));
+      if (completedAt.getTime() > now.getTime()) {
+        continue;
+      }
+      completedSamples.push({
+        assessmentId: assessment.id,
+        vendorId: vendor.id,
+        score: assessment.score,
+        completedAt,
+      });
     }
-    scoresByMonth.get(entry.month)!.push(entry.score);
   }
-
-  const sortedMonths = Array.from(scoresByMonth.keys()).sort();
+  const monthlyScoreTrend = computeLatestCompletedScoreTrend(
+    completedSamples,
+    lastTwelveUtcMonthStarts(now),
+  );
   const portfolioScoreTrend: number[] = [];
-  for (const month of sortedMonths) {
-    const values = scoresByMonth.get(month)!;
-    const avg = values.reduce((sum, v) => sum + v, 0) / values.length;
-    portfolioScoreTrend.push(Math.round(avg * 100));
+  for (const point of monthlyScoreTrend) {
+    if (point.averageScore !== null) {
+      portfolioScoreTrend.push(point.averageScore);
+    }
   }
   if (portfolioScoreTrend.length === 0 && allVendors.length > 0) {
     const fallbackAverage = scoredCount > 0 ? totalScore / scoredCount : null;
@@ -882,15 +926,8 @@ export async function getDashboardData(
     portfolioScoreTrend.push(currentAverage);
   }
 
-  const vendorTrend = computeTrendDirection(
-    allVendors.length,
-    allVendors.filter((vendor) => vendor.createdAt > sixMonthsAgo).length,
-  );
-
-  const findingTrend = computeTrendDirection(
-    allVendors.length > 0 ? openFindings : 0,
-    openFindings,
-  );
+  const vendorTrend = computeVendorTrend(allVendors, now);
+  const findingTrend = computeTrendDirection(openFindings, priorOpenFindings);
 
   const recentMonths = portfolioScoreTrend.slice(-4);
   const scoreTrend: "up" | "down" | "stable" =
@@ -939,10 +976,10 @@ export async function getDashboardData(
           where: {
             vendorId: { in: vendorIdsWithOverdue },
             status: { in: ["SENT", "IN_PROGRESS"] },
-            dueDate: { lt: now },
+            dueDate: { lt: todayStart },
           },
           select: { id: true, vendorId: true, dueDate: true },
-          orderBy: { dueDate: "asc" },
+          orderBy: [{ dueDate: "asc" }, { id: "asc" }],
         })
       : [];
 
@@ -1038,6 +1075,7 @@ export async function getDashboardData(
         id: email.id,
         sentTo: email.sentTo,
         subject: email.subject,
+        status: email.status,
         sentAt: email.sentAt,
       })),
       amberThreshold,
@@ -1052,4 +1090,25 @@ function computeTrendDirection(
   if (current > previous) return "up";
   if (current < previous) return "down";
   return "stable";
+}
+
+function computeVendorTrend(
+  vendors: Array<{ createdAt: Date }>,
+  now: Date,
+): "up" | "down" | "stable" {
+  const currentWindowStart = subtractUtcMonthsClamped(now, 6);
+  const previousWindowStart = subtractUtcMonthsClamped(now, 12);
+  let currentCount = 0;
+  let previousCount = 0;
+  for (const vendor of vendors) {
+    if (vendor.createdAt.getTime() > now.getTime()) {
+      continue;
+    }
+    if (vendor.createdAt.getTime() > currentWindowStart.getTime()) {
+      currentCount++;
+    } else if (vendor.createdAt.getTime() > previousWindowStart.getTime()) {
+      previousCount++;
+    }
+  }
+  return computeTrendDirection(currentCount, previousCount);
 }

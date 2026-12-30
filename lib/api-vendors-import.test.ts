@@ -11,14 +11,19 @@ vi.mock("@/lib/api-auth", async (importOriginal) => {
 });
 vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
 vi.mock("@/lib/db/vendors", () => ({ createVendor: vi.fn() }));
+vi.mock("@/lib/db/users", () => ({
+  getAssignableUser: vi.fn(async (id: string) => ({ id })),
+}));
 
 import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
 import { POST } from "@/app/api/v1/vendors/import/route";
 import { createVendor } from "@/lib/db/vendors";
+import { getAssignableUser } from "@/lib/db/users";
 import { logApiAudit } from "@/lib/api-audit";
 
 const mockedAuth = vi.mocked(authenticateRequest);
 const mockedCreateVendor = vi.mocked(createVendor);
+const mockedGetAssignableUser = vi.mocked(getAssignableUser);
 const mockedLogApiAudit = vi.mocked(logApiAudit);
 
 function auth(permissions: string[]): AuthResult {
@@ -68,6 +73,26 @@ describe("POST /v1/vendors/import", () => {
       "v1",
       { externalId: "EXT-1" },
     );
+  });
+
+  it("rejects a disabled or missing owner before creating the vendor", async () => {
+    mockedGetAssignableUser.mockResolvedValueOnce(null);
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_CREATE]));
+
+    const response = await POST(
+      new Request("http://localhost/api/v1/vendors/import", {
+        method: "POST",
+        body: JSON.stringify({
+          name: "Acme",
+          contactEmail: "a@example.test",
+          ownerId: "disabled-owner",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Owner not found." });
+    expect(mockedCreateVendor).not.toHaveBeenCalled();
   });
 
   it("maps a missing owner foreign key error to 400", async () => {

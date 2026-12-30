@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import Link from "next/link";
 import { FileDown, Library, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -22,7 +23,7 @@ export async function generateMetadata() {
 }
 
 type FrameworksPageProps = {
-  searchParams: Promise<{ deleteBlocked?: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export default async function FrameworksPage({
@@ -31,7 +32,11 @@ export default async function FrameworksPage({
   const user = await requirePermission(PERMISSIONS.FRAMEWORKS_VIEW);
   const translations = await getTranslations("Frameworks.list");
   const reportTranslations = await getTranslations("Reports");
-  const [frameworks, sp] = await Promise.all([listFrameworks(), searchParams]);
+  const [frameworks, rawSearchParams] = await Promise.all([
+    listFrameworks(),
+    searchParams,
+  ]);
+  const sp = coerceSearchParams(rawSearchParams);
   const canEdit = hasPermission(user.permissions, PERMISSIONS.FRAMEWORKS_EDIT);
   const canViewReport = hasPermission(
     user.permissions,
@@ -51,6 +56,7 @@ export default async function FrameworksPage({
           message={translations("deleteBlocked", {
             count: deleteBlockedCount,
           })}
+          clearQueryParams={["deleteBlocked"]}
         />
       ) : null}
       <PageHeader

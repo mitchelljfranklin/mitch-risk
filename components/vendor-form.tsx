@@ -19,7 +19,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { type VendorFormState } from "@/lib/actions/vendors";
 import { DATA_SENSITIVITIES, VENDOR_TIERS } from "@/lib/schemas/vendor";
+import {
+  UNASSIGNED_SELECT_VALUE,
+  UNSPECIFIED_SELECT_VALUE,
+} from "@/lib/select-values";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { VendorAttachments } from "./vendor-attachments";
 
 type VendorAction = (
@@ -31,6 +36,7 @@ type VendorFormProps = {
   action: VendorAction;
   vendorId?: string;
   mode?: "create" | "edit";
+  cancelHref?: string;
   owners: { id: string; name: string }[];
   attachments?: {
     id: string;
@@ -65,6 +71,7 @@ export function VendorForm({
   action,
   vendorId,
   mode,
+  cancelHref,
   owners,
   attachments,
   defaults,
@@ -72,8 +79,11 @@ export function VendorForm({
   const translations = useTranslations("Vendors.form");
   const commonTranslations = useTranslations("Common");
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
-  const cancelHref = vendorId ? `/vendors/${vendorId}` : "/vendors";
+  const formKey = defaults ? JSON.stringify(defaults) : "new";
+  const resolvedCancelHref =
+    cancelHref ?? (vendorId ? `/vendors/${vendorId}` : "/vendors");
   const isEdit = mode === "edit" || Boolean(vendorId);
 
   let submitLabel = translations("create");
@@ -85,7 +95,12 @@ export function VendorForm({
 
   return (
     <>
-      <form id="vendor-edit-form" action={formAction} className="grid gap-4">
+      <form
+        key={formKey}
+        id="vendor-edit-form"
+        onSubmit={handleSubmit}
+        className="grid gap-4"
+      >
         {vendorId ? (
           <input type="hidden" name="vendorId" value={vendorId} />
         ) : null}
@@ -145,6 +160,9 @@ export function VendorForm({
                   <SelectValue placeholder={translations("unspecified")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNSPECIFIED_SELECT_VALUE}>
+                    {translations("unspecified")}
+                  </SelectItem>
                   {VENDOR_TIERS.map((tier) => (
                     <SelectItem key={tier} value={tier}>
                       {commonTranslations(`tiers.${tier}`)}
@@ -165,11 +183,19 @@ export function VendorForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label={translations("riskOwner")} htmlFor="ownerId">
             {(controlProps) => (
-              <Select name="ownerId" defaultValue={defaults?.ownerId ?? ""}>
+              <Select
+                name="ownerId"
+                defaultValue={
+                  defaults?.ownerId ? defaults.ownerId : UNASSIGNED_SELECT_VALUE
+                }
+              >
                 <SelectTrigger id={controlProps.id}>
                   <SelectValue placeholder={translations("unassigned")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNASSIGNED_SELECT_VALUE}>
+                    {translations("unassigned")}
+                  </SelectItem>
                   {owners.map((owner) => (
                     <SelectItem key={owner.id} value={owner.id}>
                       {owner.name}
@@ -192,6 +218,9 @@ export function VendorForm({
                   <SelectValue placeholder={translations("unspecified")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNSPECIFIED_SELECT_VALUE}>
+                    {translations("unspecified")}
+                  </SelectItem>
                   {DATA_SENSITIVITIES.map((level) => (
                     <SelectItem key={level} value={level}>
                       {translations(`dataSensitivities.${level}`)}
@@ -214,6 +243,9 @@ export function VendorForm({
                   <SelectValue placeholder={translations("unspecified")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNSPECIFIED_SELECT_VALUE}>
+                    {translations("unspecified")}
+                  </SelectItem>
                   {RISK_LEVELS.map((level) => (
                     <SelectItem key={level} value={level}>
                       {translations(`levels.${level}`)}
@@ -236,6 +268,9 @@ export function VendorForm({
                   <SelectValue placeholder={translations("unspecified")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNSPECIFIED_SELECT_VALUE}>
+                    {translations("unspecified")}
+                  </SelectItem>
                   {RISK_LEVELS.map((level) => (
                     <SelectItem key={level} value={level}>
                       {translations(`levels.${level}`)}
@@ -313,7 +348,7 @@ export function VendorForm({
           {submitLabel}
         </Button>
         <Button asChild variant="outline">
-          <Link href={cancelHref}>{translations("cancel")}</Link>
+          <Link href={resolvedCancelHref}>{translations("cancel")}</Link>
         </Button>
       </div>
     </>

@@ -8,7 +8,7 @@ This environment variable controls how the client IP is resolved from `X-Forward
 
 | Setup | Value | Explanation |
 |-------|:-----:|-------------|
-| Direct access (no proxy) | `0` | `X-Forwarded-For` is ignored. All clients share the `unknown` rate-limit/API-key IP bucket, so direct internet exposure is not supported |
+| Direct access (no proxy) | `0` | `X-Forwarded-For` is ignored. All clients share the `unknown` rate-limit/API-key IP bucket; allowed only outside production (production boot requires `TRUSTED_PROXY_COUNT` > 0 or `CLIENT_IP_HEADER`) |
 | Single reverse proxy | `1` | The proxy appends/forwards one entry; with a single proxy the header normally contains just the client IP |
 | CDN in front of proxy (2 hops) | `2` | Both the CDN and your proxy are trusted; selects the client entry from `client, first-proxy` |
 | Azure Application Gateway | `1` | Single Azure hop |
@@ -16,7 +16,7 @@ This environment variable controls how the client IP is resolved from `X-Forward
 
 > **Incorrect `TRUSTED_PROXY_COUNT`** means the client IP can be spoofed by sending a forged `X-Forwarded-For` header. This affects rate limiting and API key IP allowlisting.
 >
-> If neither `TRUSTED_PROXY_COUNT` nor `CLIENT_IP_HEADER` is set, every request resolves to `unknown` and per-client limits become one global bucket. The app logs a startup warning in production; expose it only through a proxy that sets the client IP header.
+> In production the app refuses to boot if both `TRUSTED_PROXY_COUNT` is `0` and `CLIENT_IP_HEADER` is unset, preventing all clients from collapsing into one shared `unknown` bucket. Compose templates default `TRUSTED_PROXY_COUNT` to `1`; set it to your real proxy hop count (or set `CLIENT_IP_HEADER`). Outside production an unset value still falls back to `0` / `unknown`.
 
 ## Required Headers
 
@@ -38,13 +38,47 @@ When serving on a non-default port, make sure the host headers preserve it (in n
 
 In development, Next.js also blocks HMR and dev-only resources requested from non-local hostnames. The app adds the `APP_URL` hostname to `allowedDevOrigins` automatically, so a local proxy at your `APP_URL` host works; if you use a different hostname (for example a tunnel), add it to `allowedDevOrigins` in `next.config.ts` and restart the dev server.
 
+## Request Body Limits and Timeouts
+
+The app applies two different body ceilings:
+
+- **Server Actions and proxied page routes:** capped at **25 MB** (the fixed 20 MB attachment limit plus multipart overhead). This covers admin, vendor, certification, and Trust Center uploads and prevents public `/login`, `/setup`, `/reset-password`, and `/portal/...` Server Actions from receiving the 100 MB portal allowance.
+- **Portal evidence uploads:** `POST /api/portal/<token>/evidence` is an API route excluded from the Next proxy body buffer. It validates rate limits, token/password access, and portal editability before reading the body, then enforces the configured `maxUploadMb` (default 20 MB, hard maximum 100 MB) plus 5 MB multipart overhead while reading the stream.
+
+Configure the reverse proxy to enforce these limits and allow slow uploads to finish:
+
+- Set the default request body limit to **25 MB** for proxied page/Server Action routes. Set `/api/portal/` to **105 MB** if `maxUploadMb` can reach 100 MB (or `maxUploadMb + 5 MB` if you lower it, e.g. **25 MB** for the default 20 MB setting).
+- Set request-body, upstream-read, and upstream-send timeouts to at least **300 seconds** so large uploads on slower connections do not fail halfway.
+- Apply equivalent body-size and timeout limits at any CDN, ingress, or load balancer in front of the app, and consider concurrency limits for `/api/portal/`.
+
 ## Caddy
 
-Caddy forwards all `X-Forwarded-*` headers automatically. Minimum config:
+Caddy forwards all `X-Forwarded-*` headers automatically. This config caps ordinary requests at 25 MB while allowing the portal upload endpoint up to 105 MB (adjust to your `maxUploadMb` setting) and extends the body/response timeouts:
 
 ```caddy
+{
+    servers {
+        timeouts {
+            read_body 300s
+            write 300s
+        }
+    }
+}
+
 risk.example.com {
-    reverse_proxy app:3000
+    @portal_uploads path /api/portal/*
+    handle @portal_uploads {
+        request_body {
+            max_size 105MB
+        }
+        reverse_proxy app:3000
+    }
+    handle {
+        request_body {
+            max_size 25MB
+        }
+        reverse_proxy app:3000
+    }
 }
 ```
 
@@ -57,24 +91,35 @@ server {
     listen 443 ssl;
     server_name risk.example.com;
 
-    # nginx defaults to 1 MB; allow the largest configured upload (max 100 MB)
-    # plus multipart overhead.
-    client_max_body_size 105m;
+    # Default cap covers non-portal Server Actions and attachments (20 MB
+    # fixed limit plus multipart overhead).
+    client_max_body_size 25m;
+    client_body_timeout 300s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
 
     ssl_certificate     /etc/ssl/certs/risk.example.com.pem;
     ssl_certificate_key /etc/ssl/private/risk.example.com.key;
 
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+    # Portal evidence uploads: maxUploadMb (default 20 MB, hard max 100 MB)
+    # plus 5 MB multipart overhead.
+    location /api/portal/ {
+        client_max_body_size 105m;
+        proxy_pass http://app:3000;
+    }
+
     location / {
         proxy_pass http://app:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
 ```
 
-> nginx defaults to a **1 MB** request body, which silently breaks evidence and trust-center uploads. Set `client_max_body_size` to at least your configured maximum upload size (the app caps it at 100 MB plus multipart overhead). Caddy has no default request-body limit; configure an equivalent limit on other proxies and ingress controllers.
+> nginx defaults to a **1 MB** request body, which silently breaks evidence and trust-center uploads. Keep the default at 25 MB and raise `/api/portal/` only as much as your configured portal upload limit requires. Caddy has no default request-body limit; configure an equivalent limit on other proxies and ingress controllers.
 
 Set `TRUSTED_PROXY_COUNT=1`.
 

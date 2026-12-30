@@ -1,11 +1,17 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
-import { PORTAL_AUTH_COOKIE, portalGateCookieValue } from "@/lib/portal-access";
-import { getAssessmentByToken } from "@/lib/db/assessments";
+import {
+  portalAuthCookieName,
+  portalGateCookieValue,
+  shouldUseSecurePortalCookie,
+} from "@/lib/portal-access";
+import { getClientIp } from "@/lib/client-ip";
+import { getAssessmentByToken, isTokenExpired } from "@/lib/db/assessments";
+import { env } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
 import { getAssessmentSettings } from "@/lib/settings";
 
@@ -14,22 +20,45 @@ export async function validatePortalPassword(
   password: string,
 ): Promise<{ ok: boolean; message?: string }> {
   const translations = await getTranslations("Portal.password");
+  const portalTranslations = await getTranslations("Portal");
   const { portalPasswordAttemptsPerMin } = await getAssessmentSettings();
-
-  const assessment = await getAssessmentByToken(token);
-  if (!assessment || !assessment.portalPasswordHash) {
-    return { ok: false, message: translations("notSet") };
-  }
-
-  const allowed = rateLimit(
-    "portal-password",
-    assessment.id,
-    portalPasswordAttemptsPerMin,
-  );
-  if (!allowed) {
+  const requestHeaders = await headers();
+  const clientIp = getClientIp(requestHeaders);
+  if (
+    !rateLimit("portal-password-client", clientIp, portalPasswordAttemptsPerMin)
+  ) {
     return { ok: false, message: translations("tooMany") };
   }
 
+  const assessment = await getAssessmentByToken(token);
+  if (!assessment) {
+    return { ok: false, message: translations("notSet") };
+  }
+  if (isTokenExpired(assessment.tokenExpiresAt)) {
+    return { ok: false, message: portalTranslations("linkExpiredTitle") };
+  }
+  if (!assessment.portalPasswordHash) {
+    return { ok: false, message: translations("notSet") };
+  }
+
+  if (
+    !rateLimit(
+      "portal-password-client-assessment",
+      `${assessment.id}:${clientIp}`,
+      portalPasswordAttemptsPerMin,
+    )
+  ) {
+    return { ok: false, message: translations("tooMany") };
+  }
+  const assessmentRateLimit = Math.min(
+    portalPasswordAttemptsPerMin * 10,
+    Number.MAX_SAFE_INTEGER,
+  );
+  if (
+    !rateLimit("portal-password-assessment", assessment.id, assessmentRateLimit)
+  ) {
+    return { ok: false, message: translations("tooMany") };
+  }
   const valid = await bcrypt.compare(password, assessment.portalPasswordHash);
   if (!valid) {
     return { ok: false, message: translations("incorrect") };
@@ -47,13 +76,16 @@ export async function validatePortalPassword(
   // Never let the auth cookie outlive the token; cap at the 24h fallback.
   const maxAge = Math.max(0, Math.min(remainingSeconds, FALLBACK_MAX_AGE));
   cookieStore.set(
-    PORTAL_AUTH_COOKIE,
+    portalAuthCookieName(token),
     portalGateCookieValue(token, assessment.portalPasswordHash),
     {
       httpOnly: true,
-      secure: true,
+      secure: shouldUseSecurePortalCookie(
+        requestHeaders.get("origin"),
+        env.APP_URL,
+      ),
       sameSite: "lax",
-      path: `/portal/${token}`,
+      path: "/",
       expires: assessment.tokenExpiresAt ?? undefined,
       maxAge,
     },

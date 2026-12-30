@@ -1,6 +1,5 @@
-import { Text, View, renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent, formatResponseValue } from "@/lib/utils";
+import { computeVisibleQuestionIds } from "@/lib/portal";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -18,6 +17,9 @@ import {
   scoreColor,
   severityTextColor,
   translateTier,
+  renderPdfToBuffer,
+  PdfText as Text,
+  PdfView as View,
 } from "@/lib/pdf/report-kit";
 import { PDF_COLORS } from "@/lib/pdf/theme";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
@@ -312,7 +314,6 @@ function AssessmentPdfDocument({
                       direction === "rtl" ? `3 solid ${accent}` : undefined,
                     paddingHorizontal: 8,
                   }}
-                  wrap={false}
                 >
                   <Text style={{ fontSize: 10, fontWeight: "bold" }}>
                     <Text
@@ -450,39 +451,45 @@ export async function generateAssessmentPdf(
   }
 
   const translations = runtime.translations;
-  const questions = assessment.questions.map((question) => {
-    const response = assessment.responses.find(
-      (item) => item.assessmentQuestionId === question.id,
-    );
-    const rawAnswer = response?.value;
-    const formattedAnswer =
-      rawAnswer === null ||
-      rawAnswer === undefined ||
-      rawAnswer === "" ||
-      (Array.isArray(rawAnswer) && rawAnswer.length === 0)
-        ? translations("common.none")
-        : formatResponseValue(rawAnswer);
-    const maxScore = response?.maxScore ?? 0;
-    const scorePercent =
-      response?.isNotApplicable ||
-      response?.isCompliant === null ||
-      response?.isCompliant === undefined ||
-      maxScore <= 0
-        ? null
-        : (response?.weightedScore ?? 0) / maxScore;
+  const visibleQuestionIds = computeVisibleQuestionIds(
+    assessment.questions,
+    assessment.responses,
+  );
+  const questions = assessment.questions
+    .filter((question) => visibleQuestionIds.has(question.id))
+    .map((question) => {
+      const response = assessment.responses.find(
+        (item) => item.assessmentQuestionId === question.id,
+      );
+      const rawAnswer = response?.value;
+      const formattedAnswer =
+        rawAnswer === null ||
+        rawAnswer === undefined ||
+        rawAnswer === "" ||
+        (Array.isArray(rawAnswer) && rawAnswer.length === 0)
+          ? translations("common.none")
+          : formatResponseValue(rawAnswer);
+      const maxScore = response?.maxScore ?? 0;
+      const scorePercent =
+        response?.isNotApplicable ||
+        response?.isCompliant === null ||
+        response?.isCompliant === undefined ||
+        maxScore <= 0
+          ? null
+          : (response?.weightedScore ?? 0) / maxScore;
 
-    return {
-      id: question.id,
-      sectionTitle: question.sectionTitle,
-      text: question.text,
-      type: question.type,
-      riskWeight: question.riskWeight,
-      answer: formattedAnswer,
-      isNa: response?.isNotApplicable ?? false,
-      isCompliant: response?.isCompliant ?? null,
-      scorePercent,
-    };
-  });
+      return {
+        id: question.id,
+        sectionTitle: question.sectionTitle,
+        text: question.text,
+        type: question.type,
+        riskWeight: question.riskWeight,
+        answer: formattedAnswer,
+        isNa: response?.isNotApplicable ?? false,
+        isCompliant: response?.isCompliant ?? null,
+        scorePercent,
+      };
+    });
 
   const findings = assessment.findings.map((finding) => ({
     id: finding.id,
@@ -529,7 +536,7 @@ export async function generateAssessmentPdf(
       : null,
   };
 
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <AssessmentPdfDocument
       data={data}
       translations={translations}
@@ -537,5 +544,6 @@ export async function generateAssessmentPdf(
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

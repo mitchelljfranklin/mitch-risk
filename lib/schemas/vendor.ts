@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { MAX_UPLOAD_FILENAME_BYTES } from "@/lib/upload-filename";
 import { isValidIsoDateString } from "@/lib/utils";
 
 export const VENDOR_TIERS = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
@@ -16,6 +17,23 @@ export const VENDOR_SORTS = {
 } as const;
 
 export type VendorSort = keyof typeof VENDOR_SORTS;
+
+const ASSESSMENT_DEPENDENT_VENDOR_SORTS = new Set<VendorSort>([
+  "score-asc",
+  "score-desc",
+  "last-assessed",
+  "assessments",
+]);
+
+export function vendorSortAllowed(
+  sort: VendorSort,
+  canViewAssessments: boolean,
+): VendorSort {
+  if (!canViewAssessments && ASSESSMENT_DEPENDENT_VENDOR_SORTS.has(sort)) {
+    return "name";
+  }
+  return sort;
+}
 
 export const RISK_LEVELS = ["NONE", "LOW", "MEDIUM", "HIGH"] as const;
 
@@ -36,35 +54,94 @@ export const DATA_SENSITIVITY_LABELS: Record<
   RESTRICTED: "Restricted",
 };
 
+const vendorNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Vendor name is required")
+  .max(200, "Vendor name is too long");
+const vendorContactEmailSchema = z
+  .email("Enter a valid contact email")
+  .max(320);
+const vendorExternalIdSchema = z.string().trim().max(100).optional();
+const vendorLongTextSchema = z.string().max(5000);
+export const ATTACHMENT_DISPLAY_NAME_MAX_LENGTH = MAX_UPLOAD_FILENAME_BYTES;
+export const ATTACHMENT_NOTES_MAX_LENGTH = 5000;
+export const attachmentDisplayNameSchema = z
+  .string()
+  .trim()
+  .max(ATTACHMENT_DISPLAY_NAME_MAX_LENGTH);
+export const attachmentNotesSchema = z
+  .string()
+  .trim()
+  .max(ATTACHMENT_NOTES_MAX_LENGTH);
+
+export function isValidVendorWebsiteUrl(value: string): boolean {
+  if (value === "") return true;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const vendorWebsiteSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(isValidVendorWebsiteUrl, {
+    message: "Enter a valid website URL",
+  });
+const vendorTagsSchema = z.array(z.string().trim().min(1).max(100)).max(50);
+const vendorTierSchema = z.union([z.literal(""), z.enum(VENDOR_TIERS)]);
+const vendorDataSensitivitySchema = z.union([
+  z.literal(""),
+  z.enum(DATA_SENSITIVITIES),
+]);
+const vendorRiskLevelSchema = z.union([z.literal(""), z.enum(RISK_LEVELS)]);
+const vendorContractRenewalDateSchema = z
+  .string()
+  .optional()
+  .refine(
+    (value) =>
+      value === undefined || value === "" || isValidIsoDateString(value),
+    {
+      message: "Enter a valid date (YYYY-MM-DD)",
+    },
+  );
+
 export const vendorSchema = z.object({
-  name: z.string().min(1, "Vendor name is required"),
-  externalId: z.string().trim().optional(),
-  contactName: z.string().optional().default(""),
-  contactEmail: z.email("Enter a valid contact email"),
-  tier: z
-    .union([z.literal(""), z.enum(VENDOR_TIERS)])
-    .optional()
-    .default(""),
-  website: z.string().optional().default(""),
-  notes: z.string().optional().default(""),
-  serviceDescription: z.string().optional(),
-  dataSensitivity: z
-    .union([z.literal(""), z.enum(DATA_SENSITIVITIES)])
-    .optional(),
-  contractRenewalDate: z
-    .string()
-    .optional()
-    .refine(
-      (value) =>
-        value === undefined || value === "" || isValidIsoDateString(value),
-      {
-        message: "Enter a valid date (YYYY-MM-DD)",
-      },
-    ),
-  contractValue: z.union([z.literal(""), z.enum(RISK_LEVELS)]).optional(),
-  geographicRisk: z.union([z.literal(""), z.enum(RISK_LEVELS)]).optional(),
-  tags: z.array(z.string()).optional(),
-  ownerId: z.string().optional(),
+  name: vendorNameSchema,
+  externalId: vendorExternalIdSchema,
+  contactName: z.string().max(200).optional().default(""),
+  contactEmail: vendorContactEmailSchema,
+  tier: vendorTierSchema.optional().default(""),
+  website: vendorWebsiteSchema.optional().default(""),
+  notes: vendorLongTextSchema.optional().default(""),
+  serviceDescription: vendorLongTextSchema.optional(),
+  dataSensitivity: vendorDataSensitivitySchema.optional(),
+  contractRenewalDate: vendorContractRenewalDateSchema,
+  contractValue: vendorRiskLevelSchema.optional(),
+  geographicRisk: vendorRiskLevelSchema.optional(),
+  tags: vendorTagsSchema.optional(),
+  ownerId: z.string().max(100).optional(),
+});
+
+export const vendorUpdateSchema = z.object({
+  name: vendorNameSchema.optional(),
+  externalId: vendorExternalIdSchema,
+  contactName: z.string().max(200).optional(),
+  contactEmail: vendorContactEmailSchema.optional(),
+  tier: vendorTierSchema.optional(),
+  website: vendorWebsiteSchema.optional(),
+  notes: vendorLongTextSchema.optional(),
+  serviceDescription: vendorLongTextSchema.optional(),
+  dataSensitivity: vendorDataSensitivitySchema.optional(),
+  contractRenewalDate: vendorContractRenewalDateSchema,
+  contractValue: vendorRiskLevelSchema.optional(),
+  geographicRisk: vendorRiskLevelSchema.optional(),
+  tags: vendorTagsSchema.optional(),
+  ownerId: z.string().max(100).optional(),
 });
 
 export type VendorInput = z.infer<typeof vendorSchema>;
@@ -84,20 +161,44 @@ const optionalCsvEnum = <Values extends readonly [string, ...string[]]>(
       }
     });
 
+const vendorCsvTagsSchema = z
+  .string()
+  .optional()
+  .default("")
+  .superRefine((value, context) => {
+    const tags = value
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    if (tags.length > 50) {
+      context.addIssue({
+        code: "custom",
+        message: "Too many tags (maximum 50)",
+      });
+    }
+    if (tags.some((tag) => tag.length > 100)) {
+      context.addIssue({
+        code: "custom",
+        message: "Each tag must be 100 characters or fewer",
+      });
+    }
+  });
+
 export const vendorCsvRowSchema = z.object({
-  id: z.string().optional().default(""),
-  name: z.string().trim().min(1, "Vendor name is required"),
-  externalId: z.string().optional().default(""),
-  contactName: z.string().optional().default(""),
+  id: z.string().trim().max(100).optional().default(""),
+  name: vendorNameSchema,
+  externalId: z.string().trim().max(100).optional().default(""),
+  contactName: z.string().max(200).optional().default(""),
   contactEmail: z
     .string()
     .trim()
     .min(1, "Contact email is required")
+    .max(320, "Contact email is too long")
     .pipe(z.email("Enter a valid contact email")),
   tier: optionalCsvEnum(VENDOR_TIERS, "Enter a valid vendor tier"),
-  website: z.string().optional().default(""),
-  notes: z.string().optional().default(""),
-  serviceDescription: z.string().optional().default(""),
+  website: vendorWebsiteSchema.optional().default(""),
+  notes: vendorLongTextSchema.optional().default(""),
+  serviceDescription: vendorLongTextSchema.optional().default(""),
   dataSensitivity: optionalCsvEnum(
     DATA_SENSITIVITIES,
     "Enter a valid data sensitivity",
@@ -113,16 +214,17 @@ export const vendorCsvRowSchema = z.object({
     .transform((value) => value.trim()),
   contractValue: optionalCsvEnum(RISK_LEVELS, "Enter a valid risk level"),
   geographicRisk: optionalCsvEnum(RISK_LEVELS, "Enter a valid risk level"),
-  tags: z.string().optional().default(""),
+  tags: vendorCsvTagsSchema,
   ownerEmail: z
     .string()
+    .trim()
+    .max(320)
     .optional()
     .default("")
     .refine(
-      (value) => value === "" || z.email().safeParse(value.trim()).success,
+      (value) => value === "" || z.email().safeParse(value).success,
       "Enter a valid owner email",
-    )
-    .transform((value) => value.trim()),
+    ),
 });
 
 export type VendorCsvRow = z.infer<typeof vendorCsvRowSchema>;

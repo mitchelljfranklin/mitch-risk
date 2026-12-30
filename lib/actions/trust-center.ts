@@ -8,16 +8,16 @@ import { type z } from "zod";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
+import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { auditChangesMeta, changedAuditFields } from "@/lib/audit-changes";
 import {
   getTrustCenterSettings,
   updateTrustCenterSettings,
 } from "@/lib/settings";
 import { trustCenterSettingsSchema } from "@/lib/settings/schema";
-import { prisma } from "@/lib/prisma";
 import {
   createTrustBadge,
-  createTrustDocument,
+  createTrustDocumentWithFile,
   createTrustSection,
   createTrustSubprocessor,
   deleteTrustBadge,
@@ -32,11 +32,9 @@ import {
   moveTrustDocument,
   moveTrustSection,
   moveTrustSubprocessor,
-  replaceTrustDocumentFile,
-  setTrustBadgeImage,
-  setTrustSubprocessorLogo,
   updateTrustBadge,
   updateTrustDocument,
+  updateTrustDocumentWithFile,
   updateTrustSection,
   updateTrustSubprocessor,
 } from "@/lib/db/trust-center";
@@ -49,15 +47,21 @@ import {
   trustCenterSubprocessorSchema,
 } from "@/lib/schemas/trust-center";
 import {
+  getUploadExtension,
+  normalizeUploadFileName,
+} from "@/lib/upload-filename";
+import {
   ALLOWED_ATTACHMENT_EXTS,
   MAX_ATTACHMENT_BYTES,
   isDangerousUploadMime,
+  mimeTypeForExtension,
   validateMagicBytes,
 } from "@/lib/upload-validation";
-import { validateWebhookTargetWithDns } from "@/lib/webhooks";
+import { fetchPinnedHttps, resolvePublicHttpsTarget } from "@/lib/public-fetch";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
 import { getField } from "@/lib/utils";
+import { isPrismaNotFoundOrReferenceError } from "@/lib/prisma-errors";
 import { trustCenterDateToInput } from "@/lib/trust-center-form";
 
 export type TrustCenterActionState =
@@ -105,7 +109,7 @@ export async function saveTrustCenterSettings(
       Object.keys(parsed.data),
     );
     if (changes.length > 0) {
-      await logAudit(
+      await logAuditBestEffort(
         user.id,
         AUDIT_ACTIONS.UPDATE_SETTINGS,
         "Setting",
@@ -143,7 +147,9 @@ function refreshTrustPaths(): void {
 type TrustCenterErrorKey =
   | "errors.invalidInput"
   | "errors.titleRequired"
+  | "errors.titleTooLong"
   | "errors.nameRequired"
+  | "errors.nameTooLong"
   | "errors.invalidUrl"
   | "errors.invalidDate"
   | "errors.sectionTooLong";
@@ -164,11 +170,20 @@ function parseForm<T>(
   }
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
-    const path = String(parsed.error.issues[0]?.path[0] ?? "");
+    const issue = parsed.error.issues[0];
+    const path = String(issue?.path[0] ?? "");
     let messageKey: TrustCenterErrorKey = "errors.invalidInput";
-    if (path === "title") messageKey = "errors.titleRequired";
-    else if (path === "name") messageKey = "errors.nameRequired";
-    else if (path === "externalUrl" || path === "websiteUrl") {
+    if (path === "title") {
+      messageKey =
+        issue?.code === "too_big"
+          ? "errors.titleTooLong"
+          : "errors.titleRequired";
+    } else if (path === "name") {
+      messageKey =
+        issue?.code === "too_big"
+          ? "errors.nameTooLong"
+          : "errors.nameRequired";
+    } else if (path === "externalUrl" || path === "websiteUrl") {
       messageKey = "errors.invalidUrl";
     } else if (path === "issuedDate" || path === "expiresDate") {
       messageKey = "errors.invalidDate";
@@ -200,6 +215,21 @@ async function recordAudit(
   }
 }
 
+async function recordAuditBestEffort(
+  entityId: string,
+  entityName?: string,
+  action: string = AUDIT_ACTIONS.UPDATE_TRUST_CENTER,
+): Promise<void> {
+  try {
+    await recordAudit(entityId, entityName, action);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to record trust center audit log:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
 // Shared raster-image validation for badge and subprocessor images.
 type TrustCenterImageMessages = {
   imageType: string;
@@ -209,6 +239,7 @@ type TrustCenterImageMessages = {
   imageFetchFailed: string;
   imageContent: string;
   invalidUrl: string;
+  saveFailed: string;
 };
 
 async function validateImageBuffer(
@@ -234,7 +265,7 @@ async function saveBadgeImage(
     return { ok: true, imageKey: "" };
   }
 
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const ext = getUploadExtension(file.name);
   if (!["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) {
     return { ok: false, message: messages.imageType };
   }
@@ -252,7 +283,15 @@ async function saveBadgeImage(
   const imageKey = toManagedStorageKey(
     `${keyPrefix}-${randomBytes(12).toString("hex")}.${ext}`,
   );
-  await storage.save(imageKey, buffer);
+  try {
+    await storage.save(imageKey, buffer);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to store trust center image:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: messages.saveFailed };
+  }
   return { ok: true, imageKey };
 }
 
@@ -267,57 +306,72 @@ async function fetchAndStoreRemoteImage(
   prefix: string,
   messages: TrustCenterImageMessages,
 ): Promise<{ ok: true; imageKey: string } | { ok: false; message: string }> {
-  const target = await validateWebhookTargetWithDns(rawUrl);
+  const target = await resolvePublicHttpsTarget(rawUrl);
   if (!target.ok) return { ok: false, message: messages.invalidUrl };
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
+  let result: Awaited<ReturnType<typeof fetchPinnedHttps>>;
   try {
-    const response = await fetch(rawUrl, {
-      signal: controller.signal,
-      redirect: "error",
+    result = await fetchPinnedHttps(target, {
+      maxBytes: MAX_TRUST_CENTER_IMAGE_BYTES,
+      timeoutMs: 10_000,
     });
-    if (!response.ok) {
-      return { ok: false, message: messages.imageFetchFailed };
-    }
-    const declaredLength = Number(response.headers.get("content-length") ?? 0);
-    if (declaredLength > MAX_TRUST_CENTER_IMAGE_BYTES) {
-      return { ok: false, message: messages.imageTooLarge };
-    }
-    const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.length > MAX_TRUST_CENTER_IMAGE_BYTES) {
-      return { ok: false, message: messages.imageTooLarge };
-    }
-
-    // Derive the extension from the response content type (URLs may omit
-    // one); refuse anything outside the raster allowlist.
-    const contentType = (response.headers.get("content-type") ?? "")
-      .split(";")[0]!
-      .trim()
-      .toLowerCase();
-    const extByMime: Record<string, string> = {
-      "image/png": "png",
-      "image/jpeg": "jpg",
-      "image/gif": "gif",
-      "image/webp": "webp",
-    };
-    const ext = extByMime[contentType] ?? "";
-    if (!ext) {
-      return { ok: false, message: messages.imageContent };
-    }
-    const validation = await validateImageBuffer(buffer, ext, messages);
-    if (!validation.ok) return validation;
-
-    const imageKey = toManagedStorageKey(
-      `${prefix}-${randomBytes(12).toString("hex")}.${ext}`,
+  } catch (error: unknown) {
+    console.error(
+      "Failed to fetch trust center remote image:",
+      error instanceof Error ? error.message : String(error),
     );
-    await storage.save(imageKey, buffer);
-    return { ok: true, imageKey };
-  } catch {
     return { ok: false, message: messages.imageFetchFailed };
-  } finally {
-    clearTimeout(timeout);
   }
+  if (!result.ok) {
+    return {
+      ok: false,
+      message:
+        result.reason === "tooLarge"
+          ? messages.imageTooLarge
+          : messages.imageFetchFailed,
+    };
+  }
+  if (result.status < 200 || result.status >= 300) {
+    return { ok: false, message: messages.imageFetchFailed };
+  }
+  const declaredLength = Number(result.headers.get("content-length") ?? 0);
+  if (declaredLength > MAX_TRUST_CENTER_IMAGE_BYTES) {
+    return { ok: false, message: messages.imageTooLarge };
+  }
+  const buffer = result.body;
+
+  // Derive the extension from the response content type (URLs may omit
+  // one); refuse anything outside the raster allowlist.
+  const contentType = (result.headers.get("content-type") ?? "")
+    .split(";")[0]!
+    .trim()
+    .toLowerCase();
+  const extByMime: Record<string, string> = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/gif": "gif",
+    "image/webp": "webp",
+  };
+  const ext = extByMime[contentType] ?? "";
+  if (!ext) {
+    return { ok: false, message: messages.imageContent };
+  }
+  const validation = await validateImageBuffer(buffer, ext, messages);
+  if (!validation.ok) return validation;
+
+  const imageKey = toManagedStorageKey(
+    `${prefix}-${randomBytes(12).toString("hex")}.${ext}`,
+  );
+  try {
+    await storage.save(imageKey, buffer);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to store fetched trust center image:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: messages.saveFailed };
+  }
+  return { ok: true, imageKey };
 }
 
 // --- badges ---
@@ -338,6 +392,7 @@ export async function saveTrustBadgeAction(
     imageFetchFailed: translations("errors.imageFetchFailed"),
     imageContent: translations("errors.imageContent"),
     invalidUrl: translations("errors.invalidUrl"),
+    saveFailed: translations("errors.saveFailed"),
   };
 
   const parsed = parseForm(
@@ -351,6 +406,14 @@ export async function saveTrustBadgeAction(
   }
 
   const id = getField(formData, "id");
+  const existingBadge = id ? await getTrustBadge(id) : null;
+  if (id && !existingBadge) {
+    return {
+      ok: false,
+      message: translations("errors.badgeNotFound"),
+    };
+  }
+
   const imageFile = formData.get("imageFile");
   const image =
     imageFile instanceof File && imageFile.size > 0
@@ -361,45 +424,38 @@ export async function saveTrustBadgeAction(
     return { ok: false, message: image.message, field: "imageFile" };
   }
 
-  try {
-    let entityId = id;
-    if (id) {
-      const existing = await getTrustBadge(id);
-      if (!existing) {
-        return {
-          ok: false,
-          message: translations("errors.badgeNotFound"),
-        };
-      }
+  const removeImageRequested = formData.get("removeImage") !== null;
+  const shouldRemoveImage =
+    Boolean(existingBadge?.imageKey) && removeImageRequested && !image.imageKey;
 
-      await updateTrustBadge(id, {
-        ...parsed.data,
-        issuedDate: formData.has("issuedDate")
-          ? parsed.data.issuedDate
-          : trustCenterDateToInput(existing.issuedDate),
-        expiresDate: formData.has("expiresDate")
-          ? parsed.data.expiresDate
-          : trustCenterDateToInput(existing.expiresDate),
-      });
-      if (image.imageKey) {
-        if (existing.imageKey) {
-          // Replaced image: remove the old file after the record is updated.
-          await storage.delete(existing.imageKey).catch(() => {
-            // Best-effort; the orphan sweep is the backstop.
-          });
-        }
-        await setTrustBadgeImage(id, image.imageKey);
-      }
+  let entityId = id;
+  try {
+    if (id && existingBadge) {
+      await updateTrustBadge(
+        id,
+        {
+          ...parsed.data,
+          issuedDate: formData.has("issuedDate")
+            ? parsed.data.issuedDate
+            : trustCenterDateToInput(existingBadge.issuedDate),
+          expiresDate: formData.has("expiresDate")
+            ? parsed.data.expiresDate
+            : trustCenterDateToInput(existingBadge.expiresDate),
+        },
+        image.imageKey
+          ? { imageKey: image.imageKey }
+          : shouldRemoveImage
+            ? { imageKey: "" }
+            : undefined,
+      );
     } else {
-      const badge = await createTrustBadge(parsed.data);
+      const badge = await createTrustBadge(
+        parsed.data,
+        image.imageKey ? { imageKey: image.imageKey } : undefined,
+      );
       entityId = badge.id;
-      if (image.imageKey) {
-        await setTrustBadgeImage(badge.id, image.imageKey);
-      }
     }
-    await recordAudit(entityId);
   } catch {
-    // Roll back the just-saved image if the record write failed.
     if (image.imageKey) {
       await storage.delete(image.imageKey).catch(() => {
         // Best-effort.
@@ -410,6 +466,17 @@ export async function saveTrustBadgeAction(
       message: translations("errors.saveFailed"),
     };
   }
+
+  if (
+    existingBadge?.imageKey &&
+    existingBadge.imageKey !== image.imageKey &&
+    (Boolean(image.imageKey) || shouldRemoveImage)
+  ) {
+    await storage.delete(existingBadge.imageKey).catch(() => {
+      // Best-effort; the orphan sweep is the backstop.
+    });
+  }
+  await recordAuditBestEffort(entityId);
 
   // useActionState-consumed save: no revalidatePath (Node streaming bug +
   // toast race) — useActionFeedback refreshes the manager lists instead.
@@ -423,8 +490,18 @@ export async function deleteTrustBadgeAction(
   const id = getField(formData, "id");
   if (!id) return;
   const badge = await getTrustBadge(id);
-  await deleteTrustBadge(id);
-  await recordAudit(id, badge?.title, AUDIT_ACTIONS.DELETE_TRUST_CENTER);
+  if (!badge) return;
+  try {
+    await deleteTrustBadge(id);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  await recordAuditBestEffort(
+    id,
+    badge.title,
+    AUDIT_ACTIONS.DELETE_TRUST_CENTER,
+  );
   refreshTrustPaths();
 }
 
@@ -433,8 +510,15 @@ export async function moveTrustBadgeAction(formData: FormData): Promise<void> {
   const id = getField(formData, "id");
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
-  await moveTrustBadge(id, direction);
-  await recordAudit(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
+  let moved = false;
+  try {
+    moved = await moveTrustBadge(id, direction);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  if (!moved) return;
+  await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }
 
@@ -466,44 +550,71 @@ export async function saveTrustDocumentAction(
 
   const id = getField(formData, "id");
   const file = formData.get("file");
+  const uploadedFile = file instanceof File && file.size > 0 ? file : null;
+
+  if (!id && !uploadedFile) {
+    return {
+      ok: false,
+      message: translations("errors.documentFileRequired"),
+      field: "file",
+    };
+  }
+  if (id) {
+    const existing = await getTrustDocument(id);
+    if (!existing) {
+      return {
+        ok: false,
+        message: translations("errors.saveFailed"),
+      };
+    }
+  }
 
   let entityId = id;
+  let savedFileKey: string | null = null;
   try {
+    const prepared = uploadedFile
+      ? await prepareTrustDocumentFile(uploadedFile, documentMessages)
+      : null;
+    if (prepared) {
+      await storage.save(prepared.storageKey, prepared.buffer);
+      savedFileKey = prepared.storageKey;
+    }
+    const preparedFile = prepared
+      ? {
+          fileName: prepared.fileName,
+          storageKey: prepared.storageKey,
+          mimeType: prepared.mimeType,
+          sizeBytes: prepared.sizeBytes,
+        }
+      : null;
+
     if (id) {
-      await updateTrustDocument(id, parsed.data);
-      if (file instanceof File && file.size > 0) {
-        const prepared = await prepareTrustDocumentFile(file, documentMessages);
-        await persistTrustDocumentFile(id, prepared);
+      if (preparedFile) {
+        await updateTrustDocumentWithFile(id, parsed.data, preparedFile);
+      } else {
+        await updateTrustDocument(id, parsed.data);
       }
     } else {
-      if (!(file instanceof File) || file.size === 0) {
+      if (!preparedFile) {
         return {
           ok: false,
           message: translations("errors.documentFileRequired"),
           field: "file",
         };
       }
-      // Validate the upload BEFORE creating the record so a rejected file
-      // never leaves an orphan document row behind.
-      const prepared = await prepareTrustDocumentFile(file, documentMessages);
-      const document = await createTrustDocument(parsed.data);
+      const document = await createTrustDocumentWithFile(
+        parsed.data,
+        preparedFile,
+      );
       entityId = document.id;
-      try {
-        await persistTrustDocumentFile(document.id, prepared);
-      } catch (persistError: unknown) {
-        // Roll back the document row; the file was already rolled back.
-        await prisma.trustCenterDocument
-          .delete({ where: { id: document.id } })
-          .catch(() => {
-            // Best-effort.
-          });
-        throw persistError instanceof Error
-          ? persistError
-          : new Error("Failed to save file.");
-      }
     }
-    await recordAudit(entityId);
+    savedFileKey = null;
   } catch (error: unknown) {
+    if (savedFileKey) {
+      await storage.delete(savedFileKey).catch(() => {
+        // Best-effort rollback.
+      });
+    }
     return {
       ok: false,
       message:
@@ -514,6 +625,7 @@ export async function saveTrustDocumentAction(
         error instanceof TrustCenterValidationError ? error.field : undefined,
     };
   }
+  await recordAuditBestEffort(entityId);
 
   // useActionState-consumed save: no revalidatePath (Node streaming bug +
   // toast race) — useActionFeedback refreshes the manager lists instead.
@@ -539,7 +651,7 @@ async function prepareTrustDocumentFile(
   mimeType: string;
   sizeBytes: number;
 }> {
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const ext = getUploadExtension(file.name);
   if (!ALLOWED_ATTACHMENT_EXTS.includes(ext)) {
     throw new TrustCenterValidationError(messages.fileType, "file");
   }
@@ -556,37 +668,14 @@ async function prepareTrustDocumentFile(
   }
 
   return {
-    fileName: file.name,
+    fileName: normalizeUploadFileName(file.name),
     buffer,
     storageKey: toManagedStorageKey(
       `attachment-${randomBytes(12).toString("hex")}.${ext}`,
     ),
-    mimeType: file.type || "application/octet-stream",
+    mimeType: mimeTypeForExtension(ext),
     sizeBytes: file.size,
   };
-}
-
-// Saves the prepared file and swaps the document's attachment row. Old file
-// deleted only after the new row commits; rolled back if storage fails.
-async function persistTrustDocumentFile(
-  documentId: string,
-  prepared: Awaited<ReturnType<typeof prepareTrustDocumentFile>>,
-): Promise<void> {
-  await storage.save(prepared.storageKey, prepared.buffer);
-
-  try {
-    await replaceTrustDocumentFile(documentId, {
-      fileName: prepared.fileName,
-      storageKey: prepared.storageKey,
-      mimeType: prepared.mimeType,
-      sizeBytes: prepared.sizeBytes,
-    });
-  } catch (error: unknown) {
-    await storage.delete(prepared.storageKey).catch(() => {
-      // Best-effort rollback.
-    });
-    throw error instanceof Error ? error : new Error("Failed to save file.");
-  }
 }
 
 export async function deleteTrustDocumentAction(
@@ -596,8 +685,18 @@ export async function deleteTrustDocumentAction(
   const id = getField(formData, "id");
   if (!id) return;
   const document = await getTrustDocument(id);
-  await deleteTrustDocument(id);
-  await recordAudit(id, document?.title, AUDIT_ACTIONS.DELETE_TRUST_CENTER);
+  if (!document) return;
+  try {
+    await deleteTrustDocument(id);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  await recordAuditBestEffort(
+    id,
+    document.title,
+    AUDIT_ACTIONS.DELETE_TRUST_CENTER,
+  );
   refreshTrustPaths();
 }
 
@@ -608,8 +707,15 @@ export async function moveTrustDocumentAction(
   const id = getField(formData, "id");
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
-  await moveTrustDocument(id, direction);
-  await recordAudit(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
+  let moved = false;
+  try {
+    moved = await moveTrustDocument(id, direction);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  if (!moved) return;
+  await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }
 
@@ -631,6 +737,7 @@ export async function saveTrustSubprocessorAction(
     imageFetchFailed: translations("errors.imageFetchFailed"),
     imageContent: translations("errors.imageContent"),
     invalidUrl: translations("errors.invalidUrl"),
+    saveFailed: translations("errors.saveFailed"),
   };
 
   const parsed = parseForm(
@@ -644,6 +751,14 @@ export async function saveTrustSubprocessorAction(
   }
 
   const id = getField(formData, "id");
+  const existing = id ? await getTrustSubprocessor(id) : null;
+  if (id && !existing) {
+    return {
+      ok: false,
+      message: translations("errors.saveFailed"),
+    };
+  }
+
   const logoFile = formData.get("logoFile");
   const logoUrl = getField(formData, "logoUrl").trim();
 
@@ -673,27 +788,30 @@ export async function saveTrustSubprocessorAction(
     newLogoKey = fetched.imageKey;
   }
 
+  const removeLogoRequested = formData.get("removeLogo") !== null;
+  const shouldRemoveLogo =
+    Boolean(existing?.logoKey) && removeLogoRequested && !newLogoKey;
+
+  let subprocessorId = id;
   try {
-    let subprocessorId = id;
     if (id) {
-      await updateTrustSubprocessor(id, parsed.data);
+      await updateTrustSubprocessor(
+        id,
+        parsed.data,
+        newLogoKey
+          ? { logoKey: newLogoKey }
+          : shouldRemoveLogo
+            ? { logoKey: "" }
+            : undefined,
+      );
     } else {
-      const created = await createTrustSubprocessor(parsed.data);
+      const created = await createTrustSubprocessor(
+        parsed.data,
+        newLogoKey ? { logoKey: newLogoKey } : undefined,
+      );
       subprocessorId = created.id;
     }
-    if (newLogoKey && subprocessorId) {
-      const existing = await getTrustSubprocessor(subprocessorId);
-      if (existing?.logoKey) {
-        // Replaced logo: remove the old file after the record is updated.
-        await storage.delete(existing.logoKey).catch(() => {
-          // Best-effort; the orphan sweep is the backstop.
-        });
-      }
-      await setTrustSubprocessorLogo(subprocessorId, newLogoKey);
-    }
-    await recordAudit(subprocessorId);
   } catch {
-    // Roll back the just-stored logo if the record write failed.
     if (newLogoKey) {
       await storage.delete(newLogoKey).catch(() => {
         // Best-effort.
@@ -704,6 +822,16 @@ export async function saveTrustSubprocessorAction(
       message: translations("errors.saveFailed"),
     };
   }
+
+  if (
+    existing?.logoKey &&
+    (shouldRemoveLogo || (newLogoKey && existing.logoKey !== newLogoKey))
+  ) {
+    await storage.delete(existing.logoKey).catch(() => {
+      // Best-effort; the orphan sweep is the backstop.
+    });
+  }
+  await recordAuditBestEffort(subprocessorId);
 
   // useActionState-consumed save: no revalidatePath (Node streaming bug +
   // toast race) — useActionFeedback refreshes the manager lists instead.
@@ -717,8 +845,18 @@ export async function deleteTrustSubprocessorAction(
   const id = getField(formData, "id");
   if (!id) return;
   const subprocessor = await getTrustSubprocessor(id);
-  await deleteTrustSubprocessor(id);
-  await recordAudit(id, subprocessor?.name, AUDIT_ACTIONS.DELETE_TRUST_CENTER);
+  if (!subprocessor) return;
+  try {
+    await deleteTrustSubprocessor(id);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  await recordAuditBestEffort(
+    id,
+    subprocessor.name,
+    AUDIT_ACTIONS.DELETE_TRUST_CENTER,
+  );
   refreshTrustPaths();
 }
 
@@ -729,8 +867,15 @@ export async function moveTrustSubprocessorAction(
   const id = getField(formData, "id");
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
-  await moveTrustSubprocessor(id, direction);
-  await recordAudit(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
+  let moved = false;
+  try {
+    moved = await moveTrustSubprocessor(id, direction);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  if (!moved) return;
+  await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }
 
@@ -762,13 +907,13 @@ export async function saveTrustSectionAction(
       const created = await createTrustSection(parsed.data);
       entityId = created.id;
     }
-    await recordAudit(entityId);
   } catch {
     return {
       ok: false,
       message: translations("errors.saveFailed"),
     };
   }
+  await recordAuditBestEffort(entityId);
 
   // useActionState-consumed save: no revalidatePath (Node streaming bug +
   // toast race) — useActionFeedback refreshes the manager lists instead.
@@ -782,8 +927,18 @@ export async function deleteTrustSectionAction(
   const id = getField(formData, "id");
   if (!id) return;
   const section = await getTrustSection(id);
-  await deleteTrustSection(id);
-  await recordAudit(id, section?.title, AUDIT_ACTIONS.DELETE_TRUST_CENTER);
+  if (!section) return;
+  try {
+    await deleteTrustSection(id);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  await recordAuditBestEffort(
+    id,
+    section.title,
+    AUDIT_ACTIONS.DELETE_TRUST_CENTER,
+  );
   refreshTrustPaths();
 }
 
@@ -794,7 +949,14 @@ export async function moveTrustSectionAction(
   const id = getField(formData, "id");
   const direction = getField(formData, "direction");
   if (!id || (direction !== "up" && direction !== "down")) return;
-  await moveTrustSection(id, direction);
-  await recordAudit(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
+  let moved = false;
+  try {
+    moved = await moveTrustSection(id, direction);
+  } catch (error: unknown) {
+    if (isPrismaNotFoundOrReferenceError(error)) return;
+    throw error;
+  }
+  if (!moved) return;
+  await recordAuditBestEffort(id, undefined, AUDIT_ACTIONS.MOVE_TRUST_CENTER);
   refreshTrustPaths();
 }

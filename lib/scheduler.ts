@@ -2,29 +2,93 @@ import {
   runScheduledJobs,
   type ScheduledJobsResult,
 } from "@/lib/cron/run-jobs";
+import {
+  releaseSchedulerLease,
+  renewSchedulerLease,
+  SCHEDULER_LEASE_RENEW_MS,
+  tryAcquireSchedulerLease,
+} from "@/lib/cron/scheduler-lock";
+import { env } from "@/lib/env";
 import { getCronSettings } from "@/lib/settings";
 
 // How often the internal scheduler fires. Matches the documented external
 // cron cadence; jobs are idempotent so a missed or repeated tick is safe.
 const SCHEDULER_TICK_MS = 5 * 60 * 1000;
 
-// In-process lock shared by the scheduler tick and the /api/cron/run route
-// (same Node process), so the two triggers can never execute jobs
-// concurrently. Multi-instance deployments must enable the scheduler on
-// only one instance — see docs/deployment/docker.md.
-let isRunInProgress = false;
-
 export type ScheduledRunResult = ScheduledJobsResult | null;
 
-// Runs all scheduled jobs unless a run is already executing in this
-// process. Returns null when skipped because another run holds the lock.
+// Runs all scheduled jobs unless another run holds the database-backed
+// scheduler lease (shared across processes, bundles, and instances). Returns
+// null when skipped because another run holds the lease. If the lease is lost
+// or expires mid-run, remaining side-effecting jobs are aborted.
 export async function runScheduledJobsOnce(): Promise<ScheduledRunResult> {
-  if (isRunInProgress) return null;
-  isRunInProgress = true;
+  const lease = await tryAcquireSchedulerLease();
+  if (!lease) return null;
+  const { ownerToken } = lease;
+
+  let runActive = true;
+  let leaseLost = false;
+  let renewalInFlight = false;
+  let leaseValidUntilMs = lease.expiresAt.getTime();
+  const abortForLostLease = (message: string) => {
+    if (leaseLost) return;
+    leaseLost = true;
+    console.error(message);
+  };
+  const shouldContinue = (): boolean => {
+    if (leaseLost) return false;
+    if (Date.now() >= leaseValidUntilMs) {
+      abortForLostLease("[scheduler] lease expired; aborting remaining jobs");
+      return false;
+    }
+    return true;
+  };
+
+  const renewalTimer = setInterval(() => {
+    if (!runActive || leaseLost || renewalInFlight) return;
+    renewalInFlight = true;
+    void renewSchedulerLease(ownerToken)
+      .then((expiresAt) => {
+        if (!runActive) return;
+        if (!expiresAt) {
+          abortForLostLease(
+            "[scheduler] lease renewal lost; another run may have taken over; aborting remaining jobs",
+          );
+          return;
+        }
+        leaseValidUntilMs = expiresAt.getTime();
+      })
+      .catch((error: unknown) => {
+        if (!runActive) return;
+        console.error(
+          "[scheduler] lease renewal failed:",
+          error instanceof Error ? error.message : String(error),
+        );
+        if (Date.now() >= leaseValidUntilMs) {
+          abortForLostLease(
+            "[scheduler] lease expired during failed renewal; aborting remaining jobs",
+          );
+        }
+      })
+      .finally(() => {
+        renewalInFlight = false;
+      });
+  }, SCHEDULER_LEASE_RENEW_MS);
+  renewalTimer.unref();
+
   try {
-    return await runScheduledJobs();
+    return await runScheduledJobs(undefined, { shouldContinue });
   } finally {
-    isRunInProgress = false;
+    runActive = false;
+    clearInterval(renewalTimer);
+    try {
+      await releaseSchedulerLease(ownerToken);
+    } catch (error: unknown) {
+      console.error(
+        "[scheduler] failed to release lease:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 }
 
@@ -37,6 +101,9 @@ function summariseRun(result: ScheduledJobsResult): string {
   ];
   if (result.boardPacks !== undefined) {
     parts.push(`boardPacks=${result.boardPacks}`);
+  }
+  if (result.rescoredAssessments !== undefined) {
+    parts.push(`rescoredAssessments=${result.rescoredAssessments}`);
   }
   if (result.pruned !== undefined) parts.push(`auditPruned=${result.pruned}`);
   if (result.prunedEmails !== undefined) {
@@ -73,6 +140,7 @@ declare global {
 }
 
 export function startScheduler(options?: { tickMs?: number }): void {
+  if (!env.SCHEDULER_ENABLED) return;
   if (globalThis.__mitchRiskSchedulerTimer) return;
   globalThis.__mitchRiskSchedulerTimer = setInterval(
     () => void tick(),

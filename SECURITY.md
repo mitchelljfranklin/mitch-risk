@@ -7,9 +7,9 @@ branch receives security patches. We do not backport fixes to older tags.
 
 | Version   | Supported          |
 | --------- | ------------------ |
-| 1.8.x     | :white_check_mark: |
+| 1.9.x     | :white_check_mark: |
 | `master`  | :white_check_mark: |
-| < 1.8     | :x:                |
+| < 1.9     | :x:                |
 
 ## Reporting a vulnerability
 
@@ -76,7 +76,8 @@ naturally expires.
   “full access” means the creator’s current permission set. Keys can be
   restricted by IP allowlist (single IP or CIDR notation, IPv4 + IPv6).
 - Each key has an optional expiry date.
-- An in‑app toggle disables the entire API surface.
+- An in‑app toggle disables API-key authentication; authenticated
+  browser-session API calls remain available.
 - Request count per key is tracked and surfaced in Admin for
   operational monitoring.
 
@@ -103,13 +104,16 @@ subset of permissions.
 ### Encryption at rest
 
 Secrets stored in the database (SMTP password, SSO/OIDC client secrets,
-S3 secret access key, Azure Blob connection string, and the portal token
-re-display copy) are encrypted with **AES‑256‑GCM**:
+S3 secret access key, Azure Blob connection string, Generic webhook signing
+secrets, and the portal token re-display copy) are encrypted with
+**AES‑256‑GCM**:
 - The key is derived from `APP_ENCRYPTION_KEY` via SHA‑256.
 - Each encryption uses a random 12‑byte IV.
 - The auth tag is verified on decryption — tampered ciphertext is
   rejected.
-- Encrypted values are never returned to the client.
+- Stored secrets are never returned to the client after creation; a
+  Generic webhook signing secret is shown once at creation (or chosen
+  there), and API keys are shown once at creation.
 
 ### Rate limiting
 
@@ -118,8 +122,9 @@ An in‑memory fixed‑window rate limiter (`lib/rate-limit.ts`) protects:
 - Password reset requests
 - Vendor portal: page loads, autosave, file uploads, and submission
 - Trust center: public page loads and document downloads (per IP)
-- API key authentication (per IP and per key)
-- Cron endpoint (requires `CRON_SECRET` header)
+- API key authentication (per IP and per key prefix, with failed attempts
+  isolated in per-IP and per-IP+prefix buckets)
+- Cron endpoint (requires matching `X-Cron-Secret` header)
 
 The limiter is per‑process and correct for the single‑container Docker
 Compose deployment. If scaled horizontally, a shared store (Redis) is
@@ -152,12 +157,13 @@ Vendor portal tokens are generated with `crypto.randomBytes` (Node.js
 CSPRNG). The database stores a SHA‑256 `tokenHash` for lookup plus an
 AES‑256‑GCM-encrypted `accessToken` copy so staff can re-display or
 regenerate the link; the raw token is emailed to the vendor. The
-password-gate `portal-auth` cookie is compared in constant time
-(`timingSafeEqual`).
+password-gate `portal-auth-<hash>` cookie is compared in constant time
+(`timingSafeEqual`). The cookie is assessment-scoped and path `/`, with a
+keyed HMAC value bound to the token and password hash.
 
 ### Cron endpoint
 
-`GET /api/cron/run` requires the `CRON_SECRET` header. The secret is
+`GET /api/cron/run` requires the `X-Cron-Secret` header matching `CRON_SECRET`. The secret is
 compared in constant time. The application **refuses to boot in
 production without `CRON_SECRET`** (except during `next build`). The
 endpoint is intended for operators only — scheduled jobs run inside the
@@ -180,10 +186,10 @@ rendering pipeline. No inline `<script>` exists without the nonce.
    this protects all secrets stored in the database.
 3. **Set `AUTH_SECRET`** to at least 32 characters (64+ recommended) for JWT
    signing.
-4. **Configure `TRUSTED_PROXY_COUNT`** to match your reverse‑proxy
-   hop count (default `0` = X‑Forwarded‑For ignored). Incorrect
-   configuration breaks client‑IP rate limiting and API‑key IP
-   allowlists.
+4. **Configure `TRUSTED_PROXY_COUNT`** to match your reverse-proxy
+   hop count (or set `CLIENT_IP_HEADER`). Production refuses to boot
+   when both are unset; Compose defaults to `1`. Incorrect configuration
+   breaks client-IP rate limiting and API-key IP allowlists.
 5. **Run behind a reverse proxy** (Caddy/nginx) that handles TLS
    termination and HSTS (the app sets `X-Frame-Options: DENY` and the
    other baseline headers itself).

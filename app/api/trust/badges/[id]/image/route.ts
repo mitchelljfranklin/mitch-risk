@@ -1,7 +1,13 @@
 import { apiError, runApiHandler } from "@/lib/api-response";
+import { getClientIp } from "@/lib/client-ip";
 import { storage } from "@/lib/storage";
 import { getPublishedTrustCenterBadgeImage } from "@/lib/db/trust-center";
+import { rateLimitWithRetryAfter } from "@/lib/rate-limit";
 import { getTrustCenterSettings } from "@/lib/settings";
+import {
+  TRUST_BADGE_IMAGE_RATE_NAMESPACE,
+  TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
+} from "@/lib/trust-center-rate-limits";
 
 // Raster-only MIME map: badge images are uploaded through the same
 // SVG-refusing validation as the brand logo, and this route defensively
@@ -15,11 +21,23 @@ const IMAGE_MIME_BY_EXT: Record<string, string> = {
 };
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   return runApiHandler(async () => {
     const { id } = await params;
+
+    const clientIp = getClientIp(request.headers);
+    const rateLimitResult = rateLimitWithRetryAfter(
+      TRUST_BADGE_IMAGE_RATE_NAMESPACE,
+      clientIp,
+      TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
+    );
+    if (!rateLimitResult.allowed) {
+      return apiError("Not found", 404, {
+        "Retry-After": String(rateLimitResult.retryAfterSeconds),
+      });
+    }
 
     const settings = await getTrustCenterSettings();
     if (!settings.enabled) {
@@ -54,7 +72,7 @@ export async function GET(
         "Content-Type": mimeType,
         "Content-Length": String(file.length),
         "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "private, no-store",
       },
     });
   });

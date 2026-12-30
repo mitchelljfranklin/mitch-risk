@@ -1,0 +1,2 @@
+ALTER TABLE "assessments"
+ADD COLUMN "saveRevision" INTEGER NOT NULL DEFAULT 0;

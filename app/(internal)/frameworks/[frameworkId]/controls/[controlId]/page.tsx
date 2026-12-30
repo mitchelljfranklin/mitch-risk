@@ -1,3 +1,4 @@
+import { firstSearchParam, type RawSearchParams } from "@/lib/search-params";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -14,6 +15,7 @@ import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
 import { TemplateStatusBadge } from "@/components/template-status-badge";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getControlWithMappings } from "@/lib/db/templates";
 import { SharedResponsibilityToggle } from "@/components/shared-responsibility-toggle";
@@ -26,19 +28,23 @@ const getControlForRequest = cache(getControlWithMappings);
 
 type ControlDetailPageProps = {
   params: Promise<{ frameworkId: string; controlId: string }>;
-  searchParams: Promise<{ back?: string }>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export async function generateMetadata({
   params,
 }: ControlDetailPageProps): Promise<Metadata> {
-  const { frameworkId, controlId } = await params;
-  const control = await getControlForRequest(controlId);
-  if (!control || control.frameworkId !== frameworkId) {
-    const translations = await getTranslations("Frameworks.control");
-    return { title: translations("notFound") };
-  }
-  return { title: `${control.code} — ${control.framework.name}` };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.FRAMEWORKS_VIEW],
+    namespace: "Frameworks.control",
+    load: async () => {
+      const { frameworkId, controlId } = await params;
+      const control = await getControlForRequest(controlId);
+      if (!control || control.frameworkId !== frameworkId) return null;
+      return control;
+    },
+    formatTitle: (control) => `${control.code} — ${control.framework.name}`,
+  });
 }
 
 export default async function ControlDetailPage({
@@ -49,7 +55,7 @@ export default async function ControlDetailPage({
   const translations = await getTranslations("Frameworks.control");
   const frameworksTranslations = await getTranslations("Frameworks.detail");
   const { frameworkId, controlId } = await params;
-  const { back } = await searchParams;
+  const back = firstSearchParam((await searchParams).back);
   const backHref =
     back && (back.startsWith("/vendors/") || back === "/vendors") ? back : null;
 
@@ -59,6 +65,10 @@ export default async function ControlDetailPage({
   }
 
   const canEdit = hasPermission(user.permissions, PERMISSIONS.FRAMEWORKS_EDIT);
+  const canViewTemplates = hasPermission(
+    user.permissions,
+    PERMISSIONS.TEMPLATES_VIEW,
+  );
 
   // Group mapped questions by template.
   const templateMap = new Map<
@@ -124,7 +134,6 @@ export default async function ControlDetailPage({
             {canEdit ? (
               <SharedResponsibilityToggle
                 controlId={control.id}
-                frameworkId={frameworkId}
                 defaultValue={control.isSharedResponsibility}
                 controlLabel={`${control.code} ${control.title}`}
               />
@@ -141,42 +150,44 @@ export default async function ControlDetailPage({
         <p className="text-sm">{control.guidance}</p>
       </SectionCard>
 
-      <SectionCard
-        title={translations("mappedQuestions", {
-          count: control.questionControls.length,
-        })}
-      >
-        <div className="flex flex-col gap-4">
-          {mappedTemplates.length === 0 ? (
-            <EmptyState
-              compact
-              icon="templates"
-              title={translations("noMappedTitle")}
-              description={translations("noMappedDescription")}
-            />
-          ) : (
-            mappedTemplates.map((template) => (
-              <div key={template.id} className="flex flex-col gap-1">
-                <Link
-                  href={`/templates/${template.id}`}
-                  className="flex items-center gap-2 text-sm font-medium hover:underline"
-                >
-                  {template.name}
-                  <Badge variant="outline" className="text-xs">
-                    v{template.version}
-                  </Badge>
-                  <TemplateStatusBadge status={template.status} />
-                </Link>
-                <ul className="text-muted-foreground ms-4 list-disc text-sm">
-                  {template.questions.map((question) => (
-                    <li key={question.id}>{question.text}</li>
-                  ))}
-                </ul>
-              </div>
-            ))
-          )}
-        </div>
-      </SectionCard>
+      {canViewTemplates ? (
+        <SectionCard
+          title={translations("mappedQuestions", {
+            count: control.questionControls.length,
+          })}
+        >
+          <div className="flex flex-col gap-4">
+            {mappedTemplates.length === 0 ? (
+              <EmptyState
+                compact
+                icon="templates"
+                title={translations("noMappedTitle")}
+                description={translations("noMappedDescription")}
+              />
+            ) : (
+              mappedTemplates.map((template) => (
+                <div key={template.id} className="flex flex-col gap-1">
+                  <Link
+                    href={`/templates/${template.id}`}
+                    className="flex items-center gap-2 text-sm font-medium hover:underline"
+                  >
+                    {template.name}
+                    <Badge variant="outline" className="text-xs">
+                      v{template.version}
+                    </Badge>
+                    <TemplateStatusBadge status={template.status} />
+                  </Link>
+                  <ul className="text-muted-foreground ms-4 list-disc text-sm">
+                    {template.questions.map((question) => (
+                      <li key={question.id}>{question.text}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            )}
+          </div>
+        </SectionCard>
+      ) : null}
     </div>
   );
 }

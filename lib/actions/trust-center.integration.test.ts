@@ -23,6 +23,9 @@ import { storage } from "@/lib/storage";
 import { MANAGED_STORAGE_PREFIX } from "@/lib/storage/keys";
 import {
   deleteTrustDocumentAction,
+  moveTrustBadgeAction,
+  moveTrustDocumentAction,
+  moveTrustSectionAction,
   saveTrustBadgeAction,
   saveTrustDocumentAction,
   saveTrustSectionAction,
@@ -180,6 +183,73 @@ describe("trust center actions (integration)", () => {
     await expect(storage.read(after[0]!.storageKey)).resolves.toBeTruthy();
   });
 
+  it("rejects an invalid replacement file before saving document metadata", async () => {
+    const created = await saveTrustDocumentAction(
+      undefined,
+      formDataWith({
+        title: `${PREFIX} Metadata Before Validation`,
+        category: "POLICY",
+        published: true,
+        file: testFile("policy.pdf", minimalPdf, "application/pdf"),
+      }),
+    );
+    expect(created?.ok).toBe(true);
+    const document = await prisma.trustCenterDocument.findFirstOrThrow({
+      where: { title: `${PREFIX} Metadata Before Validation` },
+    });
+    const attachment = await prisma.attachment.findFirstOrThrow({
+      where: { entityType: "TrustCenterDocument", entityId: document.id },
+    });
+
+    const rejected = await saveTrustDocumentAction(
+      undefined,
+      formDataWith({
+        id: document.id,
+        title: `${PREFIX} Should Not Persist`,
+        category: "SECURITY",
+        published: false,
+        file: testFile(
+          "not-really.pdf",
+          Buffer.from("not a pdf"),
+          "application/pdf",
+        ),
+      }),
+    );
+    expect(rejected).toMatchObject({ ok: false, field: "file" });
+
+    const unchanged = await prisma.trustCenterDocument.findUniqueOrThrow({
+      where: { id: document.id },
+    });
+    expect(unchanged.title).toBe(`${PREFIX} Metadata Before Validation`);
+    expect(unchanged.category).toBe("POLICY");
+    expect(unchanged.published).toBe(true);
+    const attachmentsAfter = await prisma.attachment.findMany({
+      where: { entityType: "TrustCenterDocument", entityId: document.id },
+    });
+    expect(attachmentsAfter).toHaveLength(1);
+    expect(attachmentsAfter[0]!.storageKey).toBe(attachment.storageKey);
+  });
+
+  it("does not store an orphan image when updating a missing badge", async () => {
+    const filesBefore = await storage.list(MANAGED_STORAGE_PREFIX);
+    const result = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        id: "missing-badge-id",
+        title: `${PREFIX} Missing Badge`,
+        imageFile: testFile("badge.png", minimalPng, "image/png"),
+      }),
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      message: "errors.badgeNotFound",
+    });
+    const filesAfter = await storage.list(MANAGED_STORAGE_PREFIX);
+    expect(filesAfter.map((file) => file.key).sort()).toEqual(
+      filesBefore.map((file) => file.key).sort(),
+    );
+  });
+
   it("rejects non-PDF uploads claiming to be PDFs via magic bytes", async () => {
     const result = await saveTrustDocumentAction(
       undefined,
@@ -237,6 +307,27 @@ describe("trust center actions (integration)", () => {
       }),
     ).toBe(0);
     await expect(storage.read(attachment.storageKey)).rejects.toThrow();
+  });
+
+  it("treats deleting or moving missing trust-center items as no-ops", async () => {
+    await expect(
+      deleteTrustDocumentAction(formDataWith({ id: "missing-document" })),
+    ).resolves.toBeUndefined();
+    await expect(
+      moveTrustDocumentAction(
+        formDataWith({ id: "missing-document", direction: "up" }),
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      moveTrustBadgeAction(
+        formDataWith({ id: "missing-badge", direction: "down" }),
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      moveTrustSectionAction(
+        formDataWith({ id: "missing-section", direction: "up" }),
+      ),
+    ).resolves.toBeUndefined();
   });
 
   it("defaults new items to unpublished when published is omitted", async () => {
@@ -378,12 +469,60 @@ describe("trust center actions (integration)", () => {
     });
   });
 
+  it("rejects non-http externalUrl and websiteUrl schemes", async () => {
+    const javascriptBadge = await saveTrustBadgeAction(
+      undefined,
+      formDataWith({
+        title: `${PREFIX} JS URL`,
+        externalUrl: "javascript:alert(1)",
+      }),
+    );
+    expect(javascriptBadge).toMatchObject({
+      ok: false,
+      field: "externalUrl",
+    });
+
+    const ftpSubprocessor = await saveTrustSubprocessorAction(
+      undefined,
+      formDataWith({
+        name: `${PREFIX} FTP URL`,
+        websiteUrl: "ftp://example.test",
+      }),
+    );
+    expect(ftpSubprocessor).toMatchObject({
+      ok: false,
+      field: "websiteUrl",
+    });
+
+    const javascriptSubprocessor = await saveTrustSubprocessorAction(
+      undefined,
+      formDataWith({
+        name: `${PREFIX} JS Subprocessor URL`,
+        websiteUrl: "javascript:alert(1)",
+      }),
+    );
+    expect(javascriptSubprocessor).toMatchObject({
+      ok: false,
+      field: "websiteUrl",
+    });
+  });
+
   it("validates subprocessor and section inputs", async () => {
     const badSubprocessor = await saveTrustSubprocessorAction(
       undefined,
       formDataWith({ name: "", published: true }),
     );
     expect(badSubprocessor?.ok).toBe(false);
+
+    const tooLongSubprocessor = await saveTrustSubprocessorAction(
+      undefined,
+      formDataWith({ name: "x".repeat(121), published: true }),
+    );
+    expect(tooLongSubprocessor).toMatchObject({
+      ok: false,
+      message: "errors.nameTooLong",
+      field: "name",
+    });
 
     const badSection = await saveTrustSectionAction(
       undefined,
@@ -395,6 +534,20 @@ describe("trust center actions (integration)", () => {
     );
     expect(badSection?.ok).toBe(false);
     expect(badSection?.message).toMatch(/sectionTooLong/i);
+
+    const tooLongSectionTitle = await saveTrustSectionAction(
+      undefined,
+      formDataWith({
+        title: "x".repeat(201),
+        body: "Body",
+        published: true,
+      }),
+    );
+    expect(tooLongSectionTitle).toMatchObject({
+      ok: false,
+      message: "errors.titleTooLong",
+      field: "title",
+    });
 
     const goodSubprocessor = await saveTrustSubprocessorAction(
       undefined,

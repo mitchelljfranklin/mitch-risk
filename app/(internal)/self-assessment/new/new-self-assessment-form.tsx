@@ -14,19 +14,20 @@ import {
   createAndStartSelfAssessmentAction,
 } from "@/lib/actions/assessments";
 import { useFormToast } from "@/hooks/use-form-toast";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type Option = { id: string; label: string };
 
 type NewSelfAssessmentFormProps = {
-  vendorId: string;
   templates: Option[];
+  defaultDueDate?: string;
 };
 
 const initialState: AssessmentFormState = undefined;
 
 export function NewSelfAssessmentForm({
-  vendorId,
   templates,
+  defaultDueDate,
 }: NewSelfAssessmentFormProps) {
   const translations = useTranslations("SelfAssessment.new.form");
   const router = useRouter();
@@ -40,11 +41,11 @@ export function NewSelfAssessmentForm({
     },
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useFormToast(state);
 
   return (
-    <form action={formAction} className="grid gap-4 sm:grid-cols-2">
-      <input type="hidden" name="vendorId" value={vendorId} />
+    <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
       <FormField
         label={translations("title")}
         htmlFor="title"
@@ -68,7 +69,12 @@ export function NewSelfAssessmentForm({
         />
       </FormField>
       <FormField label={translations("dueDate")} htmlFor="dueDate">
-        <Input id="dueDate" name="dueDate" type="date" />
+        <Input
+          id="dueDate"
+          name="dueDate"
+          type="date"
+          defaultValue={defaultDueDate}
+        />
       </FormField>
       {templates.length === 0 ? (
         <p className="text-muted-foreground text-sm sm:col-span-2">

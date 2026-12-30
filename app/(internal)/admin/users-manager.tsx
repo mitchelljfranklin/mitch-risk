@@ -55,6 +55,7 @@ import {
 import type { DeletionImpact } from "@/lib/db/users";
 import { avatarToneForName, initialsFor } from "@/lib/admin-avatar";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { cn } from "@/lib/utils";
 
 export type UserView = {
@@ -145,6 +146,7 @@ function NewUserForm({
     addUserAction,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
 
   useEffect(() => {
@@ -162,7 +164,7 @@ function NewUserForm({
   }
 
   return (
-    <form action={formAction} className="flex flex-1 flex-col gap-4 px-4">
+    <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-4 px-4">
       <FormField
         label={translations("name")}
         htmlFor="new-name"
@@ -782,7 +784,7 @@ export function UsersManager({
         }}
       >
         {editing === "new" ? (
-          <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+          <SheetContent className="w-full overflow-y-auto sm:max-w-md">
             <SheetHeader>
               <SheetTitle>{translations("addTitle")}</SheetTitle>
               <SheetDescription>
@@ -794,7 +796,7 @@ export function UsersManager({
         ) : editingUser ? (
           <SheetContent
             key={editingUser.id}
-            className="w-full overflow-y-auto sm:max-w-lg"
+            className="w-full overflow-y-auto sm:max-w-md"
           >
             <SheetHeader>
               <SheetTitle>{editingUser.name}</SheetTitle>

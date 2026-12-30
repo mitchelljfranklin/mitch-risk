@@ -1,5 +1,3 @@
-import { Text, renderToBuffer } from "@react-pdf/renderer";
-
 import { type UpcomingKeyDate } from "@/lib/db/dashboard";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import { type PdfTranslate } from "@/lib/pdf-i18n";
@@ -15,6 +13,8 @@ import {
   ensurePdfFontsRegistered,
   relativeDueColor,
   relativeDueLabel,
+  renderPdfToBuffer,
+  PdfText as Text,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 
@@ -274,7 +274,7 @@ export async function generateObligationsReportPdf(options: {
   };
 
   ensurePdfFontsRegistered();
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <ObligationsReportDocument
       data={data}
       translations={runtime.translations}
@@ -282,5 +282,6 @@ export async function generateObligationsReportPdf(options: {
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

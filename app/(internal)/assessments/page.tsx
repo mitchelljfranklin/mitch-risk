@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -41,7 +42,7 @@ export async function generateMetadata() {
 }
 
 type AssessmentsPageProps = {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export default async function AssessmentsPage({
@@ -51,7 +52,7 @@ export default async function AssessmentsPage({
   const translations = await getTranslations("Assessments.list");
   const reportTranslations = await getTranslations("Reports");
   const newAssessmentTranslations = await getTranslations("Assessments.new");
-  const searchParameters = await searchParams;
+  const searchParameters = coerceSearchParams(await searchParams);
   const canViewVendors = hasPermission(
     user.permissions,
     PERMISSIONS.VENDORS_VIEW,

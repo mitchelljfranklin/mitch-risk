@@ -2,16 +2,18 @@ import { expect, test } from "@playwright/test";
 
 import { createUser } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
+import { getUpdateSettings, updateUpdateSettings } from "@/lib/settings";
+import { looksLikeTestDatabase } from "@/lib/test-database-guard";
 
 import { signInAsAdmin } from "./helpers";
 
 // This spec mutates app_settings, so it refuses to run against anything but
 // a dedicated test database - same guard philosophy as vitest.setup.ts.
 const databaseUrl = process.env.DATABASE_URL ?? "";
-const IS_TEST_DB = /test/i.test(databaseUrl);
+const IS_TEST_DB = looksLikeTestDatabase(databaseUrl);
 test.skip(
   !IS_TEST_DB,
-  "settings-hardening mutates app_settings; run it against a *test* database.",
+  "settings-hardening mutates app_settings; run it against a test database (name test or ending _test/-test).",
 );
 
 type AppSettingSnapshot = {
@@ -73,12 +75,16 @@ test.describe("settings hardening regression", () => {
 
     const secret = "S3CR3T-e2e-0123456789-abcdef";
     await page.getByLabel("Bucket").fill("e2e-bucket");
+    await page.getByLabel("Region").fill("us-east-1");
     await page.getByLabel("Access key ID").fill("AKIA-E2E");
     await page.getByLabel("Secret access key").fill(secret);
     await page.getByRole("button", { name: "Save storage settings" }).click();
     await expect(page.getByText("Storage settings saved.")).toBeVisible({
       timeout: 15000,
     });
+    await expect(page.locator('input[name="s3SecretAccessKey"]')).toHaveValue(
+      "",
+    );
 
     // Reload and inspect the actual HTML payload for the secret string.
     let documentBody = "";
@@ -311,6 +317,76 @@ test.describe("settings hardening regression", () => {
     }
   });
 
+  test("edit-only roles can open vendor import and update an existing vendor", async ({
+    browser,
+  }) => {
+    const suffix = uniqueSuffix();
+    const editorRole = await prisma.role.create({
+      data: {
+        name: `E2E Vendor Editor ${suffix}`,
+        description: "edit-only vendor import",
+        permissions: ["vendors:view", "vendors:edit", "profile:view"],
+      },
+    });
+    const editorEmail = `e2e-editor-login-${suffix}@example.test`;
+    await createUser({
+      name: "E2E Vendor Editor Login",
+      email: editorEmail,
+      password: "editor-password-12345",
+      roleId: editorRole.id,
+    });
+    const existingVendor = await prisma.vendor.findFirstOrThrow({
+      where: { name: E2E_VENDOR_NAME },
+      select: { id: true, name: true, contactEmail: true },
+    });
+    const updatedName = `E2E Edited Import ${suffix}`;
+    const csv = [
+      "id,name,contactemail",
+      `${existingVendor.id},${updatedName},edited@example.test`,
+    ].join("\n");
+
+    try {
+      const editorContext = await browser.newContext();
+      const editorPage = await editorContext.newPage();
+      await editorPage.goto("/login");
+      await editorPage.getByLabel("Email").fill(editorEmail);
+      await editorPage.getByLabel("Password").fill("editor-password-12345");
+      await editorPage.getByRole("button", { name: "Sign in" }).click();
+      await editorPage.waitForURL("**/dashboard");
+
+      await editorPage.goto("/vendors");
+      await expect(
+        editorPage.getByRole("link", { name: "Import" }),
+      ).toBeVisible({ timeout: 15000 });
+      await editorPage.getByRole("link", { name: "Import" }).click();
+      await expect(editorPage).toHaveURL(/\/vendors\/import$/);
+      await editorPage.locator('input[type="file"]').setInputFiles({
+        name: "update.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(csv, "utf8"),
+      });
+      await editorPage.getByRole("button", { name: "Next" }).click();
+      await editorPage.getByRole("button", { name: "Import vendors" }).click();
+      await editorPage.waitForURL("**/vendors", { timeout: 15000 });
+      const updated = await prisma.vendor.findUniqueOrThrow({
+        where: { id: existingVendor.id },
+        select: { name: true },
+      });
+      expect(updated.name).toBe(updatedName);
+      await editorContext.close();
+    } finally {
+      await prisma.vendor.update({
+        where: { id: existingVendor.id },
+        data: {
+          name: existingVendor.name,
+          contactEmail: existingVendor.contactEmail,
+        },
+      });
+      await prisma.user.deleteMany({ where: { email: editorEmail } });
+      await prisma.role.deleteMany({ where: { id: editorRole.id } });
+    }
+  });
+
   test("reset emails are single-use and cannot be retried", async ({
     page,
   }) => {
@@ -330,6 +406,156 @@ test.describe("settings hardening regression", () => {
     const row = page.locator("tr", { hasText: marker });
     await expect(row).toBeVisible();
     await expect(row.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  });
+
+  test("fresh retrying email logs do not show Retry until the claim is stale", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const freshMarker = `retry-fresh-${suffix}@example.test`;
+    const staleMarker = `retry-stale-${suffix}@example.test`;
+    const createdIds: string[] = [];
+    try {
+      const assessment = await prisma.assessment.findFirstOrThrow({
+        where: {
+          title: "E2E Assessment",
+          vendor: { name: E2E_VENDOR_NAME },
+        },
+        select: { id: true },
+      });
+      const fresh = await prisma.notificationLog.create({
+        data: {
+          type: "REMINDER",
+          sentTo: freshMarker,
+          subject: "Fresh retry claim",
+          status: "RETRYING",
+          assessmentId: assessment.id,
+          sentAt: new Date(),
+        },
+        select: { id: true },
+      });
+      const stale = await prisma.notificationLog.create({
+        data: {
+          type: "REMINDER",
+          sentTo: staleMarker,
+          subject: "Stale retry claim",
+          status: "RETRYING",
+          assessmentId: assessment.id,
+          sentAt: new Date(Date.now() - 10 * 60 * 1000),
+        },
+        select: { id: true },
+      });
+      createdIds.push(fresh.id, stale.id);
+
+      await signInAsAdmin(page);
+      await page.goto("/admin/email-tracking");
+
+      const freshRow = page.locator("tr", { hasText: freshMarker });
+      await expect(freshRow).toBeVisible();
+      await expect(freshRow.getByRole("button", { name: "Retry" })).toHaveCount(
+        0,
+      );
+
+      const staleRow = page.locator("tr", { hasText: staleMarker });
+      await expect(staleRow).toBeVisible();
+      await expect(
+        staleRow.getByRole("button", { name: "Retry" }),
+      ).toBeVisible();
+    } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: { in: createdIds } },
+      });
+    }
+  });
+
+  test("email tracking hides Retry for missing assessments and unusable portal tokens", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const missingMarker = `retry-missing-${suffix}@example.test`;
+    const expiredMarker = `retry-expired-${suffix}@example.test`;
+    const usableMarker = `retry-usable-${suffix}@example.test`;
+    const createdIds: string[] = [];
+    let expiredAssessmentId: string | null = null;
+    try {
+      const vendor = await prisma.vendor.findFirstOrThrow({
+        where: { name: E2E_VENDOR_NAME },
+        select: { id: true },
+      });
+      const usableAssessment = await prisma.assessment.findFirstOrThrow({
+        where: { title: "E2E Assessment", vendor: { name: E2E_VENDOR_NAME } },
+        select: { id: true },
+      });
+      const expiredAssessment = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: `Retry expired ${suffix}`,
+          status: "SENT",
+          accessToken: `e2e-retry-token-${suffix}`,
+          tokenHash: `e2e-retry-hash-${suffix}`,
+          tokenExpiresAt: new Date(Date.now() - 1000),
+        },
+        select: { id: true },
+      });
+      expiredAssessmentId = expiredAssessment.id;
+      const logs = await prisma.notificationLog.createManyAndReturn({
+        data: [
+          {
+            type: "REMINDER",
+            sentTo: missingMarker,
+            subject: "Missing assessment retry",
+            status: "FAILED",
+            assessmentId: null,
+          },
+          {
+            type: "INVITE",
+            sentTo: expiredMarker,
+            subject: "Expired token retry",
+            status: "FAILED",
+            assessmentId: expiredAssessment.id,
+          },
+          {
+            type: "REMINDER",
+            sentTo: usableMarker,
+            subject: "Usable assessment retry",
+            status: "FAILED",
+            assessmentId: usableAssessment.id,
+          },
+        ],
+        select: { id: true },
+      });
+      createdIds.push(...logs.map((log) => log.id));
+
+      await signInAsAdmin(page);
+      await page.goto("/admin/email-tracking");
+
+      const missingRow = page.locator("tr", { hasText: missingMarker });
+      await expect(missingRow).toBeVisible();
+      await expect(
+        missingRow.getByRole("button", { name: "Retry" }),
+      ).toHaveCount(0);
+
+      const expiredRow = page.locator("tr", { hasText: expiredMarker });
+      await expect(expiredRow).toBeVisible();
+      await expect(
+        expiredRow.getByRole("button", { name: "Retry" }),
+      ).toHaveCount(0);
+
+      const usableRow = page.locator("tr", { hasText: usableMarker });
+      await expect(usableRow).toBeVisible();
+      await expect(
+        usableRow.getByRole("button", { name: "Retry" }),
+      ).toBeVisible();
+    } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: { in: createdIds } },
+      });
+      if (expiredAssessmentId) {
+        await prisma.assessment.delete({
+          where: { id: expiredAssessmentId },
+        });
+      }
+    }
   });
 
   test("served OpenAPI spec keeps the /api base path", async ({ page }) => {
@@ -452,6 +678,173 @@ test.describe("settings hardening regression", () => {
     );
     const body = await response.text();
     expect(body).toContain("Acme Logistics");
+  });
+
+  test("SSO settings default to no auto-provisioning and reject unsafe SSO-only mode", async ({
+    page,
+  }) => {
+    await prisma.appSetting.deleteMany({ where: { category: "sso" } });
+    await signInAsAdmin(page);
+    await page.goto("/admin/sign-in");
+
+    const defaultRole = page.getByRole("combobox", {
+      name: "Default role for new SSO users",
+    });
+    await expect(defaultRole).toContainText("None (no auto-provisioning)");
+
+    const enabledCheckboxes = page.getByRole("checkbox", { name: "Enabled" });
+    await enabledCheckboxes.nth(0).click();
+    await page
+      .getByLabel("Client ID")
+      .first()
+      .fill("entra-client-without-secret");
+    await page
+      .getByRole("checkbox", {
+        name: "Disable email/password sign-in (SSO only)",
+      })
+      .click();
+    await page.getByRole("button", { name: "Save SSO" }).click();
+
+    const guardMessage =
+      "Configure at least one SSO provider with a usable client secret before disabling email/password sign-in.";
+    await expect(page.getByText(guardMessage).first()).toBeVisible({
+      timeout: 15000,
+    });
+    const rejectedSetting = await prisma.appSetting.findUnique({
+      where: { key: "sso.disableLocalAuth" },
+    });
+    expect(rejectedSetting).toBeNull();
+
+    await page.reload();
+    await page.getByRole("button", { name: "Save SSO" }).click();
+    await expect(page.getByText("SSO settings saved.")).toBeVisible({
+      timeout: 15000,
+    });
+
+    const savedRole = await prisma.appSetting.findUnique({
+      where: { key: "sso.autoProvisionRoleId" },
+    });
+    expect(savedRole?.value).toBe("");
+
+    const entraEnabled = page
+      .getByRole("checkbox", { name: "Enabled" })
+      .first();
+    if ((await entraEnabled.getAttribute("aria-checked")) !== "true") {
+      await entraEnabled.click();
+    }
+    await page.getByLabel("Client ID").first().fill("entra-client-e2e");
+    await page.getByLabel("Client secret").first().fill("entra-secret-e2e");
+    await page.locator('input[name="allowedDomain"]').fill("example.test");
+    await page.getByRole("button", { name: "Save SSO" }).click();
+    await expect(page.getByText("SSO settings saved.")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.locator('input[name="entraIdClientSecret"]')).toHaveValue(
+      "",
+    );
+  });
+
+  test("saved SMTP passwords are cleared from the input after success", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin/email");
+    await page.locator('input[name="smtpPassword"]').fill("smtp-secret-e2e");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Email settings saved.")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.locator('input[name="smtpPassword"]')).toHaveValue("");
+  });
+
+  test("admin nav link announces an available update", async ({ page }) => {
+    const before = await getUpdateSettings();
+    try {
+      await updateUpdateSettings({ latestVersion: "99.0.0" });
+      await signInAsAdmin(page);
+      await page.goto("/dashboard");
+
+      const adminLink = page.getByRole("link", {
+        name: "Admin — Update available",
+      });
+      await expect(adminLink).toBeVisible();
+      await expect(adminLink).toHaveAttribute(
+        "aria-label",
+        "Admin — Update available",
+      );
+    } finally {
+      await updateUpdateSettings({ latestVersion: before.latestVersion });
+    }
+  });
+
+  test("health localizes scheduled job failure summaries", async ({ page }) => {
+    const runAt = new Date().toISOString();
+    const previousRun = await prisma.appSetting.findUnique({
+      where: { key: "cron.lastRun" },
+    });
+    const previousFailures = await prisma.appSetting.findUnique({
+      where: { key: "cron.lastFailures" },
+    });
+    try {
+      await prisma.appSetting.upsert({
+        where: { key: "cron.lastRun" },
+        update: { value: runAt },
+        create: { key: "cron.lastRun", category: "cron", value: runAt },
+      });
+      await prisma.appSetting.upsert({
+        where: { key: "cron.lastFailures" },
+        update: {
+          value: {
+            runAt,
+            failures: [
+              { job: "update check", message: "Unable to check for updates." },
+            ],
+          },
+        },
+        create: {
+          key: "cron.lastFailures",
+          category: "cron",
+          value: {
+            runAt,
+            failures: [
+              { job: "update check", message: "Unable to check for updates." },
+            ],
+          },
+        },
+      });
+      await signInAsAdmin(page);
+      await page
+        .context()
+        .addCookies([
+          { name: "NEXT_LOCALE", value: "es", url: "http://localhost:3000" },
+        ]);
+      await page.goto("/admin/health");
+
+      const failure = page
+        .getByRole("listitem")
+        .filter({ hasText: "Comprobación de actualizaciones" });
+      await expect(failure).toBeVisible();
+      await expect(failure).toContainText("No se pudo comprobar");
+    } finally {
+      if (previousRun) {
+        await prisma.appSetting.update({
+          where: { key: "cron.lastRun" },
+          data: { value: previousRun.value as never },
+        });
+      } else {
+        await prisma.appSetting.deleteMany({ where: { key: "cron.lastRun" } });
+      }
+      if (previousFailures) {
+        await prisma.appSetting.update({
+          where: { key: "cron.lastFailures" },
+          data: { value: previousFailures.value as never },
+        });
+      } else {
+        await prisma.appSetting.deleteMany({
+          where: { key: "cron.lastFailures" },
+        });
+      }
+    }
   });
 
   test("health exposes update status and controls", async ({ page }) => {

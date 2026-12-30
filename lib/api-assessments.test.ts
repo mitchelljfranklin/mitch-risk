@@ -279,6 +279,23 @@ describe("GET /v1/assessments/{assessmentId}", () => {
           order: 0,
           controlIds: ["c1", "c2"],
         },
+        {
+          id: "q2",
+          sectionTitle: "Access",
+          text: "Hidden follow-up?",
+          helpText: null,
+          type: "FREE_TEXT",
+          riskWeight: "LOW",
+          required: false,
+          expectedAnswer: null,
+          options: null,
+          conditionalLogic: {
+            match: "all",
+            rules: [{ questionId: "q1", operator: "equals", value: "NO" }],
+          },
+          order: 1,
+          controlIds: ["c3"],
+        },
       ],
       responses: [
         {
@@ -294,6 +311,19 @@ describe("GET /v1/assessments/{assessmentId}", () => {
             reviewer: { name: "Alex", email: "alex@example.test" },
           },
         },
+        {
+          assessmentQuestionId: "q2",
+          value: "stale hidden answer",
+          isNotApplicable: false,
+          isCompliant: null,
+          weightedScore: 0,
+          maxScore: 0,
+          review: {
+            decision: "APPROVED",
+            note: "Hidden review",
+            reviewer: { name: "Alex", email: "alex@example.test" },
+          },
+        },
       ],
       evidence: [
         {
@@ -304,6 +334,16 @@ describe("GET /v1/assessments/{assessmentId}", () => {
           mimeType: "application/pdf",
           sizeBytes: 123,
           note: "Policy",
+          createdAt: new Date("2026-06-10T00:00:00Z"),
+        },
+        {
+          id: "e2",
+          assessmentQuestionId: "q2",
+          fileName: "hidden.pdf",
+          storageKey: "mitch-risk/evidence/hidden.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 50,
+          note: "Hidden evidence",
           createdAt: new Date("2026-06-10T00:00:00Z"),
         },
       ],
@@ -342,6 +382,17 @@ describe("GET /v1/assessments/{assessmentId}", () => {
           createdAt: new Date("2026-06-12T00:00:00Z"),
           replies: [],
         },
+        {
+          id: "cm3",
+          assessmentQuestionId: "q2",
+          parentId: null,
+          authorType: "STAFF",
+          authorName: "Alex",
+          body: "Hidden question note",
+          visibility: "INTERNAL",
+          createdAt: new Date("2026-06-12T00:00:00Z"),
+          replies: [],
+        },
       ],
     } as any);
     mockedSharedControlIds.mockResolvedValueOnce(["c2"]);
@@ -355,6 +406,8 @@ describe("GET /v1/assessments/{assessmentId}", () => {
     expect(mockedSharedControlIds).toHaveBeenCalledWith(["c1", "c2"]);
     const body = await response.json();
     expect(body.nextRunAt).toBe("2027-06-15T00:00:00.000Z");
+    expect(body.questions).toHaveLength(1);
+    expect(body.questions[0].id).toBe("q1");
     expect(body.questions[0].sharedControlIds).toEqual(["c2"]);
     expect(body.questions[0].conditionalLogic).toEqual({
       match: "all",
@@ -375,6 +428,7 @@ describe("GET /v1/assessments/{assessmentId}", () => {
         createdAt: "2026-06-10T00:00:00.000Z",
       },
     ]);
+    expect(body.evidence).toHaveLength(1);
     expect(body.comments).toHaveLength(1);
     expect(body.comments[0]).toMatchObject({
       id: "cm1",

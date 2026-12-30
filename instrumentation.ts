@@ -31,6 +31,21 @@ export async function register() {
     );
   }
 
+  const { encryptLegacyWebhookSecrets } = await import("@/lib/db/webhooks");
+  try {
+    const encryptedSecrets = await encryptLegacyWebhookSecrets();
+    if (encryptedSecrets > 0) {
+      console.log(
+        `[boot] Encrypted ${encryptedSecrets} legacy webhook signing secret(s).`,
+      );
+    }
+  } catch (error: unknown) {
+    console.error(
+      "[boot] Legacy webhook secret encryption failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+
   const { startScheduler } = await import("@/lib/scheduler");
   startScheduler();
 }

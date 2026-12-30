@@ -9,6 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/section-card";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { updateAssessmentAction } from "@/lib/actions/assessments";
 
 type DraftEditorProps = {
@@ -27,11 +28,16 @@ export function DraftEditor({
     updateAssessmentAction,
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(action);
   useActionFeedback(state);
 
   return (
     <SectionCard title={translations("settingsTitle")}>
-      <form action={action} className="grid gap-4">
+      <form
+        key={`${title}\u0000${dueDate}`}
+        onSubmit={handleSubmit}
+        className="grid gap-4"
+      >
         <input type="hidden" name="assessmentId" value={assessmentId} />
         <FormField label={translations("title")} htmlFor="draftTitle">
           <Input

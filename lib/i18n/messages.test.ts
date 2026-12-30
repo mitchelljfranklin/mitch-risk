@@ -1,3 +1,4 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
 import en from "../../messages/en.json";
@@ -30,6 +31,9 @@ const CATALOGS: Record<string, unknown> = {
 };
 
 const PLACEHOLDER_PATTERN = /\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*[,}]/g;
+const CORRUPTED_QUESTION_PATTERN = /[\p{L}\p{N}]\?[\p{L}\p{N}]/u;
+const REPEATED_QUESTION_PATTERN = /\?{2,}/;
+const QUESTION_ONLY_PATTERN = /^\?+$/;
 
 const IMPORT_FIELD_LITERALS = {
   "Templates.import.errors.requiredType": "required",
@@ -89,6 +93,19 @@ describe("message catalogs", () => {
     }
   });
 
+  it("rejects replacement characters and question-mark corruption", () => {
+    for (const locale of LOCALES) {
+      for (const key of flattenKeys(CATALOGS[locale])) {
+        const value = readMessage(CATALOGS[locale], key);
+        const context = `${locale}.${key}`;
+        expect(value, context).not.toContain("\uFFFD");
+        expect(value, context).not.toMatch(CORRUPTED_QUESTION_PATTERN);
+        expect(value, context).not.toMatch(REPEATED_QUESTION_PATTERN);
+        expect(value.trim(), context).not.toMatch(QUESTION_ONLY_PATTERN);
+      }
+    }
+  });
+
   it("preserves every placeholder in every locale", () => {
     const defaultKeys = flattenKeys(CATALOGS.en);
     for (const locale of LOCALES) {
@@ -97,6 +114,27 @@ describe("message catalogs", () => {
           placeholders(readMessage(CATALOGS[locale], key)),
           `${locale}.${key}`,
         ).toEqual(placeholders(readMessage(CATALOGS.en, key)));
+      }
+    }
+  });
+
+  it("compiles every message as valid ICU syntax", () => {
+    for (const locale of LOCALES) {
+      const translator = createTranslator({
+        locale,
+        messages: CATALOGS[locale] as never,
+      });
+      for (const key of flattenKeys(CATALOGS[locale])) {
+        const values = Object.fromEntries(
+          placeholders(readMessage(CATALOGS[locale], key)).map((name) => [
+            name,
+            1,
+          ]),
+        );
+        expect(
+          () => translator(key as never, values as never),
+          `${locale}.${key}`,
+        ).not.toThrow();
       }
     }
   });

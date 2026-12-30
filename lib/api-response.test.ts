@@ -12,12 +12,69 @@ describe("apiError", () => {
 });
 
 describe("runApiHandler", () => {
-  it("passes through the handler's response", async () => {
+  it("passes through the handler's response with private no-store caching", async () => {
     const response = await runApiHandler(async () =>
       Response.json({ ok: true }, { status: 200 }),
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("Vary")).toBe("Authorization, Cookie");
     await expect(response.json()).resolves.toEqual({ ok: true });
+  });
+
+  it("adds private no-store caching to CSV and error responses", async () => {
+    const csvResponse = await runApiHandler(
+      async () =>
+        new Response("id,name\n", {
+          headers: { "Content-Type": "text/csv" },
+        }),
+    );
+    expect(csvResponse.headers.get("Cache-Control")).toBe("private, no-store");
+    await expect(csvResponse.text()).resolves.toBe("id,name\n");
+
+    const errorResponse = await runApiHandler(async () =>
+      apiError("Forbidden", 403),
+    );
+    expect(errorResponse.headers.get("Cache-Control")).toBe(
+      "private, no-store",
+    );
+  });
+
+  it("preserves explicit public caching only when the handler opts in", async () => {
+    const publicResponse = await runApiHandler(
+      async () =>
+        new Response(new Uint8Array([1, 2, 3]), {
+          headers: { "Cache-Control": "public, max-age=3600" },
+        }),
+      { allowPublicCache: true },
+    );
+    expect(publicResponse.headers.get("Cache-Control")).toBe(
+      "public, max-age=3600",
+    );
+    expect(publicResponse.headers.get("Vary")).toBeNull();
+
+    const defaultResponse = await runApiHandler(
+      async () =>
+        new Response("image", {
+          headers: { "Cache-Control": "public, max-age=3600" },
+        }),
+    );
+    expect(defaultResponse.headers.get("Cache-Control")).toBe(
+      "private, no-store",
+    );
+    expect(defaultResponse.headers.get("Vary")).toBe("Authorization, Cookie");
+
+    const errorResponse = await runApiHandler(
+      async () =>
+        new Response("missing", {
+          status: 404,
+          headers: { "Cache-Control": "public, max-age=3600" },
+        }),
+      { allowPublicCache: true },
+    );
+    expect(errorResponse.headers.get("Cache-Control")).toBe(
+      "private, no-store",
+    );
   });
 
   it("returns a generic 500 and hides internals when the handler throws", async () => {

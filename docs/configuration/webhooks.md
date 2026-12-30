@@ -1,8 +1,8 @@
 # Webhooks
 
-Webhooks let your external systems receive real-time event notifications from Mitch‑Risk. When an assessment is submitted, a finding is created, or a certification is about to expire, a JSON payload is POSTed to your configured HTTPS endpoint (Generic deliveries include an HMAC-SHA256 signature).
+Webhooks let your external systems receive real-time event notifications from Mitch‑Risk. When an assessment is submitted, a finding is created, or a certification is about to expire, an HTTP POST is sent to your configured HTTPS endpoint (Generic deliveries send a JSON body with an HMAC-SHA256 signature; platform presets send their own message formats).
 
-Configuration is under **Admin → Webhooks** (requires **Webhooks: manage** permission — Admin by default).
+Configuration is under **Admin → Webhooks** and requires **Webhooks: manage** plus **Vendors: view** and **Assessments: view** permissions (Admin has all three by default) because webhook payloads contain vendor and assessment data.
 
 ## Platform Presets
 
@@ -10,7 +10,7 @@ When creating a webhook endpoint, choose a platform preset to have the payload a
 
 | Platform | Format | Auth |
 |---|---|---|
-| **Generic (HTTP)** | Raw JSON with `event`, `timestamp`, and `data` fields. HMAC-SHA256 signature in `X-MitchRisk-Signature` header | Server-side HMAC secret (not exposed in UI/API) |
+| **Generic (HTTP)** | Raw JSON with `event`, `timestamp`, and `data` fields. HMAC-SHA256 signature in `X-MitchRisk-Signature` header | Server-side HMAC secret (generated or supplied at creation, shown once) |
 | **Slack** | Slack Block Kit message with header, fields section, and timestamp context. Uses `blocks` array with `mrkdwn` formatting | URL-based (Slack incoming webhook) |
 | **Microsoft Teams** | Adaptive Card with `FactSet` layout. Uses `application/vnd.microsoft.card.adaptive` content type | URL-based (Teams incoming webhook connector) |
 | **Discord** | Discord embed with title, colour bar, inline fields, timestamp, and footer. Uses `embeds` array | URL-based (Discord webhook URL) |
@@ -19,15 +19,15 @@ For Slack, Teams, and Discord, paste your platform's incoming webhook URL direct
 
 ## Event Types
 
-All five event types are wired end-to-end and fire automatically when their trigger conditions are met.
+All five event types are wired end-to-end and fire automatically when their trigger conditions are met. The cron-driven overdue and certification-expiring events are dispatched independently of SMTP configuration or email delivery.
 
 | Event | When It Fires |
 |---|---|
 | `ASSESSMENT_SUBMITTED` | A vendor submits their questionnaire |
-| `ASSESSMENT_OVERDUE` | Cron detects an assessment past its due date and an escalation email is sent |
+| `ASSESSMENT_OVERDUE` | Cron detects an assessment at or past the escalation threshold, independently of SMTP or escalation email delivery |
 | `FINDING_CREATED` | Auto-scoring generates a new finding from a non-compliant answer |
-| `FINDING_RESOLVED` | A finding's status changes to `REMEDIATED` or `RISK_ACCEPTED` |
-| `CERTIFICATION_EXPIRING` | Cron detects a certification approaching expiry (30 or 7 day windows) |
+| `FINDING_RESOLVED` | A finding's status changes from `OPEN` to `REMEDIATED` or `RISK_ACCEPTED` |
+| `CERTIFICATION_EXPIRING` | Cron detects a certification in the 30 or 7 day expiry window, independently of SMTP or expiry email delivery |
 
 Each endpoint subscribes to the events you select — you can configure different endpoints for different event types.
 
@@ -38,16 +38,17 @@ Each endpoint subscribes to the events you select — you can configure differen
 3. Enter a **name** to identify the endpoint (e.g. "Slack alerts")  
 4. Choose a **platform** preset (Generic, Slack, Microsoft Teams, Discord)  
 5. Enter the **HTTPS URL** that will receive the webhook  
-6. Select the **events** to subscribe to (all checked by default)  
-7. Click **Create**
+6. Optionally enter a signing secret (32–256 characters, no spaces); leave blank to generate one  
+7. Select the **events** to subscribe to (all checked by default)  
+8. Click **Create** and copy the one-time signing secret shown if you need to verify Generic payloads
 
-A 32-byte hex signing secret is generated automatically for each endpoint and stored server-side for signing Generic deliveries. The secret is not shown in the UI or returned by the API. Slack, Microsoft Teams, and Discord presets use the platform URL's own authentication and do not send an HMAC header.
+A 32-byte hex signing secret is generated automatically for each endpoint (or you can supply your own 32–256 character secret when creating it) and stored encrypted at rest (AES-256-GCM using `APP_ENCRYPTION_KEY`) for signing Generic deliveries. The secret is shown once in the creation confirmation; copy it then, because it cannot be retrieved later through the UI/API. Legacy plaintext secrets are encrypted automatically on startup. Slack, Microsoft Teams, and Discord presets use the platform URL's own authentication and do not send an HMAC header.
 
-Webhook URLs must use HTTPS and resolve to a public address: loopback, private, link-local, and internal hosts are rejected at creation and delivery, DNS is re-checked before each delivery, and HTTP redirects are not followed.
+Webhook URLs must use HTTPS and resolve to a public address: loopback, private, link-local, and internal hosts are rejected at creation and delivery, DNS is re-checked before each delivery, HTTP redirects are not followed, and the connection uses the validated resolved address with the original Host/SNI so DNS cannot be rebound between validation and connect.
 
 ## Payload Format
 
-Every webhook delivery is an `HTTP POST` with a JSON body:
+Every webhook delivery is an `HTTP POST`. **Generic** deliveries send a JSON body with the following envelope; Slack, Microsoft Teams, and Discord presets send the platform-specific message structures described in Platform Presets instead.
 
 ```json
 {
@@ -55,14 +56,15 @@ Every webhook delivery is an `HTTP POST` with a JSON body:
   "timestamp": "2026-07-11T10:30:00.000Z",
   "data": {
     "assessmentId": "cmrfr...",
-    "vendorId": "cmrfr...",
+    "assessmentTitle": "Annual security review",
     "vendorName": "Acme Corp",
-    "score": 0.85
+    "score": 0.85,
+    "submittedAt": "2026-07-11T10:30:00.000Z"
   }
 }
 ```
 
-The `data` object varies by event type. Assessment events include the assessment ID, vendor information, and score when available. Finding events include the finding ID, severity, and assessment reference (with resolution `status` on `FINDING_RESOLVED` events). Certification events include the certification name, vendor, and expiry date.
+The `data` object varies by event type. Assessment submission events include the assessment ID, title, vendor name, score, and submission timestamp; overdue events include assessment ID, title, vendor name, and due date. Finding events include the finding ID, severity, and assessment reference (with resolution `status` on `FINDING_RESOLVED` events). Certification events include the certification name, vendor, and expiry date.
 
 ## Verifying Generic Payloads
 
@@ -70,18 +72,19 @@ Every **Generic** delivery includes an HMAC-SHA256 signature in the `X-MitchRisk
 
 ```
 X-MitchRisk-Signature: sha256=<hex-encoded-hmac>
+X-MitchRisk-Event: ASSESSMENT_SUBMITTED
 ```
 
-The platform signs Generic deliveries with the endpoint's server-side secret. The secret is stored server-side and is not retrievable through the UI/API or deployment configuration; the verification examples below apply only if the operator retrieves the endpoint secret directly from the database:
+The platform signs Generic deliveries with the endpoint's server-side secret over the exact serialized request body bytes. The secret is stored encrypted at rest with `APP_ENCRYPTION_KEY`, shown once when the endpoint is created (or chosen by you at creation), and cannot be retrieved later through the UI/API; rotate it by deleting and recreating the endpoint if it leaks. Verify against the raw request body before JSON parsing/re-serialization using the secret you copied at creation:
 
 ```javascript
-// Node.js
+// Node.js (e.g. Express: app.use(express.raw({ type: "application/json" })))
 const crypto = require("crypto");
 
-function verifySignature(payload, signature, secret) {
+function verifySignature(rawBody, signature, secret) {
   const expected = crypto
     .createHmac("sha256", secret)
-    .update(JSON.stringify(payload))
+    .update(rawBody) // Buffer or exact body string received; do not re-stringify parsed JSON
     .digest("hex");
   return crypto.timingSafeEqual(
     Buffer.from(signature.replace("sha256=", "")),
@@ -95,13 +98,15 @@ function verifySignature(payload, signature, secret) {
 import hmac
 import hashlib
 
-def verify_signature(payload: bytes, signature: str, secret: str) -> bool:
+def verify_signature(raw_body: bytes, signature: str, secret: str) -> bool:
     expected = hmac.new(
-        secret.encode(), payload, hashlib.sha256
+        secret.encode(), raw_body, hashlib.sha256
     ).hexdigest()
     received = signature.replace("sha256=", "")
     return hmac.compare_digest(expected, received)
 ```
+
+Always verify the raw body bytes; parsing JSON and re-serializing it can change whitespace or key order and invalidate the signature.
 
 Always use constant-time comparison (`timingSafeEqual` / `compare_digest`) to prevent timing attacks.
 
@@ -125,14 +130,14 @@ Always use constant-time comparison (`timingSafeEqual` / `compare_digest`) to pr
 A common integration pattern is forwarding assessment submissions to a Slack channel. Set up a **Generic** webhook endpoint pointing to your integration middleware (e.g., a small Cloudflare Worker or Lambda) that:
 
 1. Receives the `ASSESSMENT_SUBMITTED` event
-2. For Generic payloads, verifies the `X-MitchRisk-Signature` header using the endpoint's signing secret (managed outside the UI, since the UI/API does not expose it)
+2. For Generic payloads, verifies the `X-MitchRisk-Signature` header using the endpoint's signing secret copied at endpoint creation
 3. Formats a Slack message and posts it to your Slack incoming webhook
 
 Alternatively, choose the **Slack** platform preset and paste the Slack incoming webhook URL directly; Slack's URL auth is used and no HMAC header is sent.
 
 ## Security
 
-- **Signing secret is generated server-side** — each endpoint has a random 32-byte hex secret used to sign Generic payloads; it is not displayed in the UI or returned by the API
-- **Use HTTPS / public targets only** — URLs must use HTTPS and resolve to public addresses; internal, loopback, and link-local destinations are rejected, and redirects are refused
+- **Signing secret is generated server-side by default** — each endpoint has a random 32-byte hex secret (or an operator-supplied secret) used to sign Generic payloads, encrypted at rest with `APP_ENCRYPTION_KEY`; it is shown once at creation and not returned by the API afterwards
+- **Use HTTPS / public targets only** — URLs must use HTTPS and resolve to public addresses; internal, loopback, and link-local destinations are rejected, redirects are refused, and outbound connections use the validated resolved address with Host/SNI pinning
 - **No retries / 10s timeout** — failed deliveries are logged server-side and not retried; the request aborts after 10 seconds
-- **Payload verification** — Generic deliveries include the `X-MitchRisk-Signature` header; the current UI/API does not expose the secret for client-side verification
+- **Payload verification** — Generic deliveries include the `X-MitchRisk-Signature` header signed with the secret shown once at creation

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/section-card";
 import { type ProfileState, updateProfileAction } from "@/lib/actions/profile";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { profileAccountDescriptionKey } from "@/lib/profile-description";
 
 const initialState: ProfileState = undefined;
 
@@ -32,6 +34,19 @@ export function ProfileForm({
     initialState,
   );
   useActionFeedback(state);
+  const handleSubmit = usePreservedFormSubmit(formAction);
+  const currentPasswordRef = useRef<HTMLInputElement>(null);
+  const newPasswordRef = useRef<HTMLInputElement>(null);
+  const confirmNewPasswordRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!state?.ok) return;
+    if (currentPasswordRef.current) currentPasswordRef.current.value = "";
+    if (newPasswordRef.current) newPasswordRef.current.value = "";
+    if (confirmNewPasswordRef.current) {
+      confirmNewPasswordRef.current.value = "";
+    }
+  }, [state]);
 
   function fieldError(field: string): string | undefined {
     if (!state || state.ok || state.field !== field) {
@@ -44,14 +59,12 @@ export function ProfileForm({
     state?.message && !state.ok && !state.field ? state.message : undefined;
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <SectionCard
         title={translations("accountDetails")}
-        description={
-          isSsoUser
-            ? translations("ssoDescription")
-            : translations("localDescription")
-        }
+        description={translations(
+          profileAccountDescriptionKey({ hasLocalPassword, isSsoUser }),
+        )}
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
@@ -101,6 +114,7 @@ export function ProfileForm({
               error={fieldError("currentPassword")}
             >
               <Input
+                ref={currentPasswordRef}
                 id="currentPassword"
                 name="currentPassword"
                 type="password"
@@ -122,6 +136,7 @@ export function ProfileForm({
                 error={fieldError("newPassword")}
               >
                 <Input
+                  ref={newPasswordRef}
                   id="newPassword"
                   name="newPassword"
                   type="password"
@@ -135,6 +150,7 @@ export function ProfileForm({
                 error={fieldError("confirmNewPassword")}
               >
                 <Input
+                  ref={confirmNewPasswordRef}
                   id="confirmNewPassword"
                   name="confirmNewPassword"
                   type="password"

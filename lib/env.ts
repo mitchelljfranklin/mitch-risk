@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const environmentSchema = z
+export const environmentSchema = z
   .object({
     NODE_ENV: z
       .enum(["development", "test", "production"])
@@ -13,10 +13,38 @@ const environmentSchema = z
       .string()
       .min(32, "APP_ENCRYPTION_KEY must be at least 32 characters"),
     APP_URL: z.string().min(1).default("http://localhost:3000"),
-    CRON_SECRET: z.string().min(1).optional(),
+    CRON_SECRET: z.preprocess((value) => {
+      if (typeof value !== "string") {
+        return value;
+      }
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }, z.string().min(1).optional()),
     EVIDENCE_STORAGE_PATH: z.string().min(1).default("./.storage/evidence"),
     TRUSTED_PROXY_COUNT: z.coerce.number().int().min(0).default(0),
-    CLIENT_IP_HEADER: z.string().min(1).optional(),
+    CLIENT_IP_HEADER: z.preprocess((value) => {
+      if (typeof value !== "string") {
+        return value;
+      }
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }, z.string().min(1).optional()),
+    SCHEDULER_ENABLED: z.preprocess((value) => {
+      if (typeof value !== "string") {
+        return value;
+      }
+      const normalized = value.trim().toLowerCase();
+      if (normalized.length === 0) {
+        return undefined;
+      }
+      if (["true", "1", "yes", "on"].includes(normalized)) {
+        return true;
+      }
+      if (["false", "0", "no", "off"].includes(normalized)) {
+        return false;
+      }
+      return value;
+    }, z.boolean().default(true)),
   })
   .superRefine((values, context) => {
     const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
@@ -39,6 +67,14 @@ const environmentSchema = z
         code: z.ZodIssueCode.custom,
         path: ["CRON_SECRET"],
         message: "CRON_SECRET must be at least 32 characters in production",
+      });
+    }
+    if (isProduction && !isTrustedProxyConfigured(values)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["TRUSTED_PROXY_COUNT"],
+        message:
+          "TRUSTED_PROXY_COUNT or CLIENT_IP_HEADER is required in production",
       });
     }
   });
@@ -99,15 +135,6 @@ function loadEnvironment(): Environment {
     process.env.AUTH_URL = resolvedAuthUrl;
   } else {
     delete process.env.AUTH_URL;
-  }
-
-  if (
-    parsed.data.NODE_ENV === "production" &&
-    !isTrustedProxyConfigured(parsed.data)
-  ) {
-    console.warn(
-      "[security] TRUSTED_PROXY_COUNT is 0 and CLIENT_IP_HEADER is unset: all clients share one client identity for rate limiting and API key IP allowlisting. Set the trusted proxy hop count or a dedicated client-IP header, or expose the app only through a proxy that overwrites the client IP header.",
-    );
   }
 
   return parsed.data;

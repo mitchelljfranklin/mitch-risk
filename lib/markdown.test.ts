@@ -18,6 +18,12 @@ describe("isSafeMarkdownUrl", () => {
     expect(isSafeMarkdownUrl("data:text/html;base64,PHNjcmlwdD4=")).toBe(false);
     expect(isSafeMarkdownUrl("vbscript:msgbox(1)")).toBe(false);
   });
+
+  it("rejects protocol-relative external destinations", () => {
+    expect(isSafeMarkdownUrl("//evil.example/phish")).toBe(false);
+    expect(isSafeMarkdownUrl(" //evil.example")).toBe(false);
+    expect(isSafeMarkdownUrl("///evil.example")).toBe(false);
+  });
 });
 
 describe("renderSafeMarkdown", () => {
@@ -40,5 +46,11 @@ describe("renderSafeMarkdown", () => {
     const html = renderSafeMarkdown("![x](javascript:alert(1))");
     expect(html).not.toContain("javascript:");
     expect(html).toContain('src="#"');
+  });
+
+  it("neutralises protocol-relative links", () => {
+    const html = renderSafeMarkdown("[x](//evil.example/phish)");
+    expect(html).not.toContain("//evil.example");
+    expect(html).toContain('href="#"');
   });
 });

@@ -37,6 +37,7 @@ import {
   saveTrustBadgeAction,
 } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import {
   TRUST_CENTER_DELETE_BUTTON_CLASSES,
   trustCenterFieldError,
@@ -266,6 +267,7 @@ function BadgeEditor({
     saveTrustBadgeAction,
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
 
   useEffect(() => {
@@ -287,7 +289,7 @@ function BadgeEditor({
       </SheetHeader>
       <form
         id={formId}
-        action={formAction}
+        onSubmit={handleSubmit}
         className="flex flex-1 flex-col gap-4 px-4"
       >
         {badge ? <input type="hidden" name="id" value={badge.id} /> : null}
@@ -385,6 +387,14 @@ function BadgeEditor({
             accept=".png,.jpg,.jpeg,.gif,.webp"
           />
         </FormField>
+        {badge?.imageKey ? (
+          <div className="flex items-center gap-2">
+            <Checkbox id="badge-removeImage" name="removeImage" />
+            <Label htmlFor="badge-removeImage">
+              {translations("removeImage")}
+            </Label>
+          </div>
+        ) : null}
         <div className="flex items-center gap-2">
           <Checkbox
             id="badge-published"

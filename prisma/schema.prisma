@@ -70,6 +70,15 @@ model AppSetting {
   @@map("app_settings")
 }
 
+model SchedulerLease {
+  id         String   @id
+  ownerToken String
+  expiresAt  DateTime
+  updatedAt  DateTime @updatedAt
+
+  @@map("scheduler_leases")
+}
+
 model Framework {
   id          String    @id @default(cuid())
   name        String
@@ -229,6 +238,7 @@ model Vendor {
   id                    String                         @id @default(cuid())
   name                  String
   externalId            String?                        @unique
+  internalKey           String?                        @unique
   contactName           String?
   contactEmail          String
   tier                  VendorTier?
@@ -255,16 +265,17 @@ model Vendor {
 }
 
 model VendorCertification {
-  id          String    @id @default(cuid())
-  vendorId    String
-  vendor      Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  name        String
-  issuer      String?
-  issuedDate  DateTime?
-  expiresDate DateTime
-  notes       String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id            String    @id @default(cuid())
+  vendorId      String
+  vendor        Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  name          String
+  issuer        String?
+  issuedDate    DateTime?
+  expiresDate   DateTime
+  notes         String?
+  frameworkName String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   responsibilityActions CustomerResponsibilityAction[]
 
@@ -278,7 +289,7 @@ model CustomerResponsibilityAction {
   vendorId        String
   vendor          Vendor                       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   certificationId String?
-  certification   VendorCertification?         @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+  certification   VendorCertification?         @relation(fields: [certificationId], references: [id], onDelete: Cascade)
   controlCode     String
   frameworkName   String
   controlTitle    String
@@ -298,35 +309,37 @@ model CustomerResponsibilityAction {
 }
 
 model Assessment {
-  id                 String               @id @default(cuid())
-  vendorId           String
-  vendor             Vendor               @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  templateId         String?
-  template           Template?            @relation(fields: [templateId], references: [id])
-  reviewerId         String?
-  reviewer           User?                @relation("AssessmentReviewer", fields: [reviewerId], references: [id])
-  title              String
-  status             AssessmentStatus     @default(DRAFT)
-  dueDate            DateTime?
-  accessToken        String?              @unique
-  tokenHash          String?              @unique
-  tokenExpiresAt     DateTime?
-  portalPasswordHash String?
-  portalRecipients   String[]
-  sentAt             DateTime?
-  submittedAt        DateTime?
-  completedAt        DateTime?
-  recurrence         Recurrence           @default(NONE)
-  nextRunAt          DateTime?
-  score              Float?
-  questions          AssessmentQuestion[]
-  responses          Response[]
-  evidence           Evidence[]
-  findings           Finding[]
-  comments           Comment[]
-  notificationLogs   NotificationLog[]
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
+  id                  String               @id @default(cuid())
+  vendorId            String
+  vendor              Vendor               @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  templateId          String?
+  template            Template?            @relation(fields: [templateId], references: [id])
+  reviewerId          String?
+  reviewer            User?                @relation("AssessmentReviewer", fields: [reviewerId], references: [id])
+  title               String
+  status              AssessmentStatus     @default(DRAFT)
+  dueDate             DateTime?
+  accessToken         String?              @unique
+  tokenHash           String?              @unique
+  tokenExpiresAt      DateTime?
+  portalPasswordHash  String?
+  portalRecipients    String[]
+  saveRevision        Int                  @default(0)
+  sentAt              DateTime?
+  submittedAt         DateTime?
+  completedAt         DateTime?
+  recurrence          Recurrence           @default(NONE)
+  nextRunAt           DateTime?
+  score               Float?
+  questions           AssessmentQuestion[]
+  responses           Response[]
+  evidence            Evidence[]
+  findings            Finding[]
+  comments            Comment[]
+  notificationLogs    NotificationLog[]
+  notificationDedupes NotificationDedupe[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   @@index([vendorId])
   @@index([vendorId, status])
@@ -342,6 +355,7 @@ model AssessmentQuestion {
   id               String       @id @default(cuid())
   assessmentId     String
   assessment       Assessment   @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  sourceQuestionId String?
   sectionTitle     String
   text             String
   helpText         String?
@@ -435,6 +449,7 @@ model Finding {
   @@index([assessmentId])
   @@index([status])
   @@index([resolvedById])
+  @@index([responseId])
   @@map("findings")
 }
 
@@ -479,6 +494,7 @@ model NotificationLog {
   type         String
   sentTo       String
   subject      String
+  dedupeKey    String?
   status       String      @default("SENT")
   errorMessage String?
   sentById     String?
@@ -489,6 +505,22 @@ model NotificationLog {
   @@index([sentById])
   @@index([sentAt])
   @@map("notification_logs")
+}
+
+model NotificationDedupe {
+  id           String     @id @default(cuid())
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  type         String
+  sentTo       String
+  subject      String?
+  dedupeKey    String     @default("")
+  status       String
+  sentAt       DateTime   @default(now())
+
+  @@unique([assessmentId, type, sentTo, dedupeKey])
+  @@index([assessmentId, type, sentTo])
+  @@map("notification_dedupes")
 }
 
 model AuditLog {
@@ -605,6 +637,18 @@ model WebhookEndpoint {
   updatedAt DateTime        @updatedAt
 
   @@map("webhook_endpoints")
+}
+
+model WebhookTrigger {
+  id        String       @id @default(cuid())
+  event     WebhookEvent
+  entityId  String
+  windowKey String       @default("")
+  createdAt DateTime     @default(now())
+
+  @@unique([event, entityId, windowKey])
+  @@index([createdAt])
+  @@map("webhook_triggers")
 }
 
 enum WebhookPlatform {

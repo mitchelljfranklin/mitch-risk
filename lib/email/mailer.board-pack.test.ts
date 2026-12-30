@@ -27,7 +27,11 @@ vi.mock("nodemailer", () => ({
 }));
 
 vi.mock("@/lib/env", () => ({
-  env: { APP_URL: "https://risk.test" },
+  env: {
+    APP_URL: "https://risk.test",
+    APP_ENCRYPTION_KEY: "test-encryption-key-000000000000000000",
+    AUTH_SECRET: "test-auth-secret-000000000000000000000",
+  },
 }));
 
 vi.mock("@/lib/settings", () => ({
@@ -73,7 +77,7 @@ describe("sendBoardPackEmail", () => {
     const logEntry = mocks.notificationLogCreate.mock.calls[0]?.[0]?.data;
     expect(logEntry.type).toBe("BOARD_PACK");
     expect(logEntry.sentTo).toBe("board@example.test");
-    expect(logEntry.status).toBe("FAILED");
+    expect(logEntry.status).toBe("SENT");
     const sent = mocks.sendMail.mock.calls[0]?.[0];
     expect(sent.to).toBe("board@example.test");
     expect(sent.attachments?.[0]?.content).toBe(pdf);
@@ -83,7 +87,11 @@ describe("sendBoardPackEmail", () => {
     );
     expect(mocks.notificationLogUpdate).toHaveBeenCalledWith({
       where: { id: "log-bp-1" },
-      data: { status: "SENT", errorMessage: null },
+      data: {
+        status: "SENT",
+        errorMessage: null,
+        sentAt: expect.any(Date),
+      },
     });
   });
 

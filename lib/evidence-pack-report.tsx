@@ -1,6 +1,5 @@
-import { Text, View, renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent, formatResponseValue } from "@/lib/utils";
+import { computeVisibleQuestionIds } from "@/lib/portal";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import { type PdfTranslate, translateOrRaw } from "@/lib/pdf-i18n";
@@ -21,6 +20,9 @@ import {
   scoreColor,
   translateStatus,
   translateTier,
+  renderPdfToBuffer,
+  PdfText as Text,
+  PdfView as View,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 
@@ -737,28 +739,43 @@ export async function generateEvidencePackPdf(
     return null;
   }
 
+  const visibleQuestionIds = computeVisibleQuestionIds(
+    assessment.questions,
+    assessment.responses,
+  );
+  const visibleQuestions = assessment.questions.filter((question) =>
+    visibleQuestionIds.has(question.id),
+  );
+  const visibleResponses = assessment.responses.filter((response) =>
+    visibleQuestionIds.has(response.assessmentQuestionId),
+  );
+  const visibleEvidence = assessment.evidence.filter(
+    (item) =>
+      !item.assessmentQuestionId ||
+      visibleQuestionIds.has(item.assessmentQuestionId),
+  );
   const responsesByQuestion = new Map(
-    assessment.responses.map((response) => [
+    visibleResponses.map((response) => [
       response.assessmentQuestionId,
       response,
     ]),
   );
   const evidenceByQuestion = new Map<string, typeof assessment.evidence>();
-  for (const item of assessment.evidence) {
+  for (const item of visibleEvidence) {
     if (!item.assessmentQuestionId) continue;
     const list = evidenceByQuestion.get(item.assessmentQuestionId) ?? [];
     list.push(item);
     evidenceByQuestion.set(item.assessmentQuestionId, list);
   }
   const questionTextById = new Map(
-    assessment.questions.map((question) => [question.id, question.text]),
+    visibleQuestions.map((question) => [question.id, question.text]),
   );
 
-  const answerableResponses = assessment.responses.filter(
+  const answerableResponses = visibleResponses.filter(
     (response) => !response.isNotApplicable,
   );
   const responseSummary = {
-    total: assessment.responses.length,
+    total: visibleResponses.length,
     approved: answerableResponses.filter(
       (response) => response.review?.decision === "APPROVED",
     ).length,
@@ -766,47 +783,51 @@ export async function generateEvidencePackPdf(
       (response) => response.review?.decision === "CLARIFICATION_REQUESTED",
     ).length,
     pending: answerableResponses.filter((response) => !response.review).length,
-    notApplicable: assessment.responses.filter(
+    notApplicable: visibleResponses.filter(
       (response) => response.isNotApplicable,
     ).length,
   };
 
-  const questions: EvidencePackQuestion[] = assessment.questions.map(
-    (question) => {
-      const response = responsesByQuestion.get(question.id);
-      const files = evidenceByQuestion.get(question.id) ?? [];
-      const answer = response
-        ? response.isNotApplicable
-          ? runtime.translations("common.na")
-          : formatResponseValue(response.value)
-        : runtime.translations("common.none");
-      return {
-        id: question.id,
-        sectionTitle: question.sectionTitle,
-        text: question.text,
-        riskWeight: question.riskWeight,
-        answer,
-        isNa: response?.isNotApplicable ?? false,
-        isCompliant: response?.isCompliant ?? null,
-        reviewDecision: response?.review?.decision ?? null,
-        reviewNote: response?.review?.note ?? null,
-        evidenceFiles: files.map((file) => file.fileName),
-      };
-    },
-  );
+  const questions: EvidencePackQuestion[] = visibleQuestions.map((question) => {
+    const response = responsesByQuestion.get(question.id);
+    const files = evidenceByQuestion.get(question.id) ?? [];
+    const answer = response
+      ? response.isNotApplicable
+        ? runtime.translations("common.na")
+        : formatResponseValue(response.value)
+      : runtime.translations("common.none");
+    return {
+      id: question.id,
+      sectionTitle: question.sectionTitle,
+      text: question.text,
+      riskWeight: question.riskWeight,
+      answer,
+      isNa: response?.isNotApplicable ?? false,
+      isCompliant: response?.isCompliant ?? null,
+      reviewDecision: response?.review?.decision ?? null,
+      reviewNote: response?.review?.note ?? null,
+      evidenceFiles: files.map((file) => file.fileName),
+    };
+  });
 
-  const commentRows = assessment.comments.map((entry) => ({
-    id: entry.id,
-    authorName: entry.authorName,
-    authorType: entry.authorType,
-    visibility: entry.visibility,
-    body: entry.body,
-    createdAt: entry.createdAt,
-    questionText: entry.assessmentQuestionId
-      ? (questionTextById.get(entry.assessmentQuestionId) ?? null)
-      : null,
-    parentId: entry.parentId,
-  }));
+  const commentRows = assessment.comments
+    .filter(
+      (entry) =>
+        !entry.assessmentQuestionId ||
+        visibleQuestionIds.has(entry.assessmentQuestionId),
+    )
+    .map((entry) => ({
+      id: entry.id,
+      authorName: entry.authorName,
+      authorType: entry.authorType,
+      visibility: entry.visibility,
+      body: entry.body,
+      createdAt: entry.createdAt,
+      questionText: entry.assessmentQuestionId
+        ? (questionTextById.get(entry.assessmentQuestionId) ?? null)
+        : null,
+      parentId: entry.parentId,
+    }));
   const commentsByParent = new Map<string | null, typeof commentRows>();
   for (const row of commentRows) {
     const siblings = commentsByParent.get(row.parentId) ?? [];
@@ -864,7 +885,7 @@ export async function generateEvidencePackPdf(
       resolvedByName: finding.resolvedBy?.name ?? null,
       resolvedAt: finding.resolvedAt,
     })),
-    evidence: assessment.evidence.map((item) => ({
+    evidence: visibleEvidence.map((item) => ({
       id: item.id,
       fileName: item.fileName,
       mimeType: item.mimeType,
@@ -883,7 +904,7 @@ export async function generateEvidencePackPdf(
   };
 
   ensurePdfFontsRegistered();
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <EvidencePackDocument
       data={data}
       translations={runtime.translations}
@@ -891,5 +912,6 @@ export async function generateEvidencePackPdf(
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

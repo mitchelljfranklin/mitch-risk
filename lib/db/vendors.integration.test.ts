@@ -21,13 +21,16 @@ const VENDOR_B = "P27 Vendor Beta";
 const VENDOR_C = "P67 Vendor Gamma";
 const VENDOR_D = "P70 Export Vendor";
 const VENDOR_STATS = "P71 Stats Vendor";
+const VENDOR_TIE = "P27 Vendor Tie";
 const OWNER_EMAIL = "p67-owner@example.test";
 const EXPORT_OWNER_EMAIL = "p70-owner@example.test";
 
 async function cleanup() {
   await prisma.vendor.deleteMany({
     where: {
-      name: { in: [VENDOR_A, VENDOR_B, VENDOR_C, VENDOR_D, VENDOR_STATS] },
+      name: {
+        in: [VENDOR_A, VENDOR_B, VENDOR_C, VENDOR_D, VENDOR_STATS, VENDOR_TIE],
+      },
     },
   });
   await prisma.user.deleteMany({
@@ -74,6 +77,31 @@ describe("vendor search and export (integration)", () => {
     );
     expect(tierMatches.length).toBe(1);
     expect(tierMatches[0].name).toBe(VENDOR_B);
+  });
+
+  it("paginates tied vendor names deterministically by id", async () => {
+    const created = await Promise.all(
+      ["one", "two", "three"].map((suffix) =>
+        prisma.vendor.create({
+          data: {
+            name: VENDOR_TIE,
+            contactEmail: `tie-${suffix}-${Date.now()}@example.test`,
+          },
+          select: { id: true },
+        }),
+      ),
+    );
+    const expectedIds = created.map((vendor) => vendor.id).sort();
+    const pages: string[] = [];
+    for (let page = 1; page <= 3; page += 1) {
+      const result = await listVendors({
+        query: VENDOR_TIE,
+        page,
+        pageSize: 1,
+      });
+      pages.push(result.vendors[0]?.id ?? "");
+    }
+    expect(pages).toEqual(expectedIds);
   });
 
   it("filters vendors by email query", async () => {

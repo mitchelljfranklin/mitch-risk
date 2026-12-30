@@ -43,17 +43,28 @@ const CSV_TEMPLATE = [
   ",Gamma Inc,,,admin@gamma.com,,MEDIUM,,,Marketing analytics tool,PUBLIC,2026-06-15,LOW,NONE,",
 ].join("\n");
 
-export function ImportVendorsForm() {
+export function ImportVendorsForm({
+  successHref,
+}: {
+  successHref: string | null;
+}) {
   const [resetKey, setResetKey] = useState(0);
   return (
     <ImportVendorsFormContent
       key={resetKey}
+      successHref={successHref}
       onReset={() => setResetKey((current) => current + 1)}
     />
   );
 }
 
-function ImportVendorsFormContent({ onReset }: { onReset: () => void }) {
+function ImportVendorsFormContent({
+  successHref,
+  onReset,
+}: {
+  successHref: string | null;
+  onReset: () => void;
+}) {
   const router = useRouter();
   const translations = useTranslations("VendorImport");
   const commonTranslations = useTranslations("Common");
@@ -72,10 +83,10 @@ function ImportVendorsFormContent({ onReset }: { onReset: () => void }) {
   useFormToast(state as { ok: boolean; message?: string } | undefined);
 
   useEffect(() => {
-    if (state?.ok && state.errors.length === 0) {
-      router.push("/vendors");
+    if (state?.ok && state.errors.length === 0 && successHref) {
+      router.push(successHref);
     }
-  }, [state, router]);
+  }, [state, router, successHref]);
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -258,7 +269,7 @@ function ImportVendorsFormContent({ onReset }: { onReset: () => void }) {
         ) : null}
         {currentResult?.errors && currentResult.errors.length > 0 ? (
           <ul
-            className="text-destructive list-disc space-y-1 pl-4 text-xs"
+            className="text-destructive list-disc space-y-1 ps-4 text-xs"
             role="alert"
           >
             {currentResult.errors.map((error, index) => (

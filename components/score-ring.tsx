@@ -1,7 +1,10 @@
+"use client";
+
+import { useFormatter } from "next-intl";
+
 import { scoreRingDashOffset } from "@/lib/score-ring";
 import {
   cn,
-  formatPercent,
   ragIndicatorClass,
   ragTextClass,
   type ScoreThresholds,
@@ -23,10 +26,16 @@ export function ScoreRing({
   className,
   thresholds,
 }: ScoreRingProps) {
+  const formatter = useFormatter();
   const hasScore = typeof score === "number" && Number.isFinite(score);
   const normalizedScore = hasScore ? Math.max(0, Math.min(1, score)) : null;
   const display =
-    normalizedScore !== null ? formatPercent(normalizedScore) : "—";
+    normalizedScore !== null
+      ? formatter.number(normalizedScore, {
+          style: "percent",
+          maximumFractionDigits: 0,
+        })
+      : "—";
 
   return (
     <span

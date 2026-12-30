@@ -129,7 +129,9 @@ describe("GET /v1/vendors/{vendorId}/export", () => {
     });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/csv");
-    expect(response.headers.get("content-disposition")).toContain("attachment");
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename=\"Acme-Cloud.csv\"; filename*=UTF-8''Acme-Cloud.csv",
+    );
     const bytes = new Uint8Array(await response.arrayBuffer());
     expect(Array.from(bytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
     const body = new TextDecoder().decode(bytes.slice(3));
@@ -138,6 +140,9 @@ describe("GET /v1/vendors/{vendorId}/export", () => {
     expect(body).not.toContain("Framework Coverage\n");
     expect(body).not.toContain("Findings\n");
     expect(body).not.toContain("Open findings:,");
+    expect(body).not.toContain("Overall Score:,");
+    expect(body).not.toContain("Residual band:,");
+    expect(body).not.toContain("Last assessed:,");
     expect(body).not.toContain("Trend:,");
     expect(body).not.toContain("Next review:,");
     expect(body).toContain("Certifications\n");

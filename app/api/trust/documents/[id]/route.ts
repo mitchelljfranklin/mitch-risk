@@ -1,9 +1,18 @@
 import { getClientIp } from "@/lib/client-ip";
 import { apiError, runApiHandler } from "@/lib/api-response";
-import { rateLimit } from "@/lib/rate-limit";
+import { buildContentDisposition } from "@/lib/content-disposition";
+import {
+  getCachedRateLimitConfig,
+  rememberRateLimitConfig,
+} from "@/lib/rate-limit-config";
+import { rateLimitWithRetryAfter } from "@/lib/rate-limit";
 import { getPublishedTrustCenterDocument } from "@/lib/db/trust-center";
 import { getTrustCenterSettings } from "@/lib/settings";
+import { DEFAULT_TRUST_CENTER_DOWNLOADS_PER_MIN } from "@/lib/settings/schema";
 import { storage } from "@/lib/storage";
+
+const TRUST_DOWNLOAD_RATE_LIMIT_NAMESPACE = "trust-download";
+const TRUST_DOWNLOAD_PRE_AUTH_RATE_LIMIT_NAMESPACE = "trust-download-precheck";
 
 const INLINE_SAFE_MIME_TYPES = [
   "application/pdf",
@@ -20,15 +29,38 @@ export async function GET(
   return runApiHandler(async () => {
     const { id } = await params;
     const clientIp = getClientIp(request.headers);
+    const preAuthLimit = getCachedRateLimitConfig(
+      "trustDownloadsPerMin",
+      DEFAULT_TRUST_CENTER_DOWNLOADS_PER_MIN,
+    );
+    const preAuthResult = rateLimitWithRetryAfter(
+      TRUST_DOWNLOAD_PRE_AUTH_RATE_LIMIT_NAMESPACE,
+      clientIp,
+      preAuthLimit,
+    );
+    if (!preAuthResult.allowed) {
+      return apiError("Not found", 404, {
+        "Retry-After": String(preAuthResult.retryAfterSeconds),
+      });
+    }
+
     const settings = await getTrustCenterSettings();
+    rememberRateLimitConfig("trustDownloadsPerMin", settings.downloadsPerMin);
 
     // Disabled or rate-limited both return the same neutral 404 — no signal
     // that a trust center exists.
     if (!settings.enabled) {
       return apiError("Not found", 404);
     }
-    if (!rateLimit("trust-download", clientIp, settings.downloadsPerMin)) {
-      return apiError("Not found", 404);
+    const limitResult = rateLimitWithRetryAfter(
+      TRUST_DOWNLOAD_RATE_LIMIT_NAMESPACE,
+      clientIp,
+      settings.downloadsPerMin,
+    );
+    if (!limitResult.allowed) {
+      return apiError("Not found", 404, {
+        "Retry-After": String(limitResult.retryAfterSeconds),
+      });
     }
 
     const result = await getPublishedTrustCenterDocument(id);
@@ -59,7 +91,7 @@ export async function GET(
           : "application/octet-stream",
         "Content-Disposition": isInline
           ? "inline"
-          : `attachment; filename="${encodeURIComponent(attachment.fileName)}"`,
+          : buildContentDisposition(attachment.fileName),
         "Content-Length": String(file.length),
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",

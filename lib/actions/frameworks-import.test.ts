@@ -23,7 +23,7 @@ vi.mock("@/lib/db/audit", () => ({
 }));
 vi.mock("@/lib/db/frameworks", () => ({
   createFrameworkWithControls: mocks.createFrameworkWithControls,
-  deleteFrameworkIfUnmapped: vi.fn(),
+  deleteFrameworkWithResponsibilityCleanup: vi.fn(),
   getFramework: vi.fn(),
   getMappedControlCountForFramework: vi.fn(),
   updateControlSharedResponsibility: vi.fn(),
@@ -87,6 +87,33 @@ describe("importFrameworkAction", () => {
     );
     expect(oversizedResult.ok).toBe(false);
     expect(oversizedResult.message).toContain("tooLarge");
+    expect(mocks.createFrameworkWithControls).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-string metadata and string file fields without throwing", async () => {
+    const formData = formForCsv(
+      "domain,code,title\nAccess,AC-1,Access policy\n",
+    );
+    formData.set("name", new File(["name"], "name.txt"));
+    formData.set("version", new File(["1.0"], "version.txt"));
+    formData.set("description", new File(["desc"], "description.txt"));
+    const metadataResult = await importFrameworkAction(
+      { ok: false, message: "" },
+      formData,
+    );
+    expect(metadataResult.ok).toBe(false);
+    expect(metadataResult.message).toContain("nameRequired");
+
+    const stringFile = formForCsv(
+      "domain,code,title\nAccess,AC-1,Access policy\n",
+    );
+    stringFile.set("csvFile", "not-a-file");
+    const fileResult = await importFrameworkAction(
+      { ok: false, message: "" },
+      stringFile,
+    );
+    expect(fileResult.ok).toBe(false);
+    expect(fileResult.message).toContain("noFile");
     expect(mocks.createFrameworkWithControls).not.toHaveBeenCalled();
   });
 

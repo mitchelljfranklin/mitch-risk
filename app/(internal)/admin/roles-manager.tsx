@@ -53,6 +53,7 @@ import {
 } from "@/lib/actions/roles";
 import { avatarToneForName, initialsFor } from "@/lib/admin-avatar";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { cn } from "@/lib/utils";
 
 export type RoleView = {
@@ -229,6 +230,7 @@ function RoleEditorSheet({
 
   const action = isNew ? createRoleAction : updateRoleAction;
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const handleSubmit = usePreservedFormSubmit(formAction);
 
   let submitLabel: string;
   if (isPending) submitLabel = translations("saving");
@@ -293,7 +295,10 @@ function RoleEditorSheet({
           <PermissionSummary permissions={role?.permissions ?? []} />
         </div>
       ) : (
-        <form action={formAction} className="flex flex-1 flex-col gap-4 px-4">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-1 flex-col gap-4 px-4"
+        >
           {!isNew ? (
             <input type="hidden" name="roleId" value={role?.id} />
           ) : null}
@@ -306,6 +311,9 @@ function RoleEditorSheet({
             htmlFor="role-name"
             error={fieldError("name")}
           >
+            {nameLocked ? (
+              <input type="hidden" name="name" value={role?.name ?? ""} />
+            ) : null}
             <Input
               id="role-name"
               name="name"

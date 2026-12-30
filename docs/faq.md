@@ -30,7 +30,7 @@ Go to Admin → Email. Enter your SMTP server details (host, port, username, fro
 
 ## What happens to files when I delete a record?
 
-Deleting a vendor or assessment deletes all associated evidence files and attachments from storage. Replacing an uploaded file deletes the old file. A cron job sweeps for orphaned files as a backstop. Files are deleted from the configured storage provider (local disk, S3, or Azure Blob).
+Deleting a vendor or assessment deletes all associated evidence files and attachments from storage. Multiple evidence files can be attached to a `FILE_UPLOAD` question (up to 10 per question); removing one deletes that file, and removing the last file clears the answer. A cron job sweeps for orphaned files as a backstop. Files are deleted from the configured storage provider (local disk, S3, or Azure Blob).
 
 ## Are recurring assessments supported?
 
@@ -38,24 +38,28 @@ Recurring assessment schedules are not configurable from the UI or REST API in t
 
 ## Do I need to set up a cron job?
 
-No. The application runs its own scheduler by default — every five minutes it processes reminders, escalations, expiry notices, scheduled board packs, log pruning, and file cleanup on its own. Check **Admin → Health** (Scheduler card and Scheduled jobs) or **Admin → Scheduling** to see when jobs last ran. External scheduling via the `GET /api/cron/run` endpoint remains available if you prefer to drive it yourself.
+No. The application runs its own scheduler by default — every five minutes it processes reminders, escalations, expiry notices, pending scoring recalculation retries, scheduled board packs, recurring assessments, webhook delivery/pruning, log pruning, and file cleanup on its own. Check **Admin → Health** (Scheduler card and Scheduled jobs) or **Admin → Scheduling** to see when jobs last ran. External scheduling via the `GET /api/cron/run` endpoint remains available if you prefer to drive it yourself.
 
 ## What do the scheduled jobs do?
 
 The scheduler (built in by default, or the secured `GET /api/cron/run` endpoint) triggers:
+- Assessment-overdue webhook delivery
 - Vendor reminder emails (based on assessment due date and reminder offset)
 - Escalation emails to reviewers for overdue assessments
-- Certification and contract expiry notifications (7 and 30 days)
+- Certification-expiring webhook delivery and certification/contract expiry notifications (7 and 30 days)
+- Pending scoring recalculation retries after a failed weight-change rescore
 - Scheduled portfolio board pack delivery (weekly or monthly UTC, requires SMTP)
+- Legacy recurring assessment creation
 - Audit log pruning (based on retention setting)
 - Email log pruning (default 14 days)
+- Webhook trigger pruning
 - Orphaned file sweep (files unreferenced for >1 hour)
 - Daily GitHub release update check when automatic checks are enabled
 
 ## How do I back up?
 
 Back up two things together:
-1. **Database** — use `scripts/backup.sh` or `scripts/backup.ps1` (creates timestamped `pg_dump` file, auto-rotates last 7).
+1. **Database** — use `scripts/backup.sh` or `scripts/backup.ps1` with an explicit `PGPASSWORD` or `PGPASSFILE` (creates a timestamped `pg_dump` file atomically, verifies `pg_dump` succeeded, and auto-rotates the last 7).
 2. **Files** — back up the `evidence_data` volume or cloud bucket (evidence, logos, attachments).
 
 A database-only backup leaves files orphaned; a files-only backup loses the links. Always capture both.

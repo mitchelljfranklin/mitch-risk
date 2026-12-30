@@ -1,3 +1,4 @@
+import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission } from "@/lib/auth";
@@ -19,7 +20,7 @@ export async function generateMetadata() {
 }
 
 type RiskRegisterPageProps = {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<RawSearchParams>;
 };
 
 export default async function RiskRegisterPage({
@@ -35,7 +36,7 @@ export default async function RiskRegisterPage({
     PERMISSIONS.VENDORS_VIEW,
   );
 
-  const searchParameters = await searchParams;
+  const searchParameters = coerceSearchParams(await searchParams);
   const pageNumber = normalisePage(Number(searchParameters.page));
   const showResponsibility =
     searchParameters.responsibility === "1" && canViewVendors;

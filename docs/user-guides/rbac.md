@@ -1,8 +1,8 @@
 # RBAC & Roles
 
-Mitch‑Risk uses **permission-based** access control, not "is authenticated" gating. Three system roles are built in, and admins can create custom roles with any combination of the 24 fine-grained permissions.
+Mitch‑Risk uses **permission-based** access control, not "is authenticated" gating. Three system roles are built in, and admins can create custom roles with any combination of the 25 fine-grained permissions.
 
-## Permission Catalog (24 Permissions)
+## Permission Catalog (25 Permissions)
 
 ### Vendors (4)
 
@@ -12,6 +12,8 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 | `vendors:create` | Create new vendors (including CSV import) |
 | `vendors:edit` | Edit vendor profiles, certifications, and attachments |
 | `vendors:delete` | Delete vendors (cascades to assessments and files) |
+
+Assessment-derived data on vendor detail and vendor framework views (scores, compliance summaries, framework heatmap, trends, assessment history and findings) requires `assessments:view` in addition to `vendors:view`. Roles with `vendors:view` only see the vendor profile, certifications, customer responsibilities, and their own compliance card. In the REST API, `GET /api/v1/dashboard` follows the documented dashboard contract: vendor-level score metrics require `vendors:view`, while finding and assessment-detail metrics require `assessments:view`.
 
 ### Assessments (5)
 
@@ -23,6 +25,10 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 | `assessments:review` | Review responses, approve/clarify, finalize assessments |
 | `assessments:delete` | Delete assessments (cascades to files) |
 
+Creating an assessment also requires `vendors:view`. Users without `assessments:view` can still create assessments, but the form confirms creation in place instead of navigating to the detail view.
+
+Finding cards in the risk register display the vendor name as part of assessment-derived finding context. The findings API and risk-register report honour a `vendorId` filter with `assessments:view`. In the internal UI, vendor links, the vendor filter dropdown, vendor catalogues and the responsibility view still require `vendors:view`; without it the vendor name renders as plain text and the vendor filter is hidden.
+
 ### Templates (4)
 
 | Permission Key | Description |
@@ -32,6 +38,8 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 | `templates:edit` | Edit templates and publish/unpublish them |
 | `templates:delete` | Delete templates |
 
+Question create/edit, duplicate, new version, and delete actions also require `templates:view` because they navigate back to template pages. Users with `templates:create` but not `templates:view` can still create and import templates, with in-page confirmation instead of navigation.
+
 ### Frameworks (3)
 
 | Permission Key | Description |
@@ -40,21 +48,24 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 | `frameworks:edit` | Import and edit frameworks, including shared-responsibility flags |
 | `frameworks:delete` | Delete frameworks (when no control is mapped) and their controls |
 
-### Administration (5)
+### Administration (6)
 
 | Permission Key | Description |
 |---------------|-------------|
 | `audit:view` | View the audit log (email tracking requires `settings:manage`) |
 | `users:manage` | Create, disable, enable, delete users; change roles |
 | `roles:manage` | Create, edit, delete, duplicate roles |
-| `settings:manage` | Manage all in-app settings (email, email tracking, scoring, branding, storage, scheduling, sign-in, rate limits, health, etc.) |
-| `api:manage` | Enable API access and create, revoke, enable, delete API keys |
+| `settings:manage` | Manage general in-app settings (general, appearance, email tracking, scoring, scheduling, storage, rate limits, health, updates, etc.) |
+| `security:manage` | Manage account-security settings: SSO, sign-in security and break-glass, SMTP delivery, and email templates |
+| `api:manage` | Enable API access and create, revoke, enable, delete API keys within your permission scope |
 
 ### Webhooks (1)
 
 | Permission Key | Description |
 |---------------|-------------|
 | `webhooks:manage` | Create, enable, disable, delete webhook endpoints |
+
+Webhook management also requires `vendors:view` and `assessments:view` because webhook payloads contain vendor and assessment data.
 
 ### Trust Center (1)
 
@@ -72,8 +83,8 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 
 | Role | Permissions | Who It's For |
 |------|:----------:|--------------|
-| **Admin** | 24 (all) | Full platform control. Locked — cannot be deleted or edited. |
-| **Reviewer** | 17 | Staff who manage vendors, assessments, templates, and frameworks and review responses, plus own profile. Cannot manage users, roles, settings, API, webhooks, or Trust Center content, or view the audit log. |
+| **Admin** | 25 (all) | Full platform control. Locked — cannot be deleted or edited. |
+| **Reviewer** | 17 | Staff who manage vendors, assessments, templates, and frameworks and review responses, plus own profile. Cannot manage users, roles, settings, security settings, API, webhooks, or Trust Center content, or view the audit log. |
 | **Viewer** | 5 | Read-only: `vendors:view`, `assessments:view`, `templates:view`, `frameworks:view`, `profile:view` |
 
 System roles are seeded on first run and cannot be deleted. The Admin role cannot be modified.
@@ -87,7 +98,7 @@ Admins can create custom roles in **Admin → Roles**:
 3. Select the permissions to grant.
 4. Assign the role to any user.
 
-Custom roles can have any subset of the 24 permissions. Use them to create role profiles like "Auditor" (audit + view only), "Vendor Manager" (vendors + assessments + templates), or "API-only" (just the relevant API permission set).
+Custom roles can have any subset of the 25 permissions. Use them to create role profiles like "Auditor" (audit + view only), "Vendor Manager" (vendors + assessments + templates), or "API-only" (just the relevant API permission set). Grant `security:manage` only to roles that should be able to reconfigure authentication or mail delivery.
 
 ## Enforcement
 
@@ -127,6 +138,7 @@ Access control is enforced at every layer:
 | Manage users | Yes | No | No |
 | Manage roles | Yes | No | No |
 | Manage settings | Yes | No | No |
+| Manage security settings (SSO, SMTP) | Yes | No | No |
 | Manage API keys | Yes | No | No |
 | Manage webhooks | Yes | No | No |
 | Manage Trust Center content/settings | Yes | No | No |

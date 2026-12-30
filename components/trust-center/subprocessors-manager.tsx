@@ -35,6 +35,7 @@ import {
   saveTrustSubprocessorAction,
 } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import {
   TRUST_CENTER_DELETE_BUTTON_CLASSES,
   trustCenterFieldError,
@@ -97,6 +98,7 @@ export function SubprocessorsManager({
                         <img
                           src={`/api/trust/subprocessors/${subprocessor.id}/image?v=${subprocessor.logoKey}`}
                           alt=""
+                          loading="lazy"
                           className="size-6 shrink-0 object-contain"
                         />
                       ) : null}
@@ -229,6 +231,7 @@ function SubprocessorEditor({
     saveTrustSubprocessorAction,
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
 
   useEffect(() => {
@@ -250,7 +253,7 @@ function SubprocessorEditor({
       </SheetHeader>
       <form
         id={formId}
-        action={formAction}
+        onSubmit={handleSubmit}
         className="flex flex-1 flex-col gap-4 px-4"
       >
         {subprocessor ? (
@@ -337,6 +340,14 @@ function SubprocessorEditor({
             placeholder={translations("logoUrlPlaceholder")}
           />
         </FormField>
+        {subprocessor?.logoKey ? (
+          <div className="flex items-center gap-2">
+            <Checkbox id="subprocessor-removeLogo" name="removeLogo" />
+            <Label htmlFor="subprocessor-removeLogo">
+              {translations("removeLogo")}
+            </Label>
+          </div>
+        ) : null}
         <div className="flex items-center gap-2">
           <Checkbox
             id="subprocessor-published"

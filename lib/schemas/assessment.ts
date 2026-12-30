@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { utcDayStartOf } from "@/lib/calendar-dates";
 import { isValidIsoDateString } from "@/lib/utils";
 
 // Shared field-level rules so every entry point (create form, edit form,
@@ -24,6 +25,12 @@ export const assessmentSchema = z.object({
   templateId: z.string().min(1, "Select a template"),
   dueDate: assessmentDueDateSchema.optional().default(""),
   reviewerId: z.string().optional().default(""),
+});
+
+export const selfAssessmentSchema = assessmentSchema.pick({
+  title: true,
+  templateId: true,
+  dueDate: true,
 });
 
 export type AssessmentInput = Omit<
@@ -186,9 +193,10 @@ export const SEVERITY_ICON_STYLES: Record<string, string> = {
 export function isAssessmentOverdue(
   dueDate: Date | string | null | undefined,
   status: string,
+  now: Date = new Date(),
 ): boolean {
   if (!dueDate) return false;
   if (status !== "SENT" && status !== "IN_PROGRESS") return false;
   const due = dueDate instanceof Date ? dueDate : new Date(dueDate);
-  return due.getTime() < Date.now();
+  return utcDayStartOf(due).getTime() < utcDayStartOf(now).getTime();
 }

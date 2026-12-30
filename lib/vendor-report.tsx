@@ -1,5 +1,3 @@
-import { Text, View, renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent } from "@/lib/utils";
 import { certificationStatus } from "@/lib/schemas/certification";
 import { type RegisterFinding } from "@/lib/db/findings";
@@ -21,6 +19,9 @@ import {
   translateStatus,
   translateTier,
   type ReportStat,
+  renderPdfToBuffer,
+  PdfText as Text,
+  PdfView as View,
 } from "@/lib/pdf/report-kit";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
 import {
@@ -176,25 +177,24 @@ function VendorReportDocument({
   formatDate: (value: Date) => string;
 }) {
   const none = translations("common.none");
-  const stats: ReportStat[] = [
-    {
-      label: translations("vendorReport.overallScore"),
-      value:
-        data.overallScore !== null
-          ? formatPercent(data.overallScore)
-          : translations("common.notScored"),
-      color: scoreColor(data.overallScore, data.thresholds),
-    },
-    {
-      label: translations("portfolio.lastAssessed"),
-      value: data.lastAssessedAt
-        ? formatDate(data.lastAssessedAt)
-        : translations("portfolio.notAssessed"),
-    },
-  ];
+  const stats: ReportStat[] = [];
 
   if (data.includeAssessmentData) {
     stats.push(
+      {
+        label: translations("vendorReport.overallScore"),
+        value:
+          data.overallScore !== null
+            ? formatPercent(data.overallScore)
+            : translations("common.notScored"),
+        color: scoreColor(data.overallScore, data.thresholds),
+      },
+      {
+        label: translations("portfolio.lastAssessed"),
+        value: data.lastAssessedAt
+          ? formatDate(data.lastAssessedAt)
+          : translations("portfolio.notAssessed"),
+      },
       {
         label: translations("portfolio.assessments"),
         value: data.assessmentCount ?? 0,
@@ -368,7 +368,7 @@ function VendorReportDocument({
             {data.tier ? ` · ${translateTier(translations, data.tier)}` : ""}
           </Text>
         </View>
-        <ReportStatGrid stats={stats} />
+        {stats.length > 0 ? <ReportStatGrid stats={stats} /> : null}
         <ReportSection title={translations("vendorReport.profileDetails")}>
           <ReportDetails items={profileItems} />
         </ReportSection>
@@ -956,8 +956,10 @@ export async function generateVendorReportPdf(
     tags: vendor.tags,
     notes: vendor.notes,
     tier: vendor.tier,
-    overallScore: vendor.overallScore,
-    lastAssessedAt: vendor.lastAssessedAt,
+    overallScore: options.includeAssessmentData ? vendor.overallScore : null,
+    lastAssessedAt: options.includeAssessmentData
+      ? vendor.lastAssessedAt
+      : null,
     inherentRiskScore,
     inherentRiskLevel: inherentRiskLevel(inherentRiskScore),
     nextReviewDate:
@@ -1022,7 +1024,7 @@ export async function generateVendorReportPdf(
   };
 
   ensurePdfFontsRegistered();
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <VendorReportDocument
       data={data}
       translations={runtime.translations}
@@ -1030,5 +1032,6 @@ export async function generateVendorReportPdf(
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

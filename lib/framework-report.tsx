@@ -1,5 +1,3 @@
-import { Text, renderToBuffer } from "@react-pdf/renderer";
-
 import { formatPercent } from "@/lib/utils";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
 import { type PdfTranslate } from "@/lib/pdf-i18n";
@@ -15,6 +13,8 @@ import {
   ReportTable,
   scoreColor,
   translateTier,
+  renderPdfToBuffer,
+  PdfText as Text,
 } from "@/lib/pdf/report-kit";
 import { PDF_COLORS } from "@/lib/pdf/theme";
 import { createPdfRuntime, summarizeGeneratedDate } from "@/lib/pdf/runtime";
@@ -446,7 +446,7 @@ export async function generateFrameworkReportPdf(
     })),
   };
 
-  return renderToBuffer(
+  return renderPdfToBuffer(
     <FrameworkReportDocument
       data={data}
       translations={runtime.translations}
@@ -454,5 +454,6 @@ export async function generateFrameworkReportPdf(
       direction={runtime.direction}
       formatDate={(value) => runtime.formatDate(value)}
     />,
+    runtime.direction,
   );
 }

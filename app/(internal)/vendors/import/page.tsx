@@ -3,8 +3,8 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
 import { getTranslations } from "next-intl/server";
-import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { requireAnyPermission } from "@/lib/auth";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { ImportVendorsForm } from "./import-form";
 
 export const dynamic = "force-dynamic";
@@ -15,15 +15,25 @@ export async function generateMetadata() {
 }
 
 export default async function ImportVendorsPage() {
-  await requirePermission(PERMISSIONS.VENDORS_CREATE);
+  const user = await requireAnyPermission([
+    PERMISSIONS.VENDORS_CREATE,
+    PERMISSIONS.VENDORS_EDIT,
+  ]);
   const translations = await getTranslations("VendorImport");
   const shellTranslations = await getTranslations("Shell.workspace");
+  const canViewVendors = hasPermission(
+    user.permissions,
+    PERMISSIONS.VENDORS_VIEW,
+  );
 
   return (
     <div className="flex w-full flex-col gap-6">
       <Breadcrumbs
         segments={[
-          { label: shellTranslations("vendors"), href: "/vendors" },
+          {
+            label: shellTranslations("vendors"),
+            ...(canViewVendors ? { href: "/vendors" } : {}),
+          },
           { label: translations("breadcrumb") },
         ]}
       />
@@ -33,7 +43,7 @@ export default async function ImportVendorsPage() {
         description={translations("subtitle")}
       />
       <SettingsSection icon={Upload} title={translations("cardTitle")}>
-        <ImportVendorsForm />
+        <ImportVendorsForm successHref={canViewVendors ? "/vendors" : null} />
       </SettingsSection>
     </div>
   );

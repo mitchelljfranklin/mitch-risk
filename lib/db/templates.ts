@@ -7,18 +7,101 @@ import {
 
 import { copyJson } from "@/lib/json";
 import { prisma } from "@/lib/prisma";
-import { CONDITION_OPERATORS, remapConditionalLogic } from "@/lib/portal";
 import {
+  CONDITION_OPERATORS,
+  hasConditionalLogicCycle,
+  parseConditionalLogic,
+  remapConditionalLogic,
+} from "@/lib/portal";
+import {
+  CONDITIONAL_RULES_MAX_COUNT,
+  CONDITION_VALUE_MAX_LENGTH,
+  QUESTION_EXPECTED_ANSWER_MAX_ITEMS,
+  QUESTION_EXPECTED_ANSWER_MAX_LENGTH,
+  QUESTION_HELP_TEXT_MAX_LENGTH,
+  QUESTION_OPTIONS_MAX_COUNT,
+  QUESTION_OPTION_MAX_LENGTH,
+  QUESTION_TEXT_MAX_LENGTH,
   QUESTION_TYPES,
+  SECTION_TITLE_MAX_LENGTH,
+  TEMPLATE_DESCRIPTION_MAX_LENGTH,
+  TEMPLATE_NAME_MAX_LENGTH,
   expectedAnswerErrorKey,
+  expectedAnswerOptionErrorKey,
   type QuestionInput,
   type TemplateInput,
   validateExpectedAnswer,
 } from "@/lib/schemas/template";
 
+export class TemplateUnavailableError extends Error {
+  constructor(message = "Template is missing or no longer editable.") {
+    super(message);
+    this.name = "TemplateUnavailableError";
+  }
+}
+
+export class TemplateConditionalLogicError extends Error {
+  constructor(
+    message = "Conditional logic cannot reference an unknown question or create a cycle.",
+  ) {
+    super(message);
+    this.name = "TemplateConditionalLogicError";
+  }
+}
+
+async function validateQuestionConditionalLogic(
+  tx: Prisma.TransactionClient,
+  templateId: string,
+  questionId: string | null,
+  logic: QuestionInput["conditionalLogic"],
+): Promise<void> {
+  if (logic.rules.length === 0) {
+    return;
+  }
+  const templateQuestions = await tx.question.findMany({
+    where: { section: { templateId } },
+    select: { id: true, conditionalLogic: true },
+  });
+  const allowedControllerIds = new Set(
+    templateQuestions
+      .map((question) => question.id)
+      .filter((id) => id !== questionId),
+  );
+  if (logic.rules.some((rule) => !allowedControllerIds.has(rule.questionId))) {
+    throw new TemplateConditionalLogicError();
+  }
+  const editedQuestionId = questionId ?? "__new_question__";
+  const questionsWithEdit = templateQuestions.map((question) =>
+    question.id === editedQuestionId
+      ? { ...question, conditionalLogic: logic }
+      : question,
+  );
+  if (!questionsWithEdit.some((question) => question.id === editedQuestionId)) {
+    questionsWithEdit.push({
+      id: editedQuestionId,
+      conditionalLogic: logic,
+    });
+  }
+  if (hasConditionalLogicCycle(questionsWithEdit)) {
+    throw new TemplateConditionalLogicError();
+  }
+}
+
+async function lockTemplateForEdit(
+  tx: Prisma.TransactionClient,
+  templateId: string,
+): Promise<void> {
+  const rows = await tx.$queryRaw<{ status: string }[]>`
+    SELECT status::text AS status FROM "templates" WHERE id = ${templateId} FOR UPDATE
+  `;
+  if (!rows[0] || rows[0].status !== "DRAFT") {
+    throw new TemplateUnavailableError();
+  }
+}
+
 export function listTemplates() {
   return prisma.template.findMany({
-    orderBy: [{ name: "asc" }, { version: "asc" }],
+    orderBy: [{ name: "asc" }, { version: "asc" }, { id: "asc" }],
     include: { _count: { select: { sections: true } } },
   });
 }
@@ -54,7 +137,7 @@ export function getQuestionForTemplate(templateId: string, questionId: string) {
 export function listPublishedTemplates() {
   return prisma.template.findMany({
     where: { status: "PUBLISHED" },
-    orderBy: [{ name: "asc" }, { version: "desc" }],
+    orderBy: [{ name: "asc" }, { version: "desc" }, { id: "asc" }],
     select: { id: true, name: true, version: true },
   });
 }
@@ -75,15 +158,22 @@ export async function listTemplateQuestions(templateId: string): Promise<
     text: string;
     type: QuestionType;
     options: string[];
+    conditionalLogic: Prisma.JsonValue | null;
   }[]
 > {
   const sections = await prisma.section.findMany({
     where: { templateId },
-    orderBy: { order: "asc" },
+    orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     include: {
       questions: {
-        orderBy: { order: "asc" },
-        select: { id: true, text: true, type: true, options: true },
+        orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          text: true,
+          type: true,
+          options: true,
+          conditionalLogic: true,
+        },
       },
     },
   });
@@ -96,28 +186,34 @@ export async function listTemplateQuestions(templateId: string): Promise<
       options: Array.isArray(question.options)
         ? question.options.map(String)
         : [],
+      conditionalLogic: question.conditionalLogic,
     })),
   );
 }
 
-export function getTemplateForBuilder(templateId: string) {
-  return prisma.template.findUnique({
-    where: { id: templateId },
+const templateForBuilderInclude = {
+  sections: {
+    orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     include: {
-      sections: {
-        orderBy: { order: "asc" },
+      questions: {
+        orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
         include: {
-          questions: {
-            orderBy: { order: "asc" },
-            include: {
-              controls: {
-                include: { control: { include: { framework: true } } },
-              },
-            },
+          controls: {
+            include: { control: { include: { framework: true } } },
           },
         },
       },
     },
+  },
+} satisfies Prisma.TemplateInclude;
+
+export function getTemplateForBuilder(
+  templateId: string,
+  client: typeof prisma | Prisma.TransactionClient = prisma,
+) {
+  return client.template.findUnique({
+    where: { id: templateId },
+    include: templateForBuilderInclude,
   });
 }
 
@@ -132,9 +228,12 @@ export function createTemplate(input: TemplateInput) {
 }
 
 export function updateTemplate(id: string, input: TemplateInput) {
-  return prisma.template.update({
-    where: { id },
-    data: { name: input.name, description: input.description || null },
+  return prisma.$transaction(async (tx) => {
+    await lockTemplateForEdit(tx, id);
+    return tx.template.update({
+      where: { id },
+      data: { name: input.name, description: input.description || null },
+    });
   });
 }
 
@@ -175,34 +274,130 @@ export function getTemplateVersionChain(templateId: string): Promise<
   `;
 }
 
-export async function deleteTemplate(id: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    const target = await tx.template.findUnique({
-      where: { id },
-      select: { parentTemplateId: true },
-    });
+export type DeleteTemplateResult =
+  | { deleted: true }
+  | { deleted: false; reason: "notFound" }
+  | { deleted: false; reason: "inUse"; assessmentCount: number };
+
+export async function deleteTemplate(
+  id: string,
+): Promise<DeleteTemplateResult> {
+  return prisma.$transaction(async (tx) => {
+    const rootRows = await tx.$queryRaw<{ id: string }[]>`
+      WITH RECURSIVE ancestors AS (
+        SELECT id, "parentTemplateId" FROM templates WHERE id = ${id}
+        UNION ALL
+        SELECT t.id, t."parentTemplateId"
+        FROM templates t
+        INNER JOIN ancestors a ON t.id = a."parentTemplateId"
+      )
+      SELECT id FROM ancestors WHERE "parentTemplateId" IS NULL LIMIT 1
+    `;
+    const rootId = rootRows[0]?.id ?? id;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246443, hashtext(${rootId}))::text`;
+    const lockedRows = await tx.$queryRaw<
+      { parentTemplateId: string | null }[]
+    >`
+      SELECT "parentTemplateId" FROM "templates" WHERE id = ${id} FOR UPDATE
+    `;
+    const target = lockedRows[0];
     if (!target) {
-      return;
+      return { deleted: false, reason: "notFound" };
+    }
+    const assessmentCount = await tx.assessment.count({
+      where: { templateId: id },
+    });
+    if (assessmentCount > 0) {
+      return { deleted: false, reason: "inUse", assessmentCount };
     }
     await tx.template.updateMany({
       where: { parentTemplateId: id },
       data: { parentTemplateId: target.parentTemplateId },
     });
     await tx.template.delete({ where: { id } });
+    return { deleted: true };
   });
 }
 
 export async function addSection(templateId: string, title: string) {
-  const order = await prisma.section.count({ where: { templateId } });
-  return prisma.section.create({ data: { templateId, title, order } });
+  return prisma.$transaction(async (tx) => {
+    await lockTemplateForEdit(tx, templateId);
+    const highestOrder = await tx.section.aggregate({
+      where: { templateId },
+      _max: { order: true },
+    });
+    const order = (highestOrder._max.order ?? -1) + 1;
+    return tx.section.create({ data: { templateId, title, order } });
+  });
 }
 
 export function updateSection(id: string, title: string) {
-  return prisma.section.update({ where: { id }, data: { title } });
+  return prisma.$transaction(async (tx) => {
+    const section = await tx.section.findUnique({
+      where: { id },
+      select: { templateId: true },
+    });
+    if (!section) throw new TemplateUnavailableError();
+    await lockTemplateForEdit(tx, section.templateId);
+    return tx.section.update({ where: { id }, data: { title } });
+  });
 }
 
-export function deleteSection(id: string) {
-  return prisma.section.delete({ where: { id } });
+async function pruneConditionalLogicReferences(
+  tx: Prisma.TransactionClient,
+  templateId: string,
+  removedQuestionIds: ReadonlySet<string>,
+): Promise<void> {
+  if (removedQuestionIds.size === 0) return;
+  const questions = await tx.question.findMany({
+    where: { section: { templateId } },
+    select: { id: true, conditionalLogic: true },
+  });
+  for (const question of questions) {
+    const logic = parseConditionalLogic(question.conditionalLogic);
+    if (!logic) continue;
+    const remainingRules = logic.rules.filter(
+      (rule) => !removedQuestionIds.has(rule.questionId),
+    );
+    if (remainingRules.length === logic.rules.length) continue;
+    await tx.question.update({
+      where: { id: question.id },
+      data: {
+        conditionalLogic:
+          remainingRules.length > 0
+            ? ({
+                match: logic.match,
+                rules: remainingRules,
+              } as unknown as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+      },
+    });
+  }
+}
+
+export async function deleteSection(id: string): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const located = await tx.section.findUnique({
+      where: { id },
+      select: { templateId: true },
+    });
+    if (!located) return false;
+    await lockTemplateForEdit(tx, located.templateId);
+    const section = await tx.section.findUnique({
+      where: { id },
+      select: {
+        templateId: true,
+        questions: { select: { id: true } },
+      },
+    });
+    if (!section) return false;
+    const removedIds = new Set(
+      section.questions.map((question) => question.id),
+    );
+    await tx.section.delete({ where: { id } });
+    await pruneConditionalLogicReferences(tx, section.templateId, removedIds);
+    return true;
+  });
 }
 
 function computeExpectedAnswer(
@@ -259,23 +454,53 @@ function buildQuestionScalarFields(data: QuestionInput) {
 }
 
 export async function addQuestion(sectionId: string, data: QuestionInput) {
-  const order = await prisma.question.count({ where: { sectionId } });
-  return prisma.question.create({
-    data: {
-      sectionId,
-      order,
-      ...buildQuestionScalarFields(data),
-      controls: {
-        create: data.controlIds.map((controlId) => ({ controlId })),
+  return prisma.$transaction(async (tx) => {
+    const section = await tx.section.findUnique({
+      where: { id: sectionId },
+      select: { templateId: true },
+    });
+    if (!section) throw new TemplateUnavailableError();
+    await lockTemplateForEdit(tx, section.templateId);
+    await validateQuestionConditionalLogic(
+      tx,
+      section.templateId,
+      null,
+      data.conditionalLogic,
+    );
+    const highestOrder = await tx.question.aggregate({
+      where: { sectionId },
+      _max: { order: true },
+    });
+    const order = (highestOrder._max.order ?? -1) + 1;
+    return tx.question.create({
+      data: {
+        sectionId,
+        order,
+        ...buildQuestionScalarFields(data),
+        controls: {
+          create: data.controlIds.map((controlId) => ({ controlId })),
+        },
       },
-    },
+    });
   });
 }
 
 export function updateQuestion(id: string, data: QuestionInput) {
-  return prisma.$transaction([
-    prisma.questionControl.deleteMany({ where: { questionId: id } }),
-    prisma.question.update({
+  return prisma.$transaction(async (tx) => {
+    const question = await tx.question.findUnique({
+      where: { id },
+      select: { section: { select: { templateId: true } } },
+    });
+    if (!question) throw new TemplateUnavailableError();
+    await lockTemplateForEdit(tx, question.section.templateId);
+    await validateQuestionConditionalLogic(
+      tx,
+      question.section.templateId,
+      id,
+      data.conditionalLogic,
+    );
+    await tx.questionControl.deleteMany({ where: { questionId: id } });
+    return tx.question.update({
       where: { id },
       data: {
         ...buildQuestionScalarFields(data),
@@ -283,40 +508,129 @@ export function updateQuestion(id: string, data: QuestionInput) {
           create: data.controlIds.map((controlId) => ({ controlId })),
         },
       },
-    }),
-  ]);
+    });
+  });
 }
 
-export function deleteQuestion(id: string) {
-  return prisma.question.delete({ where: { id } });
+export function countExistingControls(
+  controlIds: readonly string[],
+): Promise<number> {
+  const uniqueIds = [...new Set(controlIds)];
+  if (uniqueIds.length === 0) {
+    return Promise.resolve(0);
+  }
+  return prisma.control.count({ where: { id: { in: uniqueIds } } });
+}
+
+export async function deleteQuestion(id: string): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const located = await tx.question.findUnique({
+      where: { id },
+      select: { section: { select: { templateId: true } } },
+    });
+    if (!located) return false;
+    await lockTemplateForEdit(tx, located.section.templateId);
+    const question = await tx.question.findUnique({
+      where: { id },
+      select: { section: { select: { templateId: true } } },
+    });
+    if (!question) return false;
+    await tx.question.delete({ where: { id } });
+    await pruneConditionalLogicReferences(
+      tx,
+      question.section.templateId,
+      new Set([id]),
+    );
+    return true;
+  });
+}
+
+export function countTemplateQuestions(templateId: string): Promise<number> {
+  return prisma.question.count({
+    where: { section: { templateId } },
+  });
 }
 
 export function publishTemplate(id: string) {
-  return prisma.template.update({
-    where: { id },
-    data: { status: TemplateStatus.PUBLISHED },
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string; status: string }[]>`
+      SELECT id, status FROM "templates" WHERE id = ${id} FOR UPDATE
+    `;
+    if (!locked[0] || locked[0].status !== TemplateStatus.DRAFT) {
+      return null;
+    }
+    const questionCount = await tx.question.count({
+      where: { section: { templateId: id } },
+    });
+    if (questionCount === 0) {
+      return null;
+    }
+    return tx.template.update({
+      where: { id },
+      data: { status: TemplateStatus.PUBLISHED },
+    });
   });
 }
 
 export function unpublishTemplate(id: string) {
-  return prisma.template.update({
-    where: { id },
-    data: { status: TemplateStatus.DRAFT },
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string; status: string }[]>`
+      SELECT id, status FROM "templates" WHERE id = ${id} FOR UPDATE
+    `;
+    if (!locked[0] || locked[0].status !== TemplateStatus.PUBLISHED) {
+      return null;
+    }
+    return tx.template.update({
+      where: { id },
+      data: { status: TemplateStatus.DRAFT },
+    });
   });
 }
 
 export async function createNewVersion(templateId: string): Promise<string> {
-  const source = await getTemplateForBuilder(templateId);
-  if (!source) {
-    throw new Error("Template not found");
-  }
-
   return prisma.$transaction(async (tx) => {
+    const rootRows = await tx.$queryRaw<{ id: string }[]>`
+      WITH RECURSIVE ancestors AS (
+        SELECT id, "parentTemplateId" FROM templates WHERE id = ${templateId}
+        UNION ALL
+        SELECT t.id, t."parentTemplateId"
+        FROM templates t
+        INNER JOIN ancestors a ON t.id = a."parentTemplateId"
+      )
+      SELECT id FROM ancestors WHERE "parentTemplateId" IS NULL LIMIT 1
+    `;
+    const rootId = rootRows[0]?.id ?? templateId;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246443, hashtext(${rootId}))::text`;
+    const lockedSource = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "templates" WHERE id = ${templateId} FOR UPDATE
+    `;
+    if (!lockedSource[0]) {
+      throw new TemplateUnavailableError();
+    }
+    const source = await tx.template.findUnique({
+      where: { id: templateId },
+      include: templateForBuilderInclude,
+    });
+    if (!source) {
+      throw new TemplateUnavailableError();
+    }
+    const versionRows = await tx.$queryRaw<{ maxVersion: number | null }[]>`
+      WITH RECURSIVE chain AS (
+        SELECT id, "version" FROM templates WHERE id = ${rootId}
+        UNION ALL
+        SELECT t.id, t."version"
+        FROM templates t
+        INNER JOIN chain c ON t."parentTemplateId" = c.id
+      )
+      SELECT MAX("version")::int AS "maxVersion" FROM chain
+    `;
+    const nextVersion = (versionRows[0]?.maxVersion ?? source.version) + 1;
+
     const clone = await tx.template.create({
       data: {
         name: source.name,
         description: source.description,
-        version: source.version + 1,
+        version: nextVersion,
         status: TemplateStatus.DRAFT,
         parentTemplateId: source.id,
       },
@@ -344,7 +658,7 @@ export async function createNewVersion(templateId: string): Promise<string> {
             required: question.required,
             options: copyJson(question.options),
             expectedAnswer: copyJson(question.expectedAnswer),
-            conditionalLogic: copyJson(question.conditionalLogic),
+            conditionalLogic: Prisma.DbNull,
             order: question.order,
             controls: {
               create: question.controls.map((link) => ({
@@ -403,7 +717,7 @@ async function uniqueCopyName(base: string): Promise<string> {
 export async function duplicateTemplate(templateId: string): Promise<string> {
   const source = await getTemplateForBuilder(templateId);
   if (!source) {
-    throw new Error("Template not found");
+    throw new TemplateUnavailableError();
   }
   const name = await uniqueCopyName(source.name);
 
@@ -439,7 +753,7 @@ export async function duplicateTemplate(templateId: string): Promise<string> {
             required: question.required,
             options: copyJson(question.options),
             expectedAnswer: copyJson(question.expectedAnswer),
-            conditionalLogic: copyJson(question.conditionalLogic),
+            conditionalLogic: Prisma.DbNull,
             order: question.order,
             controls: {
               create: question.controls.map((link) => ({
@@ -458,77 +772,82 @@ export async function duplicateTemplate(templateId: string): Promise<string> {
   });
 }
 
-async function swapOrder(
-  model: "section" | "question",
-  currentId: string,
-  currentOrder: number,
-  neighbor: { id: string; order: number } | null,
-): Promise<void> {
-  if (!neighbor) return;
-  if (model === "section") {
-    await prisma.$transaction([
-      prisma.section.update({
-        where: { id: currentId },
-        data: { order: neighbor.order },
-      }),
-      prisma.section.update({
-        where: { id: neighbor.id },
-        data: { order: currentOrder },
-      }),
-    ]);
-  } else {
-    await prisma.$transaction([
-      prisma.question.update({
-        where: { id: currentId },
-        data: { order: neighbor.order },
-      }),
-      prisma.question.update({
-        where: { id: neighbor.id },
-        data: { order: currentOrder },
-      }),
-    ]);
-  }
-}
-
 export async function moveSection(
   sectionId: string,
   direction: "up" | "down",
-): Promise<void> {
-  const section = await prisma.section.findUnique({
-    where: { id: sectionId },
-    select: { id: true, order: true, templateId: true },
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const located = await tx.section.findUnique({
+      where: { id: sectionId },
+      select: { templateId: true },
+    });
+    if (!located) return false;
+    await lockTemplateForEdit(tx, located.templateId);
+    const section = await tx.section.findUnique({
+      where: { id: sectionId },
+      select: { id: true, order: true, templateId: true },
+    });
+    if (!section) return false;
+    const neighbor = await tx.section.findFirst({
+      where: {
+        templateId: section.templateId,
+        id: { not: section.id },
+        order:
+          direction === "up" ? { lt: section.order } : { gt: section.order },
+      },
+      orderBy: [{ order: direction === "up" ? "desc" : "asc" }, { id: "asc" }],
+      select: { id: true, order: true },
+    });
+    if (!neighbor) return false;
+    await tx.section.update({
+      where: { id: section.id },
+      data: { order: neighbor.order },
+    });
+    await tx.section.update({
+      where: { id: neighbor.id },
+      data: { order: section.order },
+    });
+    return true;
   });
-  if (!section) return;
-  const neighbor = await prisma.section.findFirst({
-    where: {
-      templateId: section.templateId,
-      order: direction === "up" ? { lt: section.order } : { gt: section.order },
-    },
-    orderBy: { order: direction === "up" ? "desc" : "asc" },
-    select: { id: true, order: true },
-  });
-  await swapOrder("section", section.id, section.order, neighbor);
 }
 
 export async function moveQuestion(
   questionId: string,
   direction: "up" | "down",
-): Promise<void> {
-  const question = await prisma.question.findUnique({
-    where: { id: questionId },
-    select: { id: true, order: true, sectionId: true },
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const located = await tx.question.findUnique({
+      where: { id: questionId },
+      select: { section: { select: { templateId: true } } },
+    });
+    if (!located) return false;
+    await lockTemplateForEdit(tx, located.section.templateId);
+    const question = await tx.question.findUnique({
+      where: { id: questionId },
+      select: { id: true, order: true, sectionId: true },
+    });
+    if (!question) return false;
+    const neighbor = await tx.question.findFirst({
+      where: {
+        sectionId: question.sectionId,
+        id: { not: question.id },
+        order:
+          direction === "up" ? { lt: question.order } : { gt: question.order },
+      },
+      orderBy: [{ order: direction === "up" ? "desc" : "asc" }, { id: "asc" }],
+      select: { id: true, order: true },
+    });
+    if (!neighbor) return false;
+    await tx.question.update({
+      where: { id: question.id },
+      data: { order: neighbor.order },
+    });
+    await tx.question.update({
+      where: { id: neighbor.id },
+      data: { order: question.order },
+    });
+    return true;
   });
-  if (!question) return;
-  const neighbor = await prisma.question.findFirst({
-    where: {
-      sectionId: question.sectionId,
-      order:
-        direction === "up" ? { lt: question.order } : { gt: question.order },
-    },
-    orderBy: { order: direction === "up" ? "desc" : "asc" },
-    select: { id: true, order: true },
-  });
-  await swapOrder("question", question.id, question.order, neighbor);
 }
 
 export function getControlWithMappings(controlId: string) {
@@ -613,6 +932,17 @@ function isSupportedExpectedAnswerShape(value: unknown): boolean {
     typeof value === "number" ||
     isStringArray(value)
   );
+}
+
+function importTooLongMessage(
+  translate: TemplateImportTranslator | undefined,
+  where: string,
+  field: string,
+  max: number,
+): string {
+  return translate
+    ? translate("tooLong", { where, field, max })
+    : `${where}: ${field} exceeds the maximum allowed (${max}).`;
 }
 
 type NormalizedImportConditionalLogic = {
@@ -707,6 +1037,14 @@ function validateTemplateQuestions(
   if (typeof data.name !== "string" || data.name.trim() === "") {
     return translate ? translate("nameRequired") : "Template name is required.";
   }
+  if (data.name.trim().length > TEMPLATE_NAME_MAX_LENGTH) {
+    return importTooLongMessage(
+      translate,
+      "Template",
+      "name",
+      TEMPLATE_NAME_MAX_LENGTH,
+    );
+  }
   if (
     data.description !== undefined &&
     data.description !== null &&
@@ -715,6 +1053,17 @@ function validateTemplateQuestions(
     return translate
       ? translate("descriptionType", { where: "Template" })
       : "Template: description must be a string when provided.";
+  }
+  if (
+    typeof data.description === "string" &&
+    data.description.trim().length > TEMPLATE_DESCRIPTION_MAX_LENGTH
+  ) {
+    return importTooLongMessage(
+      translate,
+      "Template",
+      "description",
+      TEMPLATE_DESCRIPTION_MAX_LENGTH,
+    );
   }
   if (!Array.isArray(data.sections) || data.sections.length === 0) {
     return translate
@@ -738,6 +1087,8 @@ function validateTemplateQuestions(
 
   const validTypes: string[] = [...QUESTION_TYPES];
   const validWeights = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
+  const conditionalEdges = new Map<string, string[]>();
+  const conditionalWhereById = new Map<string, string>();
 
   for (const [sectionIndex, section] of data.sections.entries()) {
     if (!isRecord(section)) {
@@ -749,6 +1100,14 @@ function validateTemplateQuestions(
       return translate
         ? translate("sectionTitleRequired", { number: sectionIndex + 1 })
         : `Section ${sectionIndex + 1}: title is required.`;
+    }
+    if (section.title.trim().length > SECTION_TITLE_MAX_LENGTH) {
+      return importTooLongMessage(
+        translate,
+        `Section ${sectionIndex + 1}`,
+        "title",
+        SECTION_TITLE_MAX_LENGTH,
+      );
     }
     if (!Array.isArray(section.questions)) {
       return translate
@@ -767,6 +1126,14 @@ function validateTemplateQuestions(
           ? translate("textRequired", { where })
           : `${where}: text is required.`;
       }
+      if (question.text.trim().length > QUESTION_TEXT_MAX_LENGTH) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "text",
+          QUESTION_TEXT_MAX_LENGTH,
+        );
+      }
       if (
         question.id !== undefined &&
         question.id !== null &&
@@ -784,6 +1151,17 @@ function validateTemplateQuestions(
         return translate
           ? translate("helpTextType", { where })
           : `${where}: helpText must be a string when provided.`;
+      }
+      if (
+        typeof question.helpText === "string" &&
+        question.helpText.trim().length > QUESTION_HELP_TEXT_MAX_LENGTH
+      ) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "helpText",
+          QUESTION_HELP_TEXT_MAX_LENGTH,
+        );
       }
       if (
         typeof question.type !== "string" ||
@@ -831,6 +1209,38 @@ function validateTemplateQuestions(
           : `${where}: options must be an array of non-empty strings.`;
       }
       if (
+        isStringArray(question.options) &&
+        question.options.length > QUESTION_OPTIONS_MAX_COUNT
+      ) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "options",
+          QUESTION_OPTIONS_MAX_COUNT,
+        );
+      }
+      if (
+        isStringArray(question.options) &&
+        question.options.some(
+          (entry) => entry.trim().length > QUESTION_OPTION_MAX_LENGTH,
+        )
+      ) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "options",
+          QUESTION_OPTION_MAX_LENGTH,
+        );
+      }
+      if (
+        CHOICE_QUESTION_TYPES.has(question.type) &&
+        (!isStringArray(question.options) || question.options.length === 0)
+      ) {
+        return translate
+          ? translate("optionsType", { where })
+          : `${where}: choice questions require at least one option.`;
+      }
+      if (
         question.expectedAnswer !== undefined &&
         question.expectedAnswer !== null &&
         !isSupportedExpectedAnswerShape(question.expectedAnswer)
@@ -838,6 +1248,42 @@ function validateTemplateQuestions(
         return translate
           ? translate("expectedAnswerType", { where })
           : `${where}: expectedAnswer must be a string, number, or array of strings.`;
+      }
+      if (
+        typeof question.expectedAnswer === "string" &&
+        question.expectedAnswer.trim().length >
+          QUESTION_EXPECTED_ANSWER_MAX_LENGTH
+      ) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "expectedAnswer",
+          QUESTION_EXPECTED_ANSWER_MAX_LENGTH,
+        );
+      }
+      if (isStringArray(question.expectedAnswer)) {
+        if (
+          question.expectedAnswer.length > QUESTION_EXPECTED_ANSWER_MAX_ITEMS
+        ) {
+          return importTooLongMessage(
+            translate,
+            where,
+            "expectedAnswer",
+            QUESTION_EXPECTED_ANSWER_MAX_ITEMS,
+          );
+        }
+        if (
+          question.expectedAnswer.some(
+            (entry) => entry.trim().length > QUESTION_OPTION_MAX_LENGTH,
+          )
+        ) {
+          return importTooLongMessage(
+            translate,
+            where,
+            "expectedAnswer",
+            QUESTION_OPTION_MAX_LENGTH,
+          );
+        }
       }
       const expectedAnswerKey = expectedAnswerErrorKey(
         question.type as QuestionType,
@@ -851,6 +1297,17 @@ function validateTemplateQuestions(
           question.type as QuestionType,
           question.expectedAnswer,
         )}`;
+      }
+      if (
+        expectedAnswerOptionErrorKey(
+          question.type as QuestionType,
+          isStringArray(question.options) ? question.options : [],
+          question.expectedAnswer,
+        )
+      ) {
+        return translate
+          ? translate("expectedAnswer.optionMissing", { where })
+          : `${where}: expectedAnswer must match one of the configured options.`;
       }
       if (
         question.controlCodes !== undefined &&
@@ -876,6 +1333,26 @@ function validateTemplateQuestions(
             ? translate("conditionalLogicType", { where })
             : `${where}: conditionalLogic must be a valid object with rules.`;
         }
+        if (normalizedLogic.rules.length > CONDITIONAL_RULES_MAX_COUNT) {
+          return importTooLongMessage(
+            translate,
+            where,
+            "conditionalLogic",
+            CONDITIONAL_RULES_MAX_COUNT,
+          );
+        }
+        if (
+          normalizedLogic.rules.some(
+            (rule) => rule.value.length > CONDITION_VALUE_MAX_LENGTH,
+          )
+        ) {
+          return importTooLongMessage(
+            translate,
+            where,
+            "conditionalLogic",
+            CONDITION_VALUE_MAX_LENGTH,
+          );
+        }
         for (const rule of normalizedLogic.rules) {
           if (!sourceIds.has(rule.questionId)) {
             return translate
@@ -886,10 +1363,89 @@ function validateTemplateQuestions(
               : `${where}: conditionalLogic references unknown question id "${rule.questionId}".`;
           }
         }
+        const questionId =
+          typeof question.id === "string" && question.id.trim() !== ""
+            ? question.id
+            : "";
+        if (questionId) {
+          const ruleIds = normalizedLogic.rules.map((rule) => rule.questionId);
+          if (ruleIds.includes(questionId)) {
+            return translate
+              ? translate("conditionalLogicCycle", { where })
+              : `${where}: conditional logic cannot reference itself or form a cycle.`;
+          }
+          conditionalEdges.set(questionId, ruleIds);
+          conditionalWhereById.set(questionId, where);
+        }
       }
     }
   }
 
+  const visitState = new Map<string, 1 | 2>();
+  for (const startId of conditionalEdges.keys()) {
+    if (visitState.has(startId)) continue;
+    const stack: { id: string; nextIndex: number }[] = [
+      { id: startId, nextIndex: 0 },
+    ];
+    visitState.set(startId, 1);
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1]!;
+      const neighbors = conditionalEdges.get(frame.id) ?? [];
+      if (frame.nextIndex >= neighbors.length) {
+        visitState.set(frame.id, 2);
+        stack.pop();
+        continue;
+      }
+      const neighborId = neighbors[frame.nextIndex]!;
+      frame.nextIndex += 1;
+      const neighborState = visitState.get(neighborId);
+      if (neighborState === 1) {
+        const where =
+          conditionalWhereById.get(neighborId) ??
+          conditionalWhereById.get(frame.id) ??
+          "";
+        return translate
+          ? translate("conditionalLogicCycle", { where })
+          : `${where}: conditional logic cannot reference itself or form a cycle.`;
+      }
+      if (neighborState === 2) continue;
+      visitState.set(neighborId, 1);
+      stack.push({ id: neighborId, nextIndex: 0 });
+    }
+  }
+
+  return null;
+}
+
+function normalizeImportedOptions(type: string, options: unknown): string[] {
+  if (!CHOICE_QUESTION_TYPES.has(type) || !isStringArray(options)) {
+    return [];
+  }
+  return options
+    .map((option) => option.trim())
+    .filter((option) => option !== "");
+}
+
+function normalizeImportedExpectedAnswer(
+  expectedAnswer: unknown,
+): Prisma.JsonValue | null {
+  if (expectedAnswer === null || expectedAnswer === undefined) {
+    return null;
+  }
+  if (typeof expectedAnswer === "string") {
+    const trimmed = expectedAnswer.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+  if (typeof expectedAnswer === "number") {
+    return expectedAnswer;
+  }
+  if (Array.isArray(expectedAnswer)) {
+    const trimmed = expectedAnswer
+      .filter((entry): entry is string => typeof entry === "string")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry !== "");
+    return trimmed.length > 0 ? trimmed : null;
+  }
   return null;
 }
 
@@ -972,9 +1528,11 @@ export async function importTemplateFromJson(
   const template = await prisma.$transaction(async (tx) => {
     const createdTemplate = await tx.template.create({
       data: {
-        name: data.name,
+        name: data.name.trim(),
         description:
-          typeof data.description === "string" ? data.description : null,
+          typeof data.description === "string" && data.description.trim() !== ""
+            ? data.description.trim()
+            : null,
         status: TemplateStatus.DRAFT,
         version: 1,
       },
@@ -990,7 +1548,7 @@ export async function importTemplateFromJson(
       const createdSection = await tx.section.create({
         data: {
           templateId: createdTemplate.id,
-          title: section.title,
+          title: section.title.trim(),
           order: sectionIndex,
         },
       });
@@ -1010,18 +1568,19 @@ export async function importTemplateFromJson(
             helpText:
               typeof question.helpText === "string" &&
               question.helpText.trim() !== ""
-                ? question.helpText
+                ? question.helpText.trim()
                 : null,
             type: question.type as QuestionType,
             riskWeight: question.riskWeight as RiskWeight,
             required: question.required ?? true,
             expectedAnswer: copyJson(
-              (question.expectedAnswer ?? null) as Prisma.JsonValue | null,
+              normalizeImportedExpectedAnswer(question.expectedAnswer),
             ),
             options: copyJson(
-              (CHOICE_QUESTION_TYPES.has(question.type)
-                ? (question.options ?? [])
-                : []) as unknown[] as Prisma.JsonValue | null,
+              normalizeImportedOptions(
+                question.type,
+                question.options,
+              ) as Prisma.JsonValue | null,
             ),
             controls: {
               create: [...new Set(controlIds)].map((controlId) => ({

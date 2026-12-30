@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   expectedAnswerErrorKey,
+  expectedAnswerOptionErrorKey,
   normalizeExpectedAnswerForEditor,
   questionSchema,
   templateSchema,
@@ -25,6 +26,108 @@ describe("expectedAnswerErrorKey", () => {
   });
 });
 
+describe("expectedAnswerOptionErrorKey", () => {
+  it("requires choice expected answers to exist in the configured options", () => {
+    expect(
+      expectedAnswerOptionErrorKey("COMBOBOX", ["AWS", "GCP"], "AWS"),
+    ).toBeNull();
+    expect(
+      expectedAnswerOptionErrorKey(
+        "MULTI_SELECT",
+        ["SOC2", "ISO27001"],
+        ["SOC2", "ISO27001"],
+      ),
+    ).toBeNull();
+    expect(
+      expectedAnswerOptionErrorKey(
+        "MULTIPLE_CHOICE",
+        ["A", "B"],
+        ["A", "Missing"],
+      ),
+    ).toBe("optionMissing");
+    expect(expectedAnswerOptionErrorKey("COMBOBOX", ["AWS"], "Azure")).toBe(
+      "optionMissing",
+    );
+  });
+
+  it("ignores non-choice question types and blank expected answers", () => {
+    expect(expectedAnswerOptionErrorKey("YES_NO", [], "YES")).toBeNull();
+    expect(expectedAnswerOptionErrorKey("COMBOBOX", ["AWS"], "")).toBeNull();
+    expect(expectedAnswerOptionErrorKey("COMBOBOX", [], null)).toBeNull();
+  });
+
+  it("requires at least one option for choice question types", () => {
+    for (const type of ["MULTIPLE_CHOICE", "COMBOBOX", "MULTI_SELECT"]) {
+      const rejected = questionSchema.safeParse({
+        text: "Which option?",
+        type,
+        riskWeight: "MEDIUM",
+        required: true,
+        options: [],
+      });
+      expect(rejected.success).toBe(false);
+      if (rejected.success) continue;
+      expect(rejected.error.issues[0]?.path).toEqual(["options"]);
+      expect(templateValidationErrorKey(rejected.error)).toBe(
+        "optionsRequired",
+      );
+
+      const accepted = questionSchema.safeParse({
+        text: "Which option?",
+        type,
+        riskWeight: "MEDIUM",
+        required: true,
+        options: ["Option A", "Option B"],
+        expectedAnswer: type === "MULTI_SELECT" ? ["Option A"] : "Option A",
+      });
+      expect(accepted.success).toBe(true);
+    }
+  });
+
+  it("accepts an omitted expectedAnswer for MULTI_SELECT questions", () => {
+    const accepted = questionSchema.safeParse({
+      text: "Which controls apply?",
+      type: "MULTI_SELECT",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: ["A", "B"],
+    });
+    expect(accepted.success).toBe(true);
+    expect(accepted.success && accepted.data.expectedAnswer).toBe("");
+    const rejected = questionSchema.safeParse({
+      text: "Which controls apply?",
+      type: "MULTI_SELECT",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: ["A", "B"],
+      expectedAnswer: "A",
+    });
+    expect(rejected.success).toBe(false);
+  });
+
+  it("rejects mismatched expected answers through questionSchema", () => {
+    const rejected = questionSchema.safeParse({
+      text: "Cloud provider?",
+      type: "COMBOBOX",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: ["AWS", "GCP"],
+      expectedAnswer: "Azure",
+    });
+    expect(rejected.success).toBe(false);
+
+    const accepted = questionSchema.safeParse({
+      text: "Cloud provider?",
+      type: "COMBOBOX",
+      riskWeight: "MEDIUM",
+      required: true,
+      options: ["AWS", "GCP"],
+      expectedAnswer: "AWS",
+    });
+    expect(accepted.success).toBe(true);
+  });
+});
+
 describe("templateValidationErrorKey", () => {
   it("maps template and question issues to their message keys", () => {
     const missingName = templateSchema.safeParse({ name: "", description: "" });
@@ -32,6 +135,15 @@ describe("templateValidationErrorKey", () => {
       throw new Error("Expected template validation to fail.");
     }
     expect(templateValidationErrorKey(missingName.error)).toBe("nameRequired");
+
+    const tooLongName = templateSchema.safeParse({
+      name: "x".repeat(201),
+      description: "",
+    });
+    if (tooLongName.success) {
+      throw new Error("Expected template validation to fail.");
+    }
+    expect(templateValidationErrorKey(tooLongName.error)).toBe("nameTooLong");
 
     const missingText = questionSchema.safeParse({
       text: "",

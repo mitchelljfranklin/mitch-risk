@@ -14,17 +14,13 @@ echo "Applying migrations..."
 npx prisma migrate deploy
 echo ""
 
-SEED_MARKER="${SEED_MARKER:-/tmp/mitch-risk-seeded}"
 SKIP_SEED="${SKIP_SEED:-false}"
 
 if [ "$SKIP_SEED" = "true" ]; then
   echo "Seed skipped (SKIP_SEED=true)."
-elif [ -f "$SEED_MARKER" ]; then
-  echo "Seed already applied (marker file exists at $SEED_MARKER)."
 else
   echo "Seeding database..."
   npx prisma db seed
-  touch "$SEED_MARKER"
   echo "Seed complete."
 fi
 

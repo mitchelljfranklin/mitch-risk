@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   createAssessment,
   getAssessmentByToken,
-  saveResponses,
+  saveResponsesForInternalUse,
   sendAssessment,
   submitAssessment,
 } from "@/lib/db/assessments";
@@ -127,7 +127,7 @@ test("vendor compliance tab and framework results use comparison-first views", a
     if (!firstQuestion || !secondQuestion) {
       throw new Error("questions not found");
     }
-    await saveResponses(token, [
+    await saveResponsesForInternalUse(token, [
       {
         assessmentQuestionId: firstQuestion.id,
         value: "YES",
@@ -259,14 +259,25 @@ test("vendor compliance tab and framework results use comparison-first views", a
         .fill("vendor-framework-password-12345");
       await actorPage.getByRole("button", { name: "Sign in" }).click();
       await actorPage.waitForURL("**/dashboard");
+      await actorPage.goto(`/vendors/${vendor.id}?tab=compliance`);
+      await expect(
+        actorPage.getByText("Your compliance").first(),
+      ).toBeVisible();
+      await expect(
+        actorPage.getByText("Vendor compliance", { exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        actorPage.getByText("Domain compliance", { exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        actorPage.getByText("Framework compliance", { exact: true }),
+      ).toHaveCount(0);
       await actorPage.goto(
         `/vendors/${vendor.id}/frameworks/${framework.id}?tab=compliance`,
       );
+      await expect(actorPage).toHaveURL(/\/dashboard$/);
       await expect(
         actorPage.getByRole("heading", { name: "Control results" }),
-      ).toBeVisible();
-      await expect(
-        actorPage.locator(`a[href^="/frameworks/${framework.id}/controls/"]`),
       ).toHaveCount(0);
     } finally {
       await actorContext.close();
