@@ -90,4 +90,5 @@ jobs:
           NODE_VERSION="$(docker run --rm "$IMAGE" node -v)"
           echo "Published runtime: $NODE_VERSION (expected $EXPECTED_NODE)"
           test "$NODE_VERSION" = "$EXPECTED_NODE"
+          docker run --rm --entrypoint sh "$IMAGE" -c '! command -v npm && ! command -v npx && ! command -v corepack && [ ! -e /usr/local/lib/node_modules/npm ] && [ ! -e /usr/local/lib/node_modules/corepack ]'
           docker run --rm --entrypoint cat "$IMAGE" .next/build-info.json

@@ -67,6 +67,7 @@ docker compose up -d
 ### Container Security
 
 - **Non-root user:** The application container runs as the `node` user (not root) for defense in depth.
+- **Minimal runtime tooling:** the production runner derives from a minimal Debian base containing only the Node binary, so npm, npx, and corepack are never present in the runtime image; dependencies are pruned in a build stage and startup migrations/seeding invoke the local Prisma CLI directly through Node.
 - **Resource limits:** Both the app and database containers have configurable resource limits:
   - `APP_CPU_LIMIT` (default: 1.0), `APP_MEMORY_LIMIT` (default: 1g)
   - `DB_CPU_LIMIT` (default: 0.5), `DB_MEMORY_LIMIT` (default: 512m)

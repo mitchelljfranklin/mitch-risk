@@ -183,7 +183,7 @@ Steps:
    docker run --rm mitch-risk:node26 node -e "console.log(require('./.next/build-info.json').version)"
    ```
 3. Run the image against a disposable Postgres and verify:
-   - `npx prisma migrate deploy` at startup
+   - startup migrations (`prisma migrate deploy`)
    - health endpoint
    - portal login and submission
    - PDF download

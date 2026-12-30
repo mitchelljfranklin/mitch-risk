@@ -145,6 +145,7 @@ All dependencies use permissive open-source licenses (MIT, Apache-2.0, BSD, ISC,
 - Full `npm audit` and `npm audit --omit=dev` report **0 vulnerabilities** as of 31 December 2026.
 - Build-time overrides pin `domutils` to `4.1.2`, `effect` to `3.22.5`, `minimatch` to `11.0.31`, `mysql2` to `3.27.0`, and `postcss-selector-parser` to `6.1.6`.
 - Documentation uses the VitePress 2 alpha line with Vite 8; it is development-only and excluded from the production image.
+- The production runner is built from a minimal Debian stage containing only the Node binary, so npm, npx, and corepack are not present in the final image layers; runtime migrations and seeding call the local Prisma CLI directly through Node.
 - The Node.js release line is monitored for security patches; apply new 26.x patch releases promptly.
 
 ## Regenerating
