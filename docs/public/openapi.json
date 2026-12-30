@@ -853,7 +853,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1416,7 +1416,7 @@
       "get": {
         "tags": ["Frameworks"],
         "summary": "Get framework detail",
-        "description": "Returns a framework with all its controls. Supports optional search query to filter controls by code, title, domain, or guidance.",
+        "description": "Returns a framework with all its controls. Supports optional search query (max 200 characters) to filter controls by code, title, domain, or guidance. Returns 400 when the search query exceeds 200 characters.",
         "operationId": "getFramework",
         "parameters": [
           {
@@ -1448,6 +1448,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -1587,7 +1590,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1633,7 +1636,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1666,7 +1669,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1730,7 +1733,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1763,7 +1766,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1796,7 +1799,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1829,7 +1832,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -1883,7 +1886,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
-            "description": "Report generation failed"
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -2258,6 +2261,9 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
