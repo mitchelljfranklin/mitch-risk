@@ -61,6 +61,7 @@ function renderComposeConfig(
   const environment = withoutKeys(
     {
       ...baseEnvironment,
+      APP_URL: "https://risk.example.test",
       POSTGRES_USER: "mitch",
       POSTGRES_PASSWORD: "compose-test-password",
       POSTGRES_DB: "mitch_risk",

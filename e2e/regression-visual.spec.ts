@@ -422,6 +422,14 @@ test.describe("visual regression guards", () => {
     await page.getByRole("button", { name: "Vendor" }).click();
     await expect(page).toHaveURL(/sort=name-desc/, { timeout: 15000 });
 
+    const expectedNames = (
+      await prisma.vendor.findMany({
+        orderBy: [{ name: "desc" }, { id: "asc" }],
+        take: 25,
+        select: { name: true },
+      })
+    ).map((vendor) => vendor.name);
+
     await expect
       .poll(
         async () => {
@@ -429,10 +437,7 @@ test.describe("visual regression guards", () => {
             .locator("tbody tr td:first-child a span:first-child")
             .allTextContents();
           if (names.length < 2) return false;
-          const descendingNames = [...names].sort((first, second) =>
-            second.localeCompare(first, "en", { sensitivity: "base" }),
-          );
-          return names.join("\u0000") === descendingNames.join("\u0000");
+          return names.join("\u0000") === expectedNames.join("\u0000");
         },
         { timeout: 15000 },
       )
