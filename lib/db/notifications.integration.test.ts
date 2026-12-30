@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/prisma";
@@ -94,8 +96,38 @@ describe("notification counts (integration)", () => {
     }
   });
 
-  it("computes retry availability for failed, fresh retrying, stale retrying, and non-retryable logs", async () => {
+  it("computes retry availability from claims, assessment context, and portal-token usability", async () => {
     const recipient = `retry-availability-${Date.now()}@example.test`;
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `Retry Availability Vendor ${randomUUID()}`,
+        contactEmail: recipient,
+      },
+      select: { id: true },
+    });
+    const usableAssessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Retry availability usable",
+        status: "SENT",
+        accessToken: `retry-token-${randomUUID()}`,
+        tokenHash: `retry-hash-${randomUUID()}`,
+        tokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+      select: { id: true },
+    });
+    const expiredAssessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Retry availability expired",
+        status: "SENT",
+        accessToken: `retry-token-${randomUUID()}`,
+        tokenHash: `retry-hash-${randomUUID()}`,
+        tokenExpiresAt: new Date(Date.now() - 1000),
+      },
+      select: { id: true },
+    });
+    const olderSentAt = new Date(Date.now() - 10 * 60 * 1000);
     const logs = await prisma.notificationLog.createManyAndReturn({
       data: [
         {
@@ -103,13 +135,15 @@ describe("notification counts (integration)", () => {
           sentTo: recipient,
           subject: "Failed retryable",
           status: "FAILED",
-          sentAt: new Date(Date.now() - 10 * 60 * 1000),
+          assessmentId: usableAssessment.id,
+          sentAt: olderSentAt,
         },
         {
           type: "REMINDER",
           sentTo: recipient,
           subject: "Fresh retrying",
           status: "RETRYING",
+          assessmentId: usableAssessment.id,
           sentAt: new Date(),
         },
         {
@@ -117,14 +151,48 @@ describe("notification counts (integration)", () => {
           sentTo: recipient,
           subject: "Stale retrying",
           status: "RETRYING",
-          sentAt: new Date(Date.now() - 10 * 60 * 1000),
+          assessmentId: usableAssessment.id,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Missing assessment",
+          status: "FAILED",
+          assessmentId: null,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Expired portal token",
+          status: "FAILED",
+          assessmentId: expiredAssessment.id,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "ESCALATION",
+          sentTo: recipient,
+          subject: "Escalation without usable token",
+          status: "FAILED",
+          assessmentId: expiredAssessment.id,
+          sentAt: olderSentAt,
+        },
+        {
+          type: "TEST",
+          sentTo: recipient,
+          subject: "Test without assessment",
+          status: "FAILED",
+          assessmentId: null,
+          sentAt: olderSentAt,
         },
         {
           type: "EXPIRY",
           sentTo: recipient,
           subject: "Non-retryable failed",
           status: "FAILED",
-          sentAt: new Date(Date.now() - 10 * 60 * 1000),
+          assessmentId: usableAssessment.id,
+          sentAt: olderSentAt,
         },
       ],
       select: { id: true },
@@ -138,12 +206,17 @@ describe("notification counts (integration)", () => {
         "Failed retryable": true,
         "Fresh retrying": false,
         "Stale retrying": true,
+        "Missing assessment": false,
+        "Expired portal token": false,
+        "Escalation without usable token": true,
+        "Test without assessment": true,
         "Non-retryable failed": false,
       });
     } finally {
       await prisma.notificationLog.deleteMany({
         where: { id: { in: logs.map((log) => log.id) } },
       });
+      await prisma.vendor.delete({ where: { id: vendor.id } });
     }
   });
 

@@ -4,6 +4,7 @@ import { Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parseFilterDate } from "@/lib/filter-values";
 import { endOfUtcDay, utcDayStartOf } from "@/lib/calendar-dates";
+import { resolveEmailRetryTarget } from "@/lib/email/retry-target";
 import {
   NOTIFICATION_RETRY_CLAIM_STALE_MS,
   canRetryEmailLog,
@@ -155,16 +156,30 @@ export async function listEmailLogs(
           errorMessage: true,
           sentAt: true,
           assessmentId: true,
-          assessment: { select: { title: true } },
+          assessment: {
+            select: {
+              title: true,
+              accessToken: true,
+              tokenHash: true,
+              tokenExpiresAt: true,
+            },
+          },
           sentBy: { select: { name: true } },
         },
       })
       .then((logs) =>
-        logs.map(({ assessment, ...log }) => ({
-          ...log,
-          assessmentTitle: assessment?.title ?? null,
-          canRetry: canRetryEmailLog(log, nowMs),
-        })),
+        logs.map(({ assessment, ...log }) => {
+          const { target } = resolveEmailRetryTarget(
+            log.type,
+            assessment,
+            nowMs,
+          );
+          return {
+            ...log,
+            assessmentTitle: assessment?.title ?? null,
+            canRetry: canRetryEmailLog(log, target, nowMs),
+          };
+        }),
       );
 
   const [initialEntries, totalCount] = await Promise.all([

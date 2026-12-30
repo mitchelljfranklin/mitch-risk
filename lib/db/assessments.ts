@@ -41,7 +41,10 @@ import {
   expiryFromNow,
   generateAccessToken,
   hashToken,
+  isTokenExpired,
 } from "@/lib/tokens";
+
+export { isTokenExpired };
 
 class PortalAssessmentLockedError extends Error {}
 class PortalAssessmentStaleSaveError extends Error {}
@@ -1116,10 +1119,6 @@ export function getAssessmentForToken(token: string) {
       portalPasswordHash: true,
     },
   });
-}
-
-export function isTokenExpired(tokenExpiresAt: Date | null): boolean {
-  return tokenExpiresAt === null || tokenExpiresAt.getTime() < Date.now();
 }
 
 export function isPortalEditable(status: string, tokenExpiresAt: Date | null) {

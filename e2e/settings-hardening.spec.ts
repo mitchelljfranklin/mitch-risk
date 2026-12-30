@@ -416,12 +416,20 @@ test.describe("settings hardening regression", () => {
     const staleMarker = `retry-stale-${suffix}@example.test`;
     const createdIds: string[] = [];
     try {
+      const assessment = await prisma.assessment.findFirstOrThrow({
+        where: {
+          title: "E2E Assessment",
+          vendor: { name: E2E_VENDOR_NAME },
+        },
+        select: { id: true },
+      });
       const fresh = await prisma.notificationLog.create({
         data: {
           type: "REMINDER",
           sentTo: freshMarker,
           subject: "Fresh retry claim",
           status: "RETRYING",
+          assessmentId: assessment.id,
           sentAt: new Date(),
         },
         select: { id: true },
@@ -432,6 +440,7 @@ test.describe("settings hardening regression", () => {
           sentTo: staleMarker,
           subject: "Stale retry claim",
           status: "RETRYING",
+          assessmentId: assessment.id,
           sentAt: new Date(Date.now() - 10 * 60 * 1000),
         },
         select: { id: true },
@@ -456,6 +465,96 @@ test.describe("settings hardening regression", () => {
       await prisma.notificationLog.deleteMany({
         where: { id: { in: createdIds } },
       });
+    }
+  });
+
+  test("email tracking hides Retry for missing assessments and unusable portal tokens", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const missingMarker = `retry-missing-${suffix}@example.test`;
+    const expiredMarker = `retry-expired-${suffix}@example.test`;
+    const usableMarker = `retry-usable-${suffix}@example.test`;
+    const createdIds: string[] = [];
+    let expiredAssessmentId: string | null = null;
+    try {
+      const vendor = await prisma.vendor.findFirstOrThrow({
+        where: { name: E2E_VENDOR_NAME },
+        select: { id: true },
+      });
+      const usableAssessment = await prisma.assessment.findFirstOrThrow({
+        where: { title: "E2E Assessment", vendor: { name: E2E_VENDOR_NAME } },
+        select: { id: true },
+      });
+      const expiredAssessment = await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: `Retry expired ${suffix}`,
+          status: "SENT",
+          accessToken: `e2e-retry-token-${suffix}`,
+          tokenHash: `e2e-retry-hash-${suffix}`,
+          tokenExpiresAt: new Date(Date.now() - 1000),
+        },
+        select: { id: true },
+      });
+      expiredAssessmentId = expiredAssessment.id;
+      const logs = await prisma.notificationLog.createManyAndReturn({
+        data: [
+          {
+            type: "REMINDER",
+            sentTo: missingMarker,
+            subject: "Missing assessment retry",
+            status: "FAILED",
+            assessmentId: null,
+          },
+          {
+            type: "INVITE",
+            sentTo: expiredMarker,
+            subject: "Expired token retry",
+            status: "FAILED",
+            assessmentId: expiredAssessment.id,
+          },
+          {
+            type: "REMINDER",
+            sentTo: usableMarker,
+            subject: "Usable assessment retry",
+            status: "FAILED",
+            assessmentId: usableAssessment.id,
+          },
+        ],
+        select: { id: true },
+      });
+      createdIds.push(...logs.map((log) => log.id));
+
+      await signInAsAdmin(page);
+      await page.goto("/admin/email-tracking");
+
+      const missingRow = page.locator("tr", { hasText: missingMarker });
+      await expect(missingRow).toBeVisible();
+      await expect(
+        missingRow.getByRole("button", { name: "Retry" }),
+      ).toHaveCount(0);
+
+      const expiredRow = page.locator("tr", { hasText: expiredMarker });
+      await expect(expiredRow).toBeVisible();
+      await expect(
+        expiredRow.getByRole("button", { name: "Retry" }),
+      ).toHaveCount(0);
+
+      const usableRow = page.locator("tr", { hasText: usableMarker });
+      await expect(usableRow).toBeVisible();
+      await expect(
+        usableRow.getByRole("button", { name: "Retry" }),
+      ).toBeVisible();
+    } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: { in: createdIds } },
+      });
+      if (expiredAssessmentId) {
+        await prisma.assessment.delete({
+          where: { id: expiredAssessmentId },
+        });
+      }
     }
   });
 

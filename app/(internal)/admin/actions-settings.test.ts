@@ -100,7 +100,6 @@ vi.mock("@/lib/db/api-keys", () => ({
 }));
 vi.mock("@/lib/db/assessments", () => ({
   getAssessmentForEmailRetry: vi.fn(),
-  isTokenExpired: vi.fn(),
 }));
 vi.mock("@/lib/db/roles", () => ({ getRole: vi.fn() }));
 vi.mock("@/lib/db/webhooks", () => ({

@@ -21,7 +21,11 @@ import { buildBreakGlassUrl } from "@/lib/auth-token-fragment";
 import { getRole } from "@/lib/db/roles";
 import { AUDIT_ACTIONS, listAuditLogs } from "@/lib/db/audit";
 import { logAuditBestEffort } from "@/lib/audit-best-effort";
-import { isEmailRetryable } from "@/lib/email/retry-policy";
+import {
+  isEmailRetryable,
+  isEmailRetryTargetEligible,
+} from "@/lib/email/retry-policy";
+import { resolveEmailRetryTarget } from "@/lib/email/retry-target";
 import {
   listEmailLogs,
   markClarificationNotificationDedupeSent,
@@ -116,7 +120,6 @@ import {
 } from "@/lib/sso-policy";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
-import { decryptAccessToken } from "@/lib/tokens";
 import { getUploadExtension } from "@/lib/upload-filename";
 import {
   isDangerousUploadMime,
@@ -1838,17 +1841,8 @@ export async function retryEmailSendAction(
   if (!assessment) {
     return { ok: false, message: translations("errors.resendFailed") };
   }
-  const { isTokenExpired } = await import("@/lib/db/assessments");
-  const portalToken = decryptAccessToken(assessment.accessToken);
-  const hasUsablePortalToken = Boolean(
-    portalToken &&
-    assessment.tokenHash &&
-    !isTokenExpired(assessment.tokenExpiresAt),
-  );
-  if (
-    !hasUsablePortalToken &&
-    (type === "invite" || type === "reminder" || type === "clarification")
-  ) {
+  const { target, portalToken } = resolveEmailRetryTarget(log.type, assessment);
+  if (!isEmailRetryTargetEligible(log.type, target)) {
     return { ok: false, message: translations("errors.resendFailed") };
   }
 
