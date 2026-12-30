@@ -6,6 +6,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -166,6 +167,10 @@ describe("backup scripts configuration", () => {
     expect(backupSh).toContain("set -euo pipefail");
     expect(backupSh).toContain(".partial.");
     expect(backupSh).toContain("trap cleanup EXIT");
+    expect(backupSh).not.toContain("mapfile");
+    if (process.platform !== "win32") {
+      expect(statSync(backupShPath).mode & 0o111).not.toBe(0);
+    }
 
     expect(backupPs).not.toContain('$env:PGPASSWORD = "mitch"');
     expect(backupPs).toContain("PGPASSFILE");

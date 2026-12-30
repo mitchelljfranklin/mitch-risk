@@ -52,11 +52,12 @@ trap - EXIT
 echo "Done: $FILENAME ($(du -h "$FILENAME" | cut -f1))"
 
 # Keep last 7 daily backups
-mapfile -t backups < <(
+backup_index=0
+while IFS= read -r old_backup; do
+  backup_index=$((backup_index + 1))
+  if [ "$backup_index" -gt 7 ]; then
+    rm -f -- "$old_backup"
+  fi
+done < <(
   find "$BACKUP_DIR" -maxdepth 1 -name "mitch_risk_*.sql.gz" -type f | sort -r
 )
-if [ "${#backups[@]}" -gt 7 ]; then
-  for old_backup in "${backups[@]:7}"; do
-    rm -f -- "$old_backup"
-  done
-fi
