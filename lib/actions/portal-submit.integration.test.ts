@@ -22,7 +22,20 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
 
+vi.mock("@/lib/email/mailer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/email/mailer")>();
+  return { ...actual, sendEmail: vi.fn(actual.sendEmail) };
+});
+
+vi.mock("@/lib/db/scoring", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/db/scoring")>();
+  return { ...actual, scoreAssessment: vi.fn(actual.scoreAssessment) };
+});
+
 import { saveProgressAction, submitPortalAction } from "@/lib/actions/portal";
+import { sendEmail } from "@/lib/email/mailer";
+import { scoreAssessment } from "@/lib/db/scoring";
+import { hashToken } from "@/lib/tokens";
 import {
   createAssessment,
   getAssessmentForToken,
@@ -55,7 +68,7 @@ function buildQuestion(): QuestionInput {
   };
 }
 
-async function createTokenizedAssessment(): Promise<{
+async function createTokenizedAssessment(reviewerId = ""): Promise<{
   assessmentId: string;
   token: string;
 }> {
@@ -77,10 +90,19 @@ async function createTokenizedAssessment(): Promise<{
     title: `${PREFIX} Assessment`,
     templateId: template.id,
     dueDate: "",
-    reviewerId: "",
+    reviewerId,
   });
   const { accessToken } = await sendAssessment(assessment.id);
   return { assessmentId: assessment.id, token: accessToken };
+}
+
+async function deleteVendorByAssessment(assessmentId: string) {
+  const assessment = await prisma.assessment.findUnique({
+    where: { id: assessmentId },
+    select: { vendorId: true },
+  });
+  if (!assessment) return;
+  await prisma.vendor.deleteMany({ where: { id: assessment.vendorId } });
 }
 
 beforeEach(() => {
@@ -270,6 +292,90 @@ describe("portal save and submit action results", () => {
       await prisma.auditLog.deleteMany({
         where: { entityType: "Assessment", entityId: assessmentId },
       });
+    }
+  });
+
+  it("completes submission audit and reviewer notification after token rotation", async () => {
+    const role = await prisma.role.create({
+      data: {
+        name: `${PREFIX} Reviewer Role ${randomUUID()}`,
+        permissions: [],
+      },
+    });
+    const reviewerEmail = `reviewer-${randomUUID()}@example.test`;
+    const reviewer = await prisma.user.create({
+      data: {
+        email: reviewerEmail,
+        name: "Race Reviewer",
+        passwordHash: "not-used",
+        roleId: role.id,
+      },
+    });
+    const { assessmentId, token } = await createTokenizedAssessment(
+      reviewer.id,
+    );
+    try {
+      const question = await prisma.assessmentQuestion.findFirstOrThrow({
+        where: { assessmentId },
+        select: { id: true },
+      });
+      await expect(
+        saveProgressAction(
+          token,
+          [
+            {
+              assessmentQuestionId: question.id,
+              value: "YES",
+              isNotApplicable: false,
+            },
+          ],
+          1,
+        ),
+      ).resolves.toEqual({ ok: true });
+
+      const actualScoring =
+        await vi.importActual<typeof import("@/lib/db/scoring")>(
+          "@/lib/db/scoring",
+        );
+      vi.mocked(scoreAssessment).mockImplementationOnce(async (id) => {
+        await actualScoring.scoreAssessment(id);
+        await prisma.assessment.update({
+          where: { id },
+          data: { tokenHash: hashToken(randomUUID()) },
+        });
+      });
+      vi.mocked(sendEmail).mockResolvedValueOnce({
+        ok: true,
+        subject: "submission",
+        notificationLogId: "race-log",
+      });
+
+      await expect(submitPortalAction(token)).resolves.toMatchObject({
+        ok: true,
+      });
+      const auditEntry = await prisma.auditLog.findFirst({
+        where: {
+          action: "SUBMIT_ASSESSMENT",
+          entityType: "Assessment",
+          entityId: assessmentId,
+        },
+      });
+      expect(auditEntry).not.toBeNull();
+      expect(sendEmail).toHaveBeenCalledWith(
+        reviewerEmail,
+        "submission",
+        expect.objectContaining({
+          assessmentTitle: `${PREFIX} Assessment`,
+        }),
+        { assessmentId },
+      );
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: { entityType: "Assessment", entityId: assessmentId },
+      });
+      await deleteVendorByAssessment(assessmentId);
+      await prisma.user.deleteMany({ where: { id: reviewer.id } });
+      await prisma.role.deleteMany({ where: { id: role.id } });
     }
   });
 

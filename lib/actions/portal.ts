@@ -28,7 +28,6 @@ import { saveProgressSchema } from "@/lib/schemas/portal";
 import { getAssessmentSettings, getFileSettings } from "@/lib/settings";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
-import { hashToken } from "@/lib/tokens";
 import { rateLimit } from "@/lib/rate-limit";
 import {
   isDangerousUploadMime,
@@ -287,12 +286,14 @@ export async function submitPortalAction(
   }
 
   const submitted = await prisma.assessment.findUnique({
-    where: { tokenHash: hashToken(token) },
+    where: { id: result.assessmentId },
     select: {
       id: true,
       title: true,
       score: true,
+      reviewerId: true,
       vendor: { select: { name: true } },
+      reviewer: { select: { email: true, name: true } },
     },
   });
 
@@ -326,38 +327,27 @@ export async function submitPortalAction(
     });
   }
 
-  try {
-    const assessment = await prisma.assessment.findUnique({
-      where: { tokenHash: hashToken(token) },
-      select: {
-        id: true,
-        title: true,
-        reviewerId: true,
-        vendor: { select: { name: true } },
-        reviewer: { select: { email: true, name: true } },
-      },
-    });
-
-    if (assessment?.reviewer?.email) {
+  if (submitted?.reviewer?.email) {
+    try {
       const appUrl = env.APP_URL;
       await sendEmail(
-        assessment.reviewer.email,
+        submitted.reviewer.email,
         "submission",
         {
-          reviewerName: assessment.reviewer.name ?? "Reviewer",
-          vendorName: assessment.vendor.name,
-          assessmentTitle: assessment.title,
-          assessmentUrl: `${appUrl}/assessments/${assessment.id}`,
+          reviewerName: submitted.reviewer.name ?? "Reviewer",
+          vendorName: submitted.vendor.name,
+          assessmentTitle: submitted.title,
+          assessmentUrl: `${appUrl}/assessments/${submitted.id}`,
         },
-        { assessmentId: assessment.id },
+        { assessmentId: submitted.id },
       );
+    } catch (error: unknown) {
+      console.error(
+        "Failed to send submission notification:",
+        error instanceof Error ? error.message : String(error),
+      );
+      // Notification is best-effort — don't block submission
     }
-  } catch (error: unknown) {
-    console.error(
-      "Failed to send submission notification:",
-      error instanceof Error ? error.message : String(error),
-    );
-    // Notification is best-effort — don't block submission
   }
 
   return {

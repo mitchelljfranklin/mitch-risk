@@ -1154,11 +1154,22 @@ export async function saveResponses(
   return { ok: true };
 }
 
-export async function submitAssessment(token: string): Promise<{
-  ok: boolean;
-  missing: number;
-  missingQuestionIds: string[];
-}> {
+export type SubmitAssessmentResult =
+  | {
+      ok: true;
+      missing: 0;
+      missingQuestionIds: string[];
+      assessmentId: string;
+    }
+  | {
+      ok: false;
+      missing: number;
+      missingQuestionIds: string[];
+    };
+
+export async function submitAssessment(
+  token: string,
+): Promise<SubmitAssessmentResult> {
   const tokenHash = hashToken(token);
   const claim = await prisma.$transaction(async (tx) => {
     const initial = await tx.assessment.findFirst({
@@ -1302,7 +1313,12 @@ export async function submitAssessment(token: string): Promise<{
     throw new Error("Assessment scoring failed, please try submitting again.");
   }
 
-  return { ok: true, missing: 0, missingQuestionIds: [] };
+  return {
+    ok: true,
+    missing: 0,
+    missingQuestionIds: [],
+    assessmentId: claim.assessmentId,
+  };
 }
 
 export function getEvidence(id: string) {
